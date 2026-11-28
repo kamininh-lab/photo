@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var R = window.REBELL, D = window.REBELL_TAMARIN, img = null, PI = Math.PI;
-  var SC = (D && D.scale) || 0.5, TINT = {}, carryT = -999;      // TINT = 白い影にしたコマ（名前ごとに 1 回だけ作る）。carryT = 変身の会話が終わった時刻（G.t）
+  var SC = ((D && D.scale) || 0.5) * 0.86, TINT = {}, carryT = -999;      // TINT = 白い影にしたコマ（名前ごとに 1 回だけ作る）。carryT = 変身の会話が終わった時刻（G.t）
   var DX = -40, FLOAT = 4;      // 立つ場所 = 紅（p.x）の 40 左。足もとの玉は、地面から 4 浮く
   var GREEN = '#7dffb0', ORANGE = '#f9b905';
   if (D) { img = new Image(); img.src = D.img; }

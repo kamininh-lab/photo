@@ -2,7 +2,7 @@
 //   絵は 09_saki_art.js（make_saki.py が作る）。主人公と同じ高解像度の層に描く（55_render.js の renderChars の会話のところから）
 (function () {
   'use strict';
-  var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 1.08;
+  var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 0.72;      // 背丈 約 31 ドット（紅・蒼の 33〜35 より小さく。2026-12 ユーザーの要望）
   if (D) { img = new Image(); img.src = D.img; }
   R.Saki = {
     // 会話の中で、咲の最初の台詞から歩いてきて、二人の向かい（ボスのいた側）に立つ
