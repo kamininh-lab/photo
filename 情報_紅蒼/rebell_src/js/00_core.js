@@ -189,6 +189,28 @@
     }
   };
   I.clearHits = function () { for (var i = 0; i < ACTIONS.length; i++) I.hit[ACTIONS[i]] = false; I.any = false; };
+  // 画面を指でなぞった量（第2章 第3話のシューティングで、自機を動かす。70_shooter.js が読んで、読んだら dx・dy を 0 に戻す）。
+  //   on = 指が画面（#screen）にさわっている間 true。dx・dy = 前に読まれてからの動き（320x180 の絵のドット。指の動きの 1.15 倍）。
+  //   タッチだけ（マウスは数えない）。1 本めの指だけを追う。ボタン（#touch の中）の上から始めた指は数えない
+  I.drag = { on: false, dx: 0, dy: 0 };
+  var dragId = null, dragX = 0, dragY = 0;
+  function dragEnd(e) { if (e.pointerId === dragId) { dragId = null; I.drag.on = false; } }
+  window.addEventListener('DOMContentLoaded', function () {
+    var scr = document.getElementById('screen'); if (!scr) return;
+    scr.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch' || dragId !== null) return;
+      dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; I.drag.on = true;
+      try { scr.setPointerCapture(e.pointerId); } catch (er) { }      // 指がボタンの上へすべっても、追いつづける
+    });
+    scr.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== dragId) return;
+      var w = scr.getBoundingClientRect().width || 1, k = 320 / w * 1.15;      // 画面は 16:9 なので、縦も同じ割合
+      I.drag.dx = Math.max(-320, Math.min(320, I.drag.dx + (e.clientX - dragX) * k)); I.drag.dy = Math.max(-180, Math.min(180, I.drag.dy + (e.clientY - dragY) * k));      // だれも読まない間に、たまりすぎないように
+      dragX = e.clientX; dragY = e.clientY;
+    });
+    scr.addEventListener('pointerup', dragEnd); scr.addEventListener('pointercancel', dragEnd);
+  });
+  window.addEventListener('blur', function () { dragId = null; I.drag.on = false; I.drag.dx = 0; I.drag.dy = 0; });
   // タッチ操作ボタン
   window.addEventListener('DOMContentLoaded', function () {
     var box = document.getElementById('touch'); if (!box) return;

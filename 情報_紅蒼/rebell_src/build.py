@@ -7,6 +7,9 @@
 
 確認用に、末尾へ追加のスクリプトを足した HTML も作れる（配布用には入らない）:
          python rebell_src/build.py --extra 追加.js 出力.html
+
+js/70_shooter.js（第2章 第3話のシューティング）は、rebell_src/stg/*.js の断片から make_shooter.py が作る。
+どちらの使い方でも、最初にそれを作り直す。直すのは断片のほう。
 """
 import glob, os, shutil, sys
 
@@ -20,6 +23,12 @@ DEV_SKIP = ('10_codex_audio.js', '11_codex_sfx_slash.js')
 
 
 def main():
+    # 第2章 第3話のシューティング: rebell_src/stg の断片から js/70_shooter.js を、いつも作り直す（make_shooter.py。検査でだめなら、ここで止まる）
+    import make_shooter
+    try:
+        make_shooter.build()
+    except make_shooter.ShooterError as e:
+        sys.exit(str(e))
     if len(sys.argv) >= 4 and sys.argv[1] == '--extra':
         build(sys.argv[3], False, sys.argv[2])
         return

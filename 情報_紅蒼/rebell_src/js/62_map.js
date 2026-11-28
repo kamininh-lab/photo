@@ -1,6 +1,6 @@
 // 全体マップ（ステージを選ぶ画面）。章ごとに 1 枚。下絵の上に、地名・道のりのマス・ステージのマス・紅と蒼を描く。
 //   第1章 KAGOSHIMA CITY     … サイバーパンクの鹿児島市（下絵は 09_map_art.js。make_world_map.py が描く）。ステージは第1話〜第4話
-//   第2章 IBUSUKI・TANIYAMA  … 指宿・谷山方面（下絵は 09_map2_art.js。make_world_map2.py が描く）。いま遊べるのは第1話（谷山）だけで、ほかのマスは「準備中」
+//   第2章 IBUSUKI・TANIYAMA  … 指宿・谷山方面（下絵は 09_map2_art.js。make_world_map2.py が描く）。いま遊べるのは第1話（谷山）・第2話（平川動物公園）・第3話（喜入。シューティング）で、ほかのマスは「準備中」
 // 画面は 1920x1080 の仮想座標（HUD と同じ。下絵の 1 ドット = 2）。
 //   ← → （↑ ↓ でも）… となりのステージのマスへ、道のりに沿って走る（行けるのは、クリアしたステージと、その次まで）
 //   決定            … いまいるマスのステージを始める（ステージの前の会話から）
@@ -49,7 +49,7 @@
       no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: true,
       PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
         [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456]],
-      NODE: [2, 5, 9, 15, 20], stages: [4, 5, null, null, null],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）
+      NODE: [2, 5, 9, 15, 20], stages: [4, 5, 6, null, null],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）
       INFO: [
         { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
         { name: '平川動物公園', dx: -44, dy: 82, title: '平川動物公園', sub: 'HIRAKAWA ZOO', desc: ['海を見下ろす、丘の上の動物園。', 'となりの公園に、ロケットの模型が立つ。'] },
@@ -91,6 +91,9 @@
     return [P[P.length - 1][0] * 2, P[P.length - 1][1] * 2];
   }
   function better(a, b) { return !b || RANKS.indexOf(a) > RANKS.indexOf(b); }
+  // そのマスのステージの番号（ステージが無い「準備中」のマスは null）。
+  //   シューティングのステージ（shooter）は、70_shooter.js が読めていない（R.Shooter が無い）ときも、準備中の扱いにする（空のステージに入ってしまわないように）
+  function stageAt(C, n) { var v = C.stages[n], S = (v === null || v === undefined) ? null : R.STAGES[v]; return S && (!S.shooter || R.Shooter) ? v : null; }
 
   // 第1章のマップを開く。k = いるマス（-1 = はじめから: 道の入口から走ってくる）、cleared = そのステージをクリアして戻ってきた
   R.openMap = function (k, cleared) {
@@ -132,8 +135,8 @@
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
     if (dir) { var k = m.at + dir; if (k >= 0 && k <= max && k < C.NODE.length) m.to = k; else R.snd('deny'); }
     else if (ok && m.t > 24) {
-      var st = C.stages[m.at];
-      if (st === null || st === undefined || !R.STAGES[st]) R.snd('deny');      // 準備中のマス
+      var st = stageAt(C, m.at);
+      if (st === null) R.snd('deny');      // 準備中のマス
       else { R.snd('start'); R.startStage(st, false, R.STAGES[st].talk); }
     }
   };
@@ -152,7 +155,7 @@
     var m = G.map; if (!m) return;
     var C = CH[m.ch || 0], free = !!C.free, ND = C.ND, INFO = C.INFO, img = C.img;
     var t = m.t, k, p, lit = free ? ND[ND.length - 1] : ND[Math.min(G.unlocked || 0, ND.length - 1)], q, moving = m.to !== null;
-    function ready(n) { var v = C.stages[n]; return v !== null && v !== undefined && !!R.STAGES[v]; }      // ステージのあるマスか（ないマスは「準備中」で水色）
+    function ready(n) { return stageAt(C, n) !== null; }      // ステージのあるマスか（ないマスは「準備中」で水色）
     g.save();
     g.imageSmoothingEnabled = false;
     if (img && img.complete && img.naturalWidth) g.drawImage(img, 0, 0, 1920, 1080); else { g.fillStyle = '#140a30'; g.fillRect(0, 0, 1920, 1080); }
