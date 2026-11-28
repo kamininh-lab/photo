@@ -2118,7 +2118,7 @@ g.fillText('茉子', x, y - 46); g.restore();
 // ==== 37_saki.js ====
 (function () {
 'use strict';
-var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 1.08;
+var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 0.72;
 if (D) { img = new Image(); img.src = D.img; }
 R.Saki = {
 draw: function (g, cam) {
@@ -2148,7 +2148,7 @@ g.restore();
 (function () {
 'use strict';
 var R = window.REBELL, D = window.REBELL_TAMARIN, img = null, PI = Math.PI;
-var SC = (D && D.scale) || 0.5, TINT = {}, carryT = -999;
+var SC = ((D && D.scale) || 0.5) * 0.86, TINT = {}, carryT = -999;
 var DX = -40, FLOAT = 4;
 var GREEN = '#7dffb0', ORANGE = '#f9b905';
 if (D) { img = new Image(); img.src = D.img; }

@@ -3361,7 +3361,7 @@ window.REBELL_TAMARIN = {
 //   絵は 09_saki_art.js（make_saki.py が作る）。主人公と同じ高解像度の層に描く（55_render.js の renderChars の会話のところから）
 (function () {
   'use strict';
-  var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 1.08;
+  var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 0.72;      // 背丈 約 31 ドット（紅・蒼の 33〜35 より小さく。2026-12 ユーザーの要望）
   if (D) { img = new Image(); img.src = D.img; }
   R.Saki = {
     // 会話の中で、咲の最初の台詞から歩いてきて、二人の向かい（ボスのいた側）に立つ
@@ -3403,7 +3403,7 @@ window.REBELL_TAMARIN = {
 (function () {
   'use strict';
   var R = window.REBELL, D = window.REBELL_TAMARIN, img = null, PI = Math.PI;
-  var SC = (D && D.scale) || 0.5, TINT = {}, carryT = -999;      // TINT = 白い影にしたコマ（名前ごとに 1 回だけ作る）。carryT = 変身の会話が終わった時刻（G.t）
+  var SC = ((D && D.scale) || 0.5) * 0.86, TINT = {}, carryT = -999;      // TINT = 白い影にしたコマ（名前ごとに 1 回だけ作る）。carryT = 変身の会話が終わった時刻（G.t）
   var DX = -40, FLOAT = 4;      // 立つ場所 = 紅（p.x）の 40 左。足もとの玉は、地面から 4 浮く
   var GREEN = '#7dffb0', ORANGE = '#f9b905';
   if (D) { img = new Image(); img.src = D.img; }
