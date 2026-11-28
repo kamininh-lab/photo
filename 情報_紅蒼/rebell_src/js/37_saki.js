@@ -10,11 +10,12 @@
       var G = R.game, tk = G.talk, p = G.pl, i, k0 = -1;
       if (!img || !tk || !D) return;
       for (i = 0; i < tk.lines.length; i++) if (tk.lines[i].who === 'saki') { k0 = i; break; }
-      if (k0 < 0 || tk.i < k0) { tk.sakiT = null; return; }
+      var stay = !!(G.S && G.S.withSaki) && !tk.vs;      // 咲も一緒に来ている会話（第2章 第3話の前。40_stage.js の withSaki）: 最初のコマから、蒼の右に立っている
+      if (!stay && (k0 < 0 || tk.i < k0)) { tk.sakiT = null; return; }
       if (tk.sakiT == null) tk.sakiT = tk.T;
       var side = tk.vs && tk.vs.x < p.x ? -1 : 1;      // 二人が向いている側から来る
-      var tx = p.x + side * 74; tx = Math.max(cam + 22, Math.min(cam + R.W - 22, tx));
-      var u = Math.min(1, (tk.T - tk.sakiT) / 46), sx = side > 0 ? cam + R.W + 16 : cam - 16, x = sx + (tx - sx) * u - cam, y = p.y;
+      var tx = p.x + side * (stay ? 104 : 74); tx = Math.max(cam + 22, Math.min(cam + R.W - 22, tx));
+      var u = stay ? 1 : Math.min(1, (tk.T - tk.sakiT) / 46), sx = side > 0 ? cam + R.W + 16 : cam - 16, x = sx + (tx - sx) * u - cam, y = p.y;
       var F = D.frames.idle, f = F[u < 1 ? (tk.T >> 2) % F.length : (tk.T >> 4) % F.length];
       if (u < 1) y -= Math.abs(Math.sin((tk.T - tk.sakiT) * 0.4)) * 2;      // 小走り
       var ln = tk.lines[tk.i]; if (u >= 1 && ln.who === 'saki' && tk.t < 14) y -= Math.round(4 * Math.sin(Math.PI * tk.t / 14));      // 話しはじめに、ぴょこん

@@ -20,6 +20,9 @@
                   width: 11vmin; height: 11vmin; padding: 0; }
   #touch button.act { background: rgba(255,79,176,.5); }
   #touch button.sm { width: 8vmin; height: 8vmin; font-size: 1.7vmin; border-radius: 22%; }
+  /* シューティング（第2章 第3話）の間: 動かすのは画面のドラッグ、ショットは さわっている間ずっと。交代・交錯・薬・Ⅱ・ダッシュ（＝ゆっくり）だけ残す（90_main.js が stg を付ける） */
+  #touch.stg button[data-act="left"], #touch.stg button[data-act="right"], #touch.stg button[data-act="down"], #touch.stg button[data-act="attack"],
+  #touch.stg button[data-act="jump"], #touch.stg button[data-act="special"], #touch.stg button[data-act="shot"], #touch.stg button[data-act="crystal"] { display: none; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

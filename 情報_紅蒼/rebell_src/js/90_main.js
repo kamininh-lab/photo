@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true;
+  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false;
   R.IMG = {};
 
   function loadImages() {
@@ -75,7 +75,11 @@
   function compose() {
     resize();
     F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
-    var st = G.state, world = st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk';
+    // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
+    var st = G.state, sh = R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
+    var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
+    if (stg !== touchStg) { touchStg = stg; var tb = document.getElementById('touch'); if (tb) tb.classList.toggle('stg', stg); }      // タッチのボタンの出し分け（template.html の #touch.stg）
+    if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
       decals();
@@ -88,6 +92,7 @@
     }
     F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0);
     if (st === 'talk') { vignette(); R.drawTalk(F); }      // ステージの前の会話（HUD は出さない）
+    else if (stg) { sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }      // シューティング: 暗幕とポーズの表示。結果の画面は REBELL のもの。drawOver = その上に描く口（いまは何も描かない）
     else if (world) {
       vignette(); R.drawHUD(F);
       if (st === 'pause') R.drawPause(F); else if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F);
@@ -108,7 +113,14 @@
     if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }
     if (I.hit.bloom) bloom = !bloom;
     if (G.state !== 'play' && G.state !== 'pause' && R.heat) R.heat(0);      // 遊んでいる間だけ、高ランクの音を曲に重ねる
+    // シューティング（R.Shooter）: 会話・クリア・ゲームオーバーの間は、背景だけ進める。マップなど、ほかの画面へ出たら止める（次に始めるまで on() は false）
+    var sh = R.Shooter;
+    if (sh && G.state !== 'shoot' && sh.on()) { if (G.state === 'talk' || G.state === 'clear' || G.state === 'gameover') sh.idle(); else sh.stop(); }
+    if (G.state !== 'shoot' && I.drag) { I.drag.dx = 0; I.drag.dy = 0; }      // 画面のドラッグ（00_core.js）は、シューティングの間だけ使う。会話や結果の画面でなぞった分は、ためない
     switch (G.state) {
+      case 'shoot':      // シューティング。ポーズも R.Shooter の中で扱う（'pause' は 'play' へ戻るので使わない）
+        if (sh) sh.update();
+        break;
       case 'logo':      // 起動時のロゴ。キーやクリックで飛ばせる
         G.t++; G.stateT++;
         if ((I.any && G.stateT > 12) || G.stateT >= R.SPLASH_LEN) {

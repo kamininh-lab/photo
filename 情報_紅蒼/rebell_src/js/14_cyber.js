@@ -21,6 +21,7 @@
     sky: { beam: '#ffb0e0', beams: 2, rain: 0, slant: 0, rainCol: [], fog: null, cars: 5, blimp: true },
     taniyama: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },      // 第2章 第1話（昼）: 雨もネオンも出さない
     hirakawa: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },      // 第2章 第2話（夕方）
+    kiire: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },      // 第2章 第3話（シューティング。世界の絵を出すことがあっても、雨もネオンも出さない）
     school: { beam: '#ff3a5a', beams: 3, rain: 40, slant: 0.12, rainCol: ['#ffb0c8', '#c8c0ff'], fog: ['255,40,90', '160,60,255'], cars: 3, blimp: false }
   };
   function theme(S) { return THEME[S.id] || THEME.city; }

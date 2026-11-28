@@ -20,9 +20,9 @@ for m in re.finditer(r'\n    (\w+): \[(.*?)\n    \]', body, re.S):
         items.append((it.group(1), re.findall(r"'([^']*)'", it.group(2))))
     TALKS[m.group(1)] = items
 
-NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉'}
+NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん'}
 COL = {'kurenai': RGBColor(0xD0, 0x2C, 0x86), 'aoi': RGBColor(0x1E, 0x6F, 0xC0), 'shikaku': RGBColor(0xB0, 0x7A, 0x00),
-       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96)}
+       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E)}
 JP = 'Yu Mincho'; JPG = 'Yu Gothic'
 
 doc = Document()
@@ -63,11 +63,12 @@ def note(text):      # 場面の説明（ト書き）
 
 def line(who, texts, tag=None):      # 台詞 1 つ: 話し手の名前 + 「台詞」（ゲームの 2 行は改行で）
     p = doc.add_paragraph()
-    p.paragraph_format.left_indent = Mm(16); p.paragraph_format.first_line_indent = Mm(-16)
+    ind = 20 if len(NAME.get(who, who)) > 3 else 16      # 名前が 4 文字（たまりん）のときは、字下げを広げる
+    p.paragraph_format.left_indent = Mm(ind); p.paragraph_format.first_line_indent = Mm(-ind)
     r = p.add_run(NAME.get(who, who)); r.bold = True; set_font(r, JPG, JPG)
     if who in COL: r.font.color.rgb = COL[who]
     p.add_run('\t')
-    p.paragraph_format.tab_stops.add_tab_stop(Mm(16))
+    p.paragraph_format.tab_stops.add_tab_stop(Mm(ind))
     for i, t in enumerate(texts):
         if i: p.add_run().add_break()
         p.add_run(('「' if i == 0 else '　') + t + ('」' if i == len(texts) - 1 else ''))
@@ -88,7 +89,7 @@ doc.add_paragraph('REBELL ― 紅蒼交錯', style='Title').alignment = WD_ALIGN
 para('ストーリー台本', size=14, align=WD_ALIGN_PARAGRAPH.CENTER, color=RGBColor(0x55, 0x2A, 0x90))
 para('交わる運命、ぶつかる色。', size=12, align=WD_ALIGN_PARAGRAPH.CENTER, italic=True)
 para('サイバーパンク 2D ドットアクション　／　キャラクターデザイン・原案：このみ', size=9.5, align=WD_ALIGN_PARAGRAPH.CENTER, color=RGBColor(0x60, 0x60, 0x70))
-para('※ ゲームの現在の版（2026 年 11 月 28 日）の台詞を、そのまま書き起こしたもの。', size=9, align=WD_ALIGN_PARAGRAPH.CENTER, color=RGBColor(0x80, 0x80, 0x90))
+para('※ ゲームの現在の版（2026 年 11 月 29 日）の台詞を、そのまま書き起こしたもの。', size=9, align=WD_ALIGN_PARAGRAPH.CENTER, color=RGBColor(0x80, 0x80, 0x90))
 rule()
 
 # ---- 登場人物 ----
@@ -98,7 +99,8 @@ CHARS = [
     ('蒼（あおい）', '刀を閃かせる少女。落ち着いていて、静かな微笑みのまま流れを読む。紅とは性格も戦い方も正反対。'),
     ('四角 明宏（よすみ あきひろ）', '二人の大鎌と刀を作ったメカニック。通信で二人を支え、道案内と解析を受け持つ。――その正体は、龍を学園に封じ、結界を張った本人。龍を倒させるために二人を導き、最後に裏切る。'),
     ('大森 茉子（おおもり まこ）', '玉龍高校のサポート／ヒーラー。紅と蒼のお姉さん役で、紅からは「茉子ねえ」、蒼からは「茉子さん」と呼ばれる。龍との戦いの途中で駆けつける。「無理はしないで。――ちゃんと、私が支えるから。」'),
-    ('大倉 咲（おおくら さき）', 'やさしく穏やかな少女。海のいきものや動物と心を通わせ、その力を借りて仲間を支える。平川動物公園で、いきものたちの世話をしていた。第2章の第2話で二人と出会う。「まかせてください！」'),
+    ('大倉 咲（おおくら さき）', 'やさしく穏やかな少女。海のいきものや動物と心を通わせ、その力を借りて仲間を支える。平川動物公園で、いきものたちの世話をしていた。第2章の第2話で二人と出会う。第3話では、マンタとイルカたちの力を借りて、海から二人を援護する。「まかせてください！」'),
+    ('たまりん', '黒瀬のメモリーカードをカメラに入れたとき、光の中から現れた、玉に乗った竜の子。こどもっぽくて食いしんぼう。自分のことを「ぼく」と呼び、「くれない」「あおい」「さき」と呼ぶ。小さな緑の竜に変身して、二人を背に乗せて飛ぶ。正体は語られない。'),
     ('井立 快晴（いだち かいせい）', '鉄塔のてっぺんで立ちはだかる空手家。《龍》を守る者。「守るために、強くなる」。'),
     ('黒瀬 龍士（くろせ りゅうじ）', 'カメラを手にする異色の空手使い。正体と目的は謎。学園で二人の腕を試す。四角の嘘を見抜いていて、最後は二人を逃がすために、おとりとして一人残る。'),
     ('玉龍（ぎょくりゅう）', '紅い月の夜に目覚めた《龍》。玉龍の姫をさらい、学園のいちばん奥に囚えている。'),
@@ -251,7 +253,7 @@ note('プロローグが終わると（決定で飛ばせる）、第2章の全�
      '（北が上。左に薩摩半島、中央に錦江湾、右に大隅半島、上の端に桜島の南側）。')
 note('マスは 5 つ。鹿児島市街から、海ぞいに南へ下る道のり: '
      '谷山（海ぞいの工業地帯）→ 平川動物公園 → 喜入（石油の基地）→ 指宿（砂むし温泉と知林ヶ島）→ 開聞岳。')
-note('いま遊べるのは第1話（谷山）と第2話（平川動物公園）。ほかのマスは「準備中」で、見て回れるが始められない。Esc でタイトルへ戻る。')
+note('いま遊べるのは第1話（谷山）・第2話（平川動物公園）・第3話（喜入）。ほかのマスは「準備中」で、見て回れるが始められない。Esc でタイトルへ戻る。')
 
 doc.add_heading('第1話　谷山　白昼の臨海通り', level=2)
 para('STAGE 1  -  TANIYAMA BAYSIDE', size=9, color=RGBColor(0x80, 0x80, 0x90))
@@ -287,6 +289,52 @@ note('隠れていた飼育の手伝いの少女、大倉 咲が駆けてくる�
      'カメラの地図に、次の印（喜入の石油基地）が出る。咲は、同行を申し出る。')
 talk('beast_end')
 note('会話が終わると、ステージクリア。第2章のマップへ戻る。')
+
+doc.add_heading('第3話　喜入　竜、夕空を翔ける', level=2)
+para('STAGE 3  -  KIIRE OIL TERMINAL', size=9, color=RGBColor(0x80, 0x80, 0x90))
+doc.add_heading('ステージの前（岸壁）', level=3)
+note('夕焼けの喜入の岸壁。巨大な石油タンクの列に帝国の旗が並び、炎の塔が燃えている。海にも空にも、機兵とドローン。'
+     'カメラの印がある沖の桟橋の先へは、歩いて行ける道がない。紅・蒼・咲の三人が立っている。')
+note('蒼が黒瀬のメモリーカードをカメラに入れると、二人の間にあたたかい光の玉が生まれる（咲の「カメラが、光って……！」）。'
+     '光は二人の左へ移り、中から、オレンジの玉に乗った小さな子「たまりん」が現れる。どこから来たのかを聞かれても、たまりんは答えずに話をそらす。')
+talk('kiire')
+note('最後の台詞「せーの……えいっ！」で、たまりんの足もとに緑と橙の輪が広がり、体が白い光になってのびる。白い円が広がって、画面ぜんぶが白くなる。')
+doc.add_heading('空へ', level=3)
+note('白い光が引くと、夕焼けの錦江湾の上。たまりんは、小さな緑の竜になっている。ここからは、空の絵の上で話す。')
+talk('kiire_fly')
+note('会話が終わると、紅と蒼が竜の背に乗って出撃。字幕「― 喜入・石油基地 上空 ―」。')
+doc.add_heading('シューティング', level=3)
+note('この話だけ、横に進むシューティングになる（約 3 分）。たまりんの竜を動かし、背に乗った紅と蒼が弾を撃つ。'
+     '前に乗る子を切りかえると、弾が変わる（紅 = 広がる重い弾、蒼 = まっすぐ速い弾）。体力は紅と蒼の HP で、回復薬も使える。'
+     'ゲージがたまると、二人で「紅蒼交錯」を放ち、画面の敵弾を消す。')
+note('相手は帝国の機械（ドローン・機雷・ミサイル・飛行船・砲台）。桜島の噴石も飛んでくる。'
+     '咲はマンタに乗って海面を走り、水鉄砲で援護する。イルカたちが、回復や鹿児島の名物を打ち上げてくれる（たまりんが食べて喜ぶ）。空は、夕焼けから夜へ変わっていく。')
+note('遊んでいる途中、頭の上に短いひとことが出る。')
+line('tamarin', ['いっくよー！'], '（出撃）')
+line('tamarin', ['すごいすごい！'], '（敵を続けて倒したとき）')
+line('tamarin', ['おいしーい！'], '（名物を食べたとき）')
+line('tamarin', ['いたたっ！'], '（弾に当たったとき）')
+line('kurenai', ['あたしの番！'], '（切りかえて、紅が前へ）')
+line('aoi', ['私が撃つね'], '（切りかえて、蒼が前へ）')
+line('tamarin', ['おきて…！'], '（どちらかが倒れたとき）')
+line('tamarin', ['くすり、つかって！'], '（あぶないとき）')
+line('kurenai', ['紅蒼――'], '（紅蒼交錯）')
+line('aoi', ['――交錯！'])
+line('tamarin', ['さきだ！'], '（咲とマンタが来たとき）')
+line('saki', ['まかせてください！'])
+line('saki', ['イルカさん、今です！'], '（イルカがアイテムを打ち上げるとき）')
+note('中ボスは「帝国機兵長 グリフォン」と、僚機のドローン（会話はなく、名前の字幕だけ）。ここを越えると、やられても中ボスの後から再開できる。')
+line('tamarin', ['おっきいの…！'], '（WARNING。雲の向こうから、大きな影）')
+doc.add_heading('ボス戦　帝国機竜 リヴァイアサン', level=3)
+note('夜の基地の上。機兵を背に乗せた、帝国の機械の竜が現れる。')
+talk('kiire_boss')
+note('機竜を倒すと、背の機兵が落ちる。だが機竜は止まらない。――「操縦信号 途絶」「機竜、暴走」。目を赤く光らせた「暴走機竜 リヴァイアサン」との、短い最後の戦いになる。')
+line('kurenai', ['まだ動くの！？'], '（機竜が暴走するとき）')
+line('tamarin', ['まけないもん！'])
+doc.add_heading('機竜を落としたあと', level=3)
+note('機械の竜が海へ落ちる。空の上、竜の背で（倒れていた子も、ここで目をさます）。カメラがまた光り、次の印が出る。')
+talk('kiire_end')
+note('会話が終わると、ステージクリア（クリアの画面に、あつめた鹿児島名物と、小さく「SpecialThanks Green4」）。第2章のマップへ戻る。')
 
 doc.save(OUT)
 print('saved', OUT, {k: len(v) for k, v in TALKS.items()})

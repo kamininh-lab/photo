@@ -209,6 +209,16 @@
       signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1100, 'ゾウ', 'ELEPHANT'], [2220, 'フラミンゴ', 'FLAMINGO'], [3310, 'コアラ館', 'KOALA HOUSE']],
       cages: [[520, 'giraffe'], [1150, 'elephant'], [1640, 'zebra'], [2290, 'flamingo'], [2960, 'giraffe'], [3350, 'koala']],
       boss: { type: 'guard', skin: 'beast', hp: 760, x: 4340, arena: [3820, 4580], trigger: 3910, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
+    },
+    {
+      // 第2章 第3話（喜入）: シューティング。shooter = 世界の更新と描画を R.Shooter（70_shooter.js。rebell_src/stg の断片から make_shooter.py が作る）に任せる。
+      //   R.startStage の最後で R.Shooter.start へ渡り、G.state は 'shoot' になる（90_main.js）。地形の絵は作らない（buildStages）。
+      //   ground・plats・enemies・items・checkpoints・goal は、R.buildStages と R.startStage が必ず読むので、空でも書いておく（goal は届かない所）
+      //   ステージの前の会話（talk: 'kiire'）だけは、世界の絵で出す: 喜入の岸壁・夕方（day + dusk。中景は buildKiireMid、地形は buildKiire）。
+      //   紅 150・蒼 200・咲 254（withSaki = 咲が最初から立っている。37_saki.js）・たまりん 110（38_tamarin.js）。カメラは動かない（len = 画面の幅）
+      id: 'kiire', ch: 2, day: true, dusk: true, shooter: true, title: '第3話　喜入　竜、夕空を翔ける', sub: 'STAGE 3  -  KIIRE OIL TERMINAL', bgm: 'city', len: 480,
+      talk: 'kiire', startX: 150, withSaki: true,
+      ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
@@ -743,9 +753,116 @@
     S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });
     return cv;
   }
+  // ---- 夕方の喜入の岸壁（第2章 第3話の、ステージの前の会話だけ。遊ぶのはシューティング）----
+  //   全体マップの下絵（make_world_map2.py）と同じ 3 つをそろえる: 石油タンクの列・炎の塔（フレアスタック）・沖の桟橋とタンカー。
+  //   色は明るめに塗る（55_render.js が夕焼けの色を乗算でかぶせる）
+  function oilTank(P, x, w, h, base, lit) {      // 円筒の石油タンク。x = 左はし、base = 足もとの y。上は平たい だ円の屋根
+    var top = base - h, cx = x + w / 2, k, y;
+    P.rect(x, top, w, h, '#d8dce4'); P.rect(x, top, Math.round(w * 0.2), h, '#f2f4f8'); P.rect(x + w - Math.round(w * 0.26), top, Math.round(w * 0.26), h, '#a8aebc'); P.rect(x + w - 3, top, 3, h, '#8a90a0');
+    P.ell(cx, top, w / 2, Math.max(2, w * 0.09), '#eef0f4'); P.ell(cx, top - 1, w / 2 - 3, Math.max(1, w * 0.06), '#ffffff');
+    for (y = top + 9; y < base - 3; y += 10) P.rect(x, y, w, 1, '#b8bcc8');      // 鋼板の継ぎ目
+    for (k = 0; k < h - 4; k += 2) P.px(x + 6 + Math.round(k * (w - 14) / h), base - 2 - k, '#7a8090');      // らせん階段
+    P.rect(x, base - 3, w, 3, '#9aa0ae');
+    if (lit) { P.rect(cx - 5, top + 5, 11, 7, '#a00a1e'); P.rect(cx - 2, top + 7, 4, 3, '#ffd36a'); }      // 帝国の印
+  }
+  function gasBall(P, cx, r, base) {      // まんまるのガスタンク（脚つき）
+    var cy = base - r - 5, k;
+    for (k = -1; k <= 1; k++) P.line(cx + k * (r - 2), cy + 2, cx + k * (r - 1), base, 1, '#7a8090');
+    P.disc(cx, cy, r, '#dfe3ea'); P.disc(cx - r * 0.25, cy - r * 0.25, r * 0.62, '#f4f6fa'); P.disc(cx - r * 0.4, cy - r * 0.4, r * 0.22, '#ffffff');
+    for (k = -r + 2; k <= r - 2; k++) if (Math.abs(k) > r * 0.5) P.px(cx + k, cy + Math.round(Math.sqrt(Math.max(0, r * r - k * k)) * 0.86), '#a8aebc');
+    P.rect(cx - r, cy, 2 * r + 1, 1, '#b8bcc8');
+  }
+  // 中景（960x270。左右がつながるよう、480 ごとに同じ並び）: 左にタンクの列と炎の塔、まん中は海（遠景の桜島と夕日が見える）と沖の桟橋・タンカー、右にタンク
+  function buildKiireMid() {
+    var cv = R.mk(960, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(9101), k, x, i, y;
+    for (k = 0; k < 2; k++) {
+      P.ox = k * 480;
+      // 沖の桟橋: 岸（左）から沖のつみ出し台（右）へのびる、配管をのせた細い橋。画面の上では、二人の頭より少し上の高さ
+      for (x = 150; x < 372; x += 22) { P.rect(x, 163, 2, 12, '#6a7080'); P.rect(x - 1, 172, 4, 3, '#8a90a0'); }
+      P.rect(146, 160, 232, 3, '#c8ccd6'); P.rect(146, 160, 232, 1, '#ffffff'); P.rect(146, 158, 232, 1, '#e8b040'); P.rect(146, 156, 232, 1, '#9aa0ae');
+      for (x = 150; x < 376; x += 11) P.rect(x, 156, 1, 4, '#9aa0ae');
+      // タンカー（つみ出し台の向こうに横づけ。夕日の前を横切る長い船体）
+      P.poly([[268, 150], [432, 150], [424, 164], [276, 164]], '#3a3448'); P.rect(270, 150, 160, 2, '#c84a4a'); P.rect(276, 162, 148, 2, '#7a2a30');
+      P.rect(392, 134, 26, 16, '#e8e4dc'); P.rect(392, 134, 26, 2, '#ffffff'); P.rect(396, 139, 18, 2, '#3a4a68'); P.rect(396, 144, 18, 2, '#3a4a68');      // 船橋
+      P.rect(402, 124, 7, 10, '#c84a4a'); P.rect(402, 124, 7, 2, '#3a3448');      // 煙突
+      for (x = 286; x < 384; x += 16) { P.rect(x, 146, 9, 4, '#8a8698'); P.rect(x + 3, 142, 2, 4, '#8a8698'); }      // 甲板の配管とバルブ
+      P.rect(300, 132, 2, 18, '#6a6678'); P.line(301, 132, 322, 142, 1, '#6a6678');      // デリック
+      // 桟橋の先のつみ出し台（赤いローディングアームが、船へのびる）
+      P.rect(350, 153, 30, 3, '#9aa0ae'); P.rect(350, 153, 30, 1, '#e4e8ee');
+      for (i = 0; i < 3; i++) { P.rect(356 + i * 8, 141, 2, 12, '#e04848'); P.line(357 + i * 8, 141, 363 + i * 8, 135, 1, '#e04848'); P.px(364 + i * 8, 134, '#ffd36a'); }
+      P.px(378, 152, '#ff3048');
+      // 左の岸: タンクの列（奥に小さいもの、手前に大きいもの）と、まんまるのガスタンク
+      P.rect(-4, 166, 152, R.H - 166, '#b0b4be'); P.rect(-4, 166, 152, 2, '#e4e8ee');
+      oilTank(P, 96, 30, 26, 166, false); oilTank(P, 64, 34, 32, 167, true);
+      gasBall(P, 138, 9, 168);
+      oilTank(P, 4, 56, 56, 172, true); oilTank(P, 62, 46, 40, 172, false);
+      gasBall(P, 122, 12, 172);
+      // 炎の塔（フレアスタック）: 細い鉄骨の塔のてっぺんで、余ったガスを燃やす
+      var fx = 42, ft = 58;
+      P.rect(fx, ft, 3, 172 - ft, '#8a8698'); P.rect(fx, ft, 1, 172 - ft, '#c8c4d0');
+      for (y = ft + 8; y < 168; y += 12) { P.line(fx - 5, y + 12, fx + 1, y, 1, '#8a8698'); P.line(fx + 7, y + 12, fx + 1, y, 1, '#8a8698'); P.rect(fx - 5, y + 12, 13, 1, '#8a8698'); }
+      P.ell(fx + 1, ft - 6, 4, 7, '#ff9a3a'); P.ell(fx + 1, ft - 4, 3, 5, '#ffd36a'); P.ell(fx + 1, ft - 2, 1, 3, '#fffbe0'); P.px(fx + 3, ft - 13, '#ff9a3a'); P.px(fx - 1, ft - 15, '#ffd36a');
+      for (i = 0; i < 9; i++) P.ell(fx + 6 + i * 5 + r() * 3, ft - 16 - i * 4 - r() * 3, 4 + i * 0.9, 3 + i * 0.5, 'rgba(90,70,110,' + (0.34 - i * 0.03) + ')');      // たなびく煙
+      // 右の岸: タンクがもう少し（手前の大きな壁は、地形の絵 buildKiire が描く）
+      P.rect(404, 168, 80, R.H - 168, '#b0b4be'); P.rect(404, 168, 80, 2, '#e4e8ee');
+      oilTank(P, 410, 40, 34, 170, true);
+      // 帝国の旗（タンクの屋根に並ぶ）
+      [[30, 116], [84, 132], [80, 135], [428, 136]].forEach(function (q) { P.rect(q[0], q[1] - 12, 1, 12, '#5a5068'); P.rect(q[0] + 1, q[1] - 12, 9, 6, '#a00a1e'); P.rect(q[0] + 4, q[1] - 10, 3, 2, '#ffd36a'); });
+      // 見回りのドローン（空の小さな影）
+      [[214, 96], [246, 84], [330, 104], [176, 118]].forEach(function (q) { P.rect(q[0] - 3, q[1], 7, 2, '#3a3448'); P.rect(q[0] - 5, q[1] - 1, 3, 1, '#3a3448'); P.rect(q[0] + 3, q[1] - 1, 3, 1, '#3a3448'); P.px(q[0], q[1] + 2, '#ff3048'); });
+    }
+    P.ox = 0;
+    return cv;
+  }
+  // 地形（480x270）: コンクリートの岸壁（上端 = GY）。奥に手すりと配管、右はしに近くのタンクの壁と帝国の旗、岸壁のふちに係船柱、下は海
+  function buildKiire(S, BG) {
+    var cv = R.mk(S.len, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(9202), x, y, i, k;
+    // 右はし: 近くのタンクの壁（画面の外へはみ出す大きな円筒）と、はしご
+    var tx = 424, tt = 70;
+    P.rect(tx, tt, S.len - tx, GY - tt, '#d4d8e0'); P.rect(tx, tt, 8, GY - tt, '#f2f4f8'); P.rect(tx + 8, tt, 6, GY - tt, '#e4e8ee'); P.rect(tx + 40, tt, S.len - tx - 40, GY - tt, '#b4bac6');
+    P.rect(tx - 2, tt - 3, S.len - tx + 2, 4, '#eef0f4'); P.rect(tx - 2, tt + 1, S.len - tx + 2, 1, '#9aa0ae');
+    for (y = tt + 14; y < GY - 4; y += 14) P.rect(tx, y, S.len - tx, 1, '#aab0bc');
+    for (y = tt + 4; y < GY; y += 5) P.rect(tx + 18, y, 7, 1, '#7a8090'); P.rect(tx + 18, tt - 8, 1, GY - tt + 8, '#7a8090'); P.rect(tx + 24, tt - 8, 1, GY - tt + 8, '#7a8090');      // はしご
+    P.rect(tx + 34, tt + 22, 20, 22, '#a00a1e'); P.rect(tx + 36, tt + 24, 16, 18, '#c21a30'); P.rect(tx + 41, tt + 29, 6, 8, '#ffd36a'); P.rect(tx + 43, tt + 31, 2, 4, '#a00a1e');      // 帝国の印（壁の大きな札）
+    P.rect(tx, GY - 6, S.len - tx, 6, '#8a90a0'); P.rect(tx, GY - 6, S.len - tx, 1, '#c8ccd6');
+    // 旗ざお（タンクの手前）: 帝国の旗
+    P.rect(402, GY - 86, 2, 86, '#5a5068'); P.rect(404, GY - 86, 22, 14, '#a00a1e'); P.rect(404, GY - 86, 22, 1, '#d83a4e'); P.rect(412, GY - 82, 6, 6, '#ffd36a'); P.rect(414, GY - 80, 2, 2, '#a00a1e'); P.rect(400, GY - 3, 6, 3, '#3a3448');
+    // 奥の配管（岸壁の上を横に走る 2 本）と、支えの台・バルブ
+    for (x = 6; x < 398; x += 44) { P.rect(x, GY - 14, 3, 14, '#6a7080'); P.rect(x - 1, GY - 15, 5, 2, '#8a90a0'); }
+    P.rect(0, GY - 21, 400, 4, '#c8ccd6'); P.rect(0, GY - 21, 400, 1, '#ffffff'); P.rect(0, GY - 18, 400, 1, '#8a90a0');
+    P.rect(0, GY - 14, 400, 3, '#d8b070'); P.rect(0, GY - 14, 400, 1, '#f4d8a0'); P.rect(0, GY - 12, 400, 1, '#9a7a48');
+    for (x = 28; x < 398; x += 88) { P.rect(x, GY - 22, 2, 6, '#7a8090'); P.rect(x - 1, GY - 15, 4, 5, '#9a7a48'); }
+    [70, 302].forEach(function (vx) { P.rect(vx, GY - 26, 5, 6, '#e04848'); P.rect(vx - 2, GY - 28, 9, 2, '#e04848'); P.rect(vx + 2, GY - 30, 1, 2, '#3a3448'); });      // 赤いバルブ
+    // 手すり（海がわ = 奥。細い柱と 2 本の横棒）
+    for (x = 4; x < 400; x += 18) { P.rect(x, GY - 13, 1, 13, '#e8ecf2'); }
+    P.rect(0, GY - 13, 400, 1, '#f4f6fa'); P.rect(0, GY - 7, 400, 1, '#c8ccd6');
+    // 岸壁の上の面（コンクリート）
+    P.rect(0, GY, S.len, 14, '#c8ccd2');
+    for (x = 0; x < S.len; x += 32) P.rect(x, GY, 1, 14, '#aab0b8');
+    for (i = 0; i < 70; i++) P.rect(r() * S.len | 0, GY + 2 + (r() * 11 | 0), 2 + (r() * 4 | 0), 1, r() < 0.5 ? '#dde0e6' : '#b4b8c0');
+    P.rect(0, GY, S.len, 1, '#ffffff'); P.rect(0, GY + 1, S.len, 1, '#e4e8ee');
+    for (x = 0; x < S.len; x += 12) { P.rect(x, GY + 14, 6, 4, '#f0c040'); P.rect(x + 6, GY + 14, 6, 4, '#2a2a30'); }      // ふちの黄色と黒のしま
+    // 岸壁の横の面と、古タイヤの防舷材、さびの筋
+    P.rect(0, GY + 18, S.len, 38, '#a4a8b2'); P.rect(0, GY + 18, S.len, 2, '#8a8e9a');
+    for (x = 0; x < S.len; x += 48) P.rect(x, GY + 20, 1, 36, '#8a8e9a');
+    for (i = 0; i < 26; i++) { x = r() * S.len | 0; P.rect(x, GY + 20, 1, 6 + (r() * 20 | 0), '#b08a6a'); }
+    for (x = 40; x < S.len; x += 96) { P.disc(x, GY + 34, 7, '#2a2a34'); P.disc(x, GY + 34, 3, '#a4a8b2'); P.rect(x, GY + 18, 1, 10, '#5a5a68'); }
+    // 海（岸壁の下。夕日の色のさざ波）
+    var gr = c.createLinearGradient(0, GY + 56, 0, R.H); gr.addColorStop(0, '#3a86b8'); gr.addColorStop(1, '#1e5a90'); c.fillStyle = gr; c.fillRect(0, GY + 56, S.len, R.H - GY - 56);
+    P.rect(0, GY + 56, S.len, 1, '#bfe8ff');
+    for (i = 0; i < 60; i++) P.rect(r() * S.len | 0, GY + 59 + (r() * 18 | 0), 3 + (r() * 7 | 0), 1, r() < 0.4 ? '#ffe0a0' : '#8ad0f0');
+    // 係船柱（ボラード。岸壁のふち）と、巻いたロープ
+    [58, 226, 372].forEach(function (bx) {
+      P.rect(bx - 5, GY - 2, 11, 2, '#3a3448'); P.rect(bx - 3, GY - 9, 7, 7, '#4a4658'); P.rect(bx - 3, GY - 9, 2, 7, '#6a6678'); P.rect(bx - 5, GY - 11, 11, 3, '#5a5668'); P.rect(bx - 5, GY - 11, 11, 1, '#8a8698');
+    });
+    P.ell(296, GY - 2, 8, 2, '#c8a878'); P.ell(296, GY - 3, 6, 2, '#a88858'); P.ell(296, GY - 4, 4, 1, '#c8a878');
+    // ドラム缶（左はし。帝国の赤）
+    [[14, '#a00a1e', '#d83a4e'], [25, '#4a7ae0', '#8ab0ff']].forEach(function (q) { P.rect(q[0], GY - 14, 9, 14, q[1]); P.rect(q[0], GY - 14, 2, 14, q[2]); P.rect(q[0], GY - 10, 9, 1, '#2a2a34'); P.rect(q[0], GY - 5, 9, 1, '#2a2a34'); P.rect(q[0], GY - 15, 9, 1, q[2]); });
+    return cv;
+  }
   R.drawDay = function (g, S, camX, t) {      // 昼の遠景（drawBackdrop から）
     var BG = R.BG, x;
-    var mid = S.id === 'hirakawa' ? BG.zooMid : BG.dayMid;
+    var mid = S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : BG.dayMid;
     g.drawImage(S.dusk ? BG.duskSky : BG.daySky, 0, 0);
     x = -Math.round(camX * 0.02 + t * 0.05) % 960; g.drawImage(BG.dayCloud, x, 0); g.drawImage(BG.dayCloud, x + 960, 0);
     x = -Math.round(camX * 0.04) % 960; g.drawImage(BG.dayFar, x - 60, 0); g.drawImage(BG.dayFar, x + 900, 0);
@@ -756,10 +873,10 @@
     var BG = R.BG = window.REBELL_BG_SCHOOL.build();
     BG.viaduct = buildViaduct(); BG.lattice = buildLattice();
     BG.daySky = buildDaySky(); BG.dayCloud = buildDayClouds(); BG.dayFar = buildDayFar(); BG.dayMid = buildDayMid();
-    BG.duskSky = buildDuskSky(); BG.zooMid = buildZooMid();
+    BG.duskSky = buildDuskSky(); BG.zooMid = buildZooMid(); BG.kiireMid = buildKiireMid();
     BG.cloudFar = buildClouds(6101, ['#231d55', '#3a2f7a', '#6a4a9a'], 0.8); BG.cloudNear = buildClouds(6202, ['#2a2062', '#4a3a8c', '#c86aa8'], 1.25);
     R.STAGES.forEach(function (S) {
-      S.layer = S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く
+      S.layer = S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く。シューティングのステージ（shooter）は、地形の絵を作らない
       S.solids = S.ground.map(function (g) { return { x: g[0], y: GY, w: g[1] - g[0], h: 120 }; });
       S.blockRects = (S.blocks || []).map(function (b) { return { x: b[0], y: GY - b[2], w: b[1], h: b[2] + 60 }; });      // 石の段も、ぶつかる地形に入れる
       S.solids = S.solids.concat(S.blockRects);

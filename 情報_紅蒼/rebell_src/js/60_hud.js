@@ -1409,7 +1409,10 @@
     faceFrame(g, 'kurenai', 'sad', 636, 150, 300, 204, PINK, false, 'rgba(40,0,10,.25)'); faceFrame(g, 'aoi', 'sad', 984, 150, 300, 204, CYAN, false, 'rgba(40,0,10,.25)');
     T(g, 'GAME OVER', 960, 530, 130, '#ff5a6a', 'center', SERIF, '#2a0818', 12);
     T(g, '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);
-    g.globalAlpha = 1; if (G.stateT > 50) blinkText(g, 'ENTER でチェックポイントから再開', 960, 750, 38);
+    // シューティング（第2章 第3話）は、再開の地点が「中ボスの後」の 1 つだけ。R.Shooter.state().ckpt（0 = 最初から、1 = 中ボスの後）が読めれば、それに合わせる
+    var how = 'ENTER でチェックポイントから再開', sh = R.Shooter, ck;
+    if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? 'ENTER で中ボスの後から再開' : 'ENTER で最初からやり直す'; }
+    g.globalAlpha = 1; if (G.stateT > 50) blinkText(g, how, 960, 750, 38);
   };
   function stats(g, y) {
     var s = Math.floor(G.time / 60), rows = [['TIME', Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2)], ['MAX COMBO', G.maxCombo + ' HIT'], ['撃破数', G.kills], ['LEVEL', 'Lv.' + G.pl.lv]];

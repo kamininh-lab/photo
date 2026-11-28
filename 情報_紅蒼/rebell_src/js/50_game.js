@@ -1359,6 +1359,7 @@
     if (Math.abs(dx) < 260 && onScreen(e.x, 30, e.y)) {
       e.face = R.sign(dx);
       var want = p.x - e.face * 110;
+      if (e.amb && G.arena) want = clamp(want, G.arena[0] + 40, G.arena[1] - 40);      // 待ち伏せのドローン: 自機が壁ぎわにいても、囲いの外で止まらない
       e.vx += clamp((want - e.x) * 0.002, -0.05, 0.05);
       if (e.cd <= 0) { e.cd = rand(140, 200); e.aim = 26; }
     }
@@ -1371,6 +1372,8 @@
       }
     }
     e.vx = clamp(e.vx * 0.97, -1.4, 1.4); e.x += e.vx;
+    // 待ち伏せのドローンは、囲いの中に留める（吹き飛ばされて外へ出ると、近づけないまま「倒しきるまで進めない」が終わらなかった）
+    if (e.amb && G.arena && (e.x < G.arena[0] + 14 || e.x > G.arena[1] - 14)) { e.x = clamp(e.x, G.arena[0] + 14, G.arena[1] - 14); e.vx = 0; }
     e.y = e.baseY + Math.sin(e.animT * 0.05) * 8;
   }
   function updGuard(e) {
@@ -1612,6 +1615,7 @@
     G.goalT = 0;
     G.card = null; G.talk = null;
     G.state = 'play'; G.stateT = 0; G.fade = 1; G.fadeDir = -1;
+    if (S.shooter && R.Shooter) { R.Shooter.start(fromCheckpoint, talk); return; }      // シューティングのステージ（第2章 第3話。70_shooter.js）: ここから先は R.Shooter が受けもつ（G.state は 'shoot'）
     if (talk && S.withMako && R.Mako && R.Mako.ensure) {      // 大森も一緒にいる会話（第2章 第1話の前）: 会話のあいだだけ立たせて、終わったら外す（別行動に移る）
       R.Mako.ensure(); G.mako.x = p.x + 104; G.mako.face = -1;      // 二人の右に立って、向かい合う
       R.beginTalk(talk, { onEnd: function () { if (G.mako) G.mako.on = false; } });
@@ -1624,6 +1628,7 @@
   var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260 };
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
+    if (S.shooter && R.Shooter && R.Shooter.grade) return R.Shooter.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
     var sec = s.time / 60, par = PAR[S.id] || 240, ct = S.sky || S.vertical ? [20, 10, 4] : [50, 30, 12];
     var tp = sec <= par ? 3 : sec <= par * 1.35 ? 2 : sec <= par * 1.8 ? 1 : 0;
     var cp = s.combo >= ct[0] ? 3 : s.combo >= ct[1] ? 2 : s.combo >= ct[2] ? 1 : 0;

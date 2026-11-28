@@ -311,6 +311,68 @@
       { who: 'kurenai', face: 'joy', pose: 'event', text: ['ほんと！？　百人力だよ、咲ちゃん！', 'よーし、次は喜入だ！'] },
       { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] },
       { who: 'aoi', face: 'joy', text: ['ふふっ。よろしくね、咲さん。'] }
+    ],
+    // 第2章 第3話（喜入）の前: 夕方の岸壁（世界の絵。40_stage.js の buildKiire）。紅・蒼・咲が立っている（咲は最初から。37_saki.js）。
+    //   黒瀬のカードをカメラに入れると、光の中から たまりん が現れ（glow → appear）、最後に竜へ変身して画面が白くなる（morph）。演出は 38_tamarin.js。
+    //   たまりん = こどもっぽい・語尾はふつう・一人称「ぼく」・「くれない」「あおい」「さき」と呼ぶ（ユーザー指定）。正体は語らない（聞かれても、話をそらす）。
+    //   カードを喜入まで入れなかった理由（紅が忘れていた）・印が沖の桟橋の先で道がない・たまりんが中で声を聞いていた、は私の解釈（2026-11-29。ユーザー未確認）
+    kiire: [
+      { who: 'kurenai', face: 'joy', text: ['着いたー！　ここが喜入！', 'タンクがでっかい！　まんまるだよ！'] },
+      { who: 'aoi', face: 'normal', text: ['……でも、ぜんぶに帝国の旗。', '海も空も、機兵とドローンだらけだね。'] },
+      { who: 'saki', face: 'trouble', text: ['カメラの印は、あの沖の桟橋の先です。', 'でも、歩いて行ける道は、ありませんね……。'] },
+      { who: 'kurenai', face: 'silly', text: ['うーん、泳ぐ？　……あっ、そうだ、蒼！', '黒瀬さんのカード、まだ入れてなかった！'] },
+      { who: 'aoi', face: 'smile', text: ['ふふっ、私も、いま言おうと思ってた。', '一緒に見よう、紅。……入れるね。'] },
+      { who: 'saki', face: 'surprise', glow: true, text: ['カメラが、光って……！', 'あたたかい……いきものの、気配がします。'] },
+      { who: 'tamarin', face: 'smile', appear: true, text: ['ぷはーっ！　やっと出られたぁ！', 'ぼく、たまりん！　よろしくね！'] },
+      { who: 'kurenai', face: 'surprise', text: ['えええっ！？　カメラから、子どもが！？', 'しかも、玉に乗ってるーっ！'] },
+      { who: 'aoi', face: 'puzzled', text: ['たまりん。あなた、どこから来たの？', 'どうして、黒瀬さんのカードの中に？'] },
+      { who: 'tamarin', face: 'think', text: ['うーん……えっとね……。', '……それより、おなかすいたぁ。'] },
+      { who: 'tamarin', face: 'normal', text: ['ねえ、くれない。', 'なにか、たべるものない？'] },
+      { who: 'kurenai', face: 'wry', text: ['ごめん、おやつは平川で食べちゃった……。', 'って、なんであたしの名前、知ってるの！？'] },
+      { who: 'tamarin', face: 'smile', text: ['さっき、中まで きこえてたもん。', 'くれない、あおい、さき。ね、おぼえた！'] },
+      { who: 'saki', face: 'smile', text: ['ふふっ……この子の声、いきものたちと同じ。', 'うそのない、あったかい声です。'] },
+      { who: 'aoi', face: 'normal', text: ['たまりん。私たち、あの沖まで行きたいの。', 'でも、空を飛べなくて。'] },
+      { who: 'tamarin', face: 'fight', morph: true, text: ['とぶの？　じゃあ、ぼくが のせてあげる！', '見ててね。せーの……えいっ！'] }
+    ],
+    // 変身のあと: 空の上。シューティングの絵（夕焼けの空に、幼い竜）の上に、会話の帯だけが出る（70_shooter.js の R.Shooter.start から）。終わると出撃。
+    //   二人が《龍》とのちがいを言う・咲はマンタとイルカで海から援護する、は私の解釈
+    kiire_fly: [
+      { who: 'kurenai', face: 'surprise', text: ['りゅ、龍ーっ！？　……あれ、でも、', '学園の《龍》とちがう。ちっちゃくて、かわいい！'] },
+      { who: 'aoi', face: 'relief', text: ['うん。こわくない。あの龍みたいな、', '重い気配がしないもの。'] },
+      { who: 'tamarin', face: 'smile', text: ['せなか、のっていいよ！', 'ぼく、とぶのは とくいなんだ。……たぶん！'] },
+      { who: 'saki', face: 'resolve', text: ['海からは、私とマンタたちが援護します。', 'イルカのみんなも一緒です。まかせてください！'] },
+      { who: 'kurenai', face: 'resolve', pose: 'event', text: ['よーし！　竜の背中で、空の旅だ！', '行っくよー、たまりん！'] },
+      { who: 'aoi', face: 'joy', pose: 'stance', text: ['うん。行こう、紅。', '――今度は、みんなで。'] }
+    ],
+    // ボス「帝国機竜」が定位置に着いたとき（シューティングの絵の上。初回だけ）。どちらかが倒れていても通じるように書いてある（倒れている子の台詞は抜ける）。
+    //   背の機兵は、中ボスと同じ機兵。機竜は《龍》をまねて作った物・たまりん「ほんものの りゅうは、ぼくだよ」は私の解釈
+    kiire_boss: [
+      { who: 'aoi', face: 'normal', text: ['基地の灯り……もう、夜だね。', '……来た。雲の向こうから。'] },
+      { who: 'kurenai', face: 'surprise', text: ['うわっ、でっかい！　鉄の……竜！？', '背中に、また あの機兵が乗ってる！'] },
+      { who: 'tamarin', face: 'surprise', text: ['……あれ、ぼくに にてる。', 'でも、目がつめたいよ。声も、きこえない。'] },
+      { who: 'aoi', face: 'puzzled', text: ['帝国の、機械の竜……。', '《龍》を、まねて作ったんだね。'] },
+      { who: 'tamarin', face: 'fight', text: ['まねっこなんか、こわくないもん！', 'ほんものの りゅうは、ぼくだよ！'] },
+      { who: 'kurenai', face: 'anger', pose: 'stance', text: ['へへっ、言うねぇ、たまりん！', 'よーし、本物の力、見せちゃおう！'] },
+      { who: 'aoi', face: 'normal', pose: 'stance', text: ['うん。しっかり、つかまっててね。', '――行くよ、たまりん！'] }
+    ],
+    // 機竜を落としたあと（シューティングの絵の上。倒れていた子は HP 1 で起きている）。終わると、ステージクリア → 第2章のマップ。
+    //   たまりんが仲間になる・「あのこ、からっぽだったよ」・次の印は指宿・「なつかしい におい」（mystery の顔は、ここ 1 回だけ）・「四人で」は私の解釈
+    kiire_end: [
+      { who: 'kurenai', face: 'joy', text: ['やったぁー！　機械の竜、撃墜！', 'たまりん、すっごくかっこよかったよ！'] },
+      { who: 'tamarin', face: 'smile', text: ['えへへ、ほめられちゃった。', 'でも、おなか、ぺこぺこ……。'] },
+      { who: 'saki', face: 'joy', text: ['みなさん、ごぶじですか！', 'イルカたちも、大よろこびです。'] },
+      { who: 'tamarin', face: 'smile', text: ['さきの おやつ、ぜーんぶ おいしかった！', 'また なげてね！'] },
+      { who: 'aoi', face: 'puzzled', text: ['……あの機械の竜、《龍》にそっくりだった。', '帝国は、どうして龍の形を作ったんだろう。'] },
+      { who: 'tamarin', face: 'think', text: ['……あのこ、からっぽだったよ。', 'こころが ないのに、とばされてたんだ。'] },
+      { who: 'kurenai', face: 'serious', text: ['うん、ぜんぜん別ものだったよ。', 'たまりんの背中は、あったかかったもん。'] },
+      { who: 'tamarin', face: 'think', text: ['ぼく、じぶんのこと、よくわかんないけど……', 'それでも、いっしょにいて、いい？'] },
+      { who: 'kurenai', face: 'smile', text: ['あたりまえだよ！', 'たまりんは、もう、あたしたちの仲間！'] },
+      { who: 'aoi', face: 'shy', text: ['ふふっ。わからないことは、', '一緒に、ゆっくり探していこうね。'] },
+      { who: 'saki', face: 'surprise', text: ['あっ、カメラがまた光っています！', '地図の印が……もっと、南に。'] },
+      { who: 'aoi', face: 'normal', text: ['……指宿。砂の浜と、温泉の町だね。', '茉子さんの知らせも、そろそろ届くかな。'] },
+      { who: 'tamarin', face: 'mystery', text: ['いぶすき……。', '……ふふ。なんだか、なつかしい においがする。'] },
+      { who: 'kurenai', face: 'resolve', pose: 'event', text: ['よーし、次は指宿だ！', '四人で、真実まで一直線だよ！'] },
+      { who: 'aoi', face: 'joy', pose: 'stance', text: ['ふふっ。行こう、紅。', '咲さんも、たまりんも。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -325,6 +387,9 @@
     mako: { side: -1, col: '#ff8ae0', dark: '#1e0a2e', lite: '#6a2a8a', mid: '#3e1660', plate: '#3a1452', name: '大森', kana: 'おおもり', en: 'OMORI MAKO', icon: null, pics: true },
     // 大倉 咲: 第2章 第2話で出会う（37_saki.js）。pics = 表情ごとの絵（09_saki_art.js）: フェイスカットインの normal 通常 / smile 微笑み / surprise 驚き / trouble 困惑 / resolve 決意 / joy うれしい、ほかに relief / serious / shy
     saki: { side: 1, col: '#7ad8ff', dark: '#06142e', lite: '#1a5a9a', mid: '#103a6a', plate: '#0e3260', name: '大倉', kana: 'おおくら', en: 'OKURA SAKI', icon: null, pics: true },
+    // たまりん: 第2章 第3話（喜入）でカメラの光の中から現れる、玉に乗った竜の子（38_tamarin.js）。地上では二人の左に立つので、左から出す。
+    //   pics = 表情ごとの絵（09_tamarin_art.js）: normal / smile / surprise / think / fight / mystery（mystery は、ほのめかす場面だけ）。kana は空（名前がひらがな）
+    tamarin: { side: -1, col: '#7dffb0', dark: '#06301e', lite: '#1a8a5a', mid: '#0e5a3a', plate: '#0c4a30', name: 'たまりん', kana: '', en: 'TAMARIN', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
@@ -338,6 +403,8 @@
     var K = (window.REBELL_SAKI && window.REBELL_SAKI.pics) || {};      // 大倉 咲の絵（ない表情は normal で代える）
     for (k in K) { im = new Image(); im.src = K[k]; PICS['saki_' + k] = im; }
     if (PICS.saki_normal && !PICS.saki_smile) PICS.saki_smile = PICS.saki_normal;
+    var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
+    for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();
 
   function count(ln) { var n = 0, i; for (i = 0; i < ln.text.length; i++) n += ln.text[i].length; return n; }
@@ -356,6 +423,7 @@
   function finish() {
     var vs = G.talk.vs || G.talk.mid, cb = G.talk.onEnd;
     G.pl.animT = G.talk.T;      // 立ち姿の呼吸を、会話中の続きから
+    if (R.Tamarin && R.Tamarin.end) R.Tamarin.end(G.talk);      // 変身の会話のあとは、次の場面を白から始める（38_tamarin.js）
     G.talk = null; G.state = 'play'; G.stateT = 0;
     if (!vs) R.openStage();     // ステージの前の会話なら、ここで章の題と曲
     if (cb) cb();
@@ -374,6 +442,7 @@
     if (skip && tk.inT > 10) { leave(tk); return; }
     if (tk.inT < IN) return;
     tk.t++;
+    if (R.Tamarin && R.Tamarin.tick) R.Tamarin.tick(tk);      // たまりんの演出の音（38_tamarin.js。描くほうでは鳴らさない）
     if (ok && tk.t > 6) {
       ln = tk.lines[tk.i];
       if (shownOf(tk) < count(ln)) tk.full = true;                                    // 出ている途中なら、まず全部出す
@@ -416,8 +485,8 @@
       return;
     }
     if (tk.mid) kx = Math.min(kx, cam + R.W - GAP - 24);      // ステージの終わりの会話: 蒼が画面の右へはみ出さないように
-    if (!(tk.mid && p.chars.aoi.down)) actor('aoi', kx + GAP, -1, 40, GAP + 34);      // 蒼を先に描く（跳び去るとき、紅の後ろを通る）
-    if (!(tk.mid && p.chars.kurenai.down)) actor('kurenai', kx, 1, 0, 0);
+    if (!(tk.mid && p.chars.aoi.down)) actor('aoi', kx + GAP, -1, 40, G.S && G.S.shooter ? 0 : GAP + 34);      // シューティングの前（喜入）は、二人とも竜に乗るので、跳び去らない      // 蒼を先に描く（跳び去るとき、紅の後ろを通る）
+    if (!(tk.mid && p.chars.kurenai.down)) actor('kurenai', kx, R.Tamarin && R.Tamarin.onStage && R.Tamarin.onStage(tk) ? -1 : 1, 0, 0);      // たまりん（二人の左。38_tamarin.js）が出てきたら、紅はそちらを向く
   };
   // 中ボスの大きな絵（顔とカメラが入るように、上寄りを切り取る）
   function drawPortrait(g, x, y, w, h) {
@@ -467,8 +536,9 @@
     g.lineWidth = 3; g.strokeStyle = col;
     g.beginPath(); g.moveTo(x0 + sk, y + 9); g.lineTo(x0 + w + sk, y + 9); g.moveTo(x0, y + h - 9); g.lineTo(x0 + w, y + h - 9); g.stroke();
     // 名前
-    var nx = K ? x0 + w - 200 : x0 + sk + 216;
-    T(g, W.name, nx, y + (W.name.length > 1 ? 184 : 190), W.name.length > 1 ? 140 : 168, col, 'center', U.MIN, '#ffffff', 9);
+    var nx = K ? x0 + w - 200 : x0 + sk + 216, nl = W.name.length;
+    if (nl >= 3) T(g, W.name, nx, y + 170, nl > 3 ? 92 : 112, col, 'center', U.MIN, '#ffffff', 8);      // 3 文字より長い名前（たまりん）は、小さくして帯に収める
+    else T(g, W.name, nx, y + (nl > 1 ? 184 : 190), nl > 1 ? 140 : 168, col, 'center', U.MIN, '#ffffff', 9);
     T(g, W.en, nx, y + 246, 30, '#ffffff', 'center', U.font, '#120a30', 6);
     if (W.tag) {      // 通信の札（点が明滅する）。裏切りのあとは、紅い札に
       var tg2 = turned && W.tag2;
@@ -486,8 +556,11 @@
     // 名札（紅は左、蒼と中ボスは右）
     var nw = 286, nx = K ? x + 46 : x + w - 46 - nw, two = W.name.length > 1;
     panel(g, nx, y - 36, nw, 62, 12, W.plate, col, 4);
-    T(g, W.name, nx + (two ? 78 : 54), y + 12, 50, '#ffffff', 'center', U.MIN, '#120a30', 6);
-    T(g, W.kana, nx + (two ? 142 : 100), y + 7, 30, '#ffffff', 'left', U.font, '#120a30', 5);
+    if (W.name.length >= 3) T(g, W.name, nx + nw / 2, y + 9, 40, '#ffffff', 'center', U.MIN, '#120a30', 6);      // 長い名前は、名札のまん中に小さめで（読みがなは出さない）
+    else {
+      T(g, W.name, nx + (two ? 78 : 54), y + 12, 50, '#ffffff', 'center', U.MIN, '#120a30', 6);
+      T(g, W.kana, nx + (two ? 142 : 100), y + 7, 30, '#ffffff', 'left', U.font, '#120a30', 5);
+    }
     // 台詞（1 文字ずつ出る）
     var y0 = y + (ln.text.length > 1 ? 106 : 138);
     for (i = 0; i < ln.text.length && n > 0; i++) { T(g, ln.text[i].slice(0, n), x + 70, y0 + i * 64, 44, '#ffffff', 'left', U.font, '#120a30', 8); n -= ln.text[i].length; }
@@ -505,6 +578,10 @@
     // 背景を少し暗くして、上下に黒い帯（映画のような画面）
     g.fillStyle = 'rgba(6,3,22,' + (0.34 * vis) + ')'; g.fillRect(0, 0, 1920, 1080);
     var bh = 62 * vis; g.fillStyle = '#05030f'; g.fillRect(0, 0, 1920, bh); g.fillRect(0, 1080 - bh, 1920, bh + 2);
+    // たまりんの変身の白い光（38_tamarin.js）: 立ち姿や前景より上、会話の帯より下
+    if (R.Tamarin && R.Tamarin.hud) R.Tamarin.hud(g);
+    var wt = R.Tamarin && R.Tamarin.white ? R.Tamarin.white() : 0;
+    if (wt > 0) { g.fillStyle = 'rgba(255,255,255,' + wt + ')'; g.fillRect(0, 0, 1920, 1080); }
     // カットイン（前の台詞の帯はすべり出て、いまの台詞の帯がすべり込む）
     var turned = false, tj; for (tj = 0; tj <= tk.i && tj < tk.lines.length; tj++) if (tk.lines[tj].turn) turned = true;      // この会話で、四角がもう裏切りを明かしたか
     if (tk.prev) band(g, tk.prev.who, tk.prev.face, 1 - R.ease(Math.min(1, tk.prev.t / 7)), tk.T, 99, turned && !tk.lines[tk.i].turn);
