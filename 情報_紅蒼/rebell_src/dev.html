@@ -14056,6 +14056,7 @@ seed: function (n) { rbSeed = (n === undefined || n === null) ? null : n; rebell
 'use strict';
 var R = window.REBELL;
 var FW = 224, FH = 270, SP = null, BAD = [];
+var DRK = 0.4;
 var PI = Math.PI, TAU = Math.PI * 2;
 var OUT = '#160d2a';
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -15226,7 +15227,7 @@ fxAnim(SP.foam, Z.x + sd * (16 + Math.random() * 3), Z.y + 2 + Math.random() * 2
 if (TT % 4 === 0) fxAnim(SP.foam, Z.x + rnd(-1.5, 1.5), Z.y + 15, 5, { lay: 0, vy: 0.9 });
 }
 if (ST.launch > 0 && V.water(Z.x, Z.y + 10)) for (i = 0; i < 2; i++) fxPix(Z.x + rnd(-14, 14), Z.y + 12, rnd(-0.6, 0.6), rnd(1, 2.6), 14, DROP, { s: 2 });
-if (Z.tam && TT % 3 === 0) fxAnim(SP.twinkle[TT % 2 ? 'w' : 'h'], Z.tam.x - Z.tam.dir * 22 + rnd(-8, 8), Z.tam.y + rnd(-10, 6), 4, { scroll: 0, vx: -Z.tam.dir * 0.3, vy: 0.2 });
+if (Z.tam && TT % 3 === 0) fxAnim(SP.twinkle[TT % 2 ? 'w' : 'h'], Z.tam.x - Z.tam.dir * 18 + rnd(-7, 7), Z.tam.y + rnd(-8, 5), 4, { scroll: 0, vx: -Z.tam.dir * 0.3, vy: 0.2 });
 for (i = 0; i < Z.foes.length; i++) {
 e = Z.foes[i];
 if (e.kind === 'carrier' && e.hp < e.max * 0.5 && (TT + i) % 5 === 0) fxAnim(SP.smoke, e.x + rnd(-12, 12), e.y + rnd(-6, 2), 3, { vy: -0.9, vx: rnd(-0.2, 0.2), scroll: 0 });
@@ -15492,7 +15493,7 @@ if (Z.boss) drawBoss(g, V);
 g.globalAlpha = 0.26;
 for (i = 0; i < Z.foes.length; i++) { e = Z.foes[i]; if (e.w === undefined) { s = airSprite(e); spr(g, s.sh, e.x + (e.kind === 'carrier' ? 10 : 7), e.y + (e.kind === 'carrier' ? 13 : 9)); } }
 for (i = 0; i < Z.items.length; i++) { e = Z.items[i]; s = SP.item[e.k] ? SP.item[e.k][0] : SP.item.star[0]; spr(g, s.sh, e.x + 4, e.y + 6); }
-if (Z.tam) { s = SP.dragon[[0, 2, 4, 2][(Z.tam.t >> 2) & 3]].sh; g.drawImage(s, Math.round(Z.tam.x + 11 - s.ax / 2), Math.round(Z.tam.y + 17 - s.ay / 2), s.width / 2, s.height / 2); }
+if (Z.tam) { s = SP.dragon[[0, 2, 4, 2][(Z.tam.t >> 2) & 3]].sh; g.drawImage(s, Math.round(Z.tam.x + 9 - s.ax * DRK), Math.round(Z.tam.y + 14 - s.ay * DRK), s.width * DRK, s.height * DRK); }
 var P = V.pre, show = P ? P.rise >= 8 : (Z.state === 'play' || (Z.state === 'done' && !Z.lost));
 if (show) { s = SP.manta[2][(t >> 3) & 3].sh; g.globalAlpha = 0.24; g.drawImage(s, Math.round(Z.x + 2.5 - s.ax / 2), Math.round(Z.y + 4 - s.ay / 2), s.width / 2, s.height / 2); }
 g.globalAlpha = 1;
@@ -15523,7 +15524,7 @@ rider(F, 'kurenai', pier.x + 30, py + Math.round(Math.sin(t / 17 + 2)) * 0.5, t,
 sprH(F, SP.tama, pier.x + 43, py + 1 + Math.round(Math.sin(t / 9)) * 0.5);
 }
 drawManta(F, V);
-if (Z.tam) { var T = Z.tam, w = [0, 1, 2, 1][(T.t >> 2) & 3], open = T.x > 6 && T.x < FW - 6 && T.t % 5 < 3 ? 1 : 0; sprH(F, SP.dragon[w * 2 + open], T.x, T.y); }
+if (Z.tam) { var T = Z.tam, w = [0, 1, 2, 1][(T.t >> 2) & 3], open = T.x > 6 && T.x < FW - 6 && T.t % 5 < 3 ? 1 : 0, ds = SP.dragon[w * 2 + open]; F.drawImage(ds, Math.round((T.x - ds.ax * DRK) * 2) / 2, Math.round((T.y - ds.ay * DRK) * 2) / 2, ds.width * DRK, ds.height * DRK); }
 },
 drawTop: function (g, V) {
 if (!SP) return; if (!ST) resetState();
