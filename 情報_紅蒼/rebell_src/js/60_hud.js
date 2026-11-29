@@ -299,15 +299,16 @@
   }
 
   // 右下: 2P（四角のドローン）の状態。四角の顔と、修理・シールドが使えるまでの帯。ドローンを呼ぶまでは出さない
-  var shikakuPic = null;
+  var shikakuPic = null, tamaPic = null;      // 第2章 第4話のあとは、たまりんが動かすドローン（R.DRONE_TAMA）
   function droneHud(g) {
     if (!shikakuPic && window.REBELL_SHIKAKU) { shikakuPic = new Image(); shikakuPic.src = window.REBELL_SHIKAKU.smile; }
+    if (!tamaPic && window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) { tamaPic = new Image(); tamaPic.src = window.REBELL_TAMARIN.pics.fight || window.REBELL_TAMARIN.pics.smile; }
     var d = G.drone; if (!d || !d.on || G.state === 'pause') return;      // ポーズ中は、操作説明に重なるので出さない
-    var C = R.DRONE_CFG, x = 1452, y = 916, i;
-    panel(g, x, y, 440, 132, 14, 'rgba(10,22,52,.86)', '#ffc84a', 4);
-    if (shikakuPic && shikakuPic.complete && shikakuPic.naturalWidth) { g.save(); g.beginPath(); g.rect(x + 12, y + 12, 150, 108); g.clip(); g.drawImage(shikakuPic, x + 12, y + 12, 159, 108); g.restore(); }
-    g.strokeStyle = '#ffc84a'; g.lineWidth = 3; g.strokeRect(x + 12, y + 12, 150, 108);
-    T(g, '2P  四角のドローン', x + 178, y + 36, 24, '#ffc84a', 'left', UI, '#07122e', 5);
+    var C = R.DRONE_CFG, x = 1452, y = 916, i, tama = R.DRONE_TAMA && R.DRONE_TAMA(), col = tama ? '#7dffb0' : '#ffc84a', pic = tama ? tamaPic : shikakuPic;
+    panel(g, x, y, 440, 132, 14, 'rgba(10,22,52,.86)', col, 4);
+    if (pic && pic.complete && pic.naturalWidth) { g.save(); g.beginPath(); g.rect(x + 12, y + 12, 150, 108); g.clip(); g.drawImage(pic, x + 12, y + 12, 159, 108); g.restore(); }
+    g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(x + 12, y + 12, 150, 108);
+    T(g, tama ? '2P  たまりんのドローン' : '2P  四角のドローン', x + 178, y + 36, 24, col, 'left', UI, '#07122e', 5);
     var rows = [['5 修理', 1 - d.repCd / C.REP_CD, d.healT > 0, '#9dffb0'], ['+ シールド', d.shieldT > 0 ? 1 : 1 - d.shdCd / C.SHD_CD, d.shieldT > 0, '#ffe8a0']];
     for (i = 0; i < 2; i++) {
       var r = rows[i], yy = y + 66 + i * 38, ready = r[1] >= 1;
