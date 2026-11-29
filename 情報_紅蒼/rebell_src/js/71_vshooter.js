@@ -456,6 +456,7 @@
     if (Z.endT > 0 && --Z.endT === 0) {
       var C = G.pl.chars; ['kurenai', 'aoi'].forEach(function (k) { if (C[k].down) { C[k].down = false; C[k].hp = 1; } });
       Z.state = 'done';
+      Z.shots = []; Z.eb = []; Z.tam = null;      // 会話の間は、自機の弾・たまりんの火と竜・敵弾を消しておく
       if (hasTalk('ibusuki_end')) R.beginTalk('ibusuki_end', { mid: true, onEnd: clear }); else clear();
     }
   }
@@ -463,6 +464,7 @@
   function hasTalk(k) { var L = R.TALKS && R.TALKS[k], C = G.pl.chars; return !!(L && L.length && R.beginTalk && L.some(function (l) { return !(C[l.who] && C[l.who].down); })); }
   function talk(k, fn) {
     if (!hasTalk(k)) { if (fn) fn(); return; }
+    Z.shots = []; Z.eb = []; Z.tam = null;      // 会話の間は、弾・火・竜を消しておく
     R.beginTalk(k, { mid: true, onEnd: function () { G.state = 'shoot'; G.stateT = 0; Z.inv = Math.max(Z.inv, 60); if (fn) fn(); } });
   }
 
