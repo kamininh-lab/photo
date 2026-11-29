@@ -2,7 +2,7 @@
 //   絵は 09_saki_art.js（make_saki.py が作る）。主人公と同じ高解像度の層に描く（55_render.js の renderChars の会話のところから）
 (function () {
   'use strict';
-  var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 0.72;      // 背丈 約 31 ドット（紅・蒼の 33〜35 より小さく。2026-12 ユーザーの要望）
+  var R = window.REBELL, D = window.REBELL_SAKI, img = null, SC = 0.5;      // 絵の 1 点 = ゲームの 0.5 ドット（紅・蒼と同じ細かさ）。背丈 約 31 ドット（紅・蒼より小さく。2026-12 ユーザーの要望）。絵は IMG_0660.PNG から saki_sheet.py が切り出す（2026-11-29）
   if (D) { img = new Image(); img.src = D.img; }
   R.Saki = {
     // 会話の中で、咲の最初の台詞から歩いてきて、二人の向かい（ボスのいた側）に立つ
@@ -16,7 +16,7 @@
       var side = tk.vs && tk.vs.x < p.x ? -1 : 1;      // 二人が向いている側から来る
       var tx = p.x + side * (stay ? 104 : 74); tx = Math.max(cam + 22, Math.min(cam + R.W - 22, tx));
       var u = stay ? 1 : Math.min(1, (tk.T - tk.sakiT) / 46), sx = side > 0 ? cam + R.W + 16 : cam - 16, x = sx + (tx - sx) * u - cam, y = p.y;
-      var F = D.frames.idle, f = F[u < 1 ? (tk.T >> 2) % F.length : (tk.T >> 4) % F.length];
+      var F = u < 1 && D.frames.walk ? D.frames.walk : D.frames.idle, f = F[u < 1 ? (tk.T >> 2) % F.length : (tk.T >> 4) % F.length];      // 歩いてくる間は歩き、着いたら待機
       if (u < 1) y -= Math.abs(Math.sin((tk.T - tk.sakiT) * 0.4)) * 2;      // 小走り
       var ln = tk.lines[tk.i]; if (u >= 1 && ln.who === 'saki' && tk.t < 14) y -= Math.round(4 * Math.sin(Math.PI * tk.t / 14));      // 話しはじめに、ぴょこん
       g.save();

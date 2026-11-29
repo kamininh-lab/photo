@@ -12,6 +12,7 @@ from PIL import Image, ImageFilter
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
+import saki_sheet      # 2026-11-29 から、立ち姿・歩きはユーザーが用意したシート（art/source/IMG_0660.PNG）から saki_sheet.py が切り出す
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
@@ -50,7 +51,7 @@ def main():
     ground = int(round(np.median([f['bottom'] for f in got])))
     for f in got:
         f['oy'] = int(round(ground - f['top'])); f['ox'] = int(round(f['bx']))
-    frames = {'idle': got}
+    frames = saki_sheet.build()      # 上の古いシートからの切り出し（got）は使わない
     atlas = MS.pack(frames, 128)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
     uri, size, kind = MS.encode(atlas, 96, True)
