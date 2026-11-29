@@ -14829,8 +14829,15 @@ gstamp(G2, DTAIL, 28, 0);
 gstamp(G2, mir(DBODY, { G: 'D', C: 'c' }, false), 22, 6);
 var head = mir(DHEAD, null, false);
 if (!open) head = head.map(function (r, n) { return n >= 14 && n <= 16 ? r.replace('IIIIII', 'JKKKKJ').replace('IYYYYI', 'JJJJJJ').replace('IIII', 'JJJJ') : r; });
-gstamp(G2, head, 19, 14);
-b = rim(scale2x(px(grows(G2), DP, 'dragon'))); b.ax = 61; b.ay = 37; SP.dragon.push(cv(b, HI));
+var base = scale2x(px(grows(G2), DP, 'dragon')), hg = grid(22, 20);
+gstamp(hg, head, 0, 0);
+var hb = scale2x(px(grows(hg), DP, 'dhead')), HK = 0.72, hw = Math.round(hb.w * HK), hh = Math.round(hb.h * HK), hs = buf(hw, hh), hx, hy;
+for (hy = 0; hy < hh; hy++) for (hx = 0; hx < hw; hx++) {
+var sk = (Math.min(hb.h - 1, Math.floor((hy + 0.5) / HK)) * hb.w + Math.min(hb.w - 1, Math.floor((hx + 0.5) / HK))) * 4;
+if (hb.d[sk + 3]) put(hs, hx, hy, [hb.d[sk], hb.d[sk + 1], hb.d[sk + 2], hb.d[sk + 3]]);
+}
+stamp(base, hs, Math.round(60 - hw / 2), 30);
+b = rim(base); b.ax = 61; b.ay = 37; SP.dragon.push(cv(b, HI));
 });
 });
 SP.core = [0, 1].map(function (k) {
