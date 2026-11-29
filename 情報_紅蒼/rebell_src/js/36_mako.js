@@ -11,12 +11,13 @@
   'use strict';
   var R = window.REBELL, PI = Math.PI, clamp = R.clamp, GY = R.GY;
   var D = window.REBELL_MAKO || { frames: {}, pics: {} }, FR = D.frames, img = null, G, X;
-  var SC = 0.5;      // 絵の 1 点 = ゲームの 0.5 ドット（紅・蒼と同じ細かさ）。背丈 約 34 ドット。絵は mako_pixel.py が描いたドット絵（2026-11-29）
+  var SC = 0.5;      // 絵の 1 点 = ゲームの 0.5 ドット（紅・蒼と同じ細かさ）。背丈 約 34 ドット。絵はユーザーが用意したシート IMG_0658.PNG から mako_sheet.py が切り出したもの（2026-11-29）
   var HEAL_CD = 540, HEAL_AMT = 0.24, HEAL_LEN = 50, REZ_CD = 1500, DOME_CD = 960, DOME_LEN = 360, SHOT_CD = 70;
   R.MAKO_CFG = { HEAL_CD: HEAL_CD, DOME_CD: DOME_CD, REZ_CD: REZ_CD };
   if (D.img) { img = new Image(); img.src = D.img; }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function fr(name, i) { var a = FR[name]; return a ? a[Math.max(0, Math.min(i, a.length - 1))] : null; }
+  function cyc(name, k) { var a = FR[name]; return a ? a[((k % a.length) + a.length) % a.length] : null; }      // くり返すコマ（コマの数はシートしだい）
   // 台詞（お姉さんらしく、やさしく、でも少しだけ叱る）。順に回して使う
   var SAY = {
     heal: ['茉子「無理はしないで。……はい、これで大丈夫」', '茉子「もう、また無茶して。ほら、じっとして」', '茉子「深呼吸。痛いのは、すぐ消えるからね」', '茉子「よくがんばってる。……でも、まだ倒れちゃだめだよ」'],
@@ -188,10 +189,10 @@
       if (m.st === 'hop') { var u = Math.min(1, m.t / m.dur); f = fr('jump', u < 0.2 ? 0 : u < 0.45 ? 1 : u < 0.7 ? 2 : u < 0.9 ? 3 : 4); }
       else if (m.act) f = m.act.k === 'shot' ? fr('shot', m.act.t < 6 ? 0 : m.act.t < 12 ? 1 : 2) : m.act.k === 'heal' ? fr('heal', m.act.t < 10 ? 0 : 1) : fr('cast', (m.act.t >> 3) % 2);
       else if (G.bossDefeated || (G.boss && G.boss.st === 'die')) f = fr('victory', 0);
-      else if (out > 40) f = fr('run', (t >> 2) % 4);
-      else if (G.state === 'talk') f = fr('stance', (t >> 4) % 3);
-      else if (m.moveT > 0) f = m.run ? fr('run', (m.t >> 2) % 4) : fr('walk', (m.t >> 3) % 4);
-      else f = fr('idle', (t >> 4) % 3);
+      else if (out > 40) f = cyc('run', t >> 2);
+      else if (G.state === 'talk') f = cyc('idle', t >> 4);      // 会話の間は、ふつうに立つ
+      else if (m.moveT > 0) f = m.run ? cyc('run', m.t >> 2) : cyc('walk', m.t >> 3);
+      else f = cyc('idle', t >> 4);
       g.globalAlpha = 0.25; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(x, GY, 8, 1.6, 0, 0, 2 * PI); g.fill(); g.globalAlpha = 1;
       if (img && img.complete && img.naturalWidth && f) {
         g.translate(x, y); g.scale(fc * SC, SC);      // にじませるかどうかは、紅・蒼と同じ（層の設定のまま）
