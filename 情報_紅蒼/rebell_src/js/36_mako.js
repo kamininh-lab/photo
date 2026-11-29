@@ -11,51 +11,7 @@
   'use strict';
   var R = window.REBELL, PI = Math.PI, clamp = R.clamp, GY = R.GY;
   var D = window.REBELL_MAKO || { frames: {}, pics: {} }, FR = D.frames, img = null, G, X;
-  var SC = 0.6;      // 絵の縮尺。背丈 約 33 ドット（紅・蒼と同じくらい。2026-11-29「もう少し小柄に」の要望で 0.72 → 0.6）
-  // 縮めて描くと、そのままでは点が抜けて荒く見えるので、コマごとに画面の大きさへ前もってなめらかに縮めた絵を作っておく（画面の倍率ごと）
-  var SHRUNK = {}, CLEAN = {};
-  // シートから切り抜いたときに残った、体から離れた小さな点（背景の影のかけら）を消したコマ
-  function clean(f) {
-    var key = f.join(','), c = CLEAN[key]; if (c) return c;
-    var W = f[2], H = f[3]; c = R.mk(W, H); var cg = c.getContext('2d'); cg.drawImage(img, f[0], f[1], W, H, 0, 0, W, H);
-    var d = cg.getImageData(0, 0, W, H), a = d.data, lab = new Int32Array(W * H), sizes = [0], n = 0, i, st, q, x, y;
-    for (i = 0; i < W * H; i++) {
-      if (a[i * 4 + 3] < 128 || lab[i]) continue;
-      n++; sizes.push(0); st = [i]; lab[i] = n;
-      while (st.length) {
-        q = st.pop(); sizes[n]++; x = q % W; y = (q / W) | 0;
-        [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (o) {
-          var X = x + o[0], Y = y + o[1], j = Y * W + X;
-          if (X >= 0 && Y >= 0 && X < W && Y < H && !lab[j] && a[j * 4 + 3] >= 128) { lab[j] = n; st.push(j); }
-        });
-      }
-    }
-    var big = 0; for (i = 1; i <= n; i++) if (sizes[i] > sizes[big]) big = i;
-    for (i = 0; i < W * H; i++) {
-      if (lab[i] && lab[i] !== big && sizes[lab[i]] < 12) a[i * 4 + 3] = 0;      // 本体から離れた 12 点未満のかけら
-      else if (lab[i]) {      // 本体のふちで、となりの 1 点としかつながらない、とげのような点
-        x = i % W; y = (i / W) | 0; var nb = 0;
-        if (x > 0 && a[(i - 1) * 4 + 3] >= 128) nb++; if (x < W - 1 && a[(i + 1) * 4 + 3] >= 128) nb++;
-        if (y > 0 && a[(i - W) * 4 + 3] >= 128) nb++; if (y < H - 1 && a[(i + W) * 4 + 3] >= 128) nb++;
-        if (nb <= 1 && a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2] < 90) a[i * 4 + 3] = 0;
-      }
-    }
-    cg.putImageData(d, 0, 0); CLEAN[key] = c; return c;
-  }
-  function shrunk(f, k) {      // f = コマ、k = 絵の 1 ドットが画面の何ドットになるか（SC × 画面の倍率）
-    var key = f.join(',') + '@' + k.toFixed(3), c = SHRUNK[key]; if (c) return c;
-    var w = Math.max(1, Math.round(f[2] * k)), h = Math.max(1, Math.round(f[3] * k)), src = clean(f), sw = f[2], sh = f[3], sx = 0, sy = 0;
-    while (sw / 2 >= w * 1.0 && sw > 2) {      // 半分ずつ縮める（一度に縮めるより、細い線が残る）
-      var t = R.mk(Math.ceil(sw / 2), Math.ceil(sh / 2)), tg = t.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high';
-      tg.drawImage(src, sx, sy, sw, sh, 0, 0, t.width, t.height); src = t; sx = 0; sy = 0; sw = t.width; sh = t.height;
-    }
-    c = R.mk(w, h); var cg = c.getContext('2d'); cg.imageSmoothingEnabled = true; cg.imageSmoothingQuality = 'high';
-    cg.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
-    var d = cg.getImageData(0, 0, w, h), a = d.data;      // ふちの半透明を、くっきりさせる（にじみすぎないように）
-    for (var i = 3; i < a.length; i += 4) a[i] = a[i] < 70 ? 0 : a[i] > 150 ? 255 : Math.round((a[i] - 70) * 255 / 80);
-    cg.putImageData(d, 0, 0);
-    SHRUNK[key] = c; return c;
-  }
+  var SC = 0.5;      // 絵の 1 点 = ゲームの 0.5 ドット（紅・蒼と同じ細かさ）。背丈 約 34 ドット。絵は mako_pixel.py が描いたドット絵（2026-11-29）
   var HEAL_CD = 540, HEAL_AMT = 0.24, HEAL_LEN = 50, REZ_CD = 1500, DOME_CD = 960, DOME_LEN = 360, SHOT_CD = 70;
   R.MAKO_CFG = { HEAL_CD: HEAL_CD, DOME_CD: DOME_CD, REZ_CD: REZ_CD };
   if (D.img) { img = new Image(); img.src = D.img; }
@@ -238,10 +194,8 @@
       else f = fr('idle', (t >> 4) % 3);
       g.globalAlpha = 0.25; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(x, GY, 8, 1.6, 0, 0, 2 * PI); g.fill(); g.globalAlpha = 1;
       if (img && img.complete && img.naturalWidth && f) {
-        var S = (g.getTransform ? g.getTransform().a : 4) || 4, sc = shrunk(f, SC * S);      // S = いまの層の倍率（ゲームの 1 ドットが画面の何ドットか）
-        g.imageSmoothingEnabled = false;
-        g.translate(x, y); g.scale(fc / S, 1 / S);
-        g.drawImage(sc, Math.round(-f[4] * SC * S), Math.round(-f[5] * SC * S));
+        g.translate(x, y); g.scale(fc * SC, SC);      // にじませるかどうかは、紅・蒼と同じ（層の設定のまま）
+        g.drawImage(img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]);
       }
       g.restore();
       // 来たばかりのときは、上に名前の札
