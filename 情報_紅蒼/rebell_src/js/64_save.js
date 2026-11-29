@@ -1,0 +1,171 @@
+// セーブ（2026-11-29 の要望。ちがう端末でも続きを遊べるように）。
+//   ・自動セーブ: マップの画面に来るたび（＝ステージをクリアしたあと）、進み具合をこの端末のブラウザ（localStorage）に保存する。
+//   ・つづきコード: 進み具合を 14 文字のコード（例 K7QF-M3XA-9PRT-2B）にする。別の端末のタイトル画面で入力すると、続きから遊べる。
+//     サーバーは使わない。コードに入るのは進み具合の数字だけ（名前などの個人の情報は入らない）。
+//   残すもの: どこまで開いたか（第1章のマス・第2章へ進んだか・いたマス）、各ステージのランク、Lv と経験値、回復薬とクリスタルの数。
+//     ステージの途中は残さない（区切りはクリア）。HP は満タンで再開する。
+//   コードの中身（全部で 70 ビット → 32 種類の文字 × 14）: 版 3 / 第2章 1 / マス 3 / 第1章の開いたマス 2 / Lv 5 / 経験値 10 / 回復薬 4 / クリスタル 7 /
+//     ランク 3 × 8 ステージ（0 = なし、1 = D … 5 = S）/ 確認用 11。文字は、まぎらわしい 0 O 1 I を使わない 32 種類。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, I = R.input;
+  var KEY = 'rebell_save_v1', VER = 1, NST = 8;
+  var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
+  var FIELDS = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
+  for (var i = 0; i < NST; i++) FIELDS.push(['r' + i, 3]);
+
+  // ---------------------------------------------------------------- 進み具合 ⇔ 数字 ⇔ コード
+  function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
+  function snapshot() {
+    var p = G.pl; if (!p) return null;
+    var ch2 = !!((G.map && G.map.ch === 1) || G.ch2Open), d = { ver: VER, ch2: ch2 ? 1 : 0, at: clampI(G.map ? G.map.at : 0, 0, 7), unl: clampI(G.unlocked, 0, 3),
+      lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
+    for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
+    return d;
+  }
+  function check(bits) {      // 確認用の 11 ビット（打ちまちがい・写しまちがいを見つける）
+    var h = 0x2a5;
+    for (var k = 0; k < bits.length; k++) h = ((h * 31) + bits[k] * 7 + k) % 2039;
+    return h;
+  }
+  function encode(d) {
+    var bits = [];
+    FIELDS.forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push((d[f[0]] >> b) & 1); });
+    var c = check(bits); for (var b = 10; b >= 0; b--) bits.push((c >> b) & 1);
+    var s = '';
+    for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
+    return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12) + '-' + s.slice(12);
+  }
+  function decode(code) {
+    var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '').replace(/^RB/, '');
+    if (s.length !== 14) return { err: 'コードは 14 文字です（いま ' + s.length + ' 文字）。' };
+    var bits = [], k, j;
+    for (k = 0; k < s.length; k++) {
+      var v = AB.indexOf(s.charAt(k));
+      if (v < 0) return { err: '「' + s.charAt(k) + '」はコードに使わない文字です。0・O・1・I は入りません。' };
+      for (j = 4; j >= 0; j--) bits.push((v >> j) & 1);
+    }
+    var body = bits.slice(0, 59), c = 0; for (k = 59; k < 70; k++) c = c * 2 + bits[k];
+    if (check(body) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
+    var d = {}, pos = 0;
+    FIELDS.forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
+    if (d.ver !== VER) return { err: 'このゲームの版では読めないコードです。' };
+    return { d: d };
+  }
+
+  // ---------------------------------------------------------------- 保存・読みこみ（この端末）
+  function store(code) { try { localStorage.setItem(KEY, code); } catch (e) { } }
+  function stored() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  var lastCode = '';
+  function autosave() {
+    var d = snapshot(); if (!d) return;
+    var code = encode(d); if (code === lastCode) return;
+    lastCode = code; store(code);
+  }
+  // コードの進み具合で、ゲームを始める（全体マップから）
+  function apply(d) {
+    R.newGame();      // G.pl を作りなおす（Lv 1）。そのあとで、数字をのせる
+    var p = G.pl, lv = d.lv + 1;
+    p.lv = lv; p.exp = d.exp; p.potions = d.pot; p.crystals = d.cry;
+    ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k], add = k === 'kurenai' ? 10 : 8; c.max += (lv - 1) * add; c.hp = c.max; c.down = false; });
+    G.unlocked = d.unl; G.ranks = {};
+    for (var k = 0; k < NST; k++) if (d['r' + k]) G.ranks[k] = RK[d['r' + k]];
+    G.ch2Open = !!d.ch2; G.helpT = 0;
+    if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 4));
+    else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
+    lastCode = encode(d); store(lastCode);
+  }
+  function has() { return !!stored() && !decode(stored()).err; }
+  function cont() { var r = decode(stored()); if (r.err) return false; R.onGesture(); R.snd('start'); apply(r.d); return true; }
+
+  // ---------------------------------------------------------------- 画面（タイトルのボタン・コード入力・マップのコード表示）
+  function css(el, s) { el.setAttribute('style', s); return el; }
+  var BTN = 'position:absolute;height:4.6%;min-height:28px;white-space:nowrap;padding:0 .8em;display:none;z-index:5;cursor:pointer;' +
+    'font:700 max(11px, calc(min(100vw, 100vh * 16 / 9) * 0.0135)) "Yu Gothic UI","Meiryo",sans-serif;letter-spacing:.06em;color:#ffffff;' +
+    'background:rgba(20,10,48,.72);border:2px solid rgba(255,255,255,.8);border-radius:6px;box-shadow:0 0 10px rgba(55,230,255,.5);';
+  var bNew = null, bCode = null, bShow = null, box = null, inp = null, msg = null, panel = null, open = null;
+  function mkBtn(label, style, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = label; css(b, BTN + style);
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
+    (document.getElementById('wrap') || document.body).appendChild(b); return b;
+  }
+  function build() {
+    if (box) return;
+    bNew = mkBtn('はじめから', 'left:61.5%;top:63.5%;', function () { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; });
+    bCode = mkBtn('つづきコードを入力', 'left:72%;top:63.5%;', function () { openBox('in'); });
+    bShow = mkBtn('つづきコード', 'left:1.6%;top:9.6%;', function () { openBox('out'); });
+    box = css(document.createElement('div'), 'position:fixed;inset:0;z-index:40;background:rgba(4,2,14,.72);display:none;align-items:center;justify-content:center;');
+    panel = css(document.createElement('div'), 'width:min(92vw,620px);padding:22px 24px;background:#120a30;border:3px solid #37e6ff;border-radius:10px;box-shadow:0 0 24px rgba(55,230,255,.5);' +
+      'color:#fff;font:16px "Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;text-align:center;');
+    box.appendChild(panel); document.body.appendChild(box);
+    box.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target === box) closeBox(); });
+    window.addEventListener('keydown', function (e) {
+      if (!open) return;
+      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); closeBox(); }
+      else if (e.code === 'Enter' && open === 'in') { e.preventDefault(); e.stopPropagation(); submit(); }
+      else if (e.code === 'Enter' && open === 'out') { e.preventDefault(); e.stopPropagation(); closeBox(); }
+    }, true);
+  }
+  function button(label, fn, main) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    css(b, 'margin:12px 8px 0;padding:8px 20px;font:700 16px "Yu Gothic UI","Meiryo",sans-serif;color:#fff;cursor:pointer;border-radius:6px;' +
+      (main ? 'background:linear-gradient(90deg,#c8327e,#1a8fb0);border:2px solid #fff;' : 'background:rgba(255,255,255,.08);border:2px solid #8a80b0;'));
+    b.addEventListener('click', function (e) { e.preventDefault(); fn(); }); return b;
+  }
+  function openBox(kind) {
+    build(); open = kind; panel.innerHTML = ''; R.snd('select');
+    var h = document.createElement('div'); css(h, 'font-weight:700;font-size:20px;color:#7af3ff;margin-bottom:6px;');
+    if (kind === 'out') {
+      autosave();
+      h.textContent = 'つづきコード'; panel.appendChild(h);
+      var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
+      css(c, 'font:700 34px Consolas,"Courier New",monospace;letter-spacing:.12em;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
+      panel.appendChild(c);
+      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコードを入力」に、このコードを入れてください。この端末では、自動でセーブされています。';
+      css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
+      var cp = button('コピーする', function () {
+        var done = function () { cp.textContent = 'コピーしました'; };
+        try { navigator.clipboard.writeText(c.textContent).then(done, function () { selectText(c); }); } catch (e) { selectText(c); }
+      }, true);
+      panel.appendChild(cp); panel.appendChild(button('閉じる', closeBox));
+    } else {
+      h.textContent = 'つづきコードを入力'; panel.appendChild(h);
+      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2B'; inp.maxLength = 24;
+      css(inp, 'width:100%;box-sizing:border-box;font:700 26px Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
+      panel.appendChild(inp);
+      msg = document.createElement('div'); css(msg, 'min-height:1.7em;font-size:14px;color:#ffb8c0;'); panel.appendChild(msg);
+      var t2 = document.createElement('div'); t2.textContent = 'ハイフンや小文字はそのままで大丈夫です。読みこむと、この端末のセーブは、コードの進み具合に置きかわります。';
+      css(t2, 'font-size:13px;color:#b8a8f0;'); panel.appendChild(t2);
+      panel.appendChild(button('このコードで始める', submit, true)); panel.appendChild(button('もどる', closeBox));
+      setTimeout(function () { try { inp.focus(); } catch (e) { } }, 30);
+    }
+    box.style.display = 'flex';
+  }
+  function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) { } }
+  function submit() {
+    var r = decode(inp.value);
+    if (r.err) { msg.textContent = r.err; R.snd('deny'); return; }
+    closeBox(); R.onGesture(); R.snd('start'); apply(r.d);
+  }
+  function closeBox() { if (!box) return; box.style.display = 'none'; open = null; if (I && I.clearHits) I.clearHits(); try { document.getElementById('screen').focus(); } catch (e) { } }
+  // ボタンを出す・しまう。マップに来たら自動セーブ
+  function watch() {
+    var title = !open && G.state === 'title' && !(G.titleFade > 8) && !(R.PV && R.PV.isOpen()), map = !open && G.state === 'map' && G.map && G.map.to === null;
+    if (bNew) { bNew.style.display = title && has() ? 'block' : 'none'; bCode.style.display = title ? 'block' : 'none'; bShow.style.display = map ? 'block' : 'none'; }
+    if (bCode) {      // せまい画面（スマホ）では、PV のボタンの下へずらし、文字を短く
+      var wide = (bCode.parentNode.clientWidth || 1000) >= 760, sv = has();
+      set(bNew, wide ? '61.5%' : '58%', wide ? '63.5%' : '71%', 'はじめから');
+      set(bCode, sv ? (wide ? '72%' : '73%') : (wide ? '66.5%' : '66%'), wide ? '63.5%' : '71%', wide ? 'つづきコードを入力' : 'コード入力');
+    }
+    if (G.state === 'prologue2') G.ch2Open = true;
+    if (G.state === 'map' && G.pl) autosave();
+    requestAnimationFrame(watch);
+  }
+  function set(b, l, t, label) { if (b.style.left !== l) b.style.left = l; if (b.style.top !== t) b.style.top = t; if (b.textContent !== label) b.textContent = label; }
+  var started = false;
+  function start() { if (started || !document.body) return; started = true; build(); watch(); }
+  window.addEventListener('DOMContentLoaded', start);
+  if (document.readyState !== 'loading') start();
+  R.Save = { has: has, cont: cont, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
+})();

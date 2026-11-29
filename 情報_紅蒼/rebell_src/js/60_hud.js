@@ -1269,7 +1269,7 @@
     logo(g, LX, 300, 1.55);
     T(g, '交わる運命、ぶつかる色。', LX, 470, 46, '#ffffff', 'center', MIN, '#3a1470', 8);
     T(g, 'サイバーパンク 2D ドットアクション', LX, 524, 26, '#c8b8ff', 'center', UI, '#120a30', 5);
-    blinkText(g, 'PRESS  ENTER  /  SPACE', LX, 640, 46);
+    blinkText(g, R.Save && R.Save.has() ? 'ENTER : つづきから' : 'PRESS  ENTER  /  SPACE', LX, 640, 46);
     // 主人公の二人: 走る → 連続攻撃 → 遠距離攻撃 → また走る、をくり返す（titleHero）。二人は交互に技を見せる
     g.fillStyle = '#ffe2ff'; g.fillRect(920, 880, 900, 4); g.fillStyle = 'rgba(200,150,240,.5)'; g.fillRect(920, 884, 900, 4);
     titleHero(g, 'kurenai', 1180, t);
