@@ -14,7 +14,7 @@ from PIL import Image
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
-import mako_pixel      # 2026-11-29 から、立ち姿・動きは mako_pixel.py が描いたドット絵（シートの絵はぼやけていたため）。会話の絵だけシートから切り出す
+import mako_sheet      # 2026-11-29 から、立ち姿・動きはユーザーが用意したシート（art/source/IMG_0658.PNG）から mako_sheet.py が切り出す。会話の絵は、これまでのシートのまま
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
@@ -76,7 +76,7 @@ def extract():
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    frames = mako_pixel.build()      # シートからの切り出し（extract）は使わない
+    frames = mako_sheet.build()      # 古いシートからの切り出し（extract）と、手で描いた絵（mako_pixel.py）は使わない
     atlas = MS.pack(frames, 512)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
     uri, size, kind = MS.encode(atlas, 96, True)
@@ -86,7 +86,7 @@ def main():
     path = os.path.join(HERE, 'js', '09_mako_art.js')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('// make_mako.py が生成したファイル（手で編集しない）。助っ人「大森 茉子」のコマと、会話のカットインの絵\n'
-                '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]。絵の 1 点はゲームの 0.5 ドット（紅・蒼と同じ細かさ。mako_pixel.py が描く）\n'
+                '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]。絵の 1 点はゲームの 0.5 ドット（紅・蒼と同じ細かさ。mako_sheet.py が IMG_0658.PNG から切り出す）\n'
                 'window.REBELL_MAKO = {\n  img: "%s",\n  frames: { %s },\n  pics: {\n    %s\n  }\n};\n' % (uri, table, pl))
     print('frames', sum(len(v) for v in frames.values()), 'atlas', atlas.size, kind, size // 1024, 'KB ->', path, os.path.getsize(path) // 1024, 'KB')
     if dbg:
