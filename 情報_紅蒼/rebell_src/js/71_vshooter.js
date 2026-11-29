@@ -2,382 +2,77 @@
 //   自機 = 大倉 咲が操る大きなマンタ。紅と蒼が背に乗り、切りかえ（Q・E）で前に出る子と弾が変わる（紅 = 広がる重い弾、蒼 = まっすぐ速い弾）。
 //   たまりんは竜の姿で、ときどき上を横切って火を吐き、アイテムを落とす。ボム = 紅蒼交錯（ゲージ 100 で 1 回、二人そろって）。
 //   体力は本編の紅と蒼の HP（G.pl.chars）。回復薬も使える。二人とも倒れたらゲームオーバー。中ボスを越えていれば、そこから再開。
-//   画面: 480x270 のまん中に縦長の戦場（幅 FW = 192）、左右のあいた所に HUD。絵は本編と同じ細かさ（1 ドット = 本編の 1 ドット）。
-//   舞台: 朝の指宿。夜明けの海 → 知林ヶ島への砂の道 → 砂むしの浜と湯けむりの町 → 菜の花畑 → 長崎鼻の灯台 → ボス「帝国機亀 アスピドケロン」（竜宮の亀の機械要塞）。
+//   画面: 480x270 のまん中に縦長の戦場（幅 FW = 224、左はし FX = 128）、左右のあいた所に HUD。
 //   会話のキー: ibusuki（出撃の前。戦場の絵の上）/ ibusuki_boss（ボスが浮かび上がったとき）/ ibusuki_end（倒したあと）。R.TALKS に無ければ飛ばす。
+//
+// このファイルは「遊びの中身」と HUD だけを持つ。絵は 2 つの部品に分けてある（どちらも、このファイルより先に読みこまれる）:
+//
+// ■ R.VSBg（71_vs_bg.js）= 背景。指宿の海岸線を北から南へ（画面では下から上へ）。位置は「w = 下から数えたドット」で言う（0 = スタートの画面の下はし、LEN - 1 = いちばん上）。
+//     build(env)                  はじめて始めるときに 1 回。env = { FW, FH, LEN, MID_W（中ボスで画面が止まる位置）, seed }
+//     kindAt(x, w)                地形の種類を返す: 'sea' / 'shallow'（この 2 つが水）/ 'sand' / 'land' / 'rock' / 'road'。x = 0〜FW-1（整数）
+//     sites                       地上の敵の置き場所 [{ kind: 'boat' | 'mine' | 'turret' | 'tank', x, w, drop?: 'P' | 'H' | 'C' }]。画面に入る少し前に、エンジンが出す
+//     draw(g, scroll, t, day)     地形を描く。g = 戦場の左上を原点にした 2D コンテキスト（幅 FW・高さ FH に切りぬき済み）。scroll = いま画面の下はしにある w（小数）。
+//                                 t = 止まらないコマ数（波などの動き用）。day = 0（夜明け前）〜 1（明るい朝）。エンジンは DAY0（夜明け）から 1 までを渡す
+//     drawOver(g, scroll, t, day) 地形の上の動くもの（湯けむり・列車・鳥・雲の影など）。敵より下に描かれる
+//     thumb(w, h)                 HUD の地図用の小さな絵（背景ぜんぶを w x h に縮めたキャンバス。下が w = 0）
+//     marks                       HUD の地図に出す地名 [{ name, w }]
+//     pier                        スタートの桟橋の先 { x, w }（出撃の前の会話の間、ここに 3 人とたまりんが立つ）
+//
+// ■ R.VSArt（71_vs_art.js）= 敵・自機・弾・爆発の絵と動き。V = { Z, G, FW, FH, FX, LEN, t, day, pre, water(x, y), kindAt(x, y) }（Z = 下の newZ の中身。読むだけ）
+//     build(env)                  はじめて始めるときに 1 回。env = { FW, FH }
+//     reset()                     ステージの始め・やり直しのたび（粒などを空に）
+//     event(name, o)              出来事の知らせ（下の ev(...) の一覧）。爆発・火花・水しぶきなどは、これを受けて部品の中で出す
+//     update(V)                   遊んでいる間、毎コマ（ポーズ中は呼ばれない）
+//     idle(V)                     会話・結果の画面の間、毎コマ（粒だけ進める）
+//     drawGround(g, V)            地形のすぐ上: 地上の敵（boat・mine・turret・tank）・中ボス・ボス・その航跡、空の敵の影
+//     drawAir(g, V)               空の敵（drone・jet・carrier）・アイテム・自機の弾・たまりんの火
+//     drawChars(F, V)             細かい層: マンタと 3 人・たまりんの竜（座標は戦場のドットのまま。絵は 2 倍の細かさで持ち、0.5 倍で描く。本編の主人公と同じ細かさ）
+//     drawTop(g, V)               いちばん上: 敵弾・爆発・火花・水しぶき・交錯の斬撃
+//   当たり判定の大きさは、このファイルが持つ（DEF の r、中ボス 22x30、ボス = 甲羅のだ円 52x46・頭 14x15・砲台 7）。絵は、その大きさに合わせる。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var FW = 192, FH = 270, FX = 144;          // 戦場の幅・高さ・左はし（480x270 の中）
+  if (!R.VSBg || !R.VSArt) return;      // 絵の部品が読めていなければ、このステージは「準備中」のまま（R.shooterOf が null を返す）
+  var Bg = R.VSBg, Art = R.VSArt;
+  var FW = 224, FH = 270, FX = 128;          // 戦場の幅・高さ・左はし（480x270 の中）
   var MID_AT = 62 * 60, BOSS_AT = 122 * 60;   // 中ボスとボスの出るコマ（道中の時計 Z.st。中ボスとボスがいる間は止まる）
   var LEN = 5600;                             // 背景の長さ（ドット）
-  var SPEED = (5600 - 270) / BOSS_AT;         // 背景の流れる速さ（ドット / コマ）。ボスが出るときに、ちょうど背景のいちばん上（長崎鼻の先の外海）に着く
-  var SEG = { sea: 0, sandbar: 1250, town: 2250, field: 3350, cape: 4350 };      // 背景の区間の始まり（下から数えた位置）
-  var BOSS_NAME = '帝国機亀 アスピドケロン', BOSS_SUB = 'IMPERIAL MECHA TORTOISE  -  ASPIDOCHELONE';
-  var MID_NAME = '帝国装甲艇 トリトン', MID_SUB = 'IMPERIAL GUNBOAT  -  TRITON';
+  var SPEED = (LEN - FH) / BOSS_AT;           // 背景の流れる速さ（ドット / コマ）。ボスが出るときに、ちょうど背景のいちばん上（長崎鼻の先の外海）に着く
+  var MID_W = MID_AT * SPEED;                 // 中ボスで画面が止まる位置（w）
+  var DAY_AT = 95 * 60;                       // 夜明けから朝になるまでのコマ数（Z.st）
+  var DAY0 = 0.24;                            // 始まりの明るさ（0 = まっ暗な夜明け前。出撃の前から、海のきらめきと町の灯りが見えるくらいにしておく）
+  var XS = FW / 192;                          // 台本の x（幅 192 で書いてある）を、いまの幅に合わせる
+  var BOSS_NAME = '帝国機亀 アスピドケロン', MID_NAME = '帝国装甲艇 トリトン';
+  var MID_X = 66, MID_SWAY = 34;              // 中ボスの動くまん中と、ゆれ幅（背景の約束: 中ボスの間は x 0〜125 が海。船体の幅は ±26）
+  var BOSS_X = FW / 2 - 6;                    // ボスの動くまん中（背景の約束: ボスの間は x 0〜199 が海）
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', tamarin: '#48b762' };
 
   var Z = null;                // 中身（null = まだ始めていない）
-  var cv = null, cx = null;    // 480x270 の裏キャンバス
-  var BG = null;               // 背景の長い 1 枚（FW x LEN）
-  var SP = null;               // 絵
+  var cvLo = null, gLo = null; // 480x270 の裏キャンバス（下の層: 左右の地・地形・敵）
+  var cvHi = null, gHi = null; // 480x270 の裏キャンバス（上の層: 敵弾・爆発。透明）
+  var built = false, SITES = [], THUMB = null;
   var rng = Math.random, seedN = null, ckpt = 0, snap = null, talked = {};
 
-  // ---------------------------------------------------------------- 絵（はじめて使うときに 1 回だけ作る）
   function can(w, h) { var c = R.mk(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
-  function hex(c) { var n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-  // 文字の行で描く（'.' = 透明）
-  function rows(r, pal) {
-    var w = 0, i; for (i = 0; i < r.length; i++) w = Math.max(w, r[i].length);
-    var a = can(w, r.length), g = a[1];
-    for (var y = 0; y < r.length; y++) for (var x = 0; x < r[y].length; x++) { var ch = r[y][x]; if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }
-    return a[0];
-  }
-  // 1 ドットずつ塗る関数で描く。f(x, y) が色（なしは null）を返す
-  function paint(w, h, f) {
-    var a = can(w, h), g = a[1], im = g.createImageData(w, h), d = im.data;
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var c = f(x, y); if (!c) continue;
-      var q = typeof c === 'string' ? hex(c) : c, k = (y * w + x) * 4;
-      d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = q.length > 3 ? q[3] : 255;
-    }
-    g.putImageData(im, 0, 0); return a[0];
-  }
-  // ふちどり（透明でないドットのまわりに 1 ドット）
-  function rim(src, col) {
-    var w = src.width + 2, h = src.height + 2, a = can(w, h), g = a[1], s = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
-    var q = hex(col), im = g.createImageData(w, h), d = im.data;
-    function on(x, y) { return x >= 0 && y >= 0 && x < src.width && y < src.height && s[(y * src.width + x) * 4 + 3] > 0; }
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      if (on(x - 1, y - 1)) continue;
-      if (on(x - 2, y - 1) || on(x, y - 1) || on(x - 1, y - 2) || on(x - 1, y)) { var k = (y * w + x) * 4; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; }
-    }
-    g.putImageData(im, 0, 0); g.drawImage(src, 1, 1); return a[0];
-  }
-  function white(src) { var a = can(src.width, src.height), g = a[1]; g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, src.width, src.height); return a[0]; }
-
-  function buildSprites() {
-    SP = {};
-    // マンタ（上から見た形。頭が上）: 幅 44 x 高さ 30。しっぽは別に描く
-    SP.manta = rim(paint(44, 30, function (x, y) {
-      var cx0 = 21.5, dx = Math.abs(x - cx0), u = y / 29;
-      // 翼の半幅: 前はとがり、まん中がいちばん広く、後ろへすぼむ
-      var half = y < 4 ? 6 + y * 1.2 : y < 15 ? 10 + (y - 4) * 1.1 : 22 - (y - 15) * 1.25;
-      if (y >= 25) half = Math.max(0, 6 - (y - 25) * 1.4);
-      // 頭びれ（2 本の角のような）
-      if (y < 5 && dx >= 5 && dx <= 8 && y >= (dx - 5)) return '#3c4a8a';
-      if (dx > half) return null;
-      var edge = half - dx;
-      if (edge < 1.2) return '#9fb0e8';      // 翼のふちの明るい線
-      var shade = (dx / 22) + u * 0.3;
-      if (dx < 3 && y > 6 && y < 24) return '#2b356e';      // 背骨
-      if ((x + y * 2) % 9 === 0 && dx > 6 && edge > 2) return '#4c5ca8';      // 斑点
-      return shade < 0.45 ? '#38458a' : shade < 0.75 ? '#303c7c' : '#26306a';
-    }), '#0c0a24');
-    SP.tail = rows(['m', 'm', 'm', 'n', 'n', 'n', 'n', '.n', '.n'], { m: '#2b356e', n: '#1e2756' });
-    // 乗り手（上から見た頭と肩）。紅 = 橙の髪・桃の服・大鎌、蒼 = 青い髪のポニーテール・紫の服・刀、咲 = 黒髪・紺の服
-    SP.kurenai = rim(rows([
-      '...hHh...',
-      '..hHHHh..',
-      '.hHHHHHh.',
-      '.hHHhHHh.',
-      '..hHHHh..',
-      '.pPPPPPp.',
-      'pPPpPpPPp',
-      '.pP...Pp.'
-    ], { h: '#c84a24', H: '#f0683a', p: '#a82c6a', P: '#e8408c' }), '#1a0a20');
-    SP.aoi = rim(rows([
-      '...bBb...',
-      '..bBBBb..',
-      '.bBBBBBb.',
-      '.bBBbBBb.',
-      '..bBBBb..',
-      '.vVVbVVv.',
-      'vVVVbVVVv',
-      '.vV.b.Vv.',
-      '....b....'
-    ], { b: '#1f3cb0', B: '#2f5cf0', v: '#6a32a8', V: '#8a4ac8' }), '#0a0a24');
-    SP.saki = rim(rows([
-      '..kKKk..',
-      '.kKKKKk.',
-      '.kKKKKk.',
-      '..kKKk..',
-      '.nNNNNn.',
-      'nNNwwNNn',
-      '.nN..Nn.'
-    ], { k: '#14121e', K: '#2c2838', n: '#1c2850', N: '#2e3c74', w: '#e8e8f4' }), '#06061a');
-    SP.scythe = rows(['.www', 'w...', 'w...', '.k..', '.k..', '.k..'], { w: '#f4f4ff', k: '#5a3a2a' });
-    SP.blade = rows(['w', 'w', 'w', 'w', 'g', 'k'], { w: '#dff4ff', g: '#ffd36a', k: '#3a2a4a' });
-    // たまりんの竜（上から。頭が下 = 下へ向かって火を吐く）: 26 x 30
-    SP.dragon = rim(rows([
-      '..........gg..........',
-      '.........gGGg.........',
-      '.........gGGg.........',
-      'w.......gGGGGg.......w',
-      'ww......gGGGGg......ww',
-      'wWw....gGGGGGGg....wWw',
-      'wWWw..gGGGLLGGGg..wWWw',
-      '.wWWwgGGGLLLLGGGgwWWw.',
-      '..wWWGGGGLLLLGGGGWWw..',
-      '...wWGGGGLLLLGGGGWw...',
-      '....wgGGGLLLLGGGgw....',
-      '......gGGGLLGGGg......',
-      '......yGGGGGGGGy......',
-      '.....yy.gGGGGg.yy.....',
-      '........gGooGg........',
-      '........GeGGeG........',
-      '........gGGGGg........',
-      '.........gppg.........',
-      '..........rr..........'
-    ], { g: '#1f8f5f', G: '#3fbf7f', L: '#8fefb8', w: '#2a7a54', W: '#58d08e', y: '#ffd23c', o: '#f9b905', e: '#102818', p: '#ff9fb0', r: '#b02c14' }), '#0a2014');
-    // 敵: 帝国のドローン（本編のドローンの色）12x12
-    SP.drone = [0, 1].map(function (f) {
-      return rim(rows([
-        f ? 'pp......pp' : '.pp....pp.',
-        f ? '.pp....pp.' : 'pp......pp',
-        '..aAAAAa..',
-        '..AcccCA..',
-        '..AcRRcA..',
-        '..AcRRcA..',
-        '..AcccCA..',
-        '..aAAAAa..',
-        f ? '.pp....pp.' : 'pp......pp',
-        f ? 'pp......pp' : '.pp....pp.'
-      ], { p: '#cfc9e4', a: '#6d6799', A: '#9d97c4', c: '#cfc9e4', C: '#e8e4f8', R: '#37e6ff' }), '#120c28');
-    });
-    // 戦闘機（下向き）14x14
-    SP.jet = rim(rows([
-      '......aa......',
-      '......AA......',
-      '.....aAAa.....',
-      '.....AAAA.....',
-      'r...aAAAAa...r',
-      'Ra.aAAyyAAa.aR',
-      'RAAAAAyyAAAAAR',
-      '.aAAAAAAAAAAa.',
-      '...aAAAAAAa...',
-      '.....aAAa.....',
-      '.....ARRA.....',
-      '......RR......'
-    ], { a: '#4a3a7a', A: '#7a64b8', y: '#37e6ff', r: '#a00a1e', R: '#ff2036' }), '#100822');
-    // 警備艇（海の上。上から）16 x 26。砲台は別に描く
-    SP.boat = rim(paint(16, 26, function (x, y) {
-      var half = y < 6 ? 2 + y * 1.0 : y < 22 ? 7.5 : 7.5 - (y - 21) * 0.6, dx = Math.abs(x - 7.5);
-      if (dx > half) return null;
-      if (half - dx < 1) return '#c8c4dc';
-      if (y >= 9 && y <= 11) return '#a00a1e';
-      if (y >= 14 && y <= 19 && dx < 4) return '#6a6290';
-      return '#8a84a8';
-    }), '#100c22');
-    // 機雷（海に浮く）11x11
-    SP.mine = rim(paint(11, 11, function (x, y) {
-      var dx = x - 5, dy = y - 5, d = Math.sqrt(dx * dx + dy * dy);
-      if ((dx === 0 || dy === 0) && d <= 5.2 && d > 3.4) return '#c8c0dc';
-      if (d > 3.6) return null;
-      if (d < 1.3) return '#ff2036';
-      return dx + dy < 0 ? '#5a5070' : '#3a3250';
-    }), '#0c0a1c');
-    // 砲台（陸の上。土台）14x14
-    SP.turret = rim(paint(14, 14, function (x, y) {
-      var dx = Math.abs(x - 6.5), dy = Math.abs(y - 6.5);
-      if (dx + dy > 9) return null;
-      if (dx + dy > 8) return '#c8c4dc';
-      if (dx < 3 && dy < 3) return '#a00a1e';
-      return (x + y) % 2 ? '#6a6290' : '#5c5482';
-    }), '#100c22');
-    // 戦車（砂の道。下へ進む）14x16
-    SP.tank = rim(paint(14, 16, function (x, y) {
-      if (x < 3 || x > 10) return (y % 3 === 0) ? '#2a2438' : '#4a4260';
-      return y < 2 || y > 13 ? '#6a6290' : '#8a84a8';
-    }), '#100c22');
-    // 大型輸送機（P を落とす）34x26
-    SP.carrier = rim(paint(34, 26, function (x, y) {
-      var dx = Math.abs(x - 16.5);
-      var half = y < 8 ? 4 + y * 0.6 : y < 14 ? 16.5 : y < 20 ? 6 : 4 - (y - 20) * 0.5;
-      if (dx > half) return null;
-      if (half - dx < 1) return '#c8c4dc';
-      if (y >= 9 && y <= 12 && dx > 6) return (x % 4 < 2) ? '#a00a1e' : '#ffd36a';
-      if (dx < 3 && y < 7) return '#37e6ff';
-      return dx < 5 ? '#8a84a8' : '#6a6290';
-    }), '#100c22');
-    // 中ボス: 装甲艇トリトン（上から）52 x 64
-    SP.triton = rim(paint(52, 64, function (x, y) {
-      var dx = Math.abs(x - 25.5), half = y < 14 ? 6 + y * 1.2 : y < 54 ? 23 : 23 - (y - 53) * 2;
-      if (dx > half) return null;
-      if (half - dx < 1.2) return '#d8d4ec';
-      if (y > 18 && y < 24) return x % 6 < 3 ? '#a00a1e' : '#7a0818';
-      if (dx < 9 && y > 28 && y < 48) return (x + y) % 2 ? '#6a6290' : '#625a86';
-      if (dx > 18) return '#4a4268';
-      return '#8a84a8';
-    }), '#0c0a1c');
-    // ボス: 竜宮の亀の機械要塞（上から。頭が下 = 自機のほう）。甲羅 104 x 92、頭と足は別
-    SP.shell = rim(paint(104, 92, function (x, y) {
-      var dx = (x - 51.5) / 51.5, dy = (y - 45.5) / 45.5, d = dx * dx + dy * dy;
-      if (d > 1) return null;
-      if (d > 0.9) return '#c8b894';      // 甲羅のふち（真鍮）
-      // 六角の甲板もよう
-      var hx = Math.floor((x + (Math.floor(y / 16) % 2) * 9) / 18), hy = Math.floor(y / 16);
-      var lx = (x + (Math.floor(y / 16) % 2) * 9) % 18, ly = y % 16;
-      if (lx === 0 || ly === 0) return '#2a3a2e';
-      if (d < 0.12) return '#a00a1e';      // まん中の紋の台
-      var tone = ((hx * 7 + hy * 3) % 3);
-      return tone === 0 ? '#5a6e4a' : tone === 1 ? '#4e6242' : '#62785a';
-    }), '#0a1008');
-    SP.crest = rows([
-      '..yyy..',
-      '.yRRRy.',
-      'yRyRyRy',
-      'yRRyRRy',
-      'yRyRyRy',
-      '.yRRRy.',
-      '..yyy..'
-    ], { y: '#ffd36a', R: '#a00a1e' });
-    SP.head = rim(paint(26, 24, function (x, y) {
-      var dx = (x - 12.5) / 12.5, dy = (y - 10) / 13; if (dx * dx + dy * dy > 1) return null;
-      if (y > 14 && Math.abs(x - 12.5) < 6 && y < 19) return '#2a3a2e';      // あご
-      if ((x === 7 || x === 18) && y === 12) return '#ff2036';      // 赤い目
-      if ((x === 7 || x === 18) && y === 11) return '#ff9a9a';
-      return y < 6 ? '#6a8456' : '#7c9866';
-    }), '#0a1008');
-    SP.flipper = rim(paint(22, 12, function (x, y) {
-      var dx = (x - 11) / 11, dy = (y - 6) / 6; if (dx * dx + dy * dy > 1) return null;
-      return x % 5 === 0 ? '#4e6242' : '#6a8456';
-    }), '#0a1008');
-    SP.gun = rim(paint(12, 12, function (x, y) {
-      var dx = x - 5.5, dy = y - 5.5, d = Math.sqrt(dx * dx + dy * dy); if (d > 5.6) return null;
-      if (d < 2) return '#ff2036';
-      return d > 4.5 ? '#d8d4ec' : '#6a6290';
-    }), '#0c0a1c');
-    // アイテム
-    SP.itemP = rim(rows(['.PPPP.', 'PPwwPP', 'PPwPwP', 'PPwwPP', 'PPwPPP', '.PPPP.'], { P: '#ff4fa0', w: '#ffffff' }), '#2a0a1a');
-    SP.itemH = rim(rows(['.GGGG.', 'GGwGGG', 'GwwwGG', 'GGwGGG', 'GGGGGG', '.GGGG.'], { G: '#3ad070', w: '#ffffff' }), '#062a10');
-    SP.itemC = rim(rows(['..cC..', '.cCCw.', 'cCCCCw', 'cCCCCC', '.cCCC.', '..cC..'], { c: '#ff4fb0', C: '#9a7aff', w: '#ffffff' }), '#160a2a');
-    SP.star = rim(rows(['..y..', '.yYy.', 'yYYYy', '.yYy.', '..y..'], { y: '#ffb02a', Y: '#ffe98a' }), '#2a1600');
-    // 敵弾（ふち + 芯）
-    SP.eb = {};
-    [['r', '#ff3c6a', '#ffe0ea'], ['o', '#ff9a2a', '#fff2b0'], ['v', '#b46aff', '#f0e0ff'], ['c', '#2ad0ff', '#e8fbff']].forEach(function (q) {
-      SP.eb[q[0]] = [2, 3].map(function (r) {
-        return paint(r * 2 + 1, r * 2 + 1, function (x, y) {
-          var d = (x - r) * (x - r) + (y - r) * (y - r);
-          if (d > r * r + 0.5) return null;
-          return d <= (r * 0.55) * (r * 0.55) + 0.5 ? q[2] : d > (r - 0.7) * (r - 0.7) ? '#1a0a2a' : q[1];
-        });
-      });
-    });
-    // 自機の弾: 蒼 = 細い青い針、紅 = 桃の三日月
-    SP.needle = rows(['w', 'C', 'C', 'c', 'c', 'c'], { w: '#ffffff', C: '#8af0ff', c: '#2a9cff' });
-    SP.crescent = rows(['.pPPPp.', 'pPwwwPp', 'Pw...wP', 'p.....p'], { p: '#c02a7a', P: '#ff4fb0', w: '#ffe0f0' });
-    SP.fire = [0, 1, 2].map(function (f) {
-      return paint(9, 9, function (x, y) {
-        var d = Math.sqrt((x - 4) * (x - 4) + (y - 4) * (y - 4)) + (f === 1 ? 0.5 : 0);
-        if (d > 4.3 - f * 0.4) return null;
-        return d < 1.6 ? '#fff6c0' : d < 3 ? '#ffb02a' : '#ff5a2a';
-      });
-    });
-    SP.white = {};
-    ['manta', 'drone0', 'jet', 'boat', 'mine', 'turret', 'tank', 'carrier', 'triton', 'shell', 'head', 'gun'].forEach(function (k) {
-      var s = k === 'drone0' ? SP.drone[0] : SP[k]; SP.white[k] = white(s);
-    });
-  }
-
-  // ---------------------------------------------------------------- 背景（長い 1 枚。下 = 0 ドット目 = スタート、上へ進む）
-  function noise(x, y, s) { var n = Math.sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453; return n - Math.floor(n); }
-  function smooth(x, y, s) {
-    var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
-    var a = noise(xi, yi, s), b = noise(xi + 1, yi, s), c = noise(xi, yi + 1, s), d = noise(xi + 1, yi + 1, s);
-    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-  }
-  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  // 陸の形: 区間ごとに、x（0..FW）と位置 w（下から）で 「海 / 砂 / 草 / 町 / 畑 / 道 / 岩」を返す
-  function landAt(x, w) {
-    var j = smooth(x / 18, w / 18, 3) * 10 - 5, k = smooth(w / 40, 1, 7) * 16;
-    if (w < SEG.sandbar - 120) {      // 夜明けの海。小島がいくつか
-      var isl = smooth(x / 26, w / 26, 11);
-      if (isl > 0.78 && w > 200) return isl > 0.84 ? 'grass' : 'sand';
-      return 'sea';
-    }
-    if (w < SEG.town) {      // 知林ヶ島: まん中を砂の道が島へ向かい、左上に島（緑）
-      var bar = Math.abs(x - (96 + Math.sin(w / 140) * 18)) - (12 + k * 0.4 + j * 0.3);
-      var island = Math.pow((x - 60) / 70, 2) + Math.pow((w - (SEG.town - 180)) / 260, 2);
-      if (island < 1) return island < 0.7 ? (smooth(x / 9, w / 9, 5) > 0.55 ? 'tree' : 'grass') : 'sand';
-      if (bar < 0) return 'sand';
-      if (bar < 4) return 'shallow';
-      return 'sea';
-    }
-    if (w < SEG.field) {      // 砂むしの浜と湯けむりの町: 左と右に陸、まん中は湾
-      var lshore = 46 + j + Math.sin(w / 90) * 10, rshore = FW - 42 + j - Math.sin(w / 110) * 12;
-      if (x < lshore - 14 || x > rshore + 14) return 'town';
-      if (x < lshore || x > rshore) return 'beach';
-      if (x < lshore + 5 || x > rshore - 5) return 'shallow';
-      return 'sea';
-    }
-    if (w < SEG.cape) {      // 菜の花畑（陸）。右に海
-      var shore = FW - 46 + j;
-      if (x > shore + 5) return 'sea';
-      if (x > shore) return 'shallow';
-      if (x > shore - 6) return 'beach';
-      if (Math.abs((w % 260) - 130) < 4 || Math.abs(x - 70 - Math.sin(w / 80) * 6) < 3) return 'road';
-      return (w % 16) < 10 ? 'flower' : 'field';
-    }
-    // 長崎鼻: 右からのびる岬と灯台、その先は外海（ボスの海）
-    var cape = Math.pow((x - 150) / 44, 2) + Math.pow((w - (SEG.cape + 260)) / 220, 2);
-    if (cape < 1) return cape < 0.5 ? (smooth(x / 6, w / 6, 17) > 0.6 ? 'rock' : 'grass') : 'rock';
-    if (cape < 1.15) return 'shallow';
-    return 'sea';
-  }
-  var LC = {
-    sea: [38, 92, 150], deep: [22, 60, 118], shallow: [86, 170, 190], sand: [232, 214, 170], beach: [222, 200, 152], grass: [86, 160, 82], tree: [44, 112, 64],
-    town: [150, 90, 80], field: [112, 168, 74], flower: [246, 214, 52], road: [190, 178, 150], rock: [120, 112, 104]
-  };
-  function buildBg() {
-    var a = can(FW, LEN), g = a[1], im = g.createImageData(FW, LEN), d = im.data;
-    for (var py = 0; py < LEN; py++) {
-      var w = LEN - 1 - py;
-      for (var x = 0; x < FW; x++) {
-        var t = landAt(x, w), c = LC[t];
-        if (t === 'sea') { var n = smooth(x / 14, w / 10, 1); c = mix(LC.deep, LC.sea, n); if (noise(x, w, 2) > 0.985) c = mix(c, [220, 240, 255], 0.6); }
-        else if (t === 'flower') { c = noise(x, w, 4) > 0.55 ? [255, 236, 96] : noise(x, w, 5) > 0.8 ? [110, 160, 64] : [242, 206, 44]; if ((w % 16) === 9) c = [120, 150, 60]; }
-        else if (t === 'grass' || t === 'field') { c = mix(c, [60, 120, 60], noise(x, w, 6) * 0.35); if (t === 'grass' && smooth(x / 4, w / 4, 22) > 0.72) c = [40, 104, 58]; }
-        else if (t === 'tree') { c = mix(c, [24, 80, 44], noise(x >> 1, w >> 1, 8) * 0.6); }
-        else if (t === 'sand' || t === 'beach') { c = mix(c, [200, 180, 140], noise(x, w, 9) * 0.3); }
-        else if (t === 'town') {      // 家の屋根の並び（ます目）。道は明るい灰色、ところどころに露天ぶろ（水色）
-          var bx = Math.floor(x / 13), by = Math.floor(w / 11), lx = x % 13, ly = w % 11, nh = noise(bx, by, 21);
-          if (lx < 2 || ly < 2) c = [176, 168, 156];
-          else {
-            c = nh > 0.92 ? [120, 206, 214] : [[176, 76, 64], [120, 124, 150], [214, 204, 184], [98, 122, 98], [150, 100, 70]][Math.floor(nh * 5) % 5];
-            if (lx === 12 || ly === 2) c = mix(c, [30, 24, 34], 0.35);
-            else if (lx === 2 || ly === 10) c = mix(c, [255, 255, 255], 0.2);
-          }
-        }
-        else if (t === 'rock') { c = mix(c, [80, 74, 70], noise(x, w, 10) * 0.5); }
-        var k = (py * FW + x) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
-      }
-    }
-    g.putImageData(im, 0, 0);
-    // 灯台（長崎鼻）
-    var ly = LEN - 1 - (SEG.cape + 300);
-    g.fillStyle = '#2a2430'; g.beginPath(); g.arc(158, ly, 7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f4f4ff'; g.beginPath(); g.arc(158, ly, 5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ff3c3c'; g.fillRect(156, ly - 2, 4, 4);
-    // 竜宮神社の赤い屋根（岬のつけ根）
-    var sy = LEN - 1 - (SEG.cape + 120);
-    g.fillStyle = '#c8282c'; g.fillRect(166, sy - 6, 14, 10); g.fillStyle = '#ffd36a'; g.fillRect(166, sy - 1, 14, 1);
-    // 町に帝国の旗（紅に金）
-    for (var fy = SEG.town + 80; fy < SEG.field - 60; fy += 170) {
-      var yy = LEN - 1 - fy; g.fillStyle = '#a00a1e'; g.fillRect(14, yy, 8, 6); g.fillStyle = '#ffd36a'; g.fillRect(17, yy + 2, 2, 2);
-      g.fillStyle = '#a00a1e'; g.fillRect(FW - 20, yy - 60, 8, 6); g.fillStyle = '#ffd36a'; g.fillRect(FW - 17, yy - 58, 2, 2);
-    }
-    BG = a[0];
-  }
+  // 絵の部品への知らせ。名前の一覧:
+  //   shot { who }（自機が撃った）/ hit { x, y, k }（自機の弾が当たった）/ kill { x, y, kind, big, water }（敵を倒した）/ boom { x, y, big, water }（爆発 1 つ）
+  //   hurt { x, y }（被弾）/ down { who }（倒れた）/ over { x, y }（二人とも倒れた）/ swap { who }（切りかえ）/ cross { x, y }（紅蒼交錯）/ pickup { x, y, k }
+  //   tamIn { dir }（たまりんが来た）/ midIn / midDie { x, y } / bossIn / bossPhase { phase, x, y } / gunDie { x, y } / bossDie { x, y }
+  //   surface { x, y }（出撃の前、マンタが浮かび上がる）/ start（出撃）
+  function ev(name, o) { if (Art.event) Art.event(name, o || {}); }
+  function kindAt(x, y) { return Bg.kindAt(clamp(Math.round(x), 0, FW - 1), clamp(Math.round(Z.scroll + (FH - y)), 0, LEN - 1)); }
+  function isWater(x, y) { var k = kindAt(x, y); return k === 'sea' || k === 'shallow'; }
+  var VV = { Z: null, G: G, FW: FW, FH: FH, FX: FX, LEN: LEN, t: 0, day: 0, pre: null, water: isWater, kindAt: kindAt };
+  function view() { VV.Z = Z; VV.t = Z.t + Z.idleT; VV.day = DAY0 + (1 - DAY0) * clamp(Z.st / DAY_AT, 0, 1); VV.pre = Z.state === 'ready' ? Z.pre : null; return VV; }
 
   // ---------------------------------------------------------------- 状態
   function newZ() {
     return {
-      t: 0, st: 0, vs: 0, scroll: 0, state: 'play', paused: false, x: FW / 2, y: FH - 40, inv: 120, cd: 0, power: 1, score: 0, shown: 0,
-      chain: 0, chainT: 0, maxChain: 0, kills: 0, hits: 0, shots: [], eb: [], foes: [], items: [], fx: [], pops: [],
+      t: 0, st: 0, vs: 0, scroll: 0, idleT: 0, state: 'play', paused: false, x: FW * 0.45, y: FH - 112, bank: 0, inv: 120, cd: 0, power: 1, score: 0, shown: 0,
+      chain: 0, chainT: 0, maxChain: 0, kills: 0, hits: 0, shots: [], eb: [], foes: [], items: [], pops: [],
       cross: 100, crossT: 0, crossX: 0, crossY: 0, swapCd: 0, swapT: 0, boss: null, mid: null, warnT: 0, introT: 170, flashT: 0,
-      tam: null, tamNext: 25 * 60, endT: 0, overT: 0, speech: null, speechCd: 0, ev: 0, shake: 0, resumeT: 0, bossDone: false, midDone: false
+      tam: null, tamNext: 25 * 60, tamCount: 0, endT: 0, overT: 0, speech: null, speechCd: 0, ev: 0, site: 0, shake: 0, sx: 0, sy: 0, resumeT: 0,
+      bossDone: false, midDone: false, pre: null, auto: false
     };
   }
   function say(who, text, dur, force) {
@@ -388,22 +83,19 @@
   function other(w) { return w === 'kurenai' ? 'aoi' : 'kurenai'; }
   function both() { return !G.pl.chars.kurenai.down && !G.pl.chars.aoi.down; }
   function pinch() { var c = front(); return c.hp <= c.max * 0.25 || G.pl.chars[other(G.pl.who)].down; }
-
-  function fx(x, y, kind, col, n) {
-    for (var i = 0; i < (n || 8); i++) { var a = rng() * Math.PI * 2, s = 0.5 + rng() * 2; Z.fx.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 16 + (rng() * 14 | 0), c: col || '#ffd36a', k: kind || 'spark' }); }
-  }
-  function boom(x, y, big) { Z.fx.push({ x: x, y: y, t: big ? 30 : 18, max: big ? 30 : 18, k: 'boom', r: big ? 22 : 10 }); fx(x, y, 'spark', '#ffb02a', big ? 18 : 8); }
+  function boom(x, y, big) { ev('boom', { x: x, y: y, big: !!big, water: isWater(x, y) }); }
   function pop(x, y, s, c) { Z.pops.push({ x: x, y: y, s: s, c: c || '#ffffff', t: 40 }); }
 
   // ---------------------------------------------------------------- 敵
+  //   r = 当たり判定の半径。ground = 地上の敵（'water' = 海の上、'land' = 陸の上。背景と一緒に流れる。置き場所は Bg.sites）
   var DEF = {
-    drone: { hp: 3, r: 6, pts: 100, spr: function () { return SP.drone[(Z.t >> 3) & 1]; } },
-    jet: { hp: 5, r: 6, pts: 200, spr: function () { return SP.jet; } },
-    boat: { hp: 16, r: 8, pts: 400, spr: function () { return SP.boat; }, ground: true },
-    mine: { hp: 6, r: 5, pts: 150, spr: function () { return SP.mine; }, ground: true },
-    turret: { hp: 22, r: 7, pts: 500, spr: function () { return SP.turret; }, ground: true },
-    tank: { hp: 18, r: 7, pts: 450, spr: function () { return SP.tank; }, ground: true },
-    carrier: { hp: 70, r: 15, pts: 2000, spr: function () { return SP.carrier; } }
+    drone: { hp: 3, r: 6, pts: 100 },
+    jet: { hp: 5, r: 7, pts: 200 },
+    carrier: { hp: 70, r: 16, pts: 2000, big: true },
+    boat: { hp: 16, r: 8, pts: 400, ground: 'water', big: true },
+    mine: { hp: 6, r: 5, pts: 150, ground: 'water' },
+    turret: { hp: 22, r: 7, pts: 500, ground: 'land', big: true },
+    tank: { hp: 18, r: 7, pts: 450, ground: 'land' }
   };
   function spawn(kind, x, y, o) {
     var d = DEF[kind], e = { kind: kind, x: x, y: y, hp: d.hp, max: d.hp, r: d.r, t: 0, flash: 0, vx: 0, vy: 0, cd: 40 + (rng() * 40 | 0) };
@@ -417,7 +109,13 @@
 
   function updFoe(e) {
     e.t++;
-    if (DEF[e.kind].ground) e.y += Z.vs;
+    if (DEF[e.kind].ground) {      // 地上の敵: 背景の上の位置 e.w から、画面の y を出す
+      if (e.kind === 'tank' && !e.stop) {      // 戦車は、ゆっくり手前（北）へ進む。水ぎわで止まる
+        var k2 = Bg.kindAt(clamp(Math.round(e.x), 0, FW - 1), clamp(Math.round(e.w - 10), 0, LEN - 1));
+        if (k2 === 'sea' || k2 === 'shallow') e.stop = true; else e.w -= 0.25;
+      }
+      e.y = FH - (e.w - Math.floor(Z.scroll));
+    }
     switch (e.kind) {
       case 'drone':
         e.y += e.vy || 1.1; e.x += Math.sin((e.t + (e.ph || 0)) / 20) * (e.amp || 0.8);
@@ -428,7 +126,6 @@
         if (e.t === 40) fan(e.x, e.y, aim(e.x, e.y), 3, 0.5, 2.0, 'o');
         break;
       case 'boat':
-        e.x += Math.sin(e.t / 40) * 0.3;
         if (--e.cd <= 0 && e.y > 10 && e.y < FH - 60) { e.cd = 100; fan(e.x, e.y, aim(e.x, e.y), 3, 0.42, 1.6, 'r'); }
         break;
       case 'mine': break;
@@ -436,7 +133,6 @@
         if (--e.cd <= 0 && e.y > 10 && e.y < FH - 70) { e.cd = 90; fan(e.x, e.y, aim(e.x, e.y), 5, 0.9, 1.4, 'v'); }
         break;
       case 'tank':
-        e.y += 0.25;
         if (--e.cd <= 0 && e.y > 10 && e.y < FH - 60) { e.cd = 80; shoot(e.x, e.y, aim(e.x, e.y), 1.9, 'o'); }
         break;
       case 'carrier':
@@ -452,7 +148,7 @@
     var d = DEF[e.kind], mult = 1 + Math.min(7, Math.floor(Z.chain / 8));
     Z.chain++; Z.chainT = 70; Z.maxChain = Math.max(Z.maxChain, Z.chain);
     Z.score += d.pts * mult; pop(e.x, e.y - 6, String(d.pts * mult), '#ffe98a');
-    boom(e.x, e.y, e.kind === 'carrier' || e.kind === 'turret' || e.kind === 'boat');
+    ev('kill', { x: e.x, y: e.y, kind: e.kind, big: !!d.big, water: isWater(e.x, e.y) });
     R.snd(e.kind === 'carrier' ? 'explosion' : 'enemy_die');
     if (!byCross) Z.cross = Math.min(200, Z.cross + (e.kind === 'carrier' ? 8 : 1.2));
     if (e.kind === 'mine') ring(e.x, e.y, 8, 1.2, 'o');      // 機雷は、こわすと弾がはじける
@@ -468,52 +164,78 @@
   }
   function dropItem(x, y, k) { Z.items.push({ x: x, y: y, k: k, vy: -1.2, t: 0 }); }
 
-  // ---------------------------------------------------------------- 台本（道中の出来事。t = 秒）
+  // ---------------------------------------------------------------- 台本（空の敵。t = 秒。x は幅 192 で書いてある）。地上の敵は、背景の置き場所（Bg.sites）から出る
   function line(kind, n, x0, dx, gap, o) { var L = []; for (var i = 0; i < n; i++) L.push([kind, x0 + dx * i, i * gap, o]); return L; }
+  function vee(kind, n, xc, dx, gap, o) { var L = []; for (var i = 0; i < n; i++) { var k = Math.ceil(i / 2) * (i % 2 ? -1 : 1); L.push([kind, xc + dx * k, Math.abs(k) * gap, o]); } return L; }
   var SCRIPT = [];
-  function at(sec, list) { list.forEach(function (q) { SCRIPT.push({ t: Math.round(sec * 60) + q[2], kind: q[0], x: q[1], o: q[3] || {} }); }); }
+  function at(sec, list) { list.forEach(function (q) { SCRIPT.push({ t: Math.round(sec * 60) + q[2], kind: q[0], x: q[1] * XS, o: q[3] || {} }); }); }
   (function () {
     at(3, line('drone', 5, 40, 28, 14, { amp: 0.6 }));
     at(8, line('drone', 5, 150, -28, 14, { amp: 0.6 }));
-    at(13, [['boat', 50, 0], ['boat', 140, 30]]);
-    at(17, line('mine', 6, 24, 29, 10));
-    at(21, line('jet', 3, 30, 10, 18, { dir: 1 }).concat(line('jet', 3, 160, -10, 18, { dir: -1 })));
-    at(27, line('drone', 8, 20, 22, 10, { amp: 1.2, vy: 1.3 }));
-    at(32, [['carrier', 96, 0, { drop: 'P' }]]);
-    at(38, [['boat', 30, 0], ['boat', 96, 20], ['boat', 162, 40]]);
-    at(43, line('tank', 3, 88, 9, 60).concat(line('mine', 4, 40, 36, 20)));
-    at(49, line('jet', 4, 20, 14, 14, { dir: 1 }));
-    at(53, line('drone', 6, 96, 0, 16, { amp: 2.2 }));
-    at(57, [['tank', 96, 0], ['tank', 100, 50]]);
+    at(14, line('jet', 3, 30, 10, 18, { dir: 1 }).concat(line('jet', 3, 160, -10, 18, { dir: -1 })));
+    at(19, vee('drone', 7, 96, 20, 12, { amp: 0.4 }));
+    at(25, [['carrier', 96, 0, { drop: 'P' }]]);
+    at(30, line('drone', 8, 20, 22, 10, { amp: 1.2, vy: 1.3 }));
+    at(36, line('jet', 4, 20, 14, 14, { dir: 1 }));
+    at(41, line('drone', 6, 96, 0, 16, { amp: 2.2 }));
+    at(46, line('jet', 3, 170, -12, 16, { dir: -1 }).concat(line('jet', 3, 20, 12, 16, { dir: 1 })));
+    at(51, vee('drone', 7, 60, 14, 10, { amp: 0.8 }));
+    at(56, line('drone', 5, 150, -20, 12, { amp: 1.0 }));
     // 中ボス（MID_AT = 62 秒。中ボスがいる間は、この時計は止まる）
-    at(64, [['turret', 22, 0], ['turret', 170, 0], ['drone', 96, 30]]);      // 湯けむりの町（左右が陸）
-    at(69, line('drone', 6, 60, 14, 12, { amp: 1.6 }));
-    at(74, [['turret', 26, 0], ['turret', 166, 40], ['boat', 96, 20]]);
-    at(79, line('jet', 3, 170, -12, 16, { dir: -1 }).concat(line('jet', 3, 20, 12, 16, { dir: 1 })));
-    at(84, [['carrier', 60, 0, { drop: 'H' }], ['drone', 140, 20], ['drone', 160, 30]]);      // 菜の花畑
-    at(89, line('tank', 4, 30, 30, 30));
-    at(95, line('drone', 10, 14, 18, 8, { amp: 1.0, vy: 1.4 }));
-    at(100, [['turret', 40, 0], ['turret', 110, 0], ['drone', 96, 20], ['drone', 76, 40], ['drone', 116, 40]]);
-    at(106, line('jet', 5, 30, 32, 10, { dir: 1 }));      // 長崎鼻
-    at(111, [['carrier', 130, 0, { drop: 'C' }], ['boat', 40, 30], ['boat', 70, 60]]);
-    at(116, line('drone', 6, 160, -24, 10, { amp: 0.8 }));
+    at(64, line('drone', 6, 60, 14, 12, { amp: 1.6 }));
+    at(69, line('jet', 3, 170, -12, 16, { dir: -1 }).concat(line('jet', 3, 20, 12, 16, { dir: 1 })));
+    at(75, [['carrier', 60, 0, { drop: 'H' }], ['drone', 140, 20], ['drone', 160, 30]]);
+    at(81, line('drone', 10, 14, 18, 8, { amp: 1.0, vy: 1.4 }));
+    at(87, line('jet', 5, 30, 32, 10, { dir: 1 }));
+    at(93, vee('drone', 9, 96, 18, 10, { amp: 0.5 }));
+    at(99, [['carrier', 130, 0, { drop: 'C' }], ['drone', 40, 30], ['drone', 60, 44]]);
+    at(105, line('jet', 5, 160, -32, 10, { dir: -1 }));
+    at(110, line('drone', 8, 160, -20, 10, { amp: 0.8 }));
+    at(116, line('drone', 6, 40, 24, 10, { amp: 1.2 }).concat(line('jet', 2, 96, 20, 30, { dir: 1 })));
     SCRIPT.sort(function (a, b) { return a.t - b.t; });
   })();
   function runScript() {
     while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].t <= Z.st) {
       var q = SCRIPT[Z.ev++], o = {}; for (var k in q.o) o[k] = q.o[k];
-      spawn(q.kind, q.x, DEF[q.kind].ground ? -16 : -12, o);
+      spawn(q.kind, q.x, -12, o);
+    }
+  }
+  // 地上の敵: 置き場所が画面の上のはしに近づいたら出す
+  function runSites() {
+    while (Z.site < SITES.length && SITES[Z.site].w <= Z.scroll + FH + 24) {
+      var s = SITES[Z.site++]; if (!DEF[s.kind] || !DEF[s.kind].ground) continue;
+      var e = spawn(s.kind, s.x, 0, { w: s.w, drop: s.drop }); e.y = FH - (e.w - Math.floor(Z.scroll));
     }
   }
 
+  // 背景が置き場所（sites）を持っていないときの予備: 110 ドットごとに 1 つ、その場所の地形に合うものを置く（固定の乱数。スタート・中ボス・ボスの画面には置かない）
+  function autoSites() {
+    var rnd = R.rng(4711), S = [], w, tries, x, k, wet, ok, dx, kd;
+    function kk(px, pw) { var q = Bg.kindAt(clamp(px, 0, FW - 1), clamp(pw, 0, LEN - 1)); return q === 'sea' ? 1 : q === 'shallow' ? 2 : q === 'sand' || q === 'road' ? 3 : 4; }
+    for (w = 430; w < LEN - FH - 140; w += 110) {
+      if (w > MID_W - 60 && w < MID_W + FH + 60) continue;
+      for (tries = 0; tries < 16; tries++) {
+        x = 16 + Math.floor(rnd() * (FW - 32)); k = kk(x, w); if (k === 2) continue;
+        wet = k === 1; ok = true;
+        for (dx = -10; dx <= 10; dx += 10) if ((kk(x + dx, w) === 1) !== wet || (kk(x + dx, w + 10) === 1) !== wet || (kk(x + dx, w - 10) === 1) !== wet) ok = false;
+        if (!ok) continue;
+        kd = wet ? (rnd() < 0.5 ? 'boat' : 'mine') : k === 3 ? 'tank' : 'turret';
+        S.push({ kind: kd, x: x, w: w });
+        if (kd === 'mine') { S.push({ kind: 'mine', x: clamp(x + 20, 12, FW - 12), w: w + 16 }); S.push({ kind: 'mine', x: clamp(x - 18, 12, FW - 12), w: w + 30 }); }
+        break;
+      }
+    }
+    return S;
+  }
+
   // ---------------------------------------------------------------- たまりん（竜）の援護: 上を横切りながら、下へ火を吐き、アイテムを 1 つ落とす
-  var TAM_LINES = [['ぼくもいるよー！', 'がおーっ！'], ['もえちゃえー！', 'えいっ！'], ['まかせて！', 'ふーっ！'], ['ぼくも てつだう！', 'がおーっ！']];
+  var TAM_LINES = ['ぼくもいるよー！', 'もえちゃえー！', 'まかせて！', 'ぼくも てつだう！'];
   function updTamarin() {
-    if (!Z.tam && Z.t >= Z.tamNext && !Z.mid) {
-      var dir = rng() < 0.5 ? 1 : -1, n = Z.tamCount = (Z.tamCount || 0) + 1;
+    if (!Z.tam && Z.t >= Z.tamNext && !Z.mid && Z.state === 'play') {
+      var dir = rng() < 0.5 ? 1 : -1; Z.tamCount++;
       Z.tam = { x: dir > 0 ? -20 : FW + 20, y: 46, dir: dir, t: 0, dropped: false };
       Z.tamNext = Z.t + (Z.boss ? 14 : 24) * 60;
-      var L = TAM_LINES[(n - 1) % TAM_LINES.length]; say('tamarin', L[0], 70, true);
+      say('tamarin', TAM_LINES[(Z.tamCount - 1) % TAM_LINES.length], 70, true); ev('tamIn', { dir: dir });
     }
     var T = Z.tam; if (!T) return;
     T.t++; T.x += T.dir * 1.3; T.y = 46 + Math.sin(T.t / 14) * 5;
@@ -524,14 +246,15 @@
 
   // ---------------------------------------------------------------- 中ボス（装甲艇トリトン）とボス（機亀アスピドケロン）
   function startMid() {
-    Z.mid = { x: FW / 2, y: -40, hp: 1200, max: 1200, t: 0, r: 20, flash: 0, leave: 0 };
-    R.bgm('midboss'); say('kurenai', 'でっかい船！', 60, true);
+    Z.mid = { x: MID_X, y: -40, hp: 1200, max: 1200, t: 0, t0: -1, r: 20, flash: 0, leave: 0 };
+    R.bgm('midboss'); say('kurenai', 'でっかい船！', 60, true); ev('midIn');
   }
   function updMid() {
     var M = Z.mid; M.t++;
     if (M.y < 56 && !M.leave) M.y += 0.8;
     else if (!M.leave) {
-      M.x = FW / 2 + Math.sin(M.t / 70) * 50;
+      if (M.t0 < 0) M.t0 = M.t;                                  // 動き始めは、いまいる所から（とちゅうで飛ばない）
+      M.x = MID_X + Math.sin((M.t - M.t0) / 70) * MID_SWAY;      // 海の上だけを左右に動く（右がわは砂浜と町）
       if (M.t % 50 === 0) fan(M.x, M.y + 20, aim(M.x, M.y + 20), 5, 0.8, 1.7, 'r');
       if (M.t % 120 === 60) ring(M.x, M.y, 16, 1.2, 'v', M.t / 40);
       if (M.t % 90 === 30) { fan(M.x - 16, M.y + 10, Math.PI / 2, 3, 0.6, 1.4, 'o'); fan(M.x + 16, M.y + 10, Math.PI / 2, 3, 0.6, 1.4, 'o'); }
@@ -540,7 +263,7 @@
     if (M.flash > 0) M.flash--;
     if (M.hp <= 0 && !M.dead) {
       M.dead = true; Z.score += 20000; pop(M.x, M.y, '20000', '#ffe98a');
-      for (var i = 0; i < 6; i++) boom(M.x + (rng() - 0.5) * 40, M.y + (rng() - 0.5) * 50, true);
+      ev('midDie', { x: M.x, y: M.y });
       R.snd('boss_die'); Z.eb = []; dropItem(M.x - 10, M.y, 'P'); dropItem(M.x + 10, M.y, 'H');
       endMid();
     } else if (M.leave && M.y < -60) { dropItem(FW / 2, 20, 'P'); endMid(); }
@@ -551,10 +274,10 @@
     say('aoi', 'うん、抜けたね。', 60, true);
   }
   function startBoss() {
-    Z.boss = { x: FW / 2, y: -70, hp: 3600, max: 3600, t: 0, phase: 0, flash: 0, rise: 0, guns: [{ dx: -30, dy: -16, hp: 60 }, { dx: 30, dy: -16, hp: 60 }, { dx: -26, dy: 20, hp: 60 }, { dx: 26, dy: 20, hp: 60 }], met: false };
     var ease = Math.max(0.6, 1 - 0.15 * ((G.stg && G.stg.retry) || 0));      // やり直すたび、ボスの体力 −15%（下限 60%）
-    Z.boss.hp = Z.boss.max = Math.round(3600 * ease);
-    Z.warnT = 200; R.bgm('boss');
+    var hp = Math.round(3600 * ease);
+    Z.boss = { x: BOSS_X, y: -70, hp: hp, max: hp, t: 0, t0: -1, sway: 24, phase: 0, flash: 0, guns: [{ dx: -30, dy: -16, hp: 60 }, { dx: 30, dy: -16, hp: 60 }, { dx: -26, dy: 20, hp: 60 }, { dx: 26, dy: 20, hp: 60 }], met: false };
+    Z.warnT = 200; R.bgm('boss'); ev('bossIn');
   }
   function bossGunPos(B, g) { return { x: B.x + g.dx, y: B.y + g.dy }; }
   function updBoss() {
@@ -562,8 +285,10 @@
     if (Z.warnT > 0) return;
     if (B.y < 70) { B.y += 0.7; if (B.y >= 70 && !B.met) { B.met = true; if (!talked.boss && hasTalk('ibusuki_boss')) { talked.boss = true; Z.eb = []; Z.shots = []; talk('ibusuki_boss'); return; } } return; }
     var ph = B.hp > B.max * 0.6 ? 0 : B.hp > B.max * 0.3 ? 1 : 2;
-    if (ph !== B.phase) { B.phase = ph; Z.eb = []; dropItem(B.x, B.y + 40, 'P'); Z.shake = 12; R.snd('roar'); if (ph === 2) say('tamarin', 'まけないもん！', 70, true); }
-    B.x = FW / 2 + Math.sin(B.t / 120) * (ph === 2 ? 34 : 22);
+    if (ph !== B.phase) { B.phase = ph; Z.eb = []; dropItem(B.x, B.y + 40, 'P'); Z.shake = 12; R.snd('roar'); ev('bossPhase', { phase: ph, x: B.x, y: B.y }); if (ph === 2) say('tamarin', 'まけないもん！', 70, true); }
+    if (B.t0 < 0) B.t0 = B.t;
+    B.sway += ((ph === 2 ? 34 : 24) - B.sway) * 0.03;      // ゆれ幅は、ゆっくり変える（段が変わっても飛ばない）
+    B.x = BOSS_X + Math.sin((B.t - B.t0) / 120) * B.sway;  // 甲羅のはし（±52）が、右の岸にかからない範囲
     var t = B.t;
     // 甲羅の砲台（残っているもの）
     B.guns.forEach(function (g, i) {
@@ -584,7 +309,7 @@
     if (B.flash > 0) B.flash--;
     if (B.t > 100 * 60 && !B.dead) { B.timeout = true; B.hp = 0; }      // 時間切れ: 沈んでいく（クリアにはなる）
     if (B.hp <= 0 && !B.dead) {
-      B.dead = true; B.deadT = 0; Z.eb = []; R.snd('boss_die');
+      B.dead = true; B.deadT = 0; Z.eb = []; R.snd('boss_die'); ev('bossDie', { x: B.x, y: B.y });
       if (!B.timeout) { Z.score += 50000; pop(B.x, B.y, '50000', '#ffe98a'); }
       say('tamarin', 'やったぁー！', 90, true);
     }
@@ -599,23 +324,26 @@
   // ---------------------------------------------------------------- 自機
   function fire() {
     var who = G.pl.who, p = Z.power, i;
+    if (Z.cd > 0) return;
     if (who === 'aoi') {      // 蒼: まっすぐ速い連射（針）
-      if (Z.cd > 0) return; Z.cd = 4;
+      Z.cd = 4;
       var n = [1, 2, 3, 4][p - 1], gap = 5;
       for (i = 0; i < n; i++) Z.shots.push({ x: Z.x + (i - (n - 1) / 2) * gap, y: Z.y - 14, vx: 0, vy: -7.5, dmg: 1.5, k: 'needle' });
       if (Z.t % 8 === 0) R.snd('slash_blue1');
     } else {      // 紅: 広がる重い弾（三日月。貫通）
-      if (Z.cd > 0) return; Z.cd = 10;
+      Z.cd = 10;
       var m = [3, 3, 5, 7][p - 1], sp = [0.28, 0.42, 0.62, 0.84][p - 1];
       for (i = 0; i < m; i++) { var a = -Math.PI / 2 + (i / (m - 1) - 0.5) * sp; Z.shots.push({ x: Z.x, y: Z.y - 12, vx: Math.cos(a) * 4.4, vy: Math.sin(a) * 4.4, dmg: i === (m - 1) / 2 ? 6 : 4, k: 'crescent', pierce: 2 }); }
       R.snd('slash_red1');
     }
+    ev('shot', { who: who });
   }
   function updPlayer() {
-    var s = I.down.dash ? 1.1 : 2.2, mx = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), my = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0);
+    var s = I.down.dash ? 1.1 : 2.2, mx = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), my = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0), x0 = Z.x;
     if (mx && my) { mx *= 0.7071; my *= 0.7071; }
     var dg = I.drag; if (dg && (dg.dx || dg.dy)) { Z.x += dg.dx / 4; Z.y += dg.dy / 4; dg.dx = 0; dg.dy = 0; }
-    Z.x = clamp(Z.x + mx * s, 12, FW - 12); Z.y = clamp(Z.y + my * s, 20, FH - 16);
+    Z.x = clamp(Z.x + mx * s, 14, FW - 14); Z.y = clamp(Z.y + my * s, 20, FH - 16);
+    Z.bank += (clamp((Z.x - x0) / 2.2, -1, 1) - Z.bank) * 0.18;      // 横へ動くと、少し傾く（-1 = 左、1 = 右）
     if (Z.cd > 0) Z.cd--; if (Z.inv > 0) Z.inv--; if (Z.swapCd > 0) Z.swapCd--; if (Z.swapT > 0) Z.swapT--;
     if (I.down.attack || I.down.jump || I.down.shot || Z.auto) fire();
   }
@@ -625,18 +353,18 @@
     c.hp = Math.max(0, c.hp - Math.ceil(c.max * 0.25)); Z.hits++; if (G.stg) { G.stg.hurts++; G.stg.dmg = (G.stg.dmg || 0) + 1; }
     Z.inv = 110; Z.eb = Z.eb.filter(function (b) { return Math.hypot(b.x - Z.x, b.y - Z.y) > 40; });
     Z.power = Math.max(Math.min(Z.power, 2), Z.power - 1); Z.shake = 8; Z.chain = 0;
-    R.snd('hurt'); fx(Z.x, Z.y, 'spark', '#ffffff', 12);
+    R.snd('hurt'); ev('hurt', { x: Z.x, y: Z.y });
     say(p.who, p.who === 'kurenai' ? 'いったぁ！' : 'っ……！', 50, true);
     if (c.hp <= 0) {
-      c.down = true; var o = other(p.who);
+      c.down = true; var o = other(p.who); ev('down', { who: p.who });
       if (!p.chars[o].down) { p.who = o; Z.inv = 150; R.snd('switch'); say('saki', o === 'kurenai' ? '紅さん、お願いします！' : '蒼さん、お願いします！', 80, true); }
-      else { Z.state = 'over'; Z.overT = 60; boom(Z.x, Z.y, true); R.snd('explosion'); }
+      else { Z.state = 'over'; Z.overT = 60; ev('over', { x: Z.x, y: Z.y }); R.snd('explosion'); }
     }
   }
   function useCross() {
     if (Z.cross < 100 || !both() || Z.crossT > 0) { R.snd('deny'); return; }
     Z.cross -= 100; Z.crossT = 90; Z.crossX = Z.x; Z.crossY = Z.y; Z.inv = Math.max(Z.inv, 150);
-    R.snd('cross'); Z.eb = []; Z.shake = 10;
+    R.snd('cross'); Z.eb = []; Z.shake = 10; ev('cross', { x: Z.x, y: Z.y });
     Z.foes.forEach(function (e) { if (e.y > -10) hurtFoe(e, 40); });
     if (Z.mid) { Z.mid.hp -= 60; Z.mid.flash = 6; }
     if (Z.boss && !Z.boss.dead && Z.boss.y >= 70) { Z.boss.hp -= 90; Z.boss.flash = 6; }
@@ -645,7 +373,7 @@
   function usePotion() {
     var p = G.pl, c = front(), ow = other(p.who), o = p.chars[ow];
     if (!(p.potions > 0) || (c.hp >= c.max && !o.down)) { R.snd('deny'); return; }
-    p.potions--; R.snd('potion');
+    p.potions--; R.snd('potion'); ev('pickup', { x: Z.x, y: Z.y, k: 'potion' });
     if (o.down) { o.down = false; o.hp = Math.round(o.max * 0.5); say('tamarin', ow === 'kurenai' ? 'くれない！' : 'あおい！', 60, true); }
     c.hp = Math.min(c.max, c.hp + Math.round(c.max * 0.6)); pop(Z.x, Z.y - 14, 'HP+', '#9dffb0');
   }
@@ -653,7 +381,7 @@
     var p = G.pl, to = other(p.who);
     if (p.chars[to].down) { R.snd('deny'); return; }
     if (Z.swapCd > 0) return;
-    p.who = to; Z.swapCd = 30; Z.swapT = 12; R.snd('switch');
+    p.who = to; Z.swapCd = 30; Z.swapT = 12; R.snd('switch'); ev('swap', { who: to });
     say(to, to === 'kurenai' ? 'あたしの番！' : '私が撃つね', 50);
   }
 
@@ -669,6 +397,7 @@
     if (Z.st === BOSS_AT && !Z.boss && !Z.bossDone) startBoss();
     if (Z.warnT > 0) Z.warnT--;
     if (!Z.mid && !Z.boss) runScript();
+    runSites();
     updTamarin();
     if (Z.state === 'play') updPlayer();
     var i, j, e, b, s;
@@ -682,15 +411,15 @@
       if (s.y < -10 || s.y > FH + 10 || s.x < -10 || s.x > FW + 10) { s.dead = true; continue; }
       for (j = 0; j < Z.foes.length && !s.dead; j++) {
         e = Z.foes[j]; if (e.dead || e.y < -4) continue;
-        if (Math.abs(s.x - e.x) < e.r + 3 && Math.abs(s.y - e.y) < e.r + 4) { if (s.hit === e) continue; hurtFoe(e, s.dmg); s.hit = e; if (!(s.pierce > 0) || --s.pierce < 0) s.dead = true; }
+        if (Math.abs(s.x - e.x) < e.r + 3 && Math.abs(s.y - e.y) < e.r + 4) { if (s.hit === e) continue; hurtFoe(e, s.dmg); s.hit = e; ev('hit', { x: s.x, y: s.y, k: s.k }); if (!(s.pierce > 0) || --s.pierce < 0) s.dead = true; }
       }
       var M = Z.mid;
-      if (!s.dead && M && !M.dead && Math.abs(s.x - M.x) < 22 && Math.abs(s.y - M.y) < 30) { M.hp -= s.dmg; M.flash = 3; Z.score += 5; s.dead = true; }
+      if (!s.dead && M && !M.dead && Math.abs(s.x - M.x) < 22 && Math.abs(s.y - M.y) < 30) { M.hp -= s.dmg; M.flash = 3; Z.score += 5; s.dead = true; ev('hit', { x: s.x, y: s.y, k: s.k }); }
       var B = Z.boss;
       if (!s.dead && B && !B.dead && B.y >= 60) {
-        for (j = 0; j < B.guns.length; j++) { var g = B.guns[j]; if (g.hp <= 0) continue; var gp = bossGunPos(B, g); if (Math.abs(s.x - gp.x) < 7 && Math.abs(s.y - gp.y) < 7) { g.hp -= s.dmg; s.dead = true; if (g.hp <= 0) { boom(gp.x, gp.y, true); Z.score += 3000; pop(gp.x, gp.y, '3000', '#ffe98a'); R.snd('explosion'); } break; } }
-        if (!s.dead && Math.abs(s.x - B.x) < 14 && s.y > B.y + 36 && s.y < B.y + 66) { B.hp -= s.dmg * 1.3; B.flash = 3; Z.score += 5; s.dead = true; }      // 頭（弱点）
-        else if (!s.dead && Math.pow((s.x - B.x) / 52, 2) + Math.pow((s.y - B.y) / 46, 2) < 1) { B.hp -= s.dmg * 0.35; B.flash = 2; s.dead = true; }      // 甲羅（かたい）
+        for (j = 0; j < B.guns.length; j++) { var g = B.guns[j]; if (g.hp <= 0) continue; var gp = bossGunPos(B, g); if (Math.abs(s.x - gp.x) < 7 && Math.abs(s.y - gp.y) < 7) { g.hp -= s.dmg; s.dead = true; ev('hit', { x: s.x, y: s.y, k: s.k }); if (g.hp <= 0) { ev('gunDie', { x: gp.x, y: gp.y }); Z.score += 3000; pop(gp.x, gp.y, '3000', '#ffe98a'); R.snd('explosion'); } break; } }
+        if (!s.dead && Math.abs(s.x - B.x) < 14 && s.y > B.y + 36 && s.y < B.y + 66) { B.hp -= s.dmg * 1.3; B.flash = 3; Z.score += 5; s.dead = true; ev('hit', { x: s.x, y: s.y, k: s.k }); }      // 頭（弱点）
+        else if (!s.dead && Math.pow((s.x - B.x) / 52, 2) + Math.pow((s.y - B.y) / 46, 2) < 1) { B.hp -= s.dmg * 0.35; B.flash = 2; s.dead = true; ev('hit', { x: s.x, y: s.y, k: s.k, hard: true }); }      // 甲羅（かたい）
       }
     }
     Z.shots = Z.shots.filter(function (q) { return !q.dead; });
@@ -710,7 +439,7 @@
       var d = Math.hypot(it.x - Z.x, it.y - Z.y);
       if (d < 36 && Z.state === 'play') { it.x += (Z.x - it.x) * 0.12; it.y += (Z.y - it.y) * 0.12; }
       if (d < 10 && Z.state === 'play') {
-        it.dead = true; R.snd('pickup');
+        it.dead = true; R.snd('pickup'); ev('pickup', { x: it.x, y: it.y, k: it.k });
         if (it.k === 'P') { if (Z.power < 4) { Z.power++; pop(Z.x, Z.y - 16, Z.power === 4 ? 'PMAX!' : 'P+', '#ff9ab8'); } else Z.score += 2000; }
         else if (it.k === 'H') { var c = front(); c.hp = Math.min(c.max, c.hp + Math.ceil(c.max * 0.35)); pop(Z.x, Z.y - 16, 'HP+', '#9dffb0'); say('tamarin', 'ありがと！', 40); }
         else if (it.k === 'C') { Z.cross = Math.min(200, Z.cross + 50); pop(Z.x, Z.y - 16, '交錯+', '#ffb8e6'); }
@@ -719,12 +448,11 @@
       if (it.y > FH + 10) it.dead = true;
     }
     Z.items = Z.items.filter(function (q) { return !q.dead; });
-    for (i = 0; i < Z.fx.length; i++) { var f = Z.fx[i]; f.t--; if (f.vx !== undefined) { f.x += f.vx; f.y += f.vy; f.vx *= 0.92; f.vy *= 0.92; } }
-    Z.fx = Z.fx.filter(function (q) { return q.t > 0; });
     for (i = 0; i < Z.pops.length; i++) { Z.pops[i].t--; Z.pops[i].y -= 0.4; }
     Z.pops = Z.pops.filter(function (q) { return q.t > 0; });
     Z.shown += Math.ceil((Z.score - Z.shown) / 6);
-    if (Z.state === 'over' && --Z.overT <= 0) { Z.state = 'done'; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); }
+    if (Art.update) Art.update(view());
+    if (Z.state === 'over' && --Z.overT <= 0) { Z.state = 'done'; Z.lost = true; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); }
     if (Z.endT > 0 && --Z.endT === 0) {
       var C = G.pl.chars; ['kurenai', 'aoi'].forEach(function (k) { if (C[k].down) { C[k].down = false; C[k].hp = 1; } });
       Z.state = 'done';
@@ -738,129 +466,41 @@
     R.beginTalk(k, { mid: true, onEnd: function () { G.state = 'shoot'; G.stateT = 0; Z.inv = Math.max(Z.inv, 60); if (fn) fn(); } });
   }
 
-  // ---------------------------------------------------------------- 描く（480x270 の裏キャンバス）
-  function spr(g, s, x, y, wht) { g.drawImage(wht || s, Math.round(x - s.width / 2), Math.round(y - s.height / 2)); }
-  function drawField(g) {
-    var sy = LEN - FH - Math.floor(Z.scroll);
-    g.drawImage(BG, 0, sy, FW, FH, 0, 0, FW, FH);
-    // 波のきらめきと、湯けむり（動くもの）
-    var t = Z.t + (Z.idleT || 0);
-    for (var i = 0; i < 26; i++) {
-      var wx = (i * 53 + Math.floor(t / 3)) % FW, wy = (i * 97 + Math.floor(Z.scroll * 1.0) + i * i) % FH;
-      if (landAt(wx, Z.scroll + (FH - wy)) === 'sea' && ((t >> 4) + i) % 3 === 0) { g.fillStyle = 'rgba(230,246,255,0.75)'; g.fillRect(wx, wy, 3, 1); }
-    }
-    var w0 = Z.scroll;
-    if (w0 + FH > SEG.town && w0 < SEG.field) {      // 湯けむり（町の上をゆらゆら上る白いけむり）
-      for (var k = 0; k < 10; k++) {
-        var base = SEG.town + 60 + k * 105, yy = FH - (base - w0), xx = k % 2 ? 22 + (k * 7) % 14 : FW - 26 - (k * 5) % 14;
-        if (yy < -30 || yy > FH + 10) continue;
-        for (var q = 0; q < 4; q++) { var ph = (t / 40 + q / 4) % 1; g.fillStyle = 'rgba(255,255,255,' + (0.55 * (1 - ph)).toFixed(2) + ')'; g.beginPath(); g.arc(xx + Math.sin(t / 20 + q) * 3, yy - ph * 26, 3 + ph * 5, 0, Math.PI * 2); g.fill(); }
-      }
-    }
-    // 朝の光（はじめは夜明けの青、すぐに朝の明るさへ）
-    var dawn = clamp(1 - Z.t / (40 * 60), 0, 1);
-    if (dawn > 0) { g.fillStyle = 'rgba(40,20,90,' + (0.45 * dawn).toFixed(3) + ')'; g.fillRect(0, 0, FW, FH); g.fillStyle = 'rgba(255,150,90,' + (0.18 * dawn).toFixed(3) + ')'; g.fillRect(0, 0, FW, 40); }
-  }
-  function drawBoss(g) {
-    var B = Z.boss, w = false, wf = B.flash > 0 && Z.t % 4 < 2;
-    if (B.y < -60) return;
-    var x = B.x, y = B.y, t = Z.t;
-    // 海面の波の輪（浮かび上がる）
-    g.strokeStyle = 'rgba(220,240,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y + 4, 62 + Math.sin(t / 10) * 2, 54, 0, 0, Math.PI * 2); g.stroke();
-    var fl = Math.sin(t / 18) * 3;
-    spr(g, SP.flipper, x - 54, y - 26 + fl, w ? white(SP.flipper) : null); spr(g, SP.flipper, x + 54, y - 26 - fl, w ? white(SP.flipper) : null);
-    spr(g, SP.flipper, x - 48, y + 30 - fl, w ? white(SP.flipper) : null); spr(g, SP.flipper, x + 48, y + 30 + fl, w ? white(SP.flipper) : null);
-    spr(g, SP.head, x, y + 52 + (B.phase === 2 ? Math.sin(t / 4) : 0), w ? SP.white.head : null);
-    spr(g, SP.shell, x, y, w ? SP.white.shell : null);
-    if (wf) { g.globalAlpha = 0.4; spr(g, SP.white.shell, x, y); spr(g, SP.white.head, x, y + 52); g.globalAlpha = 1; }
-    spr(g, SP.crest, x, y + 2);
-    B.guns.forEach(function (gg) { var p = bossGunPos(B, gg); if (gg.hp > 0) { spr(g, SP.gun, p.x, p.y); var a = aim(p.x, p.y); g.strokeStyle = '#2a2438'; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(a) * 8, p.y + Math.sin(a) * 8); g.stroke(); } else { g.fillStyle = '#2a2020'; g.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 3, 6, 6); } });
-    if (B.phase === 2 && (t >> 2) % 2) { g.fillStyle = 'rgba(255,40,60,0.18)'; g.beginPath(); g.ellipse(x, y, 52, 46, 0, 0, Math.PI * 2); g.fill(); }
-  }
-  function drawPlayer(g) {
-    if (Z.state === 'over' || Z.state === 'done' && Z.overT >= 0 && G.state === 'gameover') return;
-    if (Z.inv > 0 && (Z.inv >> 2) % 2 && G.state === 'shoot') return;
-    var x = Z.x, y = Z.y, t = Z.t + (Z.idleT || 0), fl = Math.sin(t / 10) * 0.6;
-    // 航跡（白い波）
-    g.fillStyle = 'rgba(230,246,255,0.55)'; for (var i = 1; i < 5; i++) g.fillRect(Math.round(x - 1 + Math.sin((t - i * 6) / 8) * 2), Math.round(y + 14 + i * 4), 2, 2);
-    var tail = SP.tail; g.drawImage(tail, Math.round(x + Math.sin(t / 8) * 1.5), Math.round(y + 12));
-    // 翼のはばたき（少しだけ横にのびちぢみ）
-    var k = 1 + Math.sin(t / 9) * 0.05;
-    g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(k, 1); g.drawImage(SP.manta, -SP.manta.width / 2, -SP.manta.height / 2 + fl); g.restore();
-    // 乗り手: 咲（いちばん前）・前の子・後ろの子
-    var fw = G.pl.who, bw = other(fw), C = G.pl.chars;
-    spr(g, SP.saki, x, y - 7 + fl);
-    var sw = Z.swapT > 0 ? Z.swapT / 12 : 0;
-    function rider(who, ry) { var s = SP[who]; if (C[who].down) { g.globalAlpha = 0.55; } spr(g, s, x + (who === 'kurenai' ? -1 : 1) * sw * 4, ry + fl); g.globalAlpha = 1; }
-    rider(bw, y + 8); rider(fw, y + 1);
-    if (fw === 'kurenai' && !C.kurenai.down) g.drawImage(SP.scythe, Math.round(x + 4), Math.round(y - 4 + fl));
-    if (fw === 'aoi' && !C.aoi.down) g.drawImage(SP.blade, Math.round(x + 5), Math.round(y - 6 + fl));
-    if (I.down.dash) { g.fillStyle = '#ffffff'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); g.fillStyle = '#ff2036'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }      // ゆっくり動くと、当たる所が見える
-  }
-  function drawTamarin(g) {
-    var T = Z.tam; if (!T) return;
-    var s = SP.dragon;
-    g.save(); g.translate(Math.round(T.x), Math.round(T.y)); if (T.dir < 0) g.scale(-1, 1);
-    var wing = Math.sin(T.t / 4) > 0 ? 1 : 0.86;
-    g.scale(wing, 1); g.drawImage(s, -s.width / 2, -s.height / 2); g.restore();
-  }
+  // ---------------------------------------------------------------- 描く（480x270 の裏キャンバス 2 枚。下の層 = 地形と敵、上の層 = 敵弾と爆発。その間に、細かい層のマンタが入る）
   function draw() {
-    var g = cx;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+    var g = gLo, h = gHi, V = view(), i;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
     // 左右のあいた所（HUD の地）
     var gr = g.createLinearGradient(0, 0, 0, 270); gr.addColorStop(0, '#120a30'); gr.addColorStop(1, '#241450');
-    g.fillStyle = gr; g.fillRect(0, 0, 480, 270);
-    g.fillStyle = 'rgba(255,79,176,0.08)'; for (var i = 0; i < 270; i += 6) g.fillRect(0, i, FX, 1);
+    g.fillStyle = gr; g.fillRect(0, 0, FX, 270); g.fillRect(FX + FW, 0, 480 - FX - FW, 270);
+    g.fillStyle = 'rgba(255,79,176,0.08)'; for (i = 0; i < 270; i += 6) g.fillRect(0, i, FX, 1);
     g.fillStyle = 'rgba(55,230,255,0.08)'; for (i = 3; i < 270; i += 6) g.fillRect(FX + FW, i, 480 - FX - FW, 1);
-    // 戦場
-    var sx = Z.shake > 0 ? Math.round((rng() - 0.5) * Z.shake * 0.5) : 0, sy = Z.shake > 0 ? Math.round((rng() - 0.5) * Z.shake * 0.5) : 0;
-    g.save(); g.beginPath(); g.rect(FX, 0, FW, FH); g.clip(); g.translate(FX + sx, sy);
-    drawField(g);
-    var j, e, s;
-    for (j = 0; j < Z.foes.length; j++) {
-      e = Z.foes[j]; var sp = DEF[e.kind].spr(), wh = e.flash > 0 && Z.t % 4 < 2 ? (e.kind === 'drone' ? SP.white.drone0 : SP.white[e.kind]) : null;
-      if (e.kind === 'jet') { g.save(); g.translate(Math.round(e.x), Math.round(e.y)); if (e.t >= 50) g.rotate(-e.dir * 0.5); g.drawImage(wh || sp, -sp.width / 2, -sp.height / 2); g.restore(); }
-      else spr(g, sp, e.x, e.y, wh);
-      if (e.kind === 'turret' || e.kind === 'tank' || e.kind === 'boat') { var a = aim(e.x, e.y); g.strokeStyle = '#2a2438'; g.lineWidth = 2; g.beginPath(); g.moveTo(e.x, e.y); g.lineTo(e.x + Math.cos(a) * 8, e.y + Math.sin(a) * 8); g.stroke(); g.fillStyle = '#a00a1e'; g.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 3, 3); }
-      if (e.kind === 'mine') { g.strokeStyle = 'rgba(230,246,255,0.5)'; g.beginPath(); g.ellipse(e.x, e.y + 1, 8, 6, 0, 0, Math.PI * 2); g.stroke(); }
-    }
-    if (Z.mid) { var M = Z.mid; spr(g, SP.triton, M.x, M.y); if (M.flash > 0 && Z.t % 4 < 2) { g.globalAlpha = 0.45; spr(g, SP.white.triton, M.x, M.y); g.globalAlpha = 1; } [-14, 0, 14].forEach(function (d) { spr(g, SP.gun, M.x + d, M.y + 26 - Math.abs(d)); }); g.fillStyle = '#ffd36a'; g.fillRect(Math.round(M.x) - 2, Math.round(M.y) - 22, 4, 4); }
-    if (Z.boss) drawBoss(g);
-    for (j = 0; j < Z.items.length; j++) { var it = Z.items[j]; if (it.t > 400 && (it.t >> 2) % 2) continue; spr(g, it.k === 'P' ? SP.itemP : it.k === 'H' ? SP.itemH : it.k === 'C' ? SP.itemC : SP.star, it.x, it.y); }
-    for (j = 0; j < Z.shots.length; j++) {
-      s = Z.shots[j];
-      if (s.k === 'needle') spr(g, SP.needle, s.x, s.y);
-      else if (s.k === 'fire') spr(g, SP.fire[(Z.t >> 2) % 3], s.x, s.y);
-      else { g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 2); g.drawImage(SP.crescent, -3, -2); g.restore(); }
-    }
-    drawPlayer(g);
-    drawTamarin(g);
-    for (j = 0; j < Z.fx.length; j++) {
-      var f = Z.fx[j];
-      if (f.k === 'boom') { var r = f.r * (1 - f.t / f.max) + 3; g.fillStyle = f.t > f.max * 0.6 ? '#fff6c0' : f.t > f.max * 0.3 ? '#ffb02a' : 'rgba(120,110,130,0.7)'; g.beginPath(); g.arc(f.x, f.y, r, 0, Math.PI * 2); g.fill(); }
-      else { g.fillStyle = f.c; g.fillRect(Math.round(f.x), Math.round(f.y), 2, 2); }
-    }
-    for (j = 0; j < Z.eb.length; j++) { var b = Z.eb[j], q = SP.eb[b.c][b.r ? 1 : 0]; g.drawImage(q, Math.round(b.x - q.width / 2), Math.round(b.y - q.height / 2)); }
-    // 紅蒼交錯の斬撃（X 字）
-    if (Z.crossT > 0) {
-      var ct = 90 - Z.crossT, L = Math.min(1, ct / 12) * 300, al = Z.crossT < 20 ? Z.crossT / 20 : 1;
-      g.globalAlpha = al; g.lineWidth = 5;
-      g.strokeStyle = '#ff4fb0'; g.beginPath(); g.moveTo(Z.crossX - L, Z.crossY - L); g.lineTo(Z.crossX + L, Z.crossY + L); g.stroke();
-      g.strokeStyle = '#37e6ff'; g.beginPath(); g.moveTo(Z.crossX + L, Z.crossY - L); g.lineTo(Z.crossX - L, Z.crossY + L); g.stroke();
-      g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(Z.crossX, Z.crossY, ct * 4, 0, Math.PI * 2); g.stroke();
-      if (ct < 4) { g.fillStyle = 'rgba(255,240,250,0.8)'; g.fillRect(0, 0, FW, FH); }
-      g.globalAlpha = 1;
-    }
-    if (Z.warnT > 0 && (Z.warnT >> 3) % 2) { g.fillStyle = 'rgba(255,20,40,0.22)'; g.fillRect(0, 100, FW, 50); }
-    if (Z.flashT > 0) { g.fillStyle = 'rgba(255,255,255,' + (Z.flashT / 30).toFixed(2) + ')'; g.fillRect(0, 0, FW, FH); }
-    if (pinch() && Z.state === 'play' && (Z.t >> 4) % 2) { g.strokeStyle = 'rgba(255,40,60,0.6)'; g.lineWidth = 3; g.strokeRect(1, 1, FW - 2, FH - 2); }
+    // 戦場（下の層）
+    Z.sx = Z.shake > 0 ? Math.round((Math.random() - 0.5) * Z.shake * 0.5) : 0; Z.sy = Z.shake > 0 ? Math.round((Math.random() - 0.5) * Z.shake * 0.5) : 0;
+    g.save(); g.beginPath(); g.rect(FX, 0, FW, FH); g.clip(); g.translate(FX + Z.sx, Z.sy);
+    Bg.draw(g, Z.scroll, V.t, V.day);
+    if (Bg.drawOver) Bg.drawOver(g, Z.scroll, V.t, V.day);
+    g.setTransform(1, 0, 0, 1, FX + Z.sx, Z.sy); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    Art.drawGround(g, V);
+    g.setTransform(1, 0, 0, 1, FX + Z.sx, Z.sy); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    Art.drawAir(g, V);
     g.restore();
+    // 戦場（上の層）
+    h.setTransform(1, 0, 0, 1, 0, 0); h.globalAlpha = 1; h.globalCompositeOperation = 'source-over'; h.imageSmoothingEnabled = false;
+    h.clearRect(0, 0, 480, 270);
+    h.save(); h.beginPath(); h.rect(FX, 0, FW, FH); h.clip(); h.translate(FX + Z.sx, Z.sy);
+    Art.drawTop(h, V);
+    h.setTransform(1, 0, 0, 1, FX, 0); h.globalAlpha = 1; h.globalCompositeOperation = 'source-over';
+    if (Z.warnT > 0 && (Z.warnT >> 3) % 2) { h.fillStyle = 'rgba(255,20,40,0.22)'; h.fillRect(0, 100, FW, 50); }
+    if (Z.flashT > 0) { h.fillStyle = 'rgba(255,255,255,' + (Z.flashT / 30).toFixed(2) + ')'; h.fillRect(0, 0, FW, FH); }
+    if (pinch() && Z.state === 'play' && (Z.t >> 4) % 2) { h.strokeStyle = 'rgba(255,40,60,0.6)'; h.lineWidth = 3; h.strokeRect(1.5, 1.5, FW - 3, FH - 3); }
+    h.restore();
     // 戦場のふち
-    g.fillStyle = '#ff4fb0'; g.fillRect(FX - 2, 0, 1, 270); g.fillStyle = '#37e6ff'; g.fillRect(FX + FW + 1, 0, 1, 270);
-    g.fillStyle = '#0a0620'; g.fillRect(FX - 1, 0, 1, 270); g.fillRect(FX + FW, 0, 1, 270);
+    h.fillStyle = '#ff4fb0'; h.fillRect(FX - 2, 0, 1, 270); h.fillStyle = '#37e6ff'; h.fillRect(FX + FW + 1, 0, 1, 270);
+    h.fillStyle = '#0a0620'; h.fillRect(FX - 1, 0, 1, 270); h.fillRect(FX + FW, 0, 1, 270);
   }
 
-  // ---------------------------------------------------------------- HUD（1920x1080。ゲームの 1 ドット = 4）
+  // ---------------------------------------------------------------- HUD（1920x1080。ゲームの 1 ドット = 4）。左の地 = x 0〜512、戦場 = 512〜1408、右の地 = 1408〜1920
   var SAKI_IMG = null, TAM_ICONS = null;
   function img(src) { var m = new Image(); m.src = src; return m; }
   function bar(g, x, y, w, h, v, c1, c2) {
@@ -868,88 +508,118 @@
     var iw = Math.round((w - 6) * clamp(v, 0, 1)); if (iw <= 0) return;
     var gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(x + 3, y + 3, iw, h - 6);
   }
+  function card(g, x, y, w, h, col) {      // うすい板（HUD の区切り）
+    g.fillStyle = 'rgba(10,6,34,0.55)'; g.fillRect(x, y, w, h);
+    g.fillStyle = col; g.fillRect(x, y, w, 3); g.globalAlpha = 0.35; g.fillRect(x, y + h - 2, w, 2); g.fillRect(x, y, 2, h); g.fillRect(x + w - 2, y, 2, h); g.globalAlpha = 1;
+  }
   function hudChar(g, who, y) {
     var U = R.UI, c = G.pl.chars[who], K = who === 'kurenai', fr = G.pl.who === who;
-    g.fillStyle = '#2e2170'; g.fillRect(40, y, 128, 88);
-    if (U.drawFace) U.drawFace(g, who, c.down ? 'sad' : 'normal', 'hud', 40, y, 128, 88);
+    card(g, 16, y - 10, 480, 100, K ? COL.kurenai : COL.aoi);
+    g.fillStyle = '#2e2170'; g.fillRect(28, y, 116, 80);
+    if (U.drawFace) U.drawFace(g, who, c.down ? 'sad' : Z.state === 'done' && !Z.lost ? 'joy' : 'normal', 'hud', 28, y, 116, 80);
     g.imageSmoothingEnabled = false;
-    if (c.down) { g.fillStyle = 'rgba(40,0,10,0.55)'; g.fillRect(40, y, 128, 88); } else if (!fr) { g.fillStyle = 'rgba(8,6,30,0.35)'; g.fillRect(40, y, 128, 88); }
-    if (fr && !c.down) { g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.strokeRect(42, y + 2, 124, 84); }
-    U.T(g, K ? '紅' : '蒼', 184, y + 40, 40, K ? '#ff4a5e' : '#37e6ff', 'left', U.MIN, '#120a30', 6);
-    if (fr && !c.down) U.T(g, '前', 240, y + 36, 24, '#ffffff', 'left', U.font, '#120a30', 5);
-    if (c.down) U.T(g, 'DOWN', 184, y + 80, 28, '#ff5a6a', 'left', U.font, '#120a30', 5);
-    else bar(g, 184, y + 54, 340, 24, c.max ? c.hp / c.max : 0, '#ff7a86', '#d82c46');
+    if (c.down) { g.fillStyle = 'rgba(40,0,10,0.55)'; g.fillRect(28, y, 116, 80); } else if (!fr) { g.fillStyle = 'rgba(8,6,30,0.35)'; g.fillRect(28, y, 116, 80); }
+    if (fr && !c.down) { g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.strokeRect(30, y + 2, 112, 76); }
+    U.T(g, K ? '紅' : '蒼', 160, y + 38, 38, K ? '#ff4a5e' : '#37e6ff', 'left', U.MIN, '#120a30', 6);
+    if (fr && !c.down) U.T(g, K ? '前（広がる弾）' : '前（まっすぐの弾）', 212, y + 34, 22, '#ffffff', 'left', U.font, '#120a30', 5);
+    if (c.down) U.T(g, 'DOWN', 160, y + 76, 28, '#ff5a6a', 'left', U.font, '#120a30', 5);
+    else bar(g, 160, y + 50, 322, 24, c.max ? c.hp / c.max : 0, '#ff7a86', '#d82c46');
   }
   function drawHud(g) {
-    var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2;
+    var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2, i;
     if (G.state === 'shoot' || G.state === 'clear' || G.state === 'gameover' || G.state === 'talk') {
-      // 左: 二人の顔と HP・交錯ゲージ・薬・Lv
-      hudChar(g, 'kurenai', 40); hudChar(g, 'aoi', 160);
-      U.T(g, '交錯', 40, 324, 30, '#ffb8e6', 'left', U.font, '#120a30', 5);
-      bar(g, 120, 300, 196, 26, Math.min(100, Z.cross) / 100, '#ff4fb0', '#37e6ff'); bar(g, 328, 300, 196, 26, (Z.cross - 100) / 100, '#ff4fb0', '#37e6ff');
-      if (Z.cross >= 100 && both() && blink) U.T(g, '[F] 紅蒼交錯！', 282, 372, 30, '#ffe04a', 'center', U.font, '#120a30', 6);
-      else if (Z.cross >= 100 && !both()) U.T(g, '相棒が倒れている', 282, 372, 26, '#ffb8e6', 'center', U.font, '#120a30', 5);
+      // 左: 二人の顔と HP・交錯ゲージ・薬・Lv・パワー
+      hudChar(g, 'kurenai', 34); hudChar(g, 'aoi', 148);
+      card(g, 16, 252, 480, 108, '#ffb8e6');
+      U.T(g, '交錯', 28, 296, 28, '#ffb8e6', 'left', U.font, '#120a30', 5);
+      bar(g, 104, 272, 188, 26, Math.min(100, Z.cross) / 100, '#ff4fb0', '#37e6ff'); bar(g, 298, 272, 188, 26, (Z.cross - 100) / 100, '#ff4fb0', '#37e6ff');
+      if (Z.cross >= 100 && both() && blink) U.T(g, '[F] 紅蒼交錯！', 256, 342, 28, '#ffe04a', 'center', U.font, '#120a30', 6);
+      else if (Z.cross >= 100 && !both()) U.T(g, '相棒が倒れている', 256, 342, 24, '#ffb8e6', 'center', U.font, '#120a30', 5);
+      card(g, 16, 372, 480, 76, '#9dffb0');
       var sp = R.SPR && R.SPR.items;
-      if (sp && sp.potion) g.drawImage(sp.potion, 40, 410, 34, 42);
-      U.T(g, '×' + (p.potions || 0) + (pinch() && p.potions > 0 && blink ? '　[1] 薬！' : ''), 86, 444, 30, pinch() && p.potions > 0 ? '#9dffb0' : '#ffffff', 'left', U.font, '#120a30', 5);
-      U.T(g, 'Lv.' + (p.lv || 1), 40, 510, 30, '#ffffff', 'left', U.font, '#120a30', 5);
-      U.T(g, 'P', 200, 510, 32, '#ff9ab8', 'left', U.font, '#120a30', 5);
-      for (var i = 0; i < 4; i++) { g.fillStyle = i < Z.power ? '#ff9ab8' : '#4a3050'; g.fillRect(232 + i * 30, 484, 24, 24); }
+      if (sp && sp.potion) g.drawImage(sp.potion, 30, 388, 34, 42);
+      U.T(g, '×' + (p.potions || 0), 72, 424, 30, '#ffffff', 'left', U.font, '#120a30', 5);
+      if (pinch() && p.potions > 0 && blink) U.T(g, '[1] 薬！', 140, 424, 28, '#9dffb0', 'left', U.font, '#120a30', 5);
+      U.T(g, 'P', 262, 424, 30, '#ff9ab8', 'left', U.font, '#120a30', 5);
+      for (i = 0; i < 4; i++) { g.fillStyle = i < Z.power ? '#ff9ab8' : '#4a3050'; g.fillRect(292 + i * 28, 400, 22, 22); }
+      U.T(g, 'Lv.' + (p.lv || 1), 484, 424, 26, '#ffffff', 'right', U.font, '#120a30', 5);
+      // 話の題と、いまいる所（左のまん中）
+      card(g, 16, 462, 480, 294, '#ffe8a0');
+      U.T(g, '第2章　第4話', 256, 506, 26, '#ffe8a0', 'center', U.MIN, '#120a30', 5);
+      U.T(g, '指宿', 256, 580, 64, '#ffffff', 'center', U.MIN, '#3a1470', 8);
+      U.T(g, '朝の海をマンタで', 256, 624, 28, '#ffffff', 'center', U.MIN, '#3a1470', 6);
+      g.fillStyle = 'rgba(255,232,160,0.5)'; g.fillRect(56, 646, 400, 2);
+      var here = '錦江湾', ms = Bg.marks || [];
+      for (i = 0; i < ms.length; i++) if (Z.scroll + FH * 0.5 >= ms[i].w) here = ms[i].name;
+      if (Z.boss || Z.bossDone) here = '長崎鼻の沖';
+      U.T(g, 'いまいる所', 256, 686, 22, '#c8c0f0', 'center', U.font, '#120a30', 4);
+      U.T(g, here, 256, 732, 36, '#7af3ff', 'center', U.MIN, '#120a30', 6);
       // 操作の案内（左下）
-      [['移動', '←→↑↓'], ['ショット', 'J / Z'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']].forEach(function (k, n) {
-        U.T(g, k[0], 40, 800 + n * 40, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g, k[1], 200, 800 + n * 40, 24, '#7af3ff', 'left', U.font, '#120a30', 4);
+      card(g, 16, 770, 480, 286, '#7af3ff');
+      [['移動', '←→↑↓ / WASD'], ['ショット', 'J / Z（押したまま）'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']].forEach(function (k, n) {
+        U.T(g, k[0], 30, 818 + n * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g, k[1], 180, 818 + n * 42, 24, '#7af3ff', 'left', U.font, '#120a30', 4);
       });
-      // 右: 得点・連鎖・咲・たまりん
-      U.T(g, 'SCORE', 1392, 70, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5);
-      U.T(g, String(Z.state === 'done' ? Z.score : Z.shown), 1880, 116, 44, '#f0f0ff', 'right', U.font, '#120a30', 6);
-      if (Z.chain >= 2) { U.T(g, 'CHAIN x' + Z.chain, 1880, 170, 34, Z.chain >= 40 ? '#ff5a3c' : '#ffe23c', 'right', U.font, '#120a30', 6); g.fillStyle = '#ffe23c'; g.fillRect(1600, 184, Math.round(280 * Z.chainT / 70), 5); }
-      if (!SAKI_IMG && window.REBELL_SAKI && window.REBELL_SAKI.pics && window.REBELL_SAKI.pics.normal) SAKI_IMG = img(window.REBELL_SAKI.pics.normal);
-      if (SAKI_IMG && SAKI_IMG.complete && SAKI_IMG.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(SAKI_IMG, 60, 40, 330, 225, 1392, 240, 220, 150); g.imageSmoothingEnabled = false; }
-      g.lineWidth = 3; g.strokeStyle = COL.saki; g.strokeRect(1392, 240, 220, 150);
-      U.T(g, '大倉 咲', 1630, 296, 32, COL.saki, 'left', U.MIN, '#120a30', 5); U.T(g, 'マンタで進む', 1630, 340, 24, '#c8c0f0', 'left', U.font, '#120a30', 4);
-      if (!TAM_ICONS && window.REBELL_TAMARIN && window.REBELL_TAMARIN.icons) TAM_ICONS = img(window.REBELL_TAMARIN.icons);
+      // 右: 得点・連鎖・咲・たまりん・道のりの地図
+      card(g, 1424, 24, 480, 170, '#c8b8ff');
+      U.T(g, 'SCORE', 1440, 66, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5);
+      U.T(g, String(Z.state === 'done' ? Z.score : Z.shown), 1888, 112, 44, '#f0f0ff', 'right', U.font, '#120a30', 6);
+      if (Z.chain >= 2) { U.T(g, 'CHAIN x' + Z.chain, 1888, 164, 32, Z.chain >= 25 ? '#ff5a3c' : '#ffe23c', 'right', U.font, '#120a30', 6); g.fillStyle = '#ffe23c'; g.fillRect(1608, 176, Math.round(280 * Z.chainT / 70), 5); }
+      card(g, 1424, 206, 480, 150, COL.saki);
+      if (SAKI_IMG && SAKI_IMG.complete && SAKI_IMG.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(SAKI_IMG, 70, 30, 320, 222, 1436, 220, 180, 125); g.imageSmoothingEnabled = false; }
+      U.T(g, '大倉 咲', 1632, 268, 30, COL.saki, 'left', U.MIN, '#120a30', 5); U.T(g, 'マンタを操る', 1632, 312, 22, '#c8c0f0', 'left', U.font, '#120a30', 4);
+      card(g, 1424, 368, 480, 130, COL.tamarin);
       var D = window.REBELL_TAMARIN;
       if (TAM_ICONS && TAM_ICONS.complete && TAM_ICONS.naturalWidth && D) {
         var nm = Z.tam ? 'fired_up' : Z.boss ? 'kiri' : Z.speech && Z.speech.who === 'tamarin' ? 'laugh' : 'normal', ix = Math.max(0, D.iconNames.indexOf(nm)), sz = D.iconSize;
-        g.imageSmoothingEnabled = true; g.drawImage(TAM_ICONS, ix * sz[0], 0, sz[0], sz[1], 1392, 430, 114, 120); g.imageSmoothingEnabled = false;
+        g.imageSmoothingEnabled = true; g.drawImage(TAM_ICONS, ix * sz[0], 0, sz[0], sz[1], 1440, 380, 100, 106); g.imageSmoothingEnabled = false;
       }
-      U.T(g, 'たまりん', 1520, 480, 30, COL.tamarin, 'left', U.MIN, '#120a30', 5);
-      U.T(g, Z.tam ? '援護中！' : '空で待機', 1520, 520, 24, '#c8c0f0', 'left', U.font, '#120a30', 4);
-      // 進みぐあい（右下: 下から上へ）
-      var prog = Z.bossDone ? 1 : Z.boss ? 0.98 : clamp(Z.scroll / (LEN - FH), 0, 0.97);
-      g.fillStyle = '#241a44'; g.fillRect(1860, 620, 14, 400); g.fillStyle = '#37e6ff'; g.fillRect(1860, 620 + 400 * (1 - prog), 14, 400 * prog);
-      [['海', 0], ['知林ヶ島', SEG.sandbar], ['温泉の町', SEG.town], ['菜の花', SEG.field], ['長崎鼻', SEG.cape]].forEach(function (q) {
-        var yy = 1020 - 400 * clamp(q[1] / (LEN - FH), 0, 1); U.T(g, q[0], 1846, yy + 8, 22, '#c8c0f0', 'right', U.font, '#120a30', 4);
+      U.T(g, 'たまりん', 1560, 424, 30, COL.tamarin, 'left', U.MIN, '#120a30', 5);
+      U.T(g, Z.tam ? '援護中！' : '空で待機', 1560, 468, 22, Z.tam ? '#ffe04a' : '#c8c0f0', 'left', U.font, '#120a30', 4);
+      // 道のりの地図（背景ぜんぶを縮めた帯。下 = 北、上 = 南）
+      card(g, 1424, 510, 480, 546, '#37e6ff');
+      U.T(g, '指宿　道のり', 1440, 548, 24, '#c8c0f0', 'left', U.font, '#120a30', 4);
+      var mx0 = 1812, my0 = 566, mw = 56, mh = 470, prog = Z.bossDone || Z.boss ? 1 : clamp(Z.scroll / (LEN - FH), 0, 1);
+      if (THUMB) { g.imageSmoothingEnabled = false; g.drawImage(THUMB, mx0, my0, mw, mh); }
+      g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.strokeRect(mx0 - 1.5, my0 - 1.5, mw + 3, mh + 3);
+      (Bg.marks || []).forEach(function (q) {
+        var yy = my0 + mh * (1 - clamp(q.w / LEN, 0, 1)), past = Z.scroll + FH * 0.5 >= q.w;
+        g.fillStyle = past ? '#ffe04a' : '#8a80b0'; g.fillRect(mx0 - 16, yy - 1, 12, 3);
+        U.T(g, q.name, mx0 - 24, yy + 8, 22, past ? '#ffffff' : '#8a80b0', 'right', U.font, '#120a30', 4);
       });
+      var py = my0 + mh * (1 - prog * (LEN - FH) / LEN) - mh * (FH * 0.15 / LEN);
+      g.fillStyle = '#ff4fb0'; g.beginPath(); g.moveTo(mx0 + mw + 4, py); g.lineTo(mx0 + mw + 22, py - 10); g.lineTo(mx0 + mw + 22, py + 10); g.closePath(); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.strokeRect(mx0 - 1, py - mh * (FH * 0.85 / LEN), mw + 2, mh * (FH / LEN));
     }
     if (G.state !== 'shoot') { fade(g); return; }
     // 戦場の上（字は HUD の層に）
-    var fx0 = FX * 4;
-    if (Z.mid && !Z.mid.dead) { bar(g, fx0 + 20, 16, FW * 4 - 40, 18, Z.mid.hp / Z.mid.max, '#ff7ab0', '#c02a7a'); U.T(g, MID_NAME, fx0 + 24, 64, 24, '#f0e0ff', 'left', U.font, '#120a30', 5); }
-    if (Z.boss && !Z.boss.dead && Z.warnT <= 0 && Z.boss.y >= 40) { bar(g, fx0 + 20, 16, FW * 4 - 40, 18, Z.boss.hp / Z.boss.max, '#ff7ab0', '#c02a7a'); U.T(g, BOSS_NAME, fx0 + 24, 64, 24, '#f0e0ff', 'left', U.font, '#120a30', 5); }
-    if (Z.warnT > 0 && (Z.warnT >> 3) % 2 === 0) { U.T(g, 'W A R N I N G', 960, 470, 64, '#ff2432', 'center', U.SERIF, '#2a0408', 8); U.T(g, '竜宮の亀、浮上ス', 960, 540, 30, '#ffb8c0', 'center', U.font, '#2a0408', 5); }
+    var fx0 = FX * 4, fw4 = FW * 4, cxm = fx0 + fw4 / 2;
+    if (Z.mid && !Z.mid.dead) { bar(g, fx0 + 20, 16, fw4 - 40, 18, Z.mid.hp / Z.mid.max, '#ff7ab0', '#c02a7a'); U.T(g, MID_NAME, fx0 + 24, 64, 24, '#f0e0ff', 'left', U.font, '#120a30', 5); }
+    if (Z.boss && !Z.boss.dead && Z.warnT <= 0 && Z.boss.y >= 40) { bar(g, fx0 + 20, 16, fw4 - 40, 18, Z.boss.hp / Z.boss.max, '#ff7ab0', '#c02a7a'); U.T(g, BOSS_NAME, fx0 + 24, 64, 24, '#f0e0ff', 'left', U.font, '#120a30', 5); }
+    if (Z.warnT > 0 && (Z.warnT >> 3) % 2 === 0) { U.T(g, 'W A R N I N G', cxm, 470, 64, '#ff2432', 'center', U.SERIF, '#2a0408', 8); U.T(g, '竜宮の亀、浮上ス', cxm, 540, 30, '#ffb8c0', 'center', U.font, '#2a0408', 5); }
     if (Z.introT > 0 && !(Z.introT < 24 && Z.introT % 4 < 2)) {
       var S = G.S || {}, e2 = 170 - Z.introT; g.save(); g.globalAlpha = Math.min(1, e2 / 24);
-      g.fillStyle = 'rgba(8,4,30,0.78)'; g.fillRect(fx0, 220, FW * 4, 220);
-      U.T(g, '第4話', 960, 290, 40, '#ffe8a0', 'center', U.MIN, '#3a1470', 6);
-      U.T(g, (S.title || '').replace('第4話　', ''), 960, 350, 40, '#ffffff', 'center', U.MIN, '#3a1470', 7);
-      U.T(g, '― 指宿・朝の海 ―', 960, 404, 26, '#c8b8ff', 'center', U.font, '#120a30', 5); g.restore();
+      g.fillStyle = 'rgba(8,4,30,0.78)'; g.fillRect(fx0, 220, fw4, 220);
+      g.fillStyle = '#ff4fb0'; g.fillRect(fx0, 220, fw4 * Math.min(1, e2 / 30), 4); g.fillStyle = '#37e6ff'; g.fillRect(fx0 + fw4 - fw4 * Math.min(1, e2 / 30), 436, fw4, 4);
+      U.T(g, '第4話', cxm, 290, 40, '#ffe8a0', 'center', U.MIN, '#3a1470', 6);
+      U.T(g, (S.title || '').replace('第4話　', ''), cxm, 350, 40, '#ffffff', 'center', U.MIN, '#3a1470', 7);
+      U.T(g, '― 指宿・朝の海 ―', cxm, 404, 26, '#c8b8ff', 'center', U.font, '#120a30', 5); g.restore();
     }
-    if (Z.resumeT > 0) U.T(g, 'つづきから', 960, 300, 44, '#ffffff', 'center', U.font, '#3a1470', 8);
-    // 吹き出し（戦場の中。自機の上か、たまりんの下か、咲 = 自機の上）
+    if (Z.resumeT > 0) U.T(g, 'つづきから', cxm, 300, 44, '#ffffff', 'center', U.font, '#3a1470', 8);
+    // 吹き出し（戦場の中。自機の上か、たまりんの下）
     var spc = Z.speech;
     if (spc && !(spc.t < 8 && spc.t % 2 === 0)) {
-      var ax = Z.x, ay = Z.y - 20;
-      if (spc.who === 'tamarin' && Z.tam) { ax = Z.tam.x; ay = Z.tam.y + 22; }
-      var w = Math.ceil((g.font = '30px ' + U.font, g.measureText(spc.text).width)) + 36, bx = clamp((FX + ax) * 4 - w / 2, fx0 + 6, fx0 + FW * 4 - 6 - w), by = clamp(ay * 4 - 70, 80, 1000);
+      var ax = Z.x, ay = Z.y - 24;
+      if (spc.who === 'tamarin' && Z.tam) { ax = Z.tam.x; ay = Z.tam.y + 26; }
+      g.font = '30px ' + U.font;
+      var w = Math.ceil(g.measureText(spc.text).width) + 36, bx = clamp((FX + ax) * 4 - w / 2, fx0 + 6, fx0 + fw4 - 6 - w), by = clamp(ay * 4 - 70, 80, 1000);
       U.panel(g, bx, by, w, 52, 10, 'rgba(255,250,240,0.9)', COL[spc.who] || COL.tamarin, 4);
       U.T(g, spc.text, bx + w / 2, by + 37, 30, '#2a1a34', 'center', U.font);
     }
     for (var n = 0; n < Z.pops.length; n++) { var q2 = Z.pops[n]; U.T(g, q2.s, (FX + q2.x) * 4, q2.y * 4, q2.s.length > 5 ? 28 : 24, q2.c, 'center', U.font, '#120a30', 5); }
     if (Z.crossT > 0) {
-      var ct = 90 - Z.crossT, sp2 = 120 + Math.max(0, 26 - ct) * 18, ch = ['紅', '蒼', '交', '錯'], cc = ['#ff4a5e', '#37e6ff', '#ffffff', '#ffffff'];
+      var ct = 90 - Z.crossT, sp2 = 120 + Math.max(0, 26 - ct) * 18, ch = ['紅', '蒼', '交', '錯'], cc = ['#ff4a5e', '#37e6ff', '#ffffff', '#ffffff'], st2 = ['#ffffff', '#ffffff', '#ff4a5e', '#37e6ff'];
       g.save(); g.globalAlpha = clamp(ct / 10, 0, 1) * (ct > 68 ? clamp((90 - ct) / 22, 0, 1) : 1);
-      for (var m = 0; m < 4; m++) U.T(g, ch[m], 960 + (m - 1.5) * sp2, 560, 120, cc[m], 'center', U.MIN, m < 2 ? '#ffffff' : cc[m - 2] || '#ffffff', 10);
+      for (var m = 0; m < 4; m++) U.T(g, ch[m], cxm + (m - 1.5) * sp2, 560, 120, cc[m], 'center', U.MIN, st2[m], 10);
       g.restore();
     }
     if (Z.paused) {
@@ -968,12 +638,21 @@
   // ---------------------------------------------------------------- 入口（R.Shooter と同じ形）
   var active = false;
   R.VShooter = {
-    debug: { god: false },
+    debug: { god: false, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
     on: function () { return active && !!G.S && G.S.shooter === 'v'; },
     start: function (fromCheckpoint, talkKey) {
-      if (!SP) buildSprites();
-      if (!BG) buildBg();
-      if (!cv) { var a = can(480, 270); cv = a[0]; cx = a[1]; }
+      if (!built) {
+        Bg.build({ FW: FW, FH: FH, LEN: LEN, MID_W: MID_W, seed: 20261204 });
+        Art.build({ FW: FW, FH: FH });
+        SITES = (Bg.sites || []).slice();
+        if (!SITES.length) SITES = autoSites();      // 背景が置き場所を持っていないときの予備
+        SITES.sort(function (a, b) { return a.w - b.w; });
+        THUMB = Bg.thumb ? Bg.thumb(14, 118) : null;
+        if (window.REBELL_SAKI && window.REBELL_SAKI.pics && window.REBELL_SAKI.pics.normal) SAKI_IMG = img(window.REBELL_SAKI.pics.normal);
+        if (window.REBELL_TAMARIN && window.REBELL_TAMARIN.icons) TAM_ICONS = img(window.REBELL_TAMARIN.icons);
+        var a = can(480, 270); cvLo = a[0]; gLo = a[1]; a = can(480, 270); cvHi = a[0]; gHi = a[1];
+        built = true;
+      }
       rng = seedN === null ? Math.random : R.rng(seedN);
       var fromCk = !!fromCheckpoint, p = G.pl, C = p.chars;
       G.card = null; G.toast = null; G.flash = 0; G.cam.shake = 0;
@@ -982,23 +661,30 @@
       if (C[p.who].down) p.who = other(p.who);
       if (fromCk && !ckpt && G.stg) G.stg.time = 0;
       Z = newZ(); active = true;
-      if (fromCk && ckpt && snap) {
-        Z.st = snap.st; Z.t = snap.t; Z.scroll = snap.scroll; Z.midDone = true; Z.ev = 0; while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].t <= Z.st) Z.ev++;
+      if (Art.reset) Art.reset();
+      if (fromCk && ckpt && snap) {      // 中ボスの後から
+        Z.st = snap.st; Z.t = snap.t; Z.scroll = snap.scroll; Z.midDone = true;
+        while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].t <= Z.st) Z.ev++;
+        while (Z.site < SITES.length && SITES[Z.site].w <= Z.scroll + FH + 24) Z.site++;
         Z.power = 3; Z.score = Z.shown = snap.score; Z.kills = snap.kills; Z.maxChain = snap.maxChain; Z.hits = snap.hits;
-        Z.introT = 0; Z.resumeT = 90; Z.tamNext = Z.t + 6 * 60;
+        Z.introT = 0; Z.resumeT = 90; Z.tamNext = Z.t + 6 * 60; Z.x = FW / 2;
       }
       G.state = 'shoot'; G.stateT = 0;
+      var go = function () { Z.state = 'play'; Z.pre = null; Z.flashT = 30; Z.inv = 120; say('saki', 'マンタさん、お願いします！', 80, true); R.bgm((G.S && G.S.bgm) || 'city'); ev('start'); };
       if (!fromCk && talkKey && hasTalk(talkKey)) {
         Z.state = 'ready'; Z.introT = 0;
-        R.beginTalk(talkKey, { mid: true, onEnd: function () { G.state = 'shoot'; Z.state = 'play'; Z.introT = 170; Z.flashT = 30; Z.inv = 120; say('saki', 'マンタさん、お願いします！', 80, true); R.bgm((G.S && G.S.bgm) || 'city'); } });
-      } else { Z.flashT = fromCk ? 0 : 30; R.bgm((G.S && G.S.bgm) || 'city'); if (!fromCk) say('saki', 'マンタさん、お願いします！', 80, true); }
+        R.beginTalk(talkKey, { mid: true, onEnd: function () { G.state = 'shoot'; Z.introT = 170; go(); } });
+        var L = (G.talk && G.talk.lines) || [], at0 = -1;
+        for (var i = 0; i < L.length; i++) if (L[i].manta) { at0 = i; break; }
+        Z.pre = { i: 0, t: 0, at: at0, rise: -1 };      // rise = マンタが浮かび上がってからのコマ数（-1 = まだ海の中）
+      } else if (!fromCk) go();
+      else { R.bgm((G.S && G.S.bgm) || 'city'); ev('start'); }
     },
     stop: function () { active = false; Z = null; },
     update: function () {
       if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * 0.04, 0, 1); if (G.fade === 0 || G.fade === 1) G.fadeDir = 0; }
       G.t++;
       if (!Z) return;
-      if (Z.state === 'ready') { G.state = 'shoot'; Z.state = 'play'; }
       if (I.hit.pause) { Z.paused = !Z.paused; R.snd('select'); }
       else if (Z.paused && I.hit.ok) { Z.paused = false; R.snd('select'); }
       else if (Z.paused && I.hit.attack) { Z.auto = !Z.auto; R.snd('select'); }
@@ -1011,12 +697,30 @@
       step();
       if (G.state === 'shoot' || G.state === 'talk') { G.time++; if (G.stg) G.stg.time++; }
     },
-    idle: function () { if (Z) { Z.idleT = (Z.idleT || 0) + 1; for (var i = 0; i < Z.fx.length; i++) Z.fx[i].t--; Z.fx = Z.fx.filter(function (q) { return q.t > 0; }); } },
+    // 会話・クリア・ゲームオーバーの間、毎フレーム 1 回。出撃の前の会話では、マンタが浮かび上がるきっかけ（台詞の旗 manta）もここで見る
+    idle: function () {
+      if (!Z) return;
+      Z.idleT++;
+      if (Z.state === 'ready' && Z.pre && G.talk) {
+        var P = Z.pre, tk = G.talk; P.i = tk.i; P.t = tk.t;
+        if (P.rise < 0) { if (P.at < 0 || tk.i > P.at || (tk.i === P.at && tk.t >= 24)) { P.rise = 0; ev('surface', { x: Z.x, y: Z.y }); R.snd('wave'); } }
+        else P.rise++;
+      }
+      if (Art.idle) Art.idle(view());
+    },
+    // 表示用のキャンバス F（480 * SCALE x 270 * SCALE）へ: 下の層 → 細かい層（マンタと 3 人・たまりん）→ 上の層
     draw: function (F, SCALE) {
       if (!Z) return;
       draw();
       F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
-      F.drawImage(cv, 0, 0, 480 * SCALE, 270 * SCALE);
+      F.drawImage(cvLo, 0, 0, 480 * SCALE, 270 * SCALE);
+      F.save(); F.beginPath(); F.rect(FX * SCALE, 0, FW * SCALE, FH * SCALE); F.clip();
+      F.setTransform(SCALE, 0, 0, SCALE, (FX + Z.sx) * SCALE, Z.sy * SCALE);      // 1 = 戦場の 1 ドット
+      F.imageSmoothingEnabled = SCALE % 2 === 1; if (F.imageSmoothingEnabled) F.imageSmoothingQuality = 'high';      // 2 倍の細かさの絵は、SCALE が奇数のとき、なめらかに縮める（本編の主人公と同じ）
+      Art.drawChars(F, view());
+      F.restore();
+      F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
+      F.drawImage(cvHi, 0, 0, 480 * SCALE, 270 * SCALE);
     },
     drawHud: function (g) { if (Z) drawHud(g); },
     drawOver: function (g) { if (G.state === 'clear' && G.stateT > 30) R.UI.T(g, 'SpecialThanks Green4', 1896, 1062, 24, '#c8c0f0', 'right', R.UI.font, '#120a30', 4); },
@@ -1027,7 +731,17 @@
       var total = tp + sp + cp + hp, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
       return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['SCORE', String(sc), sp], ['MAX CHAIN', 'x' + mc, cp], ['被弾', h + ' 回' + (retry ? '（やり直し ' + retry + '）' : ''), hp]], total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
     },
-    state: function () { return Z ? { t: Z.t, scroll: Z.scroll, state: Z.state, x: Z.x, y: Z.y, power: Z.power, score: Z.score, kills: Z.kills, hits: Z.hits, cross: Z.cross, foes: Z.foes, eb: Z.eb, items: Z.items, mid: Z.mid, boss: Z.boss, midDone: Z.midDone, bossDone: Z.bossDone, ckpt: ckpt, tam: Z.tam, speech: Z.speech, paused: Z.paused, maxChain: Z.maxChain, warnT: Z.warnT } : null; },
-    seed: function (n) { seedN = (n === undefined || n === null) ? null : n; }
+    // 確認用
+    state: function () { return Z ? { t: Z.t, st: Z.st, scroll: Z.scroll, state: Z.state, x: Z.x, y: Z.y, power: Z.power, score: Z.score, kills: Z.kills, hits: Z.hits, cross: Z.cross, foes: Z.foes, eb: Z.eb, items: Z.items, mid: Z.mid, boss: Z.boss, midDone: Z.midDone, bossDone: Z.bossDone, ckpt: ckpt, tam: Z.tam, speech: Z.speech, paused: Z.paused, maxChain: Z.maxChain, warnT: Z.warnT, pre: Z.pre, sites: SITES.length, site: Z.site, raw: Z } : null; },
+    seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
+    // 確認用: 道中の時計を sec 秒へ飛ばす（いまの敵と弾は消す。その位置の地上の敵は、次のコマで置かれる）
+    jump: function (sec) {
+      if (!Z) return;
+      Z.st = Math.round(sec * 60); Z.scroll = Math.min(LEN - FH, Z.st * SPEED); Z.foes = []; Z.eb = []; Z.shots = []; Z.items = [];
+      Z.ev = 0; while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].t <= Z.st) Z.ev++;
+      Z.site = 0; while (Z.site < SITES.length && SITES[Z.site].w <= Z.scroll - 20) Z.site++;
+      if (Z.st > MID_AT) Z.midDone = true;
+    },
+    consts: { FW: FW, FH: FH, FX: FX, LEN: LEN, MID_AT: MID_AT, BOSS_AT: BOSS_AT, SPEED: SPEED, MID_W: MID_W }
   };
 })();
