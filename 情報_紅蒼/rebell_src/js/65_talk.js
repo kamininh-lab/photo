@@ -625,7 +625,11 @@
     // 名札（紅は左、蒼と中ボスは右）
     var nw = 286, nx = K ? x + 46 : x + w - 46 - nw, two = W.name.length > 1;
     panel(g, nx, y - 36, nw, 62, 12, W.plate, col, 4);
-    if (W.name.length >= 3) T(g, W.name, nx + nw / 2, y + 9, 40, '#ffffff', 'center', U.MIN, '#120a30', 6);      // 長い名前は、名札のまん中に小さめで（読みがなは出さない）
+    if (W.name.length >= 3 && W.kana) {      // 漢字 3 字の名前（三ノ宮）: 名前を小さめにして、読みがなも横にならべる
+      T(g, W.name, nx + 22, y + 10, 42, '#ffffff', 'left', U.MIN, '#120a30', 6);
+      T(g, W.kana, nx + 158, y + 6, 26, '#ffffff', 'left', U.font, '#120a30', 5);
+    }
+    else if (W.name.length >= 3) T(g, W.name, nx + nw / 2, y + 9, 40, '#ffffff', 'center', U.MIN, '#120a30', 6);      // 長い名前（たまりん）は、名札のまん中に小さめで
     else {
       T(g, W.name, nx + (two ? 78 : 54), y + 12, 50, '#ffffff', 'center', U.MIN, '#120a30', 6);
       T(g, W.kana, nx + (two ? 142 : 100), y + 7, 30, '#ffffff', 'left', U.font, '#120a30', 5);

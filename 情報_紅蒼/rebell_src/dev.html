@@ -9157,7 +9157,11 @@ var W = WHO[ln.who], K = W.side < 0, col = W.col, x = 250, w = 1420, h = 204, y 
 panel(g, x, y, w, h, 18, 'rgba(14,9,44,.92)', col, 5); panel(g, x + 9, y + 9, w - 18, h - 18, 12, null, 'rgba(255,255,255,.3)', 2);
 var nw = 286, nx = K ? x + 46 : x + w - 46 - nw, two = W.name.length > 1;
 panel(g, nx, y - 36, nw, 62, 12, W.plate, col, 4);
-if (W.name.length >= 3) T(g, W.name, nx + nw / 2, y + 9, 40, '#ffffff', 'center', U.MIN, '#120a30', 6);
+if (W.name.length >= 3 && W.kana) {
+T(g, W.name, nx + 22, y + 10, 42, '#ffffff', 'left', U.MIN, '#120a30', 6);
+T(g, W.kana, nx + 158, y + 6, 26, '#ffffff', 'left', U.font, '#120a30', 5);
+}
+else if (W.name.length >= 3) T(g, W.name, nx + nw / 2, y + 9, 40, '#ffffff', 'center', U.MIN, '#120a30', 6);
 else {
 T(g, W.name, nx + (two ? 78 : 54), y + 12, 50, '#ffffff', 'center', U.MIN, '#120a30', 6);
 T(g, W.kana, nx + (two ? 142 : 100), y + 7, 30, '#ffffff', 'left', U.font, '#120a30', 5);
@@ -16754,6 +16758,7 @@ if (Z.state === 'over' && --Z.overT <= 0) { Z.state = 'done'; Z.lost = true; G.s
 if (Z.endT > 0 && --Z.endT === 0) {
 var C = G.pl.chars; ['kurenai', 'aoi'].forEach(function (k) { if (C[k].down) { C[k].down = false; C[k].hp = 1; } });
 Z.state = 'done';
+Z.shots = []; Z.eb = []; Z.tam = null;
 if (hasTalk('ibusuki_end')) R.beginTalk('ibusuki_end', { mid: true, onEnd: clear }); else clear();
 }
 }
@@ -16761,6 +16766,7 @@ function clear() { R.bgm('clear'); G.state = 'clear'; G.stateT = 0; }
 function hasTalk(k) { var L = R.TALKS && R.TALKS[k], C = G.pl.chars; return !!(L && L.length && R.beginTalk && L.some(function (l) { return !(C[l.who] && C[l.who].down); })); }
 function talk(k, fn) {
 if (!hasTalk(k)) { if (fn) fn(); return; }
+Z.shots = []; Z.eb = []; Z.tam = null;
 R.beginTalk(k, { mid: true, onEnd: function () { G.state = 'shoot'; G.stateT = 0; Z.inv = Math.max(Z.inv, 60); if (fn) fn(); } });
 }
 function draw() {
