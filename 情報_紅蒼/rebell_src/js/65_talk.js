@@ -124,7 +124,8 @@
       { who: 'shikaku', face: 'shout', text: ['――反応、最大！　まちがいない、玉龍だ。', '姫さまは、あの龍の結界の中にいる。'] },
       { who: 'shikaku', face: 'serious', text: ['龍は空を飛び回って、ときどき岸に降りて羽を休める。', '降りたときが、攻めどきだよ。'] },
       { who: 'shikaku', face: 'serious', text: ['足もとは穴の上だ。突進の前の、光の帯に気をつけて。', '落ちたら、そこで終わりだからね。'] },
-      { who: 'aoi', face: 'normal', text: ['……井立さんが、守っていた龍。', '理由は、倒してから確かめよう。'] },
+      { who: 'aoi', face: 'normal', text: ['……待って、紅。あの龍、さっきからずっと、', '奥をかばってる。……井立さんが守っていたのは――'] },
+      { who: 'kurenai', face: 'surprise', text: ['ほんとだ……。でも、来るよ！', '蒼、跳んで！'] },
       { who: 'kurenai', face: 'anger', pose: 'stance', text: ['龍でもなんでも、どーんと来い！', '姫さまは、返してもらうよ！'] },
       { who: 'aoi', face: 'normal', pose: 'stance', text: ['二人で、ひとつ。', '――行くよ、紅！'] }
     ],
@@ -147,7 +148,7 @@
       { who: 'kurenai', face: 'wry', text: ['うっ……ばれてる……。'] },
       { who: 'shikaku', face: 'serious', text: ['……大森 茉子さん。玉龍学園の。', '――予定には、なかったけど。……助かるよ。'] },
       { who: 'mako', face: 'anger', text: ['無理はしないで。', '――ちゃんと、私が支えるから。'] },
-      { who: 'kurenai', face: 'joy', pose: 'stance', text: ['よーし、百人力！', '行っくよー、蒼！'] },
+      { who: 'kurenai', face: 'joy', pose: 'stance', text: ['よーし、百人力！', 'もう一回、いくよ、蒼！'] },
       { who: 'aoi', face: 'joy', pose: 'stance', text: ['うん。茉子さん、背中はお願いね。'] }
     ],
     // 玉龍を倒したあと（50_game.js の updBossTrigger から）。終わると、ステージクリア → エンディング
@@ -271,7 +272,7 @@
       { who: 'kurenai', face: 'surprise', text: ['ねえ蒼、あの貼り紙……！', 'あたしたちの顔が、でっかく描いてある！'] },
       { who: 'aoi', face: 'puzzled', text: ['「反逆者（REBELL）　紅・蒼」……。', '帝国の手配書だね。もう、こんなところまで。'] },
       { who: 'kurenai', face: 'wry', text: ['へへっ……似顔絵、ちょっと美人すぎない？', '……なんて、言ってる場合じゃないか。'] },
-      { who: 'aoi', face: 'normal', text: ['帝国の機兵も、見回ってるみたい。', '谷山の臨海通りを抜けて、南へ急ごう。'] },
+      { who: 'aoi', face: 'normal', text: ['帝国の機械兵も、見回ってるみたい。', '谷山の臨海通りを抜けて、南へ急ごう。'] },
       { who: 'kurenai', face: 'resolve', pose: 'event', text: ['よーし！　カメラに写ってる「真実」、', 'ぜったい見つけてみせるんだから！'] },
       { who: 'aoi', face: 'joy', pose: 'stance', text: ['うん。行こう、紅。', '――今度は、二人で。'] }
     ],
@@ -282,7 +283,8 @@
       { who: 'aoi', face: 'relief', text: ['ふふっ、紅、ちょっと元気が戻ったね。'] },
       { who: 'kurenai', face: 'smile', text: ['へへっ、蒼が隣にいるからだよ。'] },
       { who: 'aoi', face: 'puzzled', text: ['……ねえ、紅。黒瀬さんのカメラ、', 'さっきから、小さく光ってる。'] },
-      { who: 'kurenai', face: 'surprise', text: ['ほんとだ！　画面に……地図？', '南の、丘の上に印がついてる！'] },
+      { who: 'kurenai', face: 'surprise', text: ['ほんとだ！　……あっ、写真。あたしと蒼だ。', 'へへっ。ほんとに見せてくれたね、黒瀬さん。'] },
+      { who: 'aoi', face: 'smile', text: ['……うん。次の一枚は、地図みたい。', '南の、丘の上に印がついてる。'] },
       { who: 'aoi', face: 'normal', text: ['丘の上……平川のほうだね。', '黒瀬さんが、何かを残してくれたのかも。'] },
       { who: 'kurenai', face: 'resolve', pose: 'event', text: ['よーし、次は平川だ！', '真実まで、一直線に行くよ！'] }
     ],
@@ -292,7 +294,7 @@
       { who: 'aoi', face: 'normal', text: ['平川動物公園……。', '黒瀬さんのカメラの印は、この奥だね。'] },
       { who: 'kurenai', face: 'silly', text: ['でも、なんか静かすぎない？', '動物の声が、ぜんぜん聞こえないよ。'] },
       { who: 'aoi', face: 'puzzled', text: ['檻に、帝国の旗……。', 'みんな、閉じこめられてる。'] },
-      { who: 'kurenai', face: 'surprise', text: ['ねえ蒼、あれ……！', '機兵が、キリンやゾウの檻を見張ってる！'] },
+      { who: 'kurenai', face: 'surprise', text: ['ねえ蒼、あれ……！', '機械兵が、キリンやゾウの檻を見張ってる！'] },
       { who: 'aoi', face: 'anger', text: ['帝国は、動物園まで自分のものにしたんだね。', '……許せない。'] },
       { who: 'kurenai', face: 'serious', text: ['うん。茉子ねえがいなくても、', 'あたしたちで、ちゃんとやらなきゃ。'] },
       { who: 'aoi', face: 'awaken', pose: 'stance', text: ['行こう、紅。', 'カメラの印まで、まっすぐに。'] },
@@ -306,7 +308,7 @@
       { who: 'kurenai', face: 'wry', text: ['四角がいたら、弱点を教えてくれたのになぁ……。', '……ううん、もう頼らない！'] },
       { who: 'aoi', face: 'smile', text: ['ふふっ。弱点なら、私が読むよ。', '水道橋の重機兵と、動きが似てる。'] },
       { who: 'aoi', face: 'normal', text: ['地面を叩いたら、跳んでよけて。', '突進のあとは、隙だらけのはず。'] },
-      { who: 'kurenai', face: 'anger', pose: 'stance', text: ['りょーかいっ！', 'よーし、行っくよー、蒼！'] }
+      { who: 'kurenai', face: 'anger', pose: 'stance', text: ['りょーかいっ！', '跳んで、よけて、どーんだね！'] }
     ],
     // 機獣を倒したあと（S.boss.endTalk）。隠れていた大倉 咲が現れる（37_saki.js が、最初の台詞から立ち姿を出す）。終わると、ステージクリア。
     //   咲は、やさしく穏やかで、ていねいに話す（二人を「紅さん」「蒼さん」と呼ぶ）。シートの決め台詞「まかせて！」に寄せた
@@ -334,8 +336,8 @@
     //   たまりん = こどもっぽい・語尾はふつう・一人称「ぼく」・「くれない」「あおい」「さき」と呼ぶ（ユーザー指定）。正体は語らない（聞かれても、話をそらす）。
     //   カードを喜入まで入れなかった理由（紅が忘れていた）・印が沖の桟橋の先で道がない・たまりんが中で声を聞いていた、は私の解釈（2026-11-29。ユーザー未確認）
     kiire: [
-      { who: 'kurenai', face: 'joy', text: ['着いたー！　ここが喜入！', 'タンクがでっかい！　まんまるだよ！'] },
-      { who: 'aoi', face: 'normal', text: ['……でも、ぜんぶに帝国の旗。', '海も空も、機兵とドローンだらけだね。'] },
+      { who: 'kurenai', face: 'joy', text: ['まる一日歩いて、着いたー！　ここが喜入！', 'タンクがでっかい！　まんまるだよ！'] },
+      { who: 'aoi', face: 'normal', text: ['……でも、ぜんぶに帝国の旗。', '海も空も、機械兵とドローンだらけだね。'] },
       { who: 'saki', face: 'trouble', text: ['カメラの印は、あの沖の桟橋の先です。', 'でも、歩いて行ける道は、ありませんね……。'] },
       { who: 'kurenai', face: 'silly', text: ['うーん、泳ぐ？　……あっ、そうだ、蒼！', '黒瀬さんのカード、ここで確かめるんだった！'] },
       { who: 'aoi', face: 'smile', text: ['ふふっ、私も、いま言おうと思ってた。', '一緒に見よう、紅。……入れるね。'] },
@@ -355,7 +357,7 @@
     //   二人が《龍》とのちがいを言う・咲はマンタとイルカで海から援護する、は私の解釈
     kiire_fly: [
       { who: 'kurenai', face: 'surprise', text: ['りゅ、龍ーっ！？　……あれ、でも、', '学園の《龍》とちがう。ちっちゃくて、かわいい！'] },
-      { who: 'aoi', face: 'relief', text: ['うん。こわくない。あの龍みたいな、', '重い気配がしないもの。'] },
+      { who: 'aoi', face: 'relief', text: ['……見て、紅。乗りやすいように、', '背中を低くしてくれてる。ありがとう、たまりん。'] },
       { who: 'tamarin', face: 'smile', text: ['せなか、のっていいよ！', 'ぼく、とぶのは とくいなんだ。……たぶん！'] },
       { who: 'saki', face: 'resolve', text: ['海からは、私とマンタたちが援護します。', 'イルカのみんなも一緒です。まかせてください！'] },
       { who: 'kurenai', face: 'resolve', pose: 'event', text: ['よーし！　竜の背中で、空の旅だ！', '行っくよー、たまりん！'] },
@@ -365,7 +367,7 @@
     //   背の機兵は、中ボスと同じ機兵。機竜は《龍》をまねて作った物・たまりん「ほんものの りゅうは、ぼくだよ」は私の解釈
     kiire_boss: [
       { who: 'aoi', face: 'normal', text: ['基地の灯り……もう、夜だね。', '……来た。雲の向こうから。'] },
-      { who: 'kurenai', face: 'surprise', text: ['うわっ、でっかい！　鉄の……竜！？', '背中に、また あの機兵が乗ってる！'] },
+      { who: 'kurenai', face: 'surprise', text: ['うわっ、でっかい！　鉄の……竜！？', '背中に、また あの機械兵が乗ってる！'] },
       { who: 'tamarin', face: 'surprise', text: ['……あれ、ぼくに にてる。', 'でも、目がつめたいよ。声も、きこえない。'] },
       { who: 'aoi', face: 'puzzled', text: ['帝国の、機械の竜……。', '《龍》を、まねて作ったんだね。'] },
       { who: 'tamarin', face: 'fight', text: ['まねっこなんか、こわくないもん！', 'ほんものの りゅうは、ぼくだよ！'] },
@@ -385,6 +387,8 @@
       { who: 'tamarin', face: 'think', text: ['ぼく、じぶんのこと、よくわかんないけど……', 'それでも、いっしょにいて、いい？'] },
       { who: 'kurenai', face: 'smile', text: ['あたりまえだよ！', 'たまりんは、もう、あたしたちの仲間！'] },
       { who: 'aoi', face: 'shy', text: ['ふふっ。わからないことは、', '一緒に、ゆっくり探していこうね。'] },
+      { who: 'aoi', face: 'puzzled', text: ['……紅、桟橋の先を見て。', '黒瀬さんの写真と、同じ景色だよ。'] },
+      { who: 'kurenai', face: 'surprise', text: ['ほんとだ……。写真のすみっこ、', 'いま戦った機竜が写ってる！　黒瀬さん、ここも調べてたんだ。'] },
       { who: 'saki', face: 'surprise', text: ['あっ、カメラがまた光っています！', '地図の印が……もっと、南に。'] },
       { who: 'aoi', face: 'normal', text: ['……指宿。砂の浜と、温泉の町だね。', '少しは、ゆっくりできるといいな。'] },
       { who: 'tamarin', face: 'mystery', text: ['いぶすき……。', '……ふふ。なんだか、なつかしい においがする。'] },
@@ -449,12 +453,14 @@
       { who: 'kurenai', face: 'anger', text: ['じゃあ、あたしたちの手配書も……！', '龍を倒して、言うことも聞かないから「反逆者」！？'] },
       { who: 'sannomiya', face: 'serious', text: ['そういうことだ。', '帝国は、何年も前から水面下で準備を進めていた。'] },
       { who: 'sannomiya', face: 'worry', text: ['水道橋の機械兵も、帝国の先遣部隊だった。', '各地には、帝王直属の「帝国騎士」が置かれている。'] },
-      { who: 'sannomiya', face: 'ponder', text: ['機兵も機獣も、騎士たちの指揮で動く兵器だ。', '帝国の中枢は、騎士たちの結界で守られている。'] },
+      { who: 'sannomiya', face: 'ponder', text: ['機械兵も機獣も、騎士たちの指揮で動く兵器だ。', '帝国の中枢は、騎士たちの結界で守られている。'] },
       { who: 'sannomiya', face: 'serious', text: ['学園を追われる前に、封鎖の命令書を見た。', '中枢の門は、いまは騎士の紋章でしか開かない。'] },
       { who: 'sannomiya', face: 'determined', text: ['姫さまのもとへ行くには、騎士たちと戦い、', 'その紋章を手に入れるしかない。'] },
       { who: 'aoi', face: 'puzzled', text: ['……騎士の、紋章。', 'カメラの印は、そこへ私たちを導いているのかも。'] },
       { who: 'kurenai', face: 'resolve', text: ['上等！　騎士だろうと帝王だろうと、', 'ぜーんぶ相手してやるんだから！'] },
       { who: 'sannomiya', face: 'resolve', bg: null, text: ['頼もしいね。――だが、きみたちは一人じゃない。', 'まずは、その大鎌と刀を見せてもらえるかな。'] },
+      { who: 'kurenai', face: 'serious', text: ['先生、ひとつお願い。', 'どこを外すのか、あたしたちにも見せて。'] },
+      { who: 'sannomiya', face: 'smile', text: ['もちろんだ。きみたちの武器だからね。', '一緒に見よう。'] },
       { who: 'sannomiya', face: 'surprise', text: ['……やはりか。', '武器の芯に、外から止めるための回路が残っている。'] },
       { who: 'kurenai', face: 'surprise', text: ['それって……あの夜、四角が武器を止めたやつ！？', 'まだ、四角の言いなりになっちゃうってこと！？'] },
       { who: 'sannomiya', face: 'serious', text: ['止める信号は、四角のそばでしか届かない。', '学園を離れたから、いまは動いているだけだ。'] },
@@ -469,8 +475,8 @@
       { who: 'tamarin', face: 'smile', text: ['やったぁ！　くれない、あおい、', 'こんどは ドローンで いっしょに たたかうね！'] },
       { who: 'kurenai', face: 'joy', text: ['へへっ、たのもしいなぁ！', '三ノ宮先生、ありがとう！'] },
       { who: 'sannomiya', face: 'confident', text: ['礼はいい。武器もドローンも、ただの道具だ。', '――正しく使えば、きっと君たちの力になる。'] },
-      { who: 'kurenai', face: 'resolve', text: ['よーし、次は開聞岳だ！', '四人で、てっぺんまで一直線だよ！'] },
-      { who: 'aoi', face: 'joy', text: ['ふふっ。行こう、紅。', '――みんなで。'] }
+      { who: 'kurenai', face: 'resolve', text: ['よーし、次は開聞岳だ！', '姫さまに会ったら、いちばんに聞きたいこと、あるんだ。'] },
+      { who: 'aoi', face: 'joy', text: ['うん。今度は、姫さまの話も、', 'ちゃんと聞こうね。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う

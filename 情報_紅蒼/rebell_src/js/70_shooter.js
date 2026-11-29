@@ -5076,7 +5076,7 @@ function rebellBossMeet() {
     if (rebellHasTalk('kiire_boss')) { pBullets = []; shake = 0; freezeT = 0; bombT = 0; riderSwapT = 0; player.muzzleT = 0; }
     talked = rebellTalk('kiire_boss', function () { player.inv = Math.max(player.inv, 60); if (b && boss === b) b.invul = 30; });
   }
-  if (!talked) sayAs('kurenai', 'また あの機兵！', 70, true);
+  if (!talked) sayAs('kurenai', 'また あの機械兵！', 70, true);
 }
 // 再開の地点（updateBoss から。中ボスを倒したコマ・中ボスが画面の外へ逃げたコマ）: ここまでの成績を覚える
 function checkpointSet() {
