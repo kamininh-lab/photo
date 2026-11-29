@@ -403,7 +403,7 @@
       { who: 'saki', face: 'resolve', text: ['はいっ。――まかせてください！'] }
     ],
     // 機亀を倒したあと（71_vshooter.js）。終わると、ステージクリア → 第2章のマップ。カメラの次の印は開聞岳（私の解釈）。大森にはふれない（ユーザーの答え）
-    //   後半: 指宿の港で、三ノ宮先生（学園の技術開発ラボの先生）が四人を迎える。四角が武器に残した「止める仕掛け」を外し、故障したドローンを直す。
+    //   後半: 指宿の港で、三ノ宮先生（学園の技術開発ラボの先生）が四人を迎える。玉龍学園が帝国（帝国鹿児島玉龍学院）になり、管理主義を唱えていることを話す（bg: 'empire' の間は、帝国の絵が背景）。四角が武器に残した「止める仕掛け」を外し、故障したドローンを直す。
     //   直したドローンは、たまりんが動かす（2P のテンキー。58_drone.js の R.DRONE_TAMA）。2026-11-29 の要望。会話の中身は私の解釈
     ibusuki_end: [
       { who: 'kurenai', face: 'joy', text: ['やったー！　機械の亀、撃沈！'] },
@@ -422,7 +422,15 @@
       { who: 'sannomiya', face: 'smile', text: ['三ノ宮だ。学園の技術開発ラボで、ロボットを教えている。', 'ようこそ、指宿へ。手配書の二人に、会えるとはね。'] },
       { who: 'aoi', face: 'puzzled', text: ['……私たちを、帝国に知らせないんですか？'] },
       { who: 'sannomiya', face: 'serious', text: ['知らせる理由がない。', '帝国のやり方には、私も前から疑問を持っていた。'] },
-      { who: 'sannomiya', face: 'think', text: ['それより、その大鎌と刀だ。', '……少し、見せてもらえるかな。'] },
+      { who: 'sannomiya', face: 'calm', bg: 'empire', text: ['……少し、昔の話をしよう。', 'きみたちの学園――玉龍学園のことだ。'] },
+      { who: 'sannomiya', face: 'calm', text: ['玉龍学園は、もともと自由で、平和な学び舎だった。', '生徒が笑って、好きなことを学べる場所だった。'] },
+      { who: 'kurenai', face: 'sad', text: ['……うん。あたしたちも、そう思ってた。', 'あの紅い月の夜までは。'] },
+      { who: 'sannomiya', face: 'worry', text: ['だが今、あそこは「帝国鹿児島玉龍学院」と名を変えた。', '玉龍帝国の、心臓部だ。'] },
+      { who: 'sannomiya', face: 'anguish', text: ['帝国は、管理こそが平和だと唱えている。', '何を学ぶか、だれと話すか。すべてを、帝国が決める。'] },
+      { who: 'aoi', face: 'puzzled', text: ['……それって、平和なんかじゃない。', '閉じこめられてるのと、同じだよ。'] },
+      { who: 'sannomiya', face: 'ponder', text: ['そうだ。私も、そう言った。', '……だから、学園を追われて、ここにいる。'] },
+      { who: 'kurenai', face: 'anger', text: ['じゃあ、あたしたちの手配書も……！', '言うことを聞かないから、「反逆者」ってこと！？'] },
+      { who: 'sannomiya', face: 'resolve', bg: null, text: ['そういうことだ。――だが、きみたちは一人じゃない。', 'まずは、その大鎌と刀を見せてもらえるかな。'] },
       { who: 'sannomiya', face: 'surprise', text: ['……やはりか。', '武器の芯に、外から止めるための回路が残っている。'] },
       { who: 'kurenai', face: 'surprise', text: ['それって……あの夜、四角が武器を止めたやつ！？', 'まだ、四角の言いなりになっちゃうってこと！？'] },
       { who: 'sannomiya', face: 'serious', text: ['このままなら、いつでも止められる。', '――だが、外せない仕掛けではない。'] },
@@ -644,10 +652,28 @@
     }
   }
 
+  // 台詞に bg: '名前' があると、その台詞から画面いっぱいにその絵を出す（bg: null で消える。ゆっくり入れかわり、少しずつ寄っていく）。
+  //   いまの絵: empire = 玉龍帝国（帝国鹿児島玉龍学院。09_sannomiya_art.js）
+  var BGS = { empire: function () { var D = window.REBELL_SANNOMIYA; return D && D.empire; } }, BGIM = {};
+  Object.keys(BGS).forEach(function (k) { var src = BGS[k](); if (src) { BGIM[k] = new Image(); BGIM[k].src = src; } });      // 先に読みこんでおく
+  function talkBg(g, tk, vis) {
+    var want = null, i;
+    for (i = 0; i <= tk.i && i < tk.lines.length; i++) if (tk.lines[i].bg !== undefined) want = tk.lines[i].bg;
+    if (tk.bgName !== want) { if (want) { tk.bgOld = null; tk.bgName = want; } else { tk.bgOld = tk.bgName; tk.bgName = null; } tk.bgAt = tk.T; }
+    var bgT = tk.T - (tk.bgAt || 0);      // 時間は会話の時計（描かないコマも進む）で数える
+    var name = tk.bgName || tk.bgOld; if (!name || !BGS[name]) return;
+    var a = tk.bgName ? Math.min(1, bgT / 30) : Math.max(0, 1 - bgT / 30); if (tk.outT >= 0) a *= vis;
+    if (a <= 0) { tk.bgOld = null; return; }
+    var im = BGIM[name]; if (!im) { var src = BGS[name](); if (!src) return; im = BGIM[name] = new Image(); im.src = src; }
+    if (!im.complete || !im.naturalWidth) return;
+    var z = 1.04 + Math.min(1, bgT / 900) * 0.06, w = 1920 * z, h = 1080 * z;
+    g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = true; g.drawImage(im, (1920 - w) / 2, (1080 - h) * 0.35, w, h); g.restore();
+  }
   R.drawTalk = function (g) {
     var tk = G.talk; if (!tk) return;
     var ln = tk.lines[tk.i], out = tk.outT >= 0, oa = out ? 1 - R.ease(Math.min(1, tk.outT / 18)) : 1, vis = R.ease(Math.min(1, tk.inT / 20)) * oa;
     g.save();
+    talkBg(g, tk, vis);      // 台詞の bg（回想・解説の絵）
     // 背景を少し暗くして、上下に黒い帯（映画のような画面）
     g.fillStyle = 'rgba(6,3,22,' + (0.34 * vis) + ')'; g.fillRect(0, 0, 1920, 1080);
     var bh = 62 * vis; g.fillStyle = '#05030f'; g.fillRect(0, 0, 1920, bh); g.fillRect(0, 1080 - bh, 1920, bh + 2);

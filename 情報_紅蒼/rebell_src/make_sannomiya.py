@@ -20,6 +20,13 @@ SPRITE_SHEET = '5ACF8601-2584-4B95-9749-04A5FB65AE92.png'
 PIC_SIZE = (450, 306)
 PICS = {'normal': (70, 125, 470, 397), 'smile': (560, 125, 960, 397), 'serious': (960, 125, 1360, 397),
         'think': (70, 620, 470, 892), 'surprise': (545, 620, 945, 892), 'confident': (990, 620, 1390, 892)}
+# 2 枚目のフェイスカットイン（12A57CB1-….png、2026-11-29 追加）: 静観・思案・憂慮・苦悩・決意・覚悟。並びは 1 枚目と同じ
+FACE_SHEET2 = '12A57CB1-1D2A-4C63-900F-FE6050C8FD1C.png'
+PICS2 = {'calm': (70, 125, 470, 397), 'ponder': (560, 125, 960, 397), 'worry': (960, 125, 1360, 397),
+         'anguish': (70, 620, 470, 892), 'resolve': (545, 620, 945, 892), 'determined': (990, 620, 1390, 892)}
+# 玉龍帝国（帝国鹿児島玉龍学院）の絵（4F8AEB50-….png、1447x1086）。会話の背景にするため、16:9 に切って 1600x900 に
+EMPIRE = '4F8AEB50-A7F6-4B79-939E-FF5FF368D4F9.png'
+EMPIRE_BOX = (0, 70, 1447, 884)
 IDLE = [(336, 361), (371, 396), (407, 433)]
 IDLE_Y = (86, 130)
 TOL = 46
@@ -51,16 +58,23 @@ def main():
     uri, size, kind = MS.encode(atlas, 96, True)
     src = Image.open(os.path.join(SOURCE_ART, FACE_SHEET)).convert('RGB')
     pics = {k: src.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
-    pl = ',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for k, v in pics.items())
+    src2 = Image.open(os.path.join(SOURCE_ART, FACE_SHEET2)).convert('RGB')
+    for k, b in PICS2.items():
+        pics[k] = src2.crop(b).resize(PIC_SIZE, Image.LANCZOS)
+    emp = Image.open(os.path.join(SOURCE_ART, EMPIRE)).convert('RGB').crop(EMPIRE_BOX).resize((1600, 900), Image.LANCZOS)
+    emp_uri = MB.data_uri(emp, 'WEBP', quality=82, method=6)[0]
+    pl =',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for k, v in pics.items())
     path = os.path.join(HERE, 'js', '09_sannomiya_art.js')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('// make_sannomiya.py が生成したファイル（手で編集しない）。「三ノ宮先生」の立ち姿と、会話のカットインの絵\n'
                 '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]。pics: normal 通常 / smile 微笑み / serious 真剣 / think 思案 / surprise 驚き / confident 満足（自信）\n'
-                'window.REBELL_SANNOMIYA = {\n  img: "%s",\n  frames: { %s },\n  pics: {\n    %s\n  }\n};\n' % (uri, table, pl))
+                '//   2 枚目: calm 静観 / ponder 思案 / worry 憂慮 / anguish 苦悩 / resolve 決意 / determined 覚悟。empire = 玉龍帝国（帝国鹿児島玉龍学院）の絵（会話の背景）\n'
+                'window.REBELL_SANNOMIYA = {\n  img: "%s",\n  frames: { %s },\n  empire: "%s",\n  pics: {\n    %s\n  }\n};\n' % (uri, table, emp_uri, pl))
     print('frames', len(got), [f['img'].shape for f in got], 'atlas', atlas.size, kind, '->', path, os.path.getsize(path) // 1024, 'KB')
     if dbg:
         MB.contact(frames, os.path.join(dbg, 'contact_sannomiya.png'))
-        sh = Image.new('RGB', (450 * 3, 306 * 2))
+        emp.save(os.path.join(dbg, 'empire_bg.png'))
+        sh = Image.new('RGB', (450 * 3, 306 * 4))
         for i, k in enumerate(pics):
             sh.paste(pics[k], ((i % 3) * 450, (i // 3) * 306))
         sh.save(os.path.join(dbg, 'sannomiya_pics.png'))
