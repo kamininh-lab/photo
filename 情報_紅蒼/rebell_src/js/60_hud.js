@@ -1278,7 +1278,7 @@
       var cx = 930 + (i % 2) * 470, cy = 920 + (i >> 1) * 30;
       T(g, rows[i][0], cx + 150, cy, 24, '#7af3ff', 'right', UI, '#120a30', 5); T(g, rows[i][1], cx + 168, cy, 24, '#ffffff', 'left', UI, '#120a30', 5);
     }
-    T(g, 'キャラクターデザイン：このみ　／　ゲームパッド対応（LB・RB で切り替え）　／　M：音のオン・オフ', 1900, 1070, 18, '#a898e8', 'right', UI);
+    T(g, 'キャラクターデザイン：このみ　／　ゲームパッド対応（LB・RB で切り替え）　／　M：音のオン・オフ　／　V：PV', 1900, 1070, 18, '#a898e8', 'right', UI);
   };
   R.drawMagicCircleHi = function (g, x, y, r, rot, alpha) {
     g.save(); g.translate(x, y); g.globalCompositeOperation = 'lighter'; g.lineWidth = 3; var i, a;

@@ -130,6 +130,7 @@
         break;
       case 'title':
         G.t++; if (G.titleFade > 0) G.titleFade--;
+        if (I.hit.cross && R.PV) { R.onGesture(); R.PV.open(); break; }      // V（F）で PV を見る（63_pv.js）
         if (ok) { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; }
         break;
       case 'intro':
