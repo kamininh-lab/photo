@@ -1615,12 +1615,14 @@
     G.goalT = 0;
     G.card = null; G.talk = null;
     G.state = 'play'; G.stateT = 0; G.fade = 1; G.fadeDir = -1;
-    if (S.shooter && R.Shooter) { R.Shooter.start(fromCheckpoint, talk); return; }      // シューティングのステージ（第2章 第3話。70_shooter.js）: ここから先は R.Shooter が受けもつ（G.state は 'shoot'）
+    var SHs = R.shooterOf(S); if (SHs) { SHs.start(fromCheckpoint, talk); return; }      // シューティングのステージ（第2章 第3話。70_shooter.js）: ここから先は R.Shooter が受けもつ（G.state は 'shoot'）
     if (talk && S.withMako && R.Mako && R.Mako.ensure) {      // 大森も一緒にいる会話（第2章 第1話の前）: 会話のあいだだけ立たせて、終わったら外す（別行動に移る）
       R.Mako.ensure(); G.mako.x = p.x + 104; G.mako.face = -1;      // 二人の右に立って、向かい合う
       R.beginTalk(talk, { onEnd: function () { if (G.mako) G.mako.on = false; } });
     } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
   };
+  // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
+  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : R.Shooter) || null; };
   // 章の題を出して、ステージの曲を始める
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
@@ -1628,7 +1630,7 @@
   var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260 };
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
-    if (S.shooter && R.Shooter && R.Shooter.grade) return R.Shooter.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
+    var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
     var sec = s.time / 60, par = PAR[S.id] || 240, ct = S.sky || S.vertical ? [20, 10, 4] : [50, 30, 12];
     var tp = sec <= par ? 3 : sec <= par * 1.35 ? 2 : sec <= par * 1.8 ? 1 : 0;
     var cp = s.combo >= ct[0] ? 3 : s.combo >= ct[1] ? 2 : s.combo >= ct[2] ? 1 : 0;
