@@ -373,6 +373,49 @@
       { who: 'tamarin', face: 'mystery', text: ['いぶすき……。', '……ふふ。なんだか、なつかしい においがする。'] },
       { who: 'kurenai', face: 'resolve', pose: 'event', text: ['よーし、次は指宿だ！', '四人で、真実まで一直線だよ！'] },
       { who: 'aoi', face: 'joy', pose: 'stance', text: ['ふふっ。行こう、紅。', '咲さんも、たまりんも。'] }
+    ],
+    // 第2章 第4話（指宿）の前: 喜入の夜が明けた朝。指宿の海。戦場の絵（夜明けの海）の上に出す（71_vshooter.js）。
+    //   たまりんは昨日たくさん飛んで羽が痛いので、今度は大倉 咲がマンタを呼び、紅と蒼が背に乗る。たまりんは空から援護（2026-12 ユーザーの答え）
+    ibusuki: [
+      { who: 'kurenai', face: 'joy', text: ['ふわぁ……朝だー！　海がきらきらしてる！', 'ここが、指宿かぁ。'] },
+      { who: 'aoi', face: 'normal', text: ['湯けむりが、町のあちこちから上ってるね。', '……でも、海にも町にも、帝国の旗。'] },
+      { who: 'tamarin', face: 'think', text: ['くんくん……やっぱり、なつかしい においがする。', 'なんでかは、わかんないけど。'] },
+      { who: 'saki', face: 'normal', text: ['カメラの印は、ずっと南の岬の先です。', '長崎鼻……竜宮の伝説がある所ですね。'] },
+      { who: 'kurenai', face: 'surprise', text: ['竜宮って、あの浦島太郎の！？', 'たまりん、また背中に乗せてくれる？'] },
+      { who: 'tamarin', face: 'think', text: ['えっとね……きのう いっぱい とんだから、', 'ぼく、ちょっと はねが いたいの。'] },
+      { who: 'saki', face: 'resolve', text: ['それなら、今度は私の番です。', '――マンタさん、来てください！'] },
+      { who: 'kurenai', face: 'surprise', text: ['うわぁっ、でっかいマンタ！', '背中、すべすべだー！'] },
+      { who: 'saki', face: 'smile', text: ['お二人は、背中に乗ってください。', '私が前で、波を読みます。'] },
+      { who: 'aoi', face: 'smile', text: ['ふふっ。咲さんの背中、たのもしいね。'] },
+      { who: 'tamarin', face: 'smile', text: ['ぼくは 空から ついていくね。', 'こまったら、すぐ とんでくるから！'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし！　今度は海の上だ！', '咲ちゃん、よろしくね！'] },
+      { who: 'aoi', face: 'joy', text: ['うん。行こう、紅。', '――朝の海を、まっすぐに。'] }
+    ],
+    // 第4話のボス「帝国機亀 アスピドケロン」が海から浮かび上がったとき（71_vshooter.js。はじめての 1 回だけ）
+    ibusuki_boss: [
+      { who: 'aoi', face: 'puzzled', text: ['海が……盛り上がってる！？', '何か、大きなものが浮かんでくる。'] },
+      { who: 'kurenai', face: 'surprise', text: ['か、亀ーっ！？　甲羅に、砲台がいっぱい！'] },
+      { who: 'saki', face: 'trouble', text: ['竜宮の亀の形をした、帝国の要塞……。', '海のいきものたちが、こわがっています。'] },
+      { who: 'tamarin', face: 'fight', text: ['ゆるさないもん！', 'ぼくも、上から 火を ふくよ！'] },
+      { who: 'aoi', face: 'normal', text: ['甲羅はかたそう。ねらうなら、頭だね。', '甲羅の砲台も、先にこわせそう。'] },
+      { who: 'kurenai', face: 'anger', text: ['りょーかいっ！', '咲ちゃん、思いっきり行っちゃって！'] },
+      { who: 'saki', face: 'resolve', text: ['はいっ。――まかせてください！'] }
+    ],
+    // 機亀を倒したあと（71_vshooter.js）。終わると、ステージクリア → 第2章のマップ。カメラの次の印は開聞岳（私の解釈）。大森にはふれない（ユーザーの答え）
+    ibusuki_end: [
+      { who: 'kurenai', face: 'joy', text: ['やったー！　機械の亀、撃沈！'] },
+      { who: 'saki', face: 'relief', text: ['マンタさん、ありがとうございました。', '……みんな、よくがんばりましたね。'] },
+      { who: 'tamarin', face: 'smile', text: ['さき、かっこよかったよ！', 'つぎは ぼくも、もっと とぶね！'] },
+      { who: 'aoi', face: 'puzzled', text: ['機械の竜に、機械の亀……。', '帝国は、伝説の形ばかり、まねしてる。'] },
+      { who: 'saki', face: 'serious', text: ['黒瀬さんのカメラ、また光っています。', '地図の印は……開聞岳。'] },
+      { who: 'kurenai', face: 'serious', text: ['薩摩富士だね。', 'あそこに、真実があるのかな。'] },
+      { who: 'tamarin', face: 'think', text: ['……あのお山、なんだか 大きな 気配がする。'] },
+      { who: 'aoi', face: 'normal', text: ['うん。気をつけて進もう。', '……でも、まずは少し休もうね。'] },
+      { who: 'kurenai', face: 'silly', text: ['さんせーい！　砂むし温泉、入ってみたい！'] },
+      { who: 'saki', face: 'smile', text: ['ふふっ、指宿の名物ですものね。'] },
+      { who: 'tamarin', face: 'smile', text: ['ぼく、おなかすいたー！'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、次は開聞岳だ！', '四人で、てっぺんまで一直線だよ！'] },
+      { who: 'aoi', face: 'joy', text: ['ふふっ。行こう、紅。', '――みんなで。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う

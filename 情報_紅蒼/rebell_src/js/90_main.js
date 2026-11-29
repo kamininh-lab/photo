@@ -76,7 +76,7 @@
     resize();
     F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
-    var st = G.state, sh = R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
+    var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
     if (stg !== touchStg) { touchStg = stg; var tb = document.getElementById('touch'); if (tb) tb.classList.toggle('stg', stg); }      // タッチのボタンの出し分け（template.html の #touch.stg）
     if (stg) sh.draw(F, SCALE);
@@ -114,7 +114,7 @@
     if (I.hit.bloom) bloom = !bloom;
     if (G.state !== 'play' && G.state !== 'pause' && R.heat) R.heat(0);      // 遊んでいる間だけ、高ランクの音を曲に重ねる
     // シューティング（R.Shooter）: 会話・クリア・ゲームオーバーの間は、背景だけ進める。マップなど、ほかの画面へ出たら止める（次に始めるまで on() は false）
-    var sh = R.Shooter;
+    var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
     if (sh && G.state !== 'shoot' && sh.on()) { if (G.state === 'talk' || G.state === 'clear' || G.state === 'gameover') sh.idle(); else sh.stop(); }
     if (G.state !== 'shoot' && I.drag) { I.drag.dx = 0; I.drag.dy = 0; }      // 画面のドラッグ（00_core.js）は、シューティングの間だけ使う。会話や結果の画面でなぞった分は、ためない
     switch (G.state) {

@@ -219,6 +219,12 @@
       id: 'kiire', ch: 2, day: true, dusk: true, shooter: true, title: '第3話　喜入　竜、夕空を翔ける', sub: 'STAGE 3  -  KIIRE OIL TERMINAL', bgm: 'city', len: 480,
       talk: 'kiire', startX: 150, withSaki: true,
       ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第2章 第4話（指宿）: 縦スクロールのシューティング。shooter: 'v' = R.VShooter（71_vshooter.js）が受けもつ。自機は大倉 咲のマンタ（紅と蒼が背に乗る）。
+      //   ステージの前の会話（talk: 'ibusuki'）は、戦場の絵（夜明けの海とマンタ）の上に出す。地形の絵は作らない（buildStages）。空の配列は R.startStage が読むので書いておく
+      id: 'ibusuki', ch: 2, day: true, shooter: 'v', title: '第4話　指宿　朝の海をマンタで', sub: 'STAGE 4  -  IBUSUKI MORNING SEA', bgm: 'city', len: 480,
+      talk: 'ibusuki', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
