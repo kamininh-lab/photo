@@ -21,7 +21,10 @@
   // SPEED = 飛ぶ速さ / SHOT = 弾の間隔 / REP = 修理の待ち時間・回復の割合 / SHD = シールドの待ち時間・続く時間 / IDLE = ついていくまでの時間
   var SPEED = 2.8, SHOT = 7, REP_CD = 900, REP_HEAL = 0.25, SHD_CD = 1200, SHD_LEN = 420, IDLE = 150;
   R.DRONE_CFG = { REP_CD: REP_CD, SHD_CD: SHD_CD };
-  R.DRONE_BROKEN = function () { return !!(G.S && G.S.ch && G.S.ch !== 1); };      // 第2章のステージでは故障中（2026-11-28 の要望。第1章では使える）
+  // 第2章のステージでは故障中（2026-11-28 の要望。第1章では使える）。第4話（指宿）をクリアすると、三ノ宮先生が直して、たまりんが動かすドローンになる（2026-11-29 の要望）
+  R.DRONE_FIXED = function () { var k = R.STAGES.findIndex(function (s) { return s.id === 'ibusuki'; }); return !!(G.ranks && k >= 0 && G.ranks[k]); };
+  R.DRONE_BROKEN = function () { return !!(G.S && G.S.ch && G.S.ch !== 1) && !R.DRONE_FIXED(); };
+  R.DRONE_TAMA = function () { return !!(G.S && G.S.ch && G.S.ch !== 1) && R.DRONE_FIXED(); };      // たまりんが動かすドローン（2P は、たまりんの役）
   var img = null;
   function pic() { if (!img && window.REBELL_DRONE) { img = new Image(); img.src = window.REBELL_DRONE; } return img; }
   pic();      // 起動時に読み込んでおく（呼んだ瞬間に絵が間に合うように）
@@ -33,8 +36,9 @@
   function launch(d, p, X) {
     d.on = true; d.leaving = 0; d.t = 0; d.idle = 0; d.introT = 300; d.face = p.face;
     d.x = G.cam.x + (p.face > 0 ? -12 : R.W + 12); d.y = p.y - 70;      // 画面の後ろの端から飛び込んでくる
-    if (!d.used) { d.used = true; X.toast('四角のドローン、発進！（2P: テンキー）', '#ffc84a'); }
-    else X.toast('ドローン、戻ったよ！', '#ffc84a');
+    var tama = R.DRONE_TAMA();
+    if (!d.used) { d.used = true; X.toast(tama ? 'たまりんのドローン、発進！（2P: テンキー）' : '四角のドローン、発進！（2P: テンキー）', tama ? '#7dffb0' : '#ffc84a'); }
+    else X.toast(tama ? 'ぼくのドローン、もどったよ！' : 'ドローン、戻ったよ！', tama ? '#7dffb0' : '#ffc84a');
     R.snd('switch');
   }
   function screenY(y) { return y + (G.cam.y || 0); }
