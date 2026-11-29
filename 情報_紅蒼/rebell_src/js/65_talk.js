@@ -403,6 +403,8 @@
       { who: 'saki', face: 'resolve', text: ['はいっ。――まかせてください！'] }
     ],
     // 機亀を倒したあと（71_vshooter.js）。終わると、ステージクリア → 第2章のマップ。カメラの次の印は開聞岳（私の解釈）。大森にはふれない（ユーザーの答え）
+    //   後半: 指宿の港で、三ノ宮先生（学園の技術開発ラボの先生）が四人を迎える。四角が武器に残した「止める仕掛け」を外し、故障したドローンを直す。
+    //   直したドローンは、たまりんが動かす（2P のテンキー。58_drone.js の R.DRONE_TAMA）。2026-11-29 の要望。会話の中身は私の解釈
     ibusuki_end: [
       { who: 'kurenai', face: 'joy', text: ['やったー！　機械の亀、撃沈！'] },
       { who: 'saki', face: 'relief', text: ['マンタさん、ありがとうございました。', '……みんな、よくがんばりましたね。'] },
@@ -415,6 +417,25 @@
       { who: 'kurenai', face: 'silly', text: ['さんせーい！　砂むし温泉、入ってみたい！'] },
       { who: 'saki', face: 'smile', text: ['ふふっ、指宿の名物ですものね。'] },
       { who: 'tamarin', face: 'smile', text: ['ぼく、おなかすいたー！'] },
+      { who: 'sannomiya', face: 'normal', text: ['――見事だった。', 'あの機械の亀を沈めたのは、きみたちだね。'] },
+      { who: 'kurenai', face: 'surprise', text: ['えっ、だれ！？', '……白衣の、先生？'] },
+      { who: 'sannomiya', face: 'smile', text: ['三ノ宮だ。学園の技術開発ラボで、ロボットを教えている。', 'ようこそ、指宿へ。手配書の二人に、会えるとはね。'] },
+      { who: 'aoi', face: 'puzzled', text: ['……私たちを、帝国に知らせないんですか？'] },
+      { who: 'sannomiya', face: 'serious', text: ['知らせる理由がない。', '帝国のやり方には、私も前から疑問を持っていた。'] },
+      { who: 'sannomiya', face: 'think', text: ['それより、その大鎌と刀だ。', '……少し、見せてもらえるかな。'] },
+      { who: 'sannomiya', face: 'surprise', text: ['……やはりか。', '武器の芯に、外から止めるための回路が残っている。'] },
+      { who: 'kurenai', face: 'surprise', text: ['それって……あの夜、四角が武器を止めたやつ！？', 'まだ、四角の言いなりになっちゃうってこと！？'] },
+      { who: 'sannomiya', face: 'serious', text: ['このままなら、いつでも止められる。', '――だが、外せない仕掛けではない。'] },
+      { who: 'sannomiya', face: 'confident', text: ['……よし、完了だ。', 'これでもう、その武器は四角の声を聞かない。'] },
+      { who: 'aoi', face: 'relief', text: ['……よかった。', '魔法陣、ちゃんと私たちだけのものに戻ったね。'] },
+      { who: 'saki', face: 'smile', text: ['先生、こちらのドローンも見ていただけますか。', 'ずっと、こわれたままなんです。'] },
+      { who: 'sannomiya', face: 'think', text: ['四角くんの作ったドローンか。腕はたしかだね。', '……動力と制御を、私のものに組みかえよう。'] },
+      { who: 'sannomiya', face: 'smile', text: ['直ったよ。ただ、だれかが動かしてやらないと。'] },
+      { who: 'tamarin', face: 'surprise', text: ['はいはーい！　ぼく！', 'ぼくが うごかしたい！'] },
+      { who: 'sannomiya', face: 'smile', text: ['ふむ……きみなら、すぐに覚えそうだ。', '操作は軽くしておいた。上から、二人を助けてあげなさい。'] },
+      { who: 'tamarin', face: 'smile', text: ['やったぁ！　くれない、あおい、', 'こんどは ドローンで いっしょに たたかうね！'] },
+      { who: 'kurenai', face: 'joy', text: ['へへっ、たのもしいなぁ！', '三ノ宮先生、ありがとう！'] },
+      { who: 'sannomiya', face: 'confident', text: ['礼はいい。武器もドローンも、ただの道具だ。', '――正しく使えば、きっと君たちの力になる。'] },
       { who: 'kurenai', face: 'resolve', text: ['よーし、次は開聞岳だ！', '四人で、てっぺんまで一直線だよ！'] },
       { who: 'aoi', face: 'joy', text: ['ふふっ。行こう、紅。', '――みんなで。'] }
     ]
@@ -434,6 +455,8 @@
     // たまりん: 第2章 第3話（喜入）でカメラの光の中から現れる、玉に乗った竜の子（38_tamarin.js）。地上では二人の左に立つので、左から出す。
     //   pics = 表情ごとの絵（09_tamarin_art.js）: normal / smile / surprise / think / fight / mystery（mystery は、ほのめかす場面だけ）。kana は空（名前がひらがな）
     tamarin: { side: -1, col: '#7dffb0', dark: '#06301e', lite: '#1a8a5a', mid: '#0e5a3a', plate: '#0c4a30', name: 'たまりん', kana: '', en: 'TAMARIN', icon: null, pics: true },
+    // 三ノ宮先生: 第2章 第4話（指宿）のあとで出会う、学園の技術開発ラボの先生（ロボット工学）。pics（09_sannomiya_art.js）: normal / smile / serious / think / surprise / confident
+    sannomiya: { side: 1, col: '#8ab8ff', dark: '#06122e', lite: '#1a4a9a', mid: '#10306a', plate: '#0e2a60', name: '三ノ宮', kana: 'さんのみや', en: 'SANNOMIYA', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
@@ -447,6 +470,8 @@
     var K = (window.REBELL_SAKI && window.REBELL_SAKI.pics) || {};      // 大倉 咲の絵（ない表情は normal で代える）
     for (k in K) { im = new Image(); im.src = K[k]; PICS['saki_' + k] = im; }
     if (PICS.saki_normal && !PICS.saki_smile) PICS.saki_smile = PICS.saki_normal;
+    var Sn = (window.REBELL_SANNOMIYA && window.REBELL_SANNOMIYA.pics) || {};      // 三ノ宮先生の絵（ない表情は smile で代わる）
+    for (k in Sn) { im = new Image(); im.src = Sn[k]; PICS['sannomiya_' + k] = im; }
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();
