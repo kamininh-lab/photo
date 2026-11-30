@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """新キャラ「大倉 咲」（サポート／アニマル・マリン）のシートから、会話に使う絵と立ち姿を切り出して js/09_saki_art.js を作る。
-使い方:  python rebell_src/make_saki.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_saki.py [確認用の一覧画像を出すフォルダ]
 
-シート（art/source/DC700547-….png、1448x1086）。作りは大森のシートと同じ（紺色の背景に、黒い制服の人物）なので、切り抜きは make_midboss.py の関数を使う。
+シート（art/source/saki-sprites.png、1448x1086）。作りは大森のシートと同じ（紺色の背景に、黒い制服の人物）なので、切り抜きは make_midboss.py の関数を使う。
   立ち姿 … 「待機（ループ）」の 3 コマだけ（第2章 第2話のゴールの会話で立たせる。戦いには、まだ加わらない）
   会話の絵（450x306）… normal = 左上の大きな絵、joy・relief = 下のカットイン、ほかは「表情アイコン」を引きのばしたもの（小さいので、少しぼやける）
 """
@@ -12,19 +12,19 @@ from PIL import Image, ImageFilter
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
-import saki_sheet      # 2026-11-29 から、立ち姿・歩きはユーザーが用意したシート（art/source/IMG_0660.PNG）から saki_sheet.py が切り出す
+import saki_sheet      # 2026-11-29 から、立ち姿・歩きはユーザーが用意したシート（art/source/saki-sprites-motion.png）から saki_sheet.py が切り出す
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = 'DC700547-A3DB-4A83-92A2-75027113A8C3.png'
+SHEET = 'saki-sprites.png'      # もとの名前は DC700547-….png
 N = {'nofx': True}
 IDLE = [(334, 361), (379, 405), (421, 448)]
 IDLE_Y = (78, 126)
 PIC_SIZE = (450, 306)
 TOL = 46      # 背景とみなす色の近さ（RGB の差の合計）
 PICS = {'relief': (545, 922, 780, 1079)}      # もとのシートの下のカットイン（目を閉じて見上げる）
-# フェイスカットインのシート（3972D8DA-….png、1448x1086。2026-11-28 にユーザーが追加）: 通常・微笑み・驚き・困惑・決意・うれしい
-FACE_SHEET = '3972D8DA-BE35-4139-BAC4-DADF603153C4.png'
+# フェイスカットインのシート（saki-faces.png、1448x1086。2026-11-28 にユーザーが追加）: 通常・微笑み・驚き・困惑・決意・うれしい
+FACE_SHEET = 'saki-faces.png'      # もとの名前は 3972D8DA-….png
 PICS2 = {'normal': (90, 170, 420, 394), 'smile': (555, 190, 885, 414), 'surprise': (1015, 190, 1345, 414),
          'trouble': (50, 650, 380, 874), 'resolve': (560, 630, 890, 854), 'joy': (1015, 625, 1345, 849)}
 # 表情アイコン（74x94 くらい）: 目と口のあたりを横 3 : 縦 2 に切る

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""art/source/DRAGON.png（ラスボス・龍（最終形態）の大型スプライトシート）からコマを切り出して、js/08_dragon_art.js を作る。
-使い方:  python rebell_src/make_dragon.py [確認用の画像を出すフォルダ]
+"""art/source/dragon-sprites.png（ラスボス・龍（最終形態）の大型スプライトシート）からコマを切り出して、js/08_dragon_art.js を作る。
+使い方:  python rebell_src/tools/make_dragon.py [確認用の画像を出すフォルダ]
 
 シートは 8 段（待機・前進・咆哮・爪撃・ブレス・被弾・翼展開・崩壊）、全部で 35 コマ。龍は左向き。
 1 コマ = [atlas の x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「胴の中心・足元」。絵の 1 ドット ≒ ゲームの 1 ドット
@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw
 import sprite_tools as T
 import make_sprites as MS
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', 'DRAGON.png')
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
+SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', 'dragon-sprites.png')      # もとの名前は DRAGON.png
 # 組の名前: (帯の y 範囲, 倍率, [コマの x 範囲…])。x の範囲は、前景の列のとぎれ目から読み取ったもの
 CFG = [
     ('idle', (54, 167), 0.87, [(244, 527), (602, 891), (959, 1263), (1324, 1628)]),

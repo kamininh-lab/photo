@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """新しい仲間「たまりん」（緑の龍の着ぐるみを着て、オレンジの玉に乗った子）のシート 2 枚から、
 ドット絵のコマ・会話の絵・ドット表情アイコンを切り出して js/09_tamarin_art.js を作る。
-使い方:  python rebell_src/make_tamarin.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_tamarin.py [確認用の一覧画像を出すフォルダ]
 
 シート 2 枚（art/source。読むだけ）:
-  D6FEDBE0-….png（1536x1024）… スプライトシート。基本スプライト（4 方向 x 4 コマ）・モーション・スキル・ドット表情アイコン
-  E4774787-….png（1672x941） … フェイスカットイン 6 枚。会話の帯の「顔」の枠 450x306（横 3 : 縦 2）に合わせて切り出す
+  tamarin-sprites.png（1536x1024）… スプライトシート。基本スプライト（4 方向 x 4 コマ）・モーション・スキル・ドット表情アイコン
+  tamarin-faces.png（1672x941） … フェイスカットイン 6 枚。会話の帯の「顔」の枠 450x306（横 3 : 縦 2）に合わせて切り出す
 
 ドット絵のコマ（35 枚）:
   このシートの背景は、黒瀬・大森・咲のシートよりずっと暗い紺 (1,14,32) で、黒いふちどり・にじみと色で分けられない。
@@ -30,10 +30,10 @@ import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = 'D6FEDBE0-BB01-4DA7-B10E-A0C6E9ED58D2.png'
-FACES = 'E4774787-38B7-48CC-BB8C-BB4CA52C1DB7.png'      # 同じ中身のファイルが 3 つある（…(1).png、AAFA1C8D-….png）。これを使う
+SHEET = 'tamarin-sprites.png'      # もとの名前は D6FEDBE0-….png
+FACES = 'tamarin-faces.png'      # もとの名前は E4774787-….png（同じ中身の写しが 2 つあったが、2026-11-30 の整理で消した）
 OUT = os.path.join(HERE, 'js', '09_tamarin_art.js')
 BG = (1, 14, 32)            # パネルの中の背景色（紺）。mask・fx の塗りつぶしに使う
 OUTLINE = np.array(T.OUTLINE, np.uint8)

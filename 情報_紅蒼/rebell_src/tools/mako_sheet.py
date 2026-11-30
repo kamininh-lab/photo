@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """大森 茉子の立ち姿・動きを、ユーザーが用意したスプライトシートから切り出す（2026-11-29 から）。
-シート: art/source/IMG_0658.PNG（2896x2172。紺の背景に、パネルごとに動きがならぶ）。
+シート: art/source/omori-sprites-motion.png（2896x2172。紺の背景に、パネルごとに動きがならぶ）。
   切り出し: 箱の中で背景（紺）とちがう点を拾い、緑の光（回復の輪など）をのぞいて、いちばん大きなかたまり（本人）だけを残す。
   大きさ: 待機のコマの背丈を 68 点にそろえて縮める（紅・蒼のシートと同じ。ゲームでは 0.5 倍で描くので、背丈 約 34 ドット）。
 箱はシートを 2000x1500 に縮めて見たときの位置（S をかけて、もとの大きさへ）。
@@ -9,8 +9,8 @@ import os
 import numpy as np
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'IMG_0658.PNG')
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
+SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'omori-sprites-motion.png')      # もとの名前は IMG_0658.PNG
 S = 2896 / 2000.0
 TARGET_H = 68
 BOXES = {

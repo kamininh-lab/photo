@@ -3,12 +3,12 @@
 使い方:  python rebell_src/build.py
 出力:    （このフォルダの 1 つ上）REBELL_紅蒼交錯.html  … 配布用
          （このフォルダの 1 つ上）index.html           … 配布用と同じ中身の写し（ビルドのたびに上書きする）
-         rebell_src/dev.html                           … 開発確認用（埋め込み画像を軽くした版）
+         rebell_src/dev/dev.html                       … 開発確認用（埋め込み画像を軽くした版）
 
 確認用に、末尾へ追加のスクリプトを足した HTML も作れる（配布用には入らない）:
          python rebell_src/build.py --extra 追加.js 出力.html
 
-js/70_shooter.js（第2章 第3話のシューティング）は、rebell_src/stg/*.js の断片から make_shooter.py が作る。
+js/70_shooter.js（第2章 第3話のシューティング）は、rebell_src/stg/*.js の断片から tools/make_shooter.py が作る。
 どちらの使い方でも、最初にそれを作り直す。直すのは断片のほう。
 """
 import glob, os, shutil, sys
@@ -24,6 +24,7 @@ DEV_SKIP = ('10_codex_audio.js', '11_codex_sfx_slash.js')
 
 def main():
     # 第2章 第3話のシューティング: rebell_src/stg の断片から js/70_shooter.js を、いつも作り直す（make_shooter.py。検査でだめなら、ここで止まる）
+    sys.path.insert(0, os.path.join(HERE, 'tools'))      # 絵や断片から js を作るスクリプトは tools/ にある
     import make_shooter
     try:
         make_shooter.build()
@@ -35,7 +36,7 @@ def main():
     build(OUT, False)
     shutil.copyfile(OUT, INDEX)
     print('copied to', INDEX)
-    build(os.path.join(HERE, 'dev.html'), True)
+    build(os.path.join(HERE, 'dev', 'dev.html'), True)
 
 
 def strip_tail_comment(ln):
@@ -69,7 +70,7 @@ def build(out, dev, extra=None):
         if dev and name in DEV_SKIP:
             continue
         if dev and name in DEV_SWAP:
-            p = os.path.join(HERE, DEV_SWAP[name])
+            p = os.path.join(HERE, 'dev', DEV_SWAP[name])
         with open(p, encoding='utf-8') as f:
             src = f.read()
         if dev:      # 確認用は軽くする: 行頭の空白・コメントだけの行・行末のコメントを落とす（複数行の文字列は使っていない）

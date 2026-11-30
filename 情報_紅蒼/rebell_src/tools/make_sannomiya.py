@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """新キャラ「三ノ宮先生」（サポート／ロボット技術者）のシートから、会話に使う絵と立ち姿を切り出して js/09_sannomiya_art.js を作る。
-使い方:  python rebell_src/make_sannomiya.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_sannomiya.py [確認用の一覧画像を出すフォルダ]
 
 シート 2 枚（どちらも 1448x1086、2026-11-29 にユーザーが追加）:
-  フェイスカットイン（art/source/18136468-….png）… 通常・微笑み・真剣・思案・驚き・満足（自信）の 6 枚。下の台詞の帯は切らずに、顔のまわりだけ使う
-  スプライトシート（art/source/5ACF8601-….png）… 立ち姿は「待機（アイドル）」の 3 コマだけ（いまは会話の中で立たないので、予備）
+  フェイスカットイン（art/source/sannomiya-faces.png）… 通常・微笑み・真剣・思案・驚き・満足（自信）の 6 枚。下の台詞の帯は切らずに、顔のまわりだけ使う
+  スプライトシート（art/source/sannomiya-sprites.png）… 立ち姿は「待機（アイドル）」の 3 コマだけ（いまは会話の中で立たないので、予備）
 """
 import os, sys
 import numpy as np
@@ -13,19 +13,19 @@ import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-FACE_SHEET = '18136468-B937-46FB-894B-1EF3AF0D94BF.png'
-SPRITE_SHEET = '5ACF8601-2584-4B95-9749-04A5FB65AE92.png'
+FACE_SHEET = 'sannomiya-faces.png'      # もとの名前は 18136468-….png
+SPRITE_SHEET = 'sannomiya-sprites.png'      # もとの名前は 5ACF8601-….png
 PIC_SIZE = (450, 306)
 PICS = {'normal': (70, 125, 470, 397), 'smile': (560, 125, 960, 397), 'serious': (960, 125, 1360, 397),
         'think': (70, 620, 470, 892), 'surprise': (545, 620, 945, 892), 'confident': (990, 620, 1390, 892)}
-# 2 枚目のフェイスカットイン（12A57CB1-….png、2026-11-29 追加）: 静観・思案・憂慮・苦悩・決意・覚悟。並びは 1 枚目と同じ
-FACE_SHEET2 = '12A57CB1-1D2A-4C63-900F-FE6050C8FD1C.png'
+# 2 枚目のフェイスカットイン（sannomiya-faces-2.png、2026-11-29 追加）: 静観・思案・憂慮・苦悩・決意・覚悟。並びは 1 枚目と同じ
+FACE_SHEET2 = 'sannomiya-faces-2.png'      # もとの名前は 12A57CB1-….png
 PICS2 = {'calm': (70, 125, 470, 397), 'ponder': (560, 125, 960, 397), 'worry': (960, 125, 1360, 397),
          'anguish': (70, 620, 470, 892), 'resolve': (545, 620, 945, 892), 'determined': (990, 620, 1390, 892)}
-# 玉龍帝国（帝国鹿児島玉龍学院）の絵（4F8AEB50-….png、1447x1086）。会話の背景にするため、16:9 に切って 1600x900 に
-EMPIRE = '4F8AEB50-A7F6-4B79-939E-FF5FF368D4F9.png'
+# 玉龍帝国（帝国鹿児島玉龍学院）の絵（gyokuryu-empire.png、1447x1086）。会話の背景にするため、16:9 に切って 1600x900 に
+EMPIRE = 'gyokuryu-empire.png'      # もとの名前は 4F8AEB50-….png
 EMPIRE_BOX = (0, 70, 1447, 884)
 IDLE = [(336, 361), (371, 396), (407, 433)]
 IDLE_Y = (86, 130)

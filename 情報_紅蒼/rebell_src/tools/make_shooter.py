@@ -5,8 +5,8 @@
 順番に意味がある（読みこみ時に動く行が、前の断片の定義にたよる）ので、番号を変えるときは気をつける。
 直すのは断片のほう。70_shooter.js は、ビルドのたびに作り直される（build.py の main が、最初にここを呼ぶ）。
 
-使い方:  python rebell_src/make_shooter.py            … 検査して、70_shooter.js を書く
-         python rebell_src/make_shooter.py --check    … 検査だけ（書かない）
+使い方:  python rebell_src/tools/make_shooter.py            … 検査して、70_shooter.js を書く
+         python rebell_src/tools/make_shooter.py --check    … 検査だけ（書かない）
          import make_shooter; make_shooter.build()    … ほかのスクリプトから
 
 つなぐ前の検査（だめなら、何も書かずに止まる）:
@@ -20,7 +20,7 @@
 """
 import glob, io, os, re, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SRC_DIR = os.path.join(HERE, 'stg')
 OUT = os.path.join(HERE, 'js', '70_shooter.js')
 HEAD = (

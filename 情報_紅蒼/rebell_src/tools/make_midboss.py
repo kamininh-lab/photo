@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """フォルダにある「kurose-sprites.png」（空手使い・黒瀬龍士のスプライトシート）から、ゲームで使うコマを切り出して
 js/07_midboss.js を作る。
-使い方:  python rebell_src/make_midboss.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_midboss.py [確認用の一覧画像を出すフォルダ]
 
 シートは 1672x941。濃い紺色の背景に、黒い服の人物が並ぶ（主人公のシートと違い、明るさでは背景と分けられない）。
 そこで「青だけが強い色＝背景」とみなし、コマのふちからつながっている背景だけを抜く。
@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 import sprite_tools as T
 import make_sprites as MS
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
 SHEET = 'kurose-sprites.png'
 # 2 枚目のシート（バリエーション。1536x1024）: 新しい技のコマ・表情アイコン 7 つ・カットイン 2 枚・大きな絵
@@ -321,7 +321,7 @@ def main():
     n = sum(len(v) for v in frames.values())
     atlas = MS.pack(frames, 512)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_midboss.js'), 96, True, False), (os.path.join(HERE, 'midboss_dev.js'), 28, False, True)):
+    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_midboss.js'), 96, True, False), (os.path.join(HERE, 'dev', 'midboss_dev.js'), 28, False, True)):
         uri, size, kind = MS.encode(atlas, colors, rare)
         iu, pu, isz, psz, psize, pd = faces(dev)
         with open(path, 'w', encoding='utf-8', newline='\n') as f:

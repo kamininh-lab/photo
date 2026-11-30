@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """フォルダにある絵（ポスター・原画・表情一覧・スプライトシート）から、ゲームに埋め込む素材を切り出して
 js/05_assets.js（配布用）と assets_dev.js（アプリ内プレビュー用の軽い版）を作る。
-使い方:  python rebell_src/make_assets.py
+使い方:  python rebell_src/tools/make_assets.py
 """
 import base64, io, os
 import numpy as np
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
 SRC = {
     'original': 'original-art.jpg',      # このみさんの原画
@@ -17,7 +17,7 @@ SRC = {
     'sheet_a': 'aoi-sprites.png',
     'faces2': 'kurenai-aoi-expressions-sad-shy.png',   # 表情一覧の 2 枚目（悲しみ・おとぼけ・照れ）。並びは 1 枚目と同じ（もとの名前は 0F583E35-….png）
     'faces3': 'kurenai-aoi-expressions-smile-surprise.png',   # 3 枚目（愛想笑い・驚き・緩んだ笑顔）
-    'faces4': '542008D5-3126-4EBC-AD5A-0A8C55DED06C.png',     # 4 枚目（紅: 真剣・悔しさ・覚悟 ／ 蒼: 困惑・安堵・覚醒）
+    'faces4': 'kurenai-aoi-expressions-serious-relief.png',     # 4 枚目（紅: 真剣・悔しさ・覚悟 ／ 蒼: 困惑・安堵・覚醒）（もとの名前は 542008D5-….png）
 }
 # 顔: (元の絵, 絵の全体の範囲)。HUD ではこの中の一部（FACE_HUD）を、カットインでは横長の帯（FACE_BAND）を使う
 FACES = {
@@ -83,7 +83,7 @@ def main():
     dev['poster'] = uri(poster.resize((200, 300), Image.LANCZOS), 'WEBP', quality=40)
     dev['original'] = uri(orig.resize((190, round(190 * h / w)), Image.LANCZOS), 'WEBP', quality=40)
     write(os.path.join(HERE, 'js', '05_assets.js'), out, meta, 1)
-    write(os.path.join(HERE, 'assets_dev.js'), dev, meta, 0.5)
+    write(os.path.join(HERE, 'dev', 'assets_dev.js'), dev, meta, 0.5)
 
 
 def write(path, out, meta, scale):
