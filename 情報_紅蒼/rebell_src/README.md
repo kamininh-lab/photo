@@ -12,6 +12,6 @@
 - **新しい素材の画像**: `../art/source/` に、中身が分かる英語の名前で置く（例: `saki-faces.png`。キャラ名-種類）。
 - **新しいキャラの絵**: `tools/make_キャラ.py` を作り、`js/09_キャラ_art.js` を出す。動きは `js/3x_キャラ.js`。
 - **新しいステージ・ゲームの種類**: `js/` に番号付きで足す（例: `71_vshooter.js`）。大きくなるものは `stg/` のように断片のフォルダを作り、`tools/` のスクリプトでまとめる。
-- **BGM（MIDI）**: `../art/bgm/` の MIDI を `tools/make_bgm_xxx.py` で `js/09_bgm_xxx.js`（`window.REBELL_SCORES_EXTRA`）にする。音源ファイルは使わず、`10_codex_audio.js` の `midiPart()` が WebAudio で鳴らす。ステージ 1 の曲は `make_bgm_stage1.py`（2026-11-30）。
+- **BGM（録音）**: `../art/bgm/` の録音（m4a）を `tools/make_bgm_xxx.py` でくり返し用に切り出し、mp3 にして `js/09_bgm_xxx.js`（`window.REBELL_SCORES_EXTRA`）に埋め込む。`10_codex_audio.js` の `startFile()` が流し、`loopStart`〜`loopEnd` をくり返す。ステージ 1 の曲は `make_bgm_stage1.py`（2026-11-30。同じ曲の MIDI から、重ね音用の和音も取る）。
 - **会話**: いまは `js/65_talk.js` に全部ある。章が増えたら `65_talk_ch3.js` のように章ごとに分けてよい（名前順につながるので、そのまま動く）。
 - **PV の動画**: リポジトリに載せるのは、タイトル画面の「PV を見る」が読む `PV/REBELL_PV_1分_720p.mp4`（20MB）だけ。ほかの版（1080p・30 秒版・見本の絵）は 2026-11-30 に履歴から消した。新しい動画は入れない（GitHub は 1 ファイル 100MB まで。入れると履歴に残り続ける）。PV を作り直すときは、同じ名前の 720p を 1 本だけ差し替える。
