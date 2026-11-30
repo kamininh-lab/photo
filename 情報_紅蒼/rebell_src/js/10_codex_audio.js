@@ -97,8 +97,56 @@
     clear: { bpm: 120, loop: false, seconds: 4.35 },
     gameover: { bpm: 120, loop: false, seconds: 4.4 }
   };
-  // MIDI から作った曲（09_bgm_*.js。ev = [16 分音符の位置, その中のずれ, 種類, 音, 長さ(16 分), 強さ]）
+  // 録音から作った曲（09_bgm_*.js。file = { src: mp3 の data URL, loopStart, loopEnd }）。
+  // 音はその録音を流す。harmony / melody は、スタイルランクが高いときに重なる音（overdrive）だけに使う
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
+
+  // 録音の曲を、音の部品ができたときに一度だけデコードしておく
+  function loadFiles(ac) {
+    Object.keys(scores).forEach(name => {
+      const f = scores[name].file;
+      if (!f || !f.src || f.ctx === ac) return;
+      f.ctx = ac; f.buf = null;
+      try {
+        const bin = atob(f.src.slice(f.src.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const done = safe(buf => {
+          if (ctx !== ac || f.ctx !== ac) return;
+          f.buf = buf;
+          if (current && current.name === name && !current.src && !current.retiring) startFile(current);
+        });
+        const p = ac.decodeAudioData(bytes.buffer, done, () => {});
+        if (p && p.catch) p.catch(() => {});
+      } catch (_) {}
+    });
+  }
+
+  // 録音の曲を鳴らす。頭から流し、そのあとは loopStart〜loopEnd をくり返す。止めるのは retire()（ほかの音と同じ）
+  function startFile(g) {
+    const f = g.score.file;
+    if (!f.buf || f.ctx !== ctx || g.src || g.retiring) return;
+    let source = null, record = null, cleaned = false;
+    const clean = () => {
+      if (cleaned) return;
+      cleaned = true;
+      if (source) source.onended = null;
+      disconnect(source);
+      if (record) { voices.delete(record); g.voices.delete(record); }
+      if (g.retiring && !g.voices.size) disconnect(g.bus);
+    };
+    try {
+      source = ctx.createBufferSource();
+      source.buffer = f.buf;
+      source.loop = true; source.loopStart = f.loopStart; source.loopEnd = f.loopEnd;
+      source.connect(g.bus);
+      record = { source, end: Infinity, clean };
+      voices.add(record); g.voices.add(record); g.src = record;
+      source.onended = clean;
+      const now = ctx.currentTime, e = now - g.start;     // デコードが遅れたときは、拍がずれないよう途中から
+      if (e <= 0) source.start(g.start);
+      else source.start(now, e < f.loopEnd ? e : f.loopStart + (e - f.loopStart) % (f.loopEnd - f.loopStart));
+    } catch (_) { clean(); }
+  }
 
   function ramp(param, value, seconds) {
     const now = ctx.currentTime;
@@ -167,6 +215,7 @@
         noiseBuffer = buffer;
         fx = { bus: effects, voices: new Set(), retiring: false, endAt: Infinity };
         graph.push(...made);
+        loadFiles(ac);
         ac.onstatechange = safe(() => {
           if (ctx !== ac) return;
           if (ac.state === 'closed') dispose();
@@ -387,38 +436,6 @@
   }
   function setHeat(v) { heat = v >= 2 ? 2 : v >= 1 ? 1 : 0; }
 
-  // MIDI の曲を、そのままの音の並びで鳴らす。旋律と和音はエレピふう、ドラムは GarageBand の Drummer の音番号に合わせる
-  function midiPart(g, s, t) {
-    const sc = g.score;
-    if (!sc.byStep) {
-      sc.byStep = Array.from({ length: 256 }, () => []);
-      sc.ev.forEach(e => sc.byStep[e[0] % 256].push(e));
-    }
-    const st = g.step;
-    for (const e of sc.byStep[s]) {
-      const at = t + e[1] * st, n = e[3], len = Math.max(0.05, e[4] * st), v = e[5] / 100;
-      if (e[2] === 'm') {
-        const d = len + 0.12, f = hz(n);
-        voice(g, at, d, { freq: f, wave: 'triangle', vol: 0.15 * v, attack: 0.004, hold: 0.22, cut: 4200, cutTo: 1600 });
-        voice(g, at, d * 0.8, { freq: f, wave: 'square', vol: 0.035 * v, attack: 0.004, hold: 0.15, cut: 3200, cutTo: 1200 });
-        voice(g, at, Math.min(0.35, d), { freq: f * 2, wave: 'sine', vol: 0.04 * v, attack: 0.002, hold: 0.05, cut: 9000 });
-      } else if (e[2] === 'c') {
-        const long = e[4] > 4, d = long ? len * 0.98 : len + 0.06, f = hz(n);
-        voice(g, at, d, { freq: f, wave: 'triangle', vol: (long ? 0.05 : 0.06) * v, attack: long ? 0.012 : 0.003, hold: long ? 0.45 : 0.12, cut: 2600, cutTo: 900 });
-        voice(g, at, d, { freq: f, wave: 'sawtooth', vol: 0.014 * v, attack: 0.02, hold: 0.35, cut: 1800, cutTo: 700, detune: 6 });
-      } else {
-        const tt = at;
-        if (n === 36) drum(g, tt, 'kick', v * 1.1);
-        else if (n === 33) drum(g, tt, 'kick', v * 0.9);
-        else if (n === 37) { tone(g, tt, 0.05, 820, 0.08 * v, 'square', 640, 2800); hiss(g, tt, 0.06, 0.14 * v, 1800, 'bandpass', 2400); }
-        else if (n === 49) hiss(g, tt, 1.1, 0.12 * v, 5200);
-        else if (n === 51 || n === 59) { hiss(g, tt, 0.14, 0.08 * v, 7600); tone(g, tt, 0.12, 3300, 0.012 * v, 'sine', 3200, 9000); }
-        else if (n === 43 || n === 47 || n === 48) tone(g, tt, 0.26, { 43: 105, 47: 140, 48: 170 }[n], 0.3 * v, 'triangle', { 43: 62, 47: 85, 48: 100 }[n], 1600);
-        else hiss(g, tt, 0.05, 0.05 * v, 6000);
-      }
-    }
-  }
-
   function arrange(g, index, t) {
     if (!g.score.loop) { jingle(g, index, t); return; }
     const s = index % 256, bar = Math.floor(s / 16), beat = s % 16;
@@ -426,7 +443,7 @@
     const eighth = 60 / g.score.bpm / 2, barTime = eighth * 8;
     const name = g.name, melody = g.score.melody[bar];
     overdrive(g, bar, beat, chord, melody, eighth, t);
-    if (g.score.ev) { midiPart(g, s, t); return; }
+    if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
     if (name === 'title') {
@@ -487,6 +504,7 @@
       }
       if (current) retire(current, 0.22);
       current = next;
+      if (score.file) startFile(next);
     } catch (error) {
       disconnect(bus);
       throw error;
