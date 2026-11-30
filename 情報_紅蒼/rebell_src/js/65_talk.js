@@ -433,7 +433,7 @@
       { who: 'saki', face: 'relief', text: ['マンタさん、ありがとうございました。', '……みんな、よくがんばりましたね。'] },
       { who: 'tamarin', face: 'smile', text: ['さき、かっこよかったよ！', 'つぎは ぼくも、もっと とぶね！'] },
       { who: 'aoi', face: 'puzzled', text: ['機械の竜に、機械の亀……。', '帝国は、伝説の形ばかり、まねしてる。'] },
-      { who: 'saki', face: 'serious', text: ['黒瀬さんのカメラ、また光っています。', '地図の印は……開聞岳。'] },
+      { who: 'saki', face: 'normal', text: ['黒瀬さんのカメラ、また光っています。', '地図の印は……開聞岳。'] },
       { who: 'kurenai', face: 'serious', text: ['薩摩富士だね。', 'あそこに、真実があるのかな。'] },
       { who: 'tamarin', face: 'think', text: ['……あのお山、なんだか 大きな 気配がする。'] },
       { who: 'aoi', face: 'normal', text: ['うん。気をつけて進もう。', '……でも、まずは少し休もうね。'] },
@@ -708,10 +708,10 @@
     var a = Math.min(1, t / 8) * (((t >> 3) % 4) ? 1 : 0.35), k, y;
     g.save(); g.globalAlpha = 0.18 * a; g.fillStyle = '#ff0020'; g.fillRect(0, 0, 1920, 1080);
     for (k = 0; k < 6; k++) { y = (k * 173 + t * 23) % 1080; g.globalAlpha = 0.25 * a; g.fillRect(0, y, 1920, 3 + (k % 3) * 2); }
-    g.globalAlpha = 0.85 * a; g.fillStyle = 'rgba(20,0,6,.85)'; g.fillRect(460, 360, 1000, 190); g.strokeStyle = '#ff3a50'; g.lineWidth = 4; g.strokeRect(460, 360, 1000, 190);
+    g.globalAlpha = 0.85 * a; g.fillStyle = 'rgba(20,0,6,.85)'; g.fillRect(460, 490, 1000, 180); g.strokeStyle = '#ff3a50'; g.lineWidth = 4; g.strokeRect(460, 490, 1000, 180);      // 顔の帯（下端 y≈440）と会話の箱（上端 y≈810）のあいだ
     g.globalAlpha = a; var j = (t % 6 < 2) ? 3 : 0;
-    T(g, 'SYSTEM ERROR', 960 + j, 440, 64, '#ff4a5e', 'center', U.font, '#20000a', 6);
-    T(g, 'REMOTE CONTROL DISCONNECTED', 960 - j, 510, 34, '#ffd0d8', 'center', U.font, '#20000a', 5);
+    T(g, 'SYSTEM ERROR', 960 + j, 565, 64, '#ff4a5e', 'center', U.font, '#20000a', 6);
+    T(g, 'REMOTE CONTROL DISCONNECTED', 960 - j, 632, 34, '#ffd0d8', 'center', U.font, '#20000a', 5);
     g.restore();
   }
   R.drawTalk = function (g) {
