@@ -97,6 +97,8 @@
     clear: { bpm: 120, loop: false, seconds: 4.35 },
     gameover: { bpm: 120, loop: false, seconds: 4.4 }
   };
+  // MIDI から作った曲（09_bgm_*.js。ev = [16 分音符の位置, その中のずれ, 種類, 音, 長さ(16 分), 強さ]）
+  Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   function ramp(param, value, seconds) {
     const now = ctx.currentTime;
@@ -385,6 +387,38 @@
   }
   function setHeat(v) { heat = v >= 2 ? 2 : v >= 1 ? 1 : 0; }
 
+  // MIDI の曲を、そのままの音の並びで鳴らす。旋律と和音はエレピふう、ドラムは GarageBand の Drummer の音番号に合わせる
+  function midiPart(g, s, t) {
+    const sc = g.score;
+    if (!sc.byStep) {
+      sc.byStep = Array.from({ length: 256 }, () => []);
+      sc.ev.forEach(e => sc.byStep[e[0] % 256].push(e));
+    }
+    const st = g.step;
+    for (const e of sc.byStep[s]) {
+      const at = t + e[1] * st, n = e[3], len = Math.max(0.05, e[4] * st), v = e[5] / 100;
+      if (e[2] === 'm') {
+        const d = len + 0.12, f = hz(n);
+        voice(g, at, d, { freq: f, wave: 'triangle', vol: 0.15 * v, attack: 0.004, hold: 0.22, cut: 4200, cutTo: 1600 });
+        voice(g, at, d * 0.8, { freq: f, wave: 'square', vol: 0.035 * v, attack: 0.004, hold: 0.15, cut: 3200, cutTo: 1200 });
+        voice(g, at, Math.min(0.35, d), { freq: f * 2, wave: 'sine', vol: 0.04 * v, attack: 0.002, hold: 0.05, cut: 9000 });
+      } else if (e[2] === 'c') {
+        const long = e[4] > 4, d = long ? len * 0.98 : len + 0.06, f = hz(n);
+        voice(g, at, d, { freq: f, wave: 'triangle', vol: (long ? 0.05 : 0.06) * v, attack: long ? 0.012 : 0.003, hold: long ? 0.45 : 0.12, cut: 2600, cutTo: 900 });
+        voice(g, at, d, { freq: f, wave: 'sawtooth', vol: 0.014 * v, attack: 0.02, hold: 0.35, cut: 1800, cutTo: 700, detune: 6 });
+      } else {
+        const tt = at;
+        if (n === 36) drum(g, tt, 'kick', v * 1.1);
+        else if (n === 33) drum(g, tt, 'kick', v * 0.9);
+        else if (n === 37) { tone(g, tt, 0.05, 820, 0.08 * v, 'square', 640, 2800); hiss(g, tt, 0.06, 0.14 * v, 1800, 'bandpass', 2400); }
+        else if (n === 49) hiss(g, tt, 1.1, 0.12 * v, 5200);
+        else if (n === 51 || n === 59) { hiss(g, tt, 0.14, 0.08 * v, 7600); tone(g, tt, 0.12, 3300, 0.012 * v, 'sine', 3200, 9000); }
+        else if (n === 43 || n === 47 || n === 48) tone(g, tt, 0.26, { 43: 105, 47: 140, 48: 170 }[n], 0.3 * v, 'triangle', { 43: 62, 47: 85, 48: 100 }[n], 1600);
+        else hiss(g, tt, 0.05, 0.05 * v, 6000);
+      }
+    }
+  }
+
   function arrange(g, index, t) {
     if (!g.score.loop) { jingle(g, index, t); return; }
     const s = index % 256, bar = Math.floor(s / 16), beat = s % 16;
@@ -392,6 +426,7 @@
     const eighth = 60 / g.score.bpm / 2, barTime = eighth * 8;
     const name = g.name, melody = g.score.melody[bar];
     overdrive(g, bar, beat, chord, melody, eighth, t);
+    if (g.score.ev) { midiPart(g, s, t); return; }
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
     if (name === 'title') {
