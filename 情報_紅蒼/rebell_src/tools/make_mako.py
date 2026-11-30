@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """助っ人「大森 茉子」（回復役。主人公たちのお姉さん）のシートから、ゲームで使うコマと会話の絵を切り出して js/09_mako_art.js を作る。
-使い方:  python rebell_src/make_mako.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_mako.py [確認用の一覧画像を出すフォルダ]
 
 シート 2 枚（art/source）:
   A3D98E67-….png（1536x1024）… スプライトシート。作りは黒瀬・井立のシートと同じ（紺色の背景に、黒い制服の人物）なので、
@@ -14,9 +14,9 @@ from PIL import Image
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
-import mako_sheet      # 2026-11-29 から、立ち姿・動きはユーザーが用意したシート（art/source/IMG_0658.PNG）から mako_sheet.py が切り出す。会話の絵は、これまでのシートのまま
+import mako_sheet      # 2026-11-29 から、立ち姿・動きはユーザーが用意したシート（art/source/omori-sprites-motion.png）から mako_sheet.py が切り出す。会話の絵は、これまでのシートのまま
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
 SHEET = 'omori-sprites.png'      # もとの名前は A3D98E67-….png
 FACES = 'omori-cutin-cool.png'      # もとの名前は 82469B3C-….png
@@ -86,7 +86,7 @@ def main():
     path = os.path.join(HERE, 'js', '09_mako_art.js')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('// make_mako.py が生成したファイル（手で編集しない）。助っ人「大森 茉子」のコマと、会話のカットインの絵\n'
-                '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]。絵の 1 点はゲームの 0.5 ドット（紅・蒼と同じ細かさ。mako_sheet.py が IMG_0658.PNG から切り出す）\n'
+                '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]。絵の 1 点はゲームの 0.5 ドット（紅・蒼と同じ細かさ。mako_sheet.py が omori-sprites-motion.png から切り出す）\n'
                 'window.REBELL_MAKO = {\n  img: "%s",\n  frames: { %s },\n  pics: {\n    %s\n  }\n};\n' % (uri, table, pl))
     print('frames', sum(len(v) for v in frames.values()), 'atlas', atlas.size, kind, size // 1024, 'KB ->', path, os.path.getsize(path) // 1024, 'KB')
     if dbg:

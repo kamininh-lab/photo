@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """art/source の「四角 明宏」のシートから、「装備・ガジェット」のドローンの絵を切り出して、js/09_drone_art.js を作る。
-使い方:  python rebell_src/make_drone.py [確認用の画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_drone.py [確認用の画像を出すフォルダ]
 
 背景（紺色の地と細い格子）は、枠の外側から色の近い所を塗りつぶして透明にする。
 プロペラはゲームの中で回して見せるので、絵はそのまま 1 枚だけ使う。
@@ -9,8 +9,8 @@ import os, sys, io, base64
 from collections import deque
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '9806F106-69D2-4777-A6FD-6E40D70D3EC1.png')
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
+SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', 'shikaku-sprites.png')
 BOX = (774, 778, 848, 840)      # ドローンのまわりを少し広めに
 TOL = 46                        # 背景とみなす色の近さ
 

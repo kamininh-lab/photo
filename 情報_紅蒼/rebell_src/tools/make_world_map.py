@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """ステージを選ぶ全体マップ（62_map.js）の下絵を描いて、js/09_map_art.js を作る。
-使い方:  python rebell_src/make_world_map.py [確認用の PNG の出力先]
+使い方:  python rebell_src/tools/make_world_map.py [確認用の PNG の出力先]
 
 サイバーパンクの鹿児島市を、北を上にして真上から見た作戦図（960x540 のドット絵。ゲームでは 2 倍に拡大して出す）。
   左 = 市街地（甲突川・鹿児島中央駅・天文館・城山・鹿児島駅）、中央 = 錦江湾、右 = 桜島。
@@ -15,7 +15,7 @@ import base64, io, math, os, random, sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 W, H = 960, 540
 rnd = random.Random(11)
 PINK, CYAN, AMBER, RED = (255, 79, 176), (55, 230, 255), (255, 214, 120), (255, 60, 90)

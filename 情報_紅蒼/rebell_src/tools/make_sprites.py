@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """フォルダにあるキャラクタースプライトシートから、ゲームで使うコマを切り出して js/06_sprites.js を作る。
-使い方:  python rebell_src/make_sprites.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_sprites.py [確認用の一覧画像を出すフォルダ]
 
 コマの位置（x の範囲）は、シートを拡大して目で読み取ったもの。y は行の帯の中で自動的に縮める。
 1 コマ = [atlas の x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「体の中心・足元」。
@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 import sprite_tools as T
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
 SHEETS = {
     'kurenai': 'kurenai-sprites.png',
@@ -320,7 +320,7 @@ def main():
             print(who, 'frames', sum(len(v) for v in frames.values()), 'atlas', atlas.size, colors, 'colors', kind, size // 1024, 'KB')
         if dbg:
             contact(frames, os.path.join(dbg, 'contact_%s.png' % who)); atlas.save(os.path.join(dbg, 'atlas_%s.png' % who))
-    for path, lst in ((os.path.join(HERE, 'js', '06_sprites.js'), out), (os.path.join(HERE, 'sprites_dev.js'), dev)):
+    for path, lst in ((os.path.join(HERE, 'js', '06_sprites.js'), out), (os.path.join(HERE, 'dev', 'sprites_dev.js'), dev)):
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
             f.write(js(lst))
         print('wrote', path, os.path.getsize(path) // 1024, 'KB')

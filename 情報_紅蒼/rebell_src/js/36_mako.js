@@ -11,7 +11,7 @@
   'use strict';
   var R = window.REBELL, PI = Math.PI, clamp = R.clamp, GY = R.GY;
   var D = window.REBELL_MAKO || { frames: {}, pics: {} }, FR = D.frames, img = null, G, X;
-  var SC = 0.5;      // 絵の 1 点 = ゲームの 0.5 ドット（紅・蒼と同じ細かさ）。背丈 約 34 ドット。絵はユーザーが用意したシート IMG_0658.PNG から mako_sheet.py が切り出したもの（2026-11-29）
+  var SC = 0.5;      // 絵の 1 点 = ゲームの 0.5 ドット（紅・蒼と同じ細かさ）。背丈 約 34 ドット。絵はユーザーが用意したシート omori-sprites-motion.png から mako_sheet.py が切り出したもの（2026-11-29）
   var HEAL_CD = 540, HEAL_AMT = 0.24, HEAL_LEN = 50, REZ_CD = 1500, DOME_CD = 960, DOME_LEN = 360, SHOT_CD = 70;
   R.MAKO_CFG = { HEAL_CD: HEAL_CD, DOME_CD: DOME_CD, REZ_CD: REZ_CD };
   if (D.img) { img = new Image(); img.src = D.img; }
