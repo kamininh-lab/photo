@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""大倉 咲の立ち姿・歩きを、ユーザーが用意したスプライトシート（art/source/IMG_0660.PNG、2896x2172）から切り出す（2026-11-29 から）。
+"""大倉 咲の立ち姿・歩きを、ユーザーが用意したスプライトシート（art/source/saki-sprites-motion.png、2896x2172）から切り出す（2026-11-29 から）。
 切り方は mako_sheet.py と同じ（背景の紺とちがう点を拾い、いちばん大きなかたまりだけ残す。外側に 1 点の濃い紺のふち）。
 大きさ: 待機の背丈を 62 点にそろえる（ゲームでは 0.5 倍で描くので、背丈 約 31 ドット。紅・蒼より少し小さい。2026-12 の要望どおり）。
 箱はシートを 2000x1500 に縮めて見たときの位置。
@@ -9,8 +9,8 @@ import numpy as np
 from PIL import Image
 import mako_sheet as MS
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'IMG_0660.PNG')
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
+SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'saki-sprites-motion.png')      # もとの名前は IMG_0660.PNG
 TARGET_H = 62
 BOXES = {
     'idle': [(85, 65, 215, 285), (275, 65, 405, 285), (460, 65, 595, 285), (650, 65, 780, 285)],

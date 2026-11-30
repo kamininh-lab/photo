@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """ステージ 2 のボス「井立 快晴」（空手家。龍を守る者）のシートから、ゲームで使うコマと顔の絵を切り出して js/07_idachi_art.js を作る。
-使い方:  python rebell_src/make_idachi.py [確認用の一覧画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_idachi.py [確認用の一覧画像を出すフォルダ]
 
 シートは art/source/E9752ECD-….png（1536x1024）。作りは黒瀬のシートと同じ（紺色の背景に、黒い学生服の人物）なので、
 切り抜きは make_midboss.py の関数をそのまま使う。ちがうのは技の光の色で、黒瀬は紫、井立は青。
@@ -14,7 +14,7 @@ import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
 SHEET = 'idate-sprites.png'      # もとの名前は E9752ECD-….png
 # 段の帯（見出しの文字より下）
@@ -132,7 +132,7 @@ def main():
     n = sum(len(v) for v in frames.values())
     atlas = MS.pack(frames, 512)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_idachi_art.js'), 96, True, False), (os.path.join(HERE, 'idachi_dev.js'), 28, False, True)):
+    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_idachi_art.js'), 96, True, False), (os.path.join(HERE, 'dev', 'idachi_dev.js'), 28, False, True)):
         uri, size, kind = MS.encode(atlas, colors, rare)
         iu, pd, strip, pics = faces(dev)
         W, H = ICON_SIZE

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """art/source の「四角 明宏」のシートから、会話のカットインに使う絵を切り出して、js/09_shikaku_art.js を作る。
-使い方:  python rebell_src/make_shikaku.py [確認用の画像を出すフォルダ]
+使い方:  python rebell_src/tools/make_shikaku.py [確認用の画像を出すフォルダ]
 
 切り出すのは 3 枚（どれも横 3 : 縦 2 くらい。会話の帯の「顔」の枠 450x306 に合わせる）:
   smile   … シート左上の大きな絵（ほおづえをついた笑顔）
@@ -10,7 +10,7 @@
 import os, sys, io, base64
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', 'shikaku-sprites.png')      # もとの名前は 9806F106-….png
 CUTS = [('smile', (0, 56, 272, 241)), ('serious', (862, 762, 1070, 903)), ('shout', (1136, 762, 1296, 871))]
 # 裏切りのカットイン（shikaku-betrayal-cutin.png、1672x941）: 龍を倒したあとの会話（dragon_end）などで使う
