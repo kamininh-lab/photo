@@ -480,6 +480,39 @@
       { who: 'sannomiya', face: 'confident', text: ['礼はいい。武器もドローンも、ただの道具だ。', '――正しく使えば、きっときみたちの力になる。'] },
       { who: 'kurenai', face: 'resolve', text: ['よーし、次は開聞岳だ！', '姫さまに会ったら、いちばんに聞きたいこと、あるんだ。'] },
       { who: 'aoi', face: 'joy', text: ['うん。今度は、姫さまの話も、', 'ちゃんと聞こうね。'] }
+    ],
+    // 第2章 第5話（開聞岳）のスタートの前（72_race.js。レースの絵の上）。2026-12-01 の要望: 三ノ宮先生が作った登山用のバイクで山を登る。
+    //   咲とたまりんは、ふもとで先生と待つ・砲台を見た・「騎士が待っているかもしれない」は私の解釈
+    kaimon: [
+      { who: 'sannomiya', face: 'normal', text: ['開聞岳の登山道は、山をぐるりと回りながら登っていく。', '歩けば、山頂まで三時間はかかる道だ。'] },
+      { who: 'kurenai', face: 'surprise', text: ['さ、三時間！？', 'そんなに待ってたら、月がもっと紅くなっちゃうよ！'] },
+      { who: 'sannomiya', face: 'confident', text: ['そこで、これだ。ラボで組み上げた、登山用のバイク。', '岩場でも、ぬかるみでも走れる。'] },
+      { who: 'aoi', face: 'surprise', text: ['先生が作ったの……？', 'すごい……タイヤが、光ってる。'] },
+      { who: 'sannomiya', face: 'smile', text: ['電池の残りに気をつけて。', 'ターボを使いすぎると、すぐに空になるからね。'] },
+      { who: 'saki', face: 'trouble', text: ['山の上のほうに、帝国の見張りがいるみたいです。', 'マンタで近くを通ったとき、砲台が光っていました。'] },
+      { who: 'tamarin', face: 'normal', text: ['ぼく、さきと せんせいと、ふもとで まってる。', 'くれない、あおい、きをつけてね。'] },
+      { who: 'kurenai', face: 'smile', text: ['うん！　まかせて、たまりん。', 'てっぺんから、手をふるからね！'] },
+      { who: 'sannomiya', face: 'serious', text: ['カメラの印は、山頂を指している。', '……騎士が待っているかもしれない。無理はしないように。'] },
+      { who: 'aoi', face: 'normal', text: ['運転は紅にまかせるね。', '前の敵は、私が斬る。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、しっかりつかまってて、蒼！', '開聞岳、てっぺんまで一気に行くよ！'] }
+    ],
+    // 開聞岳の山頂に着いたあと（レースの絵の上）。帝国騎士の初登場（修正指示書: 騎士の初登場は開聞岳）。終わると、ステージクリア → 第2章のマップ。
+    //   騎士の名前・人数は、まだ決めていない。灰色の鎧（09_knight_art.js）は「物語を深める案」から。今日は戦わない・「騎士は、ひとりではない」は私の解釈
+    kaimon_end: [
+      { who: 'kurenai', face: 'joy', text: ['とうちゃーく！', '開聞岳のてっぺんだよ！'] },
+      { who: 'aoi', face: 'normal', text: ['海も、雲も、ぜんぶ下に見えるね。', '……きれい。'] },
+      { who: 'aoi', face: 'surprise', text: ['……紅、あそこ。', 'ほこらの前に、だれかいる。'] },
+      { who: 'knight', face: 'normal', text: ['――よく登ってきた。', '紅、蒼。'] },
+      { who: 'kurenai', face: 'surprise', text: ['あたしたちの名前……！', 'あんた、だれ！？'] },
+      { who: 'knight', face: 'normal', text: ['帝王陛下に仕える、帝国騎士のひとり。', 'この山の見張りを、まかされている。'] },
+      { who: 'aoi', face: 'puzzled', text: ['三ノ宮先生が言っていた……', '帝国騎士。'] },
+      { who: 'knight', face: 'glare', text: ['反逆者の刃が、ここまで届くとはな。', '……だが、今日は剣を抜くつもりはない。'] },
+      { who: 'kurenai', face: 'anger', text: ['なんで！？', 'あたしたちを捕まえに来たんじゃないの！？'] },
+      { who: 'knight', face: 'normal', text: ['見に来ただけだ。', 'その刃が、騎士と並ぶものかどうか。'] },
+      { who: 'knight', face: 'glare', text: ['次に会うときは、紋章を賭けて戦うことになる。', '――覚えておけ。騎士は、ひとりではない。'] },
+      { who: 'aoi', face: 'sad', text: ['……行っちゃった。', '風みたいに、消えちゃった。'] },
+      { who: 'kurenai', face: 'resolve', text: ['上等だよ。', '騎士だろうと、ぜーんぶ相手してやるんだから！'] },
+      { who: 'aoi', face: 'normal', text: ['うん。まずは、ふもとへ戻ろう。', '先生たちに、知らせなきゃ。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -500,6 +533,8 @@
     // 三ノ宮先生: 第2章 第4話（指宿）のあとで出会う、学園の技術開発ラボの先生（ロボット工学）。pics（09_sannomiya_art.js）: normal / smile / serious / think / surprise / confident
     sannomiya: { side: 1, col: '#8ab8ff', dark: '#06122e', lite: '#1a4a9a', mid: '#10306a', plate: '#0e2a60', name: '三ノ宮', kana: 'さんのみや', en: 'SANNOMIYA', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
+    // 帝国騎士: 第2章 第5話（開聞岳）の山頂で初登場。兜で顔は見えない。pics（09_knight_art.js が描く）: normal / glare（目のすき間が赤く光る）。名前はまだ決めていない
+    knight: { side: 1, col: '#c8ccd8', dark: '#101218', lite: '#4a4e60', mid: '#2a2e3c', plate: '#24283a', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
@@ -514,6 +549,9 @@
     if (PICS.saki_normal && !PICS.saki_smile) PICS.saki_smile = PICS.saki_normal;
     var Sn = (window.REBELL_SANNOMIYA && window.REBELL_SANNOMIYA.pics) || {};      // 三ノ宮先生の絵（ない表情は smile で代わる）
     for (k in Sn) { im = new Image(); im.src = Sn[k]; PICS['sannomiya_' + k] = im; }
+    var Kn = (window.REBELL_KNIGHT && window.REBELL_KNIGHT.pics) || {};      // 帝国騎士の絵（ない表情は normal で代わる）
+    for (k in Kn) { im = new Image(); im.src = Kn[k]; PICS['knight_' + k] = im; }
+    if (PICS.knight_normal && !PICS.knight_smile) PICS.knight_smile = PICS.knight_normal;
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();

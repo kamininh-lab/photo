@@ -5,14 +5,18 @@
 //   残すもの: どこまで開いたか（第1章のマス・第2章へ進んだか・いたマス）、各ステージのランク、Lv と経験値、回復薬とクリスタルの数。
 //     ステージの途中は残さない（区切りはクリア）。HP は満タンで再開する。
 //   コードの中身（全部で 70 ビット → 32 種類の文字 × 14）: 版 3 / 第2章 1 / マス 3 / 第1章の開いたマス 2 / Lv 5 / 経験値 10 / 回復薬 4 / クリスタル 7 /
-//     ランク 3 × 8 ステージ（0 = なし、1 = D … 5 = S）/ 確認用 11。文字は、まぎらわしい 0 O 1 I を使わない 32 種類。
+//     ランク 3 × ステージの数（0 = なし、1 = D … 5 = S）/ 確認用。文字は、まぎらわしい 0 O 1 I を使わない 32 種類。
+//   版 1（2026-11-29）: ステージ 8 つ・確認用 11 ビット。版 2（2026-12-01、第2章 第5話 開聞岳を足したとき）: ステージ 9 つ・確認用 8 ビット。
+//     コードを作るのはいつも版 2。読むときは、頭の 3 ビットで版を見分ける（版 1 のコードも、そのまま読める）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
-  var KEY = 'rebell_save_v1', VER = 1, NST = 8;
+  var KEY = 'rebell_save_v1', VER = 2, NST = 9;
   var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
-  var FIELDS = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
-  for (var i = 0; i < NST; i++) FIELDS.push(['r' + i, 3]);
+  var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
+  // 版ごとの形: ステージの数と、確認用のビット数
+  var FORM = { 1: { nst: 8, chk: 11 }, 2: { nst: 9, chk: 8 } };
+  function fields(v) { var F = HEAD.slice(); for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
 
   // ---------------------------------------------------------------- 進み具合 ⇔ 数字 ⇔ コード
   function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
@@ -23,15 +27,16 @@
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
     return d;
   }
-  function check(bits) {      // 確認用の 11 ビット（打ちまちがい・写しまちがいを見つける）
-    var h = 0x2a5;
-    for (var k = 0; k < bits.length; k++) h = ((h * 31) + bits[k] * 7 + k) % 2039;
+  function check(bits, n) {      // 確認用（打ちまちがい・写しまちがいを見つける）。n = ビット数（11 なら 2039 で、8 なら 251 で割ったあまり）
+    var h = 0x2a5, m = n === 11 ? 2039 : 251;
+    for (var k = 0; k < bits.length; k++) h = ((h * 31) + bits[k] * 7 + k) % m;
     return h;
   }
   function encode(d) {
-    var bits = [];
-    FIELDS.forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push((d[f[0]] >> b) & 1); });
-    var c = check(bits); for (var b = 10; b >= 0; b--) bits.push((c >> b) & 1);
+    var bits = [], F = FORM[VER];
+    d.ver = VER;
+    fields(VER).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push((d[f[0]] >> b) & 1); });
+    var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
     for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
     return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12) + '-' + s.slice(12);
@@ -45,11 +50,13 @@
       if (v < 0) return { err: '「' + s.charAt(k) + '」はコードに使わない文字です。0・O・1・I は入りません。' };
       for (j = 4; j >= 0; j--) bits.push((v >> j) & 1);
     }
-    var body = bits.slice(0, 59), c = 0; for (k = 59; k < 70; k++) c = c * 2 + bits[k];
-    if (check(body) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
+    var ver = bits[0] * 4 + bits[1] * 2 + bits[2], F = FORM[ver];
+    if (!F) return { err: 'このゲームの版では読めないコードです。' };
+    var nb = 70 - F.chk, body = bits.slice(0, nb), c = 0; for (k = nb; k < 70; k++) c = c * 2 + bits[k];
+    if (check(body, F.chk) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
     var d = {}, pos = 0;
-    FIELDS.forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
-    if (d.ver !== VER) return { err: 'このゲームの版では読めないコードです。' };
+    fields(ver).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
+    for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 版 1 のコードには、あとから足したステージのランクが無い
     return { d: d };
   }
 
