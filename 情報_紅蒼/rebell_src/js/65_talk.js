@@ -497,7 +497,7 @@
       { who: 'kurenai', face: 'resolve', text: ['よーし、しっかりつかまってて、蒼！', '開聞岳、てっぺんまで一気に行くよ！'] }
     ],
     // 開聞岳の山頂に着いたあと（レースの絵の上）。帝国騎士の初登場（修正指示書: 騎士の初登場は開聞岳）。終わると、ステージクリア → 第2章のマップ。
-    //   騎士の名前・人数は、まだ決めていない。灰色の鎧（09_knight_art.js）は「物語を深める案」から。今日は戦わない・「騎士は、ひとりではない」は私の解釈
+    //   騎士の名前・人数は、まだ決めていない。姿は黒騎士（ユーザーの素材）。今日は戦わない・「騎士は、ひとりではない」は私の解釈
     kaimon_end: [
       { who: 'kurenai', face: 'joy', text: ['とうちゃーく！', '開聞岳のてっぺんだよ！'] },
       { who: 'aoi', face: 'normal', text: ['海も、雲も、ぜんぶ下に見えるね。', '……きれい。'] },
@@ -506,7 +506,7 @@
       { who: 'kurenai', face: 'surprise', text: ['あたしたちの名前……！', 'あんた、だれ！？'] },
       { who: 'knight', face: 'normal', text: ['帝王陛下に仕える、帝国騎士のひとり。', 'この山の見張りを、まかされている。'] },
       { who: 'aoi', face: 'puzzled', text: ['三ノ宮先生が言っていた……', '帝国騎士。'] },
-      { who: 'knight', face: 'glare', text: ['反逆者の刃が、ここまで届くとはな。', '……だが、今日は剣を抜くつもりはない。'] },
+      { who: 'knight', face: 'scorn', text: ['反逆者の刃が、ここまで届くとはな。', '……だが、今日は剣を抜くつもりはない。'] },
       { who: 'kurenai', face: 'anger', text: ['なんで！？', 'あたしたちを捕まえに来たんじゃないの！？'] },
       { who: 'knight', face: 'normal', text: ['見に来ただけだ。', 'その刃が、騎士と並ぶものかどうか。'] },
       { who: 'knight', face: 'glare', text: ['次に会うときは、紋章を賭けて戦うことになる。', '――覚えておけ。騎士は、ひとりではない。'] },
@@ -533,8 +533,8 @@
     // 三ノ宮先生: 第2章 第4話（指宿）のあとで出会う、学園の技術開発ラボの先生（ロボット工学）。pics（09_sannomiya_art.js）: normal / smile / serious / think / surprise / confident
     sannomiya: { side: 1, col: '#8ab8ff', dark: '#06122e', lite: '#1a4a9a', mid: '#10306a', plate: '#0e2a60', name: '三ノ宮', kana: 'さんのみや', en: 'SANNOMIYA', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
-    // 帝国騎士: 第2章 第5話（開聞岳）の山頂で初登場。兜で顔は見えない。pics（09_knight_art.js が描く）: normal / glare（目のすき間が赤く光る）。名前はまだ決めていない
-    knight: { side: 1, col: '#c8ccd8', dark: '#101218', lite: '#4a4e60', mid: '#2a2e3c', plate: '#24283a', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
+    // 帝国騎士（黒騎士）: 第2章 第5話（開聞岳）の山頂で初登場。pics（09_knight_art.js。ユーザーのカットイン素材集から）: normal 通常・威圧 / scorn 蔑視 / glare 激昂 / attack 攻撃。名前はまだ決めていない
+    knight: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
