@@ -20,9 +20,9 @@ for m in re.finditer(r'\n    (\w+): \[(.*?)\n    \]', body, re.S):
         items.append((it.group(1), re.findall(r"'([^']*)'", it.group(2))))
     TALKS[m.group(1)] = items
 
-NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮'}
+NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士'}
 COL = {'kurenai': RGBColor(0xD0, 0x2C, 0x86), 'aoi': RGBColor(0x1E, 0x6F, 0xC0), 'shikaku': RGBColor(0xB0, 0x7A, 0x00),
-       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4)}
+       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64)}
 JP = 'Yu Mincho'; JPG = 'Yu Gothic'
 
 doc = Document()
@@ -369,6 +369,29 @@ note('機械の亀が海へ沈む。カメラがまた光り、次の印が出�
 note('後半は、指宿の港に三ノ宮先生が現れて、四人を迎える。先生は、玉龍学園がもとは平和な学び舎だったこと、いまは「帝国鹿児島玉龍学院」となって管理主義を唱えていることを話す（この間、画面の背景は玉龍帝国の絵になる）。先生は、四角が武器に残した「外から止める回路」を外し、こわれたままだったドローンを直す。直したドローンは、たまりんが動かす。')
 talk('ibusuki_end')
 note('会話が終わると、ステージクリア。第2章のマップへ戻る。これ以降の第2章のステージでは、2P がテンキーで「たまりんのドローン」を動かせる（それまでは故障中）。')
+
+
+doc.add_heading('第5話　開聞岳　薩摩富士を駆けのぼれ', level=2)
+para('STAGE 5  -  MT. KAIMON HILL CLIMB', size=9, color=RGBColor(0x80, 0x80, 0x90))
+doc.add_heading('ステージの前（開聞岳のふもと）', level=3)
+note('指宿のあと。開聞岳のふもとの登山口（2 合目）。三ノ宮先生が、ラボで組み上げた登山用のバイクを用意している。咲とたまりんは、ふもとで先生と待つ。')
+talk('kaimon')
+doc.add_heading('バイクのレース（横から見た山登り）', level=3)
+note('この話は、バイクで山を登るレースになる（約 2 分）。紅が運転し、蒼がうしろに乗って刀をふるう。登山道は山をぐるりと回りながら、2 合目から 10 合目（山頂）へ。'
+     '道は奥から手前へ 3 本のレーンがあり、乗りかえながら進む。→ で加速、← で減速、Shift でターボ（電池を使う）、Space でジャンプ、J で蒼の刀。')
+note('ジャンプ台やこぶで宙に浮いたら、←→ で車体をかたむけ、道の傾きにそろえて着地すると「NICE!」（加速し、電池と交錯ゲージがたまる）。大きくずれると転倒する。')
+note('じゃまをするのは、帝国のバイク兵（体当たりしてくる）、山の障害物（岩・倒木・ぬかるみ・火山の噴気・帝国の柵）、空からの攻撃'
+     '（ドローンの爆弾・山腹の砲台の砲弾・7 合目からの落石。落ちる所に赤い印が出る）。体力はバイクの耐久で、回復薬で修理できる。5 合目を過ぎると、やられてもそこから再開できる。')
+note('森の中（2〜4 合目）→ 低い木と溶岩の原（5〜7 合目）→ 岩場（7〜9 合目）→ 雲の上（9〜10 合目）。登るほど海が下に広がり、9 合目からは雲の海になる。')
+line('kurenai', ['いっくよー！　つかまってて、蒼！'], '（スタート）')
+line('aoi', ['ジャンプ台！　ふちで Space を押すと、もっと高く跳べるよ。'], '（最初のジャンプ台）')
+line('aoi', ['5 合目。……半分、来たね。'], '（5 合目）')
+line('kurenai', ['わぁ、下ぜんぶ雲！　空を走ってるみたい！'], '（8 合目）')
+line('kurenai', ['とうちゃーく！　10 合目、山頂だよ！'], '（山頂に着いたとき）')
+doc.add_heading('山頂　帝国騎士', level=3)
+note('開聞岳の山頂。小さなほこらの前に、灰色の鎧の騎士が、大剣を岩に突き立てて立っている。兜で顔は見えず、目のすき間だけが赤く光る。')
+talk('kaimon_end')
+note('会話が終わると、ステージクリア。第2章のマップへ戻る。')
 
 doc.save(OUT)
 print('saved', OUT, {k: len(v) for k, v in TALKS.items()})

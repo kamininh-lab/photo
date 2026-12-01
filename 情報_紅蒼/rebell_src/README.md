@@ -3,7 +3,7 @@
 | 場所 | 中身 |
 |---|---|
 | `build.py` / `template.html` | `js/*.js` を名前順につないで、`../index.html`（公開用）・`../REBELL_紅蒼交錯.html`・`dev/dev.html` を作る。`python rebell_src/build.py` |
-| `js/` | ゲーム本体。番号の小さい順に読み込まれる（`00` 土台 → `05〜09` 絵のデータ → `10〜15` 音・背景 → `20〜38` キャラ・敵 → `40〜65` ステージ・ゲーム・画面・会話 → `70〜` シューティング → `90` 起動） |
+| `js/` | ゲーム本体。番号の小さい順に読み込まれる（`00` 土台 → `05〜09` 絵のデータ → `10〜15` 音・背景 → `20〜38` キャラ・敵 → `40〜65` ステージ・ゲーム・画面・会話 → `70〜` シューティング・`72_race.js` 第2章 第5話のバイクレース → `90` 起動） |
 | `stg/` | 第2章 第3話（喜入）のシューティングの断片。`tools/make_shooter.py` が `js/70_shooter.js` にまとめる（`build.py` が毎回やる） |
 | `tools/` | 絵や地図から `js/` のファイルを作るスクリプト（`make_*.py` と、その下請けの `sprite_tools.py`・`mako_sheet.py`・`saki_sheet.py` など）。`python rebell_src/tools/make_xxx.py` |
 | `dev/` | 開発確認用の軽い版（`*_dev.js`、`dev.html`）。`make_*.py` と `build.py` が作る |
