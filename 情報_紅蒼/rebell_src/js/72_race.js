@@ -3,6 +3,9 @@
 //   登山道は山をぐるりと左回りに登る（2 合目 → 10 合目）。道の右は谷側の崖で、下に海が見える。左の空には、近づいてくる山頂。
 //   ・↑ 加速 / ↓ 減速 / ←→ ハンドル / Shift ターボ（電池）/ Space ジャンプ / J 蒼の刀 / F 紅蒼交錯（ゲージ 100）/ 1 回復薬。
 //   ・速いほど視界が広がり、速さの線が出る。道の上の加速板に乗ると一気に加速。ジャンプ台で宙に浮き、道の上に着地すると NICE、長く飛ぶと BIG AIR。
+//   ・疾走感（2026-12-02）: 速さを上げた（最高 138 / ターボ 184 / 加速板 214）。道の両側の杭・道ばたの木・つづく鳥居・落石よけの屋根が流れていく。
+//     ターボと加速板では、奥へ吸いこまれるぶれ・残像・水色の速さの線。きれいな着地のあとは少し加速。兵をすれすれで抜くと NEAR MISS（電池がたまる）。
+//     エンジンと風の音（R.engine → 10_codex_audio.js の setEngine）。右下は弧の速さメーター。
 //   ・カーブでは外（谷側）へ流される。崖から落ちるとダメージ。溶岩の地割れは跳び越える。
 //   ・じゃまをするもの: 帝国のバイク兵（体当たり・地雷を落とす・盾で 2 回斬らないと倒れない）/ 岩・倒木・ぬかるみ・噴気・柵・転がる岩・地割れ / ドローンの爆弾・砲台の砲弾・落石（落ちる所に赤い印）。
 //   ・体力 = バイクの耐久（100）。回復薬で修理。0 でゲームオーバー。5 合目を過ぎていれば、そこから再開。
@@ -14,10 +17,11 @@
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var PI = Math.PI, W = 480, H = 270;
-  var SEGL = 200, ROADW = 1500, CAMH = 1000, CAMD = 1 / Math.tan(50 * PI / 180), DRAWD = 150, RUMBLE = 3;
+  var SEGL = 200, ROADW = 1500, CAMH = 880, CAMD = 1 / Math.tan(50 * PI / 180), DRAWD = 150, RUMBLE = 3;
   var PZ = CAMH * CAMD;                  // カメラからバイクまでの奥行き
   var CD = CAMD;                         // いまの視界（速いほど小さく = 広い）
-  var GRAV = 2.0, VMAX = 118, VTURBO = 158, VBOOST = 178, VCRUISE = 78, VSLOW = 38, VOFF = 42;
+  // 速さ（2026-12-02「より疾走感を」で上げた。前は 118 / 158 / 178 / 78）。ターボと加速板は、ふだんの最高速よりはっきり速い
+  var GRAV = 2.0, VMAX = 138, VTURBO = 184, VBOOST = 214, VCRUISE = 92, VSLOW = 44, VOFF = 50;
   var CLIFF = 1.42;                      // 谷側の崖のふち（道の横の位置）
   var LANE = [-0.62, 0, 0.62];           // 台本のレーン（0 = 左、1 = まん中、2 = 右）→ 道の横の位置（-1〜1 が道）
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', tamarin: '#7dffb0', sannomiya: '#8ab8ff' };
@@ -145,19 +149,24 @@
   function zoneOf(z) { var i = z / SEGL; return i < M.gate ? 0 : i < M.lava ? 1 : i < M.rock ? 4 : i < M.cloud ? 2 : 3; }
 
   // まわりの景色（区間に置く飾り）: 左 = 山の上り斜面（木・岩・合目の看板）、右 = 谷側の崖（柵の杭だけ。その先は海）
+  //   道のすぐ横を流れていく物（両側の杭・道ばたの木）を多めにして、速さが目で分かるようにしてある（2026-12-02）
   function decorate() {
     var r = R.rng ? R.rng(9241) : Math.random;
     SEG.forEach(function (s, i) {
       if (i * SEGL > SUMMIT) return;
       var zn = zoneOf(i * SEGL), im = zn === 0 ? 'tree' : zn === 1 ? 'shrub' : 'boulder';
       if (i % 2 === 0) s.spr.push({ img: 'post', x: 1.2, w: 70 });
+      else s.spr.push({ img: 'post', x: -1.16, w: 70 });      // 山側にも、杭（谷側と互い違い）
       if (r() < (zn === 0 ? 0.6 : zn === 1 ? 0.35 : 0.25)) s.spr.push({ img: im, x: -1.35 - r() * 2.2, w: zn === 0 ? 900 : zn === 1 ? 600 : 520 });
       if (r() < (zn === 0 ? 0.4 : 0.15)) s.spr.push({ img: im, x: -1.4 - r() * 1.0, w: zn === 0 ? 760 : 480 });
+      if (zn === 0 && i % 5 === 2) s.spr.push({ img: 'tree', x: -1.3 - r() * 0.25, w: 820 });      // 道ばたの木（すぐ横を流れる）
       if (zn >= 1 && zn !== 3 && i % 40 === 0) s.spr.push({ img: 'flag', x: -1.25, w: 260 });      // 帝国の旗
     });
     GOME.forEach(function (q) { var s = SEG[Math.floor(q.z / SEGL)]; if (s) s.spr.push({ img: 'sign' + q.n, x: -1.3, w: 420 }); });
     SEG[M.start - 20].spr.push({ img: 'torii', x: 0, w: ROADW * 2.8 });
+    for (var k = 1; k <= 9; k++) SEG[M.start + k * 7].spr.push({ img: 'torii', x: 0, w: ROADW * 2.8 });      // 登山口の、つづく鳥居（くぐり抜ける）
     SEG[M.gate + 85].spr.push({ img: 'gate', x: 0, w: ROADW * 2.9 });
+    for (var j = M.rock + 312; j < M.rock + 372; j += 5) SEG[j].spr.push({ img: 'shed', x: 0, w: ROADW * 3.0 });      // 岩場の、落石よけの屋根（柱が流れていく）
     var top = Math.floor(SUMMIT / SEGL) + 22; SEG[top].spr.push({ img: 'shrine', x: -0.95, w: 1300 });
   }
 
@@ -199,8 +208,8 @@
       case 'drone': Z.foes.push({ kind: 'drone', z: pz() + 4000, x: e.x, alt: 700, hp: 1, t: 0, drops: 0, cd: 70, leave: false }); break;
       case 'rider':
         var o = { kind: 'rider', x: e.x, hp: e.shield ? 2 : 1, shield: !!e.shield, bomber: !!e.bomber, t: 0, cd: 0, ram: 0, mcd: 40 };
-        if (e.mode === 'behind') { o.z = pz() - 1600; o.spd = Math.max(Z.spd + 25, 125); o.cruise = 95 + rng() * 15; }
-        else { o.z = Math.max(z, pz() + 3000); o.spd = 60 + rng() * 15; o.cruise = o.spd; }
+        if (e.mode === 'behind') { o.z = pz() - 1600; o.spd = Math.max(Z.spd + 30, 150); o.cruise = 112 + rng() * 18; }
+        else { o.z = Math.max(z, pz() + 3600); o.spd = 72 + rng() * 18; o.cruise = o.spd; }
         o.mode = e.mode; Z.foes.push(o);
         if (Z.tut < 3) { Z.tut = 3; say('aoi', '帝国のバイク兵……！　J で斬るね。', 90, true); }
         else if (o.shield && !Z.saidShield) { Z.saidShield = true; say('aoi', '盾持ち……！　二回、斬らないと。', 90, true); }
@@ -231,8 +240,15 @@
         if (e.bomber && play && dz > 600 && dz < 5000 && --e.mcd <= 0) { e.mcd = 55; Z.obs.push({ kind: 'mine', z: e.z - 150, x: e.x, w: 0.22, h: 0, hp: 1 }); }
         if (play && !e.ram && Math.abs(dz) < 220 && Math.abs(e.x - Z.x) < 0.3 && Z.alt < 60) {
           e.ram = 40; R.snd('hit_heavy'); fxSpark(Z.x, 80, '#ffffff', 6);
-          if (hurt(9, 'ram')) { Z.spd *= 0.55; Z.x += (Z.x < e.x ? -0.32 : 0.32); }
+          if (hurt(9, 'ram')) { Z.spd *= 0.7; Z.x += (Z.x < e.x ? -0.32 : 0.32); }
           e.spd *= dz > 0 ? 1.15 : 0.6;
+        }
+        // すれすれで追い抜いた（前にいた兵を、横すれすれで抜き去った）: NEAR MISS。風を切る音と、ターボの電池
+        if (dz > 0) e.wasAhead = true;
+        else if (e.wasAhead && !e.passed && dz < -60 && play && !e.ram && Math.abs(e.x - Z.x) < 0.55 && Z.spd > e.spd + 20) {
+          e.passed = true; Z.nearN = (Z.nearN || 0) + 1; Z.bat = Math.min(100, Z.bat + 8); Z.score += 200; Z.cross = Math.min(100, Z.cross + 3);
+          pop('NEAR MISS!', '#7af3ff', true); R.snd('whoosh'); Z.windT = 24;
+          if (Z.nearN === 1) say('kurenai', 'すれすれで抜いたっ！　風、気持ちいいー！', 80, true);
         }
         for (var k = 0; k < Z.obs.length; k++) { var o = Z.obs[k]; if (o.h && !o.dead && Math.abs(e.x - o.x) < (o.w + 0.25) / 2 && Math.abs(e.z - o.z) < 120) { e.dead = true; fxBoom(e.z, e.x, 60, true); R.snd('explosion'); break; } }
         if (dz < -2500 || dz > 9000) e.gone = true;
@@ -250,7 +266,7 @@
         if (d2 < -800) e.gone = true;
       } else if (e.kind === 'roll') {
         // 転がる岩: 近づくと、山側から谷側へ道を横切る
-        if (!e.on && e.z - P < 5200) e.on = true;
+        if (!e.on && e.z - P < 6100) e.on = true;
         if (e.on) { e.x += 0.024; e.rot += 0.3; }
         if (play && e.on && Math.abs(e.z - P - 60) < 190 && Math.abs(e.x - Z.x) < 0.34 && Z.alt < 140) { if (crash(14)) { e.dead = true; fxBoom(e.z, e.x, 60, true); R.snd('explosion'); } }
         if (e.x > 1.9 || e.z < P - 800) e.gone = true;
@@ -268,7 +284,7 @@
       var s = Z.shots[i]; s.t++;
       if (s.t >= s.T) {
         s.dead = true; fxBoom(s.z, s.x, 40, s.kind !== 'bomb'); R.snd(s.kind === 'fall' ? 'slam_red' : 'explosion');
-        if (Z.state === 'play' && Math.abs(Z.x - s.x) < 0.34 && Math.abs(P - s.z) < 280 && Z.alt < 220) { if (hurt(s.kind === 'fall' ? 14 : 12, 'boom')) Z.spd *= 0.55; }
+        if (Z.state === 'play' && Math.abs(Z.x - s.x) < 0.34 && Math.abs(P - s.z) < 280 && Z.alt < 220) { if (hurt(s.kind === 'fall' ? 14 : 12, 'boom')) Z.spd *= 0.7; }
       }
     }
     Z.shots = Z.shots.filter(function (q) { return !q.dead; });
@@ -286,7 +302,7 @@
         if (ventOn(o) && Z.t % 3 === 0) Z.fx.push({ k: 'steam', z: o.z, x: o.x + (rng() - 0.5) * 0.08, alt: 20, va: 18 + rng() * 10, t: 0, T: 34 });
         if (ventOn(o) && dx < 0.25 && Math.abs(P - o.z) < 200 && Z.alt < 320) { if (hurt(10, 'vent')) { Z.vy = Math.max(Z.vy, 22); Z.air = true; } }
       } else if (o.kind === 'mine') {
-        if (Z.state === 'play' && dx < 0.24 && Math.abs(P + 40 - o.z) < 150 && Z.alt < 50) { o.dead = true; fxBoom(o.z, o.x, 30, true); R.snd('explosion'); if (hurt(11, 'boom')) Z.spd *= 0.6; }
+        if (Z.state === 'play' && dx < 0.24 && Math.abs(P + 40 - o.z) < 150 && Z.alt < 50) { o.dead = true; fxBoom(o.z, o.x, 30, true); R.snd('explosion'); if (hurt(11, 'boom')) Z.spd *= 0.72; }
       } else if (Z.state === 'play' && Math.abs(P + 60 - o.z) < 130 && dx < (o.w + 0.26) / 2 && Z.alt < o.h) {
         crash();
         if (o.kind === 'log') { Z.pos = Math.min(Z.pos, o.z - PZ - 700); }
@@ -354,7 +370,8 @@
     if (play && Z.crashT <= 0) {
       if (I.down.up) target = VMAX; else if (I.down.down) target = VSLOW;
       if (I.down.left) steer = -1; else if (I.down.right) steer = 1;
-      if (I.down.dash && Z.bat > 0 && !Z.air) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.3); }
+      if (I.down.dash && Z.bat > 0 && !Z.air) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.24); Z.turbo = true; }
+      else { Z.turbo = false; if (Z.spd > VMAX * 0.8 && Z.bat < 100) Z.bat = Math.min(100, Z.bat + 0.03); }      // 速く走っているあいだ、電池が少しずつたまる
       if (I.hit.jump && !Z.air) { Z.vy = 30; Z.air = true; Z.airT = 0; R.snd('jump'); }
       if (I.hit.attack && Z.slashCd <= 0) slash();
       if (I.hit.cross || I.hit.special) useCross();
@@ -366,9 +383,10 @@
     if (Z.state === 'goal' || Z.state === 'done') target = 0;
     Z.off = Math.abs(Z.x) > 1.02;
     if (Z.off && !Z.air) { target = Math.min(target, VOFF); if (Z.spd > VOFF + 10) Z.shake = Math.max(Z.shake, 2); }
-    if (Z.mud) target = Math.min(target, 40);
+    if (Z.mud) target = Math.min(target, 52);
     if (Z.crashT > 0) { Z.crashT--; target = 15; if (Z.crashT === 0) Z.inv = 60; }
-    if (!Z.air) Z.spd += (target - Z.spd) * (target > Z.spd ? (Z.boostT > 0 ? 0.08 : 0.024) : 0.05);
+    if (!play) Z.turbo = false;
+    if (!Z.air) Z.spd += (target - Z.spd) * (target > Z.spd ? (Z.boostT > 0 ? 0.1 : 0.032) : 0.05);
     if (Z.state === 'goal' || Z.state === 'done') Z.spd *= 0.94;
     var k = Z.spd / VMAX, seg = segAt(pz());
     Z.x += steer * (0.019 + 0.019 * Math.min(1, k)) * (Z.air ? 0.6 : 1);
@@ -397,7 +415,8 @@
   function land() {
     if (Math.abs(Z.x) < 0.95) {
       var big = Z.airT > 48;
-      Z.nice++; Z.spd = Math.min(VBOOST, Z.spd + (big ? 30 : 18)); Z.bat = Math.min(100, Z.bat + 10); Z.cross = Math.min(100, Z.cross + (big ? 14 : 8)); Z.score += big ? 800 : 300;
+      Z.nice++; Z.spd = Math.min(VBOOST, Z.spd + (big ? 40 : 24)); Z.bat = Math.min(100, Z.bat + 14); Z.cross = Math.min(100, Z.cross + (big ? 14 : 8)); Z.score += big ? 800 : 300;
+      Z.boostT = Math.max(Z.boostT, big ? 45 : 24);      // きれいに着地すると、少しのあいだ加速（着地の勢いのまま走り抜ける）
       pop(big ? 'BIG AIR!' : 'NICE!', big ? '#ff9ae0' : '#ffe04a', true); R.snd('rankup'); Z.shake = big ? 6 : 3;
       if (Z.nice === 1) say('kurenai', 'やったぁ、きれいに着地！', 60, true);
       else if (big && !Z.saidBig) { Z.saidBig = true; say('aoi', 'ふふっ、いま、空を飛んでたね。', 70, true); }
@@ -425,6 +444,7 @@
     if (Z.crossT > 0) Z.crossT--;
     if (Z.flash > 0) Z.flash = Math.max(0, Z.flash - 0.03);
     if (Z.shake > 0) Z.shake *= 0.85;
+    if (Z.windT > 0) Z.windT--;
     if (Z.state === 'count') {
       Z.cdT++;
       if (Z.cdT % 50 === 1 && Z.cdT < 150) R.snd('select');
@@ -460,6 +480,18 @@
   }
   function clear() { R.bgm('clear'); G.state = 'clear'; G.stateT = 0; }
   function hasTalk(k) { var L2 = R.TALKS && R.TALKS[k]; return !!(L2 && L2.length && R.beginTalk); }
+  // 山頂の会話: 騎士が最後の台詞を言い終えたら、紫の風とともに消える（蒼「風みたいに、消えちゃった」）。会話を飛ばしたときも、消えたままにする
+  function knightAlpha() { return !Z.knightGone ? 1 : Math.max(0, 1 - Z.knightT / 26); }
+  function knightWatch() {
+    if (Z.state !== 'done') return;
+    if (Z.knightGone) { Z.knightT++; return; }
+    var tk = G.talk, last = -1;
+    if (tk && tk.key === 'kaimon_end') { tk.lines.forEach(function (ln, i) { if (ln.who === 'knight') last = i; }); if (last < 0 || tk.i <= last || tk.inT < 30) return; }
+    else if (G.state === 'talk') return;
+    Z.knightGone = true; Z.knightT = 0; R.snd('gust');
+    var kz = (Math.floor(SUMMIT / SEGL) + 18) * SEGL;
+    for (var i = 0; i < 64; i++) Z.fx.push({ k: 'wisp', z: kz + (rng() - 0.3) * 260, x: 0.04 + (rng() - 0.5) * 0.3, alt: 20 + rng() * 320, vx: 0.008 + rng() * 0.016, va: 1 + rng() * 4, t: -(i % 18), T: 56 + (rng() * 36 | 0), c: i % 3 ? '#d8b8ff' : i % 2 ? '#ffffff' : '#9a5af8' });
+  }
 
   // ================================================================ 絵を作る
   function sprite(rows, pal, s) {
@@ -502,9 +534,19 @@
     SPR.bat = sprite(['..oooo..', '.oWWWWo.', 'oWWWyWWo', 'oWWyyWWo', 'oWyyyyWo', 'oWWyyWWo', 'oWWyWWWo', '.oooooo.'], { o: '#1a1220', W: '#bff6ff', y: '#2aa8e0' });
     SPR.fix = sprite(['.oooooo.', 'oWWggWWo', 'oWWggWWo', 'oggggggo', 'oggggggo', 'oWWggWWo', 'oWWggWWo', '.oooooo.'], { o: '#1a1220', W: '#eafff0', g: '#2ac860' });
     SPR.star = sprite(['...o...', '..oyo..', 'ooyyyoo', 'oyyWyyo', '.oyyyo.', '.oyoyo.', '.o...o.'], { o: '#1a1220', y: '#ffe04a', W: '#ffffff' });
+    // 山頂のほこら（千木のある屋根・しめ縄と紙垂・格子の扉・石の台）。前の絵は顔に見えたので描き直した（2026-12-02）
     SPR.shrine = sprite([
-      '......oooooooooo......', '....ooTTTTTTTTTToo....', '..ooTTTTTTTTTTTTTToo..', 'oooooooooooooooooooooo', '...oWWWWWWWWWWWWWWo...', '...oWuuWWWWWWWWuuWo...',
-      '...oWuuWWWrrWWWuuWo...', '...oWWWWWrrrrWWWWWo...', '...oWWWWWWWWWWWWWWo...', '..oooooooooooooooooo..', '.ogggggggggggggggggggo', 'oooooooooooooooooooooo'], { o: '#1a1220', T: '#a06a3a', W: '#d8d0c8', u: '#4a2c18', r: '#d8324a', g: '#9aa0ae' });
+      '.....oo..............oo.....', '......oo..oooooooo..oo......', '.......ooooRRRRRRoooo.......', '.....ooRRRRRRRRRRRRRRoo.....', '...ooRRRRRRRRRRRRRRRRRRoo...',
+      '.ooRRRRRRRRRRRRRRRRRRRRRRoo.', 'oRRrrrrrrrrrrrrrrrrrrrrrrRRo', 'oo.oooooooooooooooooooooo.oo', '...oPPSSSSSSSSSSSSSSSSPPo...', '...oPPBBBBBBBwwBBBBBBBPPo...',
+      '...oPPBLdLdLdLwwLdLdLdPPo...', '...oPPBLdLdLdLdLLdLdLdPPo...', '...oPPBLdLdLdLdLLdLdLdPPo...', '...oPPBLdLdLdLdLLdLdLdPPo...', '...oPPBLdLdLdLdLLdLdLdPPo...',
+      '...oPPBBBBBBBBBBBBBBBBPPo...', '..oooooooooooooooooooooooo..', '.oggggggggggggggggggggggggo.', 'oGGGGGGGGGGGGGGGGGGGGGGGGGGo', 'oooooooooooooooooooooooooooo'],
+      { o: '#1a1220', R: '#3a3a52', r: '#6a6a8a', P: '#7a4424', S: '#e0c870', w: '#ffffff', B: '#a8683a', d: '#2a1810', L: '#c8925a', g: '#b8bcc8', G: '#7a7e8e' });
+    // 岩場の、落石よけの屋根の骨組み（道をまたぐ。黄と黒のしま）
+    SPR.shed = sprite([
+      'oooooooooooooooooooooooooooooooooooooooooooo', 'oCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCo', 'oyykkyykkyykkyykkyykkyykkyykkyykkyykkyykkyyo', 'oooooooooooooooooooooooooooooooooooooooooooo',
+      '.oCCo..................................oCCo.', '.oCco..................................oCco.', '.oCco..................................oCco.', '.oCco..................................oCco.', '.oCco..................................oCco.',
+      '.oCco..................................oCco.', '.oCco..................................oCco.', '.oCco..................................oCco.', '.oCco..................................oCco.', '.oCco..................................oCco.',
+      'oooooo................................oooooo'], { o: '#1a1220', C: '#a8aebc', c: '#767c8a', y: '#ffd040', k: '#2a2030' });
     // 帝国の旗（紅い旗に、呪刻の紋のような白い三つ巴）
     SPR.flag = sprite(['oo........', 'oGorrrrrro', 'oGorWWrrro', 'oGorrWWrro', 'oGorWrrWro', 'oGorrrrrro', 'oGo.rr.rr.', 'oGo.r...r.', 'oGo.......', 'oGo.......', 'oGo.......', 'oGo.......', 'ooo.......'], { o: '#1a1220', G: '#5a6070', r: '#a8183a', W: '#ffd0dc' });
     // 登山口の鳥居（道をまたぐ。まん中はあいている）
@@ -654,7 +696,7 @@
   function spr(g2, img, wWorld, sx, sy, sc, clip, anchorY) {
     if (!img || !img.width) return;
     var dw = wWorld * sc * W / 2, dh = dw * img.height / img.width, dx = sx - dw / 2, dy = sy - dh * (anchorY === undefined ? 1 : anchorY);
-    if (dw < 0.6 || dw > (wWorld > ROADW ? 760 : 420)) return;
+    if (dw < 0.6 || dw > (wWorld > ROADW ? 760 : wWorld < 150 ? 40 : 420)) return;      // 細い物（杭など）は、目の前を通り過ぎるときに大きなかたまりにならないよう、早めに消す
     var cut = Math.max(0, dy + dh - clip); if (cut >= dh) return;
     var sh = img.height * (1 - cut / dh);
     g2.drawImage(img, 0, 0, img.width, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh - cut));
@@ -688,7 +730,7 @@
   function bucket(list, add) { list.forEach(function (o) { var i = Math.floor(o.z / SEGL); if (i >= 0 && i < SEG.length) (BK[i] || (BK[i] = [])).push(add(o)); }); }
   function draw() {
     var g2 = gx, P = Z.pos, base = segAt(P), bp = (P % SEGL) / SEGL, ply = roadY(pz()), camY = ply + CAMH + Z.alt * 0.55, x = 0, dx = -(base.curve * bp), maxy = H, n, s;
-    CD = CAMD * (1 - 0.22 * clamp((Z.spd - 70) / 100, 0, 1));      // 速いほど、視界が広い
+    CD = CAMD * (1 - 0.26 * clamp((Z.spd - 70) / 140, 0, 1));      // 速いほど、視界が広い
     var shx = Z.shake > 0.5 ? (Math.random() - 0.5) * Z.shake : 0, shy = Z.shake > 0.5 ? (Math.random() - 0.5) * Z.shake : 0;
     if (Z.boostT > 0 || (I.down.dash && Z.bat > 0 && Z.spd > VMAX)) { shx += (Math.random() - 0.5) * 1.5; shy += (Math.random() - 0.5) * 1.5; }
     g2.setTransform(1, 0, 0, 1, Math.round(shx), Math.round(shy)); g2.imageSmoothingEnabled = false;
@@ -715,14 +757,27 @@
       s = list[n]; if (s.p1.c.z <= CD) continue;
       var clip = s.clip;
       s.spr.forEach(function (d) { var q = at(s, 0, d.x, 0); spr(g2, SPR[d.img], d.w, q.x, q.y, q.sc, clip); });
-      if (s.i === kSeg && SPR.knight && (Z.state === 'goal' || Z.state === 'done')) { var kq = at(s, 0, 0.08, 0); spr(g2, SPR.knight, 300, kq.x, kq.y, kq.sc, clip); }
+      if (s.i === kSeg && SPR.knight && (Z.state === 'goal' || Z.state === 'done') && knightAlpha() > 0) {      // 山頂に立つ騎士（去るときは、風の中に薄れて消える）
+        var kq = at(s, 0, 0.08, 0), ka = knightAlpha();
+        g2.globalAlpha = ka; spr(g2, SPR.knight, 300, kq.x + (1 - ka) * 10, kq.y - (1 - ka) * 6, kq.sc, clip); g2.globalAlpha = 1;
+      }
       (BK[s.i] || []).forEach(function (q) { drawThing(g2, s, q, clip); });
     }
     // 霧（霧の区間のまん中ほど濃い）
     var si = pz() / SEGL;
     if (si > M.fog && si < M.cloud) { var fa = Math.sin(clamp((si - M.fog) / (M.cloud - M.fog), 0, 1) * PI) * 0.72; g2.fillStyle = 'rgba(236,240,248,' + fa + ')'; g2.fillRect(-4, -4, W + 8, H + 8); }
     g2.setTransform(1, 0, 0, 1, 0, 0);
+    // ターボ・加速板の速さでは、奥へ吸いこまれるようにぶれる（拡大した写しを薄く重ねる）。バイクと二人は、あとで上に描くのでぶれない
+    var zb = clamp((Z.spd - VMAX * 0.97) / (VBOOST - VMAX * 0.97), 0, 1);
+    if (zb > 0.04 && (Z.state === 'play' || Z.state === 'goal')) {
+      if (!ZB) ZB = can(W, H);
+      ZB[1].clearRect(0, 0, W, H); ZB[1].drawImage(cv, 0, 0);
+      var zx = W / 2, zy = H * 0.44;
+      for (var q = 1; q <= 3; q++) { var zm = 1 + zb * 0.03 * q; g2.globalAlpha = 0.24 * zb; g2.drawImage(ZB[0], zx - zx * zm, zy - zy * zm, W * zm, H * zm); }
+      g2.globalAlpha = 1;
+    }
   }
+  var ZB = null;
   function drawThing(g2, s, q, clip) {
     var o = q.o, f = clamp((o.z % SEGL) / SEGL, 0, 1), p;
     if (q.t === 'item') { p = at(s, f, o.x, o.alt + Math.sin((Z.t + o.z) / 9) * 15); spr(g2, SPR[o.it], 130, p.x, p.y, p.sc, H, 0.5); return; }
@@ -759,18 +814,25 @@
       p = at(s, f, o.x, o.alt); var a2 = 1 - o.t / o.T;
       if (o.k === 'boom') { var r = (o.big ? 520 : 340) * p.sc * W / 2 * (0.4 + Math.sqrt(o.t / o.T) * 0.6); g2.fillStyle = 'rgba(255,240,180,' + a2 + ')'; g2.beginPath(); g2.arc(p.x, p.y, Math.max(1, r), 0, PI * 2); g2.fill(); g2.fillStyle = 'rgba(255,120,60,' + a2 * 0.9 + ')'; g2.beginPath(); g2.arc(p.x, p.y, Math.max(1, r * 0.65), 0, PI * 2); g2.fill(); }
       else if (o.k === 'steam') { var sr = 90 * p.sc * W / 2; g2.fillStyle = 'rgba(255,248,230,' + a2 * 0.6 + ')'; g2.fillRect(p.x - sr / 2, p.y - sr / 2, sr, sr); }
+      else if (o.k === 'wisp') { if (o.t < 0) return; var wl = Math.max(4, 260 * p.sc * W / 2); g2.globalAlpha = Math.min(1, a2 * 1.6); g2.fillStyle = o.c; g2.fillRect(Math.round(p.x - wl), Math.round(p.y), Math.round(wl), 2); g2.globalAlpha = 1; }
       else { g2.fillStyle = o.c || '#ffffff'; g2.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
     }
   }
   // 細かい層: バイクと二人（2 倍の細かさの絵を、0.5 倍で）。速さの線・斬撃・交錯
   function drawBike(F, SCALE) {
     if (!BIKE) BIKE = buildBike();
-    var fast = Z.spd > VMAX * 0.92 && Z.state === 'play', i;
-    // 速さの線（速いほど多く、長く）
+    var fast = Z.spd > VMAX * 0.7 && (Z.state === 'play' || Z.state === 'goal'), i;
+    // 速さの線（奥の一点から外へ。速いほど多く、長く、濃く。ターボ・加速板は水色、すれすれで抜いた直後は横に風）
     if (fast) {
-      var n = Math.min(26, Math.round((Z.spd - VMAX * 0.92) / 2.5) + 4), L = 20 + (Z.spd - VMAX) * 0.5;
-      F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.strokeStyle = Z.boostT > 0 ? 'rgba(122,243,255,0.65)' : 'rgba(255,255,255,0.45)'; F.lineWidth = 1;
-      for (i = 0; i < n; i++) { var a = hash(i * 7 + (Z.t >> 1) * 13) * PI * 2, r1 = 110 + hash(i * 3 + Z.t) * 80; F.beginPath(); F.moveTo(240 + Math.cos(a) * r1, 120 + Math.sin(a) * r1 * 0.6); F.lineTo(240 + Math.cos(a) * (r1 + L), 120 + Math.sin(a) * (r1 + L) * 0.6); F.stroke(); }
+      var u0 = clamp((Z.spd - VMAX * 0.7) / (VBOOST - VMAX * 0.7), 0, 1), hotL = Z.boostT > 0 || Z.turbo;
+      var n = Math.round(6 + u0 * 34 + (Z.windT > 0 ? 10 : 0)), L = 14 + u0 * 70;
+      F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      for (i = 0; i < n; i++) {
+        var a = hash(i * 7 + (Z.t >> 1) * 13) * PI * 2, r1 = 70 + hash(i * 3 + Z.t) * 150, lw = hash(i * 11 + Z.t) < 0.25 ? 2 : 1;
+        if (Z.windT > 0 && i >= n - 10) a = (i % 2 ? 0 : PI) + (hash(i + Z.t) - 0.5) * 0.5;
+        F.strokeStyle = hotL ? 'rgba(122,243,255,' + (0.35 + u0 * 0.45) + ')' : 'rgba(255,255,255,' + (0.18 + u0 * 0.4) + ')'; F.lineWidth = lw;
+        F.beginPath(); F.moveTo(240 + Math.cos(a) * r1, 118 + Math.sin(a) * r1 * 0.62); F.lineTo(240 + Math.cos(a) * (r1 + L), 118 + Math.sin(a) * (r1 + L) * 0.62); F.stroke();
+      }
       F.restore();
     }
     if (Z.inv > 0 && (Z.inv >> 2) % 2 && Z.crashT <= 0) return;
@@ -781,9 +843,16 @@
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.imageSmoothingEnabled = false;
     F.fillStyle = 'rgba(0,0,0,0.3)'; F.beginPath(); F.ellipse(X, Math.min(268, H / 2 + (CD / PZ) * CAMH * H / 2 - 4), Math.max(6, 22 - Z.alt * 0.02), 3, 0, 0, PI * 2); F.fill();
     F.translate(X, Y); F.rotate(Z.lean + (Z.crashT > 0 ? Math.sin(Z.crashT / 3) * 0.3 : 0));
+    var jet = (Z.turbo && Z.state === 'play' && !Z.air) || Z.boostT > 0;
+    if (jet && Z.crashT <= 0) {      // 残像（手前へ、薄く大きく 2 つ）
+      F.globalAlpha = 0.22; F.drawImage(fr, -33, -66, 66, 77); F.globalAlpha = 0.1; F.drawImage(fr, -36, -62, 72, 84); F.globalAlpha = 1;
+    }
     F.drawImage(fr, -30, -69, 60, 70);
-    var jet = (I.down.dash && Z.bat > 0 && Z.state === 'play' && !Z.air) || Z.boostT > 0;
-    if (jet) { var jl = Z.boostT > 0 ? 9 : 5; F.fillStyle = (Z.t >> 1) % 2 ? '#7af3ff' : '#ffffff'; F.fillRect(-25, -15, 4, jl + (Z.t % 3)); F.fillRect(21, -15, 4, jl + (Z.t % 3)); }
+    if (jet) {      // 噴射の炎（加速板のあいだは長く）
+      var jl = (Z.boostT > 0 ? 14 : 8) + (Z.t % 3) * 2;
+      F.fillStyle = (Z.t >> 1) % 2 ? '#7af3ff' : '#ffffff'; F.fillRect(-25, -15, 4, jl); F.fillRect(21, -15, 4, jl);
+      F.fillStyle = 'rgba(122,243,255,0.45)'; F.fillRect(-27, -15, 8, jl * 0.6); F.fillRect(19, -15, 8, jl * 0.6);
+    }
     F.restore();
     if (Z.slashT > 0) {
       var k = 1 - Z.slashT / 10; F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -834,10 +903,17 @@
     U.T(g2, 'SCORE', 1460, 140, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5); U.T(g2, String(Z.shown), 1880, 144, 38, '#f0f0ff', 'right', U.font, '#120a30', 6);
     U.T(g2, '撃破 ' + Z.kills + '　NICE ' + Z.nice, 1880, 206, 28, '#ffe8a0', 'right', U.font, '#120a30', 5);
     mountainGauge(g2, U);
-    // 速さ（右下）
-    var kmh = Math.round(Z.spd * 0.9), hot = Z.boostT > 0 || Z.spd > VMAX + 5;
-    U.T(g2, String(kmh), 1840, 1000, 84, hot ? '#7af3ff' : '#ffffff', 'right', U.font, '#120a30', 9); U.T(g2, 'km/h', 1880, 1000, 26, '#c8c0f0', 'right', U.font, '#120a30', 4);
-    if (Z.boostT > 0 && blink) U.T(g2, 'BOOST!', 1880, 900, 40, '#7af3ff', 'right', U.font, '#120a30', 6);
+    // 速さ（右下）: 弧のメーター（水色 → 黄 → 桃。ターボと加速板の速さまで振れる）
+    var kmh = Math.round(Z.spd * 0.9), hot = Z.boostT > 0 || Z.spd > VMAX + 5, fr2 = clamp(Z.spd / VBOOST, 0, 1);
+    var mx = 1772, my = 984, mr = 112, a0 = PI * 0.8, a1 = PI * 2.2;
+    g2.lineCap = 'round'; g2.lineWidth = 20; g2.strokeStyle = 'rgba(10,6,30,0.72)'; g2.beginPath(); g2.arc(mx, my, mr, a0, a1); g2.stroke();
+    var ag = g2.createLinearGradient(mx - mr, 0, mx + mr, 0); ag.addColorStop(0, '#37e6ff'); ag.addColorStop(0.62, '#ffe04a'); ag.addColorStop(1, '#ff4fb0');
+    g2.lineWidth = 12; g2.strokeStyle = ag; g2.beginPath(); g2.arc(mx, my, mr, a0, a0 + (a1 - a0) * Math.max(0.005, fr2)); g2.stroke(); g2.lineCap = 'butt';
+    g2.strokeStyle = 'rgba(255,255,255,0.75)'; g2.lineWidth = 3;
+    for (var tk = 0; tk <= 10; tk++) { var aa = a0 + (a1 - a0) * tk / 10; g2.beginPath(); g2.moveTo(mx + Math.cos(aa) * (mr - 26), my + Math.sin(aa) * (mr - 26)); g2.lineTo(mx + Math.cos(aa) * (mr - 15), my + Math.sin(aa) * (mr - 15)); g2.stroke(); }
+    U.T(g2, String(kmh), mx + 34, my + 14, 80, hot ? '#7af3ff' : '#ffffff', 'right', U.font, '#120a30', 9); U.T(g2, 'km/h', mx + 98, my + 14, 26, '#c8c0f0', 'right', U.font, '#120a30', 4);
+    if (Z.boostT > 0 && blink) U.T(g2, 'BOOST!', mx, my - mr - 26, 40, '#7af3ff', 'center', U.font, '#120a30', 6);
+    else if (Z.turbo && blink) U.T(g2, 'TURBO', mx, my - mr - 26, 34, '#bff6ff', 'center', U.font, '#120a30', 6);
     var x0 = 360, x1 = 1400, yy = 1040, P = pz(), pr = prog();
     g2.fillStyle = 'rgba(10,6,30,0.7)'; g2.fillRect(x0 - 20, yy - 30, x1 - x0 + 40, 52); g2.fillStyle = '#5a4a3a'; g2.fillRect(x0, yy - 4, x1 - x0, 8);
     g2.fillStyle = '#ffd36a'; g2.fillRect(x0, yy - 4, Math.round((x1 - x0) * pr), 8);
@@ -888,18 +964,20 @@
       var go = function () { G.state = 'shoot'; Z.state = 'count'; Z.cdT = 0; R.bgm((G.S && G.S.bgm) || 'city'); };
       if (!fromCk && talkKey && hasTalk(talkKey)) { Z.state = 'ready'; R.beginTalk(talkKey, { mid: true, onEnd: go }); } else go();
     },
-    stop: function () { Z = null; },
+    stop: function () { Z = null; if (R.engine) R.engine(0); },
     update: function () {
       if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * 0.04, 0, 1); if (G.fade === 0 || G.fade === 1) G.fadeDir = 0; }
       G.t++;
       if (!Z) return;
       if (I.hit.pause) { Z.paused = !Z.paused; R.snd('select'); } else if (Z.paused && I.hit.ok) { Z.paused = false; R.snd('select'); }
-      if (Z.paused) return;
+      if (Z.paused) { if (R.engine) R.engine(0); return; }
       if (Z.slowT > 0) { Z.slowT--; if (Z.slowT % 2) return; }      // 山頂に着いた瞬間だけ、ゆっくり
       step();
       if (G.state === 'shoot' && Z.state !== 'count') { G.time++; if (G.stg) G.stg.time++; }
+      // エンジンと風の音（速いほど高く、ターボと加速板では、うなりが強くなる）
+      if (R.engine) R.engine(Z.state === 'play' ? 1 : Z.state === 'count' ? 0.55 : Z.state === 'goal' && Z.spd > 3 ? 0.8 : 0, Z.spd, Z.boostT > 0 || Z.turbo ? 1 : 0);
     },
-    idle: function () { if (!Z) return; Z.idleT++; updFx(); },
+    idle: function () { if (!Z) return; Z.idleT++; knightWatch(); updFx(); if (R.engine) R.engine(0); },
     draw: function (F, SCALE) {
       if (!Z) return;
       draw();
@@ -910,7 +988,8 @@
     drawHud: function (g2) { if (Z) drawHud(g2); },
     grade: function () {
       var s = G.stg || {}, sec = (s.time || 0) / 60, retry = s.retry || 0, k = Z ? Z.kills : 0, n = Z ? Z.nice : 0, h = Z ? Z.hits : 0;
-      var tp = sec <= 130 ? 3 : sec <= 160 ? 2 : sec <= 200 ? 1 : 0, kp = k >= 20 ? 3 : k >= 13 ? 2 : k >= 7 ? 1 : 0, np = n >= 9 ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0;
+      // タイムの目安: 速くした（2026-12-02）ので縮めた（前は 130 / 160 / 200 秒）
+      var tp = sec <= 105 ? 3 : sec <= 130 ? 2 : sec <= 165 ? 1 : 0, kp =k >= 20 ? 3 : k >= 13 ? 2 : k >= 7 ? 1 : 0, np = n >= 9 ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0;
       var hp = Math.max(0, (h <= 3 ? 3 : h <= 7 ? 2 : h <= 12 ? 1 : 0) - retry), total = tp + kp + np + hp, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
       return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['撃破', k + ' 体', kp], ['NICE 着地', n + ' 回', np], ['被弾', h + ' 回' + (retry ? '（やり直し ' + retry + '）' : ''), hp]], total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
     },
