@@ -1622,7 +1622,7 @@
     } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
   };
   // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
-  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : R.Shooter) || null; };      // 'race' = 第5話 開聞岳のバイクレース（72_race.js）
+  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : R.Shooter) || null; };      // 'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）
   // 章の題を出して、ステージの曲を始める
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）

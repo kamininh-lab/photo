@@ -568,6 +568,57 @@
     stopClock();
   }
 
+  // バイクのエンジンと風（開聞岳のレースなど。R.engine から毎フレーム呼ばれる）。on = 0〜1（0 で消して、しばらくしたら片づける）
+  //   エンジン = のこぎり波・半分の高さの矩形波・倍の三角波を、速さで上がる低域フィルターに通し、小さくゆらす。風 = ノイズを速さで上がる帯域に通す
+  let eng = null;
+  function engineOff(e) {
+    if (!e || e.dead) return;
+    e.dead = true; clearTimeout(e.kill);
+    e.srcs.forEach(s => { try { s.stop(); } catch (_) {} });
+    e.nodes.forEach(disconnect);
+    if (eng === e) eng = null;
+  }
+  function makeEngine() {
+    const nodes = [], srcs = [];
+    const mk = n => { nodes.push(n); return n; };
+    const out = mk(ctx.createGain()); out.gain.value = 0; out.connect(fx.bus);
+    const trem = mk(ctx.createGain()); trem.gain.value = 1; trem.connect(out);
+    const lp = mk(ctx.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 2.4; lp.connect(trem);
+    const o1 = mk(ctx.createOscillator()); o1.type = 'sawtooth'; o1.frequency.value = 40; o1.connect(lp);
+    const o2 = mk(ctx.createOscillator()); o2.type = 'square'; o2.frequency.value = 20;
+    const g2 = mk(ctx.createGain()); g2.gain.value = 0.45; o2.connect(g2); g2.connect(lp);
+    const o3 = mk(ctx.createOscillator()); o3.type = 'triangle'; o3.frequency.value = 80; o3.detune.value = 9;
+    const g3 = mk(ctx.createGain()); g3.gain.value = 0.3; o3.connect(g3); g3.connect(lp);
+    const lfo = mk(ctx.createOscillator()); lfo.frequency.value = 17;
+    const lg = mk(ctx.createGain()); lg.gain.value = 0.22; lfo.connect(lg); lg.connect(trem.gain);
+    const wn = mk(ctx.createBufferSource()); wn.buffer = noiseBuffer; wn.loop = true;
+    const bp = mk(ctx.createBiquadFilter()); bp.type = 'bandpass'; bp.frequency.value = 1200; bp.Q.value = 0.55;
+    const wg = mk(ctx.createGain()); wg.gain.value = 0; wn.connect(bp); bp.connect(wg); wg.connect(fx.bus);
+    [o1, o2, o3, lfo, wn].forEach(s => { s.start(); srcs.push(s); });
+    return { ctx, out, lp, o1, o2, o3, lfo, wind: wg, bp, nodes, srcs, dead: false, kill: null, on: 0 };
+  }
+  function setEngine(on, spd = 0, boost = 0) {
+    if (!running() || !fx || fx.retiring) return;
+    const t = ctx.currentTime, v = clamp(Number(spd) || 0, 0, 260), k = v / 200, b = boost ? 1 : 0;
+    if (!(on > 0)) {
+      if (eng && !eng.dead && eng.on > 0) {
+        eng.on = 0; eng.out.gain.setTargetAtTime(0, t, 0.05); eng.wind.gain.setTargetAtTime(0, t, 0.08);
+        const e = eng; e.kill = setTimeout(safe(() => { if (e.on === 0) engineOff(e); }), 1200);
+      }
+      return;
+    }
+    if (eng && (eng.dead || eng.ctx !== ctx)) eng = null;
+    if (!eng) eng = makeEngine();
+    clearTimeout(eng.kill); eng.on = on;
+    const f = 34 + v * 0.6 + b * 14;
+    eng.o1.frequency.setTargetAtTime(f, t, 0.05); eng.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); eng.o3.frequency.setTargetAtTime(f * 2, t, 0.05);
+    eng.lfo.frequency.setTargetAtTime(12 + v * 0.12, t, 0.1);
+    eng.lp.frequency.setTargetAtTime(240 + v * 7 + b * 700, t, 0.06);
+    eng.out.gain.setTargetAtTime(on * (0.034 + 0.026 * Math.min(1, k) + b * 0.016), t, 0.07);      // 曲を消さない大きさ
+    eng.wind.gain.setTargetAtTime(on * (0.11 * Math.min(1.3, k) * Math.min(1.3, k) + b * 0.04), t, 0.12);
+    eng.bp.frequency.setTargetAtTime(600 + v * 15, t, 0.12);
+  }
+
   // 効果音はBGMと独立。同名30ms間引きに加え、同時ソース数も制限する。
   function effect(name, t) {
     const p = (f, to, d, v = 0.2, wave = 'square', delay = 0, cut = 9000) =>
@@ -702,6 +753,12 @@
         n(0.5, 0.26, 600, 0, 'bandpass', 2400);
         p(90, 300, 0.35, 0.2, 'sawtooth', 0, 1200);
         p(520, 180, 0.4, 0.1, 'triangle', 0.03); break;
+      // ---- レース ----
+      case 'whoosh':       // すれすれの追い抜き: 風を切る音
+        n(0.34, 0.2, 700, 0, 'bandpass', 4800); n(0.18, 0.08, 6500, 0.06); break;
+      case 'gust':         // 一陣の風（山頂で騎士が消える）
+        n(1.5, 0.22, 420, 0, 'bandpass', 2400); n(1.2, 0.09, 4800, 0.25, 'highpass', 9000);
+        p(1320, 1980, 1.0, 0.035, 'triangle', 0.3); p(990, 1480, 0.9, 0.03, 'triangle', 0.45); break;
     }
   }
 
@@ -711,7 +768,7 @@
     'slash_red1', 'slash_red2', 'slash_red3', 'slash_blue1', 'slash_blue2', 'slash_blue3',
     'hit', 'hit_heavy', 'special_red', 'special_blue', 'switch', 'cross',
     'hurt', 'enemy_shot', 'enemy_die', 'explosion', 'pickup', 'potion',
-    'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny'
+    'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。
@@ -752,6 +809,7 @@
     stopBgm: safe(stopBgm),
     sfx: safe(sfx),
     setHeat: safe(setHeat),
+    setEngine: safe(setEngine),
     getHeat: () => heat,
     debug: () => ({ heat, voices: voices.size, state: ctx ? ctx.state : 'none', bgm: current ? current.name : null, next: current ? current.next : -1 }),      // 確認用
     setMuted: safe(setMuted),

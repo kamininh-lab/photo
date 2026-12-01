@@ -231,6 +231,12 @@
       //   紅が運転、蒼がうしろで刀。山頂で帝国騎士が初めて姿を見せる（会話 kaimon_end）。地形の絵は作らない（buildStages）
       id: 'kaimon', ch: 2, day: true, shooter: 'race', title: '第5話　開聞岳　薩摩富士を駆けのぼれ', sub: 'STAGE 5  -  MT. KAIMON HILL CLIMB', bgm: 'city', len: 480,
       talk: 'kaimon', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第2章 第6話（池田湖へ）: 開聞岳を下って、帝国のバイク部隊から逃げる横スクロールのバイクレース。shooter: 'chase' = R.Chase（73_chase.js）が受けもつ（2026-12-02 の要望）。
+      //   夕方の山頂から、夜の池田湖まで。最後は追跡部隊の隊長。池田湖で三ノ宮先生たちと合流する（会話 ikeda_end）
+      id: 'ikeda', ch: 2, day: true, shooter: 'chase', title: '第6話　池田湖へ　追っ手を振り切れ', sub: 'STAGE 6  -  DOWNHILL CHASE TO LAKE IKEDA', bgm: 'school', len: 480,
+      talk: 'ikeda', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 

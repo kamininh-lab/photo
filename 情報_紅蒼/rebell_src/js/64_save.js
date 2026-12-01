@@ -7,16 +7,19 @@
 //   コードの中身（全部で 70 ビット → 32 種類の文字 × 14）: 版 3 / 第2章 1 / マス 3 / 第1章の開いたマス 2 / Lv 5 / 経験値 10 / 回復薬 4 / クリスタル 7 /
 //     ランク 3 × ステージの数（0 = なし、1 = D … 5 = S）/ 確認用。文字は、まぎらわしい 0 O 1 I を使わない 32 種類。
 //   版 1（2026-11-29）: ステージ 8 つ・確認用 11 ビット。版 2（2026-12-01、第2章 第5話 開聞岳を足したとき）: ステージ 9 つ・確認用 8 ビット。
-//     コードを作るのはいつも版 2。読むときは、頭の 3 ビットで版を見分ける（版 1 のコードも、そのまま読める）。
+//   版 3（2026-12-02、第2章 第6話 池田湖を足したとき）: ステージ 10 個のランクを、6 進数でまとめて 26 ビットに詰める（6 の 10 乗 < 2 の 26 乗）・確認用 9 ビット。
+//     コードを作るのはいつも版 3。読むときは、頭の 3 ビットで版を見分ける（版 1・版 2 のコードも、そのまま読める）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
-  var KEY = 'rebell_save_v1', VER = 2, NST = 9;
+  var KEY = 'rebell_save_v1', VER = 3, NST = 10;
   var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
   var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
-  // 版ごとの形: ステージの数と、確認用のビット数
-  var FORM = { 1: { nst: 8, chk: 11 }, 2: { nst: 9, chk: 8 } };
-  function fields(v) { var F = HEAD.slice(); for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
+  // 版ごとの形: ステージの数と、確認用のビット数。packed = ランクを 6 進数でまとめる（版 3 から）
+  var FORM = { 1: { nst: 8, chk: 11 }, 2: { nst: 9, chk: 8 }, 3: { nst: 10, chk: 9, packed: 26 } };
+  function fields(v) { var F = HEAD.slice(); if (FORM[v].packed) { F.push(['rk', FORM[v].packed]); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
+  function pack(d, n) { var v = 0; for (var k = n - 1; k >= 0; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
+  function unpack(d, v, n) { for (var k = 0; k < n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
 
   // ---------------------------------------------------------------- 進み具合 ⇔ 数字 ⇔ コード
   function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
@@ -27,14 +30,15 @@
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
     return d;
   }
-  function check(bits, n) {      // 確認用（打ちまちがい・写しまちがいを見つける）。n = ビット数（11 なら 2039 で、8 なら 251 で割ったあまり）
-    var h = 0x2a5, m = n === 11 ? 2039 : 251;
+  function check(bits, n) {      // 確認用（打ちまちがい・写しまちがいを見つける）。n = ビット数（11 なら 2039、9 なら 509、8 なら 251 で割ったあまり）
+    var h = 0x2a5, m = n === 11 ? 2039 : n === 9 ? 509 : 251;
     for (var k = 0; k < bits.length; k++) h = ((h * 31) + bits[k] * 7 + k) % m;
     return h;
   }
   function encode(d) {
     var bits = [], F = FORM[VER];
     d.ver = VER;
+    if (F.packed) d.rk = pack(d, F.nst);
     fields(VER).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push((d[f[0]] >> b) & 1); });
     var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
@@ -56,7 +60,8 @@
     if (check(body, F.chk) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
     var d = {}, pos = 0;
     fields(ver).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
-    for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 版 1 のコードには、あとから足したステージのランクが無い
+    if (F.packed) { unpack(d, d.rk, F.nst); delete d.rk; }
+    for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 古い版のコードには、あとから足したステージのランクが無い
     return { d: d };
   }
 
@@ -78,7 +83,7 @@
     G.unlocked = d.unl; G.ranks = {};
     for (var k = 0; k < NST; k++) if (d['r' + k]) G.ranks[k] = RK[d['r' + k]];
     G.ch2Open = !!d.ch2; G.helpT = 0;
-    if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 4));
+    if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));      // 第2章のマスは 6 つ（2026-12-02 から）
     else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
     lastCode = encode(d); store(lastCode);
   }

@@ -48,14 +48,15 @@
       //   道のりは、鹿児島市街（上の端）から海ぞいに南へ。make_world_map2.py の絵（ZOO・BASE・KATOP など）と合わせてある
       no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: true,
       PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
-        [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456]],
-      NODE: [2, 5, 9, 15, 20], stages: [4, 5, 6, 7, 8],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）
+        [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
+      NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
         { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
         { name: '平川動物公園', dx: -44, dy: 82, title: '平川動物公園', sub: 'HIRAKAWA ZOO', desc: ['海を見下ろす、丘の上の動物園。', 'となりの公園に、ロケットの模型が立つ。'] },
         { name: '喜入', dx: -104, dy: 14, title: '喜入', sub: 'KIIRE  -  OIL TERMINAL', desc: ['湾に突き出た、石油の基地。', '巨大なタンクがならび、沖にタンカーが着く。'] },
         { name: '指宿', dx: -104, dy: 14, title: '指宿', sub: 'IBUSUKI  -  HOT SPRING TOWN', desc: ['砂むし温泉の町。潮が引くと、', '知林ヶ島へ砂の道がつながる。'] },
-        { name: '開聞岳', dx: -116, dy: 14, title: '開聞岳', sub: 'MT. KAIMON  -  SATSUMA FUJI', desc: ['薩摩富士とよばれる、円すいの山。', 'ふもとには、池田湖が広がる。'] }
+        { name: '開聞岳', dx: -116, dy: 14, title: '開聞岳', sub: 'MT. KAIMON  -  SATSUMA FUJI', desc: ['薩摩富士とよばれる、円すいの山。', 'ふもとには、池田湖が広がる。'] },
+        { name: '池田湖', dx: 100, dy: 12, title: '池田湖', sub: 'LAKE IKEDA', desc: ['九州でいちばん大きな湖。', 'ほとりには、菜の花畑が広がる。'] }
       ],
       PLACES: [
         ['桜島', 880, 84, 30, '#ffc2d0'],
@@ -66,8 +67,7 @@
         ['垂水', 1112, 244, 20, '#a8cfe0'],
         ['鹿屋', 1580, 462, 20, '#a8cfe0'],
         ['知覧', 104, 470, 20, '#b6f5d8'],
-        ['池田湖', 552, 800, 22, '#9fe9ff'],
-        ['知林ヶ島', 1036, 746, 20, '#fff0c8'],
+        ['知林ヶ島', 1036, 746, 20, '#fff0c8'],      // 池田湖は、第6話のマス（2026-12-02）の名前で出す
         ['山川', 868, 962, 20, '#d8d0ff'],
         ['長崎鼻', 704, 1052, 20, '#fff0c8']
       ],
@@ -221,7 +221,10 @@
     var s = moving ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
     var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(INFO[s].desc);
     panel(g, ix, iy, iw, ih, 18, 'rgba(14,8,40,.88)', rk ? GOLD : rd ? PINK : '#7af3ff', 5);
-    T(g, S.title, ix + 40, iy + 58, 46, '#ffffff', 'left', U.font, '#120a30', 6);
+    // 題: 右はしの NEW ! / CLEAR・RANK / 準備中 にかからない幅に収める（長い題は字を小さく。第5話「開聞岳　薩摩富士を駆けのぼれ」が NEW ! と重なっていた）
+    var tsz = 46, tmax = rx - 200 - (ix + 40); g.font = tsz + 'px ' + U.font; var tw = g.measureText(S.title).width;
+    if (tw > tmax) tsz = Math.max(30, Math.floor(tsz * tmax / tw));
+    T(g, S.title, ix + 40, iy + 58, tsz, '#ffffff', 'left', U.font, '#120a30', 6);
     T(g, S.sub, ix + 42, iy + 92, 22, '#b8b0e0', 'left', U.font);
     for (k = 0; k < lines.length; k++) T(g, lines[k], ix + 42, iy + 134 + k * 36, 27, '#ffe8f6', 'left', U.font, '#120a30', 4);
     if (!rd) T(g, '準備中', rx, iy + 62, 34, '#7af3ff', 'right', U.font, '#120a30', 6);
