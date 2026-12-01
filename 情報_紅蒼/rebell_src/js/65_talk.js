@@ -483,7 +483,11 @@
     ],
     // 第2章 第5話（開聞岳）のスタートの前（72_race.js。レースの絵の上）。2026-12-01 の要望: 三ノ宮先生が作った登山用のバイクで山を登る。
     //   咲とたまりんは、ふもとで先生と待つ・砲台を見た・「騎士が待っているかもしれない」は私の解釈
+    //   頭の 3 行（ゆうべ、紅が龍の目の夢でうなされた）は「物語を深める案」の A（2026-12-01、ユーザーが入れると決めた）
     kaimon: [
+      { who: 'aoi', face: 'puzzled', text: ['紅、ゆうべ、少しうなされてたよ。'] },
+      { who: 'kurenai', face: 'wry', text: ['へへっ……ちょっと、変な夢見ただけ！'] },
+      { who: 'kurenai', face: 'regret', text: ['……龍の、目の夢。'] },
       { who: 'sannomiya', face: 'normal', text: ['開聞岳の登山道は、山をぐるりと回りながら登っていく。', '歩けば、山頂まで三時間はかかる道だ。'] },
       { who: 'kurenai', face: 'surprise', text: ['さ、三時間！？', 'そんなに待ってたら、月がもっと紅くなっちゃうよ！'] },
       { who: 'sannomiya', face: 'confident', text: ['そこで、これだ。ラボで組み上げた、登山用のバイク。', '岩場でも、ぬかるみでも走れる。'] },
@@ -498,6 +502,8 @@
     ],
     // 開聞岳の山頂に着いたあと（レースの絵の上）。帝国騎士の初登場（修正指示書: 騎士の初登場は開聞岳）。終わると、ステージクリア → 第2章のマップ。
     //   騎士の名前・人数は、まだ決めていない。姿は黒騎士（ユーザーの素材）。今日は戦わない・「騎士は、ひとりではない」は私の解釈
+    //   「物語を深める案」から（2026-12-01、ユーザーが入れると決めた）: B 管理された町 / C 幼い竜（たまりん）を帝王が探している / D カメラの写真に黒瀬と騎士
+    //     C のあとの紅の返事・D の写真の場面の台詞は、つなぎとして私が書いた。写真の絵は 09_knight_art.js の photo（会話の背景 bg: 'photo'）
     kaimon_end: [
       { who: 'kurenai', face: 'joy', text: ['とうちゃーく！', '開聞岳のてっぺんだよ！'] },
       { who: 'aoi', face: 'normal', text: ['海も、雲も、ぜんぶ下に見えるね。', '……きれい。'] },
@@ -506,13 +512,19 @@
       { who: 'kurenai', face: 'surprise', text: ['あたしたちの名前……！', 'あんた、だれ！？'] },
       { who: 'knight', face: 'normal', text: ['帝王陛下に仕える、帝国騎士のひとり。', 'この山の見張りを、まかされている。'] },
       { who: 'aoi', face: 'puzzled', text: ['三ノ宮先生が言っていた……', '帝国騎士。'] },
+      { who: 'knight', face: 'normal', text: ['管理された町には、', 'もう迷子も泣く子もいない。'] },
       { who: 'knight', face: 'scorn', text: ['反逆者の刃が、ここまで届くとはな。', '……だが、今日は剣を抜くつもりはない。'] },
       { who: 'kurenai', face: 'anger', text: ['なんで！？', 'あたしたちを捕まえに来たんじゃないの！？'] },
       { who: 'knight', face: 'normal', text: ['見に来ただけだ。', 'その刃が、騎士と並ぶものかどうか。'] },
+      { who: 'knight', face: 'scorn', text: ['……それと、あの幼い竜は、どこだ。', '帝王陛下がお探しだ。'] },
+      { who: 'kurenai', face: 'anger', text: ['たまりんのこと……！？', 'ぜったい、渡さないんだから！'] },
       { who: 'knight', face: 'glare', text: ['次に会うときは、紋章を賭けて戦うことになる。', '――覚えておけ。騎士は、ひとりではない。'] },
       { who: 'aoi', face: 'sad', text: ['……行っちゃった。', '風みたいに、消えちゃった。'] },
       { who: 'kurenai', face: 'resolve', text: ['上等だよ。', '騎士だろうと、ぜーんぶ相手してやるんだから！'] },
-      { who: 'aoi', face: 'normal', text: ['うん。まずは、ふもとへ戻ろう。', '先生たちに、知らせなきゃ。'] }
+      { who: 'aoi', face: 'surprise', text: ['……あっ。', '黒瀬さんのカメラが、また光ってる。'] },
+      { who: 'kurenai', face: 'surprise', bg: 'photo', text: ['写真が……。', 'これ、黒瀬さんと、さっきの騎士！？'] },
+      { who: 'aoi', face: 'puzzled', text: ['黒瀬さん、あの騎士と', '知り合いだったの……？'] },
+      { who: 'aoi', face: 'normal', bg: null, text: ['まずは、ふもとへ戻ろう。', '先生たちに、知らせなきゃ。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -726,7 +738,7 @@
 
   // 台詞に bg: '名前' があると、その台詞から画面いっぱいにその絵を出す（bg: null で消える。ゆっくり入れかわり、少しずつ寄っていく）。
   //   いまの絵: empire = 玉龍帝国（帝国鹿児島玉龍学院。09_sannomiya_art.js）
-  var BGS = { empire: function () { var D = window.REBELL_SANNOMIYA; return D && D.empire; } }, BGIM = {};
+  var BGS = { empire: function () { var D = window.REBELL_SANNOMIYA; return D && D.empire; }, photo: function () { var D = window.REBELL_KNIGHT; return D && D.photo; } }, BGIM = {};
   Object.keys(BGS).forEach(function (k) { var src = BGS[k](); if (src) { BGIM[k] = new Image(); BGIM[k].src = src; } });      // 先に読みこんでおく
   function talkBg(g, tk, vis) {
     var want = null, i;
