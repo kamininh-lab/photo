@@ -225,6 +225,12 @@
       //   ステージの前の会話（talk: 'ibusuki'）は、戦場の絵（夜明けの海とマンタ）の上に出す。地形の絵は作らない（buildStages）。空の配列は R.startStage が読むので書いておく
       id: 'ibusuki', ch: 2, day: true, shooter: 'v', title: '第4話　指宿　朝の海をマンタで', sub: 'STAGE 4  -  IBUSUKI MORNING SEA', bgm: 'city', len: 480,
       talk: 'ibusuki', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第2章 第5話（開聞岳）: 三ノ宮先生の登山用バイクで山を登るレース。shooter: 'race' = R.Race（72_race.js）が受けもつ（2026-12-01 の要望）。
+      //   紅が運転、蒼がうしろで刀。山頂で帝国騎士が初めて姿を見せる（会話 kaimon_end）。地形の絵は作らない（buildStages）
+      id: 'kaimon', ch: 2, day: true, shooter: 'race', title: '第5話　開聞岳　薩摩富士を駆けのぼれ', sub: 'STAGE 5  -  MT. KAIMON HILL CLIMB', bgm: 'city', len: 480,
+      talk: 'kaimon', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
