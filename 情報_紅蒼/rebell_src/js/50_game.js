@@ -1299,6 +1299,7 @@
     else if (type === 'dragon') R.Dragon.init(e);      // ボス「玉龍」。空を飛び回る。中身は 35_dragon.js
     else if (type === 'idachi') { if (R.Idachi) R.Idachi.init(e); }      // ステージ 2 のボス「井立 快晴」。中身は 53_idachi.js
     else if (type === 'kcap') { if (R.KCap) R.KCap.init(e); }      // 外伝のボス「追っ手の隊長」（帝国騎士）。中身は 54_kcaptain.js
+    else if (type === 'ksol') { if (R.KCap) R.KCap.initSoldier(e); }      // 外伝の「追っ手の騎士」（騎士団の兵。隊長の動きを軽くしたもの。54_kcaptain.js）
     else if (R.Karate) R.Karate.init(e);      // 中ボス「黒瀬 龍士」（karate）と、その写し身（photo）。中身は 52_karate.js
     return e;
   }
@@ -1610,6 +1611,7 @@
     G.mako = null;      // 助っ人の大森（36_mako.js）は、龍が真の力を解き放つたびに駆けつける
     G.guardWait = null; G.guardEnd = false; G.endTalked = false;
     if (!fromCheckpoint || !G.ambDone) G.ambDone = {};      // 待ち伏せ・追われる区間（updStageEvents）。倒しきった待ち伏せは、やり直しても覚えておく
+    if (!fromCheckpoint || !G.storyDone) G.storyDone = {};      // 途中の会話（S.story）。見たものは、やり直しても覚えておく
     G.amb = null; G.chase = null; G.chaseDone = false;
     G.dragonEnd = false;      // 中ボスを倒したか・もう会ったか（やり直しても覚えておく。ステージを最初から始めるときだけ戻す）
     S.enemies.forEach(function (q) { var e = spawn(q[0], q[1], q[2]); if (q[3] != null) e.pat = [q[3], q[4]]; G.enemies.push(e); });      // q[3], q[4] = 潜入のステージの巡回の区間
@@ -1650,10 +1652,10 @@
   // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
   R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : R.Shooter) || null; };      // 'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）
   // 章の題を出して、ステージの曲を始める
-  R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.bgm); };
+  R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
   //   PAR = ステージごとの目安の秒数。縦と空のステージは敵が少ないので、コンボの目安を低くしてある。やり直した回数だけ、ダメージの点が下がる
-  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330, escape: 300 };
+  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330, escape: 540 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
     var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
@@ -1851,6 +1853,29 @@
   function updStageEvents() {
     var S = G.S, p = G.pl, A = S.ambushes, C = S.chase, i, a, m, c;
     if (G.state !== 'play') return;
+    // 途中の会話（S.story = [{ x, key, end, msg, force }]。2026-12-03 の外伝の作りこみ）: その x を越えて、地面に立っているときに始まる。
+    //   潜入の警報のあいだは始めない（force は別）。そのまま 260 ドットより先へ行ったら、その会話は飛ばす。
+    //   end: 'escape' = 会話のあと、潜入の区間を終えて（57_stealth.js の finish）、ステージの曲に替える。msg = そのときの知らせ
+    if (S.story && !G.arena && !G.amb && !G.bossDefeated) {
+      for (i = 0; i < S.story.length; i++) {
+        a = S.story[i];
+        if (G.storyDone[i] || p.x <= a.x) continue;
+        if (!(R.TALKS && R.TALKS[a.key])) { G.storyDone[i] = true; continue; }
+        var hot = !!(G.sth && !G.sth.done && G.sth.alert === 2);
+        if (!a.force && (hot || p.x > a.x + 260)) { if (p.x > a.x + 260) G.storyDone[i] = true; continue; }
+        if (!p.ground || p.st !== 'free') continue;
+        G.storyDone[i] = true; G.shots = []; p.vx = 0;
+        R.beginTalk(a.key, { mid: true, onEnd: (function (q) { return function () {
+          if (q.end === 'escape') {
+            if (R.Stealth) R.Stealth.finish();
+            G.enemies.forEach(function (o) { if (!o.dead && o.reinf) { o.dead = true; burst(o.x, o.y - 20, 8, ['#c8ccd6', '#ffffff'], 1.6, 18); } });
+            R.bgm(G.S.bgm); R.snd('deny'); shake(7); G.flash = Math.max(G.flash || 0, 0.35);
+          }
+          if (q.msg) toast(q.msg, q.col || '#ff4a5e');
+        }; })(a) });
+        return;
+      }
+    }
     if (A) {
       m = G.amb;
       if (!m) {
