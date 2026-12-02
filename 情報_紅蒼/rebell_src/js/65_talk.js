@@ -558,6 +558,25 @@
       { who: 'sannomiya', face: 'smile', bg: null, text: ['今日は、よくがんばったね。', 'まずは、ゆっくり休もう。'] },
       { who: 'kurenai', face: 'silly', text: ['へへっ、さんせーい！', 'おなか、ぺこぺこだよー！'] },
       { who: 'aoi', face: 'smile', text: ['ふふっ。……湖の月、きれいだね。'] }
+    ],
+    // 第3章: 名瀬の港に着いたあと（第3章のマップの上。62_map.js の 'maptalk'）。案内役の梨之迫 ほのかと出会う。
+    //   ゆうべの紅い月で「だれかが来る気がした」・カメラの印が島を指す・神さまの場所が多いので案内する、は私の解釈（2026-12-02）
+    honoka_meet: [
+      { who: 'kurenai', face: 'joy', text: ['とうちゃーく！　ここが、奄美大島かぁ！', '海の色が、ぜんぜんちがうね！'] },
+      { who: 'aoi', face: 'normal', text: ['名瀬の港……。朝の光が、やわらかい。', '……紅、あそこ。だれか、手を振ってる。'] },
+      { who: 'honoka', face: 'talk', pose: 'wave', text: ['おはようございまーす！', 'あのー、船で来た方たち……ですよね？'] },
+      { who: 'kurenai', face: 'surprise', text: ['えっ、あたしたちのこと？'] },
+      { who: 'honoka', face: 'normal', pose: 'bow', text: ['梨之迫 ほのか、です。この島で暮らしています。', '「なしのさこ」って読みます。めずらしいですよね。'] },
+      { who: 'honoka', face: 'puzzled', text: ['ゆうべ、海の上に紅い月が出ていて……。', 'なんだか、だれかが来るような気がしたんです。'] },
+      { who: 'aoi', face: 'puzzled', text: ['……それで、港で待っていてくれたの？'] },
+      { who: 'honoka', face: 'shy', text: ['はい。……あ、ちょっとだけ、', '寝ぼけていたのかも、です。'] },
+      { who: 'kurenai', face: 'silly', text: ['へへっ、なにそれー！　でも、うれしいな。', 'あたしは紅！　こっちは、蒼！'] },
+      { who: 'aoi', face: 'smile', text: ['よろしくね、ほのかさん。', '黒瀬さんのカメラの印が、この島を指しているの。'] },
+      { who: 'honoka', face: 'worry', text: ['この島は、森にも海にも、神さまの場所が多いんです。', '知らずに入ると、迷ってしまうところも……。'] },
+      { who: 'honoka', face: 'guide', text: ['だから、わたしに案内させてください！', '島の道なら、まかせてくださいね。'] },
+      { who: 'kurenai', face: 'joy', text: ['ほんと！？　やったー！', 'ありがとう、ほのかちゃん！'] },
+      { who: 'honoka', face: 'lead', text: ['ふふっ。ゆっくり行きましょう。', '……島のみんなが、見守ってくれていますから。'] },
+      { who: 'aoi', face: 'relief', text: ['うん。……頼りにしてるね、ほのかさん。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -580,6 +599,9 @@
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
     // 帝国騎士（黒騎士）: 第2章 第5話（開聞岳）の山頂で初登場。pics（09_knight_art.js。ユーザーのカットイン素材集から）: normal 通常・威圧 / scorn 蔑視 / glare 激昂 / attack 攻撃。名前はまだ決めていない
     knight: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
+    // 梨之迫 ほのか: 第3章（奄美大島）の案内役。名瀬の港で出会う（39_honoka.js）。pics（09_honoka_art.js）: normal やさしい笑顔 / talk 説明 / puzzled きょとん / surprise 驚き /
+    //   shy 照れ / joy うれしい / worry 心配 / cheer 応援 / guide 道案内 / lead やさしい導き / happy みんなと一緒 / realize 重要な気づき
+    honoka: { side: 1, col: '#e6a8ff', dark: '#1a0a2e', lite: '#6a2a9a', mid: '#3e1668', plate: '#36145a', name: '梨之迫', kana: 'なしのさこ', en: 'NASHINOSAKO HONOKA', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
@@ -597,6 +619,9 @@
     var Kn = (window.REBELL_KNIGHT && window.REBELL_KNIGHT.pics) || {};      // 帝国騎士の絵（ない表情は normal で代わる）
     for (k in Kn) { im = new Image(); im.src = Kn[k]; PICS['knight_' + k] = im; }
     if (PICS.knight_normal && !PICS.knight_smile) PICS.knight_smile = PICS.knight_normal;
+    var Hn = (window.REBELL_HONOKA && window.REBELL_HONOKA.pics) || {};      // 梨之迫 ほのかの絵
+    for (k in Hn) { im = new Image(); im.src = Hn[k]; PICS['honoka_' + k] = im; }
+    if (PICS.honoka_normal && !PICS.honoka_smile) PICS.honoka_smile = PICS.honoka_normal;
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();
@@ -609,14 +634,14 @@
   //   inT = 入りの演出、outT = 終わりの演出（-1 = まだ）、full = 台詞を全部出したか、prev = すべり出ていく前のカットイン
   //   opt.vs = 向かい合っている相手（中ボス）。ステージの途中の会話で、終わったらそのまま戦いに戻る
   R.beginTalk = function (key, opt) {
-    var C = G.pl.chars, lines = R.TALKS[key].filter(function (ln) { return !(C[ln.who] && C[ln.who].down) && !(ln.who === 'mako' && !(G.mako && G.mako.on)); });      // 戦闘不能の子の台詞は飛ばす（大森の台詞は、大森が来ているときだけ）
+    var C = (G.pl && G.pl.chars) || {}, lines = R.TALKS[key].filter(function (ln) { return !(C[ln.who] && C[ln.who].down) && !(ln.who === 'mako' && !(G.mako && G.mako.on)); });      // 戦闘不能の子の台詞は飛ばす（大森の台詞は、大森が来ているときだけ）
     G.talk = { key: key, lines: lines, i: 0, t: 0, T: 0, inT: 0, outT: -1, full: false, prev: null, vs: (opt && opt.vs) || null, mid: !!(opt && opt.mid), onEnd: (opt && opt.onEnd) || null };      // onEnd = 会話が終わったときに呼ぶ      // mid = 相手のいない、ステージの途中・終わりの会話（二人が向かい合って話す）
     G.state = 'talk'; G.stateT = 0;
   };
   function leave(tk) { tk.outT = 0; tk.prev = null; R.snd('switch'); }
   function finish() {
     var vs = G.talk.vs || G.talk.mid, cb = G.talk.onEnd;
-    G.pl.animT = G.talk.T;      // 立ち姿の呼吸を、会話中の続きから
+    if (G.pl) G.pl.animT = G.talk.T;      // 立ち姿の呼吸を、会話中の続きから
     if (R.Tamarin && R.Tamarin.end) R.Tamarin.end(G.talk);      // 変身の会話のあとは、次の場面を白から始める（38_tamarin.js）
     G.talk = null; G.state = 'play'; G.stateT = 0;
     if (!vs) R.openStage();     // ステージの前の会話なら、ここで章の題と曲
@@ -752,7 +777,8 @@
     panel(g, nx, y - 36, nw, 62, 12, W.plate, col, 4);
     if (W.name.length >= 3 && W.kana) {      // 漢字 3 字の名前（三ノ宮）: 名前を小さめにして、読みがなも横にならべる
       T(g, W.name, nx + 22, y + 10, 42, '#ffffff', 'left', U.MIN, '#120a30', 6);
-      T(g, W.kana, nx + 158, y + 6, 26, '#ffffff', 'left', U.font, '#120a30', 5);
+      g.font = '26px ' + U.font; var kw = g.measureText(W.kana).width, ks = kw > nw - 172 ? Math.floor(26 * (nw - 172) / kw) : 26;      // 読みがなが長いとき（なしのさこ）は、名札に収まるよう小さく
+      T(g, W.kana, nx + 158, y + 6, ks, '#ffffff', 'left', U.font, '#120a30', 5);
     }
     else if (W.name.length >= 3) T(g, W.name, nx + nw / 2, y + 9, 40, '#ffffff', 'center', U.MIN, '#120a30', 6);      // 長い名前（たまりん）は、名札のまん中に小さめで
     else {

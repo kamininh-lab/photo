@@ -76,9 +76,9 @@
     },
     {
       // 第3章（2026-12-02 の要望）: 奄美大島。マスは 名瀬（フェリーで上陸）→ 大浜海岸 → 金作原 → 住用のマングローブ → 古仁屋（ユーザーが選んだ 5 つ）。
-      //   ステージはまだ無い（どのマスも「準備中」。見て回れるだけ）。第2章の最後のマス（池田湖）をクリアすると、ここへ進む。
+      //   ステージはまだ無い（どのマスも「準備中」）。第2章の最後のマス（池田湖）をクリアすると、ここへ進む。名瀬に着くと、案内役の梨之迫 ほのかと出会う（39_honoka.js）
       //   道のりは、北の海（鹿児島からのフェリー）から名瀬港へ。make_world_map3.py の絵（NAZE・OHAMA・KINSAKU・MANGRO・KONIYA）と合わせてある
-      no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: true,
+      no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: false,      // 2026-12-02「第3章も順番に開く方式にして」→ 第2章と同じ（unl）。ステージがまだ無いので、いまは名瀬だけ開く
       PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
         [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
       NODE: [4, 6, 8, 11, 16], stages: [null, null, null, null, null],
@@ -175,7 +175,14 @@
       m.d += clamp(goal - m.d, -SPEED, SPEED); m.moveT++;
       var p1 = at(C, m.d); if (Math.abs(p1[0] - p0[0]) > 0.5) m.face = p1[0] > p0[0] ? 1 : -1;
       if (m.moveT % 14 === 0) R.snd('select');
-      if (Math.abs(goal - m.d) < 0.01) { m.at = m.to; m.to = null; m.moveT = 0; m.face = 1; R.snd('checkpoint'); }
+      if (Math.abs(goal - m.d) < 0.01) {
+        m.at = m.to; m.to = null; m.moveT = 0; m.face = 1; R.snd('checkpoint');
+        if ((m.ch || 0) === 2 && m.at === 0 && !G.honokaMet && R.Honoka && R.TALKS && R.TALKS.honoka_meet) {      // 第3章: 名瀬に初めて着いたら、梨之迫 ほのかと出会う（会話は 65_talk.js。地図の上で話す）
+          G.honokaMet = true;
+          R.beginTalk('honoka_meet', { mid: true, onEnd: function () { G.state = 'map'; G.stateT = 0; } });
+          G.state = 'maptalk'; G.stateT = 0;
+        }
+      }
       return;
     }
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
@@ -211,6 +218,12 @@
     function ready(n) { return stageAt(C, n) !== null; }      // ステージのあるマスか（ないマスは「準備中」で水色）
     g.save();
     g.imageSmoothingEnabled = false;
+    var tk0 = G.state === 'maptalk' && G.talk;      // 地図の上の会話: 名瀬（いまいるマス）へ寄せる。上の顔の帯と下の台詞の枠の間に、三人が見えるように
+    if (tk0) {
+      var zu = R.ease(Math.min(1, tk0.inT / 30)) * (tk0.outT >= 0 ? 1 - R.ease(Math.min(1, tk0.outT / 30)) : 1), zc = at(C, m.d), zz = 1 + 0.45 * zu;
+      g.fillStyle = '#06142c'; g.fillRect(0, 0, 1920, 1080);
+      g.translate(960 + (zc[0] - 960) * (1 - zu), 640 + (zc[1] - 640) * (1 - zu)); g.scale(zz, zz); g.translate(-zc[0], -zc[1]);
+    }
     if (img && img.complete && img.naturalWidth) g.drawImage(img, 0, 0, 1920, 1080); else { g.fillStyle = '#140a30'; g.fillRect(0, 0, 1920, 1080); }
     for (k = 0; k < C.PLACES.length; k++) {      // 地名（道のりやマスの下になるよう、先に描く）
       p = C.PLACES[k]; g.globalAlpha = 0.92;
@@ -257,6 +270,8 @@
     g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1;
     hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t);
     hero(g, 'kurenai', pk[0], pk[1] - 30, moving ? m.face : 1, moving, m.moveT, t);
+    if (R.Honoka) R.Honoka.drawMap(g, m.ch || 0, pk, at(C, m.d + 34 * (m.to !== null && C.ND[m.to] < m.d ? -1 : 1)), moving, moving ? m.face : 1, t);      // 第3章の案内役（39_honoka.js）。歩くときは二人の少し前
+    if (G.state === 'maptalk') { g.restore(); return; }      // 地図の上の会話（ほのかとの出会い）: 題や説明の枠は出さない
     if (!moving && m.wait <= 0) {      // いまいるマスの上で、はずむ矢印
       var ay = pk[1] - 150 + Math.sin(t * 0.16) * 8;
       g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(pk[0] - 16, ay - 20); g.lineTo(pk[0] + 16, ay - 20); g.lineTo(pk[0], ay); g.closePath(); g.fill();
