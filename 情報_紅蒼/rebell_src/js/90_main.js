@@ -137,7 +137,12 @@
         break;
       case 'intro':
         G.t++; G.stateT++;
-        if ((ok && G.stateT > 20) || R.introDone()) { R.snd('select'); R.newGame(); }
+        G.introSeen = true;
+        if ((ok && G.stateT > 20) || R.introDone()) {
+          R.snd('select');
+          if (G.introAfter === 0) { G.introAfter = null; R.startStage(0, false, R.STAGES[0].talk); }      // マップのステージ1から来たとき（62_map.js）: そのままステージ1へ
+          else R.newGame();
+        }
         break;
       case 'map':       // 全体マップ（62_map.js）。マスを移動して、決定でステージを始める
         G.t++; G.stateT++; R.updateMap(ok);

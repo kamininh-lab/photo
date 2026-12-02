@@ -177,6 +177,7 @@
     else if (ok && m.t > 24) {
       var st = stageAt(C, m.at);
       if (st === null) R.snd('deny');      // 準備中のマス
+      else if (st === 0 && !G.introSeen && R.drawIntro) { R.snd('start'); G.introAfter = 0; G.state = 'intro'; G.stateT = 0; }      // つづきから来て、まだ序章を見ていないとき: ステージ1の前に序章（2026-12-02「プロローグがでない」）
       else { R.snd('start'); R.startStage(st, false, R.STAGES[st].talk); }
     }
   };
