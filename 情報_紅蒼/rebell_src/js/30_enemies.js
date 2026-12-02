@@ -205,6 +205,7 @@
 
   R.buildEnemies = function () {
     R.SPR.robot = bakeRobot('normal', 1.3, 104, 84, 44, 76);
+    R.SPR.robotS = bakeRobot('normal', 0.85, 70, 58, 30, 52);      // 小さい機兵（見下ろしステージ用。74_topdown.js）
     R.SPR.guard = bakeRobot('guard', 1.8, 150, 122, 62, 112);
     R.SPR.drone = bakeDrone();
     R.SPR.items = bakeItems();
