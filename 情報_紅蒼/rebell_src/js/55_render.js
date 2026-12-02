@@ -458,8 +458,36 @@
     fg.fillStyle = 'rgba(255,255,255,.8)'; for (k = 0; k < 3; k++) fg.fillRect(x + ((G.t >> 2) + k * 19) % (w + 4) - 2, wy, 5, 1);      // 船べりの波
   }
   // 待ち伏せの壁（紅い光の柵）と、追ってくる帝国の重装ローラー車
+  // 外伝（S.oldFilm）: 足もとを流れる黒紫の霧・立ちのぼる紅い火の粉・舞い落ちる黒い羽（2026-12-03「もっとまがまがしく」。中身は私の解釈）
+  function omen(fg) {
+    var GYv = R.GY, t = G.t, i, x, y, u;
+    for (i = 0; i < 9; i++) {      // 霧: 横に長いかたまりが、ゆっくり流れる
+      var w = 90 + ((i * 53) % 80), sp = 0.12 + (i % 4) * 0.05;
+      x = ((i * 137 + t * sp - cam * (0.9 + (i % 3) * 0.12)) % (R.W + 260) + R.W + 260) % (R.W + 260) - 130;
+      y = GYv - 6 - (i % 3) * 5 + Math.sin(t * 0.02 + i) * 2;
+      fg.globalAlpha = 0.16 + 0.06 * Math.sin(t * 0.03 + i * 2); fg.fillStyle = i % 3 ? '#1a0626' : '#3a0a24';
+      fg.fillRect(Math.round(x), Math.round(y), w, 7); fg.fillRect(Math.round(x + w * 0.15), Math.round(y - 3), Math.round(w * 0.6), 3); fg.fillRect(Math.round(x + w * 0.1), Math.round(y + 7), Math.round(w * 0.75), 3);
+    }
+    fg.globalAlpha = 1;
+    for (i = 0; i < 22; i++) {      // 火の粉: 下から上へ
+      var per = 150 + (i * 37) % 120; u = ((t + i * 61) % per) / per;
+      x = ((i * 97 - cam * 0.8) % (R.W + 40) + R.W + 40) % (R.W + 40) - 20 + Math.sin(t * 0.04 + i * 1.7) * 6;
+      y = GYv + 10 - u * (150 + (i % 5) * 20);
+      fg.globalAlpha = (1 - u) * 0.85; fg.fillStyle = i % 4 === 0 ? '#ffb060' : i % 4 === 1 ? '#c060ff' : '#ff3048';
+      fg.fillRect(Math.round(x), Math.round(y), 1, i % 5 === 0 ? 2 : 1);
+    }
+    for (i = 0; i < 6; i++) {      // 黒い羽: ひらひら落ちる
+      var pf = 420 + (i * 71) % 200; u = ((t + i * 173) % pf) / pf;
+      x = ((i * 211 - cam * 0.7) % (R.W + 60) + R.W + 60) % (R.W + 60) - 30 + Math.sin(u * 14 + i) * 14;
+      y = -10 + u * (GYv + 20);
+      fg.globalAlpha = 0.8; fg.fillStyle = '#06020a';
+      if (Math.sin(u * 14 + i) > 0) { fg.fillRect(Math.round(x), Math.round(y), 4, 1); fg.fillRect(Math.round(x + 1), Math.round(y + 1), 2, 1); } else { fg.fillRect(Math.round(x), Math.round(y), 1, 4); fg.fillRect(Math.round(x + 1), Math.round(y + 1), 1, 2); }
+    }
+    fg.globalAlpha = 1;
+  }
   function dayEvents(fg) {
     var GYv = R.GY, t = G.t, k, x, c = G.chase;
+    if (G.S.oldFilm) omen(fg);
     if (G.amb && G.arena) {
       [G.arena[0], G.arena[1]].forEach(function (ax) {
         x = Math.round(ax - cam); if (x < -8 || x > R.W + 8) return;
