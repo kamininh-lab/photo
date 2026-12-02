@@ -593,11 +593,11 @@
       { who: 'kcap', face: 'normal', text: ['……行け。', '今夜、俺は誰も見なかった。'] },
       { who: 'kknight', face: 'surprise', text: ['……いいのか。', 'お前が、罰を受けることになる。'] },
       { who: 'kcap', face: 'scorn', text: ['勘違いするな。', '次に会うときは、紋章を賭けて戦う。'] },
-      { who: 'kurose', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
-      { who: 'kurose', face: 'camera', text: ['最後に、一枚だけ撮らせてくれ。'] },
+      { who: 'kuroseQ', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
+      { who: 'kuroseQ', face: 'camera', text: ['最後に、一枚だけ撮らせてくれ。'] },
       { who: 'kcap', face: 'normal', bg: 'photo', text: ['……おかしなやつだ。', '城から逃げる夜に、写真か。'] },
-      { who: 'kurose', face: 'grin', text: ['撮っておかないと、思い出は消えちまうからな。'] },
-      { who: 'kurose', face: 'reach', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
+      { who: 'kuroseQ', face: 'grin', text: ['撮っておかないと、思い出は消えちまうからな。'] },
+      { who: 'kuroseQ', face: 'reach', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
     ],
     // 第3章: 名瀬の港に着いたあと（第3章のマップの上。62_map.js の 'maptalk'）。案内役の梨之迫 ほのかと出会う。
     //   ゆうべの紅い月で「だれかが来る気がした」・カメラの印が島を指す・神さまの場所が多いので案内する、は私の解釈（2026-12-02）
@@ -689,7 +689,7 @@
     sannomiya: { side: 1, col: '#8ab8ff', dark: '#06122e', lite: '#1a4a9a', mid: '#10306a', plate: '#0e2a60', name: '三ノ宮', kana: 'さんのみや', en: 'SANNOMIYA', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
     // 帝国騎士（黒騎士）: 第2章 第5話（開聞岳）の山頂で初登場。pics（09_knight_art.js。ユーザーのカットイン素材集から）: normal 通常・威圧 / scorn 蔑視 / glare 激昂 / attack 攻撃。名前はまだ決めていない
-    kknight: { side: -1, col: '#ffd36a', dark: '#1a1004', lite: '#6a4a10', mid: '#3a2808', plate: '#3a2a08', name: '黒瀬', kana: 'くろせ', en: 'KUROSE  -  IMPERIAL KNIGHT', icon: null, pics: true, img: 'kkFace_' },      // 外伝: 兜をかぶった黒瀬（20_chars.js が顔を読み込む）
+    kknight: { side: -1, col: '#ffd36a', dark: '#1a1004', lite: '#6a4a10', mid: '#3a2808', plate: '#3a2a08', name: '？？？', kana: '', en: '???  -  IMPERIAL KNIGHT', icon: null, pics: true, img: 'kkFace_' },      // 外伝: 兜をかぶった黒瀬（20_chars.js が顔を読み込む）
     kcap: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '追っ手の隊長', kana: '', en: 'PURSUIT CAPTAIN', icon: null, pics: true },      // 外伝: 開聞岳の騎士の昔の姿（絵は knight と同じ）
     knight: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
     // 梨之迫 ほのか: 第3章（奄美大島）の案内役。名瀬の港で出会う（39_honoka.js）。pics（09_honoka_art.js）: normal やさしい笑顔 / talk 説明 / puzzled きょとん / surprise 驚き /
@@ -697,6 +697,9 @@
     honoka: { side: 1, col: '#e6a8ff', dark: '#1a0a2e', lite: '#6a2a9a', mid: '#3e1668', plate: '#36145a', name: '梨之迫', kana: 'なしのさこ', en: 'NASHINOSAKO HONOKA', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
+  // 外伝: 兜を脱いだ黒瀬。絵は黒瀬のまま、名前だけ伏せる（2026-12-03 の要望「外伝の黒瀬は名前を？？？にして」）
+  WHO.kuroseQ = {}; for (var wk in WHO.kurose) WHO.kuroseQ[wk] = WHO.kurose[wk];
+  WHO.kuroseQ.name = '？？？'; WHO.kuroseQ.kana = ''; WHO.kuroseQ.en = '???';
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
