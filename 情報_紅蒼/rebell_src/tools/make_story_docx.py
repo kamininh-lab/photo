@@ -20,9 +20,9 @@ for m in re.finditer(r'\n    (\w+): \[(.*?)\n    \]', body, re.S):
         items.append((it.group(1), re.findall(r"'([^']*)'", it.group(2))))
     TALKS[m.group(1)] = items
 
-NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫', 'kknight': '黒瀬（騎士）', 'kcap': '追っ手の隊長'}
+NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫', 'kknight': '？？？', 'kuroseQ': '？？？', 'kcap': '追っ手の隊長'}
 COL = {'kurenai': RGBColor(0xD0, 0x2C, 0x86), 'aoi': RGBColor(0x1E, 0x6F, 0xC0), 'shikaku': RGBColor(0xB0, 0x7A, 0x00),
-       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64), 'kknight': RGBColor(0xA0, 0x78, 0x10), 'kcap': RGBColor(0x5A, 0x3C, 0x8C)}
+       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64), 'kknight': RGBColor(0xA0, 0x78, 0x10), 'kuroseQ': RGBColor(0x7A, 0x3C, 0xC0), 'kcap': RGBColor(0x5A, 0x3C, 0x8C)}
 JP = 'Yu Mincho'; JPG = 'Yu Gothic'
 
 doc = Document()
@@ -433,7 +433,8 @@ note('会話が終わると、ステージクリア。第2章のマップへ戻�
 # ---- 外伝 ----（2026-12-02。第2章と第3章のあいだ。ユーザー指定: 昔の話（騎士をやめた日）・仲間の騎士は追っ手の隊長として戦う・池田湖のあと自動で始まる）
 doc.add_heading('外伝　黒き騎士の離反', level=1)
 note('第2章 第6話（池田湖）のあと、第3章の前に、自動で始まる。一度クリアすると、もう出てこない（つづきコードにも残る）。'
-     '時は昔。黒瀬が帝国の騎士をやめ、城を抜け出した夜の話。操作するのは騎士の姿の黒瀬ひとり（交代と合体技はない）。')
+     '時は昔。黒瀬が帝国の騎士をやめ、城を抜け出した夜の話。操作するのは騎士の姿の黒瀬ひとり（交代と合体技はない）。'
+     '外伝のあいだ、黒瀬の名前は画面に出ず、「？？？」と出る（会話の名札・画面左上・ポーズ画面）。')
 note('夜の帝国の城。紅い月の下、城壁の上を右へ進む横スクロール。胸壁とたいまつ、帝国の旗。途中で騎士たちに囲まれる場所があり、'
      '後半は、うしろから迫る追っ手の重装車から逃げる区間になる。最後は城門の前で、追っ手の隊長と戦う。')
 doc.add_heading('城を出る前に', level=3)

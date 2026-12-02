@@ -2877,7 +2877,7 @@ window.REBELL_TAMARIN = {
   R.setSkin = function (on) {
     on = !!(on && R.SPR.kknight);
     if (on === !!SKIN) return;
-    if (on) { SKIN = { spr: R.SPR.kurenai, st: R.STAND.kurenai, nm: R.NAMES && R.NAMES.kurenai }; R.SPR.kurenai = R.SPR.kknight; R.STAND.kurenai = R.STAND.kknight; if (R.NAMES) R.NAMES.kurenai = '黒瀬'; }
+    if (on) { SKIN = { spr: R.SPR.kurenai, st: R.STAND.kurenai, nm: R.NAMES && R.NAMES.kurenai }; R.SPR.kurenai = R.SPR.kknight; R.STAND.kurenai = R.STAND.kknight; if (R.NAMES) R.NAMES.kurenai = '？？？'; }      // 外伝では名前を伏せる（2026-12-03）
     else { R.SPR.kurenai = SKIN.spr; R.STAND.kurenai = SKIN.st; if (R.NAMES) R.NAMES.kurenai = SKIN.nm; SKIN = null; }
   };
   R.skinOn = function () { return !!SKIN; };
@@ -10363,7 +10363,7 @@ window.REBELL_TAMARIN = {
   function charBlock(g, who, y, active) {
     var p = G.pl, c = p.chars[who], K = who === 'kurenai';
     portrait(g, who, 69, y, 168, 114, active, c.down);
-    if (K && solo()) { T(g, '黒瀬', 281, y + 46, 44, GOLD, 'center', MIN, '#120a30', 8); T(g, 'KUROSE', 281, y + 78, 19, '#ffffff', 'center', UI, '#120a30', 4); }
+    if (K && solo()) { T(g, '？？？', 281, y + 46, 44, GOLD, 'center', MIN, '#120a30', 8); T(g, '???', 281, y + 78, 19, '#ffffff', 'center', UI, '#120a30', 4); }
     else {
       T(g, K ? '紅' : '蒼', 281, y + 50, 62, K ? RED : CYAN, 'center', MIN, '#120a30', 8);
       T(g, K ? 'KURENAI' : 'AOI', 281, y + 78, 19, '#ffffff', 'center', UI, '#120a30', 4);
@@ -11765,7 +11765,7 @@ window.REBELL_TAMARIN = {
     dim(g, 0.62);
     T(g, 'PAUSE', 960, 270, 96, '#ffffff', 'center', SERIF, PINK, 10);
     if (!solo()) helpPanel(g, 1);
-    var rows = [solo() ? ['黒瀬', '騎士の剣の重い大振り・ひるまない（外伝は、ひとりで戦う）'] : ['紅 / 蒼', '紅: 大鎌の重い大振り・ひるまない　蒼: 速い連撃・一発は軽い'], ['←→ / A D', '移動（逆を押すと切り返し）'], ['Space / W / ↑', 'ジャンプ　空中でもう一度押すと宙返り'], ['J / Z', '攻撃（押すたびにコンボ・締めの後は 1 段目へ戻って続く）'], ['つながる瞬間に押す', 'BEAT: 続くほど SP と交錯ゲージがたまりやすい（連打は MISS）'], ['攻撃を長押し', 'チャージ攻撃　離すと 紅: 紅月旋　蒼: 蒼月一閃（光ったら最大）'], ['↓ + 攻撃', '地上: 斬り上げて追いかける　空中: 急降下'],
+    var rows = [solo() ? ['？？？', '騎士の剣の重い大振り・ひるまない（外伝は、ひとりで戦う）'] : ['紅 / 蒼', '紅: 大鎌の重い大振り・ひるまない　蒼: 速い連撃・一発は軽い'], ['←→ / A D', '移動（逆を押すと切り返し）'], ['Space / W / ↑', 'ジャンプ　空中でもう一度押すと宙返り'], ['J / Z', '攻撃（押すたびにコンボ・締めの後は 1 段目へ戻って続く）'], ['つながる瞬間に押す', 'BEAT: 続くほど SP と交錯ゲージがたまりやすい（連打は MISS）'], ['攻撃を長押し', 'チャージ攻撃　離すと 紅: 紅月旋　蒼: 蒼月一閃（光ったら最大）'], ['↓ + 攻撃', '地上: 斬り上げて追いかける　空中: 急降下'],
       ['U / G', '遠距離　紅: 鎖鎌を投げて敵を引き寄せる　蒼: 飛ぶ斬撃を 3 連射'], ['空中で U / G', '紅: 鎌を打ち込んで叩きつける　蒼: 空中から撃つ（↓で斜め下）'],
       ['L / C / Shift', 'ダッシュ（空中は紅 1 回・蒼 2 回）　ぎりぎりでかわすとスロー'], ['ダッシュ中に攻撃', 'ダッシュ斬り'], ['攻撃が当たった後', 'ジャンプ・ダッシュで動きを打ち切れる'], ['Q / E', 'キャラチェンジ（斬り込みながら交代）'], ['攻撃を当てた直後に交代', 'チェイン: 登場攻撃が強くなる'], ['K / X', '特技（SP 30）　紅: 紅蓮砕　蒼: 蒼刃閃'], ['→ / ↑ / ↓ と K','紅: 紅蓮旋舞・昇月鎌・血華葬　蒼: 瞬影斬・天翔刃・蒼雨'], ['F / V', '合体技「紅蒼交錯」（ゲージ満タン）'], ['1 / 2　　M / B', '薬 / 結晶　　音 / 光のにじみ'], ['テンキー（2P）', '四角のドローン　8462: 移動　0: 電撃弾　5: 修理　+: シールド']];
     if (solo()) {      // 外伝: 交代・交錯・ドローンの行を外し、技の名前を黒瀬のものに
@@ -13052,11 +13052,11 @@ window.REBELL_TAMARIN = {
       { who: 'kcap', face: 'normal', text: ['……行け。', '今夜、俺は誰も見なかった。'] },
       { who: 'kknight', face: 'surprise', text: ['……いいのか。', 'お前が、罰を受けることになる。'] },
       { who: 'kcap', face: 'scorn', text: ['勘違いするな。', '次に会うときは、紋章を賭けて戦う。'] },
-      { who: 'kurose', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
-      { who: 'kurose', face: 'camera', text: ['最後に、一枚だけ撮らせてくれ。'] },
+      { who: 'kuroseQ', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
+      { who: 'kuroseQ', face: 'camera', text: ['最後に、一枚だけ撮らせてくれ。'] },
       { who: 'kcap', face: 'normal', bg: 'photo', text: ['……おかしなやつだ。', '城から逃げる夜に、写真か。'] },
-      { who: 'kurose', face: 'grin', text: ['撮っておかないと、思い出は消えちまうからな。'] },
-      { who: 'kurose', face: 'reach', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
+      { who: 'kuroseQ', face: 'grin', text: ['撮っておかないと、思い出は消えちまうからな。'] },
+      { who: 'kuroseQ', face: 'reach', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
     ],
     // 第3章: 名瀬の港に着いたあと（第3章のマップの上。62_map.js の 'maptalk'）。案内役の梨之迫 ほのかと出会う。
     //   ゆうべの紅い月で「だれかが来る気がした」・カメラの印が島を指す・神さまの場所が多いので案内する、は私の解釈（2026-12-02）
@@ -13148,7 +13148,7 @@ window.REBELL_TAMARIN = {
     sannomiya: { side: 1, col: '#8ab8ff', dark: '#06122e', lite: '#1a4a9a', mid: '#10306a', plate: '#0e2a60', name: '三ノ宮', kana: 'さんのみや', en: 'SANNOMIYA', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
     // 帝国騎士（黒騎士）: 第2章 第5話（開聞岳）の山頂で初登場。pics（09_knight_art.js。ユーザーのカットイン素材集から）: normal 通常・威圧 / scorn 蔑視 / glare 激昂 / attack 攻撃。名前はまだ決めていない
-    kknight: { side: -1, col: '#ffd36a', dark: '#1a1004', lite: '#6a4a10', mid: '#3a2808', plate: '#3a2a08', name: '黒瀬', kana: 'くろせ', en: 'KUROSE  -  IMPERIAL KNIGHT', icon: null, pics: true, img: 'kkFace_' },      // 外伝: 兜をかぶった黒瀬（20_chars.js が顔を読み込む）
+    kknight: { side: -1, col: '#ffd36a', dark: '#1a1004', lite: '#6a4a10', mid: '#3a2808', plate: '#3a2a08', name: '？？？', kana: '', en: '???  -  IMPERIAL KNIGHT', icon: null, pics: true, img: 'kkFace_' },      // 外伝: 兜をかぶった黒瀬（20_chars.js が顔を読み込む）
     kcap: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '追っ手の隊長', kana: '', en: 'PURSUIT CAPTAIN', icon: null, pics: true },      // 外伝: 開聞岳の騎士の昔の姿（絵は knight と同じ）
     knight: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
     // 梨之迫 ほのか: 第3章（奄美大島）の案内役。名瀬の港で出会う（39_honoka.js）。pics（09_honoka_art.js）: normal やさしい笑顔 / talk 説明 / puzzled きょとん / surprise 驚き /
@@ -13156,6 +13156,9 @@ window.REBELL_TAMARIN = {
     honoka: { side: 1, col: '#e6a8ff', dark: '#1a0a2e', lite: '#6a2a9a', mid: '#3e1668', plate: '#36145a', name: '梨之迫', kana: 'なしのさこ', en: 'NASHINOSAKO HONOKA', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
+  // 外伝: 兜を脱いだ黒瀬。絵は黒瀬のまま、名前だけ伏せる（2026-12-03 の要望「外伝の黒瀬は名前を？？？にして」）
+  WHO.kuroseQ = {}; for (var wk in WHO.kurose) WHO.kuroseQ[wk] = WHO.kurose[wk];
+  WHO.kuroseQ.name = '？？？'; WHO.kuroseQ.kana = ''; WHO.kuroseQ.en = '???';
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
