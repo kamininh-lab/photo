@@ -20,7 +20,7 @@ for m in re.finditer(r'\n    (\w+): \[(.*?)\n    \]', body, re.S):
         items.append((it.group(1), re.findall(r"'([^']*)'", it.group(2))))
     TALKS[m.group(1)] = items
 
-NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士'}
+NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫'}
 COL = {'kurenai': RGBColor(0xD0, 0x2C, 0x86), 'aoi': RGBColor(0x1E, 0x6F, 0xC0), 'shikaku': RGBColor(0xB0, 0x7A, 0x00),
        'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64)}
 JP = 'Yu Mincho'; JPG = 'Yu Gothic'
@@ -425,6 +425,26 @@ doc.add_heading('池田湖のほとり', level=3)
 note('夜の池田湖。湖に紅い月と開聞岳がうつる。ゴールの旗のそばに、三ノ宮先生の車。先生・咲・たまりんと合流して、山頂のこと（帝国騎士・幼い竜・黒瀬のカメラの写真）を知らせる。')
 talk('ikeda_end')
 note('会話が終わると、ステージクリア。第2章のマップへ戻る。')
+
+# ---- 第3章 ----（2026-12-02。ステージはまだ無い。プロローグと、名瀬での出会いまで）
+doc.add_heading('第3章　AMAMI OSHIMA', level=1)
+doc.add_heading('プロローグ', level=2)
+note('第2章 第6話（池田湖）をクリアすると、第3章へ進む。月夜の海を背に、ドット文字が下から上へ流れる（決定で飛ばせる）。'
+     '（夜明け前の青い海。白く光る月と、海の上の光の道。遠くに湯湾岳のある島の影、手前の岩にガジュマル。光の道の上に、二人を乗せた小舟。海から光の粒が立ちのぼる）')
+for s in ['追っ手を振り切った、その夜明け。', '二人は、南の海へと船を出した。', '', '鹿児島のはるか南、黒潮の流れの先に、神々の宿る島がある。', '',
+          '海の彼方には、ネリヤカナヤ――神の住む国があると、島の人々は、語り継いできた。', '', '深い森は息をひそめ、白い砂の浜に、波が祈りを運ぶ。', '',
+          'けれど、紅い月はこの海の上にも、昇っていた。', '', '島の祈りは、いったい何を守ってきたのか。', '', '神の島は、静かに二人を待っていた。']:
+    if not s: para(after=0); continue
+    big = s.startswith('神の島は')
+    para(s, align=WD_ALIGN_PARAGRAPH.CENTER, after=2, bold=big, size=(13 if big else None), color=(RGBColor(0xB0, 0x80, 0x20) if big else None))
+doc.add_heading('全体マップ', level=2)
+note('プロローグが終わると、第3章の全体マップ（奄美大島。北が上）が出る。マスは 5 つ: 名瀬（港町）→ 大浜海岸 → 金作原の原生林 → 住用のマングローブ → 古仁屋。'
+     '第2章と同じく、クリアした次のマスまで順番に開く。いまはステージがまだ無いので、開いているのは名瀬だけ（「準備中」）。')
+doc.add_heading('名瀬の港（案内役との出会い）', level=3)
+note('二人が北の海から名瀬のマスに着くと、地図が名瀬へ寄り、町のほうから女の子が歩いてくる。梨之迫 ほのか（なしのさこ ほのか）。'
+     'やさしくて、少し天然な、島の案内役。手を振り、おじぎをして、島の道案内を申し出る。')
+talk('honoka_meet')
+note('会話が終わると、第3章のマップへ戻る。これからは、ほのかが二人の少し前を歩いて道案内をする。')
 
 doc.save(OUT)
 print('saved', OUT, {k: len(v) for k, v in TALKS.items()})
