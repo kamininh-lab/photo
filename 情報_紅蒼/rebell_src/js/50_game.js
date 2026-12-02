@@ -337,6 +337,7 @@
     // 中ボス（52_karate.js）は、受け方を自分で決める: false = 見切って当たらない / { mul, guard } = ダメージの倍率と、ガードしたか
     var gd = e.onHit ? e.onHit(e, dmg, dir, kb, opt) : null;
     if (gd === false) return false;
+    if (G.S.stealth && R.Stealth && R.Stealth.onHit(e, opt)) { dmg = e.hp * 4 + 99; opt.heavy = true; }      // 潜入のステージ: 気づかれる前の一撃で倒す（SILENT TAKEDOWN）
     var p = G.pl, counter = p.counterT > 0 && !opt.env && !(gd && gd.guard);      // ジャスト回避のあとの最初の一撃は「反撃」: 1.5 倍
     var d = Math.round(dmg * atkMul() * rand(0.92, 1.08) * (opt.weak ? 1.6 : 1) * (gd ? gd.mul : 1) * (counter ? 1.5 : 1));
     var cx = opt.cx != null ? opt.cx : e.x, cy = opt.cy != null ? opt.cy : e.y - e.h * 0.55;
@@ -956,7 +957,7 @@
     for (i = 0; i < (G.lasers || []).length; i++) {
       L = G.lasers[i]; ph = (G.time + L.off) % L.per; on = ph >= L.per * 0.5;
       L.warn = !on && ph >= L.per * 0.5 - 20; L.on = on;
-      if (on && p.inv <= 0 && R.overlap(pb, { x: L.x, y: L.y - 2, w: L.w, h: 4 })) hurtPlayer(10, p.x < L.x + L.w / 2 ? -1 : 1, false);
+      if (on && p.inv <= 0 && R.overlap(pb, { x: L.x, y: L.y - 2, w: L.w, h: 4 })) { hurtPlayer(10, p.x < L.x + L.w / 2 ? -1 : 1, false); if (G.S.stealth && R.Stealth) R.Stealth.alarm('センサーに触れた！'); }      // 潜入のステージでは、警報も鳴る
     }
   }
   var FAN_ACC = 0.85, FAN_MAX = -4.6, CRUMBLE_T = 36, CRUMBLE_BACK = 150;
@@ -1065,6 +1066,7 @@
     var p = G.pl, I = R.input, K = p.who === 'kurenai', T = ATK[p.who], B = BASE[p.who], a, nx;
     var move = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), speed = B.speed;
     var jumpHit = I.hit.jump || I.hit.up, jumpHeld = I.down.jump || I.down.up, wasGround = p.ground, grav = 0.45;
+    if (G.S.stealth && R.Stealth) speed *= R.Stealth.sneak(p, I);      // 潜入のステージ: ↓ を押したまま = しゃがんで、そっと歩く
     p.animT++;
     ['inv', 'dashCd', 'switchCd', 'drop', 'hurtFlash', 'flipT', 'landT', 'stretchT', 'dashWin', 'justCd', 'battleT', 'angerT', 'hurtFaceT', 'joyT', 'stopT', 'wallT', 'kickT', 'counterT'].forEach(function (k) { if (p[k] > 0) p[k]--; });
     if (p.counterT > 0 && G.t % 3 === 0) part(p.x + rand(-9, 9), p.y - rand(2, 34), rand(-0.3, 0.3), rand(-1.4, -0.5), 14, G.t % 2 ? '#ffe04a' : '#ffffff', 2, 0, true);      // 反撃の構えの間は、体から金色の光が立つ
@@ -1313,7 +1315,7 @@
       if (e.stT === 24) { e.vx = e.face * 2.6; R.snd('slash_red1'); }
       if (e.stT >= 24 && e.stT <= 32 && R.overlap({ x: e.face > 0 ? e.x : e.x - 40, y: e.y - 40, w: 40, h: 36 }, box(p))) hurtPlayer(10, e.face, false);
       if (e.stT > 52) { e.st = 'idle'; e.cd = rand(40, 80); }
-    } else {
+    } else if (!(G.S.stealth && R.Stealth && R.Stealth.robot(e))) {      // 潜入のステージ（名瀬）: 警報の前は、57_stealth.js が巡回・見回りを決める
       if (ad < 230 && Math.abs(p.y - e.y) < 90 && onScreen(e.x, 60, e.y)) {
         e.face = R.sign(dx);
         if (ad < 42 && e.cd <= 0) { e.st = 'attack'; e.stT = 0; }
@@ -1354,6 +1356,7 @@
     }
   }
   function updDrone(e) {
+    if (G.S.stealth && R.Stealth && R.Stealth.drone(e)) return;      // 潜入のステージ: 警報の前は、サーチライトを振って見回る（57_stealth.js）
     var p = G.pl, dx = p.x - e.x;
     e.animT++; e.stT++; if (e.cd > 0) e.cd--;
     if (Math.abs(dx) < 260 && onScreen(e.x, 30, e.y)) {
@@ -1436,7 +1439,7 @@
     pb = box(p);
     for (i = 0; i < G.enemies.length; i++) {
       e = G.enemies[i];
-      if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.invul > 0 || e.hide) continue;
+      if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
       parts = hurtboxes(e);
       for (j = 0; j < parts.length; j++) {
         b = parts[j];
@@ -1587,7 +1590,7 @@
     if (!fromCheckpoint || !G.ambDone) G.ambDone = {};      // 待ち伏せ・追われる区間（updStageEvents）。倒しきった待ち伏せは、やり直しても覚えておく
     G.amb = null; G.chase = null; G.chaseDone = false;
     G.dragonEnd = false;      // 中ボスを倒したか・もう会ったか（やり直しても覚えておく。ステージを最初から始めるときだけ戻す）
-    S.enemies.forEach(function (q) { G.enemies.push(spawn(q[0], q[1], q[2])); });
+    S.enemies.forEach(function (q) { var e = spawn(q[0], q[1], q[2]); if (q[3] != null) e.pat = [q[3], q[4]]; G.enemies.push(e); });      // q[3], q[4] = 潜入のステージの巡回の区間
     S.items.forEach(function (q) { G.items.push({ type: q[0], x: q[1], y: q[2], t: 0, open: false }); });
     // 端末・バネは、x だけ（地面の上）か、[x, y]（縦のステージの足場の上）
     G.terminals = S.checkpoints.map(function (q) { return typeof q === 'number' ? { x: q, y: GY, on: false } : { x: q[0], y: q[1], on: false }; });
@@ -1613,6 +1616,7 @@
     G.cam.x = clamp(sx - 180, 0, S.len - R.W); G.cam.y = S.vertical ? towerCam(sy) : 0;
     if (S.sky) { G.cam.x = clamp(sx - 110, 0, S.path[S.path.length - 1][0]); G.cam.y = skyY(G.cam.x); G.skyWait = 100; }      // 空のステージ: 始めてしばらくは、画面を止めておく
     G.goalT = 0;
+    if (S.stealth && R.Stealth) R.Stealth.start(S); else G.sth = null;      // 潜入のステージ（57_stealth.js）
     G.card = null; G.talk = null;
     G.state = 'play'; G.stateT = 0; G.fade = 1; G.fadeDir = -1;
     var SHs = R.shooterOf(S); if (SHs) { SHs.start(fromCheckpoint, talk); return; }      // シューティングのステージ（第2章 第3話。70_shooter.js）: ここから先は R.Shooter が受けもつ（G.state は 'shoot'）
@@ -1627,24 +1631,26 @@
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
   //   PAR = ステージごとの目安の秒数。縦と空のステージは敵が少ないので、コンボの目安を低くしてある。やり直した回数だけ、ダメージの点が下がる
-  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260 };
+  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330 };
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
     var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
     var sec = s.time / 60, par = PAR[S.id] || 240, ct = S.sky || S.vertical ? [20, 10, 4] : [50, 30, 12];
     var tp = sec <= par ? 3 : sec <= par * 1.35 ? 2 : sec <= par * 1.8 ? 1 : 0;
-    var cp = s.combo >= ct[0] ? 3 : s.combo >= ct[1] ? 2 : s.combo >= ct[2] ? 1 : 0;
+    var cp = s.combo >= ct[0] ? 3 : s.combo >= ct[1] ? 2 : s.combo >= ct[2] ? 1 : 0, nf = s.found || 0;
+    if (S.stealth) cp = nf === 0 ? 3 : nf === 1 ? 2 : nf <= 3 ? 1 : 0;      // 潜入のステージ: 見つかった回数（0 回で 3 点）
     var dp = Math.max(0, (s.dmg <= 20 ? 3 : s.dmg <= 70 ? 2 : s.dmg <= 150 ? 1 : 0) - s.retry);
     var sp = s.best >= 5 ? 3 : s.best >= 4 ? 2 : s.best >= 2 ? 1 : 0;
     var total = tp + cp + dp + sp, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
     return {
-      rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['MAX COMBO', s.combo + ' HIT', cp], ['DAMAGE', Math.round(s.dmg) + (s.retry ? '（やり直し ' + s.retry + '）' : ''), dp], ['STYLE', R.STYLE_NAMES[s.best] || '-', sp]],
+      rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], S.stealth ? ['ALERT', nf + ' 回', cp] : ['MAX COMBO', s.combo + ' HIT', cp], ['DAMAGE', Math.round(s.dmg) + (s.retry ? '（やり直し ' + s.retry + '）' : ''), dp], ['STYLE', R.STYLE_NAMES[s.best] || '-', sp]],
       total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D'
     };
   };
   R.newGame = function () {
     G.pl = newPlayer(); G.time = 0; G.kills = 0; G.maxCombo = 0; G.helpT = 60 * 14; G.respawn = null;
     G.unlocked = 0; G.ranks = {}; G.S = R.STAGES[0];
+    G.ch2Open = false; G.pro3Seen = false; G.honokaMet = false; G.mapSeen = null;      // つづきコードを読んだあとに「はじめから」を選んでも、前の進み具合が残らないように（64_save.js の apply は、このあとで上書きする）
     if (R.openMap) R.openMap(-1, false);      // 全体マップへ（62_map.js）。第1話のマスで決定を押すと、紅と蒼の会話からステージが始まる
     else R.startStage(0, false, 'stage1');
   };
@@ -1799,6 +1805,7 @@
     if (G.cross) updCross(); else if (!(G.slow > 0) || G.t % 3 === 0) { updEnemies(); updShots(); }
     if (!G.cross) updTouch();
     updItems(); updFx(); updBossTrigger(); updStageEvents(); updSpikes();
+    if (G.S.stealth && R.Stealth) R.Stealth.update(R.GX);      // 潜入: 監視カメラ・警報の残り時間・増援
     // カメラ
     if (G.S.sky) { skyScroll(); return; }      // 空のステージ: 主人公には合わせず、決まった道のりを進む
     var p = G.pl, tx = p.x - R.W * 0.42 + p.face * 26, lo = 0, hi = G.S.len - R.W;
@@ -1889,7 +1896,7 @@
   R.GX = {
     fx: fx, part: part, burst: burst, text: text, toast: toast, shake: shake, dust: dust, box: box, onScreen: onScreen, groundAt: groundAt,
     moveBody: moveBody, hurtPlayer: hurtPlayer, shoot: shoot, dropItem: dropItem, gainExp: gainExp, spawn: spawn, MID: MID,
-    damageEnemy: damageEnemy, hurtboxes: hurtboxes, openChests: openChests      // 四角のドローン（58_drone.js）の弾
+    damageEnemy: damageEnemy, hurtboxes: hurtboxes, openChests: openChests, styleAdd: styleAdd, floorAt: floorAt      // 四角のドローン（58_drone.js）の弾
   };
   R.G = G;
 })();
