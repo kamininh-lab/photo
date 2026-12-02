@@ -239,45 +239,13 @@
       talk: 'ikeda', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     },
     {
-      // 第3章 第1話（名瀬）: 港町の横スクロールアクション（2026-12-02 の要望「第3章ステージは港町の横スクロールアクションにしてください」）。
-      //   ch: 3・day = 昼の絵（谷山と同じ作り）。遠景は奄美の緑の山なみと名瀬の湾（buildNazeFar）、中景は港のフェリーと白い町並み・高倉（buildNazeMid）、地形は buildPort。
-      //   右へ: フェリーの岸壁 → 魚市場 → 商店街のアーケード → ガジュマルの並木とサンゴの石垣 → 町のはずれの標識（goal）。ボスはいない。
-      //   2026-12-02 の要望「ステージ１は、…ステルスアクションゲームとして作りこんで」→ stealth = 潜入のステージ（57_stealth.js）。
-      //     enemies の 4・5 番目 = 巡回の区間。cams = 監視カメラ [x, y, 向き]。hides = 物陰 [x0, x1]（中景・地形の絵の網の台・市場の台・店の奥・ガジュマルの根もと）。
-      //     待ち伏せは置かない（見つかると、警報で増援が来る）。レーザー柵は赤外線センサー（触れると警報）
-      //   穴は港の水面（落ちるとゲームオーバー）。movers の 'boat' = 漁船（甲板に乗って港を渡る。55_render.js）。blocks は、積んだ木箱と魚箱（portCrate）。
-      //   withHonoka = ステージの前の会話に、ほのかが最初から立っている（最後の台詞のあと、近道へ走っていく。39_honoka.js）。ゴールのあとの会話では、右から歩いてくる。
-      //   goalSign = ゴールの標識の文字（90_main.js の dayDecals）。ステージの中身と会話は私の解釈。運河のときと同じく、水ぎわのすぐ近くには地上の機兵を置かない
-      id: 'naze', ch: 3, day: true, stealth: true, title: '第1話　名瀬　港町に潜入せよ', sub: 'STAGE 1  -  NAZE PORT INFILTRATION', bgm: 'city', len: 5200,
-      talk: 'naze', endTalk: 'naze_end', withHonoka: true,
-      goalMsg: '港町を抜けた！ ― 大浜海岸へ',
-      goalSign: ['大浜海岸', 'OHAMA BEACH  →', '奄美市　名瀬'],
-      ground: [[0, 1100], [1230, 2380], [2500, 3640], [3780, 5200]],
-      blocks: [[380, 56, 30], [436, 56, 58], [860, 60, 34], [1400, 60, 32], [1460, 60, 62], [1960, 56, 40], [2620, 60, 32], [2680, 60, 64], [3330, 56, 36],
-      [3950, 60, 34], [4010, 60, 66], [4480, 56, 40]],
-      spikes: [[640, 120], [4140, 30]],
-      springs: [960, 3460],
-      movers: [[1104, 198, 60, 62, 0, 200, 'boat'], [3646, 198, 56, 74, 0, 230, 'boat'], [3640, 150, 50, 90, 0, 170, 'crane']],
-      crumbles: [[2384, 180, 36], [2428, 168, 34], [2466, 182, 30]],
-      lasers: [[2820, 181, 40, 150, 0], [3240, 181, 40, 150, 60]],
-      plats: [[540, 120, 70], [660, 126, 64], [770, 100, 60], [1300, 100, 64], [1560, 124, 70], [1680, 96, 60], [1860, 120, 70], [2120, 112, 64],
-      [2560, 104, 60], [2940, 120, 64], [3060, 100, 64], [3200, 126, 60], [3520, 116, 64], [3880, 104, 60], [4100, 120, 70], [4380, 110, 64], [4600, 124, 60]],
-      enemies: [['robot', 300, null, 262, 360], ['drone', 560, 70, 480, 640], ['robot', 820, null, 784, 850], ['drone', 1000, 60, 940, 1070],
-      ['robot', 1600, null, 1556, 1700], ['robot', 1900, null, 1810, 1950], ['drone', 2060, 60, 1990, 2180], ['robot', 2200, null, 2130, 2320],
-      ['robot', 2790, null, 2750, 2920], ['drone', 3000, 50, 2920, 3120], ['robot', 3150, null, 3060, 3230], ['robot', 3420, null, 3380, 3580],
-      ['drone', 3920, 60, 3860, 4060], ['robot', 4200, null, 4180, 4340], ['robot', 4560, null, 4520, 4700], ['drone', 4650, 60, 4560, 4780], ['robot', 4850, null, 4800, 4960]],
-      cams: [[1584, 128, 1], [2134, 128, -1], [2640, 48, 1], [3364, 48, -1]],
-      hides: [[196, 256], [696, 756], [1280, 1340], [1720, 1780], [2050, 2110], [2270, 2330], [2898, 2982], [3138, 3220], [4270, 4330], [4670, 4730]],
-      items: [['crystal', 408, 140], ['crystal', 464, 112], ['crystal', 575, 100], ['crystal', 692, 106], ['crystal', 800, 80], ['crystal', 890, 136], ['chest', 1030, 172],
-      ['crystal', 1134, 172], ['crystal', 1196, 172], ['crystal', 1332, 80], ['crystal', 1430, 140], ['crystal', 1490, 110], ['crystal', 1595, 104], ['crystal', 1712, 76],
-      ['crystal', 1895, 100], ['potion', 1988, 132], ['crystal', 2152, 92], ['chest', 2250, 172], ['crystal', 2402, 160], ['crystal', 2445, 148], ['crystal', 2481, 162],
-      ['crystal', 2590, 84], ['crystal', 2650, 140], ['crystal', 2710, 108], ['crystal', 2972, 100], ['crystal', 3092, 80], ['chest', 3358, 136], ['crystal', 3552, 96],
-      ['crystal', 3676, 128], ['crystal', 3736, 128], ['potion', 3910, 84], ['crystal', 3980, 140], ['crystal', 4040, 106], ['crystal', 4135, 100],
-      ['crystal', 4412, 90], ['crystal', 4508, 132], ['crystal', 4630, 104], ['crystal', 4900, 160], ['crystal', 4950, 160]],
-      checkpoints: [150, 1270, 2530, 3820],
-      posters: [240, 1700, 3100, 4820],
-      signs: [[40, '名瀬港', 'NAZE PORT'], [1310, '魚市場', 'FISH MARKET'], [2556, '商店街', 'SHOPPING ARCADE'], [3860, 'ようこそ奄美へ', 'WELCOME TO AMAMI']],
-      goal: [5000, GY, 200]
+      // 第3章 第1話（名瀬）: 上から見た港町を歩く、見下ろしの潜入ステージ。shooter: 'top' = R.TopDown（74_topdown.js・町の形は 74_top_map.js）が受けもつ。
+      //   2026-12-03 の要望「第3章の名瀬ステージのステルスステージを…２Dマップのような見下ろしステージにしてください」。紅と蒼の絵は今の横向きのコマを使う（ユーザーの答え）。
+      //   それまでは横スクロールの潜入ステージ（2026-12-02。stealth: true、57_stealth.js・buildPort）だった。その部品はファイルに残してあるが、いまは使っていない。
+      //   名瀬港 → 魚市場（市場の鍵）→ シャッター → 商店街 → 船だまり（桟橋のレバー）→ 石垣の門 → 石垣の道 → 大浜海岸への標識。ボスはいない。
+      //   会話は naze（スタートの前。ほのかが岸壁に立っていて、終わると近道へ歩いていく）と naze_end（ゴールのあと）。どちらも R.TopDown が出す。中身は私の解釈
+      id: 'naze', ch: 3, day: true, shooter: 'top', title: '第1話　名瀬　港町に潜入せよ', sub: 'STAGE 1  -  NAZE PORT INFILTRATION', bgm: 'city', len: 480,
+      talk: 'naze', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     },
     {
       // 外伝「黒き騎士の離反」（2026-12-02 の要望「第二章と第三章の間に、外伝を入れたい。謎の騎士（黒瀬）が帝国から脱出するストーリー。
@@ -286,7 +254,7 @@
       //   solo = 黒瀬ひとり（動きは紅のしくみのまま、絵は騎士。20_chars.js の R.setSkin・50_game.js の soloSetup）。gaiden = 外伝の印（マップには出ない）
       //   夜の帝国の城の城壁を右へ逃げる。待ち伏せ（包囲）1 回、追われる区間（重装車）1 回、城門の前で追っ手の隊長（54_kcaptain.js）。
       //   城の場所・中身の並び・ボスの技は私の解釈。moonK = 紅い月の大きさ（0〜1。15_moon.js）
-      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.62, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 5300,
+      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.97, oldFilm: true, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 5300,
       talk: 'gaiden',
       ground: [[0, 1240], [1340, 2500], [2600, 3400], [3500, 5300]],
       blocks: [[420, 56, 30], [476, 56, 58], [900, 60, 34], [1500, 60, 32], [1560, 60, 62], [2700, 56, 36], [2756, 56, 66], [3700, 60, 30], [4000, 56, 34], [4300, 60, 30]],
@@ -1149,39 +1117,82 @@
     var cx = x + (w >> 1), cy = y + Math.round(h * 0.42);
     P.rect(cx - 1, cy - 4, 3, 9, '#ffd36a'); P.rect(cx - 3, cy - 1, 7, 3, '#ffd36a'); P.rect(cx, cy - 6, 1, 2, '#fff3b0');
   }
+  // 2026-12-03 の要望「外伝ステージはもっとまがまがしく」→ 針のような塔・対になった紅い窓（目）・塔のあいだの鎖・つり下げた鉄のかご・とげを足した（中身は私の解釈）
+  function cage(P, x, y, col) {      // 鎖でつった鉄のかご
+    for (var k = 0; k < 10; k += 2) P.px(x, y + k, col);
+    P.rect(x - 3, y + 10, 7, 1, col); P.rect(x - 3, y + 19, 7, 1, col); P.rect(x - 3, y + 10, 1, 10, col); P.rect(x + 3, y + 10, 1, 10, col); P.rect(x - 1, y + 10, 1, 10, col); P.rect(x + 1, y + 10, 1, 10, col);
+    P.px(x, y + 9, col); P.px(x, y + 20, col);
+  }
+  function thorns(P, r, x0, x1, y, col) { for (var x = x0; x < x1; x += 3 + (r() * 4 | 0)) { var h = 2 + (r() * 5 | 0); P.rect(x, y - h, 1, h, col); if (r() < 0.5) P.px(x + (r() < 0.5 ? -1 : 1), y - h + 1, col); } }
   function buildCastleFar() {
-    var cv = R.mk(960, R.H), P = R.painter(cv.getContext('2d')), r = R.rng(4412), x = -10, i, w, h, y0;
+    var cv = R.mk(960, R.H), P = R.painter(cv.getContext('2d')), r = R.rng(4412), x = -10, i, w, h, y0, C = '#120a22', tops = [];
     while (x < 970) {
-      w = 26 + (r() * 46 | 0); h = 60 + (r() * 90 | 0); y0 = 206 - h;
-      P.rect(x, y0, w, R.H - y0, '#1a1232');
-      for (i = 0; i < w; i += 8) P.rect(x + i, y0 - 5, 4, 5, '#1a1232');
-      if (r() < 0.45) spire(P, x + w / 2, y0 - 1, w * 0.36, 26 + (r() * 30 | 0), '#1a1232');
-      for (i = 0; i < 5; i++) if (r() < 0.65) P.rect(x + 4 + (r() * (w - 8) | 0), y0 + 10 + (r() * (h - 30) | 0), 2, 3, r() < 0.7 ? '#c8284a' : '#e08a3a');
-      x += w + (r() * 34 | 0);
+      w = 22 + (r() * 40 | 0); h = 70 + (r() * 110 | 0); y0 = 206 - h;
+      P.rect(x, y0, w, R.H - y0, C);
+      for (i = 0; i < w; i += 8) P.rect(x + i, y0 - 5, 4, 5, C);
+      if (r() < 0.7) { var sh = 30 + (r() * 46 | 0); spire(P, x + w / 2, y0 - 1, w * 0.3, sh, C); P.rect(Math.round(x + w / 2), y0 - sh - 8, 1, 8, C); P.rect(Math.round(x + w / 2) - 2, y0 - sh - 4, 5, 1, C); }      // 針のような屋根と、てっぺんの十字のとげ
+      else thorns(P, r, x, x + w, y0 - 4, C);
+      // 対になった紅い窓（こちらを見ている目のよう）
+      for (i = 0; i < 3; i++) if (r() < 0.6) { var ex = x + 4 + (r() * Math.max(1, w - 14) | 0), ey = y0 + 12 + (r() * (h - 40) | 0); P.rect(ex, ey, 2, 2, '#d8203a'); P.rect(ex + 5, ey, 2, 2, '#d8203a'); P.px(ex, ey, '#ff6a7a'); P.px(ex + 5, ey, '#ff6a7a'); }
+      tops.push([x + w / 2, y0 + 8]);
+      x += w + (r() * 30 | 0);
     }
-    P.rect(0, 200, 960, R.H - 200, '#140e28');
+    // 塔と塔のあいだに垂れる鎖と、つり下げたかご
+    for (i = 0; i + 1 < tops.length; i += 2) {
+      var A = tops[i], B = tops[i + 1], n = Math.max(6, Math.round((B[0] - A[0]) / 3)), k;
+      for (k = 0; k <= n; k++) { var u = k / n, cx = A[0] + (B[0] - A[0]) * u, cy = A[1] + (B[1] - A[1]) * u + Math.sin(u * Math.PI) * 16; if (k % 2 === 0) P.px(Math.round(cx), Math.round(cy), '#2a1a3a'); }
+      if (r() < 0.7) cage(P, Math.round((A[0] + B[0]) / 2), Math.round((A[1] + B[1]) / 2 + 16), '#0c0616');
+    }
+    P.rect(0, 200, 960, R.H - 200, '#0e0820');
     return cv;
   }
+  function gargoyle(P, x, y, f, col) {      // 塔の上にうずくまる石像（翼・角）。f = 向き
+    P.rect(x - 3, y - 6, 6, 6, col); P.rect(x + f * 2, y - 9, 3, 4, col); P.px(x + f * 4, y - 10, col); P.px(x + f * 2, y - 10, col);
+    P.rect(x - f * 6, y - 11, 3, 8, col); P.rect(x - f * 8, y - 13, 2, 6, col); P.px(x - f * 9, y - 14, col);
+    P.px(x + f * 4, y - 8, '#ff3048');
+  }
   function buildCastleMid() {
-    var cv = R.mk(960, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(5521), x, i, k;
-    var WC = '#271d4c', WL = '#3a2f6a', WD = '#1c1538';
+    var cv = R.mk(960, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(5521), x, i, k, d;
+    var WC = '#1c1438', WL = '#2e2456', WD = '#120c26', BK = '#0a0616';
     // 本丸（まん中の高い天守と、とがった屋根）
     P.rect(380, 70, 200, 200, WC); P.rect(380, 70, 2, 200, WL);
     for (i = 0; i < 200; i += 12) P.rect(380 + i, 62, 7, 8, WC);
-    spire(P, 410, 62, 18, 54, WD); spire(P, 550, 62, 18, 54, WD); spire(P, 480, 62, 30, 96, WD);
-    P.rect(478, -40, 4, 10, '#ffd36a');
-    for (i = 0; i < 4; i++) for (k = 0; k < 3; k++) { P.rect(400 + i * 46, 96 + k * 40, 8, 14, '#120c26'); if (r() < 0.6) P.rect(402 + i * 46, 100 + k * 40, 4, 8, k === 0 ? '#ff4a6a' : '#e07a3a'); }
-    flag(P, 456, 110, 48, 76);
+    spire(P, 410, 62, 16, 64, WD); spire(P, 550, 62, 16, 64, WD); spire(P, 480, 62, 28, 110, WD);
+    P.rect(480, -58, 1, 12, BK); P.rect(476, -52, 9, 1, BK);
+    thorns(P, r, 380, 580, 62, WD);
+    for (i = 0; i < 4; i++) for (k = 1; k < 3; k++) { P.rect(400 + i * 46, 96 + k * 40, 8, 14, BK); if (r() < 0.7) { P.rect(402 + i * 46, 100 + k * 40, 4, 8, '#c8203a'); var dn = 6 + (r() * 10 | 0); for (d = 0; d < dn; d++) P.px(403 + i * 46, 110 + k * 40 + d, '#5a0a1a'); } }      // 紅い窓と、そこから垂れる紅い筋
+    // 天守の「目」: 円い大窓（光は drawBackdrop が脈打たせる）
+    P.ell(480, 96, 17, 13, BK); P.ell(480, 96, 14, 10, '#3a0612'); P.ell(480, 96, 4, 9, '#12020a');
+    for (i = 0; i < 12; i++) { var an = i * Math.PI / 6; P.px(Math.round(480 + Math.cos(an) * 19), Math.round(96 + Math.sin(an) * 15), WL); }
+    flag(P, 456, 122, 48, 70);
+    for (i = 0; i < 48; i += 3) P.rect(456 + i, 192, 2, 3 + ((i * 7) % 9), '#5a0612');      // ちぎれた裾
     // 城壁と、ところどころの塔
     P.rect(0, 160, 960, 110, WC); P.rect(0, 160, 960, 1, WL);
     for (x = 0; x < 960; x += 14) P.rect(x, 152, 8, 8, WC);
-    [60, 260, 700, 900].forEach(function (tx) {
-      P.rect(tx - 22, 106, 44, 164, WD); for (i = 0; i < 44; i += 9) P.rect(tx - 22 + i, 98, 5, 8, WD);
-      spire(P, tx, 98, 26, 40, '#150f2c');
-      P.rect(tx - 3, 124, 6, 10, '#120c26'); P.rect(tx - 2, 126, 4, 7, '#ff5a6a');
+    [60, 260, 700, 900].forEach(function (tx, n) {
+      P.rect(tx - 22, 96, 44, 174, WD); for (i = 0; i < 44; i += 9) P.rect(tx - 22 + i, 88, 5, 8, WD);
+      spire(P, tx, 88, 24, 52, BK); P.rect(tx, 28, 1, 9, BK);
+      P.rect(tx - 7, 118, 4, 5, BK); P.rect(tx + 3, 118, 4, 5, BK); P.rect(tx - 6, 119, 2, 3, '#ff3048'); P.rect(tx + 4, 119, 2, 3, '#ff3048');      // 塔の「両目」
+      gargoyle(P, tx + (n % 2 ? -18 : 18), 88, n % 2 ? -1 : 1, BK);
+      cage(P, tx + (n % 2 ? 26 : -26), 100, BK); P.rect(tx + (n % 2 ? 20 : -27), 99, 8, 1, BK);
     });
-    [140, 330, 620, 810].forEach(function (fx) { flag(P, fx, 166, 22, 44); });
-    for (x = 24; x < 960; x += 96) { P.rect(x, 186, 2, 6, '#5a4a30'); P.rect(x - 1, 182, 4, 4, '#ff9a3a'); P.rect(x, 180, 2, 2, '#ffe08a'); }      // 遠くの松明
+    // 城壁の上の槍と、ちぎれた旗
+    for (x = 20; x < 960; x += 46) { if (Math.abs(x - 480) < 110) continue; var ph = 14 + (r() * 12 | 0); P.rect(x, 152 - ph, 1, ph, BK); P.px(x, 151 - ph, '#8a8498'); if (r() < 0.55) { var fw = 6 + (r() * 5 | 0); for (i = 0; i < fw; i++) P.rect(x + 1 + i, 154 - ph, 1, 3 + ((i * 5 + x) % 5), i % 3 ? '#6a0a1a' : '#8a1024'); } }
+    [140, 330, 620, 810].forEach(function (fx) { flag(P, fx, 166, 22, 40); for (i = 0; i < 22; i += 2) P.rect(fx + i, 206, 1, 2 + ((i * 3 + fx) % 7), '#5a0612'); });
+    // 壁を這ういばら
+    for (x = 0; x < 960; x += 70 + (r() * 60 | 0)) { var yv = 268, xv = x, top = 170 + (r() * 40 | 0); while (yv > top) { P.px(xv, yv, BK); if (r() < 0.3) P.px(xv + (r() < 0.5 ? -1 : 1), yv, BK); if (r() < 0.25) xv += r() < 0.5 ? -1 : 1; yv--; } }
+    for (x = 24; x < 960; x += 96) { var pu = (x / 96 | 0) % 2; P.rect(x, 186, 2, 6, '#3a2a30'); P.rect(x - 1, 182, 4, 4, pu ? '#b04aff' : '#ff7a3a'); P.rect(x, 180, 2, 2, pu ? '#e8c0ff' : '#ffe08a'); }      // 遠くの松明（1 つおきに紫の火）
+    return cv;
+  }
+  // 空を流れる黒い雲（月の前を横切る）
+  function buildCastleCloud() {
+    var cv = R.mk(960, 150), c = cv.getContext('2d'), r = R.rng(7731), i;
+    for (i = 0; i < 46; i++) {
+      var x = r() * 960, y = 8 + r() * 120, w = 60 + r() * 150, h = 5 + r() * 12;
+      c.fillStyle = 'rgba(8,2,12,' + (0.25 + r() * 0.3) + ')';
+      c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); c.fillRect(Math.round(x - 960), Math.round(y), Math.round(w), Math.round(h));
+      c.fillRect(Math.round(x + w * 0.15), Math.round(y - 3), Math.round(w * 0.6), 3); c.fillRect(Math.round(x + w * 0.15 - 960), Math.round(y - 3), Math.round(w * 0.6), 3);
+    }
     return cv;
   }
   function buildCastle(S, BG) {
@@ -1204,7 +1215,18 @@
       bricks(P, r, x0, GY, w, R.H - GY, true);
       P.rect(x0, GY, w, 1, '#e8d8ff'); P.rect(x0, GY + 1, w, 1, '#a88ad8'); P.rect(x0, GY + 2, w, 1, ST[4]);
       for (x = x0; x < x1; x += 5) if (r() < 0.25) P.rect(x, GY, 2 + (r() * 4 | 0), 1, '#c8a8ff');
-      for (x = x0 + 30; x < x1 - 20; x += 120) { P.rect(x, GY + 20, 8, 12, '#120c26'); P.rect(x + 2, GY + 22, 4, 8, '#3a0a1a'); }      // 矢狭間
+      for (x = x0 + 30; x < x1 - 20; x += 120) { P.rect(x, GY + 20, 8, 12, '#120c26'); P.rect(x + 2, GY + 22, 4, 8, '#3a0a1a'); var dn = 5 + (r() * 14 | 0); for (i = 0; i < dn; i++) P.px(x + 3 + (i % 2), GY + 32 + i, '#5a0a1a'); }      // 矢狭間と、そこから垂れる紅い筋
+      // 2026-12-03「もっとまがまがしく」: 紫の呪いの火・胸壁から垂れる鎖・石像・鉄のかご・ひびからもれる紅い光（中身は私の解釈）
+      for (x = x0 + 130; x < x1 - 30; x += 360) {
+        P.rect(x - 3, GY - 12, 8, 3, '#2a2030'); P.rect(x - 1, GY - 9, 4, 9, '#1a1420');
+        var pg = c.createRadialGradient(x + 1, GY - 20, 1, x + 1, GY - 20, 30); pg.addColorStop(0, 'rgba(190,80,255,.4)'); pg.addColorStop(1, 'rgba(120,20,200,0)');
+        c.fillStyle = pg; c.fillRect(x - 30, GY - 50, 62, 60);
+        P.rect(x - 2, GY - 19, 6, 7, '#8a2ae8'); P.rect(x - 1, GY - 23, 4, 5, '#c070ff'); P.rect(x, GY - 26, 2, 4, '#f0d0ff');
+      }
+      for (x = x0 + 70; x < x1 - 20; x += 150 + (r() * 80 | 0)) { var ch = 10 + (r() * 16 | 0); for (i = 0; i < ch; i += 2) P.px(x, GY - 30 + i, '#6a6478'); P.rect(x - 1, GY - 30 + ch, 3, 2, '#4a4458'); }
+      for (x = x0 + 250; x < x1 - 60; x += 620) gargoyle(P, x, GY - 40, (x / 620 | 0) % 2 ? 1 : -1, '#0e0a1a');
+      for (x = x0 + 470; x < x1 - 60; x += 760) { P.rect(x - 8, GY - 62, 1, 22, '#1a1420'); P.rect(x - 8, GY - 62, 9, 1, '#1a1420'); cage(P, x, GY - 61, '#0e0a1a'); }
+      for (x = x0 + 20; x < x1 - 20; x += 60 + (r() * 90 | 0)) { var cy2 = GY + 8 + (r() * 30 | 0), cx2 = x, cn = 9 + (r() * 9 | 0); for (i = 0; i < cn; i++) { P.px(cx2, cy2 + i, i % 3 ? '#8a0a1e' : '#ff3048'); if (r() < 0.4) cx2 += r() < 0.5 ? -1 : 1; } }
       moss(P, r, x0, x1, GY + 3);
     });
     terrain(P, r, S);
@@ -1237,7 +1259,7 @@
     BG.viaduct = buildViaduct(); BG.lattice = buildLattice();
     BG.daySky = buildDaySky(); BG.dayCloud = buildDayClouds(); BG.dayFar = buildDayFar(); BG.dayMid = buildDayMid();
     BG.duskSky = buildDuskSky(); BG.zooMid = buildZooMid(); BG.kiireMid = buildKiireMid(); BG.nazeFar = buildNazeFar(); BG.nazeMid = buildNazeMid();
-    BG.castleFar = buildCastleFar(); BG.castleMid = buildCastleMid();      // 外伝の夜の城
+    BG.castleFar = buildCastleFar(); BG.castleMid = buildCastleMid(); BG.castleCloud = buildCastleCloud();      // 外伝の夜の城
     BG.cloudFar = buildClouds(6101, ['#231d55', '#3a2f7a', '#6a4a9a'], 0.8); BG.cloudNear = buildClouds(6202, ['#2a2062', '#4a3a8c', '#c86aa8'], 1.25);
     R.STAGES.forEach(function (S) {
       S.layer = S.id === 'escape' ? buildCastle(S, BG) : S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.id === 'naze' ? buildPort(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く。シューティングのステージ（shooter）は、地形の絵を作らない
@@ -1252,6 +1274,46 @@
   // 学園ステージの校舎の位置（カメラ位置から決まる）
   R.schoolX = function (camX) { return Math.round(150 - camX * 0.22); };
 
+  // ---- 外伝の空（2026-12-03「もっとまがまがしく」。t とカメラだけで決まる。中身は私の解釈） ----
+  function h1(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
+  function castleSky(g, camX, t) {
+    var BG = R.BG, x, i, k;
+    // 月の前を流れる黒い雲（2 層）
+    x = -Math.round(camX * 0.03 + t * 0.12) % 960; g.drawImage(BG.castleCloud, x, 0); g.drawImage(BG.castleCloud, x + 960, 0);
+    x = -Math.round(camX * 0.05 + t * 0.22 + 400) % 960; g.globalAlpha = 0.7; g.drawImage(BG.castleCloud, x, 34); g.drawImage(BG.castleCloud, x + 960, 34); g.globalAlpha = 1;
+    // 稲妻: 8〜12 秒に 1 回。2 度またたく
+    var per = 560, n = Math.floor(t / per), u = t - n * per - Math.floor(h1(n * 3 + 1) * 300);
+    if (u >= 0 && u < 26) {
+      var a = u < 4 ? 0.5 : u < 8 ? 0.08 : u < 12 ? 0.36 : Math.max(0, 0.2 - (u - 12) * 0.015);
+      g.fillStyle = 'rgba(210,170,255,' + a + ')'; g.fillRect(0, 0, R.W, R.H);
+      if (u < 12 && (u < 4 || u >= 8)) {
+        var bx = 60 + h1(n * 7 + 2) * 360, by = 0;
+        g.strokeStyle = '#f4e8ff'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(bx), 0);
+        for (i = 1; i <= 9; i++) { bx += (h1(n * 13 + i) - 0.5) * 26; by += 10 + h1(n * 17 + i) * 8; g.lineTo(Math.round(bx), Math.round(by)); if (i === 5) { g.moveTo(Math.round(bx), Math.round(by)); k = bx; } }
+        g.stroke();
+        g.strokeStyle = 'rgba(200,150,255,.7)'; g.beginPath(); g.moveTo(Math.round(k), 56); g.lineTo(Math.round(k - 14), 74); g.lineTo(Math.round(k - 10), 92); g.stroke();
+      }
+    }
+    // カラスの群れ（ときどき、空を左へ横切る）
+    var cper = 900, cn = Math.floor(t / cper), cu = (t - cn * cper) / 520;
+    if (cu < 1) {
+      g.fillStyle = '#06020a';
+      for (i = 0; i < 7; i++) {
+        var cx = R.W + 30 - cu * (R.W + 160) + h1(cn * 5 + i) * 90, cy = 30 + h1(cn * 11 + i * 3) * 70 + Math.sin(t * 0.05 + i) * 4, fl = ((t + i * 5) >> 3) % 2;
+        cx = Math.round(cx); cy = Math.round(cy);
+        g.fillRect(cx, cy, 3, 1); g.fillRect(cx - 3, cy + (fl ? -1 : 1), 3, 1); g.fillRect(cx + 3, cy + (fl ? -1 : 1), 3, 1); if (fl) { g.fillRect(cx - 4, cy - 2, 1, 1); g.fillRect(cx + 6, cy - 2, 1, 1); }
+      }
+    }
+  }
+  function castleEye(g, x, t) {
+    var ph = (t % 110) / 110, beat = Math.exp(-Math.pow((ph - 0.08) / 0.05, 2)) + 0.7 * Math.exp(-Math.pow((ph - 0.27) / 0.05, 2)), cx = x + 480, cy = 96;
+    if (cx < -40 || cx > R.W + 40) return;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    var gr = g.createRadialGradient(cx, cy, 2, cx, cy, 30 + beat * 8); gr.addColorStop(0, 'rgba(255,40,60,' + (0.4 + 0.3 * beat) + ')'); gr.addColorStop(1, 'rgba(255,0,40,0)');
+    g.fillStyle = gr; g.fillRect(cx - 40, cy - 40, 80, 80);
+    g.restore();
+    g.fillStyle = beat > 0.4 ? '#ff8a9a' : '#e02040'; g.fillRect(cx - 1, cy - 7, 2, 14);      // 縦に細い瞳
+  }
   // 遠景を描く
   R.drawBackdrop = function (g, S, camX, t, rage, oy) {
     var BG = R.BG, x, y, CY = R.Cyber;
@@ -1259,8 +1321,11 @@
     g.drawImage(BG.sky, 0, 0);
     if (R.Moon) R.Moon.draw(g, S, camX, t, oy || 0);      // 紅い月: 最終ステージへ向かうほど大きく、不気味に（15_moon.js）
     if (S.id === 'escape') {      // 外伝: 夜の帝国の城（遠くの塔 → 本丸と城壁）。ネオンの街の飛行船は出さない
+      castleSky(g, camX, t);      // 黒い雲・稲妻・カラス
       x = -Math.round(camX * 0.06) % 960; g.drawImage(BG.castleFar, x, 0); g.drawImage(BG.castleFar, x + 960, 0);
       x = -Math.round(camX * 0.26) % 960; g.drawImage(BG.castleMid, x, 0); g.drawImage(BG.castleMid, x + 960, 0);
+      castleEye(g, x, t); castleEye(g, x + 960, t);      // 天守の「目」が、月の鼓動に合わせて光る
+      var fgr = g.createLinearGradient(0, 150, 0, R.H); fgr.addColorStop(0, 'rgba(60,0,24,0)'); fgr.addColorStop(1, 'rgba(90,0,30,.34)'); g.fillStyle = fgr; g.fillRect(0, 150, R.W, R.H - 150);      // 城の足もとにたまる、紅い霧
       if (rage) { g.fillStyle = 'rgba(255,30,70,.1)'; g.fillRect(0, 0, R.W, R.H); }
       return;
     }

@@ -23,6 +23,13 @@
   /* シューティング（第2章 第3話）の間: 動かすのは画面のドラッグ、ショットは さわっている間ずっと。交代・交錯・薬・Ⅱ・ダッシュ（＝ゆっくり）だけ残す（90_main.js が stg を付ける） */
   #touch.stg button[data-act="left"], #touch.stg button[data-act="right"], #touch.stg button[data-act="down"], #touch.stg button[data-act="attack"],
   #touch.stg button[data-act="jump"], #touch.stg button[data-act="special"], #touch.stg button[data-act="shot"], #touch.stg button[data-act="crystal"] { display: none; }
+  /* 見下ろしステージ（第3章 第1話 名瀬。74_topdown.js）の間: 十字のボタン（▲ つき）。「跳ぶ」は忍び足、「遠距離」は小石。交錯は使わない（90_main.js が top を付ける） */
+  #touch button[data-act="up"] { display: none; }
+  #touch.top button[data-act="up"] { display: block; }
+  #touch.top button[data-act="cross"] { display: none; }
+  #touch.top button[data-act="jump"], #touch.top button[data-act="shot"] { font-size: 0; }
+  #touch.top button[data-act="jump"]::after { content: "忍び足"; font-size: 2.2vmin; }
+  #touch.top button[data-act="shot"]::after { content: "小石"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
@@ -33,6 +40,7 @@
     <button data-act="left"  style="left:3%;  bottom:8%">◀</button>
     <button data-act="right" style="left:17%; bottom:8%">▶</button>
     <button data-act="down"  style="left:10%; bottom:8%">▼</button>
+    <button data-act="up"    style="left:10%; bottom:20%">▲</button>
     <button data-act="attack"  style="right:15%; bottom:6%">攻撃</button>
     <button data-act="jump"    style="right:3%;  bottom:16%">跳ぶ</button>
     <button data-act="special" style="right:15%; bottom:26%">特技</button>

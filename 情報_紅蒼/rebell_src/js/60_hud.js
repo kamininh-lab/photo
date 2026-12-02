@@ -1539,7 +1539,7 @@
     T(g, solo() ? '……まだだ。ここで終わるわけにはいかない。' : '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);      // 外伝の文は私の解釈
     // シューティング（第2章 第3話）は、再開の地点が「中ボスの後」の 1 つだけ。R.Shooter.state().ckpt（0 = 最初から、1 = 中ボスの後）が読めれば、それに合わせる
     var how = 'ENTER でチェックポイントから再開', sh = R.shooterOf ? R.shooterOf() : R.Shooter, ck;
-    if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? 'ENTER で中ボスの後から再開' : 'ENTER で最初からやり直す'; }
+    if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? (sh.ckText || 'ENTER で中ボスの後から再開') : 'ENTER で最初からやり直す'; }
     g.globalAlpha = 1; if (G.stateT > 50) blinkText(g, how, 960, 750, 38);
   };
   function stats(g, y) {

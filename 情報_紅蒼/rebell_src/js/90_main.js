@@ -74,13 +74,51 @@
     gr.addColorStop(0, 'rgba(6,2,24,0)'); gr.addColorStop(1, 'rgba(6,2,24,' + dk + ')'); F.fillStyle = gr; F.fillRect(0, 0, 1920, 1080);
   }
 
+  // 外伝（S.oldFilm）: 古い映像のような回想の見た目（2026-12-03 の要望「過去の話なので雰囲気を昔のように」→ ユーザーの答え「古い映像のような回想」）。
+  //   色あせ（彩度を落として、あたたかい茶色へ）・明るさのちらつき・粒子・縦の傷・ほこり・四隅の暗がり。世界の絵だけにかけて、HUD と会話の枠にはかけない
+  var filmN = null;
+  function fh(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
+  function oldFilm() {
+    var w = cv.width, h = cv.height, t = G.t, k = w / 1920, i, x, y;
+    if (!filmN) {      // 粒子の絵（3 枚を回す）
+      filmN = [0, 1, 2].map(function () {
+        var c = R.mk(160, 90), g = c.getContext('2d'), d = g.createImageData(160, 90), a = d.data, j, v;
+        for (j = 0; j < a.length; j += 4) { v = Math.random() * 255 | 0; a[j] = a[j + 1] = a[j + 2] = v; a[j + 3] = 255; }
+        g.putImageData(d, 0, 0); return c;
+      });
+    }
+    F.save(); F.setTransform(1, 0, 0, 1, 0, 0); F.imageSmoothingEnabled = true;
+    F.globalCompositeOperation = 'saturation'; F.globalAlpha = 0.5; F.fillStyle = '#808080'; F.fillRect(0, 0, w, h);      // 色あせ
+    F.globalCompositeOperation = 'multiply'; F.globalAlpha = 1; F.fillStyle = '#e8c9a2'; F.fillRect(0, 0, w, h);      // あたたかい茶色へ
+    F.globalCompositeOperation = 'screen'; F.globalAlpha = 0.09; F.fillStyle = '#6a4424'; F.fillRect(0, 0, w, h);      // 黒が少し浮く
+    var fl = fh(t >> 1);      // ちらつき
+    F.globalCompositeOperation = 'multiply'; F.globalAlpha = fl < 0.08 ? 0.16 : fl * 0.06; F.fillStyle = '#000000'; F.fillRect(0, 0, w, h);
+    F.globalCompositeOperation = 'overlay'; F.globalAlpha = 0.16; F.drawImage(filmN[(t >> 1) % 3], 0, 0, w, h);      // 粒子
+    F.globalCompositeOperation = 'source-over';
+    for (i = 0; i < 2; i++) {      // 縦の傷: しばらく同じ所で、ふるえる
+      var seg = Math.floor(t / 34) * 2 + i; if (fh(seg * 7 + 3) > 0.55) continue;
+      x = (fh(seg * 13 + 1) * 1920 + (fh(t * 3 + i) - 0.5) * 6) * k;
+      F.globalAlpha = 0.12 + fh(t + i * 9) * 0.16; F.fillStyle = fh(seg) < 0.7 ? '#f4e6c8' : '#1a0e06'; F.fillRect(Math.round(x), 0, Math.max(1, Math.round(2 * k)), h);
+    }
+    for (i = 0; i < 5; i++) {      // ほこり・点の傷（1〜2 コマだけ出る）
+      var q = (t >> 1) * 5 + i; if (fh(q * 11 + 5) > 0.3) continue;
+      x = fh(q * 3 + 2) * w; y = fh(q * 5 + 7) * h; var rr = (2 + fh(q * 17) * 6) * k;
+      F.globalAlpha = 0.5; F.fillStyle = fh(q) < 0.6 ? '#140a04' : '#f4e6c8'; F.beginPath(); F.ellipse(x, y, rr, rr * (0.4 + fh(q * 23) * 0.8), fh(q * 29) * 3, 0, Math.PI * 2); F.fill();
+    }
+    F.globalAlpha = 1;      // 四隅の暗がり（レンズの周りが落ちる）
+    var gr = F.createRadialGradient(w / 2, h / 2, h * 0.36, w / 2, h / 2, h * 1.02);
+    gr.addColorStop(0, 'rgba(20,8,2,0)'); gr.addColorStop(0.6, 'rgba(20,8,2,.26)'); gr.addColorStop(1, 'rgba(10,4,0,.8)');
+    F.fillStyle = gr; F.fillRect(0, 0, w, h);
+    F.restore();
+  }
+
   function compose() {
     resize();
     F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
-    if (stg !== touchStg) { touchStg = stg; var tb = document.getElementById('touch'); if (tb) tb.classList.toggle('stg', stg); }      // タッチのボタンの出し分け（template.html の #touch.stg）
+    var tkd = stg ? (sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
@@ -91,6 +129,7 @@
       if (bloom && !G.S.day) doBloom();      // 昼のステージは、光のにじみを出さない（白くとびすぎるので）
       R.renderChars(F, SCALE);
       F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.imageSmoothingEnabled = false; F.drawImage(fgC, 0, 0, cv.width, cv.height);
+      if (G.S.oldFilm) oldFilm();      // 外伝: 古い映像の見た目
     }
     F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0);
     if (st === 'talk') { vignette(); R.drawTalk(F); }      // ステージの前の会話（HUD は出さない）
