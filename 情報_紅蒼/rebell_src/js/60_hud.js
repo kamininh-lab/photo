@@ -1294,24 +1294,23 @@
   //   2026-11-29 の修正指示書（修正10）: 「龍が姫をさらった」は、街を駆け巡った知らせ（ミスリード）。最後の行だけ大きく、桃色で出る
   //   2026-12-02 の要望で、文字が下から上へ、奥へ倒れながら流れていく形（スター・ウォーズの冒頭のような形）にした。
   //   文の中身は前と同じ。画面に収まるよう行を短く切り、頭に「序章」を足した。STORY_HI の行（最後の行）だけ桃色
-  var STORY = ['― 序章 ―', '', '紅い月が昇る夜。', '玉龍学園に、', '巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれた', 'という知らせが、', '街を駆け巡る。', '',
-    'その知らせを受け、', '二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。', '刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、', 'もう一つの真実を。'], STORY_HI = 16;
-  var CRAWL = { w: 1500, lh: 92, top: 70, speed: 2.6, horizon: -900, far: 1450, fade: [170, 390] }, crawlTex = null;      // horizon = 消える点（画面の上の外）。fade = この高さの間で、上へ行くほど消える
-  function crawlTexture() {      // 文を 1 枚の絵にしておく（毎コマ、これを 1 行ずつ縮めて並べる）
-    if (crawlTex) return crawlTex;
-    var c = R.mk(CRAWL.w, CRAWL.top + STORY.length * CRAWL.lh + 40), q = c.getContext('2d');
-    for (var i = 0; i < STORY.length; i++) {
-      var hi = i === STORY_HI, head = i === 0;
-      T(q, STORY[i], CRAWL.w / 2, CRAWL.top + i * CRAWL.lh, hi ? 72 : head ? 56 : 64, hi ? '#ffb8e6' : '#ffd86a', 'center', MIN, '#1a0c40', 8);
+  //   行の頭の記号: '#' = 見出し（小さめ）、'!' = 大きく桃色（いちばん伝えたい行）、'*' = 赤み（帝国の不穏な行）。記号は画面に出さない
+  var STORY = ['#― 序章 ―', '', '紅い月が昇る夜。', '玉龍学園に、', '巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれた', 'という知らせが、', '街を駆け巡る。', '',
+    'その知らせを受け、', '二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。', '刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、', '!もう一つの真実を。'];
+  var CRAWL = { w: 1500, lh: 92, top: 70, speed: 2.6, horizon: -900, far: 1450, fade: [170, 390] };      // horizon = 消える点（画面の上の外）。fade = この高さの間で、上へ行くほど消える
+  function makeCrawl(lines, col) {      // 文を 1 枚の絵にしておく（毎コマ、これを 1 行ずつ縮めて並べる）。col = ふつうの行の色
+    var c = R.mk(CRAWL.w, CRAWL.top + lines.length * CRAWL.lh + 40), q = c.getContext('2d');
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i], k = s.charAt(0), mark = k === '#' || k === '!' || k === '*';
+      if (mark) s = s.slice(1);
+      if (!s) continue;
+      T(q, s, CRAWL.w / 2, CRAWL.top + i * CRAWL.lh, k === '!' ? 72 : k === '#' ? 56 : 64, k === '!' ? '#ffb8e6' : k === '*' ? '#ffd0a0' : col, 'center', MIN, '#1a0c40', 8);
     }
-    crawlTex = c; return c;
+    return { tex: c, end: (c.height + CRAWL.far) / CRAWL.speed };
   }
-  function crawlEnd() { return (crawlTexture().height + CRAWL.far) / CRAWL.speed; }
-  R.drawIntro = function (g) {
-    var t = G.stateT, i, tex = crawlTexture(), yh = CRAWL.horizon, span = 1080 - yh, scroll = t * CRAWL.speed - 30;
-    g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
-    dim(g, 0.62);
-    // 奥へ倒れた板に文を貼る: 画面の下の端が手前（等倍）、上へ行くほど遠く小さい。板の上の位置 v = scroll - span * (1/s - 1)
+  // 奥へ倒れた板に文を貼る: 画面の下の端が手前（等倍）、上へ行くほど遠く小さい。板の上の位置 v = scroll - span * (1/s - 1)
+  function drawCrawl(g, cr, t) {
+    var tex = cr.tex, yh = CRAWL.horizon, span = 1080 - yh, scroll = t * CRAWL.speed - 30;
     g.imageSmoothingEnabled = true;
     for (var y = 1079; y > CRAWL.fade[0]; y -= 2) {
       var s = (y - yh) / span, v = Math.floor(scroll - span * (1 / s - 1));
@@ -1322,19 +1321,30 @@
       g.drawImage(tex, 0, v, CRAWL.w, Math.max(1, 2 / (s * s)), 960 - w / 2, y - 1, w, 2);
     }
     g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+  }
+  var introCr = null;
+  R.drawIntro = function (g) {
+    var t = G.stateT;
+    if (!introCr) introCr = makeCrawl(STORY, '#ffd86a');
+    g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
+    dim(g, 0.62);
+    drawCrawl(g, introCr, t);
     if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
   };
-  R.introDone = function () { return G.stateT > crawlEnd(); };
+  R.introDone = function () { if (!introCr) introCr = makeCrawl(STORY, '#ffd86a'); return G.stateT > introCr.end; };
 
   // 第2章のプロローグ（エンディングのあと、第2章のマップの前。90_main.js の 'prologue2'）。2026-11-28 の要望:
   //   玉龍学園が「玉龍帝国」と名を改めた / 二人は反逆者として帝国のお尋ね者になった / 裏切りの悲しみ / 黒瀬の形見（カメラ）を手に、真実を探しに行く
   //   二人が「反逆者（REBELL）」と呼ばれるのは、ここが初めて（序章では呼ばない。ユーザー指定）
 //   玉座に誰がいるかは明かさない（ユーザー指定）。帝国は鹿児島全土の征服を始めた（ユーザー指定）。「南へ向かう」は私の解釈。HI = 大きく桃色で出す行、RED = 赤みのある行
   //   2026-11-29 の修正指示書（修正04）: 帝国は何年も前から水面下で準備していて、龍が倒れた夜に表へ出た。帝王直属の騎士たちが姿を現す
-  var PRO2 = ['龍が倒れた、あの夜から――', '長きにわたり、鹿児島の地下で進められていた計画が動き始めた。', 'その夜、玉龍学園から、鹿児島全土に布告が届いた。', '《玉龍帝国》の成立。その玉座に座る者の名は、まだ誰も知らない。', '各地に潜んでいた帝国の機械兵が、一斉に動き出す。', 'そして、帝王直属の騎士たちが姿を現した。', '鹿児島全土は、静かに帝国の支配下へと置かれていく。', '',
-    '「龍を討った反逆者（REBELL）を、捕らえよ」――帝国の布告。', '紅と蒼は、反逆者として帝国のお尋ね者となった。', '',
+  //   2026-12-02 の要望で、序章と同じ「下から奥へ流れる文字」にした。文の中身は同じ（行を短く切り、見出しも流れる文字の頭に入れた）
+  var PRO2 = ['#第2章', '#IBUSUKI・TANIYAMA', '#― プロローグ ―', '', '龍が倒れた、あの夜から――', '長きにわたり、鹿児島の地下で', '進められていた計画が動き始めた。', 'その夜、玉龍学園から、', '鹿児島全土に布告が届いた。',
+    '*《玉龍帝国》の成立。', '*その玉座に座る者の名は、', '*まだ誰も知らない。', '各地に潜んでいた帝国の機械兵が、', '一斉に動き出す。', '*そして、帝王直属の騎士たちが', '*姿を現した。', '*鹿児島全土は、静かに', '*帝国の支配下へと置かれていく。', '',
+    '*「龍を討った反逆者（REBELL）を、', '*捕らえよ」――帝国の布告。', '紅と蒼は、反逆者として', '帝国のお尋ね者となった。', '',
     '信じていた人に、裏切られた。', '守ってくれた人を、置いてきた。', '',
-    '――それでも、黒瀬の遺したカメラが、ここにある。', '真実を探しに、二人は南へ向かう。'], PRO2_HI = 14, PRO2_RED = [3, 5, 6, 8], PRO2_GAP = 50;
+    '――それでも、', '黒瀬の遺したカメラが、ここにある。', '!真実を探しに、二人は南へ向かう。'];
+  var pro2Cr = null;
   // 第2章のプロローグの背景（480x270 のドット絵を 1 回だけ描いて、4 倍で出す）: 血の色の空、縦に裂けた瞳のような月（血がしたたる）、とがった塔のならぶ帝国の城
   var pro2Bg = null;
   function buildPro2Bg() {
@@ -1398,22 +1408,12 @@
       g.fillStyle = 'rgba(255,60,70,.09)'; g.beginPath(); g.moveTo(sx, 720); g.lineTo(sx + Math.cos(an - 0.07) * 1300, 720 + Math.sin(an - 0.07) * 1300); g.lineTo(sx + Math.cos(an + 0.07) * 1300, 720 + Math.sin(an + 0.07) * 1300); g.closePath(); g.fill();
     }
     g.restore();
-    dim(g, 0.12 + 0.36 * clamp((t - 30) / 110, 0, 1));      // はじめは絵を見せて、文が出るにつれて暗くする
-    var ha = clamp(t / 40, 0, 1);      // 見出し
-    g.globalAlpha = ha;
-    T(g, '第2章　IBUSUKI・TANIYAMA', 960, 120, 34, '#ffd36a', 'center', UI, '#1a0c40', 6);
-    T(g, '― プロローグ ―', 960, 168, 28, '#ffe8b0', 'center', MIN, '#1a0c40', 6);
-    g.fillStyle = 'rgba(255,211,106,.5)'; g.fillRect(660, 194, 600, 2);
-    for (i = 0; i < PRO2.length; i++) {
-      var a = clamp((t - 40 - i * PRO2_GAP) / 40, 0, 1); if (a <= 0 || !PRO2[i]) continue;
-      g.globalAlpha = a;
-      var hi = i === PRO2_HI, red = PRO2_RED.indexOf(i) >= 0;
-      T(g, PRO2[i], 960, 244 + i * 49 - (1 - a) * 12, hi ? 44 : 34, hi ? '#ffd0ec' : red ? '#ff9aa8' : '#ffffff', 'center', MIN, '#1a0c40', 8);
-    }
-    g.globalAlpha = 1;
+    dim(g, 0.12 + 0.44 * clamp((t - 10) / 110, 0, 1));      // はじめは絵を見せて、文が流れてくるにつれて暗くする
+    if (!pro2Cr) pro2Cr = makeCrawl(PRO2, '#ffffff');
+    drawCrawl(g, pro2Cr, t);
     if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
   };
-  R.prologue2Done = function () { return G.stateT > 40 + PRO2.length * PRO2_GAP + 170; };
+  R.prologue2Done = function () { if (!pro2Cr) pro2Cr = makeCrawl(PRO2, '#ffffff'); return G.stateT > pro2Cr.end; };
 
   R.drawPause = function (g) {
     dim(g, 0.62);
