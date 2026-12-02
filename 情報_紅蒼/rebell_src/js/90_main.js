@@ -17,7 +17,7 @@
 
   // 背景の看板などに重ねる文字（ドット絵の上に高解像度で描く）
   function decals() {
-    var S = G.S; if (S.id === 'taniyama' || S.id === 'hirakawa') { dayDecals(S); return; } if (S.id !== 'school') return;
+    var S = G.S; if (S.day && !S.shooter) { dayDecals(S); return; }      // 昼の横スクロール（谷山・平川・名瀬） if (S.id !== 'school') return;
     var BG = R.BG, cam = R.viewCam, gp = BG.gatePlaque, sg = BG.schoolSign, f = '"Yu Gothic","Yu Gothic UI","Meiryo",sans-serif';
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.textBaseline = 'middle'; F.textAlign = 'center';
     var sx = R.schoolX(cam) + sg.x, sy = 19 + sg.y;      // 校舎の絵と同じ高さ（40_stage.js の drawBackdrop）
@@ -35,7 +35,7 @@
     }
     F.restore();
   }
-  // 谷山（昼）: 手配書の立て看板と、ゴールの道路標識の文字
+  // 昼のステージ（谷山・平川・名瀬）: 手配書の立て看板・案内板と、ゴールの道路標識の文字
   function dayDecals(S) {
     var cam = R.viewCam, oy = R.viewOy, f = '"Yu Gothic","Yu Gothic UI","Meiryo",sans-serif', GYv = R.GY;
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.textBaseline = 'middle'; F.textAlign = 'center';
@@ -51,9 +51,10 @@
     });
     var gx = S.goal ? S.goal[0] + 30 - cam : 9999;
     if (gx > -150 && gx < R.W) {
-      F.fillStyle = '#ffffff'; F.font = 'bold 9px ' + f; F.fillText('平川・喜入・指宿', gx + 70, GYv - 92 + oy);
-      F.font = 'bold 5px ' + f; F.fillText('HIRAKAWA / KIIRE / IBUSUKI  →', gx + 70, GYv - 80 + oy);
-      F.font = '4.4px ' + f; F.fillText('国道 226 号　R226', gx + 70, GYv - 71 + oy);
+      var gs = S.goalSign || ['平川・喜入・指宿', 'HIRAKAWA / KIIRE / IBUSUKI  →', '国道 226 号　R226'];      // goalSign = ステージごとの標識の文字（40_stage.js）
+      F.fillStyle = '#ffffff'; F.font = 'bold 9px ' + f; F.fillText(gs[0], gx + 70, GYv - 92 + oy);
+      F.font = 'bold 5px ' + f; F.fillText(gs[1], gx + 70, GYv - 80 + oy);
+      F.font = '4.4px ' + f; F.fillText(gs[2], gx + 70, GYv - 71 + oy);
     }
     F.restore();
   }
@@ -94,7 +95,7 @@
     if (st === 'talk') { vignette(); R.drawTalk(F); }      // ステージの前の会話（HUD は出さない）
     else if (stg) { sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }      // シューティング: 暗幕とポーズの表示。結果の画面は REBELL のもの。drawOver = その上に描く口（いまは何も描かない）
     else if (world) {
-      vignette(); R.drawHUD(F);
+      vignette(); R.drawHUD(F); if (R.Stealth) R.Stealth.drawHud(F);      // 潜入のステージ: ALERT / CAUTION と案内（57_stealth.js）
       if (st === 'pause') R.drawPause(F); else if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F);
     } else if (st === 'logo') R.drawSplash(F);
     else if (st === 'title') {
