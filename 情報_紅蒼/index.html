@@ -10413,13 +10413,14 @@ window.REBELL_TAMARIN = {
   //   4 倍に（ぼかさずに）広げる。字が 1 ドット = 4 画素の、ゲームの絵と同じ粗さになる。フォントがまだ読めていないときは、読めたら作り直す
   var DOT = 4;
   function dotFontOK() { return !document.fonts || !document.fonts.check || document.fonts.check('16px DotGothic16'); }
-  function makeCrawl(lines, col) {      // 文を 1 枚の絵にしておく（毎コマ、これを 1 行ずつ縮めて並べる）。col = ふつうの行の色
+  function makeCrawl(lines, col, pal) {      // 文を 1 枚の絵にしておく（毎コマ、これを 1 行ずつ縮めて並べる）。col = ふつうの行の色、pal = { hi, red }（'!' と '*' の行の色。省くと桃色と橙）
+    pal = pal || {};
     var cw = CRAWL.w / DOT, ch = Math.ceil((CRAWL.top + lines.length * CRAWL.lh + 40) / DOT), c = R.mk(cw, ch), q = c.getContext('2d'), i;
     for (i = 0; i < lines.length; i++) {
       var s = lines[i], k = s.charAt(0), mark = k === '#' || k === '!' || k === '*';
       if (mark) s = s.slice(1);
       if (!s) continue;
-      var y = Math.round((CRAWL.top + i * CRAWL.lh) / DOT), sz = k === '!' ? 18 : k === '#' ? 14 : 16, fc = k === '!' ? '#ff9ad8' : k === '*' ? '#ffb070' : col;
+      var y = Math.round((CRAWL.top + i * CRAWL.lh) / DOT), sz = k === '!' ? 18 : k === '#' ? 14 : 16, fc = k === '!' ? (pal.hi || '#ff9ad8') : k === '*' ? (pal.red || '#ffb070') : col;
       q.font = sz + 'px ' + UI; q.textAlign = 'center'; q.textBaseline = 'alphabetic';
       for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) { q.fillStyle = '#1a0c40'; q.fillText(s, cw / 2 + ox, y + oy); }      // 1 ドットの黒ぶち
       q.fillStyle = fc; q.fillText(s, cw / 2, y);
@@ -10537,6 +10538,77 @@ window.REBELL_TAMARIN = {
     if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
   };
   R.prologue2Done = function () { if (!pro2Cr || (!pro2Cr.ready && dotFontOK())) pro2Cr = makeCrawl(PRO2, '#ffffff'); return G.stateT > pro2Cr.end; };
+
+  // 第3章のプロローグ（第2章の池田湖をクリアしたあと、第3章のマップの前。90_main.js の 'prologue3'）。2026-12-02 の要望:
+  //   「神聖な奄美大島に向かう内容で構わない。ストーリは任せる。神聖な感じにしてほしい」→ 文の中身は私が書いた（未確認）。
+  //   ネリヤカナヤ（海の彼方の神の国）は奄美の言い伝え。龍・たまりん・帝王の正体には触れない。追っ手を振り切って海を渡る、ところまで
+  var PRO3 = ['#第3章', '#AMAMI OSHIMA', '#― プロローグ ―', '',
+    '追っ手を振り切った、その夜明け。', '二人は、南の海へと船を出した。', '',
+    '鹿児島のはるか南、', '黒潮の流れの先に、', '神々の宿る島がある。', '',
+    '海の彼方には、ネリヤカナヤ――', '神の住む国があると、', '島の人々は、語り継いできた。', '',
+    '深い森は息をひそめ、', '白い砂の浜に、波が祈りを運ぶ。', '',
+    '*けれど、紅い月は', '*この海の上にも、昇っていた。', '',
+    '島の祈りは、', 'いったい何を守ってきたのか。', '',
+    '!神の島は、静かに二人を待っていた。'];
+  var pro3Cr = null, pro3Bg = null;
+  // 背景（480x270 を 4 倍）: 夜明け前の青い海、白く光る月と海の上の光の道、湯湾岳のある島の影、手前の岩にガジュマルの木
+  function buildPro3Bg() {
+    var c = R.mk(480, 270), x = c.getContext('2d'), i, j, y, w, s = 11;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    var gr = x.createLinearGradient(0, 0, 0, 170); gr.addColorStop(0, '#020614'); gr.addColorStop(0.55, '#0a2240'); gr.addColorStop(1, '#2a5a74');
+    x.fillStyle = gr; x.fillRect(0, 0, 480, 170);
+    for (i = 0; i < 110; i++) { x.fillStyle = 'rgba(200,240,255,' + (0.25 + rnd() * 0.6) + ')'; x.fillRect((rnd() * 480) | 0, (rnd() * 120) | 0, 1, 1); }
+    var mx = 300, my = 62, mr = 26;      // 月（白い光。ふちだけ、かすかに紅い）
+    for (y = -mr - 2; y <= mr + 2; y++) { w = Math.round(Math.sqrt(Math.max(0, (mr + 2) * (mr + 2) - y * y))); x.fillStyle = 'rgba(255,120,140,.35)'; x.fillRect(mx - w, my + y, w * 2 + 1, 1); }
+    for (y = -mr; y <= mr; y++) { w = Math.round(Math.sqrt(mr * mr - y * y)); x.fillStyle = y < -10 ? '#f4fbff' : y < 10 ? '#e4f2fa' : '#cde2ee'; x.fillRect(mx - w, my + y, w * 2 + 1, 1); }
+    [[-8, -6, 5], [7, 8, 4], [-4, 12, 3], [10, -10, 3]].forEach(function (q) { x.fillStyle = 'rgba(150,180,200,.45)'; for (var yy = -q[2]; yy <= q[2]; yy++) { var ww = Math.round(Math.sqrt(q[2] * q[2] - yy * yy)); x.fillRect(mx + q[0] - ww, my + q[1] + yy, ww * 2 + 1, 1); } });
+    for (i = 0; i < 9; i++) { x.fillStyle = 'rgba(160,200,230,' + (0.12 + rnd() * 0.12) + ')'; x.fillRect((rnd() * 500 - 20) | 0, (70 + rnd() * 70) | 0, (40 + rnd() * 120) | 0, 2); }      // うすい雲
+    // 島の影（左から右へ。まん中に湯湾岳の高まり）
+    x.fillStyle = '#0c2232';
+    for (i = 0; i < 480; i++) { var h = 6 + 10 * Math.sin(i * 0.02) + 20 * Math.exp(-Math.pow((i - 210) / 46, 2)) + 6 * Math.exp(-Math.pow((i - 330) / 30, 2)) + rnd() * 1.4; if (i > 30 && i < 420) x.fillRect(i, 170 - h, 1, h); }
+    x.fillStyle = 'rgba(140,230,220,.6)'; for (i = 0; i < 14; i++) x.fillRect((60 + rnd() * 340) | 0, 166, 1, 1);      // 島の小さな灯り
+    // 海
+    gr = x.createLinearGradient(0, 170, 0, 270); gr.addColorStop(0, '#173c56'); gr.addColorStop(1, '#03101e'); x.fillStyle = gr; x.fillRect(0, 170, 480, 100);
+    for (i = 0; i < 260; i++) { y = 172 + (rnd() * 96) | 0; x.fillStyle = 'rgba(120,200,230,' + (0.08 + rnd() * 0.18) + ')'; x.fillRect((rnd() * 480) | 0, y, 2 + (rnd() * 8 | 0), 1); }
+    // 手前の岩と、ガジュマルの木（垂れる気根）
+    x.fillStyle = '#020a10';
+    for (i = 0; i < 150; i++) { var rh = 40 + 30 * Math.cos(i / 150 * PI / 2) + rnd() * 3; x.fillRect(i, 270 - rh, 1, rh); }
+    var tx = 62, ty = 206;
+    x.fillRect(tx - 4, ty - 44, 9, 52); x.fillRect(tx - 7, ty - 4, 15, 12); x.fillRect(tx - 12, ty + 2, 25, 8);      // 幹と、岩をつかむ根
+    x.fillRect(tx - 16, ty - 44, 4, 10); x.fillRect(tx + 10, ty - 46, 4, 12);      // 枝
+    function blob(cx, cy, rx, ry) { for (var yy = -ry; yy <= ry; yy++) { var ww = Math.round(rx * Math.sqrt(1 - (yy * yy) / (ry * ry)) + rnd() * 2); x.fillRect(cx - ww, cy + yy, ww * 2 + 1, 1); } }
+    [[0, -62, 34, 14], [-30, -54, 24, 11], [30, -56, 26, 11], [-14, -72, 20, 9], [16, -74, 18, 8], [-48, -46, 14, 7], [48, -48, 14, 7]].forEach(function (b) { blob(tx + b[0], ty + b[1], b[2], b[3]); });      // こんもりした葉
+    for (i = 0; i < 60; i++) { var a = rnd() * PI * 2; x.fillRect((tx + Math.cos(a) * (40 + rnd() * 22)) | 0, (ty - 60 + Math.sin(a) * (16 + rnd() * 8)) | 0, 2, 2); }      // 葉のふちのぎざぎざ
+    x.fillStyle = 'rgba(120,180,200,.18)'; for (i = 0; i < 40; i++) { var a3 = PI + rnd() * PI * 0.5; x.fillRect((tx + 10 + Math.cos(a3) * rnd() * 40) | 0, (ty - 66 + Math.sin(a3) * rnd() * 14) | 0, 3, 1); }      // 月の側に、うすい葉の光
+    x.fillStyle = '#020a10';
+    for (i = 0; i < 22; i++) { var rx = tx - 44 + (rnd() * 88) | 0, top = ty - 50 + (rnd() * 8 | 0); x.fillRect(rx, top, 1, 18 + (rnd() * 34 | 0)); }      // 気根
+    // 小さな舟（光の道の上。二人を乗せて、島へ）
+    x.fillStyle = '#020a10'; x.fillRect(286, 214, 22, 3); x.fillRect(289, 217, 16, 2); x.fillRect(296, 202, 1, 12); x.fillRect(297, 204, 7, 8);
+    return c;
+  }
+  R.drawPrologue3 = function (g) {
+    var t = G.stateT, i;
+    if (!pro3Bg) pro3Bg = buildPro3Bg();
+    g.imageSmoothingEnabled = false; g.drawImage(pro3Bg, 0, 0, 1920, 1080);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    var mg = g.createRadialGradient(1200, 248, 60, 1200, 248, 560), pa = 0.16 + 0.05 * Math.sin(t * 0.03);      // 月の光の輪
+    mg.addColorStop(0, 'rgba(200,240,255,' + pa + ')'); mg.addColorStop(1, 'rgba(200,240,255,0)'); g.fillStyle = mg; g.fillRect(0, 0, 1920, 1080);
+    for (i = 0; i < 40; i++) {      // 海の上の光の道（ゆらめく）
+      var yy = 690 + i * 10, ww = 30 + i * 5 + 18 * Math.sin(t * 0.05 + i * 1.7), al = 0.05 + 0.1 * (0.5 + 0.5 * Math.sin(t * 0.07 + i * 2.3));
+      g.fillStyle = 'rgba(220,250,255,' + al + ')'; g.fillRect(1200 - ww / 2 + 10 * Math.sin(i * 0.9 + t * 0.02), yy, ww, 4);
+    }
+    for (i = 0; i < 26; i++) {      // 立ちのぼる光の粒（島の祈り）
+      var ph = (t * 0.6 + i * 97) % 900, px = (i * 263) % 1920 + 30 * Math.sin(t * 0.01 + i), py = 1060 - ph, a2 = Math.sin(PI * ph / 900) * 0.5;
+      g.fillStyle = 'rgba(170,255,230,' + a2 + ')'; g.fillRect(Math.round(px / 4) * 4, Math.round(py / 4) * 4, 8, 8);
+      g.fillStyle = 'rgba(170,255,230,' + a2 * 0.3 + ')'; g.fillRect(Math.round(px / 4) * 4 - 4, Math.round(py / 4) * 4 - 4, 16, 16);
+    }
+    g.restore();
+    dim(g, 0.1 + 0.38 * clamp((t - 10) / 110, 0, 1));
+    if (!pro3Cr || (!pro3Cr.ready && dotFontOK())) pro3Cr = makeCrawl(PRO3, '#eaf8ff', { hi: '#ffe08a', red: '#ff9ab0' });
+    drawCrawl(g, pro3Cr, t);
+    if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
+  };
+  R.prologue3Done = function () { if (!pro3Cr || (!pro3Cr.ready && dotFontOK())) pro3Cr = makeCrawl(PRO3, '#eaf8ff', { hi: '#ffe08a', red: '#ff9ab0' }); return G.stateT > pro3Cr.end; };
 
   R.drawPause = function (g) {
     dim(g, 0.62);
@@ -10769,6 +10841,7 @@ window.REBELL_TAMARIN = {
   R.openMapCh = function (ch, k) {
     var C = CH[ch]; if (!C) return false;
     if (!G.ranks) G.ranks = {};
+    if (ch === 2 && k < 0 && !G.pro3Seen && R.drawPrologue3) { G.pro3Seen = true; G.state = 'prologue3'; G.stateT = 0; R.bgm('title'); return true; }      // 第3章のマップへ初めて入るとき: 先にプロローグ（60_hud.js。終わると 90_main.js がここへ戻す）
     G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
     G.state = 'map'; G.stateT = 0; R.bgm('title');
     return true;
@@ -23066,6 +23139,7 @@ RB.Shooter = {
     else if (st === 'intro') R.drawIntro(F);
     else if (st === 'map') R.drawMap(F);
     else if (st === 'prologue2') R.drawPrologue2(F);
+    else if (st === 'prologue3') R.drawPrologue3(F);
     else if (st === 'ending') R.drawEnding(F);
   }
 
@@ -23147,6 +23221,10 @@ RB.Shooter = {
           if (R.drawPrologue2) { G.state = 'prologue2'; G.stateT = 0; }      // 「第1章 完」のあとは、第2章のプロローグ（60_hud.js）→ 第2章のマップ（下見。62_map.js）
           else if (!(R.openMapPreview && R.openMapPreview(1))) { G.state = 'title'; G.stateT = 0; G.titleFade = 24; }
         }
+        break;
+      case 'prologue3':      // 第3章のプロローグ（62_map.js の openMapCh が出す）。決定で飛ばせる。終わると第3章のマップへ
+        G.t++; G.stateT++;
+        if ((ok && G.stateT > 20) || R.prologue3Done()) { R.snd('select'); R.openMapCh(2, -1); }
         break;
       case 'prologue2':      // 第2章のプロローグ。決定で飛ばせる。終わると第2章のマップへ（そこで決定を押すと、ロゴなしでタイトルへ）
         G.t++; G.stateT++;
