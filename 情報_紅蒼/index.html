@@ -10403,21 +10403,39 @@ window.REBELL_TAMARIN = {
 
   // あらすじ: 龍にさらわれた姫を、二人が救いに行く（7 行目だけ大きく、桃色で出る）
   //   2026-11-29 の修正指示書（修正10）: 「龍が姫をさらった」は、街を駆け巡った知らせ（ミスリード）。最後の行だけ大きく、桃色で出る
-  var STORY = ['紅い月が昇る夜。', '玉龍学園に、巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれたという知らせが、街を駆け巡る。', '', 'その知らせを受け、二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、もう一つの真実を。'], STORY_HI = 8;
-  R.drawIntro = function (g) {
-    var t = G.stateT, i;
-    g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
-    dim(g, 0.5);
-    for (i = 0; i < STORY.length; i++) {
-      var a = clamp((t - i * 50) / 40, 0, 1); if (a <= 0) continue;
-      g.globalAlpha = a;
-      var col = i === STORY_HI ? '#ffd0ec' : '#ffffff';
-      T(g, STORY[i], 960, 270 + i * 74 - (1 - a) * 12, i === STORY_HI ? 50 : 40, col, 'center', MIN, '#1a0c40', 8);
+  //   2026-12-02 の要望で、文字が下から上へ、奥へ倒れながら流れていく形（スター・ウォーズの冒頭のような形）にした。
+  //   文の中身は前と同じ。画面に収まるよう行を短く切り、頭に「序章」を足した。STORY_HI の行（最後の行）だけ桃色
+  var STORY = ['― 序章 ―', '', '紅い月が昇る夜。', '玉龍学園に、', '巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれた', 'という知らせが、', '街を駆け巡る。', '',
+    'その知らせを受け、', '二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。', '刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、', 'もう一つの真実を。'], STORY_HI = 16;
+  var CRAWL = { w: 1500, lh: 92, top: 70, speed: 2.6, horizon: -900, far: 1450, fade: [170, 390] }, crawlTex = null;      // horizon = 消える点（画面の上の外）。fade = この高さの間で、上へ行くほど消える
+  function crawlTexture() {      // 文を 1 枚の絵にしておく（毎コマ、これを 1 行ずつ縮めて並べる）
+    if (crawlTex) return crawlTex;
+    var c = R.mk(CRAWL.w, CRAWL.top + STORY.length * CRAWL.lh + 40), q = c.getContext('2d');
+    for (var i = 0; i < STORY.length; i++) {
+      var hi = i === STORY_HI, head = i === 0;
+      T(q, STORY[i], CRAWL.w / 2, CRAWL.top + i * CRAWL.lh, hi ? 72 : head ? 56 : 64, hi ? '#ffb8e6' : '#ffd86a', 'center', MIN, '#1a0c40', 8);
     }
-    g.globalAlpha = 1;
+    crawlTex = c; return c;
+  }
+  function crawlEnd() { return (crawlTexture().height + CRAWL.far) / CRAWL.speed; }
+  R.drawIntro = function (g) {
+    var t = G.stateT, i, tex = crawlTexture(), yh = CRAWL.horizon, span = 1080 - yh, scroll = t * CRAWL.speed - 30;
+    g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
+    dim(g, 0.62);
+    // 奥へ倒れた板に文を貼る: 画面の下の端が手前（等倍）、上へ行くほど遠く小さい。板の上の位置 v = scroll - span * (1/s - 1)
+    g.imageSmoothingEnabled = true;
+    for (var y = 1079; y > CRAWL.fade[0]; y -= 2) {
+      var s = (y - yh) / span, v = Math.floor(scroll - span * (1 / s - 1));
+      if (v < 0) break;
+      if (v >= tex.height) continue;
+      g.globalAlpha = clamp((y - CRAWL.fade[0]) / (CRAWL.fade[1] - CRAWL.fade[0]), 0, 1);
+      var w = CRAWL.w * s;
+      g.drawImage(tex, 0, v, CRAWL.w, Math.max(1, 2 / (s * s)), 960 - w / 2, y - 1, w, 2);
+    }
+    g.globalAlpha = 1; g.imageSmoothingEnabled = false;
     if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
   };
-  R.introDone = function () { return G.stateT > STORY.length * 50 + 150; };
+  R.introDone = function () { return G.stateT > crawlEnd(); };
 
   // 第2章のプロローグ（エンディングのあと、第2章のマップの前。90_main.js の 'prologue2'）。2026-11-28 の要望:
   //   玉龍学園が「玉龍帝国」と名を改めた / 二人は反逆者として帝国のお尋ね者になった / 裏切りの悲しみ / 黒瀬の形見（カメラ）を手に、真実を探しに行く
