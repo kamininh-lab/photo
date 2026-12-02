@@ -1,5 +1,6 @@
 // 全体マップ（ステージを選ぶ画面）。章ごとに 1 枚。下絵の上に、地名・道のりのマス・ステージのマス・紅と蒼を描く。
 //   第1章 KAGOSHIMA CITY     … サイバーパンクの鹿児島市（下絵は 09_map_art.js。make_world_map.py が描く）。ステージは第1話〜第4話
+//   第3章 AMAMI OSHIMA       … 奄美大島（下絵は 09_map3_art.js。make_world_map3.py が描く）。ステージはまだ無く、どのマスも「準備中」（2026-12-02）
 //   第2章 IBUSUKI・TANIYAMA  … 指宿・谷山方面（下絵は 09_map2_art.js。make_world_map2.py が描く）。いま遊べるのは第1話（谷山）・第2話（平川動物公園）・第3話（喜入。シューティング）で、ほかのマスは「準備中」
 // 画面は 1920x1080 の仮想座標（HUD と同じ。下絵の 1 ドット = 2）。
 //   ← → （↑ ↓ でも）… となりのステージのマスへ、道のりに沿って走る（行けるのは、クリアしたステージと、その次まで）
@@ -72,6 +73,35 @@
         ['長崎鼻', 704, 1052, 20, '#fff0c8']
       ],
       box: [1324, 30, 560], hint: [1856, 190, 'right'], info: [960, 838, 920, 218], grad: [500, 0, 420, 1000], newAt: [960, 580]
+    },
+    {
+      // 第3章（2026-12-02 の要望）: 奄美大島。マスは 名瀬（フェリーで上陸）→ 大浜海岸 → 金作原 → 住用のマングローブ → 古仁屋（ユーザーが選んだ 5 つ）。
+      //   ステージはまだ無い（どのマスも「準備中」。見て回れるだけ）。第2章の最後のマス（池田湖）をクリアすると、ここへ進む。
+      //   道のりは、北の海（鹿児島からのフェリー）から名瀬港へ。make_world_map3.py の絵（NAZE・OHAMA・KINSAKU・MANGRO・KONIYA）と合わせてある
+      no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: true,
+      PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
+        [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
+      NODE: [4, 6, 8, 11, 16], stages: [null, null, null, null, null],
+      INFO: [
+        { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '鹿児島からのフェリーが、夜の港に着く。'] },
+        { name: '大浜海岸', dx: -124, dy: 8, title: '大浜海岸', sub: 'OHAMA BEACH', desc: ['白い砂浜と、サンゴの海。', '東シナ海に沈む夕日で知られる。'] },
+        { name: '金作原', dx: -118, dy: 22, title: '金作原', sub: 'KINSAKUBARU  -  PRIMEVAL FOREST', desc: ['大きなシダの木、ヒカゲヘゴが茂る原生林。', 'めずらしい生きものが、ひっそりと暮らす。'] },
+        { name: 'マングローブ', dx: 146, dy: 30, title: '住用のマングローブ', sub: 'SUMIYO  -  MANGROVE FOREST', desc: ['二つの川が出会う河口に広がる、', 'マングローブの森。水の道が入り組む。'] },
+        { name: '古仁屋', dx: -108, dy: -16, title: '古仁屋', sub: 'KONIYA  -  OSHIMA STRAIT', desc: ['島の南の港町。大島海峡をはさんで、', '加計呂麻島と向かい合う。'] }
+      ],
+      PLACES: [
+        ['東シナ海', 250, 400, 30, '#9fe9ff', 'EAST CHINA SEA'],
+        ['太平洋', 1560, 760, 30, '#9fe9ff', 'PACIFIC OCEAN'],
+        ['笠利', 1660, 150, 22, '#b6f5d8'],
+        ['奄美空港', 1790, 250, 20, '#d8d0ff'],
+        ['龍郷', 1290, 300, 22, '#b6f5d8'],
+        ['湯湾岳', 700, 524, 22, '#b6f5d8'],
+        ['焼内湾', 400, 560, 20, '#9fe9ff'],
+        ['大島海峡', 500, 836, 20, '#9fe9ff'],
+        ['加計呂麻島', 470, 920, 24, '#b6f5d8', 'KAKEROMA'],
+        ['住用湾', 1160, 668, 20, '#9fe9ff']
+      ],
+      box: [36, 30, 560], hint: [64, 190, 'left'], info: [960, 838, 920, 218], grad: [1200, 0, 600, 900], newAt: [960, 580]
     }
   ];
   CH.forEach(function (C) {
@@ -114,6 +144,10 @@
     return true;
   };
   R.openMapPreview = function (ch) { return R.openMapCh(ch, -1); };
+  // 次の章のマップへ進めるか（第2章からあと。いまの章の最後のマスのステージをクリアしていること）
+  function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.stages.length - 1]; return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
+  R.mapNextOpen = nextOpen;
+  R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].NODE.length - 1); };
   R.mapNode = function (ch, idx) { var C = CH[ch]; return C ? Math.max(0, C.stages.indexOf(idx)) : 0; };      // そのステージは、章のマップの何番目のマスか
   // クリアの評価を覚える（よいほうを残す）
   R.mapRecord = function (idx, rank) { if (!G.ranks) G.ranks = {}; if (rank && better(rank, G.ranks[idx])) G.ranks[idx] = rank; };
@@ -133,7 +167,13 @@
       return;
     }
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
-    if (dir) { var k = m.at + dir; if (k >= 0 && k <= max && k < C.NODE.length) m.to = k; else R.snd('deny'); }
+    if (dir) {
+      var k = m.at + dir, ci = m.ch || 0;
+      if (k >= 0 && k <= max && k < C.NODE.length) m.to = k;
+      else if (k >= C.NODE.length && nextOpen(ci)) { R.snd('select'); R.openMapCh(ci + 1, -1); }      // 章の最後のマスから先へ: 次の章のマップ
+      else if (k < 0 && ci >= 2) { R.snd('select'); R.openMapCh(ci - 1, CH[ci - 1].NODE.length - 1); }      // 第3章の最初のマスから前へ: 前の章のマップ（最後のマス）
+      else R.snd('deny');
+    }
     else if (ok && m.t > 24) {
       var st = stageAt(C, m.at);
       if (st === null) R.snd('deny');      // 準備中のマス
@@ -217,6 +257,9 @@
     T(g, 'REBELL ― 紅蒼交錯', bx + 30, by + 96, 26, '#ffb8e6', 'left', U.font, '#120a30', 5);
     T(g, '← → ： マスを移動', C.hint[0], C.hint[1], 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
     if (free) T(g, 'Esc ： タイトルへ', C.hint[0], C.hint[1] + 40, 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
+    var ci = m.ch || 0;      // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
+    if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
+    else if (!moving && m.at === 0 && ci >= 2) T(g, '← ： ' + CH[ci - 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
     // 下: いまいる（向かっている）ステージ
     var s = moving ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
     var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(INFO[s].desc);
