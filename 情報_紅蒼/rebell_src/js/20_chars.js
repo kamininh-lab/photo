@@ -74,7 +74,7 @@
   R.setSkin = function (on) {
     on = !!(on && R.SPR.kknight);
     if (on === !!SKIN) return;
-    if (on) { SKIN = { spr: R.SPR.kurenai, st: R.STAND.kurenai, nm: R.NAMES && R.NAMES.kurenai }; R.SPR.kurenai = R.SPR.kknight; R.STAND.kurenai = R.STAND.kknight; if (R.NAMES) R.NAMES.kurenai = '黒瀬'; }
+    if (on) { SKIN = { spr: R.SPR.kurenai, st: R.STAND.kurenai, nm: R.NAMES && R.NAMES.kurenai }; R.SPR.kurenai = R.SPR.kknight; R.STAND.kurenai = R.STAND.kknight; if (R.NAMES) R.NAMES.kurenai = '？？？'; }      // 外伝では名前を伏せる（2026-12-03）
     else { R.SPR.kurenai = SKIN.spr; R.STAND.kurenai = SKIN.st; if (R.NAMES) R.NAMES.kurenai = SKIN.nm; SKIN = null; }
   };
   R.skinOn = function () { return !!SKIN; };
