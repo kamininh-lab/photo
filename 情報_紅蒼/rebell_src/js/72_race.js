@@ -703,15 +703,22 @@
   }
   function cloud(g2, x, y, r, c) { g2.fillStyle = c; g2.beginPath(); g2.arc(x, y, r * 0.6, 0, PI * 2); g2.arc(x + r * 0.6, y + 2, r * 0.5, 0, PI * 2); g2.arc(x - r * 0.6, y + 3, r * 0.45, 0, PI * 2); g2.arc(x + r * 0.1, y - r * 0.3, r * 0.45, 0, PI * 2); g2.fill(); }
   function prog() { return clamp(pz() / LEN, 0, 1); }
+  // 2026-12-03 の矛盾修正 14: 出発は昼すぎ。登るうちに日が傾いて、山頂では夕焼け（73_chase.js の始まりの空 #3a2a7a / #c8508a / #ffa85a・夕日の高さ 70 と同じ）。
+  //   eve = 夕方の度合い（0 = 昼 〜 1 = 夕焼け）。道のりの 4 割から、少しずつ
+  function eve() { return clamp((prog() - 0.4) / 0.55, 0, 1); }
+  function mixc(c1, c2, t) {      // 2 つの色（#rrggbb）のあいだ
+    var a = [1, 3, 5].map(function (i) { return parseInt(c1.slice(i, i + 2), 16); }), b = [1, 3, 5].map(function (i) { return parseInt(c2.slice(i, i + 2), 16); });
+    return '#' + a.map(function (v, i) { var c = Math.round(v + (b[i] - v) * clamp(t, 0, 1)); return (c < 16 ? '0' : '') + c.toString(16); }).join('');
+  }
   function sky(g2) {
-    var p = prog(), up = Z.clouded, gr = g2.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, up ? '#1e4ad0' : '#4a8ef0'); gr.addColorStop(0.55, up ? '#7ab4ff' : '#9ccaff'); gr.addColorStop(1, p < 0.3 ? '#ffe6c8' : '#e6f4ff');
+    var p = prog(), up = Z.clouded, gr = g2.createLinearGradient(0, 0, 0, H), ev = eve();
+    gr.addColorStop(0, mixc(up ? '#1e4ad0' : '#4a8ef0', '#3a2a7a', ev)); gr.addColorStop(0.55, mixc(up ? '#7ab4ff' : '#9ccaff', '#c8508a', ev)); gr.addColorStop(1, mixc(p < 0.3 ? '#ffe6c8' : '#e6f4ff', '#ffa85a', ev));
     g2.fillStyle = gr; g2.fillRect(0, 0, W, H);
     // 遠くの海（カーブで横へ流れる。登るほど、海は下へ）
     var hz = 96 + p * 34, ox = ((Math.round(Z.bgX * 40) % 960) + 960) % 960;
     g2.drawImage(FAR, ox, 0, Math.min(480, 960 - ox), 120, 0, hz - 70, Math.min(480, 960 - ox), 120);
     if (ox > 480) g2.drawImage(FAR, 0, 0, ox - 480, 120, 960 - ox, hz - 70, ox - 480, 120);
-    g2.fillStyle = '#2e6ab8'; g2.fillRect(0, hz + 50, W, H);
+    g2.fillStyle = mixc('#2e6ab8', '#5a3a86', ev); g2.fillRect(0, hz + 50, W, H);
     // 開聞岳の山頂（左の空。登るほど近く、低く）。いま登っている山そのもの
     if (p < 0.97) {
       var ax = 92 - p * 30 + Math.sin(Z.bgX * 0.03) * 24, ay = 6 + p * 92, sw = 150 + p * 260;
@@ -719,13 +726,16 @@
       g2.fillStyle = '#6a5a50'; g2.beginPath(); g2.moveTo(ax, ay); g2.lineTo(ax + sw * 0.32, ay + (H - ay) * 0.32); g2.lineTo(ax + sw * 0.08, ay + (H - ay) * 0.26); g2.lineTo(ax - sw * 0.1, ay + (H - ay) * 0.34); g2.lineTo(ax - sw * 0.3, ay + (H - ay) * 0.3); g2.closePath(); g2.fill();
       g2.fillStyle = 'rgba(255,255,255,0.18)'; g2.beginPath(); g2.moveTo(ax, ay); g2.lineTo(ax - sw * 0.3, ay + (H - ay) * 0.3); g2.lineTo(ax - sw, H); g2.lineTo(ax - sw * 0.85, H); g2.closePath(); g2.fill();
     }
-    for (var i = 0; i < 8; i++) { var cx = ((hash(i * 31) * 900 + Z.bgX * 60) % 620 + 620) % 620 - 70, cy = 26 + hash(i * 17) * 50 + p * 60; cloud(g2, cx, cy, 14 + hash(i * 5) * 20, 'rgba(255,255,255,0.85)'); }
+    for (var i = 0; i < 8; i++) { var cx = ((hash(i * 31) * 900 + Z.bgX * 60) % 620 + 620) % 620 - 70, cy = 26 + hash(i * 17) * 50 + p * 60; cloud(g2, cx, cy, 14 + hash(i * 5) * 20, 'rgba(255,' + Math.round(255 - 50 * ev) + ',' + Math.round(255 - 95 * ev) + ',0.85)'); }
     if (up || p > 0.8) {      // 雲の海
-      var a = up ? 1 : clamp((p - 0.8) / 0.06, 0, 1); g2.fillStyle = 'rgba(248,250,255,' + (0.95 * a) + ')'; g2.fillRect(0, hz + 4, W, H);
-      g2.fillStyle = 'rgba(220,230,250,' + (0.8 * a) + ')'; for (var x = 0; x < W; x += 3) { var hh = 3 + Math.sin((x + Z.bgX * 30) / 17) * 2; g2.fillRect(x, hz + 4 - hh, 3, hh); }
+      var a = up ? 1 : clamp((p - 0.8) / 0.06, 0, 1); g2.fillStyle = 'rgba(' + mixrgb([248, 250, 255], [255, 206, 178], ev) + ',' + (0.95 * a) + ')'; g2.fillRect(0, hz + 4, W, H);
+      g2.fillStyle = 'rgba(' + mixrgb([220, 230, 250], [236, 160, 168], ev) + ',' + (0.8 * a) + ')'; for (var x = 0; x < W; x += 3) { var hh = 3 + Math.sin((x + Z.bgX * 30) / 17) * 2; g2.fillRect(x, hz + 4 - hh, 3, hh); }
     }
-    g2.fillStyle = 'rgba(255,246,210,' + (up ? 0.55 : 0.35) + ')'; g2.beginPath(); g2.arc(400, 30 - p * 10, up ? 24 : 18, 0, PI * 2); g2.fill();
+    var sy = 30 - p * 10 + ev * 50;      // 太陽は、夕方に向けて下がり、だいだい色に（山頂で、第6話の夕日と同じ高さ）
+    g2.fillStyle = 'rgba(' + mixrgb([255, 246, 210], [255, 200, 120], ev) + ',' + (up ? 0.55 : 0.35) + ')'; g2.beginPath(); g2.arc(400, sy, (up ? 24 : 18) + ev * 6, 0, PI * 2); g2.fill();
+    if (ev > 0.25) { g2.fillStyle = 'rgba(255,216,160,' + clamp((ev - 0.25) / 0.6, 0, 1) + ')'; g2.beginPath(); g2.arc(400, sy, 14, 0, PI * 2); g2.fill(); }
   }
+  function mixrgb(a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(','); }
   var BK = {};
   function bucket(list, add) { list.forEach(function (o) { var i = Math.floor(o.z / SEGL); if (i >= 0 && i < SEG.length) (BK[i] || (BK[i] = [])).push(add(o)); }); }
   function draw() {
@@ -766,6 +776,8 @@
     // 霧（霧の区間のまん中ほど濃い）
     var si = pz() / SEGL;
     if (si > M.fog && si < M.cloud) { var fa = Math.sin(clamp((si - M.fog) / (M.cloud - M.fog), 0, 1) * PI) * 0.72; g2.fillStyle = 'rgba(236,240,248,' + fa + ')'; g2.fillRect(-4, -4, W + 8, H + 8); }
+    var ev2 = eve();      // 夕方の光（道も山も、うっすら夕焼けの色に）
+    if (ev2 > 0) { g2.fillStyle = 'rgba(255,110,60,' + (0.15 * ev2) + ')'; g2.fillRect(-4, -4, W + 8, H + 8); g2.fillStyle = 'rgba(50,20,100,' + (0.12 * ev2) + ')'; g2.fillRect(-4, -4, W + 8, H + 8); }
     g2.setTransform(1, 0, 0, 1, 0, 0);
     // ターボ・加速板の速さでは、奥へ吸いこまれるようにぶれる（拡大した写しを薄く重ねる）。バイクと二人は、あとで上に描くのでぶれない
     var zb = clamp((Z.spd - VMAX * 0.97) / (VBOOST - VMAX * 0.97), 0, 1);
@@ -996,7 +1008,7 @@
     // 確認用
     state: function () { return Z ? { t: Z.t, state: Z.state, z: pz(), x: Z.x, alt: Z.alt, air: Z.air, spd: Z.spd, hp: Z.hp, bat: Z.bat, cross: Z.cross, kills: Z.kills, nice: Z.nice, hits: Z.hits, ckpt: ckpt, gome: Z.gome, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, off: Z.off, seg: Math.floor(pz() / SEGL) } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
+    debug: { god: false, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
     consts: { LEN: LEN, CK_Z: CK_Z, SUMMIT: SUMMIT, SEGL: SEGL, LANE: LANE, VMAX: VMAX, CLIFF: CLIFF }
   };
 })();

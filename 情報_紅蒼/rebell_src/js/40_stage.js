@@ -234,7 +234,7 @@
     },
     {
       // 第2章 第6話（池田湖へ）: 開聞岳を下って、帝国のバイク部隊から逃げる横スクロールのバイクレース。shooter: 'chase' = R.Chase（73_chase.js）が受けもつ（2026-12-02 の要望）。
-      //   夕方の山頂から、夜の池田湖まで。最後は追跡部隊の隊長。池田湖で三ノ宮先生たちと合流する（会話 ikeda_end）
+      //   夕方の山頂から、夜の池田湖まで。最後はバイク部隊の部隊長（帝王の直接の命令で動く部隊。騎士ではない）。池田湖で三ノ宮先生たちと合流する（会話 ikeda_end）
       id: 'ikeda', ch: 2, day: true, shooter: 'chase', title: '第6話　池田湖へ　追っ手を振り切れ', sub: 'STAGE 6  -  DOWNHILL CHASE TO LAKE IKEDA', bgm: 'school', len: 480,
       talk: 'ikeda', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     },
@@ -270,7 +270,7 @@
           msg: '包囲された！ ― 倒しきるまで、先へ進めない' }
       ],
       chase: { trigger: 3580, to: 4520, speed: 1.5, msg: '追っ手の重装車だ！ ― 追いつかれる前に、城門へ走れ！', done: '振り切った！ ― 城門は、もうすぐだ' },
-      boss: { type: 'kcap', x: 5060, arena: [4640, 5200], trigger: 4720, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  IMPERIAL KNIGHT', banner: '追っ手を退けろ！' },
+      boss: { type: 'kcap', x: 5060, arena: [4640, 5200], trigger: 4720, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  KNIGHT', banner: '追っ手を退けろ！' },
       gateX: 5210,
       items: [['crystal', 450, 140], ['crystal', 506, 112], ['crystal', 595, 100], ['crystal', 930, 140], ['crystal', 1030, 90], ['crystal', 1210, 72], ['chest', 1440, 152],
       ['crystal', 1530, 140], ['crystal', 1590, 108], ['potion', 1730, 96], ['crystal', 2030, 80], ['crystal', 2330, 96], ['crystal', 2590, 88], ['crystal', 2730, 140], ['crystal', 2788, 106],
