@@ -139,6 +139,7 @@
   R.openMapCh = function (ch, k) {
     var C = CH[ch]; if (!C) return false;
     if (!G.ranks) G.ranks = {};
+    if (ch === 2 && k < 0 && !G.pro3Seen && R.drawPrologue3) { G.pro3Seen = true; G.state = 'prologue3'; G.stateT = 0; R.bgm('title'); return true; }      // 第3章のマップへ初めて入るとき: 先にプロローグ（60_hud.js。終わると 90_main.js がここへ戻す）
     G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
     G.state = 'map'; G.stateT = 0; R.bgm('title');
     return true;
