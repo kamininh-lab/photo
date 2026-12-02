@@ -446,6 +446,17 @@
     for (k = x + 4; k < x + w - 2; k += 4) fg.fillRect(k, y + 4, 1, 13);
     fg.fillStyle = (G.t >> 4) % 2 ? '#ff3048' : '#7a1020'; fg.fillRect(x + 1, y + 20, 2, 2); fg.fillRect(x + w - 3, y + 20, 2, 2);
   }
+  // 名瀬の漁船（第3章 第1話。movers の 'boat'）: 甲板（y）に乗れる。船体の下のほうは、港の水面（40_stage.js の NWY = GY + 16）に沈んで見える
+  function boat(fg, x, y, w, n) {
+    var col = n % 2 ? '#2a6ad8' : '#e04848', wy = R.GY + 16, k;
+    fg.fillStyle = '#f4f6fa'; fg.beginPath(); fg.moveTo(x - 4, y); fg.lineTo(x + w + 6, y); fg.lineTo(x + w - 3, y + 17); fg.lineTo(x + 4, y + 17); fg.closePath(); fg.fill();
+    fg.fillStyle = '#ffffff'; fg.fillRect(x - 4, y, w + 10, 1); fg.fillStyle = '#c8ccd6'; fg.fillRect(x - 2, y + 2, w + 6, 1);
+    fg.fillStyle = col; fg.fillRect(x - 1, y + 5, w + 5, 3); fg.fillStyle = '#c84a4a'; fg.fillRect(x + 2, y + 13, w - 3, 2);
+    fg.fillStyle = '#e8ecf2'; fg.fillRect(x + w - 18, y - 12, 14, 12); fg.fillStyle = '#3a4a68'; fg.fillRect(x + w - 16, y - 9, 10, 4); fg.fillStyle = col; fg.fillRect(x + w - 20, y - 14, 18, 2);      // 操舵室
+    fg.fillStyle = '#5a5e6a'; fg.fillRect(x + 8, y - 22, 1, 22); fg.fillStyle = '#ffd36a'; fg.fillRect(x + 9, y - 22, 6, 4);      // 旗ざお（大漁旗）
+    fg.fillStyle = 'rgba(40,150,190,.6)'; fg.fillRect(x - 2, wy, w + 6, y + 17 - wy);      // 水に沈んだところ
+    fg.fillStyle = 'rgba(255,255,255,.8)'; for (k = 0; k < 3; k++) fg.fillRect(x + ((G.t >> 2) + k * 19) % (w + 4) - 2, wy, 5, 1);      // 船べりの波
+  }
   // 待ち伏せの壁（紅い光の柵）と、追ってくる帝国の重装ローラー車
   function dayEvents(fg) {
     var GYv = R.GY, t = G.t, k, x, c = G.chase;
@@ -514,6 +525,7 @@
     for (i = 0; i < G.terminals.length; i++) { var tm = G.terminals[i], ty = tm.y; fg.drawImage(I.terminal[tm.on ? ((G.t >> 4) % 2) : 0], Math.round(tm.x - cam - 17), ty - 56); if (!tm.on && (G.t >> 4) % 2) { fg.fillStyle = '#7af3ff'; fg.fillRect(Math.round(tm.x - cam) - 1, ty - 66, 2, 5); fg.fillRect(Math.round(tm.x - cam) - 3, ty - 62, 6, 1); } }
     if (G.S.vertical || G.S.day) towerGimmicks(fg);      // 崩れる足場・レーザー柵は、昼のステージ（谷山）にもある
     if (G.S.day) dayEvents(fg);
+    if (G.S.stealth && R.Stealth) R.Stealth.drawWorld(fg);      // 潜入: 見張りの視界・サーチライト・監視カメラ・物陰（57_stealth.js）
     // 縦のステージのてっぺん: 航空灯が明滅する
     if (G.S.vertical && (G.t >> 5) % 2 === 0) { var gl = G.S.goal; fg.globalAlpha = 0.5; fg.fillStyle = '#ff2e48'; fg.fillRect(gl[0] + gl[2] / 2 - 9 - cam, gl[1] - 162, 18, 18); fg.globalAlpha = 1; }
     // 動く足場（水色に光る板。下に噴射の光）
@@ -523,6 +535,7 @@
       if (MV[i].kind === 'truck') { if (mx < R.W + 30 && mx + k > -30) truck(fg, mx, my, k, Math.sin((G.time + MV[i].ph) / MV[i].per * Math.PI * 2) >= 0 ? 1 : -1, i); continue; }
       if (MV[i].kind === 'gondola') { if (mx < R.W + 10 && mx + k > -10) gondola(fg, mx, my, k, i); continue; }
       if (MV[i].kind === 'crane') { if (mx < R.W + 10 && mx + k > -10) craneLoad(fg, mx, my, k, i); continue; }
+      if (MV[i].kind === 'boat') { if (mx < R.W + 10 && mx + k > -10) boat(fg, mx, my, k, i); continue; }
       if (MV[i].kind) continue;      // 飛空艇・エアカーは skyWorld で描いた
       if (mx > R.W + 10 || mx + k < -10) continue;
       fg.fillStyle = '#2f2b55'; fg.fillRect(mx, my, k, 7);
@@ -567,7 +580,7 @@
     g.save(); g.setTransform(S, 0, 0, S, 0, oy * S);
     g.imageSmoothingEnabled = (S === 3); if (S === 3) g.imageSmoothingQuality = 'high';      // 1.5 倍だけは、にじませたほうがドットがそろって見える
     if (R.Idachi && G.boss) R.Idachi.drawHi(g, cam);      // ステージ 2 のボス「井立」は、主人公と同じ細かい層・同じ大きさで描く（53_idachi.js）
-    if (G.state === 'talk') { if (R.Mako) R.Mako.draw(g, cam); if (R.Saki) R.Saki.draw(g, cam); if (R.Tamarin) R.Tamarin.draw(g, cam); if (R.Karate && R.Karate.talkStand) R.Karate.talkStand(g, cam); R.talkChars(g, cam, charDraw); if (R.Tamarin) R.Tamarin.drawOver(g, cam); g.restore(); return; }          // 会話シーンでは、二人の立ち姿を並べる（65_talk.js）
+    if (G.state === 'talk') { if (R.Mako) R.Mako.draw(g, cam); if (R.Saki) R.Saki.draw(g, cam); if (R.Honoka && R.Honoka.draw) R.Honoka.draw(g, cam); if (R.Tamarin) R.Tamarin.draw(g, cam); if (R.Karate && R.Karate.talkStand) R.Karate.talkStand(g, cam); R.talkChars(g, cam, charDraw); if (R.Tamarin) R.Tamarin.drawOver(g, cam); g.restore(); return; }          // 会話シーンでは、二人の立ち姿を並べる（65_talk.js）
     // 残像（交代で跳び去る相棒は、元の色のまま薄れていく）
     for (i = 0; i < G.ghosts.length; i++) {
       var gh = G.ghosts[i], gu = gh.t / gh.life;
@@ -596,7 +609,10 @@
       var psx = 1, psy = 1;
       if (p.landT > 0 && p.ground && p.st === 'free') { psy = 1 - 0.1 * p.landT / 7; psx = 1 + 0.08 * p.landT / 7; }      // 着地でつぶれる
       else if (p.stretchT > 0 && p.st === 'free') { psy = 1 + 0.1 * p.stretchT / 6; psx = 1 - 0.07 * p.stretchT / 6; }     // 踏み切りで伸びる
+      var sneak = G.S.stealth && p.sneak && G.state === 'play';      // 潜入: しゃがむと低く、物陰では影に溶ける
+      if (sneak) { psy *= 0.72; psx *= 1.08; if (p.hidden) g.globalAlpha = 0.45; }
       charDraw(g, f, p.x - cam, p.y, p.face, R.flipRot(p), psx, psy, p.hurtFlash > 0 && G.state === 'play' ? '#ffffff' : null, br);
+      g.globalAlpha = 1;
     }
     if (R.Drone) R.Drone.draw(g, cam);      // 2P: 四角のドローン（58_drone.js）
     if (R.Mako) R.Mako.draw(g, cam);        // 助っ人: 大森 茉子（36_mako.js）

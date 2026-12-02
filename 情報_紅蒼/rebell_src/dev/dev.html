@@ -1239,6 +1239,7 @@ taniyama: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null
 hirakawa: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },
 kiire: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },
 ibusuki: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },
+naze: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },
 school: { beam: '#ff3a5a', beams: 3, rain: 40, slant: 0.12, rainCol: ['#ffb0c8', '#c8c0ff'], fog: ['255,40,90', '160,60,255'], cars: 3, blimp: false }
 };
 function theme(S) { return THEME[S.id] || THEME.city; }
@@ -2388,14 +2389,24 @@ end: function (tk) { if (tk && flags(tk).morph >= 0) carryT = R.game.t; }
 // ==== 39_honoka.js ====
 (function () {
 'use strict';
-var R = window.REBELL, D = window.REBELL_HONOKA, img = null, SC = 1.5;
+var R = window.REBELL, D = window.REBELL_HONOKA, img = null, SC = 1.5, SCW = 0.5;
 if (D) { img = new Image(); img.src = D.img; }
-function put(g, F, i, x, y, face) {
-var f = F[i % F.length];
-g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.scale(face * SC, SC);
+function put(g, F, i, x, y, face, sc) {
+var f = F[i % F.length]; sc = sc || SC;
+g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); g.scale(face * sc, sc);
 g.drawImage(img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore();
 }
-function shadow(g, x, y) { g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(x, y, 20, 5, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+function shadow(g, x, y, k) { k = k || 1; g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(x, y, 20 * k, 5 * k, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+function pose(tk, toward) {
+var Fr = D.frames, ln = tk.lines[tk.i], mine = ln && ln.who === 'honoka' && tk.inT >= 30;
+if (!mine) return null;
+if (ln.face === 'guide' || ln.pose === 'point') return [Fr.point, Math.min(2, (tk.t >> 3) + 1), 1];
+if (ln.pose === 'pointBack') return [Fr.point, Math.min(2, (tk.t >> 3) + 1), -1];
+if (ln.pose === 'wave') return [Fr.wave, tk.t >> 3, toward];
+if (ln.pose === 'bow') return [Fr.bow, Math.min(3, tk.t >> 3), toward];
+if (ln.pose === 'bowAway') return [Fr.bow, Math.min(3, tk.t >> 3), -toward];
+return null;
+}
 R.Honoka = {
 drawMap: function (g, ch, pk, ahead, moving, face, t) {
 var G = R.game, tk = G.talk, Fr = D && D.frames;
@@ -2404,18 +2415,38 @@ if (G.state === 'maptalk' && tk && tk.key === 'honoka_meet') {
 var k0 = -1, i; for (i = 0; i < tk.lines.length; i++) if (tk.lines[i].who === 'honoka') { k0 = i; break; }
 if (k0 < 0 || tk.i < k0) { tk.honT = null; return; }
 if (tk.honT == null) tk.honT = tk.T;
-var u = Math.min(1, (tk.T - tk.honT) / 50), tx = pk[0] + 96, sx = pk[0] + 520, x = sx + (tx - sx) * u, y = pk[1] - 30, ln = tk.lines[tk.i], mine = ln.who === 'honoka' && tk.inT >= 30;
+var u = Math.min(1, (tk.T - tk.honT) / 50), tx = pk[0] + 96, sx = pk[0] + 520, x = sx + (tx - sx) * u, y = pk[1] - 30, ps = pose(tk, -1);
 shadow(g, x, y);
 if (u < 1) { put(g, Fr.walk, (tk.T >> 2), x, y, -1); return; }
-if (mine && ln.face === 'guide') { put(g, Fr.point, Math.min(2, (tk.t >> 3) + 1), x, y, 1); return; }
-if (mine && ln.pose === 'wave') { put(g, Fr.wave, (tk.t >> 3), x, y, -1); return; }
-if (mine && ln.pose === 'bow') { put(g, Fr.bow, Math.min(3, tk.t >> 3), x, y, -1); return; }
+if (ps) { put(g, ps[0], ps[1], x, y, ps[2]); return; }
 put(g, Fr.idle, (tk.T >> 4), x, y, -1);
 return;
 }
 if (!G.honokaMet || G.state !== 'map') return;
 if (moving) { shadow(g, ahead[0], ahead[1] - 30); put(g, Fr.walk, (t >> 2), ahead[0], ahead[1] - 30, face); return; }
 shadow(g, pk[0] + 70, pk[1] - 30); put(g, Fr.idle, (t >> 4), pk[0] + 70, pk[1] - 30, 1);
+},
+draw: function (g, cam) {
+var G = R.game, tk = G.talk, p = G.pl, Fr = D && D.frames, i, k0 = -1, k1 = -1;
+if (!img || !Fr || !tk || !p || !G.S) return;
+for (i = 0; i < tk.lines.length; i++) if (tk.lines[i].who === 'honoka') { if (k0 < 0) k0 = i; k1 = i; }
+if (k0 < 0) return;
+var stay = !!G.S.withHonoka && tk.key === G.S.talk;
+if (!stay && tk.i < k0) { tk.honT = null; return; }
+if (tk.honT == null) tk.honT = tk.T;
+var tx = Math.max(cam + 22, Math.min(cam + R.W - 22, p.x + (stay ? 104 : 80))), u = stay ? 1 : Math.min(1, (tk.T - tk.honT) / 46), sx = cam + R.W + 16;
+var x = sx + (tx - sx) * u, y = p.y, F = Fr.idle, fi = tk.T >> 4, face = -1, ps = pose(tk, -1);
+if (stay && tk.i > k1) {
+if (tk.offT == null) tk.offT = tk.T;
+x = tx + (tk.T - tk.offT) * 2.4; F = Fr.walk; fi = tk.T >> 2; face = 1; y -= Math.abs(Math.sin((tk.T - tk.offT) * 0.4)) * 2;
+if (x > cam + R.W + 24) return;
+} else if (u < 1) { F = Fr.walk; fi = tk.T >> 2; y -= Math.abs(Math.sin((tk.T - tk.honT) * 0.4)) * 2; }
+else if (ps) { F = ps[0]; fi = ps[1]; face = ps[2]; }
+else if (tk.lines[tk.i].who === 'honoka' && tk.t < 14) y -= Math.round(4 * Math.sin(Math.PI * tk.t / 14));
+g.save();
+g.globalAlpha = 0.25; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(x - cam, p.y, 8, 1.6, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+g.restore();
+put(g, F, fi, x - cam, y, face, SCW);
 }
 };
 })();
@@ -2599,6 +2630,38 @@ talk: 'kaimon', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoin
 {
 id: 'ikeda', ch: 2, day: true, shooter: 'chase', title: '第6話　池田湖へ　追っ手を振り切れ', sub: 'STAGE 6  -  DOWNHILL CHASE TO LAKE IKEDA', bgm: 'school', len: 480,
 talk: 'ikeda', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+},
+{
+id: 'naze', ch: 3, day: true, stealth: true, title: '第1話　名瀬　港町に潜入せよ', sub: 'STAGE 1  -  NAZE PORT INFILTRATION', bgm: 'city', len: 5200,
+talk: 'naze', endTalk: 'naze_end', withHonoka: true,
+goalMsg: '港町を抜けた！ ― 大浜海岸へ',
+goalSign: ['大浜海岸', 'OHAMA BEACH  →', '奄美市　名瀬'],
+ground: [[0, 1100], [1230, 2380], [2500, 3640], [3780, 5200]],
+blocks: [[380, 56, 30], [436, 56, 58], [860, 60, 34], [1400, 60, 32], [1460, 60, 62], [1960, 56, 40], [2620, 60, 32], [2680, 60, 64], [3330, 56, 36],
+[3950, 60, 34], [4010, 60, 66], [4480, 56, 40]],
+spikes: [[640, 120], [4140, 30]],
+springs: [960, 3460],
+movers: [[1104, 198, 60, 62, 0, 200, 'boat'], [3646, 198, 56, 74, 0, 230, 'boat'], [3640, 150, 50, 90, 0, 170, 'crane']],
+crumbles: [[2384, 180, 36], [2428, 168, 34], [2466, 182, 30]],
+lasers: [[2820, 181, 40, 150, 0], [3240, 181, 40, 150, 60]],
+plats: [[540, 120, 70], [660, 126, 64], [770, 100, 60], [1300, 100, 64], [1560, 124, 70], [1680, 96, 60], [1860, 120, 70], [2120, 112, 64],
+[2560, 104, 60], [2940, 120, 64], [3060, 100, 64], [3200, 126, 60], [3520, 116, 64], [3880, 104, 60], [4100, 120, 70], [4380, 110, 64], [4600, 124, 60]],
+enemies: [['robot', 300, null, 262, 360], ['drone', 560, 70, 480, 640], ['robot', 820, null, 784, 850], ['drone', 1000, 60, 940, 1070],
+['robot', 1600, null, 1556, 1700], ['robot', 1900, null, 1810, 1950], ['drone', 2060, 60, 1990, 2180], ['robot', 2200, null, 2130, 2320],
+['robot', 2790, null, 2750, 2920], ['drone', 3000, 50, 2920, 3120], ['robot', 3150, null, 3060, 3230], ['robot', 3420, null, 3380, 3580],
+['drone', 3920, 60, 3860, 4060], ['robot', 4200, null, 4180, 4340], ['robot', 4560, null, 4520, 4700], ['drone', 4650, 60, 4560, 4780], ['robot', 4850, null, 4800, 4960]],
+cams: [[1584, 128, 1], [2134, 128, -1], [2640, 48, 1], [3364, 48, -1]],
+hides: [[196, 256], [696, 756], [1280, 1340], [1720, 1780], [2050, 2110], [2270, 2330], [2898, 2982], [3138, 3220], [4270, 4330], [4670, 4730]],
+items: [['crystal', 408, 140], ['crystal', 464, 112], ['crystal', 575, 100], ['crystal', 692, 106], ['crystal', 800, 80], ['crystal', 890, 136], ['chest', 1030, 172],
+['crystal', 1134, 172], ['crystal', 1196, 172], ['crystal', 1332, 80], ['crystal', 1430, 140], ['crystal', 1490, 110], ['crystal', 1595, 104], ['crystal', 1712, 76],
+['crystal', 1895, 100], ['potion', 1988, 132], ['crystal', 2152, 92], ['chest', 2250, 172], ['crystal', 2402, 160], ['crystal', 2445, 148], ['crystal', 2481, 162],
+['crystal', 2590, 84], ['crystal', 2650, 140], ['crystal', 2710, 108], ['crystal', 2972, 100], ['crystal', 3092, 80], ['chest', 3358, 136], ['crystal', 3552, 96],
+['crystal', 3676, 128], ['crystal', 3736, 128], ['potion', 3910, 84], ['crystal', 3980, 140], ['crystal', 4040, 106], ['crystal', 4135, 100],
+['crystal', 4412, 90], ['crystal', 4508, 132], ['crystal', 4630, 104], ['crystal', 4900, 160], ['crystal', 4950, 160]],
+checkpoints: [150, 1270, 2530, 3820],
+posters: [240, 1700, 3100, 4820],
+signs: [[40, '名瀬港', 'NAZE PORT'], [1310, '魚市場', 'FISH MARKET'], [2556, '商店街', 'SHOPPING ARCADE'], [3860, 'ようこそ奄美へ', 'WELCOME TO AMAMI']],
+goal: [5000, GY, 200]
 }
 ];
 function bricks(P, r, x, y, w, h, bright) {
@@ -3156,22 +3219,196 @@ P.ell(296, GY - 2, 8, 2, '#c8a878'); P.ell(296, GY - 3, 6, 2, '#a88858'); P.ell(
 [[14, '#a00a1e', '#d83a4e'], [25, '#4a7ae0', '#8ab0ff']].forEach(function (q) { P.rect(q[0], GY - 14, 9, 14, q[1]); P.rect(q[0], GY - 14, 2, 14, q[2]); P.rect(q[0], GY - 10, 9, 1, '#2a2a34'); P.rect(q[0], GY - 5, 9, 1, '#2a2a34'); P.rect(q[0], GY - 15, 9, 1, q[2]); });
 return cv;
 }
+var NWY = GY + 16;
+function nazeZone(x) { return x < 1230 ? 0 : x < 2440 ? 1 : x < 3700 ? 2 : 3; }
+function buildNazeFar() {
+var cv = R.mk(960, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(9303), T = Math.PI * 2 / 960, x, y, i, k;
+function h2(x) { return 46 + 14 * Math.sin(x * T * 3 + 2.4) + 8 * Math.sin(x * T * 7 + 0.3) + 3 * Math.sin(x * T * 19 + 1); }
+for (x = 0; x < 960; x++) { var h1 = 72 + 18 * Math.sin(x * T * 2 + 0.6) + 10 * Math.sin(x * T * 5 + 1.9) + 4 * Math.sin(x * T * 13); P.rect(x, 168 - h1, 1, h1, '#86bcae'); P.rect(x, 168 - h1, 1, 1, '#b0dccc'); }
+for (x = 0; x < 960; x++) { var hh = h2(x); P.rect(x, 172 - hh, 1, hh, '#4f9a78'); P.rect(x, 172 - hh, 1, 2, '#70bc92'); }
+for (i = 0; i < 300; i++) { x = r() * 960 | 0; var top = 172 - h2(x); y = top + 4 + (r() * Math.max(1, 172 - top - 8) | 0); P.rect(x, y, 2 + (r() * 3 | 0), 2, r() < 0.5 ? '#5eac86' : '#3e8a68'); }
+for (i = 0; i < 6; i++) { var cx = 90 + i * 150 + (r() * 30 | 0), cy = 92 + (r() * 22 | 0); for (k = 0; k < 5; k++) P.ell(cx + k * 9 - 18, cy - (k % 2) * 3, 11, 4, 'rgba(255,255,255,.78)'); }
+var gr = c.createLinearGradient(0, 168, 0, R.H); gr.addColorStop(0, '#62dcd2'); gr.addColorStop(1, '#1a8ab8'); c.fillStyle = gr; c.fillRect(0, 168, 960, R.H - 168);
+for (i = 0; i < 200; i++) { x = r() * 960 | 0; y = 170 + (r() * 92 | 0); P.rect(x, y, 2 + (r() * 5 | 0), 1, r() < 0.5 ? '#c4f6f0' : '#ffffff'); }
+return cv;
+}
+function palm(P, r, x, base, th) {
+var y, k;
+for (y = 0; y < th; y++) P.rect(x + Math.round(Math.sin(y * 0.05) * 2), base - y, 3, 1, y % 3 ? '#8a6a48' : '#a8845c');
+var tx = x + 1 + Math.round(Math.sin(th * 0.05) * 2), ty = base - th;
+for (k = 0; k < 7; k++) { var an = -Math.PI / 2 + (k - 3) * 0.55; for (y = 0; y < 15; y++) P.rect(tx + Math.cos(an) * y, ty + Math.sin(an) * y * 0.6 + y * y * 0.035, 2, 2, y % 4 ? '#2e9a50' : '#58c068'); }
+}
+function buildNazeMid() {
+var cv = R.mk(960, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(9404), x, y, i, k;
+var B = ['#f6f2e8', '#e8f0f6', '#f6e2d4', '#e2eedc', '#fff4d8', '#f0e4f0'];
+for (x = 4; x < 950;) {
+var w = 26 + (r() * 40 | 0), h = 22 + (r() * 52 | 0), col = B[(r() * B.length) | 0], top = 172 - h;
+if (x + w > 952) break;
+if (!(x + w > 268 && x < 352)) {
+P.rect(x, top, w, h, col); P.rect(x, top, w, 1, '#ffffff'); P.rect(x + w - 2, top, 2, h, 'rgba(0,0,0,.10)');
+for (y = top + 5; y < 167; y += 7) for (i = x + 3; i < x + w - 5; i += 6) P.rect(i, y, 3, 3, r() < 0.12 ? '#ffd36a' : '#7ab8d8');
+var rf = r();
+if (rf < 0.3) { P.poly([[x - 2, top], [x + w / 2, top - 9], [x + w + 2, top]], '#c8603e'); P.rect(x - 2, top - 1, w + 4, 1, '#a84a30'); }
+else if (rf < 0.65) { P.rect(x + 4, top - 6, 8, 5, '#c8ccd6'); P.rect(x + 4, top - 6, 8, 1, '#ffffff'); P.rect(x + 5, top - 1, 1, 1, '#8a90a0'); P.rect(x + 10, top - 1, 1, 1, '#8a90a0'); }
+}
+x += w + 1 + (r() * 6 | 0);
+}
+var tx = 296;
+for (k = 0; k < 4; k++) P.rect(tx + k * 9, 150, 2, 22, '#5a3a24');
+P.rect(tx - 4, 142, 36, 9, '#7a5a3a'); P.rect(tx - 4, 142, 36, 1, '#a07a50');
+P.poly([[tx - 13, 145], [tx + 14, 106], [tx + 41, 145]], '#c8a060'); for (k = 0; k < 7; k++) P.line(tx + 14, 108, tx - 10 + k * 8, 145, 1, '#a88040');
+P.rect(tx - 13, 144, 54, 1, '#8a6a30');
+[40, 196, 384, 470, 806, 930].forEach(function (px, n) { palm(P, r, px, 172, 30 + (n % 3) * 8); });
+P.rect(0, 168, 960, 4, '#c8ccd2'); P.rect(0, 168, 960, 1, '#ffffff');
+var gr = c.createLinearGradient(0, 172, 0, R.H); gr.addColorStop(0, '#6ae0d8'); gr.addColorStop(1, '#1a8ab8'); c.fillStyle = gr; c.fillRect(0, 172, 960, R.H - 172);
+for (i = 0; i < 160; i++) { x = r() * 960 | 0; y = 176 + (r() * 90 | 0); P.rect(x, y, 2 + (r() * 6 | 0), 1, r() < 0.5 ? '#c4f6f0' : '#ffffff'); }
+var fx = 520, fw = 250;
+P.poly([[fx, 138], [fx + fw, 138], [fx + fw - 16, 180], [fx + 14, 180]], '#f4f6fa');
+P.rect(fx + 4, 138, fw - 8, 2, '#ffffff'); P.rect(fx + 6, 150, fw - 16, 4, '#2a6ad8'); P.rect(fx + 10, 156, fw - 26, 2, '#37b8e6'); P.rect(fx + 12, 172, fw - 30, 3, '#c84a4a');
+for (i = fx + 20; i < fx + fw - 24; i += 9) P.rect(i, 143, 5, 3, '#3a4a68');
+P.rect(fx + 30, 118, fw - 74, 20, '#ffffff'); P.rect(fx + 30, 136, fw - 74, 2, '#d8dce4'); for (i = fx + 34; i < fx + fw - 48; i += 8) P.rect(i, 123, 5, 4, '#3a5a88');
+P.rect(fx + 56, 102, fw - 130, 16, '#f4f6fa'); P.rect(fx + 60, 106, fw - 138, 4, '#2a3a58'); P.rect(fx + 56, 102, fw - 130, 1, '#ffffff');
+P.rect(fx + fw - 92, 84, 20, 18, '#f4f6fa'); P.rect(fx + fw - 92, 89, 20, 4, '#2a6ad8'); P.rect(fx + fw - 92, 84, 20, 2, '#3a3e4c');
+P.rect(fx + 80, 86, 1, 16, '#5a5e6a'); P.rect(fx + 81, 86, 9, 6, '#a00a1e'); P.rect(fx + 84, 88, 3, 2, '#ffd36a');
+P.rect(fx - 34, 152, 36, 3, '#8a90a0'); P.line(fx - 34, 152, fx + 2, 140, 1, '#8a90a0');
+P.rect(fx + 14, 176, fw - 30, 4, 'rgba(70,200,210,.65)');
+[[140, '#e04848'], [880, '#2a6ad8']].forEach(function (q) {
+var bx = q[0];
+P.poly([[bx - 2, 172], [bx + 30, 172], [bx + 26, 180], [bx + 2, 180]], '#f4f6fa'); P.rect(bx, 175, 28, 2, q[1]);
+P.rect(bx + 18, 164, 8, 8, '#e8ecf2'); P.rect(bx + 19, 166, 6, 2, '#3a4a68'); P.rect(bx + 6, 158, 1, 14, '#5a5e6a'); P.rect(bx + 7, 158, 4, 3, '#ffd36a');
+});
+P.rect(388, 166, 120, 6, '#c8ccd2'); P.rect(388, 166, 120, 1, '#ffffff');
+P.rect(436, 122, 8, 44, '#e04848'); for (y = 128; y < 166; y += 12) P.rect(436, y, 8, 4, '#ffffff');
+P.rect(434, 116, 12, 6, '#3a3e4c'); P.rect(437, 117, 6, 3, '#ffe8a0'); P.rect(435, 112, 10, 4, '#e04848');
+return cv;
+}
+function portCrate(P, r, x, h, w, S) {
+var y = GY - h, deep = !S.ground.some(function (g) { return x + w / 2 >= g[0] && x + w / 2 <= g[1]; }), hh = deep ? R.H - y : h, fish = (x / 10 | 0) % 3 === 1, k;
+var col = fish ? ['#3a8ad8', '#8ac8ff', '#2a5aa8'] : ['#b07a48', '#e0b078', '#7a5030'];
+P.rect(x, y, w, hh, col[0]); P.rect(x, y, w, 2, col[1]); P.rect(x, y, 2, hh, col[1]); P.rect(x + w - 2, y, 2, hh, col[2]);
+for (k = y + 14; k < y + hh; k += 14) P.rect(x, k, w, 2, col[2]);
+if (fish) { for (k = x + 6; k < x + w - 4; k += 8) P.rect(k, y + 4, 4, 6, col[2]); P.rect(x + w / 2 - 7, y + 6, 14, 4, '#ffffff'); }
+else { P.line(x + 3, y + 3, x + w - 3, Math.min(y + hh - 3, y + 26), 1, col[2]); P.line(x + w - 3, y + 3, x + 3, Math.min(y + hh - 3, y + 26), 1, col[2]); P.rect(x + w / 2 - 6, y + 10, 12, 5, '#f4e8c8'); }
+}
+function portPlat(P, x, y, w) {
+var z = nazeZone(x), i;
+if (z === 1 || z === 2) {
+var cA = z === 1 ? '#e04848' : '#2a8ad8';
+for (i = 0; i < w; i += 8) P.rect(x + i, y, Math.min(8, w - i), 6, (i >> 3) % 2 ? '#ffffff' : cA);
+P.rect(x, y, w, 1, '#ffffff'); P.rect(x, y + 6, w, 1, 'rgba(0,0,0,.25)');
+for (i = 0; i < w; i += 8) P.rect(x + i + 2, y + 7, 4, 2, (i >> 3) % 2 ? '#e8e8ec' : cA);
+P.rect(x + 2, y + 9, 1, 8, '#6a7484'); P.rect(x + w - 3, y + 9, 1, 8, '#6a7484');
+return;
+}
+P.rect(x, y, w, 5, '#b07a48'); P.rect(x, y, w, 1, '#e0b078'); P.rect(x, y + 4, w, 1, '#7a5030');
+for (i = x + 10; i < x + w - 2; i += 12) P.rect(i, y + 1, 1, 3, '#8a5a30');
+P.rect(x + 4, y + 5, 2, 9, '#7a5030'); P.rect(x + w - 6, y + 5, 2, 9, '#7a5030'); P.line(x + 5, y + 13, x + w / 2, y + 6, 1, '#8a5a30'); P.line(x + w - 5, y + 13, x + w / 2, y + 6, 1, '#8a5a30');
+}
+function buildPort(S, BG) {
+var cv = R.mk(S.len, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(9505), x, y, i, k;
+var gr = c.createLinearGradient(0, NWY, 0, R.H); gr.addColorStop(0, '#46c8d0'); gr.addColorStop(0.45, '#1a8ab8'); gr.addColorStop(1, '#0e4a7a'); c.fillStyle = gr; c.fillRect(0, NWY, S.len, R.H - NWY);
+S.ground.forEach(function (g) {
+var x0 = g[0], x1 = g[1], w = x1 - x0, z;
+for (x = x0; x < x1; x += 8) { z = nazeZone(x); P.rect(x, GY, Math.min(8, x1 - x), 8, z === 2 ? (((x >> 3) & 1) ? '#ecdcc4' : '#d8c4a8') : z === 1 ? '#c4cad2' : '#d4d8de'); }
+P.rect(x0, GY, w, 1, '#ffffff'); P.rect(x0, GY + 1, w, 1, '#eef2f6');
+for (x = x0; x < x1; x += 32) P.rect(x, GY + 2, 1, 6, '#aab0b8');
+for (x = x0; x < x1; x += 12) { P.rect(x, GY + 8, 6, 2, '#f0c040'); P.rect(x + 6, GY + 8, 6, 2, '#2a2a30'); }
+P.rect(x0, GY + 10, w, R.H - GY - 10, '#a8b0ba'); P.rect(x0, GY + 10, w, 1, '#8a929e');
+for (x = x0 + 24; x < x1 - 10; x += 48) P.rect(x, GY + 11, 1, R.H - GY - 11, '#949ca8');
+for (i = 0; i < w / 30; i++) { x = x0 + (r() * w | 0); P.rect(x, GY + 11, 1, 3 + (r() * 6 | 0), '#b08a6a'); }
+for (x = x0 + 40; x < x1 - 20; x += 96) { P.disc(x, GY + 13, 4, '#2a2a34'); P.disc(x, GY + 13, 1, '#a8b0ba'); }
+P.rect(x0, GY, 2, R.H - GY, '#c8ccd4'); P.rect(x1 - 2, GY, 2, R.H - GY, '#7a8290');
+});
+c.fillStyle = 'rgba(26,130,170,.55)'; c.fillRect(0, NWY, S.len, R.H - NWY);
+P.rect(0, NWY, S.len, 1, '#c8fff8');
+for (i = 0; i < S.len / 5; i++) P.rect(r() * S.len | 0, NWY + 3 + (r() * 56 | 0), 2 + (r() * 6 | 0), 1, r() < 0.5 ? '#bff4f0' : '#7ae0e8');
+function onGround(x) { return S.ground.some(function (g) { return x >= g[0] + 4 && x <= g[1] - 4; }); }
+for (x = 70; x < 1230; x += 150) {
+if (!onGround(x) || !onGround(x + 30)) continue;
+P.rect(x - 5, GY - 2, 11, 2, '#3a3448'); P.rect(x - 3, GY - 9, 7, 7, '#4a4658'); P.rect(x - 3, GY - 9, 2, 7, '#6a6678'); P.rect(x - 5, GY - 11, 11, 3, '#5a5668'); P.rect(x - 5, GY - 11, 11, 1, '#8a8698');
+P.ell(x + 22, GY - 2, 7, 2, '#c8a878'); P.ell(x + 22, GY - 3, 5, 2, '#a88858');
+}
+for (x = 140; x < 1100; x += 300) { P.rect(x, GY - 80, 2, 80, '#6a7484'); P.rect(x - 8, GY - 80, 18, 2, '#6a7484'); P.rect(x - 9, GY - 78, 6, 3, '#e8f4ff'); P.rect(x + 5, GY - 78, 6, 3, '#e8f4ff'); }
+[200, 700].forEach(function (nx) {
+P.rect(nx, GY - 40, 2, 40, '#7a5030'); P.rect(nx + 50, GY - 40, 2, 40, '#7a5030'); P.rect(nx, GY - 40, 52, 2, '#7a5030');
+for (y = GY - 38; y < GY - 8; y += 3) for (x = nx + 2; x < nx + 50; x += 3) if (((x + y) >> 1) % 2 === 0 && y < GY - 8 - Math.abs(x - nx - 26) * 0.4) P.px(x, y, '#3a9a6a');
+});
+[[300, 3], [560, 2], [1000, 2]].forEach(function (q) { for (k = 0; k < q[1]; k++) { var bx = q[0] + k * 13, col = k % 2 ? '#ff9a3a' : '#3a8ad8'; P.rect(bx, GY - 8, 12, 8, col); P.rect(bx, GY - 8, 12, 1, '#ffffff'); P.rect(bx + 3, GY - 6, 6, 2, 'rgba(0,0,0,.2)'); } });
+var m0 = 1250, m1 = 2370;
+for (x = m0; x < m1; x += 8) P.rect(x, GY - 70, Math.min(8, m1 - x), 8, (x >> 3) % 2 ? '#ffffff' : '#e04848');
+P.rect(m0, GY - 70, m1 - m0, 1, '#ffffff'); P.rect(m0, GY - 62, m1 - m0, 1, 'rgba(0,0,0,.25)');
+for (x = m0; x < m1; x += 8) P.rect(x + 2, GY - 62, 4, 3, (x >> 3) % 2 ? '#e8e8ec' : '#e04848');
+for (x = m0 + 4; x < m1; x += 110) { P.rect(x, GY - 62, 2, 62, '#8a94a4'); P.rect(x, GY - 62, 1, 62, '#c8d0dc'); }
+for (x = m0 + 30; x < m1 - 60; x += 110) {
+if ((x > 1380 && x < 1540) || (x > 1930 && x < 2030)) continue;
+P.rect(x, GY - 16, 60, 3, '#c8ccd6'); P.rect(x, GY - 16, 60, 1, '#ffffff'); P.rect(x + 3, GY - 13, 2, 13, '#8a94a4'); P.rect(x + 55, GY - 13, 2, 13, '#8a94a4');
+for (k = 0; k < 3; k++) { var tx = x + 4 + k * 19; P.rect(tx, GY - 22, 16, 6, '#3a8ad8'); P.rect(tx, GY - 22, 16, 1, '#8ac8ff'); P.ell(tx + 8, GY - 22, 5, 1, k === 1 ? '#ff8a6a' : '#d8e4f0'); }
+P.rect(x + 18, GY - 32, 24, 10, '#f4f0e0'); P.rect(x + 18, GY - 32, 24, 1, '#a00a1e');
+}
+for (x = m0 + 80; x < m1; x += 220) { P.rect(x, GY - 60, 1, 6, '#3a3e4c'); P.ell(x, GY - 52, 4, 3, '#ffd36a'); P.ell(x, GY - 52, 2, 2, '#fff4c0'); }
+var a0 = 2516, a1 = 3624;
+P.rect(a0, 26, a1 - a0, 5, '#d8dce4'); P.rect(a0, 26, a1 - a0, 1, '#ffffff'); P.rect(a0, 31, a1 - a0, 12, 'rgba(210,236,255,.45)'); P.rect(a0, 43, a1 - a0, 2, '#b8c0cc');
+for (x = a0; x < a1; x += 40) P.rect(x, 31, 1, 12, '#c8d0dc');
+var SH = ['#f2d8c8', '#d8e8f0', '#f0e8c8', '#e0d8f0', '#d8f0e0'];
+for (x = a0 + 4, k = 0; x < a1 - 100; x += 120, k++) {
+P.rect(x, 45, 2, GY - 45, '#9aa4b4'); P.rect(x, 45, 1, GY - 45, '#d8dce4');
+var sx = x + 8, sc = SH[k % SH.length];
+P.rect(sx, GY - 64, 104, 64, sc); P.rect(sx, GY - 64, 104, 1, '#ffffff');
+P.rect(sx + 6, GY - 74, 92, 10, ['#e04848', '#2a8ad8', '#3aa860', '#f0a030', '#9a5ad8'][k % 5]); P.rect(sx + 8, GY - 72, 88, 6, 'rgba(255,255,255,.25)');
+if (k % 3 === 1) { P.rect(sx + 10, GY - 52, 84, 52, '#8a92a0'); for (y = GY - 50; y < GY; y += 4) P.rect(sx + 10, y, 84, 1, '#6a7280'); }
+else { P.rect(sx + 10, GY - 50, 84, 34, '#3a4a68'); P.rect(sx + 10, GY - 50, 84, 2, '#8ab0d8'); for (i = 0; i < 6; i++) P.rect(sx + 14 + i * 13, GY - 30, 9, 8, ['#ff8a9a', '#ffd36a', '#8ae08a', '#8ac8ff'][(i + k) % 4]); P.rect(sx + 10, GY - 16, 84, 16, '#c8ccd6'); }
+}
+for (x = a0 + 180; x < a1 - 40; x += 360) { P.rect(x, 45, 18, 30, '#a00a1e'); P.rect(x + 2, 47, 14, 26, '#c21a30'); P.rect(x + 6, 54, 6, 8, '#ffd36a'); P.rect(x + 8, 56, 2, 4, '#a00a1e'); P.rect(x + 2, 75, 14, 2, '#7a0814'); }
+for (x = a0 + 60; x < a1; x += 120) { P.rect(x, 45, 1, 8, '#3a3e4c'); P.rect(x - 3, 53, 7, 3, '#fff4c0'); }
+for (x = 3790; x < 5196; x += 10) {
+if (!onGround(x)) continue;
+for (y = GY - 22; y < GY; y += 6) P.rect(x + ((y >> 1) % 2) * 3, y, 9, 5, r() < 0.5 ? '#ded8c8' : '#c8c2b0');
+}
+P.rect(3790, GY - 23, 1406, 1, '#f0ece0');
+[3930, 4300, 4700, 5120].forEach(function (gx) {
+var tt = GY - 64;
+P.rect(gx - 7, tt, 14, 64 - 20, '#6a5040'); P.rect(gx - 7, tt, 4, 44, '#8a6a50');
+for (k = -3; k <= 3; k++) P.rect(gx + k * 9, tt - 2, 1, 28 + Math.abs(k) * 4, '#7a6050');
+for (k = 0; k < 14; k++) { var lx = gx - 46 + (r() * 92 | 0), ly = tt - 26 + (r() * 22 | 0); P.ell(lx, ly, 14 + (r() * 8 | 0), 9, r() < 0.5 ? '#2e7a48' : '#3a9058'); }
+for (k = 0; k < 8; k++) P.ell(gx - 36 + (r() * 72 | 0), tt - 30 + (r() * 10 | 0), 8, 5, '#58b070');
+});
+for (x = 3840; x < 5180; x += 170) {
+if (!onGround(x)) continue;
+P.ell(x, GY - 27, 10, 6, '#3a8a48'); P.ell(x - 3, GY - 29, 5, 3, '#58b070');
+for (k = 0; k < 4; k++) { var fx2 = x - 7 + k * 5, fy = GY - 30 + (k % 2) * 3; P.rect(fx2, fy, 3, 3, '#ff3a5a'); P.px(fx2 + 1, fy + 1, '#ffd36a'); }
+}
+(S.signs || []).forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#6a7484'); P.rect(q[0] + 55, GY - 44, 3, 44, '#6a7484'); P.rect(q[0], GY - 72, 62, 30, '#1e4a5a'); P.rect(q[0] + 2, GY - 70, 58, 26, '#f4f0e0'); P.rect(q[0] + 2, GY - 70, 58, 2, '#3ac8c8'); });
+(S.posters || []).forEach(function (px) {
+P.rect(px + 4, GY - 40, 2, 40, '#6a7484'); P.rect(px + 30, GY - 40, 2, 40, '#6a7484');
+P.rect(px, GY - 66, 36, 30, '#a00a1e'); P.rect(px + 2, GY - 64, 32, 26, '#fff4e0');
+P.ell(px + 11, GY - 50, 5, 6, '#ff8a3a'); P.ell(px + 11, GY - 49, 3, 4, '#f0c8a8'); P.ell(px + 25, GY - 50, 5, 6, '#3a48d8'); P.ell(px + 25, GY - 49, 3, 4, '#f0c8a8');
+P.rect(px + 2, GY - 42, 32, 4, '#a00a1e');
+});
+var gl = S.goal, gx = gl[0] + 30;
+P.rect(gx, GY - 110, 4, 110, '#8a94a4'); P.rect(gx + 136, GY - 110, 4, 110, '#8a94a4'); P.rect(gx, GY - 110, 140, 4, '#8a94a4');
+P.rect(gx + 8, GY - 104, 124, 40, '#1e8a4e'); P.rect(gx + 9, GY - 103, 122, 38, '#ffffff'); P.rect(gx + 10, GY - 102, 120, 36, '#1e8a4e');
+for (x = gl[0]; x < gl[0] + gl[2]; x += 8) { P.rect(x, GY + 2, 4, 3, '#ffffff'); P.rect(x + 4, GY + 5, 4, 3, '#ffffff'); }
+S.blocks.forEach(function (b) { portCrate(P, r, b[0], b[2], b[1], S); });
+S.spikes.forEach(function (k2) { daySpikes(P, k2[0], k2[1]); });
+S.plats.forEach(function (q) { portPlat(P, q[0], q[1], q[2]); });
+return cv;
+}
 R.drawDay = function (g, S, camX, t) {
 var BG = R.BG, x;
-var mid = S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : BG.dayMid;
+var mid = S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : S.id === 'naze' ? BG.nazeMid : BG.dayMid, far = S.id === 'naze' ? BG.nazeFar : BG.dayFar;
 g.drawImage(S.dusk ? BG.duskSky : BG.daySky, 0, 0);
 x = -Math.round(camX * 0.02 + t * 0.05) % 960; g.drawImage(BG.dayCloud, x, 0); g.drawImage(BG.dayCloud, x + 960, 0);
-x = -Math.round(camX * 0.04) % 960; g.drawImage(BG.dayFar, x - 60, 0); g.drawImage(BG.dayFar, x + 900, 0);
+x = -Math.round(camX * 0.04) % 960; g.drawImage(far, x - 60, 0); g.drawImage(far, x + 900, 0);
 x = -Math.round(camX * 0.25) % 960; g.drawImage(mid, x, 0); g.drawImage(mid, x + 960, 0);
 };
 R.buildStages = function () {
 var BG = R.BG = window.REBELL_BG_SCHOOL.build();
 BG.viaduct = buildViaduct(); BG.lattice = buildLattice();
 BG.daySky = buildDaySky(); BG.dayCloud = buildDayClouds(); BG.dayFar = buildDayFar(); BG.dayMid = buildDayMid();
-BG.duskSky = buildDuskSky(); BG.zooMid = buildZooMid(); BG.kiireMid = buildKiireMid();
+BG.duskSky = buildDuskSky(); BG.zooMid = buildZooMid(); BG.kiireMid = buildKiireMid(); BG.nazeFar = buildNazeFar(); BG.nazeMid = buildNazeMid();
 BG.cloudFar = buildClouds(6101, ['#231d55', '#3a2f7a', '#6a4a9a'], 0.8); BG.cloudNear = buildClouds(6202, ['#2a2062', '#4a3a8c', '#c86aa8'], 1.25);
 R.STAGES.forEach(function (S) {
-S.layer = S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);
+S.layer = S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.id === 'naze' ? buildPort(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);
 S.solids = S.ground.map(function (g) { return { x: g[0], y: GY, w: g[1] - g[0], h: 120 }; });
 S.blockRects = (S.blocks || []).map(function (b) { return { x: b[0], y: GY - b[2], w: b[1], h: b[2] + 60 }; });
 S.solids = S.solids.concat(S.blockRects);
@@ -3505,6 +3742,7 @@ opt = opt || {};
 if (e.dead || e.dying || e.invul > 0) return false;
 var gd = e.onHit ? e.onHit(e, dmg, dir, kb, opt) : null;
 if (gd === false) return false;
+if (G.S.stealth && R.Stealth && R.Stealth.onHit(e, opt)) { dmg = e.hp * 4 + 99; opt.heavy = true; }
 var p = G.pl, counter = p.counterT > 0 && !opt.env && !(gd && gd.guard);
 var d = Math.round(dmg * atkMul() * rand(0.92, 1.08) * (opt.weak ? 1.6 : 1) * (gd ? gd.mul : 1) * (counter ? 1.5 : 1));
 var cx = opt.cx != null ? opt.cx : e.x, cy = opt.cy != null ? opt.cy : e.y - e.h * 0.55;
@@ -4085,7 +4323,7 @@ else if (p.ground && Math.abs(p.y - c.y) < 1.5 && p.x + p.w / 2 > c.x && p.x - p
 for (i = 0; i < (G.lasers || []).length; i++) {
 L = G.lasers[i]; ph = (G.time + L.off) % L.per; on = ph >= L.per * 0.5;
 L.warn = !on && ph >= L.per * 0.5 - 20; L.on = on;
-if (on && p.inv <= 0 && R.overlap(pb, { x: L.x, y: L.y - 2, w: L.w, h: 4 })) hurtPlayer(10, p.x < L.x + L.w / 2 ? -1 : 1, false);
+if (on && p.inv <= 0 && R.overlap(pb, { x: L.x, y: L.y - 2, w: L.w, h: 4 })) { hurtPlayer(10, p.x < L.x + L.w / 2 ? -1 : 1, false); if (G.S.stealth && R.Stealth) R.Stealth.alarm('センサーに触れた！'); }
 }
 }
 var FAN_ACC = 0.85, FAN_MAX = -4.6, CRUMBLE_T = 36, CRUMBLE_BACK = 150;
@@ -4189,6 +4427,7 @@ function updPlayer() {
 var p = G.pl, I = R.input, K = p.who === 'kurenai', T = ATK[p.who], B = BASE[p.who], a, nx;
 var move = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), speed = B.speed;
 var jumpHit = I.hit.jump || I.hit.up, jumpHeld = I.down.jump || I.down.up, wasGround = p.ground, grav = 0.45;
+if (G.S.stealth && R.Stealth) speed *= R.Stealth.sneak(p, I);
 p.animT++;
 ['inv', 'dashCd', 'switchCd', 'drop', 'hurtFlash', 'flipT', 'landT', 'stretchT', 'dashWin', 'justCd', 'battleT', 'angerT', 'hurtFaceT', 'joyT', 'stopT', 'wallT', 'kickT', 'counterT'].forEach(function (k) { if (p[k] > 0) p[k]--; });
 if (p.counterT > 0 && G.t % 3 === 0) part(p.x + rand(-9, 9), p.y - rand(2, 34), rand(-0.3, 0.3), rand(-1.4, -0.5), 14, G.t % 2 ? '#ffe04a' : '#ffffff', 2, 0, true);
@@ -4425,7 +4664,7 @@ e.vx *= 0.8;
 if (e.stT === 24) { e.vx = e.face * 2.6; R.snd('slash_red1'); }
 if (e.stT >= 24 && e.stT <= 32 && R.overlap({ x: e.face > 0 ? e.x : e.x - 40, y: e.y - 40, w: 40, h: 36 }, box(p))) hurtPlayer(10, e.face, false);
 if (e.stT > 52) { e.st = 'idle'; e.cd = rand(40, 80); }
-} else {
+} else if (!(G.S.stealth && R.Stealth && R.Stealth.robot(e))) {
 if (ad < 230 && Math.abs(p.y - e.y) < 90 && onScreen(e.x, 60, e.y)) {
 e.face = R.sign(dx);
 if (ad < 42 && e.cd <= 0) { e.st = 'attack'; e.stT = 0; }
@@ -4465,6 +4704,7 @@ return;
 }
 }
 function updDrone(e) {
+if (G.S.stealth && R.Stealth && R.Stealth.drone(e)) return;
 var p = G.pl, dx = p.x - e.x;
 e.animT++; e.stT++; if (e.cd > 0) e.cd--;
 if (Math.abs(dx) < 260 && onScreen(e.x, 30, e.y)) {
@@ -4544,7 +4784,7 @@ if (p.inv > 0 || p.st === 'attack' || p.st === 'dash' || p.st === 'special' || p
 pb = box(p);
 for (i = 0; i < G.enemies.length; i++) {
 e = G.enemies[i];
-if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.invul > 0 || e.hide) continue;
+if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
 parts = hurtboxes(e);
 for (j = 0; j < parts.length; j++) {
 b = parts[j];
@@ -4686,7 +4926,7 @@ G.guardWait = null; G.guardEnd = false; G.endTalked = false;
 if (!fromCheckpoint || !G.ambDone) G.ambDone = {};
 G.amb = null; G.chase = null; G.chaseDone = false;
 G.dragonEnd = false;
-S.enemies.forEach(function (q) { G.enemies.push(spawn(q[0], q[1], q[2])); });
+S.enemies.forEach(function (q) { var e = spawn(q[0], q[1], q[2]); if (q[3] != null) e.pat = [q[3], q[4]]; G.enemies.push(e); });
 S.items.forEach(function (q) { G.items.push({ type: q[0], x: q[1], y: q[2], t: 0, open: false }); });
 G.terminals = S.checkpoints.map(function (q) { return typeof q === 'number' ? { x: q, y: GY, on: false } : { x: q[0], y: q[1], on: false }; });
 G.movers = (S.movers || []).map(function (q, n) { return { x0: q[0], y0: q[1], x: q[0], y: q[1], w: q[2], dx: q[3], dy: q[4], per: q[5], ph: n * 37, kind: q[6] || null }; });
@@ -4711,6 +4951,7 @@ p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.st = 'free'; p.inv = 60; p.face = 1; p
 G.cam.x = clamp(sx - 180, 0, S.len - R.W); G.cam.y = S.vertical ? towerCam(sy) : 0;
 if (S.sky) { G.cam.x = clamp(sx - 110, 0, S.path[S.path.length - 1][0]); G.cam.y = skyY(G.cam.x); G.skyWait = 100; }
 G.goalT = 0;
+if (S.stealth && R.Stealth) R.Stealth.start(S); else G.sth = null;
 G.card = null; G.talk = null;
 G.state = 'play'; G.stateT = 0; G.fade = 1; G.fadeDir = -1;
 var SHs = R.shooterOf(S); if (SHs) { SHs.start(fromCheckpoint, talk); return; }
@@ -4721,24 +4962,26 @@ R.beginTalk(talk, { onEnd: function () { if (G.mako) G.mako.on = false; } });
 };
 R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : R.Shooter) || null; };
 R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.bgm); };
-var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260 };
+var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330 };
 R.stageGrade = function () {
 var s = G.stg, S = G.S; if (!s || !S) return null;
 var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();
 var sec = s.time / 60, par = PAR[S.id] || 240, ct = S.sky || S.vertical ? [20, 10, 4] : [50, 30, 12];
 var tp = sec <= par ? 3 : sec <= par * 1.35 ? 2 : sec <= par * 1.8 ? 1 : 0;
-var cp = s.combo >= ct[0] ? 3 : s.combo >= ct[1] ? 2 : s.combo >= ct[2] ? 1 : 0;
+var cp = s.combo >= ct[0] ? 3 : s.combo >= ct[1] ? 2 : s.combo >= ct[2] ? 1 : 0, nf = s.found || 0;
+if (S.stealth) cp = nf === 0 ? 3 : nf === 1 ? 2 : nf <= 3 ? 1 : 0;
 var dp = Math.max(0, (s.dmg <= 20 ? 3 : s.dmg <= 70 ? 2 : s.dmg <= 150 ? 1 : 0) - s.retry);
 var sp = s.best >= 5 ? 3 : s.best >= 4 ? 2 : s.best >= 2 ? 1 : 0;
 var total = tp + cp + dp + sp, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
 return {
-rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['MAX COMBO', s.combo + ' HIT', cp], ['DAMAGE', Math.round(s.dmg) + (s.retry ? '（やり直し ' + s.retry + '）' : ''), dp], ['STYLE', R.STYLE_NAMES[s.best] || '-', sp]],
+rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], S.stealth ? ['ALERT', nf + ' 回', cp] : ['MAX COMBO', s.combo + ' HIT', cp], ['DAMAGE', Math.round(s.dmg) + (s.retry ? '（やり直し ' + s.retry + '）' : ''), dp], ['STYLE', R.STYLE_NAMES[s.best] || '-', sp]],
 total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D'
 };
 };
 R.newGame = function () {
 G.pl = newPlayer(); G.time = 0; G.kills = 0; G.maxCombo = 0; G.helpT = 60 * 14; G.respawn = null;
 G.unlocked = 0; G.ranks = {}; G.S = R.STAGES[0];
+G.ch2Open = false; G.pro3Seen = false; G.honokaMet = false; G.mapSeen = null;
 if (R.openMap) R.openMap(-1, false);
 else R.startStage(0, false, 'stage1');
 };
@@ -4879,6 +5122,7 @@ if (G.slow > 0) G.slow--;
 if (G.cross) updCross(); else if (!(G.slow > 0) || G.t % 3 === 0) { updEnemies(); updShots(); }
 if (!G.cross) updTouch();
 updItems(); updFx(); updBossTrigger(); updStageEvents(); updSpikes();
+if (G.S.stealth && R.Stealth) R.Stealth.update(R.GX);
 if (G.S.sky) { skyScroll(); return; }
 var p = G.pl, tx = p.x - R.W * 0.42 + p.face * 26, lo = 0, hi = G.S.len - R.W;
 if (G.arena && G.arena[1] - G.arena[0] >= R.W) { lo = G.arena[0]; hi = G.arena[1] - R.W; }
@@ -4959,7 +5203,7 @@ R.bgm(G.S.bgm);
 R.GX = {
 fx: fx, part: part, burst: burst, text: text, toast: toast, shake: shake, dust: dust, box: box, onScreen: onScreen, groundAt: groundAt,
 moveBody: moveBody, hurtPlayer: hurtPlayer, shoot: shoot, dropItem: dropItem, gainExp: gainExp, spawn: spawn, MID: MID,
-damageEnemy: damageEnemy, hurtboxes: hurtboxes, openChests: openChests
+damageEnemy: damageEnemy, hurtboxes: hurtboxes, openChests: openChests, styleAdd: styleAdd, floorAt: floorAt
 };
 R.G = G;
 })();
@@ -6609,6 +6853,16 @@ fg.fillStyle = col[0]; fg.fillRect(x, y, w, 20); fg.fillStyle = col[1]; fg.fillR
 for (k = x + 4; k < x + w - 2; k += 4) fg.fillRect(k, y + 4, 1, 13);
 fg.fillStyle = (G.t >> 4) % 2 ? '#ff3048' : '#7a1020'; fg.fillRect(x + 1, y + 20, 2, 2); fg.fillRect(x + w - 3, y + 20, 2, 2);
 }
+function boat(fg, x, y, w, n) {
+var col = n % 2 ? '#2a6ad8' : '#e04848', wy = R.GY + 16, k;
+fg.fillStyle = '#f4f6fa'; fg.beginPath(); fg.moveTo(x - 4, y); fg.lineTo(x + w + 6, y); fg.lineTo(x + w - 3, y + 17); fg.lineTo(x + 4, y + 17); fg.closePath(); fg.fill();
+fg.fillStyle = '#ffffff'; fg.fillRect(x - 4, y, w + 10, 1); fg.fillStyle = '#c8ccd6'; fg.fillRect(x - 2, y + 2, w + 6, 1);
+fg.fillStyle = col; fg.fillRect(x - 1, y + 5, w + 5, 3); fg.fillStyle = '#c84a4a'; fg.fillRect(x + 2, y + 13, w - 3, 2);
+fg.fillStyle = '#e8ecf2'; fg.fillRect(x + w - 18, y - 12, 14, 12); fg.fillStyle = '#3a4a68'; fg.fillRect(x + w - 16, y - 9, 10, 4); fg.fillStyle = col; fg.fillRect(x + w - 20, y - 14, 18, 2);
+fg.fillStyle = '#5a5e6a'; fg.fillRect(x + 8, y - 22, 1, 22); fg.fillStyle = '#ffd36a'; fg.fillRect(x + 9, y - 22, 6, 4);
+fg.fillStyle = 'rgba(40,150,190,.6)'; fg.fillRect(x - 2, wy, w + 6, y + 17 - wy);
+fg.fillStyle = 'rgba(255,255,255,.8)'; for (k = 0; k < 3; k++) fg.fillRect(x + ((G.t >> 2) + k * 19) % (w + 4) - 2, wy, 5, 1);
+}
 function dayEvents(fg) {
 var GYv = R.GY, t = G.t, k, x, c = G.chase;
 if (G.amb && G.arena) {
@@ -6669,6 +6923,7 @@ if (G.S.sky) skyWorld(fg);
 for (i = 0; i < G.terminals.length; i++) { var tm = G.terminals[i], ty = tm.y; fg.drawImage(I.terminal[tm.on ? ((G.t >> 4) % 2) : 0], Math.round(tm.x - cam - 17), ty - 56); if (!tm.on && (G.t >> 4) % 2) { fg.fillStyle = '#7af3ff'; fg.fillRect(Math.round(tm.x - cam) - 1, ty - 66, 2, 5); fg.fillRect(Math.round(tm.x - cam) - 3, ty - 62, 6, 1); } }
 if (G.S.vertical || G.S.day) towerGimmicks(fg);
 if (G.S.day) dayEvents(fg);
+if (G.S.stealth && R.Stealth) R.Stealth.drawWorld(fg);
 if (G.S.vertical && (G.t >> 5) % 2 === 0) { var gl = G.S.goal; fg.globalAlpha = 0.5; fg.fillStyle = '#ff2e48'; fg.fillRect(gl[0] + gl[2] / 2 - 9 - cam, gl[1] - 162, 18, 18); fg.globalAlpha = 1; }
 var MV = G.movers || [], SPG = G.springs || [], mx, my, k;
 for (i = 0; i < MV.length; i++) {
@@ -6676,6 +6931,7 @@ mx = Math.round(MV[i].x - cam); my = Math.round(MV[i].y); k = MV[i].w;
 if (MV[i].kind === 'truck') { if (mx < R.W + 30 && mx + k > -30) truck(fg, mx, my, k, Math.sin((G.time + MV[i].ph) / MV[i].per * Math.PI * 2) >= 0 ? 1 : -1, i); continue; }
 if (MV[i].kind === 'gondola') { if (mx < R.W + 10 && mx + k > -10) gondola(fg, mx, my, k, i); continue; }
 if (MV[i].kind === 'crane') { if (mx < R.W + 10 && mx + k > -10) craneLoad(fg, mx, my, k, i); continue; }
+if (MV[i].kind === 'boat') { if (mx < R.W + 10 && mx + k > -10) boat(fg, mx, my, k, i); continue; }
 if (MV[i].kind) continue;
 if (mx > R.W + 10 || mx + k < -10) continue;
 fg.fillStyle = '#2f2b55'; fg.fillRect(mx, my, k, 7);
@@ -6713,7 +6969,7 @@ var p = G.pl, X = G.cross, i, e, f;
 g.save(); g.setTransform(S, 0, 0, S, 0, oy * S);
 g.imageSmoothingEnabled = (S === 3); if (S === 3) g.imageSmoothingQuality = 'high';
 if (R.Idachi && G.boss) R.Idachi.drawHi(g, cam);
-if (G.state === 'talk') { if (R.Mako) R.Mako.draw(g, cam); if (R.Saki) R.Saki.draw(g, cam); if (R.Tamarin) R.Tamarin.draw(g, cam); if (R.Karate && R.Karate.talkStand) R.Karate.talkStand(g, cam); R.talkChars(g, cam, charDraw); if (R.Tamarin) R.Tamarin.drawOver(g, cam); g.restore(); return; }
+if (G.state === 'talk') { if (R.Mako) R.Mako.draw(g, cam); if (R.Saki) R.Saki.draw(g, cam); if (R.Honoka && R.Honoka.draw) R.Honoka.draw(g, cam); if (R.Tamarin) R.Tamarin.draw(g, cam); if (R.Karate && R.Karate.talkStand) R.Karate.talkStand(g, cam); R.talkChars(g, cam, charDraw); if (R.Tamarin) R.Tamarin.drawOver(g, cam); g.restore(); return; }
 for (i = 0; i < G.ghosts.length; i++) {
 var gh = G.ghosts[i], gu = gh.t / gh.life;
 if (gh.leave) { g.globalAlpha = 0.95 * (1 - gu * gu); charDraw(g, gh.f, gh.x - cam, gh.y, gh.face, 0, 1, 1); }
@@ -6739,7 +6995,10 @@ if (!blink) {
 var psx = 1, psy = 1;
 if (p.landT > 0 && p.ground && p.st === 'free') { psy = 1 - 0.1 * p.landT / 7; psx = 1 + 0.08 * p.landT / 7; }
 else if (p.stretchT > 0 && p.st === 'free') { psy = 1 + 0.1 * p.stretchT / 6; psx = 1 - 0.07 * p.stretchT / 6; }
+var sneak = G.S.stealth && p.sneak && G.state === 'play';
+if (sneak) { psy *= 0.72; psx *= 1.08; if (p.hidden) g.globalAlpha = 0.45; }
 charDraw(g, f, p.x - cam, p.y, p.face, R.flipRot(p), psx, psy, p.hurtFlash > 0 && G.state === 'play' ? '#ffffff' : null, br);
+g.globalAlpha = 1;
 }
 if (R.Drone) R.Drone.draw(g, cam);
 if (R.Mako) R.Mako.draw(g, cam);
@@ -6793,6 +7052,250 @@ fg.globalAlpha = 1;
 sakuraDraw(fg, true, oy);
 fg.restore();
 if (R.Cyber) R.Cyber.rain(fg, G.S, cam, oy, G.t);
+};
+})();
+</script>
+<script>
+// ==== 57_stealth.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, GY = R.GY, PI = Math.PI;
+var VIEW = 118, VIEW_C = 150, HALF = 0.42, ALERT_T = 420, CAUTION_T = 360, CAM_LEN = 128, CAM_HALF = 0.21;
+var X = null;
+function on() { X = X || R.GX; return !!(G.S && G.S.stealth && G.sth && G.state === 'play' && G.pl && X); }
+function inHide(x) { var H = G.S.hides || []; for (var i = 0; i < H.length; i++) if (x >= H[i][0] && x <= H[i][1]) return true; return false; }
+function solidAt(x, y) {
+var B = G.S.blockRects || [], i, b;
+for (i = 0; i < B.length; i++) { b = B[i]; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return true; }
+return y > GY + 1 && X && X.groundAt(x);
+}
+function blocked(x0, y0, x1, y1) {
+var n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 5), k;
+for (k = 1; k < n; k++) if (solidAt(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return true;
+return false;
+}
+function targets(p) { return p.sneak ? [[p.x, p.y - 13], [p.x, p.y - 5]] : [[p.x, p.y - 36], [p.x, p.y - 16]]; }
+function inCone(ex, ey, ang, len, half, tx, ty) {
+var dx = tx - ex, dy = ty - ey, d = Math.sqrt(dx * dx + dy * dy);
+if (d > len) return false; if (d < 1) return true;
+var a = Math.atan2(dy, dx) - ang; while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI;
+return Math.abs(a) <= half;
+}
+function sees(ex, ey, ang, len, half) {
+var p = G.pl, T = targets(p), i, d;
+for (i = 0; i < T.length; i++) {
+if (!inCone(ex, ey, ang, len, half, T[i][0], T[i][1]) || blocked(ex, ey, T[i][0], T[i][1])) continue;
+d = Math.sqrt(Math.pow(T[i][0] - ex, 2) + Math.pow(T[i][1] - ey, 2));
+if (p.hidden && d > 20) return -1;
+return d;
+}
+return -1;
+}
+function robotEye(e) { return [e.x + e.face * 6, e.y - 40, e.face > 0 ? 0.14 : PI - 0.14]; }
+function camAng(c) { var a = 0.62 + 0.42 * Math.sin(c.t * 0.017); return c.dir > 0 ? a : PI - a; }
+function mark(e, str, col) { if (X) X.text(e.x, e.y - (e.h || 20) - 12, str, col, true); }
+function setup(e) {
+if (e.sus != null) return;
+e.sus = 0; e.wait = 0; e.lastX = e.x; e.seenT = 0;
+if (!e.pat) e.pat = e.type === 'drone' ? [e.homeX - 80, e.homeX + 80] : [e.x - 60, e.x + 60];
+e.dir = 1;
+}
+function alarm(e, msg) {
+var s = G.sth; if (!s) return;
+if (e) { if ((e.sus || 0) < 100 || s.alert !== 2) mark(e, '！', '#ff3048'); e.sus = 100; }
+if (s.alert === 2) { s.alertT = ALERT_T; return; }
+s.alert = 2; s.alertT = ALERT_T; s.reT = 100; s.reN = 0;
+if (G.stg) G.stg.found = (G.stg.found || 0) + 1;
+X.toast((msg || '見つかった！') + ' ― 警報', '#ff4a5e'); R.snd('deny'); R.snd('switch'); X.shake(5); G.flash = Math.max(G.flash || 0, 0.25);
+R.bgm('boss');
+G.enemies.forEach(function (o) { if (!o.dead && (o.type === 'robot' || o.type === 'drone') && Math.abs(o.x - G.pl.x) < 320) o.sus = 100; });
+}
+function reinforce() {
+var n = 0, cam = G.cam.x, p = G.pl, i, sides = Math.random() < 0.5 ? [1, -1] : [-1, 1];
+G.enemies.forEach(function (o) { if (!o.dead && o.reinf) n++; });
+if (n >= 3 || (G.sth.reN || 0) >= 3) return;
+for (i = 0; i < 2; i++) {
+var side = sides[i], x = side > 0 ? cam + R.W + 24 : cam - 24;
+if (x < 20 || x > G.S.len - 20 || !X.groundAt(x) || Math.abs(x - p.x) < 120) continue;
+var e = X.spawn('robot', x); G.sth.reN = (G.sth.reN || 0) + 1; e.reinf = true; e.sus = 100; e.face = -side; G.enemies.push(e);
+X.text(clampX(x), GY - 70, '増援！', '#ff4a5e', true); R.snd('enemy_shot');
+return;
+}
+}
+function clampX(x) { return Math.max(G.cam.x + 30, Math.min(G.cam.x + R.W - 30, x)); }
+R.Stealth = {
+start: function (S) {
+G.sth = { alert: 0, alertT: 0, cauT: 0, reT: 0, t: 0, takedowns: 0, cams: (S.cams || []).map(function (c, i) { return { x: c[0], y: c[1], dir: c[2], t: i * 97, sus: 0 }; }) };
+if (G.stg && G.stg.found == null) G.stg.found = 0;
+if (G.pl) { G.pl.sneak = false; G.pl.hidden = false; }
+},
+sneak: function (p, I) {
+var s = !!(p.ground && p.st === 'free' && I.down.down && !I.down.jump && !I.down.up);
+p.sneak = s; p.hidden = s && inHide(p.x);
+if (p.hidden && !p.wasHidden) R.snd('select');
+p.wasHidden = p.hidden;
+return s ? 0.42 : 1;
+},
+robot: function (e) {
+if (!on() || e.reinf) return false;
+var s = G.sth, p = G.pl; setup(e);
+if (s.alert === 2 || e.sus >= 100) return false;
+var spd = s.alert === 1 ? 0.62 : 0.42, len = s.alert === 1 ? VIEW_C : VIEW, E = robotEye(e), d = sees(E[0], E[1], E[2], len, HALF);
+var dx = p.x - e.x, adx = Math.abs(dx), near = Math.abs(p.y - e.y) < 30;
+if (adx < 14 && near && !p.hidden) d = 1;
+if (d >= 0) {
+var rate = (d < 50 ? 2.6 : 2.6 - (d - 50) / (len - 50) * 1.6) * (p.sneak ? 0.6 : 1) * (s.alert === 1 ? 1.4 : 1);
+e.sus = Math.min(100, e.sus + rate); e.lastX = p.x; e.seenT = 0;
+} else {
+var noisy = !p.sneak && p.ground && Math.abs(p.vx) > 0.9 && adx < 56 && near;
+if (noisy) { e.sus = Math.min(99, e.sus + 1.4); e.lastX = p.x; if (e.sus > 24) e.face = dx > 0 ? 1 : -1; }
+else e.sus = Math.max(0, e.sus - 0.35);
+e.seenT++;
+}
+if (e.sus >= 35 && !e.q) { e.q = true; mark(e, '？', '#ffd36a'); R.snd('select'); }
+if (e.sus < 12) e.q = false;
+if (e.sus >= 100) { alarm(e, '見つかった！'); return false; }
+if (e.sus >= 35) {
+if (d >= 0) { e.face = e.lastX > e.x ? 1 : -1; e.vx = 0; }
+else if (Math.abs(e.lastX - e.x) > 10 && e.seenT > 40) { e.face = e.lastX > e.x ? 1 : -1; e.vx = X.groundAt(e.x + e.face * 14) ? e.face * spd : 0; }
+else e.vx = 0;
+e.wait = 0;
+} else if (e.wait > 0) {
+e.wait--; e.vx = 0; if (e.wait === 50) e.face = -e.face;
+} else {
+var goal = e.face > 0 ? e.pat[1] : e.pat[0];
+if ((e.face > 0 ? e.x >= goal : e.x <= goal) || e.hitWall || !X.groundAt(e.x + e.face * 14)) { e.wait = 100; e.vx = 0; }
+else e.vx = e.face * spd;
+}
+e.st = Math.abs(e.vx) > 0.05 ? 'walk' : 'idle';
+return true;
+},
+drone: function (e) {
+if (!on() || e.reinf) return false;
+var s = G.sth, p = G.pl; setup(e);
+if (s.alert === 2 || e.sus >= 100) return false;
+e.animT++; e.stT++;
+e.x += e.dir * (s.alert === 1 ? 0.55 : 0.38); if (e.x > e.pat[1]) e.dir = -1; if (e.x < e.pat[0]) e.dir = 1; e.face = e.dir;
+e.vx = 0; e.y = e.baseY + Math.sin(e.animT * 0.05) * 6;
+e.beamX = e.x + Math.sin(e.animT * 0.024) * 34;
+var hit = false, T = targets(p), i;
+if (!p.hidden) for (i = 0; i < T.length; i++) {
+var u = (T[i][1] - (e.y + 6)) / (GY - e.y - 6); if (u < 0) continue;
+var cx = e.x + (e.beamX - e.x) * u, hw = 3 + 17 * u;
+if (Math.abs(T[i][0] - cx) < hw + 3) hit = true;
+}
+if (hit) { e.sus = Math.min(100, e.sus + 3.4 * (p.sneak ? 0.7 : 1)); e.lastX = p.x; } else e.sus = Math.max(0, e.sus - 0.5);
+if (e.sus >= 35 && !e.q) { e.q = true; mark(e, '？', '#ffd36a'); R.snd('select'); }
+if (e.sus < 12) e.q = false;
+if (e.sus >= 100) { alarm(e, 'サーチライトに見つかった！'); return false; }
+return true;
+},
+onHit: function (e, opt) {
+if (!on() || opt.env || (e.type !== 'robot' && e.type !== 'drone') || e.reinf) return false;
+var s = G.sth;
+if (s.alert === 2) return false;
+if ((e.sus || 0) >= 60) { alarm(e, '攻撃に気づかれた！'); return false; }
+s.takedowns++; mark(e, 'SILENT TAKEDOWN', '#7af3ff');
+if (X.styleAdd) X.styleAdd(30, 'TAKEDOWN');
+return true;
+},
+calm: function (e) { return on() && e.type === 'robot' && !e.reinf && G.sth.alert !== 2 && (e.sus || 0) < 100; },
+alarm: function (msg) { if (on()) alarm(null, msg); },
+update: function (GX) {
+X = GX; if (!on()) return;
+var s = G.sth, p = G.pl; s.t++;
+s.cams.forEach(function (c) {
+c.t++;
+if (s.alert === 2) return;
+if (sees(c.x, c.y, camAng(c), CAM_LEN, CAM_HALF) >= 0) c.sus += 2.8; else c.sus = Math.max(0, c.sus - 0.6);
+if (c.sus >= 35 && !c.q) { c.q = true; X.text(c.x, c.y - 8, '？', '#ffd36a', true); R.snd('select'); }
+if (c.sus < 12) c.q = false;
+if (c.sus >= 100) { c.sus = 0; c.q = false; alarm(null, '監視カメラに見つかった！'); }
+});
+if (s.alert === 2) {
+var seen = false;
+G.enemies.forEach(function (o) {
+if (o.dead || (o.type !== 'robot' && o.type !== 'drone') || p.hidden) return;
+if (Math.abs(o.x - p.x) < 200 && Math.abs(o.y - p.y) < 130 && (o.type === 'drone' || !blocked(o.x, o.y - 40, p.x, p.y - 20))) seen = true;
+});
+if (!p.hidden) s.cams.forEach(function (c) { if (sees(c.x, c.y, camAng(c), CAM_LEN, CAM_HALF) >= 0) seen = true; });
+if (seen) s.alertT = Math.max(s.alertT, 240); else s.alertT--;
+if (--s.reT <= 0) { s.reT = 260; reinforce(); }
+if (s.alertT <= 0) {
+s.alert = 1; s.cauT = CAUTION_T;
+X.toast('警戒 ― まだ、あたりを探している……', '#ffd36a'); R.bgm(G.S.bgm);
+G.enemies.forEach(function (o) {
+if (o.dead) return;
+if (o.reinf) { o.dead = true; X.burst(o.x, o.y - 20, 8, ['#c8ccd6', '#ffffff'], 1.6, 18); return; }
+if (o.type === 'robot' || o.type === 'drone') { o.sus = 40; o.q = true; o.lastX = o.x; o.seenT = 99; }
+});
+}
+} else if (s.alert === 1 && --s.cauT <= 0) { s.alert = 0; X.toast('警戒が解けた', '#7af3ff'); }
+},
+drawWorld: function (fg) {
+if (!G.S || !G.S.stealth || !G.sth || !X) return;
+var s = G.sth, cam = R.viewCam, i, e;
+(G.S.hides || []).forEach(function (h) {
+var x = h[0] - cam, w = h[1] - h[0]; if (x > R.W || x + w < 0) return;
+fg.fillStyle = 'rgba(8,16,48,.30)'; fg.fillRect(x, GY - 24, w, 24); fg.fillStyle = 'rgba(8,16,48,.16)'; fg.fillRect(x + 3, GY - 30, w - 6, 6);
+if (G.pl && G.pl.x > h[0] - 30 && G.pl.x < h[1] + 30 && !G.pl.hidden && (G.t >> 4) % 2) { fg.fillStyle = 'rgba(122,243,255,.9)'; fg.fillRect(x + w / 2 - 3, GY - 40, 7, 2); fg.fillRect(x + w / 2 - 1, GY - 44, 3, 6); }
+});
+function cone(ex, ey, ang, len, half, col, edge) {
+var N = 12, k, pts = [[ex, ey]];
+for (k = 0; k <= N; k++) {
+var a = ang - half + 2 * half * k / N, r = 0, ca = Math.cos(a), sa = Math.sin(a);
+while (r < len && !solidAt(ex + ca * r, ey + sa * r)) r += 4;
+pts.push([ex + ca * Math.min(r, len), ey + sa * Math.min(r, len)]);
+}
+fg.beginPath(); fg.moveTo(pts[0][0] - cam, pts[0][1]); for (k = 1; k < pts.length; k++) fg.lineTo(pts[k][0] - cam, pts[k][1]); fg.closePath();
+fg.fillStyle = col; fg.fill(); fg.strokeStyle = edge; fg.lineWidth = 1; fg.stroke();
+}
+function colOf(sus) { return sus >= 35 ? ['rgba(255,150,60,.30)', 'rgba(255,170,80,.75)'] : ['rgba(255,240,130,.18)', 'rgba(255,240,150,.55)']; }
+for (i = 0; i < G.enemies.length; i++) {
+e = G.enemies[i];
+if (e.dead || e.reinf || e.sus == null || e.sus >= 100 || s.alert === 2 || e.x < cam - 160 || e.x > cam + R.W + 160) continue;
+var c = colOf(e.sus);
+if (e.type === 'robot' && e.st !== 'hurt') { var E = robotEye(e); cone(E[0], E[1], E[2], s.alert === 1 ? VIEW_C : VIEW, HALF, c[0], c[1]); }
+else if (e.type === 'drone' && e.beamX != null) {
+var bx = e.beamX - cam, x0 = e.x - cam;
+fg.beginPath(); fg.moveTo(x0 - 2, e.y + 6); fg.lineTo(x0 + 2, e.y + 6); fg.lineTo(bx + 20, GY); fg.lineTo(bx - 20, GY); fg.closePath();
+fg.fillStyle = e.sus >= 35 ? 'rgba(255,170,90,.30)' : 'rgba(230,250,255,.22)'; fg.fill();
+fg.fillStyle = e.sus >= 35 ? 'rgba(255,190,110,.5)' : 'rgba(240,252,255,.45)'; fg.beginPath(); fg.ellipse(bx, GY - 1, 20, 3, 0, 0, PI * 2); fg.fill();
+}
+}
+s.cams.forEach(function (c2) {
+var x = c2.x - cam; if (x < -150 || x > R.W + 150) return;
+if (s.alert !== 2) { var cc = colOf(c2.sus); cone(c2.x, c2.y, camAng(c2), CAM_LEN, CAM_HALF, cc[0], cc[1]); }
+fg.fillStyle = '#3a3e4c'; fg.fillRect(x - 1, c2.y - 8, 3, 6); fg.fillRect(x - 5, c2.y - 3, 10, 6);
+fg.fillStyle = '#c8ccd6'; fg.fillRect(x - 5, c2.y - 3, 10, 1);
+fg.fillStyle = s.alert === 2 || (G.t >> 4) % 2 ? '#ff3048' : '#7a1020'; fg.fillRect(x + c2.dir * 4 - 1, c2.y - 1, 2, 2);
+});
+},
+drawHud: function (g) {
+if (!G.S || !G.S.stealth || !G.sth || !(G.state === 'play' || G.state === 'pause')) return;
+var s = G.sth, U = R.UI, T = U.T, t = G.t, p = G.pl;
+if (s.alert === 2) {
+var a = 0.16 + 0.08 * Math.sin(t * 0.25);
+g.fillStyle = 'rgba(255,30,60,' + a + ')'; g.fillRect(0, 0, 1920, 22); g.fillRect(0, 1058, 1920, 22); g.fillRect(0, 22, 22, 1036); g.fillRect(1898, 22, 22, 1036);
+T(g, 'ALERT', 960, 350, 60, (t >> 3) % 2 ? '#ff3048' : '#ffffff', 'center', U.font, '#1a0008', 8);
+g.fillStyle = 'rgba(20,0,8,.7)'; g.fillRect(780, 366, 360, 12); g.fillStyle = '#ff3048'; g.fillRect(782, 368, 356 * Math.max(0, s.alertT) / ALERT_T, 8);
+} else if (s.alert === 1) {
+T(g, 'CAUTION', 960, 350, 50, '#ffd36a', 'center', U.font, '#1a1000', 7);
+g.fillStyle = 'rgba(20,14,0,.7)'; g.fillRect(780, 366, 360, 12); g.fillStyle = '#ffd36a'; g.fillRect(782, 368, 356 * Math.max(0, s.cauT) / CAUTION_T, 8);
+}
+if (p && p.hidden) T(g, '物陰に隠れている', 960, 990, 36, '#7af3ff', 'center', U.font, '#06102a', 6);
+else if (p && p.sneak) T(g, 'しゃがみ', 960, 990, 32, '#c8d8ff', 'center', U.font, '#06102a', 5);
+var it = s.t - 170;
+if (it > 0 && it < 720 && G.state === 'play' && !s.alert) {
+var al = Math.min(1, it / 20, (720 - it) / 40), py = 800, cx = 1180;
+g.globalAlpha = al;
+U.panel(g, cx - 490, py, 980, 150, 16, 'rgba(10,6,30,.84)', '#7af3ff', 4);
+T(g, '潜入任務 ― 見張りに見つからずに、港町を抜けろ', cx, py + 46, 38, '#ffd36a', 'center', U.font, '#120a30', 6);
+T(g, '↓ を押したまま ： しゃがんで、そっと歩く（物陰では姿が消える）', cx, py + 90, 28, '#ffffff', 'center', U.font, '#120a30', 5);
+T(g, '気づかれる前に攻撃 ： 一撃で倒す　　黄色い視界・サーチライト・監視カメラに注意', cx, py + 128, 26, '#d8d0ff', 'center', U.font, '#120a30', 5);
+g.globalAlpha = 1;
+}
+}
 };
 })();
 </script>
@@ -8639,7 +9142,7 @@ box: [1324, 30, 560], hint: [1856, 190, 'right'], info: [960, 838, 920, 218], gr
 no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: false,
 PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
 [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
-NODE: [4, 6, 8, 11, 16], stages: [null, null, null, null, null],
+NODE: [4, 6, 8, 11, 16], stages: [10, null, null, null, null],
 INFO: [
 { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '鹿児島からのフェリーが、夜の港に着く。'] },
 { name: '大浜海岸', dx: -124, dy: 8, title: '大浜海岸', sub: 'OHAMA BEACH', desc: ['白い砂浜と、サンゴの海。', '東シナ海に沈む夕日で知られる。'] },
@@ -8923,23 +9426,25 @@ R.PV = { open: open, close: close, isOpen: function () { return on; } };
 (function () {
 'use strict';
 var R = window.REBELL, G = R.game, I = R.input;
-var KEY = 'rebell_save_v1', VER = 3, NST = 10;
+var KEY = 'rebell_save_v1', VER = 4, NST = 15;
 var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
 var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
-var FORM = { 1: { nst: 8, chk: 11 }, 2: { nst: 9, chk: 8 }, 3: { nst: 10, chk: 9, packed: 26 } };
-function fields(v) { var F = HEAD.slice(); if (FORM[v].packed) { F.push(['rk', FORM[v].packed]); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
+var HEAD4 = [['ver', 3], ['prog', 3], ['at', 3], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
+var FORM = { 1: { nst: 8, chk: 11, len: 14 }, 2: { nst: 9, chk: 8, len: 14 }, 3: { nst: 10, chk: 9, packed: 26, len: 14 }, 4: { nst: 15, chk: 6, packed: 39, len: 16, head: HEAD4 } };
+function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packed) { F.push(['rk', FORM[v].packed]); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
 function pack(d, n) { var v = 0; for (var k = n - 1; k >= 0; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
 function unpack(d, v, n) { for (var k = 0; k < n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
 function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
 function snapshot() {
 var p = G.pl; if (!p) return null;
-var ch2 = !!((G.map && G.map.ch >= 1) || G.ch2Open), d = { ver: VER, ch2: ch2 ? 1 : 0, at: clampI(G.map ? (G.map.ch >= 2 ? 5 : G.map.at) : 0, 0, 7), unl: clampI(G.unlocked, 0, 3),
+var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
+var d = { ver: VER, prog: prog, at: clampI(G.map ? G.map.at : 0, 0, 7),
 lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
 for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
 return d;
 }
 function check(bits, n) {
-var h = 0x2a5, m = n === 11 ? 2039 : n === 9 ? 509 : 251;
+var h = 0x2a5, m = n === 11 ? 2039 : n === 9 ? 509 : n === 6 ? 61 : 251;
 for (var k = 0; k < bits.length; k++) h = ((h * 31) + bits[k] * 7 + k) % m;
 return h;
 }
@@ -8947,7 +9452,7 @@ function encode(d) {
 var bits = [], F = FORM[VER];
 d.ver = VER;
 if (F.packed) d.rk = pack(d, F.nst);
-fields(VER).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push((d[f[0]] >> b) & 1); });
+fields(VER).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push(Math.floor(d[f[0]] / Math.pow(2, b)) % 2); });
 var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
 var s = '';
 for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
@@ -8955,7 +9460,7 @@ return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12) + '-' + s.slic
 }
 function decode(code) {
 var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '').replace(/^RB/, '');
-if (s.length !== 14) return { err: 'コードは 14 文字です（いま ' + s.length + ' 文字）。' };
+if (s.length !== 14 && s.length !== 16) return { err: 'コードは 16 文字です（いま ' + s.length + ' 文字）。' };
 var bits = [], k, j;
 for (k = 0; k < s.length; k++) {
 var v = AB.indexOf(s.charAt(k));
@@ -8964,12 +9469,15 @@ for (j = 4; j >= 0; j--) bits.push((v >> j) & 1);
 }
 var ver = bits[0] * 4 + bits[1] * 2 + bits[2], F = FORM[ver];
 if (!F) return { err: 'このゲームの版では読めないコードです。' };
-var nb = 70 - F.chk, body = bits.slice(0, nb), c = 0; for (k = nb; k < 70; k++) c = c * 2 + bits[k];
+if (F.len !== s.length) return { err: 'コードの長さが合いません。写しまちがいがないか、確かめてください。' };
+var NB = F.len * 5, nb = NB - F.chk, body = bits.slice(0, nb), c = 0; for (k = nb; k < NB; k++) c = c * 2 + bits[k];
 if (check(body, F.chk) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
 var d = {}, pos = 0;
 fields(ver).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
 if (F.packed) { unpack(d, d.rk, F.nst); delete d.rk; }
 for (k = F.nst; k < NST; k++) d['r' + k] = 0;
+if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog === 5 ? 1 : 0; delete d.prog; }
+else d.ch3 = 0;
 return { d: d };
 }
 function store(code) { try { localStorage.setItem(KEY, code); } catch (e) { } }
@@ -8988,7 +9496,10 @@ p.lv = lv; p.exp = d.exp; p.potions = d.pot; p.crystals = d.cry;
 G.unlocked = d.unl; G.ranks = {};
 for (var k = 0; k < NST; k++) if (d['r' + k]) G.ranks[k] = RK[d['r' + k]];
 G.ch2Open = !!d.ch2; G.helpT = 0;
-if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));
+var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (d['r' + k]) c3 = true;
+if (c3) { G.pro3Seen = true; G.honokaMet = true; }
+if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));
+else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));
 else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
 lastCode = encode(d); store(lastCode);
 }
@@ -9046,7 +9557,7 @@ try { navigator.clipboard.writeText(c.textContent).then(done, function () { sele
 panel.appendChild(cp); panel.appendChild(button('閉じる', closeBox));
 } else {
 h.textContent = 'つづきコードを入力'; panel.appendChild(h);
-inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2B'; inp.maxLength = 24;
+inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE'; inp.maxLength = 24;
 css(inp, 'width:100%;box-sizing:border-box;font:700 26px Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
 panel.appendChild(inp);
 msg = document.createElement('div'); css(msg, 'min-height:1.7em;font-size:14px;color:#ffb8c0;'); panel.appendChild(msg);
@@ -9571,19 +10082,61 @@ ikeda_end: [
 honoka_meet: [
 { who: 'kurenai', face: 'joy', text: ['とうちゃーく！　ここが、奄美大島かぁ！', '海の色が、ぜんぜんちがうね！'] },
 { who: 'aoi', face: 'normal', text: ['名瀬の港……。朝の光が、やわらかい。', '……紅、あそこ。だれか、手を振ってる。'] },
-{ who: 'honoka', face: 'talk', pose: 'wave', text: ['おはようございまーす！', 'あのー、船で来た方たち……ですよね？'] },
-{ who: 'kurenai', face: 'surprise', text: ['えっ、あたしたちのこと？'] },
-{ who: 'honoka', face: 'normal', pose: 'bow', text: ['梨之迫 ほのか、です。この島で暮らしています。', '「なしのさこ」って読みます。めずらしいですよね。'] },
-{ who: 'honoka', face: 'puzzled', text: ['ゆうべ、海の上に紅い月が出ていて……。', 'なんだか、だれかが来るような気がしたんです。'] },
-{ who: 'aoi', face: 'puzzled', text: ['……それで、港で待っていてくれたの？'] },
-{ who: 'honoka', face: 'shy', text: ['はい。……あ、ちょっとだけ、', '寝ぼけていたのかも、です。'] },
-{ who: 'kurenai', face: 'silly', text: ['へへっ、なにそれー！　でも、うれしいな。', 'あたしは紅！　こっちは、蒼！'] },
-{ who: 'aoi', face: 'smile', text: ['よろしくね、ほのかさん。', '黒瀬さんのカメラの印が、この島を指しているの。'] },
+{ who: 'honoka', face: 'talk', pose: 'wave', text: ['おはようございまーす！', '……あっ、こんばんは、かな？'] },
+{ who: 'kurenai', face: 'surprise', text: ['えっ、いま朝だよ！？'] },
+{ who: 'honoka', face: 'puzzled', text: ['あれっ……。ずっと港で待っていたら、', '朝と夜が、わからなくなっちゃって。'] },
+{ who: 'aoi', face: 'puzzled', text: ['……ずっと？', 'いつから、待っていたの？'] },
+{ who: 'honoka', face: 'normal', text: ['ゆうべ、海の上に紅い月が出たんです。', 'だれかが来る気がして……それから、ずっと。'] },
+{ who: 'honoka', face: 'shy', text: ['とちゅうで、三回くらい', '寝ちゃいましたけど。えへへ。'] },
+{ who: 'kurenai', face: 'silly', text: ['へへっ、なにそれー！', 'でも、待っててくれたんだ。うれしいな！'] },
+{ who: 'honoka', face: 'talk', pose: 'bowAway', text: ['あっ、ごあいさつが まだでした。', '梨之迫 ほのか、です。よろしくお願いします。'] },
+{ who: 'aoi', face: 'wry', text: ['……ほのかさん、こっち。', 'いま おじぎしたの、船をつなぐ柱だよ。'] },
+{ who: 'honoka', face: 'surprise', text: ['えっ！？', '……どうりで、お返事がないと思いました。'] },
+{ who: 'honoka', face: 'normal', pose: 'bow', text: ['「なしのさこ」って読みます。', 'よく「なしの さとこ」さんと、まちがえられます。'] },
+{ who: 'kurenai', face: 'joy', text: ['あたしは紅！　こっちは、蒼！'] },
+{ who: 'honoka', face: 'joy', text: ['くれないさんと、あおいさん……。', '赤と青で、信号みたい！　おぼえやすいです。'] },
+{ who: 'aoi', face: 'smile', text: ['ふふっ。よろしくね、ほのかさん。', '黒瀬さんのカメラの印が、この島を指しているの。'] },
 { who: 'honoka', face: 'worry', text: ['この島は、森にも海にも、神さまの場所が多いんです。', '知らずに入ると、迷ってしまうところも……。'] },
 { who: 'honoka', face: 'guide', text: ['だから、わたしに案内させてください！', '島の道なら、まかせてくださいね。'] },
 { who: 'kurenai', face: 'joy', text: ['ほんと！？　やったー！', 'ありがとう、ほのかちゃん！'] },
-{ who: 'honoka', face: 'lead', text: ['ふふっ。ゆっくり行きましょう。', '……島のみんなが、見守ってくれていますから。'] },
-{ who: 'aoi', face: 'relief', text: ['うん。……頼りにしてるね、ほのかさん。'] }
+{ who: 'honoka', face: 'lead', pose: 'point', text: ['では、さっそく。', '大浜海岸は……こっちです！'] },
+{ who: 'aoi', face: 'wry', text: ['……ほのかさん。', 'そっちは、海だよ。'] },
+{ who: 'honoka', face: 'shy', text: ['……えへへ。島の道は、まかせてください。', '海の道は、これから おぼえます。'] },
+{ who: 'kurenai', face: 'silly', text: ['あはは！　ほのかちゃん、おもしろーい！'] },
+{ who: 'aoi', face: 'relief', text: ['うん。……なんだか、楽しい旅になりそう。'] }
+],
+naze: [
+{ who: 'aoi', face: 'surprise', text: ['……紅。港の向こうに、帝国の旗。'] },
+{ who: 'kurenai', face: 'anger', text: ['ここまで来てるの！？', '島の人たち、だいじょうぶかな……。'] },
+{ who: 'honoka', face: 'talk', text: ['あっ、あの銀色の方たちですか？', '先週から、町をお掃除してくれているんです。'] },
+{ who: 'kurenai', face: 'surprise', text: ['お、お掃除！？'] },
+{ who: 'honoka', face: 'happy', text: ['はい。道の自転車も、港のお魚も、', 'ぜーんぶ、運んでいってくれます。'] },
+{ who: 'aoi', face: 'wry', text: ['……ほのかさん。', 'それ、たぶん、取りあげられてる。'] },
+{ who: 'honoka', face: 'realize', text: ['…………えっ。', 'そういえば、魚屋のおばあちゃん、怒ってました。'] },
+{ who: 'kurenai', face: 'resolve', text: ['よーし！　だったら、', '帝国の機兵を、まとめて追いはらって……！'] },
+{ who: 'aoi', face: 'normal', text: ['待って、紅。港で大さわぎになったら、', '島の人たちが巻きこまれちゃう。'] },
+{ who: 'aoi', face: 'normal', text: ['見張りの目をくぐって、そっと抜けよう。', '……背中からなら、気づかれずに倒せるはず。'] },
+{ who: 'kurenai', face: 'wry', text: ['うぅ……こっそりは、', 'ちょっと苦手かも……。'] },
+{ who: 'honoka', face: 'guide', text: ['それなら、町を抜けて、大浜海岸へ。', 'わたし、近道を知ってるので、先に行って待ってますね！'] },
+{ who: 'aoi', face: 'puzzled', text: ['……ひとりで、だいじょうぶ？'] },
+{ who: 'honoka', face: 'cheer', text: ['はい！　近道は、', 'ねこさんに教わったので！'] },
+{ who: 'kurenai', face: 'silly', text: ['ね、ねこさん……？'] },
+{ who: 'aoi', face: 'smile', text: ['ふふっ。……行こう、紅。', 'しゃがんで、物陰を伝っていけば、だいじょうぶ。'] }
+],
+naze_end: [
+{ who: 'kurenai', face: 'joy', text: ['港町、抜けたー！'] },
+{ who: 'aoi', face: 'puzzled', text: ['……ほのかさん、先に着いてるはず、だけど。'] },
+{ who: 'honoka', face: 'surprise', text: ['あっ！　紅さん、蒼さん！', '……あれ？　わたし、先に行ったはずなのに。'] },
+{ who: 'kurenai', face: 'surprise', text: ['ほのかちゃん、いま来たの！？'] },
+{ who: 'honoka', face: 'shy', text: ['ねこさんについて行ったら、', 'よそのおうちの お庭に着いちゃって……。'] },
+{ who: 'honoka', face: 'joy', text: ['でも、そこのおばあちゃんが、黒糖をくれたんです。', 'はい、どうぞ。みんなで食べましょう！'] },
+{ who: 'kurenai', face: 'joy', text: ['わーい！　……んー、あまーい！'] },
+{ who: 'aoi', face: 'smile', text: ['ふふっ。ありがとう、ほのかさん。', '……ちょっと、元気が出たね。'] },
+{ who: 'honoka', face: 'realize', text: ['あっ、そうだ。おばあちゃんが言ってました。', '大浜の浜辺にも、銀色の方たちが集まってるって。'] },
+{ who: 'aoi', face: 'normal', text: ['帝国の機兵……。', '浜辺で、なにをしているんだろう。'] },
+{ who: 'honoka', face: 'lead', pose: 'pointBack', text: ['行ってみましょう。', '大浜海岸は、こっちです！'] },
+{ who: 'kurenai', face: 'silly', text: ['……ほのかちゃん。', 'そっち、いま来た道だよ。'] },
+{ who: 'honoka', face: 'shy', text: ['……えへへ。'] }
 ]
 };
 var WHO = {
@@ -19532,7 +20085,7 @@ var s = clamp(Math.round(cssW * dpr / R.W), 2, 5);
 if (s !== SCALE || cv.width !== R.W * s) { SCALE = s; cv.width = R.W * s; cv.height = R.H * s; }
 }
 function decals() {
-var S = G.S; if (S.id === 'taniyama' || S.id === 'hirakawa') { dayDecals(S); return; } if (S.id !== 'school') return;
+var S = G.S; if (S.day && !S.shooter) { dayDecals(S); return; }
 var BG = R.BG, cam = R.viewCam, gp = BG.gatePlaque, sg = BG.schoolSign, f = '"Yu Gothic","Yu Gothic UI","Meiryo",sans-serif';
 F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.textBaseline = 'middle'; F.textAlign = 'center';
 var sx = R.schoolX(cam) + sg.x, sy = 19 + sg.y;
@@ -19565,9 +20118,10 @@ F.font = 'bold 3.6px ' + f; F.fillStyle = '#4a7a4a'; F.fillText(q[2], x + 31, GY
 });
 var gx = S.goal ? S.goal[0] + 30 - cam : 9999;
 if (gx > -150 && gx < R.W) {
-F.fillStyle = '#ffffff'; F.font = 'bold 9px ' + f; F.fillText('平川・喜入・指宿', gx + 70, GYv - 92 + oy);
-F.font = 'bold 5px ' + f; F.fillText('HIRAKAWA / KIIRE / IBUSUKI  →', gx + 70, GYv - 80 + oy);
-F.font = '4.4px ' + f; F.fillText('国道 226 号　R226', gx + 70, GYv - 71 + oy);
+var gs = S.goalSign || ['平川・喜入・指宿', 'HIRAKAWA / KIIRE / IBUSUKI  →', '国道 226 号　R226'];
+F.fillStyle = '#ffffff'; F.font = 'bold 9px ' + f; F.fillText(gs[0], gx + 70, GYv - 92 + oy);
+F.font = 'bold 5px ' + f; F.fillText(gs[1], gx + 70, GYv - 80 + oy);
+F.font = '4.4px ' + f; F.fillText(gs[2], gx + 70, GYv - 71 + oy);
 }
 F.restore();
 }
@@ -19604,7 +20158,7 @@ F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0);
 if (st === 'talk') { vignette(); R.drawTalk(F); }
 else if (stg) { sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }
 else if (world) {
-vignette(); R.drawHUD(F);
+vignette(); R.drawHUD(F); if (R.Stealth) R.Stealth.drawHud(F);
 if (st === 'pause') R.drawPause(F); else if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F);
 } else if (st === 'logo') R.drawSplash(F);
 else if (st === 'title') {
