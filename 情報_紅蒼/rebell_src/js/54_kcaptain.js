@@ -8,6 +8,10 @@
 //   ・技 … 三連斬り / 振り下ろし（地面に衝撃）/ 突進突き（跳べばかわせる）/ 闇の斬撃波（地をはう三日月）/ 回転斬り（足もと。跳べばかわせる）
 //          本気（体力が半分以下）: 闇をまとう。斬撃波が 2 連発になり、跳びかかり（着地で両側へ衝撃波）が加わる
 //   ・とどめを刺されると、ひざをつき、会話（65_talk.js の gaiden_end）のあと、風のように消える
+//
+// 追っ手の騎士（type 'ksol'。2026-12-03 の作りこみ「追っ手の騎士」= ユーザーの答え）: 騎士団の兵。隊長と同じ絵を、青みがかった鋼の色にして使う。
+//   隊長の動きを軽くしたもの（e.sol）: 体力は少なく、技は 三連斬り・振り下ろし・突進突き だけ。本気にはならない。近づくまでは立って見張っている。
+//   盾の構え（ガード）は隊長と同じ → 重い一撃で割るか、背後へ回る。倒すと、ひざをついて気を失う（黒瀬は、仲間だった騎士の命までは取らない。私の解釈）
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, rand = R.rand, sign = R.sign, PI = Math.PI;
@@ -21,7 +25,7 @@
   function go(e, st) { e.st = st; e.stT = 0; e.mv = null; e.mvName = ''; e.q = {}; }
   function faceTo(e, p) { e.face = p.x >= e.x ? 1 : -1; }
   function hbox(e, b) { return { x: e.face > 0 ? e.x + b[0] : e.x - b[0] - b[2], y: e.y + b[1], w: b[2], h: b[3] }; }
-  function strike(e, b, dmg, big) { return R.overlap(hbox(e, b), X.box(G.pl)) && X.hurtPlayer(dmg, e.face, !!big); }
+  function strike(e, b, dmg, big) { return R.overlap(hbox(e, b), X.box(G.pl)) && X.hurtPlayer(e.sol ? Math.max(4, Math.round(dmg * 0.6)) : dmg, e.face, !!big); }
   function ghost(e, life) { if (e.fr) e.trail.push({ f: e.fr, x: e.x, y: e.y, face: e.face, t: 0, life: life || 12 }); }
   function aura(e, n) { for (var i = 0; i < n; i++) X.part(e.x + rand(-10, 10), e.y - rand(0, 40), rand(-0.3, 0.3), rand(-1.6, -0.5), rand(12, 22), i % 2 ? PUR[1] : PUR[0], 2, 0, true); }
   function arena(e) { return G.arena || [e.x - 220, e.x + 220]; }
@@ -79,7 +83,7 @@
       seq: [[0, 'thrust', 0], [26, 'thrust', 1], [46, 'stance', 0]], warn: 26, hits: [[26, 42, [4, -30, 46, 22], 14, 1]], snd: [[24, 'dash']], rec: 44, dur: 58, cd: [40, 24],
       upd: function (e, p, t) {
         if (t < 26) { e.vx = -e.face * 0.4; if (t % 3 === 0) X.part(e.x - e.face * 6, e.y - rand(4, 20), -e.face * 0.6, -0.3, 12, PUR[1], 2, 0, true); }
-        else if (t <= 40) { e.vx = e.face * (rage(e) ? 8 : 7); if (t % 2 === 0) ghost(e, 10); }
+        else if (t <= 40) { e.vx = e.face * (e.sol ? 5.2 : rage(e) ? 8 : 7); if (t % 2 === 0) ghost(e, 10); }
       }
     },
     wave: {      // 闇の斬撃波: 剣をふるって、地をはう三日月を飛ばす（本気のときは 2 発）
@@ -117,13 +121,13 @@
     faceTo(e, G.pl);
     if (name === 'thrust') hint('thrust', '突進突きだ！　構えたら、跳んでかわせ');
   }
-  function finish(e) { var m = e.mv; e.last = e.mvName; go(e, 'idle'); e.cd = Math.round(m.cd[rage(e) ? 1 : 0] * rand(0.8, 1.25)); }
+  function finish(e) { var m = e.mv; e.last = e.mvName; go(e, 'idle'); e.cd = Math.round(m.cd[rage(e) ? 1 : 0] * rand(0.8, 1.25) * (e.sol ? 1.7 : 1)); }
 
   // ---- ガード ----
   function startGuard(e, dur) {
     go(e, 'guard'); faceTo(e, G.pl);
     hint('guard', '盾の構えだ！　正面は弾かれる ― 重い一撃で割るか、背後へ回れ');
-    e.gDur = dur || (rage(e) ? 80 : 70); e.gp = rage(e) ? 90 : 70; e.gHits = 0; e.gIdle = 0; e.gTxt = 0; e.backN = 0; e.vx *= 0.3;
+    e.gDur = dur || (rage(e) ? 80 : 70); e.gp = e.sol ? 34 : rage(e) ? 90 : 70; e.gHits = 0; e.gIdle = 0; e.gTxt = 0; e.backN = 0; e.vx *= 0.3;
   }
   function stGuard(e, p, dx, ad, t) {
     e.vx *= 0.7; e.fr = F('guard', 0); e.gIdle++; if (e.gTxt > 0) e.gTxt--;
@@ -152,7 +156,7 @@
   function afterHit(e, d, dir, kb, opt) {
     e.gHits += opt.heavy ? 2 : 1; e.gT = 90;
     if (e.hp <= 0) return;
-    if (e.phase === 1 && e.hp <= e.max * 0.5) e.pending = true;
+    if (!e.sol && e.phase === 1 && e.hp <= e.max * 0.5) e.pending = true;
     if (e.st === 'stagger') { e.vx = dir * Math.min(1.6, kb * 0.3); return; }
     var soft = e.st === 'idle' || e.st === 'hurt' || (e.st === 'move' && e.mv.rec && e.stT >= e.mv.rec);
     if (!soft || !opt.heavy) return;      // 技の最中と、軽い攻撃では、ひるまない
@@ -223,8 +227,12 @@
   }
   // 待ち: 剣を構えて、間合いを詰める
   function stIdle(e, p, dx, ad, t) {
+    if (e.sol && !e.wake) {      // 兵: 気づくまでは、その場で見張っている
+      if ((ad < 200 && Math.abs(p.y - e.y) < 100) || e.hp < e.max || e.amb) { e.wake = true; e.cd = 24; solSay(e, SOL_SEE); }
+      else { e.vx = 0; e.fr = F('idle', 0); return; }
+    }
     faceTo(e, p);
-    var sp = rage(e) ? 1.3 : 1;
+    var sp = e.sol ? 0.75 : rage(e) ? 1.3 : 1;
     if (ad > 120) { e.vx = e.face * 1.2 * sp; e.fr = F('walk', (e.animT >> 3) % 4); }
     else if (ad < 34) { e.vx = -e.face * 1.1 * sp; e.fr = F('walk', 3 - ((e.animT >> 3) % 4)); }
     else { e.vx *= 0.7; e.fr = F('stance', 1); }
@@ -233,12 +241,17 @@
       var s = G.pshots[i];
       if (!s.dead && (e.x - s.x) * s.vx > 0 && Math.abs(s.x - e.x) < 60 && Math.abs(s.y - (e.y - 20)) < 32) { startGuard(e, 34); return; }
     }
+    if (e.sol && e.vx && !X.groundAt(e.x + sign(e.vx) * 14)) e.vx = 0;
     if (e.cd > 0) { e.cd--; return; }
     choose(e, p, ad);
   }
   function choose(e, p, ad) {
     var r = rage(e), air = !p.ground && p.y < GY - 26, w = [], tot = 0, k, i;
     function add(name, wt) { if (wt > 0) { if (name === e.last) wt *= 0.3; w.push([name, wt]); tot += wt; } }
+    if (e.sol) {      // 兵: 近ければ斬る、少し離れていれば突く。遠ければ、歩いて詰める
+      if (Math.abs(p.y - e.y) > 70) { e.cd = 20; return; }
+      if (ad < 58) { add('slash3', 3); add('heavy', 1.5); } else if (ad < 140) add('thrust', 2); else { e.cd = 14; return; }
+    } else
     if (air && ad < 80) { add('heavy', 4); add('slash3', 2); }
     else if (ad < 60) { add('slash3', 4); add('sweep', 2.5); add('heavy', 2.5); add('leap', r ? 1 : 0); }
     else if (ad < 150) { add('thrust', 3.5); add('wave', 2.5); add('sweep', 1.5); add('heavy', 1); add('leap', r ? 3 : 0); }
@@ -263,7 +276,7 @@
 
   function update(e) {
     if (!X) X = R.GX;
-    var p = G.pl, A = arena(e), i;
+    var p = G.pl, A = e.sol && !(e.amb && G.arena) ? [e.x - 9999, e.x + 9999] : arena(e), i;
     e.stT++; e.animT++;
     if (e.invul > 0) e.invul--;
     if (e.gT > 0 && --e.gT === 0) e.gHits = 0;
@@ -273,7 +286,9 @@
     if (rage(e) && e.st !== 'die' && e.animT % 5 === 0) aura(e, 1);
     if (e.pending && (e.st === 'idle' || e.st === 'hurt' || e.st === 'guard')) { e.pending = false; go(e, 'roar'); }
     if (G.state === 'talk') { e.vx = 0; if (e.st === 'intro') e.fr = F('idle', 0); }
+    else if (e.sol && e.st === 'die') stSolDie(e, p, p.x - e.x, Math.abs(p.x - e.x), e.stT);
     else ST[e.st](e, p, p.x - e.x, Math.abs(p.x - e.x), e.stT, A);
+    if (e.sol && e.ground && e.vx && !X.groundAt(e.x + sign(e.vx) * 12)) e.vx = 0;      // 兵: 足場の端で止まる
     e.vy = Math.min(9, e.vy + 0.45); X.moveBody(e);
     e.x = clamp(e.x, A[0] + 12, A[1] - 12);
     if (e.y > R.H + 60) { e.y = GY; e.vy = 0; }
@@ -287,6 +302,40 @@
     return true;
   }
 
+  // ---- 追っ手の騎士（兵）----
+  var SOL_SEE = ['いたぞ！　黒の騎士だ！', '止まれ！　紋章はどうした！', '黒の騎士……！　なぜだ！', '城門へは、行かせん！'];
+  var SOL_DOWN = ['……ぐっ', 'つ、強い……', 'なぜ、あなたが……', '……追え……'];
+  function solSay(e, list) { if (G.state === 'play') X.text(e.x, e.y - e.h - 18, list[(e.voice + (list === SOL_DOWN ? 1 : 0)) % list.length], '#cfd8ff'); }
+  function solKill(e, dir) {
+    e.dead = false; e.dying = true; e.hp = 0; G.kills++;
+    go(e, 'die'); e.vx = (dir || -e.face) * 2; e.vy = -1.8; e.invul = 0; e.trail = []; e.warn = false;
+    X.gainExp(e.exp); G.hitstop = Math.max(G.hitstop, 5); X.shake(4);
+  }
+  function stSolDie(e, p, dx, ad, t) {      // ひざをついて、気を失う（命は取らない）
+    e.vx *= 0.86; e.fr = t < 14 ? F('hurtbig', 1) : F('kneel', t < 44 ? 0 : 1);
+    if (t === 16) { solSay(e, SOL_DOWN); hint('spare', '？？？「……すまん。少し、眠っていてくれ。」'); }
+    if (t > 46) e.fade = Math.min(1, (t - 46) / 34);
+    if (t >= 80) { e.dead = true; e.gone = true; e.dying = false; X.dropItem('crystal', e.x, e.y - 24); if (Math.random() < 0.3) X.dropItem('crystal', e.x + 10, e.y - 30); }
+  }
+  function initSoldier(e) {
+    init(e);
+    e.sol = true; e.hp = e.max = 150; e.exp = 34; e.st = 'idle'; e.cd = 30; e.invul = 0; e.wake = false; e.talkWho = null;
+    e.voice = Math.round(e.x / 37) % 4; e.onKill = solKill;
+    return true;
+  }
+  var SOLC = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function solFrame(f) {      // 兵の色: 隊長の絵の明るさはそのままに、色あいだけを青い鋼に替える（コマごとに 1 回だけ作る）
+    if (!SOLC) return f.c;
+    var c = SOLC.get(f); if (c) return c;
+    c = document.createElement('canvas'); c.width = f.c.width; c.height = f.c.height;
+    var q = c.getContext('2d'); q.drawImage(f.c, 0, 0);
+    q.globalCompositeOperation = 'color'; q.fillStyle = '#2f6fe8'; q.fillRect(0, 0, c.width, c.height);      // 色あいと鮮やかさだけ替える
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(f.c, 0, 0);      // 形は、もとの絵のまま
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(120,170,255,0.16)'; q.fillRect(0, 0, c.width, c.height);      // 少しだけ明るく
+    q.globalCompositeOperation = 'source-over';
+    SOLC.set(f, c); return c;
+  }
+
   // ---- 絵（0.5 倍で描く）----
   function put(g, c, x, y, face, f) {
     g.save(); g.translate(Math.round(x), Math.round(y)); g.scale((face < 0 ? -1 : 1) * K, K);
@@ -298,7 +347,7 @@
     for (i = 0; i < e.trail.length; i++) { tr = e.trail[i]; g.globalAlpha = 0.42 * (1 - tr.t / tr.life); put(g, R.tinted(tr.f, '#a050ff'), tr.x - cam, tr.y, tr.face, tr.f); }
     g.globalAlpha = 1 - (e.fade || 0);
     if (G.state === 'gameover' && e.st !== 'die') f = F('taunt', 0);
-    put(g, e.flash > 0 && (e.flash >> 1) % 2 === 0 ? R.tinted(f, '#ffffff') : f.c, x, y, e.face, f);
+    put(g, e.flash > 0 && (e.flash >> 1) % 2 === 0 ? R.tinted(f, '#ffffff') : e.sol ? solFrame(f) : f.c, x, y, e.face, f);
     if (rage(e) && e.st !== 'die') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.18 + 0.08 * Math.sin(G.t * 0.2); put(g, R.tinted(f, '#9a4aff'), x, y, e.face, f); g.restore(); }
     g.globalAlpha = 1;
     if (e.st === 'guard') {
@@ -312,5 +361,5 @@
     }
   }
 
-  R.KCap = { init: init, enter: enter, MV: MV, start: start, ok: function () { return !!R.SPR.kcap; } };
+  R.KCap = { init: init, initSoldier: initSoldier, enter: enter, MV: MV, start: start, ok: function () { return !!R.SPR.kcap; } };
 })();

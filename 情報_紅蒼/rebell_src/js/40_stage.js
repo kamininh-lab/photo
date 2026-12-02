@@ -254,28 +254,46 @@
       //   solo = 黒瀬ひとり（動きは紅のしくみのまま、絵は騎士。20_chars.js の R.setSkin・50_game.js の soloSetup）。gaiden = 外伝の印（マップには出ない）
       //   夜の帝国の城の城壁を右へ逃げる。待ち伏せ（包囲）1 回、追われる区間（重装車）1 回、城門の前で追っ手の隊長（54_kcaptain.js）。
       //   城の場所・中身の並び・ボスの技は私の解釈。moonK = 紅い月の大きさ（0〜1。15_moon.js）
-      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.97, oldFilm: true, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 5300,
+      //   2026-12-03 の作りこみ（要望「外伝ステージである帝国騎士のパートをより、ストーリー、ゲーム性を作りこんでください」）。ユーザーの答え:
+      //     決め手 =「管理」の計画と機兵 / 足す遊び = 城内の潜入パート＋追っ手の騎士 / 隊長とは同期の相棒 / 1 つのステージのまま長く。
+      //     前半（x 0〜3000）= 城の中の潜入（stealth・stealthTo。57_stealth.js）: 回廊 → 機兵の工房 → 作戦室（inner = それぞれの終わりの x）。
+      //       enemies の 4・5 番目 = 巡回の区間、cams = 監視の目 [x, y, 向き]、hides = 物陰 [x0, x1]。作戦室で計画書を撮ると（会話 gaiden_plan）、城じゅうに知られて後半へ。
+      //     後半（x 3000〜）= もとの城壁の逃走（座標を 3000 送った）。機兵のうち 3 体と、包囲の群れの一部を、追っ手の騎士（ksol。54_kcaptain.js）に替えた。
+      //     story = 途中の会話（50_game.js の updStageEvents）。部屋の並び・見張りの置き方・会話は私の解釈
+      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.97, oldFilm: true, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 8300,
       talk: 'gaiden',
-      ground: [[0, 1240], [1340, 2500], [2600, 3400], [3500, 5300]],
-      blocks: [[420, 56, 30], [476, 56, 58], [900, 60, 34], [1500, 60, 32], [1560, 60, 62], [2700, 56, 36], [2756, 56, 66], [3700, 60, 30], [4000, 56, 34], [4300, 60, 30]],
-      spikes: [[700, 120], [2440, 40], [3200, 40]],
-      springs: [1100],
-      movers: [[1236, 150, 50, 56, 0, 170], [3400, 150, 50, 52, 0, 170]],
-      lasers: [[2380, 181, 40, 150, 0]],
-      plats: [[560, 120, 70], [1000, 110, 60], [1180, 92, 60], [1700, 118, 70], [2000, 100, 64], [2300, 118, 60], [2560, 108, 60], [2900, 96, 70], [3100, 120, 60], [3340, 100, 64]],
-      enemies: [['robot', 620], ['drone', 800, 60], ['robot', 1050], ['drone', 1300, 70], ['robot', 1650], ['drone', 2420, 60], ['robot', 2650], ['drone', 2780, 70],
-      ['robot', 2900], ['robot', 3150], ['drone', 3300, 60]],
+      stealth: true, stealthTo: 3000, stealthBgm: 'title', stealthMsg: '潜入 ― 見張りに見つからずに、城の奥の作戦室へ', inner: [900, 2000, 3000],
+      story: [{ x: 1104, key: 'gaiden_forge' }, { x: 2850, key: 'gaiden_plan', force: true, end: 'escape', msg: '城じゅうに知られた！ ― 城壁を抜けて、城門へ走れ！', col: '#ff8a96' }, { x: 4420, key: 'gaiden_wall' }],
+      ground: [[0, 4240], [4340, 5500], [5600, 6400], [6500, 8300]],
+      blocks: [[400, 56, 30], [456, 56, 58], [1340, 60, 32], [1400, 60, 62], [2460, 56, 34], [3420, 56, 30], [3476, 56, 58], [3900, 60, 34],
+      [4500, 60, 32], [4560, 60, 62], [5700, 56, 36], [5756, 56, 66], [6700, 60, 30], [7000, 56, 34], [7300, 60, 30]],
+      spikes: [[3700, 120], [5440, 40], [6200, 40]],
+      springs: [4100],
+      movers: [[4236, 150, 50, 56, 0, 170], [6400, 150, 50, 52, 0, 170]],
+      lasers: [[1990, 181, 40, 150, 0], [5380, 181, 40, 150, 0]],
+      plats: [[560, 120, 70], [680, 126, 64], [1220, 112, 70], [1500, 104, 64], [1640, 122, 70], [1780, 100, 60], [2180, 118, 64], [2320, 100, 64],
+      [2620, 116, 70], [3560, 120, 70], [4000, 110, 60], [4180, 92, 60], [4700, 118, 70], [5000, 100, 64], [5300, 118, 60], [5560, 108, 60],
+      [5900, 96, 70], [6100, 120, 60], [6340, 100, 64]],
+      enemies: [['robot', 300, null, 262, 372], ['drone', 600, 70, 520, 700], ['robot', 800, null, 760, 880], ['robot', 1180, null, 1120, 1290], ['drone', 1480, 60, 1420, 1600], ['robot', 1680, null, 1610, 1790],
+      ['robot', 1900, null, 1870, 1950], ['robot', 2250, null, 2180, 2400], ['drone', 2560, 56, 2480, 2650], ['robot', 2700, null, 2670, 2790], ['robot', 3620], ['drone', 3800, 60],
+      ['ksol', 4050], ['drone', 4300, 70], ['robot', 4650], ['drone', 5420, 60], ['ksol', 5650], ['drone', 5780, 70],
+      ['robot', 5900], ['ksol', 6150], ['drone', 6300, 60]],
+      cams: [[944, 128, 1], [1790, 48, -1], [2060, 128, 1]],
+      hides: [[196, 256], [690, 750], [1040, 1100], [1510, 1570], [1810, 1866], [2110, 2170], [2580, 2636]],
       ambushes: [
-        { trigger: 1920, arena: [1760, 2280], waves: [[['robot', 1800], ['robot', 2240], ['drone', 2000, 132]], [['robot', 1790], ['robot', 2020], ['robot', 2250], ['drone', 1880, 132], ['drone', 2160, 132]]],
+        { trigger: 4920, arena: [4760, 5280], waves: [[['ksol', 4800], ['robot', 5240], ['drone', 5000, 132]], [['ksol', 4790], ['robot', 5020], ['ksol', 5250], ['drone', 5020, 132]]],
           msg: '包囲された！ ― 倒しきるまで、先へ進めない' }
       ],
-      chase: { trigger: 3580, to: 4520, speed: 1.5, msg: '追っ手の重装車だ！ ― 追いつかれる前に、城門へ走れ！', done: '振り切った！ ― 城門は、もうすぐだ' },
-      boss: { type: 'kcap', x: 5060, arena: [4640, 5200], trigger: 4720, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  KNIGHT', banner: '追っ手を退けろ！' },
-      gateX: 5210,
-      items: [['crystal', 450, 140], ['crystal', 506, 112], ['crystal', 595, 100], ['crystal', 930, 140], ['crystal', 1030, 90], ['crystal', 1210, 72], ['chest', 1440, 152],
-      ['crystal', 1530, 140], ['crystal', 1590, 108], ['potion', 1730, 96], ['crystal', 2030, 80], ['crystal', 2330, 96], ['crystal', 2590, 88], ['crystal', 2730, 140], ['crystal', 2788, 106],
-      ['crystal', 2930, 76], ['chest', 3130, 98], ['crystal', 3370, 80], ['potion', 3540, 176], ['crystal', 3730, 140], ['crystal', 4030, 136], ['crystal', 4330, 140], ['potion', 4600, 176]],
-      checkpoints: [150, 1380, 2640, 3540, 4580]
+      chase: { trigger: 6580, to: 7520, speed: 1.5, msg: '追っ手の重装車だ！ ― 追いつかれる前に、城門へ走れ！', done: '振り切った！ ― 城門は、もうすぐだ' },
+      boss: { type: 'kcap', x: 8060, arena: [7640, 8200], trigger: 7720, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  KNIGHT', banner: '追っ手を退けろ！' },
+      gateX: 8210,
+      items: [['crystal', 428, 150], ['crystal', 484, 122], ['crystal', 595, 100], ['crystal', 712, 106], ['potion', 906, 176], ['crystal', 1255, 92], ['crystal', 1370, 148],
+      ['crystal', 1430, 118], ['crystal', 1532, 84], ['crystal', 1675, 102], ['chest', 1830, 172], ['crystal', 2212, 98], ['crystal', 2352, 80], ['crystal', 2488, 146],
+      ['crystal', 2655, 96], ['potion', 2950, 176], ['crystal', 3450, 140], ['crystal', 3506, 112], ['crystal', 3595, 100], ['crystal', 3930, 140], ['crystal', 4030, 90],
+      ['crystal', 4210, 72], ['chest', 4440, 152], ['crystal', 4530, 140], ['crystal', 4590, 108], ['potion', 4730, 96], ['crystal', 5030, 80], ['crystal', 5330, 96],
+      ['crystal', 5590, 88], ['crystal', 5730, 140], ['crystal', 5788, 106], ['crystal', 5930, 76], ['chest', 6130, 98], ['crystal', 6370, 80], ['potion', 6540, 176],
+      ['crystal', 6730, 140], ['crystal', 7030, 136], ['crystal', 7330, 140], ['potion', 7600, 176]],
+      checkpoints: [150, 916, 2046, 3150, 4380, 5640, 6540, 7580]
     }
   ];
 
@@ -1195,6 +1213,117 @@
     }
     return cv;
   }
+  // 外伝の前半（2026-12-03 の作りこみ「城内の潜入パート」）: 城の中。回廊 → 機兵の工房 → 作戦室。S.inner = それぞれの終わりの x。中身は私の解釈
+  //   奥の壁で空をかくし、回廊にはアーチの窓（空と月が見える）。工房には、棚にならんで眠る機兵（「管理」の計画のための量産）。
+  //   作戦室には、鹿児島全土の地図（紅い印と線）と、計画書の机。物陰（S.hides）には、垂れ幕・布をかぶせた資材・カーテンを描く
+  function dimSprite(src, col) {
+    var cv = R.mk(src.width, src.height), q = cv.getContext('2d');
+    q.drawImage(src, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function sconce(P, c, x, y) {      // 壁の松明
+    P.rect(x - 2, y, 6, 2, '#7a6440'); P.rect(x, y + 2, 2, 8, '#5a4a30');
+    var gr = c.createRadialGradient(x + 1, y - 4, 1, x + 1, y - 4, 28); gr.addColorStop(0, 'rgba(255,150,60,.40)'); gr.addColorStop(1, 'rgba(255,90,40,0)');
+    c.fillStyle = gr; c.fillRect(x - 28, y - 32, 58, 58);
+    P.rect(x - 1, y - 6, 4, 6, '#ff7a2a'); P.rect(x, y - 9, 2, 4, '#ffd36a'); P.px(x, y - 10, '#fff3b0');
+  }
+  function doorway(P, r, x) {      // 部屋の境い目: 天井から下がる石の壁と、上げた落とし格子の歯
+    bricks(P, r, x - 13, 0, 26, GY - 96, true); P.rect(x - 13, GY - 96, 26, 2, ST[5]);
+    for (var k = -10; k <= 8; k += 6) { P.rect(x + k, GY - 94, 2, 9, '#4a4458'); P.px(x + k, GY - 85, '#8a8498'); P.px(x + k + 1, GY - 85, '#8a8498'); }
+    P.rect(x - 15, 0, 2, GY, ST[2]); P.rect(x + 13, 0, 2, GY, ST[2]);
+  }
+  function wallMap(P, c, mx, my) {      // 鹿児島全土の地図（羊皮紙）。紅い印 = 機兵を置く町。線は、海の向こうの島まで
+    var w = 124, h = 92, k;
+    P.rect(mx - 3, my - 3, w + 6, h + 6, '#2a1c10'); P.rect(mx, my, w, h, '#b8a67c'); P.rect(mx, my, w, 1, '#d8c89c'); P.rect(mx, my + h - 1, w, 1, '#8a7850');
+    c.fillStyle = '#6e6240';
+    c.beginPath(); c.moveTo(mx + 14, my + 6); c.lineTo(mx + 108, my + 6); c.lineTo(mx + 106, my + 22); c.lineTo(mx + 96, my + 30); c.lineTo(mx + 100, my + 46); c.lineTo(mx + 92, my + 60);
+    c.lineTo(mx + 82, my + 62); c.lineTo(mx + 78, my + 44); c.lineTo(mx + 72, my + 30); c.lineTo(mx + 60, my + 22); c.lineTo(mx + 50, my + 26); c.lineTo(mx + 48, my + 40);
+    c.lineTo(mx + 44, my + 56); c.lineTo(mx + 34, my + 60); c.lineTo(mx + 24, my + 48); c.lineTo(mx + 18, my + 30); c.closePath(); c.fill();
+    P.disc(mx + 62, my + 33, 3, '#6e6240');      // 桜島
+    P.rect(mx + 100, my + 64, 3, 10, '#6e6240'); P.disc(mx + 88, my + 72, 3, '#6e6240');      // 南の島々
+    P.ell(mx + 46, my + 82, 9, 3, '#6e6240'); P.rect(mx + 60, my + 78, 4, 2, '#6e6240'); P.rect(mx + 70, my + 76, 3, 2, '#6e6240');
+    var M = [[54, 25], [40, 53], [30, 44], [88, 50], [80, 20], [30, 18], [46, 82]];      // 紅い印（町）
+    c.strokeStyle = '#a01020'; c.lineWidth = 1;
+    for (k = 1; k < M.length; k++) { c.beginPath(); c.moveTo(mx + M[0][0] + 0.5, my + M[0][1] + 0.5); c.lineTo(mx + M[k][0] + 0.5, my + M[k][1] + 0.5); c.stroke(); }
+    for (k = 0; k < M.length; k++) { P.rect(mx + M[k][0] - 1, my + M[k][1] - 1, 3, 3, k ? '#c8102e' : '#ff3048'); P.px(mx + M[k][0], my + M[k][1], '#ffd0d6'); }
+    P.rect(mx + 6, my + 78, 22, 1, '#5a4a30'); P.rect(mx + 6, my + 82, 16, 1, '#5a4a30'); P.rect(mx + 6, my + 86, 20, 1, '#5a4a30');      // 書きこみ
+  }
+  function castleInside(P, c, r, S) {
+    var I = S.inner, x1 = I[2], a, b, x, i, k;
+    // 奥の壁（空をかくす）・天井の梁
+    bricks(P, r, 0, 0, x1, GY, false);
+    c.fillStyle = 'rgba(8,5,20,.46)'; c.fillRect(0, 0, x1, GY);
+    P.rect(0, 0, x1, 9, '#0c0818'); P.rect(0, 9, x1, 1, ST[2]);
+    for (x = 0; x < x1; x += 48) P.rect(x, 0, 6, 14, '#0c0818');
+    // ---- 回廊: アーチの窓・柱・旗・松明 ----
+    c.globalCompositeOperation = 'destination-out';
+    for (x = 120; x < I[0] - 60; x += 240) { P.rect(x, 66, 30, 60, '#000'); P.ell(x + 14.5, 66, 15, 17, '#000'); }
+    c.globalCompositeOperation = 'source-over';
+    for (x = 120; x < I[0] - 60; x += 240) {
+      P.rect(x - 2, 62, 2, 66, ST[3]); P.rect(x + 30, 62, 2, 66, ST[3]); P.rect(x - 4, 126, 38, 3, ST[4]); P.rect(x - 4, 129, 38, 1, ST[1]);
+      P.rect(x + 14, 50, 2, 76, '#120c26'); P.rect(x, 96, 30, 1, '#120c26');
+      flag(P, x + 112, 44, 16, 30);
+    }
+    for (x = 0; x < I[0] - 30; x += 240) { bricks(P, r, x, 9, 16, GY - 9, true); P.rect(x - 2, 9, 20, 4, ST[4]); P.rect(x - 2, GY - 5, 20, 5, ST[4]); }
+    for (x = 70; x < I[0] - 30; x += 240) sconce(P, c, x, GY - 64);
+    // ---- 機兵の工房: 鉄板の壁・配管・棚にならぶ機兵・炉 ----
+    a = I[0]; b = I[1];
+    P.rect(a, 10, b - a, GY - 10, '#120e1c');
+    for (x = a; x < b; x += 40) { P.rect(x, 10, 1, GY - 10, '#1e1830'); for (k = 22; k < GY; k += 34) { P.px(x + 3, k, '#3a3450'); P.px(x + 37, k, '#3a3450'); } }
+    P.rect(a, 24, b - a, 4, '#2a2438'); P.rect(a, 24, b - a, 1, '#4a4460'); P.rect(a, 36, b - a, 2, '#1e1a2c');
+    for (x = a + 26; x < b; x += 96) { var cl = 12 + (r() * 26 | 0); P.rect(x, 28, 1, cl, '#0a0812'); P.rect(x - 1, 28 + cl, 3, 3, '#3a3450'); }
+    var rb = R.SPR && R.SPR.robot && R.SPR.robot.walk && R.SPR.robot.walk.frames[0], dim = rb ? dimSprite(rb, 'rgba(8,5,18,.78)') : null;
+    var fx0 = a + 500;      // 炉のある所は、棚を空ける
+    for (x = a + 70; x < b - 50; x += 46) {
+      if (x > fx0 - 50 && x < fx0 + 96) continue;
+      P.rect(x - 23, GY - 86, 2, 86, '#221c30'); P.rect(x - 23, GY - 86, 46, 3, '#2a2438'); P.rect(x - 23, GY - 83, 46, 1, '#0a0812');
+      if (dim) { if (r() < 0.92) c.drawImage(dim, x - 44, GY - 86 - 76); if (r() < 0.88) c.drawImage(dim, x - 44, GY - 3 - 76); }
+      P.px(x - 21, GY - 92, r() < 0.5 ? '#3ae070' : '#e0a030'); P.px(x - 21, GY - 10, '#3ae070');
+    }
+    P.rect(fx0 - 26, GY - 96, 100, 96, '#0c0a14'); P.rect(fx0 - 26, GY - 96, 100, 2, '#3a3450'); P.rect(fx0 + 30, 28, 12, GY - 124, '#0c0a14');      // 炉と煙突
+    var fg2 = c.createRadialGradient(fx0 + 24, GY - 34, 2, fx0 + 24, GY - 34, 70); fg2.addColorStop(0, 'rgba(255,120,40,.55)'); fg2.addColorStop(1, 'rgba(255,60,20,0)');
+    c.fillStyle = fg2; c.fillRect(fx0 - 50, GY - 104, 150, 104);
+    P.rect(fx0 + 2, GY - 52, 44, 34, '#3a0c06'); P.rect(fx0 + 6, GY - 48, 36, 26, '#c8401a'); P.rect(fx0 + 12, GY - 42, 24, 16, '#ff9a3a'); P.rect(fx0 + 18, GY - 38, 12, 8, '#ffe08a');
+    for (k = 0; k < 4; k++) P.rect(fx0 + 4 + k * 11, GY - 52, 2, 34, '#1a0a08');
+    for (x = a + 110; x < b - 30; x += 300) sconce(P, c, x, GY - 108);
+    // ---- 作戦室: 板張りの壁・本棚・地図・机・旗 ----
+    a = I[1]; b = I[2];
+    P.rect(a, 10, b - a, GY - 10, '#181222'); P.rect(a, GY - 44, b - a, 44, '#1e141c'); P.rect(a, GY - 45, b - a, 1, '#4a3828');
+    for (x = a; x < b; x += 22) P.rect(x, GY - 44, 1, 44, '#120c14');
+    for (x = a + 60; x < b - 360; x += 150) {      // 本棚
+      P.rect(x, GY - 112, 58, 112, '#22160e'); P.rect(x + 2, GY - 110, 54, 108, '#0e0a08');
+      for (k = 0; k < 4; k++) { P.rect(x + 2, GY - 86 + k * 26, 54, 2, '#3a2818'); for (i = 0; i < 12; i++) if (r() < 0.82) P.rect(x + 4 + i * 4.3, GY - 104 + k * 26 + (r() * 3 | 0), 3, 18 - (r() * 3 | 0), ['#5a1a22', '#2a3a5a', '#4a4020', '#3a2a4a', '#6a5a3a'][r() * 5 | 0]); }
+    }
+    var mx = b - 324; wallMap(P, c, mx, 50);
+    flag(P, mx - 34, 50, 18, 44); flag(P, mx + 140, 50, 18, 44);
+    var dx = b - 190;      // 計画書の机（会話 gaiden_plan のあたり）
+    P.rect(dx, GY - 26, 78, 4, '#4a3020'); P.rect(dx, GY - 22, 78, 1, '#2a1a10'); P.rect(dx + 4, GY - 22, 4, 22, '#2a1a10'); P.rect(dx + 70, GY - 22, 4, 22, '#2a1a10');
+    P.rect(dx + 10, GY - 29, 22, 3, '#d8c89c'); P.rect(dx + 14, GY - 30, 22, 2, '#e8dcb4'); P.rect(dx + 42, GY - 28, 16, 2, '#c8b88c'); P.rect(dx + 44, GY - 28, 3, 1, '#c8102e');
+    P.rect(dx + 64, GY - 36, 2, 10, '#c8b060'); P.rect(dx + 63, GY - 39, 4, 3, '#ffd36a'); P.px(dx + 64, GY - 41, '#fff3b0');      // ろうそく
+    var dg = c.createRadialGradient(dx + 65, GY - 38, 1, dx + 65, GY - 38, 34); dg.addColorStop(0, 'rgba(255,210,120,.34)'); dg.addColorStop(1, 'rgba(255,160,60,0)');
+    c.fillStyle = dg; c.fillRect(dx + 30, GY - 74, 70, 70);
+    c.globalCompositeOperation = 'destination-out'; P.disc(b - 70, 62, 20, '#000'); c.globalCompositeOperation = 'source-over';      // 丸い窓（月あかり）
+    for (k = 0; k < 4; k++) { c.fillStyle = ST[3]; c.fillRect(b - 71, 42, 2, 41); c.fillRect(b - 90, 61, 41, 2); }
+    for (x = a + 30; x < b - 20; x += 260) sconce(P, c, x, GY - 122);
+    // ---- 部屋の境い目と、城壁への出口 ----
+    doorway(P, r, I[0]); doorway(P, r, I[1]);
+    bricks(P, r, x1 - 12, 0, 12, GY - 100, true); P.rect(x1 - 12, GY - 100, 12, 2, ST[5]); P.rect(x1 - 1, 0, 1, GY - 100, ST[5]);
+    // ---- 物陰（しゃがむと姿が消える所）----
+    (S.hides || []).forEach(function (h) {
+      var hx = h[0], hw = h[1] - h[0];
+      if (hx < I[0]) {      // 回廊: 壁の垂れ幕
+        P.rect(hx - 2, GY - 78, hw + 4, 3, '#5a4a30'); P.rect(hx, GY - 75, hw, 73, '#3a0a14');
+        for (k = 4; k < hw; k += 9) P.rect(hx + k, GY - 75, 2, 73, '#2a060e');
+        for (k = 0; k < hw; k += 4) P.rect(hx + k, GY - 2, 2, 2, '#c8a040'); P.rect(hx, GY - 75, hw, 2, '#c8a040');
+      } else if (hx < I[1]) {      // 工房: 布をかぶせた資材
+        P.rect(hx, GY - 26, hw, 26, '#2a2a22'); P.ell(hx + hw / 2, GY - 26, hw / 2, 7, '#34342a'); P.rect(hx, GY - 26, hw, 1, '#4a4a3a');
+        for (k = 6; k < hw; k += 11) P.rect(hx + k, GY - 22, 1, 20, '#1e1e18');
+      } else {      // 作戦室: 厚いカーテン
+        P.rect(hx - 2, GY - 96, hw + 4, 3, '#c8a040'); P.rect(hx, GY - 93, hw, 93, '#2a1440');
+        for (k = 3; k < hw; k += 8) P.rect(hx + k, GY - 93, 3, 93, '#1c0c2e');
+      }
+    });
+  }
   function buildCastle(S, BG) {
     var cv = R.mk(S.len, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(8817), x, i;
     S.ground.forEach(function (g) {
@@ -1229,6 +1358,7 @@
       for (x = x0 + 20; x < x1 - 20; x += 60 + (r() * 90 | 0)) { var cy2 = GY + 8 + (r() * 30 | 0), cx2 = x, cn = 9 + (r() * 9 | 0); for (i = 0; i < cn; i++) { P.px(cx2, cy2 + i, i % 3 ? '#8a0a1e' : '#ff3048'); if (r() < 0.4) cx2 += r() < 0.5 ? -1 : 1; } }
       moss(P, r, x0, x1, GY + 3);
     });
+    if (S.inner) castleInside(P, c, r, S);      // 前半: 城の中（回廊・機兵の工房・作戦室）
     terrain(P, r, S);
     S.plats.forEach(function (q) { platform(P, q[0], q[1], q[2], false); });
     // 城門（ボスの先）: 大きなアーチと、上げかけの落とし格子

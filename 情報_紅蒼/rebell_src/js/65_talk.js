@@ -614,21 +614,58 @@
     //       対になる台詞: 外伝「今夜、俺は誰も見なかった。」／ 開聞岳「今日、俺は何も見なかった。」
     //     写真 = セルフタイマーで二人ならんで撮る（shot: true = その台詞の頭でシャッターの音と白い光）。開聞岳・池田湖でカメラに映る写真と同じ 1 枚（REBELL_KNIGHT.photo。紅い月の夜の城）。
     //       写真の黒瀬は鎧を着ていないので、撮る前に「鎧も置いていく」と言わせた（私の解釈）
+    //   2026-12-03 の作りこみ（要望「外伝ステージである帝国騎士のパートをより、ストーリー、ゲーム性を作りこんでください」）。ユーザーの答え:
+    //     離反の決め手 =「管理」の計画と機兵（全土を管理する計画書・布告の下書き・機兵を量産する工房）/ 隊長とは同期の相棒（同じ日に紋章を受け、背中を預けあった仲）。
+    //     会話を、ステージの途中にも置いた（40_stage.js の story）: gaiden（城の回廊）→ gaiden_forge（機兵の工房）→ gaiden_plan（作戦室。ここで城じゅうに知られる）
+    //       → gaiden_wall（城壁。隊長の声）→ gaiden_boss → gaiden_end。
+    //     台詞はすべて私が書いた（私の解釈）: 「剣と盾」の誓い・計画書の中身・地図の印が海の向こうの島まであること・紋章を計画書の上に置くこと・
+    //       隊長が計画を知ったうえで城に残ること（はっきりとは言わせていない）。隊長の名前は言わない。「帝国」とは言わず「騎士団」。
+    //     紋章は作戦室に置いていくので、終わりの台詞は「この鎧も、ここへ置いていく。紋章は、もう置いてきた。」に
     gaiden: [
-      { who: 'kknight', face: 'normal', cap: '―― 玉龍帝国の正式成立より、前 ――', text: ['……今夜で、この紋章ともお別れだ。'] },
-      { who: 'kknight', face: 'scorn', cap: '―― 玉龍帝国の正式成立より、前 ――', text: ['「管理こそが平和」か。', '……そんなもののために、剣を振るう気はない。'] },
-      { who: 'kknight', face: 'normal', text: ['この城で見たものは、ぜんぶ、ここに焼きつけた。', '……持っていくのは、このカメラだけでいい。'] },
-      { who: 'kcap', face: 'glare', text: ['――全騎士に告ぐ。黒の騎士が、紋章を捨てて城を出た。', '城門を閉じろ。見つけしだい、捕らえよ。'] },
-      { who: 'kknight', face: 'surprise', text: ['……もう気づかれたか。', 'さすがに、仕事が早いな。'] },
-      { who: 'kknight', face: 'anger', text: ['城門まで、一気に駆け抜ける。', '――邪魔をするなら、斬る。'] }
+      { who: 'kknight', face: 'normal', cap: '―― 玉龍帝国の正式成立より、前 ――', text: ['……うわさが本当かどうか、この目で確かめる。', '確かめるまでは、この紋章を外さない。'] },
+      { who: 'kknight', face: 'scorn', cap: '―― 玉龍帝国の正式成立より、前 ――', text: ['「管理こそが平和」か。', '……その言葉の裏に、何を隠している。'] },
+      { who: 'kknight', face: 'normal', text: ['城の奥の、作戦室。', '騎士でも、立ち入りを禁じられた部屋だ。'] },
+      { who: 'kknight', face: 'surprise', text: ['……見回りが、機兵に替わっている。', '人の目は、もういらないらしい。'] },
+      { who: 'kknight', face: 'normal', text: ['見つかれば、ただでは済まない。', '――物陰をつたって、奥へ。'] }
+    ],
+    gaiden_forge: [
+      { who: 'kknight', face: 'surprise', text: ['……これは。', '棚の奥まで、ぜんぶ機兵か。'] },
+      { who: 'kknight', face: 'scorn', text: ['城の見張りにしては、多すぎる。', '町という町に、置いて回るつもりか。'] },
+      { who: 'kknight', face: 'normal', text: ['……あいつは、これを知っているのか。'] },
+      { who: 'kcap', face: 'normal', cap: '―― 紋章を受けた日 ――', text: ['お前が剣で、俺が盾だ。', '背中は、預ける。'] },
+      { who: 'kknight', face: 'normal', cap: '―― 紋章を受けた日 ――', text: ['ああ。', '守るための剣だ。……そう、誓ったはずだ。'] },
+      { who: 'kknight', face: 'anger', text: ['……眠っている人形に、用はない。', '奥だ。作戦室へ急ぐ。'] }
+    ],
+    gaiden_plan: [
+      { who: 'kknight', face: 'normal', text: ['……あった。', '「鹿児島全土　管理計画」。'] },
+      { who: 'kknight', face: 'scorn', text: ['町ごとに機兵を置き、人の行き来も、言葉も、', 'ぜんぶ見張って、決める。……これが「平和」か。'] },
+      { who: 'kknight', face: 'surprise', text: ['布告の下書きまである。', '地図の印は……海の向こうの島にまで。'] },
+      { who: 'kknight', face: 'anger', text: ['守るための剣だと、誓った。', '見張るための剣なら、俺はいらない。'] },
+      { who: 'kknight', face: 'normal', shot: true, text: ['……この部屋は、ここに焼きつけた。', '持っていくのは、このカメラだけでいい。'] },
+      { who: 'kknight', face: 'normal', text: ['紋章は、計画書の上に置いていく。', '――これが、俺の返事だ。'] },
+      { who: 'kknight', face: 'surprise', text: ['……しまった。', 'いまの光を、機兵の目が拾ったか。'] },
+      { who: 'kcap', face: 'glare', text: ['――全騎士に告ぐ。黒の騎士が、作戦室に入った。', '紋章を捨てて、城を出る気だ。'] },
+      { who: 'kcap', face: 'glare', text: ['城門を閉じろ。', '見つけしだい、捕らえよ。'] },
+      { who: 'kknight', face: 'normal', text: ['……さすがに、仕事が早いな。'] },
+      { who: 'kknight', face: 'anger', text: ['城壁を抜けて、城門まで駆け抜ける。', '――今夜で、この城ともお別れだ。'] }
+    ],
+    gaiden_wall: [
+      { who: 'kcap', face: 'normal', text: ['――聞こえるか、黒の騎士。'] },
+      { who: 'kcap', face: 'normal', text: ['……戻れ。', 'いまなら、俺の一存で、見まちがいにできる。'] },
+      { who: 'kknight', face: 'normal', text: ['その声は……やはり、追っ手はお前か。'] },
+      { who: 'kknight', face: 'scorn', text: ['ひとつだけ答えろ。', 'お前も、あの部屋を知っていたのか。'] },
+      { who: 'kcap', face: 'normal', text: ['…………。'] },
+      { who: 'kknight', face: 'normal', text: ['……そうか。', 'なら、城門で会おう。――相棒。'] }
     ],
     gaiden_boss: [
-      { who: 'kcap', face: 'normal', text: ['――やはり、お前か。'] },
-      { who: 'kknight', face: 'normal', text: ['お前が来ると思っていた。', '……追っ手の隊長が、お前とはな。'] },
+      { who: 'kcap', face: 'normal', text: ['――来たか。', '戻れと、言ったはずだ。'] },
+      { who: 'kknight', face: 'normal', text: ['答えを、まだ聞いていない。', '……あれを知っていて、なぜ盾を構える。'] },
+      { who: 'kcap', face: 'scorn', text: ['剣が出ていけば、残るのは盾だけだ。', '盾まで城を出たら、だれが中から止める。'] },
+      { who: 'kknight', face: 'scorn', text: ['……お前らしいな。', 'だが、俺には待てない。'] },
       { who: 'kcap', face: 'scorn', text: ['紋章を捨てて、どこへ行く。', '騎士団の外に、お前の居場所などない。'] },
       { who: 'kknight', face: 'normal', text: ['あるさ。', '……まだ、だれかが自由に笑える場所が。'] },
       { who: 'kcap', face: 'glare', text: ['ならば、俺が止める。', '騎士として、ここを通すわけにはいかない。'] },
-      { who: 'kknight', face: 'anger', text: ['来い。――手加減はしない。'] }
+      { who: 'kknight', face: 'anger', text: ['来い、相棒。――手加減はしない。'] }
     ],
     gaiden_end: [
       { who: 'kcap', face: 'normal', text: ['……腕は、落ちていないな。'] },
@@ -637,7 +674,9 @@
       { who: 'kknight', face: 'surprise', text: ['……いいのか。', 'お前が、罰を受けることになる。'] },
       { who: 'kcap', face: 'scorn', text: ['勘違いするな。', '次に会うときは、紋章を賭けて戦う。'] },
       { who: 'kuroseQ', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
-      { who: 'kuroseQ', face: 'old', text: ['この鎧も、紋章と一緒に、ここへ置いていく。', '……その前に、最後に一枚だけ撮らせてくれ。'] },
+      { who: 'kuroseQ', face: 'old', text: ['……背中は、預けたままにしておく。', '中のことは、頼んだぞ。相棒。'] },
+      { who: 'kcap', face: 'normal', text: ['……早く行け。'] },
+      { who: 'kuroseQ', face: 'old', text: ['この鎧も、ここへ置いていく。紋章は、もう置いてきた。', '……その前に、最後に一枚だけ撮らせてくれ。'] },
       { who: 'kuroseQ', face: 'camera', text: ['セルフタイマーだ。', '……お前も、となりに並べ。'] },
       { who: 'kcap', face: 'normal', text: ['……おかしなやつだ。', '城から逃げる夜に、記念写真か。'] },
       { who: 'kuroseQ', face: 'grin', bg: 'photo', shot: true, text: ['撮っておかないと、思い出は消えちまうからな。'] },
