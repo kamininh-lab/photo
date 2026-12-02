@@ -105,6 +105,7 @@
     else if (st === 'map') R.drawMap(F);
     else if (st === 'prologue2') R.drawPrologue2(F);
     else if (st === 'prologue3') R.drawPrologue3(F);
+    else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }      // 地図の上の会話（第3章、ほのかとの出会い。62_map.js）
     else if (st === 'ending') R.drawEnding(F);
   }
 
@@ -147,6 +148,10 @@
         break;
       case 'map':       // 全体マップ（62_map.js）。マスを移動して、決定でステージを始める
         G.t++; G.stateT++; R.updateMap(ok);
+        break;
+      case 'maptalk':      // 地図の上の会話（62_map.js が始める）。終わると onEnd でマップへ戻る
+        if (G.map) G.map.t++;
+        R.updateTalk(ok, I.hit.pause);
         break;
       case 'talk':      // ステージの前の会話。決定で次の台詞へ、Esc で飛ばす
         R.updateTalk(ok, I.hit.pause);
