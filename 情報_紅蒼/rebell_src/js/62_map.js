@@ -7,7 +7,7 @@
 //   決定            … いまいるマスのステージを始める（ステージの前の会話から）
 // 流れ: はじめから → 第1章のマップ（道の入口から第1話のマスへ走ってくる）→ 決定でステージ → クリア → マップ（次のマスへの道が開き、自動で走っていく）
 //       最後のステージをクリアしたときだけ、マップをはさまずエンディングへ（90_main.js）。クリアしたステージは、選び直して何度でも遊べる
-//       エンディングで決定 → 第2章のプロローグ → 第2章のマップ（どのマスへも行ける。ステージのあるマスは決定で始まり、準備中のマスは始められない。Esc でタイトルへ）
+//       エンディングで決定 → 第2章のプロローグ → 第2章のマップ（第1章と同じく、クリアした次のマスまで開く。2026-12-02 から。Esc でタイトルへ）
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, U = R.UI, T = U.T, panel = U.panel, PI = Math.PI, clamp = R.clamp;
@@ -45,9 +45,9 @@
     },
     {
       // 第2章（2026-11-28 の要望）: 指宿・谷山方面。マスは 谷山 → 平川動物公園 → 喜入 → 指宿 → 開聞岳（ユーザーが選んだ 5 つ）。
-//   free = どのマスへも行ける（クリアの順番を問わない）。stages = マスごとの R.STAGES の番号（null = 準備中）
+//   free = どのマスへも行ける（クリアの順番を問わない。いまは第3章の下見だけ）。stages = マスごとの R.STAGES の番号（null = 準備中）
       //   道のりは、鹿児島市街（上の端）から海ぞいに南へ。make_world_map2.py の絵（ZOO・BASE・KATOP など）と合わせてある
-      no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: true,
+      no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: false,      // 2026-12-02「第2章は、順番にステージが解放されるような方式に」→ クリアした次のマスまで開く（unl）
       PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
         [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
@@ -120,6 +120,13 @@
     for (var k = 1; k < P.length; k++) if (d <= L[k]) { var u = (d - L[k - 1]) / (L[k] - L[k - 1] || 1); return [(P[k - 1][0] + (P[k][0] - P[k - 1][0]) * u) * 2, (P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u) * 2]; }
     return [P[P.length - 1][0] * 2, P[P.length - 1][1] * 2];
   }
+  // その章で、どのマスまで開いているか。第1章は G.unlocked、第2章からはクリアの記録（G.ranks。セーブに残る）から数える: 最初のマスから、クリアずみが続く次のマスまで
+  function unl(C, ci) {
+    if (C.free) return C.NODE.length - 1;
+    if (!ci) return G.unlocked || 0;
+    var k = 0; while (k < C.NODE.length - 1 && G.ranks && G.ranks[C.stages[k]]) k++;
+    return k;
+  }
   function better(a, b) { return !b || RANKS.indexOf(a) > RANKS.indexOf(b); }
   // そのマスのステージの番号（ステージが無い「準備中」のマスは null）。
   //   シューティングのステージ（shooter）は、70_shooter.js が読めていない（R.Shooter が無い）ときも、準備中の扱いにする（空のステージに入ってしまわないように）
@@ -136,11 +143,15 @@
     G.state = 'map'; G.stateT = 0; R.bgm('title');
   };
   // 第2章からのマップを開く。k = いるマス（-1 = 道の入口から、最初のマスへ走ってくる。プロローグのあと）
-  R.openMapCh = function (ch, k) {
+  R.openMapCh = function (ch, k, cleared) {      // cleared = そのマスのステージをクリアして戻ってきた（次のマスが新しく開いたら、そこへ走る）
     var C = CH[ch]; if (!C) return false;
     if (!G.ranks) G.ranks = {};
     if (ch === 2 && k < 0 && !G.pro3Seen && R.drawPrologue3) { G.pro3Seen = true; G.state = 'prologue3'; G.stateT = 0; R.bgm('title'); return true; }      // 第3章のマップへ初めて入るとき: 先にプロローグ（60_hud.js。終わると 90_main.js がここへ戻す）
-    G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
+    var u = unl(C, ch); if (!G.mapSeen) G.mapSeen = {};
+    if (k > u) k = u;      // まだ開いていないマスにはいない（前の、どこでも行けた版のセーブから来たとき）
+    var m = G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
+    if (cleared && k >= 0 && G.mapSeen[ch] != null && u > G.mapSeen[ch] && u === k + 1) { m.to = k + 1; m.wait = 70; m.newT = 200; }      // 次のマスへの道が開く
+    G.mapSeen[ch] = u;
     G.state = 'map'; G.stateT = 0; R.bgm('title');
     return true;
   };
@@ -155,8 +166,8 @@
 
   R.updateMap = function (ok) {
     var m = G.map, I = R.input; if (!m) { R.openMap(0, false); return; }
-    var C = CH[m.ch || 0], free = !!C.free, max = free ? C.NODE.length - 1 : G.unlocked;
-    if (free && I.hit.pause && m.to === null) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
+    var C = CH[m.ch || 0], free = !!C.free, max = unl(C, m.ch || 0);
+    if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
     m.t++; if (m.newT > 0) m.newT--;
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
     if (m.to !== null) {      // 道のりに沿って走る
@@ -196,7 +207,7 @@
   R.drawMap = function (g) {
     var m = G.map; if (!m) return;
     var C = CH[m.ch || 0], free = !!C.free, ND = C.ND, INFO = C.INFO, img = C.img;
-    var t = m.t, k, p, lit = free ? ND[ND.length - 1] : ND[Math.min(G.unlocked || 0, ND.length - 1)], q, moving = m.to !== null;
+    var uk = unl(C, m.ch || 0), t = m.t, k, p, lit = ND[Math.min(uk, ND.length - 1)], q, moving = m.to !== null;
     function ready(n) { return stageAt(C, n) !== null; }      // ステージのあるマスか（ないマスは「準備中」で水色）
     g.save();
     g.imageSmoothingEnabled = false;
@@ -225,7 +236,7 @@
     }
     // ステージのマス
     for (k = 0; k < C.NODE.length; k++) {
-      p = at(C, ND[k]); var open = free || k <= (G.unlocked || 0), rank = ready(k) && G.ranks && G.ranks[C.stages[k]], here = !moving && m.at === k, I2 = INFO[k];
+      p = at(C, ND[k]); var open = k <= uk, rank = ready(k) && G.ranks && G.ranks[C.stages[k]], here = !moving && m.at === k, I2 = INFO[k];
       var col = !open ? '#5a5280' : rank ? GOLD : ready(k) ? PINK : '#7af3ff', r = 34 + (here ? 3 * Math.sin(t * 0.14) : 0);
       if (open) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = here ? 0.5 + 0.2 * Math.sin(t * 0.14) : 0.25; diamond(g, p[0], p[1], r + 18); g.fillStyle = col; g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       diamond(g, p[0], p[1], r); g.fillStyle = open ? '#1c0f44' : '#141030'; g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.stroke();
@@ -236,7 +247,7 @@
     }
     // 新しい道が開いたときの光（開いたマスから輪が広がる）
     if (m.newT > 0 && m.wait <= 0) {
-      p = at(C, ND[G.unlocked]); var u = 1 - m.newT / 200;
+      p = at(C, ND[uk]); var u = 1 - m.newT / 200;
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, 1 - u * 1.6); g.lineWidth = 6; g.strokeStyle = GOLD;
       diamond(g, p[0], p[1], 40 + u * 240); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
@@ -258,7 +269,7 @@
     T(g, C.name, bx + 164, by + 54, 40, '#ffffff', 'left', U.font, '#120a30', 6);
     T(g, 'REBELL ― 紅蒼交錯', bx + 30, by + 96, 26, '#ffb8e6', 'left', U.font, '#120a30', 5);
     T(g, '← → ： マスを移動', C.hint[0], C.hint[1], 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
-    if (free) T(g, 'Esc ： タイトルへ', C.hint[0], C.hint[1] + 40, 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
+    if ((m.ch || 0) >= 1) T(g, 'Esc ： タイトルへ', C.hint[0], C.hint[1] + 40, 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
     var ci = m.ch || 0;      // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
     if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
     else if (!moving && m.at === 0 && ci >= 2) T(g, '← ： ' + CH[ci - 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
