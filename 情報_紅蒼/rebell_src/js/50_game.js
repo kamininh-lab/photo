@@ -493,6 +493,7 @@
   // 攻撃を当てた直後に替わると「チェイン」になり、登場攻撃が強くなる。
   function doSwitch() {
     var p = G.pl, o = p.who === 'kurenai' ? 'aoi' : 'kurenai', blue = o === 'aoi', T = ATK[o];
+    if (G.S.solo) return;      // 外伝（黒瀬ひとり）: 交代する相手はいない
     if (p.switchCd > 0) return;
     if (p.chars[o].down) { R.snd('deny'); toast(R.NAMES[o] + ' は戦闘不能（端末か薬で復帰）', '#ff9db8'); p.switchCd = 20; mood('sad', p.who, 60); return; }
     var chain = p.st === 'attack' && p.hitSet.length > 0, col = blue ? '#37e6ff' : '#ff4fb0';
@@ -523,18 +524,19 @@
   //   蒼: 蒼刃閃（駆け抜ける）・瞬影斬（姿を消して近くの敵を次々に斬り、元の場所で納刀）・天翔刃（回転しながら昇り、斜め下へ刃）・蒼雨（刃を空へ放ち、雨のように降らせる）
   var SPX = {
     kurenai: { n: { name: '紅蓮砕', cost: 30 }, f: { name: '紅蓮旋舞', cost: 30 }, u: { name: '昇月鎌', cost: 25 }, d: { name: '血華葬', cost: 40 } },
+    kknight: { n: { name: '黒牙砕', cost: 30 }, f: { name: '黒風旋舞', cost: 30 }, u: { name: '昇月斬', cost: 25 }, d: { name: '闇華葬', cost: 40 } },      // 外伝の黒瀬（動きは紅のまま、名前だけ替える）
     aoi: { n: { name: '蒼刃閃', cost: 30 }, f: { name: '瞬影斬', cost: 35 }, u: { name: '天翔刃', cost: 25 }, d: { name: '蒼雨', cost: 35 } }
   };
   R.SPX = SPX;
   function startSpecial() {
     var p = G.pl, c = p.chars[p.who], I = R.input, K = p.who === 'kurenai';
     var move = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0);
-    var kind = I.down.up ? 'u' : I.down.down ? 'd' : move ? 'f' : 'n', S = SPX[p.who][kind];
+    var kind = I.down.up ? 'u' : I.down.down ? 'd' : move ? 'f' : 'n', S = (G.S.solo && K ? SPX.kknight : SPX[p.who])[kind];
     if (c.sp < S.cost) { R.snd('deny'); toast('SP が足りない（' + S.name + ' は SP ' + S.cost + '）', '#9adfff'); mood('silly', p.who, 70); return; }
     if (move) p.face = move;
     c.sp -= S.cost; p.st = 'special'; p.spKind = kind; p.stT = 0; p.slammed = false; p.slamT = 0; p.entry = false; p.flipT = 0; p.hitSet = []; p.spHits = {}; p.spList = []; p.spLand = -1; p.inv = Math.max(p.inv, 50);
     p.battleT = 150; p.angerT = 90; p.chT = 0; p.chLv = 0; p.chQ = 0;
-    var col = K ? '#ff7ad1' : '#7af3ff';
+    var col = G.S.solo ? '#ffd36a' : K ? '#ff7ad1' : '#7af3ff';
     toast(S.name + '！', col);
     fx({ type: 'ring', x: p.x, y: p.y - MID, life: 14, r: 36, col: col });
     if (kind === 'n') R.snd(K ? 'slash_red2' : 'special_blue');
@@ -695,7 +697,7 @@
   }
   function startCross() {
     var p = G.pl;
-    if (G.bossDefeated) return;      // ボスを倒した後・ゴールの後は出さない（クリアの画面に幕が残る）
+    if (G.bossDefeated || G.S.solo) return;      // ボスを倒した後・ゴールの後は出さない（クリアの画面に幕が残る）。外伝（ひとり）にも無い
     if (p.cross < 100) { R.snd('deny'); toast('交錯ゲージが足りない', '#ffb8e6'); mood('silly', p.who, 70); return; }
     if (p.chars.kurenai.down || p.chars.aoi.down) { R.snd('deny'); toast('二人そろっていないと使えない', '#ffb8e6'); return; }
     p.cross = 0; p.st = 'cross'; p.stT = 0; p.vx = 0; p.inv = 200; p.entry = false; p.flipT = 0; p.battleT = 150; p.angerT = 130;
@@ -704,10 +706,10 @@
   function useItems() {
     var p = G.pl, I = R.input, c = p.chars[p.who], o = p.chars[p.who === 'kurenai' ? 'aoi' : 'kurenai'];
     if (I.hit.potion) {
-      if (p.potions <= 0 || (c.hp >= c.max && !o.down)) { R.snd('deny'); }
+      if (p.potions <= 0 || (c.hp >= c.max && (!o.down || G.S.solo))) { R.snd('deny'); }
       else {
         p.potions--; R.snd('potion');
-        if (o.down) { o.down = false; o.hp = Math.round(o.max * 0.5); mood('shy', p.who === 'kurenai' ? 'aoi' : 'kurenai', 150); toast((p.who === 'kurenai' ? '蒼' : '紅') + ' が復帰した！', '#9dffb0'); }
+        if (o.down && !G.S.solo) { o.down = false; o.hp = Math.round(o.max * 0.5); mood('shy', p.who === 'kurenai' ? 'aoi' : 'kurenai', 150); toast((p.who === 'kurenai' ? '蒼' : '紅') + ' が復帰した！', '#9dffb0'); }
         c.hp = Math.min(c.max, c.hp + Math.round(c.max * 0.6));
         p.joyT = 50; p.joyAll = false;
         text(p.x, p.y - 40, '+HP', '#9dffb0', true); burst(p.x, p.y - MID, 16, ['#9dffb0', '#ffffff'], 2.4, 30, -0.05);
@@ -840,7 +842,7 @@
     if (!K) p.inv = Math.max(p.inv, 20);      // 蒼は、斬り抜ける間は無敵
     fx({ type: 'xflash', x: p.x, y: p.y - MID, life: 12, col: K ? 'red' : 'blue' });
     fx({ type: 'ring', x: p.x, y: p.y - MID, life: 16, r: lv === 2 ? 44 : 30, col: col });
-    if (lv === 2) { R.snd(K ? 'special_red' : 'special_blue'); text(p.x, p.y - 48, a.name + '！', K ? '#ff9ad8' : '#7af3ff', true); G.hitstop = Math.max(G.hitstop, 3); G.flash = Math.max(G.flash, 0.18); }
+    if (lv === 2) { R.snd(K ? 'special_red' : 'special_blue'); text(p.x, p.y - 48, (G.S.solo && K ? '黒月旋' : a.name) + '！', K ? '#ff9ad8' : '#7af3ff', true); G.hitstop = Math.max(G.hitstop, 3); G.flash = Math.max(G.flash, 0.18); }
   }
   // いま出せる遠距離攻撃（地上 / 空中 / 空中で↓）。空中では、一度の滞空で撃てる回数に限りがある
   function shotOf(p, down) {
@@ -1296,6 +1298,7 @@
     else if (type === 'guard') { e.w = 36; e.h = 66; e.hp = e.max = 620; e.exp = 160; e.armor = true; }
     else if (type === 'dragon') R.Dragon.init(e);      // ボス「玉龍」。空を飛び回る。中身は 35_dragon.js
     else if (type === 'idachi') { if (R.Idachi) R.Idachi.init(e); }      // ステージ 2 のボス「井立 快晴」。中身は 53_idachi.js
+    else if (type === 'kcap') { if (R.KCap) R.KCap.init(e); }      // 外伝のボス「追っ手の隊長」（帝国騎士）。中身は 54_kcaptain.js
     else if (R.Karate) R.Karate.init(e);      // 中ボス「黒瀬 龍士」（karate）と、その写し身（photo）。中身は 52_karate.js
     return e;
   }
@@ -1500,7 +1503,7 @@
       if (!tm.on && Math.abs(p.x - tm.x) < 22 && p.ground && Math.abs(p.y - tm.y) < 4) {
         tm.on = true; G.respawn = { x: tm.x, y: tm.y, stage: G.stageIdx }; R.snd('checkpoint'); p.joyT = 70; p.joyAll = true; toast('CHECKPOINT ― 記録した', '#7af3ff');
         fx({ type: 'ring', x: tm.x, y: tm.y - 30, life: 26, r: 50, col: '#37e6ff' });
-        ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k]; if (c.down) { c.down = false; c.hp = Math.round(c.max * 0.5); mood('shy', k, 130); } else c.hp = Math.min(c.max, c.hp + Math.round(c.max * 0.35)); });
+        ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k]; if (G.S.solo && k === 'aoi') return; if (c.down) { c.down = false; c.hp = Math.round(c.max * 0.5); mood('shy', k, 130); } else c.hp = Math.min(c.max, c.hp + Math.round(c.max * 0.35)); });
       }
     }
   }
@@ -1573,6 +1576,24 @@
   }
 
   // ---- 進行 ----
+  // 外伝（S.solo）: 騎士の黒瀬ひとりで進む。動きは紅のしくみのまま（絵は 20_chars.js の R.setSkin が替える）。蒼は「いない」ので、戦闘不能の扱いにしておく。
+  //   紅と蒼の HP・SP は外伝の前のものを覚えておき、外伝でないステージを始めるときに戻す（外伝の黒瀬は、いつも満タンから）
+  function soloSetup(p, S) {
+    var k = p.chars.kurenai, a = p.chars.aoi;
+    if (S.solo) {
+      if (!p.soloKeep) { p.soloKeep = { k: { hp: k.hp, sp: k.sp, down: k.down }, a: { hp: a.hp, sp: a.sp, down: a.down } }; k.hp = k.max; k.sp = Math.max(k.sp, 50); }
+      p.who = 'kurenai'; a.down = true; a.hp = 0;
+      if (k.down || k.hp <= 0) { k.down = false; k.hp = k.max; }
+      p.cross = 0; p.switchCd = 0;
+    } else if (p.soloKeep) {
+      var K = p.soloKeep; p.soloKeep = null;
+      k.hp = Math.min(k.max, K.k.hp); k.sp = K.k.sp; k.down = K.k.down; a.hp = Math.min(a.max, K.a.hp); a.sp = K.a.sp; a.down = K.a.down;
+      if (k.down && a.down) { k.down = false; k.hp = k.max; }
+      p.who = k.down ? 'aoi' : 'kurenai';
+    }
+  }
+  R.soloSetup = function () { if (G.pl && G.S) soloSetup(G.pl, G.S); };
+  R.soloRestore = function () { if (G.pl) soloSetup(G.pl, {}); };      // 外伝のクリア後: 紅と蒼の体力を外伝の前に戻す
   // talk = ステージの前にはさむ会話の名前（65_talk.js の R.TALKS）。会話があるときは、章の題と曲を会話のあとに回す
   R.startStage = function (idx, fromCheckpoint, talk) {
     var S = R.STAGES[idx], p = G.pl;
@@ -1581,10 +1602,11 @@
     G.boss = null; G.arena = null; G.cross = null; G.bossCut = null; G.bossDefeated = false; G.rage = false; G.combo = 0; G.hitstop = 0; G.slow = 0;
     G.dazzle = 0; G.bossIntro = 0; G.invert = 0; G.invertCd = 0;
     G.style = newStyle(); if (p) p.counterT = 0;
+    if (p) soloSetup(p, S);
     if (!fromCheckpoint || !G.stg || G.stg.stage !== idx) G.stg = { stage: idx, time: 0, combo: 0, dmg: 0, hurts: 0, best: 0, retry: 0 };      // このステージだけの成績（クリアの評価に使う）
     else G.stg.retry++;
     if (!fromCheckpoint) { G.midDone = false; G.midMet = false; G.midHint = null; G.tHint = {}; G.idaMet = false; G.idaHint = null; G.dragonMet = false; G.dragonRageMet = false; }
-    if (!fromCheckpoint) { G.guardMet = false; G.makoMet = false; }
+    if (!fromCheckpoint) { G.guardMet = false; G.makoMet = false; G.kcapMet = false; G.kcapHint = null; }
     G.mako = null;      // 助っ人の大森（36_mako.js）は、龍が真の力を解き放つたびに駆けつける
     G.guardWait = null; G.guardEnd = false; G.endTalked = false;
     if (!fromCheckpoint || !G.ambDone) G.ambDone = {};      // 待ち伏せ・追われる区間（updStageEvents）。倒しきった待ち伏せは、やり直しても覚えておく
@@ -1631,7 +1653,7 @@
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
   //   PAR = ステージごとの目安の秒数。縦と空のステージは敵が少ないので、コンボの目安を低くしてある。やり直した回数だけ、ダメージの点が下がる
-  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330 };
+  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330, escape: 300 };
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
     var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
@@ -1658,7 +1680,7 @@
     var p = G.pl;
     ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k]; c.down = false; c.hp = c.max; c.sp = Math.max(c.sp, 50); });
     p.who = 'kurenai'; p.potions = Math.max(p.potions, 2);
-    R.startStage(G.stageIdx, true);
+    R.startStage(G.stageIdx, true);      // 外伝なら、startStage の soloSetup が蒼をまた「いない」にする
   };
   // 縦のステージのカメラ: 足もとが画面の下から 105 ドット（y = 165）に来る高さ。下の地面より下は映さず、てっぺんより上へも行かない
   function towerCam(y) { return clamp(165 - y, 0, 165 - G.S.goal[1] + 20); }
@@ -1725,6 +1747,7 @@
       if (b.skin) G.boss.skin = b.skin; if (b.hp) G.boss.hp = G.boss.max = b.hp;      // 見た目と体力を変えたボス（第2章 第2話の機獣）
       if (b.type === 'dragon') G.sakuraOn = true;      // 龍との戦いが始まると、桜吹雪
       G.bossIntro = 110; R.bgm('boss'); R.snd(b.type === 'dragon' ? 'roar' : 'explosion'); shake(8);
+      if (b.type === 'kcap' && R.KCap) R.KCap.enter(G.boss, b);      // 外伝の隊長: 歩いてきて、会話のあとに WARNING の帯と曲（54_kcaptain.js）
       G.enemies = G.enemies.filter(function (e) { return e === G.boss || (e.x > b.arena[0] - 40 && e.x < b.arena[1]); });
       // 重機兵: 画面に入ってくるまでは攻撃せずに歩いてくる。入ってきたら紅・蒼・四角の会話。WARNING の帯は、会話のあとに出す
       if (b.type === 'guard' && !G.guardMet && R.TALKS && R.TALKS[b.talk || 'guard']) { G.guardWait = 0; G.boss.cd = 9999; G.bossIntro = 0; }      // b.talk / b.endTalk = このボスの前後の会話（なければ、第1章の重機兵のもの）
@@ -1835,7 +1858,7 @@
           a = A[i];
           if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < a.arena[1] - 40) {
             G.amb = m = { i: i, wave: -1, list: [], wait: 40, t: 0 }; G.arena = a.arena.slice();
-            toast('待ち伏せだ！ ― 倒しきるまで、先へ進めない', '#ff4a5e'); R.snd('deny'); shake(6); G.flash = 0.3;
+            toast(a.msg || '待ち伏せだ！ ― 倒しきるまで、先へ進めない', '#ff4a5e'); R.snd('deny'); shake(6); G.flash = 0.3;
             break;
           }
         }
@@ -1864,7 +1887,7 @@
       c = G.chase;
       if (!c && p.x > C.trigger && !G.arena) {
         c = G.chase = { x: G.cam.x - 90, t: 0, dead: false };
-        toast('帝国の重装車だ！ ― 追いつかれる前に、走り抜けろ！', '#ff4a5e'); R.snd('explosion'); shake(9); R.bgm('boss');
+        toast(C.msg || '帝国の重装車だ！ ― 追いつかれる前に、走り抜けろ！', '#ff4a5e'); R.snd('explosion'); shake(9); R.bgm('boss');
       }
       if (c && !c.dead) {
         c.t++;
@@ -1880,7 +1903,7 @@
         if (c.x >= C.to) {      // 標識の柱にぶつかって、止まる
           c.dead = true; c.x = C.to; G.chaseDone = true;
           for (i = 0; i < 4; i++) burst(c.x - rand(0, 50), GY - rand(10, 60), 16, ['#ff9a3a', '#ffe04a', '#ffffff'], 3.2, 30);
-          shake(12); G.flash = 0.6; R.snd('explosion'); toast('振り切った！', '#ffe04a'); R.bgm(S.bgm); p.joyT = 70; p.joyAll = true;
+          shake(12); G.flash = 0.6; R.snd('explosion'); toast(C.done || '振り切った！', '#ffe04a'); R.bgm(S.bgm); p.joyT = 70; p.joyAll = true;
         }
       }
     }

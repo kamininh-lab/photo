@@ -50,6 +50,7 @@
     // 毎フレーム（R.updatePlay から）。X = 50_game.js の部品
     update: function (X) {
       var d = drone(), p = G.pl, i, s;
+      if (G.S && G.S.solo) { d.on = false; d.leaving = 0; d.shots = []; d.shieldT = 0; d.healT = 0; latch = {}; return; }      // 外伝（黒瀬ひとり。昔の話なので、ドローンはいない）: テンキーは何もしない
       if (d.on && R.DRONE_BROKEN()) { d.on = false; d.leaving = 0; d.shots = []; d.shieldT = 0; d.healT = 0; }      // 第1章で出したまま第2章へ来たら、引っこめる
       if (!d.on) {
         if (anyLatch() && G.state === 'play' && R.DRONE_BROKEN()) {      // 第2章では故障中: テンキーを押すと、知らせるだけ

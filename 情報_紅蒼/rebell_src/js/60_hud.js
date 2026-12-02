@@ -53,7 +53,18 @@
   // ---- 顔グラフィック（用意された表情一覧。expr = normal / damage / anger / joy、2 枚目の sad（悲しみ）/ silly（おとぼけ）/ shy（照れ））----
   function faceKey(who, expr) { return (who === 'kurenai' ? 'k_' : 'a_') + expr; }
   // 枠（x, y, w, h）を埋めるように顔を描く。kind = 'hud'（顔のアップ）か 'band'（目のあたりの横長）。縦横比が違うぶんは中央で切る
+  // 外伝（騎士の黒瀬。20_chars.js の R.setSkin）のあいだの紅の顔 = 兜の騎士の顔（09_kknight_art.js の faces）
+  var GOLD = '#ffd36a', KKF = { anger: 'anger', damage: 'hurt', sad: 'hurt', silly: 'surprise', shy: 'scorn' };
+  function solo() { return !!(G.S && G.S.solo && R.skinOn && R.skinOn()); }
+  R.UI.solo = solo;
   function drawFace(g, who, expr, kind, x, y, w, h) {
+    if (who === 'kurenai' && solo()) {
+      var kim = R.IMG['kkFace_' + (KKF[expr] || 'normal')]; if (!kim || !kim.complete || !kim.naturalWidth) return false;
+      var kar = w / h, ksh = kim.height * (kind === 'hud' ? 0.66 : 1), ksw = Math.min(kim.width, ksh * kar); ksh = ksw / kar;
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(kim, (kim.width - ksw) / 2, kind === 'hud' ? kim.height * 0.06 : 0, ksw, ksh, x, y, w, h);
+      return true;
+    }
     var key = faceKey(who, expr), img = R.IMG['face_' + key], FM = window.REBELL_FACES;
     if (!img || !img.complete || !img.naturalWidth || !FM || !FM[key]) return false;
     var m = FM[key][kind] || FM[key].hud, s = FM.scale, sx = m[0] * s, sy = m[1] * s, sw = m[2] * s, sh = m[3] * s, ar = w / h;
@@ -95,7 +106,7 @@
     g.restore();
   }
   function portrait(g, who, x, y, w, h, active, down) {
-    faceFrame(g, who, exprOf(who), x, y, w, h, who === 'kurenai' ? PINK : CYAN, active, down ? 'rgba(40,0,10,.62)' : (active ? null : 'rgba(10,8,40,.42)'));
+    faceFrame(g, who, exprOf(who), x, y, w, h, who === 'kurenai' ? (solo() ? GOLD : PINK) : CYAN, active, down ? 'rgba(40,0,10,.62)' : (active ? null : 'rgba(10,8,40,.42)'));
     if (down) T(g, 'DOWN', x + w / 2, y + h / 2 + 12, 34, '#ff5a6a', 'center', UI, '#1a0a20');
   }
   // 武器の絵（表情一覧に描かれている大鎌と刀）
@@ -107,8 +118,11 @@
   function charBlock(g, who, y, active) {
     var p = G.pl, c = p.chars[who], K = who === 'kurenai';
     portrait(g, who, 69, y, 168, 114, active, c.down);
-    T(g, K ? '紅' : '蒼', 281, y + 50, 62, K ? RED : CYAN, 'center', MIN, '#120a30', 8);
-    T(g, K ? 'KURENAI' : 'AOI', 281, y + 78, 19, '#ffffff', 'center', UI, '#120a30', 4);
+    if (K && solo()) { T(g, '黒瀬', 281, y + 46, 44, GOLD, 'center', MIN, '#120a30', 8); T(g, 'KUROSE', 281, y + 78, 19, '#ffffff', 'center', UI, '#120a30', 4); }
+    else {
+      T(g, K ? '紅' : '蒼', 281, y + 50, 62, K ? RED : CYAN, 'center', MIN, '#120a30', 8);
+      T(g, K ? 'KURENAI' : 'AOI', 281, y + 78, 19, '#ffffff', 'center', UI, '#120a30', 4);
+    }
     T(g, 'Lv.' + p.lv, 596, y + 30, 32, '#ffffff', 'center', SERIF, '#120a30', 6);
     T(g, 'HP', 345, y + 66, 30, '#ffffff', 'left', UI, '#120a30', 6);
     bar(g, 396, y + 40, 262, 30, c.hp / c.max, '#ff7a86', '#d82c46');
@@ -208,7 +222,8 @@
     T(g, s, x + w / 2, y + 35, 30, '#ffffff', 'center', UI);
   }
   function keyHints(g, a) {
-    var list = [['←→', '移動'], ['Space', 'ジャンプ'], ['J', '攻撃'], ['U', '遠距離'], ['↓+J', '斬り上げ'], ['L', 'ダッシュ'], ['K', '特技'], ['F', '交錯']], x = 648, i;
+    var list = [['←→', '移動'], ['Space', 'ジャンプ'], ['J', '攻撃'], ['U', '遠距離'], ['↓+J', '斬り上げ'], ['L', 'ダッシュ'], ['K', '特技'], ['F', '交錯']], x = solo() ? 22 : 648, i;
+    if (solo()) list.pop();
     g.save(); g.globalAlpha = a;
     for (i = 0; i < list.length; i++) {
       g.font = '24px ' + UI; var kw = Math.max(42, g.measureText(list[i][0]).width + 18);
@@ -353,9 +368,9 @@
     g.globalAlpha = 1;
     // 左上: 二人の状態
     charBlock(g, 'kurenai', 18, p.who === 'kurenai');
-    charBlock(g, 'aoi', 138, p.who === 'aoi');
+    if (!solo()) charBlock(g, 'aoi', 138, p.who === 'aoi');      // 外伝は黒瀬ひとり（交代の矢印も出さない）
     g.fillStyle = '#ffffff';
-    g.beginPath(); g.moveTo(43, 96); g.lineTo(56, 114); g.lineTo(47, 114); g.lineTo(47, 146); g.lineTo(56, 146); g.lineTo(43, 164); g.lineTo(30, 146); g.lineTo(39, 146); g.lineTo(39, 114); g.lineTo(30, 114); g.fill();
+    if (!solo()) { g.beginPath(); g.moveTo(43, 96); g.lineTo(56, 114); g.lineTo(47, 114); g.lineTo(47, 146); g.lineTo(56, 146); g.lineTo(43, 164); g.lineTo(30, 146); g.lineTo(39, 146); g.lineTo(39, 114); g.lineTo(30, 114); g.fill(); }
     // アイテム枠
     var slots = [[703, 'potion', p.potions, '1'], [817, 'crystal', p.crystals, '2'], [931, null, 0, '']];
     for (i = 0; i < 3; i++) {
@@ -367,11 +382,13 @@
     }
     // 交錯ゲージ
     var full = p.cross >= 100, cx0 = 1020, cw = 0;
+    if (!solo()) {      // 外伝（ひとり）には、交錯ゲージがない
     T(g, '交錯', 703, 186, 26, full && (G.t >> 3) % 2 ? '#ffffff' : '#ffb8e6', 'left', UI, '#120a30', 6);
     panel(g, 766, 160, 244, 30, 6, '#15122e', full ? ((G.t >> 3) % 2 ? '#ffffff' : PINK) : '#ffffff', 4);
     cw = 232 * p.cross / 100;
     if (cw > 1) { var cg = g.createLinearGradient(772, 0, 1004, 0); cg.addColorStop(0, '#ff4fb0'); cg.addColorStop(0.5, '#ffffff'); cg.addColorStop(1, '#37e6ff'); g.fillStyle = cg; g.fillRect(772, 166, cw, 18); }
     if (full && !p.chars.kurenai.down && !p.chars.aoi.down) T(g, '[F] 紅蒼交錯！', 766, 222, 24, (G.t >> 3) % 2 ? '#ffffff' : '#ffe04a', 'left', UI, '#120a30', 6);
+    }
     logo(g, 1296, 100, 0.86);
     minimap(g);
     droneHud(g);
@@ -414,7 +431,7 @@
         T(g, b.name, 960, 584, 78, '#ffffff', 'center', MIN, mid ? '#5a1ea8' : '#a8183c', 10); g.globalAlpha = 1;
       }
     }
-    if (G.helpT > 0 && !G.boss && G.state === 'play') { var ha = Math.min(1, G.helpT / 40); helpPanel(g, ha); keyHints(g, ha); }
+    if (G.helpT > 0 && !G.boss && G.state === 'play') { var ha = Math.min(1, G.helpT / 40); if (!solo()) helpPanel(g, ha); keyHints(g, ha); }      // 外伝: キャラ切り替えの説明は出さない
     if (G.cutin) cutin(g);
     if (G.bossCut && G.state === 'play') bossCut(g);
     // 合体技の題字
@@ -1502,18 +1519,24 @@
   R.drawPause = function (g) {
     dim(g, 0.62);
     T(g, 'PAUSE', 960, 270, 96, '#ffffff', 'center', SERIF, PINK, 10);
-    helpPanel(g, 1);
-    var rows = [['紅 / 蒼', '紅: 大鎌の重い大振り・ひるまない　蒼: 速い連撃・一発は軽い'], ['←→ / A D', '移動（逆を押すと切り返し）'], ['Space / W / ↑', 'ジャンプ　空中でもう一度押すと宙返り'], ['J / Z', '攻撃（押すたびにコンボ・締めの後は 1 段目へ戻って続く）'], ['つながる瞬間に押す', 'BEAT: 続くほど SP と交錯ゲージがたまりやすい（連打は MISS）'], ['攻撃を長押し', 'チャージ攻撃　離すと 紅: 紅月旋　蒼: 蒼月一閃（光ったら最大）'], ['↓ + 攻撃', '地上: 斬り上げて追いかける　空中: 急降下'],
+    if (!solo()) helpPanel(g, 1);
+    var rows = [solo() ? ['黒瀬', '騎士の剣の重い大振り・ひるまない（外伝は、ひとりで戦う）'] : ['紅 / 蒼', '紅: 大鎌の重い大振り・ひるまない　蒼: 速い連撃・一発は軽い'], ['←→ / A D', '移動（逆を押すと切り返し）'], ['Space / W / ↑', 'ジャンプ　空中でもう一度押すと宙返り'], ['J / Z', '攻撃（押すたびにコンボ・締めの後は 1 段目へ戻って続く）'], ['つながる瞬間に押す', 'BEAT: 続くほど SP と交錯ゲージがたまりやすい（連打は MISS）'], ['攻撃を長押し', 'チャージ攻撃　離すと 紅: 紅月旋　蒼: 蒼月一閃（光ったら最大）'], ['↓ + 攻撃', '地上: 斬り上げて追いかける　空中: 急降下'],
       ['U / G', '遠距離　紅: 鎖鎌を投げて敵を引き寄せる　蒼: 飛ぶ斬撃を 3 連射'], ['空中で U / G', '紅: 鎌を打ち込んで叩きつける　蒼: 空中から撃つ（↓で斜め下）'],
       ['L / C / Shift', 'ダッシュ（空中は紅 1 回・蒼 2 回）　ぎりぎりでかわすとスロー'], ['ダッシュ中に攻撃', 'ダッシュ斬り'], ['攻撃が当たった後', 'ジャンプ・ダッシュで動きを打ち切れる'], ['Q / E', 'キャラチェンジ（斬り込みながら交代）'], ['攻撃を当てた直後に交代', 'チェイン: 登場攻撃が強くなる'], ['K / X', '特技（SP 30）　紅: 紅蓮砕　蒼: 蒼刃閃'], ['→ / ↑ / ↓ と K','紅: 紅蓮旋舞・昇月鎌・血華葬　蒼: 瞬影斬・天翔刃・蒼雨'], ['F / V', '合体技「紅蒼交錯」（ゲージ満タン）'], ['1 / 2　　M / B', '薬 / 結晶　　音 / 光のにじみ'], ['テンキー（2P）', '四角のドローン　8462: 移動　0: 電撃弾　5: 修理　+: シールド']];
+    if (solo()) {      // 外伝: 交代・交錯・ドローンの行を外し、技の名前を黒瀬のものに
+      var SOLO = { '攻撃を長押し': 'チャージ攻撃　離すと 黒月旋（光ったら最大）', 'U / G': '遠距離: 鎖を投げて敵を引き寄せる', '空中で U / G': '打ち込んで叩きつける',
+        'L / C / Shift': 'ダッシュ（空中は 1 回）　ぎりぎりでかわすとスロー', 'K / X': '特技（SP 30）　黒牙砕', '→ / ↑ / ↓ と K': '黒風旋舞・昇月斬・闇華葬', 'つながる瞬間に押す': 'BEAT: 続くほど SP がたまりやすい（連打は MISS）' };
+      rows = rows.filter(function (r) { return !/^(Q \/ E|攻撃を当てた直後に交代|F \/ V|テンキー)/.test(r[0]); }).map(function (r) { return SOLO[r[0]] ? [r[0], SOLO[r[0]]] : r; });
+    }
     for (var i = 0; i < rows.length; i++) { T(g, rows[i][0], 900, 312 + i * 34, 27, i === rows.length - 1 ? '#ffc84a' : i ? '#7af3ff' : '#ffe04a', 'right', UI, '#120a30', 6); T(g, rows[i][1], 928, 312 + i * 34, 27, '#ffffff', 'left', UI, '#120a30', 6); }      // 左下の操作パネルに重ならないよう、右寄せ
     blinkText(g, 'Esc / P で再開', 1560, 1010, 32);
   };
   R.drawGameOver = function (g) {
     var a = Math.min(1, G.stateT / 40); dim(g, 0.72 * a); g.globalAlpha = a;
-    faceFrame(g, 'kurenai', 'sad', 636, 150, 300, 204, PINK, false, 'rgba(40,0,10,.25)'); faceFrame(g, 'aoi', 'sad', 984, 150, 300, 204, CYAN, false, 'rgba(40,0,10,.25)');
+    if (solo()) faceFrame(g, 'kurenai', 'sad', 810, 150, 300, 204, GOLD, false, 'rgba(40,0,10,.25)');      // 外伝: 黒瀬だけ
+    else faceFrame(g, 'kurenai', 'sad', 636, 150, 300, 204, PINK, false, 'rgba(40,0,10,.25)'), faceFrame(g, 'aoi', 'sad', 984, 150, 300, 204, CYAN, false, 'rgba(40,0,10,.25)');
     T(g, 'GAME OVER', 960, 530, 130, '#ff5a6a', 'center', SERIF, '#2a0818', 12);
-    T(g, '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);
+    T(g, solo() ? '……まだだ。ここで終わるわけにはいかない。' : '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);      // 外伝の文は私の解釈
     // シューティング（第2章 第3話）は、再開の地点が「中ボスの後」の 1 つだけ。R.Shooter.state().ckpt（0 = 最初から、1 = 中ボスの後）が読めれば、それに合わせる
     var how = 'ENTER でチェックポイントから再開', sh = R.shooterOf ? R.shooterOf() : R.Shooter, ck;
     if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? 'ENTER で中ボスの後から再開' : 'ENTER で最初からやり直す'; }
@@ -1525,7 +1548,8 @@
   }
   R.drawClear = function (g) {
     var a = Math.min(1, G.stateT / 30); dim(g, 0.6 * a); g.globalAlpha = a;
-    ['kurenai', 'aoi'].forEach(function (who, i) {      // 戦闘不能のままクリアした子は、笑顔にしない（HP は次のステージへ持ち越す）
+    if (solo()) portrait(g, 'kurenai', 810, 96, 300, 204, true, false);      // 外伝: 黒瀬ひとり
+    else ['kurenai', 'aoi'].forEach(function (who, i) {      // 戦闘不能のままクリアした子は、笑顔にしない（HP は次のステージへ持ち越す）
       var down = G.pl.chars[who].down;
       portrait(g, who, 636 + i * 348, 96, 300, 204, !down, down);
     });
