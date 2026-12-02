@@ -269,6 +269,48 @@ R.engine = function (on, spd, boost) { try { var A = window.REBELL_AUDIO; if (A 
 })();
 </script>
 <script>
+// ==== 01_gate.js ====
+(function () {
+'use strict';
+var R = window.REBELL;
+var HASH = 413296067;
+function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+R.locked = true;
+function build() {
+var box = document.createElement('div'); box.id = 'gate';
+box.setAttribute('style', 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;' +
+'background:radial-gradient(ellipse at 50% 40%, #241050 0%, #0b0620 55%, #05040f 100%);font-family:"DotGothic16","Yu Gothic UI","Meiryo",sans-serif;color:#fff;');
+var card = document.createElement('form'); card.autocomplete = 'off';
+card.setAttribute('style', 'width:min(86vw,520px);padding:28px 28px 22px;box-sizing:border-box;text-align:center;background:rgba(14,8,40,.88);' +
+'border:3px solid #c9b8ff;border-radius:14px;box-shadow:0 0 24px rgba(255,79,176,.45), inset 0 0 18px rgba(55,230,255,.18);');
+card.innerHTML =
+'<div style="font-size:clamp(26px,6vw,40px);letter-spacing:.08em;color:#ff4fb0;text-shadow:0 0 12px rgba(255,79,176,.8)">REBELL</div>' +
+'<div style="font-size:clamp(14px,3.4vw,18px);color:#ffb8e6;margin:4px 0 20px">― 紅蒼交錯 ―</div>' +
+'<label for="gatePw" style="display:block;font-size:clamp(14px,3.6vw,18px);margin-bottom:10px;color:#d8d0ff">パスワードを入力してください</label>' +
+'<input id="gatePw" type="password" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="32" ' +
+'style="width:100%;box-sizing:border-box;font:20px monospace;letter-spacing:.2em;text-align:center;padding:10px;color:#fff;background:#120a30;border:2px solid #37e6ff;border-radius:8px;outline:none">' +
+'<div id="gateMsg" style="min-height:1.6em;margin:10px 0 6px;font-size:clamp(13px,3.2vw,16px);color:#ff9db8"></div>' +
+'<button type="submit" style="font:inherit;font-size:clamp(15px,3.8vw,19px);padding:8px 34px;color:#fff;cursor:pointer;background:rgba(255,79,176,.35);border:2px solid #fff;border-radius:8px">決定</button>' +
+'<div style="margin-top:14px;font-size:12px;color:#8a82b0">大文字・小文字を区別します</div>';
+box.appendChild(card); document.body.appendChild(box);
+var inp = document.getElementById('gatePw'), msg = document.getElementById('gateMsg');
+card.addEventListener('submit', function (e) {
+e.preventDefault();
+if (fnv(inp.value) === HASH) {
+R.locked = false; box.parentNode.removeChild(box);
+var cv = document.getElementById('screen'); if (cv) cv.focus();
+if (R.onGesture) R.onGesture();
+} else {
+msg.textContent = 'パスワードがちがいます'; inp.value = ''; inp.focus();
+card.animate && card.animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 200 });
+}
+});
+setTimeout(function () { inp.focus(); }, 50);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+})();
+</script>
+<script>
 // ==== 05_assets.js ====
 window.REBELL_ASSETS = {
 face_k_normal: "data:image/webp;base64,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",
@@ -19461,6 +19503,7 @@ var last = 0, acc = 0;
 function frame(ts) {
 requestAnimationFrame(frame);
 if (R.debugHold) return;
+if (R.locked) { last = ts; return; }
 var dt = Math.min(100, ts - last); last = ts; acc += dt;
 var n = 0;
 while (acc >= 16.6 && n < 4) { update(); acc -= 16.667; n++; }

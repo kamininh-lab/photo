@@ -192,6 +192,7 @@
   function frame(ts) {
     requestAnimationFrame(frame);
     if (R.debugHold) return;
+    if (R.locked) { last = ts; return; }      // パスワード画面（01_gate.js）の間は、ロゴも始めない
     var dt = Math.min(100, ts - last); last = ts; acc += dt;
     var n = 0;
     while (acc >= 16.6 && n < 4) { update(); acc -= 16.667; n++; }
