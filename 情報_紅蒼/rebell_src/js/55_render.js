@@ -459,6 +459,8 @@
   }
   // 待ち伏せの壁（紅い光の柵）と、追ってくる帝国の重装ローラー車
   // 外伝（S.oldFilm）: 足もとを流れる黒紫の霧・立ちのぼる紅い火の粉・舞い落ちる黒い羽（2026-12-03「もっとまがまがしく」。中身は私の解釈）
+  // 城の中か（外伝の前半。S.inner = [回廊の終わり, 工房の終わり, 城の中の終わり] の x）。画面のまん中が中にあるあいだは、雨と羽を出さない
+  function indoors() { var q = G.S && G.S.inner; return !!(q && cam + R.W * 0.5 < q[2]); }
   function omen(fg) {
     var GYv = R.GY, t = G.t, i, x, y, u;
     for (i = 0; i < 9; i++) {      // 霧: 横に長いかたまりが、ゆっくり流れる
@@ -476,7 +478,7 @@
       fg.globalAlpha = (1 - u) * 0.85; fg.fillStyle = i % 4 === 0 ? '#ffb060' : i % 4 === 1 ? '#c060ff' : '#ff3048';
       fg.fillRect(Math.round(x), Math.round(y), 1, i % 5 === 0 ? 2 : 1);
     }
-    for (i = 0; i < 6; i++) {      // 黒い羽: ひらひら落ちる
+    for (i = 0; i < (indoors() ? 0 : 6); i++) {      // 黒い羽: ひらひら落ちる（城の中では出さない）
       var pf = 420 + (i * 71) % 200; u = ((t + i * 173) % pf) / pf;
       x = ((i * 211 - cam * 0.7) % (R.W + 60) + R.W + 60) % (R.W + 60) - 30 + Math.sin(u * 14 + i) * 14;
       y = -10 + u * (GYv + 20);
@@ -700,6 +702,6 @@
     fg.globalAlpha = 1;
     sakuraDraw(fg, true, oy);      // 桜吹雪の手前の花びら（主人公の前）
     fg.restore();
-    if (R.Cyber) R.Cyber.rain(fg, G.S, cam, oy, G.t);      // 雨（画面の手前）
+    if (R.Cyber && !indoors()) R.Cyber.rain(fg, G.S, cam, oy, G.t);      // 雨（画面の手前。城の中では降らない）
   };
 })();

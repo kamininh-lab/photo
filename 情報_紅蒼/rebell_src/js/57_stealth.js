@@ -16,7 +16,9 @@
   var R = window.REBELL, G = R.game, GY = R.GY, PI = Math.PI;
   var VIEW = 118, VIEW_C = 150, HALF = 0.42, ALERT_T = 420, CAUTION_T = 360, CAM_LEN = 128, CAM_HALF = 0.21;
   var X = null;      // 50_game.js の部品（R.GX）
-  function on() { X = X || R.GX; return !!(G.S && G.S.stealth && G.sth && G.state === 'play' && G.pl && X); }
+  //   2026-12-03（外伝の作りこみ）: S.stealthTo = 潜入の区間の終わりの x。そこを越えるか、R.Stealth.finish() を呼ぶと、G.sth.done = true になって、
+  //     あとはふつうの戦いのステージとして進む（外伝「黒き騎士の離反」の前半 = 城の中）。S.stealthMsg = 始まりの案内の 1 行目、S.stealthBgm = 潜入のあいだの曲
+  function on() { X = X || R.GX; return !!(G.S && G.S.stealth && G.sth && !G.sth.done && G.state === 'play' && G.pl && X); }
   function inHide(x) { var H = G.S.hides || []; for (var i = 0; i < H.length; i++) if (x >= H[i][0] && x <= H[i][1]) return true; return false; }
   function solidAt(x, y) {      // 視線をさえぎるもの: 木箱（blockRects）と、地面
     var B = G.S.blockRects || [], i, b;
@@ -87,9 +89,18 @@
       G.sth = { alert: 0, alertT: 0, cauT: 0, reT: 0, t: 0, takedowns: 0, cams: (S.cams || []).map(function (c, i) { return { x: c[0], y: c[1], dir: c[2], t: i * 97, sus: 0 }; }) };
       if (G.stg && G.stg.found == null) G.stg.found = 0;
       if (G.pl) { G.pl.sneak = false; G.pl.hidden = false; }
+      if (S.stealthTo && G.pl && G.pl.x > S.stealthTo) G.sth.done = true;      // 区間より先のチェックポイントから再開した
     },
+    // 潜入の区間を終える（区間の終わりを越えた・途中の会話で城じゅうに知られた）
+    finish: function () {
+      var s = G.sth; if (!s || s.done) return;
+      s.done = true; s.alert = 0; s.alertT = 0; s.cauT = 0;
+      if (G.pl) { G.pl.sneak = false; G.pl.hidden = false; }
+    },
+    active: function () { return !!(G.S && G.S.stealth && G.sth && !G.sth.done); },
     // しゃがみ（50_game.js の updPlayer から）。返す値 = 歩く速さの倍率
     sneak: function (p, I) {
+      if (G.sth && G.sth.done) { p.sneak = false; p.hidden = false; return 1; }
       var s = !!(p.ground && p.st === 'free' && I.down.down && !I.down.jump && !I.down.up);
       p.sneak = s; p.hidden = s && inHide(p.x);
       if (p.hidden && !p.wasHidden) R.snd('select');
@@ -167,7 +178,9 @@
     alarm: function (msg) { if (on()) alarm(null, msg); },
     // 毎フレーム（50_game.js の frame から）: 監視カメラ・警報の残り時間・増援
     update: function (GX) {
-      X = GX; if (!on()) return;
+      X = GX;
+      if (G.sth && !G.sth.done && G.S && G.S.stealthTo && G.pl && G.state === 'play' && G.pl.x > G.S.stealthTo) R.Stealth.finish();
+      if (!on()) return;
       var s = G.sth, p = G.pl; s.t++;
       s.cams.forEach(function (c) {
         c.t++;
@@ -188,7 +201,7 @@
         if (--s.reT <= 0) { s.reT = 260; reinforce(); }
         if (s.alertT <= 0) {      // 見失った → 警戒へ
           s.alert = 1; s.cauT = CAUTION_T;
-          X.toast('警戒 ― まだ、あたりを探している……', '#ffd36a'); R.bgm(G.S.bgm);
+          X.toast('警戒 ― まだ、あたりを探している……', '#ffd36a'); R.bgm(G.S.stealthBgm || G.S.bgm);
           G.enemies.forEach(function (o) {
             if (o.dead) return;
             if (o.reinf) { o.dead = true; X.burst(o.x, o.y - 20, 8, ['#c8ccd6', '#ffffff'], 1.6, 18); return; }      // 増援は引きあげる
@@ -199,7 +212,7 @@
     },
     // 視界・サーチライト・カメラ・物陰（55_render.js の renderMid から。480x270 の画面。translate(0, oy) 済み）
     drawWorld: function (fg) {
-      if (!G.S || !G.S.stealth || !G.sth || !X) return;
+      if (!G.S || !G.S.stealth || !G.sth || G.sth.done || !X) return;
       var s = G.sth, cam = R.viewCam, i, e;
       (G.S.hides || []).forEach(function (h) {      // 物陰: 地面の近くが、うす暗い
         var x = h[0] - cam, w = h[1] - h[0]; if (x > R.W || x + w < 0) return;
@@ -239,7 +252,7 @@
     },
     // 画面の上の表示（90_main.js から。1920x1080 の座標）
     drawHud: function (g) {
-      if (!G.S || !G.S.stealth || !G.sth || !(G.state === 'play' || G.state === 'pause')) return;
+      if (!G.S || !G.S.stealth || !G.sth || G.sth.done || !(G.state === 'play' || G.state === 'pause')) return;
       var s = G.sth, U = R.UI, T = U.T, t = G.t, p = G.pl;
       if (s.alert === 2) {
         var a = 0.16 + 0.08 * Math.sin(t * 0.25);
@@ -257,7 +270,7 @@
         var al = Math.min(1, it / 20, (720 - it) / 40), py = 800, cx = 1180;      // 地面（y 780 ごろ）より下、左下のキャラ切り替えの札（x 630 まで）より右
         g.globalAlpha = al;
         U.panel(g, cx - 490, py, 980, 150, 16, 'rgba(10,6,30,.84)', '#7af3ff', 4);
-        T(g, '潜入任務 ― 見張りに見つからずに、港町を抜けろ', cx, py + 46, 38, '#ffd36a', 'center', U.font, '#120a30', 6);
+        T(g, G.S.stealthMsg || '潜入任務 ― 見張りに見つからずに、港町を抜けろ', cx, py + 46, 38, '#ffd36a', 'center', U.font, '#120a30', 6);
         T(g, '↓ を押したまま ： しゃがんで、そっと歩く（物陰では姿が消える）', cx, py + 90, 28, '#ffffff', 'center', U.font, '#120a30', 5);
         T(g, '気づかれる前に攻撃 ： 一撃で倒す　　黄色い視界・サーチライト・監視カメラに注意', cx, py + 128, 26, '#d8d0ff', 'center', U.font, '#120a30', 5);
         g.globalAlpha = 1;
