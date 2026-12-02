@@ -10409,40 +10409,52 @@ window.REBELL_TAMARIN = {
   var STORY = ['#― 序章 ―', '', '紅い月が昇る夜。', '玉龍学園に、', '巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれた', 'という知らせが、', '街を駆け巡る。', '',
     'その知らせを受け、', '二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。', '刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、', '!もう一つの真実を。'];
   var CRAWL = { w: 1500, lh: 92, top: 70, speed: 2.6, horizon: -900, far: 1450, fade: [170, 390] };      // horizon = 消える点（画面の上の外）。fade = この高さの間で、上へ行くほど消える
+  //   2026-12-02 の要望「文字はレトロ風のドット形式にして」: ドットの字（DotGothic16）を 1/4 の大きさで描き、半透明のふちを切ってくっきりさせ、
+  //   4 倍に（ぼかさずに）広げる。字が 1 ドット = 4 画素の、ゲームの絵と同じ粗さになる。フォントがまだ読めていないときは、読めたら作り直す
+  var DOT = 4;
+  function dotFontOK() { return !document.fonts || !document.fonts.check || document.fonts.check('16px DotGothic16'); }
   function makeCrawl(lines, col) {      // 文を 1 枚の絵にしておく（毎コマ、これを 1 行ずつ縮めて並べる）。col = ふつうの行の色
-    var c = R.mk(CRAWL.w, CRAWL.top + lines.length * CRAWL.lh + 40), q = c.getContext('2d');
-    for (var i = 0; i < lines.length; i++) {
+    var cw = CRAWL.w / DOT, ch = Math.ceil((CRAWL.top + lines.length * CRAWL.lh + 40) / DOT), c = R.mk(cw, ch), q = c.getContext('2d'), i;
+    for (i = 0; i < lines.length; i++) {
       var s = lines[i], k = s.charAt(0), mark = k === '#' || k === '!' || k === '*';
       if (mark) s = s.slice(1);
       if (!s) continue;
-      T(q, s, CRAWL.w / 2, CRAWL.top + i * CRAWL.lh, k === '!' ? 72 : k === '#' ? 56 : 64, k === '!' ? '#ffb8e6' : k === '*' ? '#ffd0a0' : col, 'center', MIN, '#1a0c40', 8);
+      var y = Math.round((CRAWL.top + i * CRAWL.lh) / DOT), sz = k === '!' ? 18 : k === '#' ? 14 : 16, fc = k === '!' ? '#ff9ad8' : k === '*' ? '#ffb070' : col;
+      q.font = sz + 'px ' + UI; q.textAlign = 'center'; q.textBaseline = 'alphabetic';
+      for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) { q.fillStyle = '#1a0c40'; q.fillText(s, cw / 2 + ox, y + oy); }      // 1 ドットの黒ぶち
+      q.fillStyle = fc; q.fillText(s, cw / 2, y);
+      q.fillStyle = 'rgba(255,255,255,.35)'; q.fillText(s, cw / 2, y - 1);      // 上の明るい縁（レトロなゲームの字の光り）
     }
-    return { tex: c, end: (c.height + CRAWL.far) / CRAWL.speed };
+    var d = q.getImageData(0, 0, cw, ch), p = d.data;      // ふちのぼかしを切る（ドットをくっきり）
+    for (i = 3; i < p.length; i += 4) p[i] = p[i] >= 110 ? 255 : 0;
+    q.putImageData(d, 0, 0);
+    var ready = dotFontOK();
+    return { tex: c, end: (ch * DOT + CRAWL.far) / CRAWL.speed, ready: ready };
   }
   // 奥へ倒れた板に文を貼る: 画面の下の端が手前（等倍）、上へ行くほど遠く小さい。板の上の位置 v = scroll - span * (1/s - 1)
   function drawCrawl(g, cr, t) {
     var tex = cr.tex, yh = CRAWL.horizon, span = 1080 - yh, scroll = t * CRAWL.speed - 30;
-    g.imageSmoothingEnabled = true;
+    g.imageSmoothingEnabled = false;      // ぼかさない（ドットのまま広げる）
     for (var y = 1079; y > CRAWL.fade[0]; y -= 2) {
-      var s = (y - yh) / span, v = Math.floor(scroll - span * (1 / s - 1));
+      var s = (y - yh) / span, v = Math.floor((scroll - span * (1 / s - 1)) / DOT);
       if (v < 0) break;
       if (v >= tex.height) continue;
       g.globalAlpha = clamp((y - CRAWL.fade[0]) / (CRAWL.fade[1] - CRAWL.fade[0]), 0, 1);
       var w = CRAWL.w * s;
-      g.drawImage(tex, 0, v, CRAWL.w, Math.max(1, 2 / (s * s)), 960 - w / 2, y - 1, w, 2);
+      g.drawImage(tex, 0, v, tex.width, 1, Math.round(960 - w / 2), y - 1, Math.round(w), 2);
     }
     g.globalAlpha = 1; g.imageSmoothingEnabled = false;
   }
   var introCr = null;
   R.drawIntro = function (g) {
     var t = G.stateT;
-    if (!introCr) introCr = makeCrawl(STORY, '#ffd86a');
+    if (!introCr || (!introCr.ready && dotFontOK())) introCr = makeCrawl(STORY, '#ffd86a');
     g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
     dim(g, 0.62);
     drawCrawl(g, introCr, t);
     if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
   };
-  R.introDone = function () { if (!introCr) introCr = makeCrawl(STORY, '#ffd86a'); return G.stateT > introCr.end; };
+  R.introDone = function () { if (!introCr || (!introCr.ready && dotFontOK())) introCr = makeCrawl(STORY, '#ffd86a'); return G.stateT > introCr.end; };
 
   // 第2章のプロローグ（エンディングのあと、第2章のマップの前。90_main.js の 'prologue2'）。2026-11-28 の要望:
   //   玉龍学園が「玉龍帝国」と名を改めた / 二人は反逆者として帝国のお尋ね者になった / 裏切りの悲しみ / 黒瀬の形見（カメラ）を手に、真実を探しに行く
@@ -10520,11 +10532,11 @@ window.REBELL_TAMARIN = {
     }
     g.restore();
     dim(g, 0.12 + 0.44 * clamp((t - 10) / 110, 0, 1));      // はじめは絵を見せて、文が流れてくるにつれて暗くする
-    if (!pro2Cr) pro2Cr = makeCrawl(PRO2, '#ffffff');
+    if (!pro2Cr || (!pro2Cr.ready && dotFontOK())) pro2Cr = makeCrawl(PRO2, '#ffffff');
     drawCrawl(g, pro2Cr, t);
     if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
   };
-  R.prologue2Done = function () { if (!pro2Cr) pro2Cr = makeCrawl(PRO2, '#ffffff'); return G.stateT > pro2Cr.end; };
+  R.prologue2Done = function () { if (!pro2Cr || (!pro2Cr.ready && dotFontOK())) pro2Cr = makeCrawl(PRO2, '#ffffff'); return G.stateT > pro2Cr.end; };
 
   R.drawPause = function (g) {
     dim(g, 0.62);
