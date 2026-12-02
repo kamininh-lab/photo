@@ -91,7 +91,7 @@
     G.unlocked = d.unl; G.ranks = {};
     for (var k = 0; k < NST; k++) if (d['r' + k]) G.ranks[k] = RK[d['r' + k]];
     G.ch2Open = !!d.ch2; G.helpT = 0;
-    var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (d['r' + k]) c3 = true;
+    var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (k !== 11 && d['r' + k]) c3 = true;      // 11 = 外伝（第3章の前。クリアしていても、第3章に来たとは限らない）
     if (c3) { G.pro3Seen = true; G.honokaMet = true; }      // 第3章まで来ていたら、プロローグとほのかとの出会いは見たことにする
     if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));      // 第3章のマップ（マスは 5 つ）
     else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));      // 第2章のマスは 6 つ（2026-12-02 から）

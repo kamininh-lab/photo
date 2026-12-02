@@ -45,6 +45,39 @@
       if (S[who]) img.src = S[who].img; else img.onerror();
     });
   };
+  // 外伝（騎士だったころの黒瀬）の絵: 帝国騎士のシートのコマ（09_kknight_art.js）。
+  //   R.SPR.kknight = 黒瀬（紫の光を金色に替えたもの。紅と同じ組の名前）、R.SPR.kcap = 追っ手の隊長（シートの色のまま。54_kcaptain.js）
+  R.STAND.kknight = { idle: { i: 0, knee: 24, neck: 62, len: 132 }, stance: { i: 1, knee: 24, neck: 60, len: 76 } };
+  function goldify(img) {      // 紫の光（赤と青が強く、緑が弱い、明るい画素）を金色に（make_kknight.py の to_gold と同じ式）
+    var c = R.mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    var d = g.getImageData(0, 0, c.width, c.height), a = d.data, i, r, gg, b, l;
+    for (i = 0; i < a.length; i += 4) {
+      r = a[i]; gg = a[i + 1]; b = a[i + 2];
+      if (a[i + 3] && b > 110 && r > 90 && gg < r - 20 && gg < b - 30) { l = (r + gg + b) / 3; a[i] = Math.min(255, l * 1.35 + 40); a[i + 1] = Math.min(255, l * 1.05 + 18); a[i + 2] = l * 0.35; }
+    }
+    g.putImageData(d, 0, 0); return c;
+  }
+  R.loadKKnight = function (done) {
+    var D = window.REBELL_KKNIGHT; if (!D) { done(); return; }
+    var img = new Image();
+    img.onload = function () {
+      var gold = goldify(img), a = {}, b = {}, g;
+      for (g in D.frames) { a[g] = D.frames[g].map(function (f) { return slice(gold, f); }); b[g] = D.frames[g].map(function (f) { return slice(img, f); }); }
+      R.SPR.kknight = a; R.SPR.kcap = b; done();
+    };
+    img.onerror = function () { done(); };
+    img.src = D.img;
+    if (D.faces) Object.keys(D.faces).forEach(function (k) { var im = new Image(); im.src = D.faces[k]; R.IMG['kkFace_' + k] = im; });
+  };
+  // 外伝のあいだだけ、紅の絵・立ちポーズ・名前を、騎士の黒瀬のものに替える（動きのしくみは紅のまま。90_main.js が毎フレーム呼ぶ）
+  var SKIN = null;
+  R.setSkin = function (on) {
+    on = !!(on && R.SPR.kknight);
+    if (on === !!SKIN) return;
+    if (on) { SKIN = { spr: R.SPR.kurenai, st: R.STAND.kurenai, nm: R.NAMES && R.NAMES.kurenai }; R.SPR.kurenai = R.SPR.kknight; R.STAND.kurenai = R.STAND.kknight; if (R.NAMES) R.NAMES.kurenai = '黒瀬'; }
+    else { R.SPR.kurenai = SKIN.spr; R.STAND.kurenai = SKIN.st; if (R.NAMES) R.NAMES.kurenai = SKIN.nm; SKIN = null; }
+  };
+  R.skinOn = function () { return !!SKIN; };
   // コマを取り出す（番号がはみ出したら最後のコマ）
   R.frame = function (who, group, i) { var a = R.SPR[who][group]; return a[i < a.length ? i : a.length - 1]; };
   // 単色で塗りつぶしたコマ（被弾の白フラッシュ、残像）。一度作ったら使い回す
