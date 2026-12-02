@@ -278,6 +278,36 @@
       posters: [240, 1700, 3100, 4820],
       signs: [[40, '名瀬港', 'NAZE PORT'], [1310, '魚市場', 'FISH MARKET'], [2556, '商店街', 'SHOPPING ARCADE'], [3860, 'ようこそ奄美へ', 'WELCOME TO AMAMI']],
       goal: [5000, GY, 200]
+    },
+    {
+      // 外伝「黒き騎士の離反」（2026-12-02 の要望「第二章と第三章の間に、外伝を入れたい。謎の騎士（黒瀬）が帝国から脱出するストーリー。
+      //   ドット絵は帝国騎士のものを使用。追っ手から横スクロールアクションで逃げるステージ」）。ユーザーの答え: 昔の話（騎士をやめた日）/
+      //   開聞岳の騎士は追っ手の隊長として戦う / 池田湖のあとに自動で始まる（62_map.js の R.gaidenStart。クリアすると第3章のプロローグへ）。
+      //   solo = 黒瀬ひとり（動きは紅のしくみのまま、絵は騎士。20_chars.js の R.setSkin・50_game.js の soloSetup）。gaiden = 外伝の印（マップには出ない）
+      //   夜の帝国の城の城壁を右へ逃げる。待ち伏せ（包囲）1 回、追われる区間（重装車）1 回、城門の前で追っ手の隊長（54_kcaptain.js）。
+      //   城の場所・中身の並び・ボスの技は私の解釈。moonK = 紅い月の大きさ（0〜1。15_moon.js）
+      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.62, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 5300,
+      talk: 'gaiden',
+      ground: [[0, 1240], [1340, 2500], [2600, 3400], [3500, 5300]],
+      blocks: [[420, 56, 30], [476, 56, 58], [900, 60, 34], [1500, 60, 32], [1560, 60, 62], [2700, 56, 36], [2756, 56, 66], [3700, 60, 30], [4000, 56, 34], [4300, 60, 30]],
+      spikes: [[700, 120], [2440, 40], [3200, 40]],
+      springs: [1100],
+      movers: [[1236, 150, 50, 56, 0, 170], [3400, 150, 50, 52, 0, 170]],
+      lasers: [[2380, 181, 40, 150, 0]],
+      plats: [[560, 120, 70], [1000, 110, 60], [1180, 92, 60], [1700, 118, 70], [2000, 100, 64], [2300, 118, 60], [2560, 108, 60], [2900, 96, 70], [3100, 120, 60], [3340, 100, 64]],
+      enemies: [['robot', 620], ['drone', 800, 60], ['robot', 1050], ['drone', 1300, 70], ['robot', 1650], ['drone', 2420, 60], ['robot', 2650], ['drone', 2780, 70],
+      ['robot', 2900], ['robot', 3150], ['drone', 3300, 60]],
+      ambushes: [
+        { trigger: 1920, arena: [1760, 2280], waves: [[['robot', 1800], ['robot', 2240], ['drone', 2000, 132]], [['robot', 1790], ['robot', 2020], ['robot', 2250], ['drone', 1880, 132], ['drone', 2160, 132]]],
+          msg: '包囲された！ ― 倒しきるまで、先へ進めない' }
+      ],
+      chase: { trigger: 3580, to: 4520, speed: 1.5, msg: '追っ手の重装車だ！ ― 追いつかれる前に、城門へ走れ！', done: '振り切った！ ― 城門は、もうすぐだ' },
+      boss: { type: 'kcap', x: 5060, arena: [4640, 5200], trigger: 4720, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  IMPERIAL KNIGHT', banner: '追っ手を退けろ！' },
+      gateX: 5210,
+      items: [['crystal', 450, 140], ['crystal', 506, 112], ['crystal', 595, 100], ['crystal', 930, 140], ['crystal', 1030, 90], ['crystal', 1210, 72], ['chest', 1440, 152],
+      ['crystal', 1530, 140], ['crystal', 1590, 108], ['potion', 1730, 96], ['crystal', 2030, 80], ['crystal', 2330, 96], ['crystal', 2590, 88], ['crystal', 2730, 140], ['crystal', 2788, 106],
+      ['crystal', 2930, 76], ['chest', 3130, 98], ['crystal', 3370, 80], ['potion', 3540, 176], ['crystal', 3730, 140], ['crystal', 4030, 136], ['crystal', 4330, 140], ['potion', 4600, 176]],
+      checkpoints: [150, 1380, 2640, 3540, 4580]
     }
   ];
 
@@ -1111,6 +1141,88 @@
     S.plats.forEach(function (q) { portPlat(P, q[0], q[1], q[2]); });
     return cv;
   }
+  // ---- 外伝（夜の帝国の城）の遠景・中景・地形。城の形・色は私の解釈 ----
+  function spire(P, cx, yb, hw, hh, col) { for (var k = 0; k < hh; k++) { var w = Math.max(1, Math.round(hw * 2 * (1 - k / hh))); P.rect(Math.round(cx - w / 2), yb - k, w, 1, col); } }
+  function flag(P, x, y, w, h) {      // 帝国の旗（紅い布に金の紋）
+    P.rect(x, y, w, h, '#8a0a1e'); P.rect(x, y, w, 2, '#c8102e'); P.rect(x + 1, y + 2, 1, h - 4, '#b00c26');
+    for (var k = 0; k < w; k += 2) P.rect(x + k, y + h, 1, 2 + (k % 4 ? 0 : 2), '#8a0a1e');      // 裾のぎざぎざ
+    var cx = x + (w >> 1), cy = y + Math.round(h * 0.42);
+    P.rect(cx - 1, cy - 4, 3, 9, '#ffd36a'); P.rect(cx - 3, cy - 1, 7, 3, '#ffd36a'); P.rect(cx, cy - 6, 1, 2, '#fff3b0');
+  }
+  function buildCastleFar() {
+    var cv = R.mk(960, R.H), P = R.painter(cv.getContext('2d')), r = R.rng(4412), x = -10, i, w, h, y0;
+    while (x < 970) {
+      w = 26 + (r() * 46 | 0); h = 60 + (r() * 90 | 0); y0 = 206 - h;
+      P.rect(x, y0, w, R.H - y0, '#1a1232');
+      for (i = 0; i < w; i += 8) P.rect(x + i, y0 - 5, 4, 5, '#1a1232');
+      if (r() < 0.45) spire(P, x + w / 2, y0 - 1, w * 0.36, 26 + (r() * 30 | 0), '#1a1232');
+      for (i = 0; i < 5; i++) if (r() < 0.65) P.rect(x + 4 + (r() * (w - 8) | 0), y0 + 10 + (r() * (h - 30) | 0), 2, 3, r() < 0.7 ? '#c8284a' : '#e08a3a');
+      x += w + (r() * 34 | 0);
+    }
+    P.rect(0, 200, 960, R.H - 200, '#140e28');
+    return cv;
+  }
+  function buildCastleMid() {
+    var cv = R.mk(960, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(5521), x, i, k;
+    var WC = '#271d4c', WL = '#3a2f6a', WD = '#1c1538';
+    // 本丸（まん中の高い天守と、とがった屋根）
+    P.rect(380, 70, 200, 200, WC); P.rect(380, 70, 2, 200, WL);
+    for (i = 0; i < 200; i += 12) P.rect(380 + i, 62, 7, 8, WC);
+    spire(P, 410, 62, 18, 54, WD); spire(P, 550, 62, 18, 54, WD); spire(P, 480, 62, 30, 96, WD);
+    P.rect(478, -40, 4, 10, '#ffd36a');
+    for (i = 0; i < 4; i++) for (k = 0; k < 3; k++) { P.rect(400 + i * 46, 96 + k * 40, 8, 14, '#120c26'); if (r() < 0.6) P.rect(402 + i * 46, 100 + k * 40, 4, 8, k === 0 ? '#ff4a6a' : '#e07a3a'); }
+    flag(P, 456, 110, 48, 76);
+    // 城壁と、ところどころの塔
+    P.rect(0, 160, 960, 110, WC); P.rect(0, 160, 960, 1, WL);
+    for (x = 0; x < 960; x += 14) P.rect(x, 152, 8, 8, WC);
+    [60, 260, 700, 900].forEach(function (tx) {
+      P.rect(tx - 22, 106, 44, 164, WD); for (i = 0; i < 44; i += 9) P.rect(tx - 22 + i, 98, 5, 8, WD);
+      spire(P, tx, 98, 26, 40, '#150f2c');
+      P.rect(tx - 3, 124, 6, 10, '#120c26'); P.rect(tx - 2, 126, 4, 7, '#ff5a6a');
+    });
+    [140, 330, 620, 810].forEach(function (fx) { flag(P, fx, 166, 22, 44); });
+    for (x = 24; x < 960; x += 96) { P.rect(x, 186, 2, 6, '#5a4a30'); P.rect(x - 1, 182, 4, 4, '#ff9a3a'); P.rect(x, 180, 2, 2, '#ffe08a'); }      // 遠くの松明
+    return cv;
+  }
+  function buildCastle(S, BG) {
+    var cv = R.mk(S.len, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(8817), x, i;
+    S.ground.forEach(function (g) {
+      var x0 = g[0], x1 = g[1], w = x1 - x0;
+      // 後ろの胸壁（凹凸のある石の壁）
+      bricks(P, r, x0, GY - 30, w, 30, false);
+      for (x = x0; x < x1 - 8; x += 20) { bricks(P, r, x, GY - 40, 12, 10, false); P.rect(x, GY - 40, 12, 1, ST[4]); }
+      P.rect(x0, GY - 30, w, 1, ST[3]);
+      // 旗と松明
+      for (x = x0 + 90; x < x1 - 40; x += 360) flag(P, x, GY - 38, 16, 28);
+      for (x = x0 + 40; x < x1 - 20; x += 180) {
+        P.rect(x, GY - 22, 2, 10, '#5a4a30'); P.rect(x - 2, GY - 24, 6, 2, '#7a6440');
+        var gr = c.createRadialGradient(x + 1, GY - 28, 1, x + 1, GY - 28, 26); gr.addColorStop(0, 'rgba(255,150,60,.42)'); gr.addColorStop(1, 'rgba(255,90,40,0)');
+        c.fillStyle = gr; c.fillRect(x - 26, GY - 54, 54, 54);
+        P.rect(x - 1, GY - 30, 4, 6, '#ff7a2a'); P.rect(x, GY - 33, 2, 4, '#ffd36a'); P.px(x, GY - 34, '#fff3b0');
+      }
+      // 城壁の通路（足場）と、その下の壁
+      bricks(P, r, x0, GY, w, R.H - GY, true);
+      P.rect(x0, GY, w, 1, '#e8d8ff'); P.rect(x0, GY + 1, w, 1, '#a88ad8'); P.rect(x0, GY + 2, w, 1, ST[4]);
+      for (x = x0; x < x1; x += 5) if (r() < 0.25) P.rect(x, GY, 2 + (r() * 4 | 0), 1, '#c8a8ff');
+      for (x = x0 + 30; x < x1 - 20; x += 120) { P.rect(x, GY + 20, 8, 12, '#120c26'); P.rect(x + 2, GY + 22, 4, 8, '#3a0a1a'); }      // 矢狭間
+      moss(P, r, x0, x1, GY + 3);
+    });
+    terrain(P, r, S);
+    S.plats.forEach(function (q) { platform(P, q[0], q[1], q[2], false); });
+    // 城門（ボスの先）: 大きなアーチと、上げかけの落とし格子
+    if (S.gateX) {
+      var gx = S.gateX;
+      bricks(P, r, gx - 40, 18, 130, GY - 18, false);
+      P.rect(gx - 40, 18, 130, 1, ST[4]);
+      for (i = 0; i < 130; i += 14) bricks(P, r, gx - 40 + i, 8, 9, 10, false);
+      P.rect(gx - 8, 70, 66, GY - 70, '#0a0618'); P.ell(gx + 25, 70, 33, 22, '#0a0618');
+      for (i = 0; i < 6; i++) P.rect(gx - 4 + i * 11, 52, 3, 64, '#4a4458');
+      for (i = 0; i < 4; i++) P.rect(gx - 8, 62 + i * 16, 66, 2, '#4a4458');
+      for (i = 0; i < 6; i++) P.rect(gx - 4 + i * 11, 114, 3, 4, '#8a8498');
+      flag(P, gx - 34, 30, 20, 40); flag(P, gx + 64, 30, 20, 40);
+    }
+    return cv;
+  }
   R.drawDay = function (g, S, camX, t) {      // 昼の遠景（drawBackdrop から）
     var BG = R.BG, x;
     var mid = S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : S.id === 'naze' ? BG.nazeMid : BG.dayMid, far = S.id === 'naze' ? BG.nazeFar : BG.dayFar;      // 名瀬は、桜島の代わりに奄美の山なみ
@@ -1125,9 +1237,10 @@
     BG.viaduct = buildViaduct(); BG.lattice = buildLattice();
     BG.daySky = buildDaySky(); BG.dayCloud = buildDayClouds(); BG.dayFar = buildDayFar(); BG.dayMid = buildDayMid();
     BG.duskSky = buildDuskSky(); BG.zooMid = buildZooMid(); BG.kiireMid = buildKiireMid(); BG.nazeFar = buildNazeFar(); BG.nazeMid = buildNazeMid();
+    BG.castleFar = buildCastleFar(); BG.castleMid = buildCastleMid();      // 外伝の夜の城
     BG.cloudFar = buildClouds(6101, ['#231d55', '#3a2f7a', '#6a4a9a'], 0.8); BG.cloudNear = buildClouds(6202, ['#2a2062', '#4a3a8c', '#c86aa8'], 1.25);
     R.STAGES.forEach(function (S) {
-      S.layer = S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.id === 'naze' ? buildPort(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く。シューティングのステージ（shooter）は、地形の絵を作らない
+      S.layer = S.id === 'escape' ? buildCastle(S, BG) : S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.id === 'naze' ? buildPort(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く。シューティングのステージ（shooter）は、地形の絵を作らない
       S.solids = S.ground.map(function (g) { return { x: g[0], y: GY, w: g[1] - g[0], h: 120 }; });
       S.blockRects = (S.blocks || []).map(function (b) { return { x: b[0], y: GY - b[2], w: b[1], h: b[2] + 60 }; });      // 石の段も、ぶつかる地形に入れる
       S.solids = S.solids.concat(S.blockRects);
@@ -1145,6 +1258,12 @@
     if (S.day) { R.drawDay(g, S, camX, t); return; }      // 昼のステージ（月・サーチライト・エアカーは出さない）
     g.drawImage(BG.sky, 0, 0);
     if (R.Moon) R.Moon.draw(g, S, camX, t, oy || 0);      // 紅い月: 最終ステージへ向かうほど大きく、不気味に（15_moon.js）
+    if (S.id === 'escape') {      // 外伝: 夜の帝国の城（遠くの塔 → 本丸と城壁）。ネオンの街の飛行船は出さない
+      x = -Math.round(camX * 0.06) % 960; g.drawImage(BG.castleFar, x, 0); g.drawImage(BG.castleFar, x + 960, 0);
+      x = -Math.round(camX * 0.26) % 960; g.drawImage(BG.castleMid, x, 0); g.drawImage(BG.castleMid, x + 960, 0);
+      if (rage) { g.fillStyle = 'rgba(255,30,70,.1)'; g.fillRect(0, 0, R.W, R.H); }
+      return;
+    }
     if (CY) CY.sky(g, S, camX, t, oy || 0);      // サーチライト・広告飛行船（14_cyber.js）
     if (S.vertical) {      // 鉄塔: 登るほど、街の灯りが下へ沈んでいく。奥の塔の骨組みは、ゆっくり流れる
       oy = oy || 0;

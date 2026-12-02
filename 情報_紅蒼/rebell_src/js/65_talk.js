@@ -566,6 +566,39 @@
       { who: 'kurenai', face: 'silly', text: ['へへっ、さんせーい！', 'おなか、ぺこぺこだよー！'] },
       { who: 'aoi', face: 'smile', text: ['ふふっ。……湖の月、きれいだね。'] }
     ],
+    // 外伝「黒き騎士の離反」（第2章と第3章のあいだ。40_stage.js の STAGES[11]）。2026-12-02 の要望: 謎の騎士（黒瀬）が帝国から脱出する話。
+    //   ユーザーの答え: 昔の話（騎士をやめた日）/ 開聞岳の騎士は追っ手の隊長として戦い、黒瀬を見逃す。
+    //   台詞はすべて私が書いた。開聞岳の騎士の言葉（「かつて、同じ紋章を背負った男」「今日、俺は何も見なかった」「次に会うときは、紋章を賭けて」）と、
+    //   カメラの写真（黒瀬と騎士が並ぶ。この夜に撮ったことにした = 私の解釈）につながるようにした。騎士の名前は出さない（まだ決まっていない）。
+    //   kknight = 兜をかぶった黒瀬（顔は騎士のシートの表情アイコンを金色にしたもの）。兜を脱いだあとは kurose。kcap = 追っ手の隊長（開聞岳の騎士と同じ絵）
+    gaiden: [
+      { who: 'kknight', face: 'normal', text: ['……今夜で、この紋章ともお別れだ。'] },
+      { who: 'kknight', face: 'scorn', text: ['「管理こそが平和」か。', '……そんなもののために、剣を振るう気はない。'] },
+      { who: 'kknight', face: 'normal', text: ['この城で見たものは、ぜんぶ、ここに焼きつけた。', '……持っていくのは、このカメラだけでいい。'] },
+      { who: 'kcap', face: 'glare', text: ['――全騎士に告ぐ。黒の騎士が、紋章を捨てて城を出た。', '城門を閉じろ。見つけしだい、捕らえよ。'] },
+      { who: 'kknight', face: 'surprise', text: ['……もう気づかれたか。', 'さすがに、仕事が早いな。'] },
+      { who: 'kknight', face: 'anger', text: ['城門まで、一気に駆け抜ける。', '――邪魔をするなら、斬る。'] }
+    ],
+    gaiden_boss: [
+      { who: 'kcap', face: 'normal', text: ['――やはり、お前か。'] },
+      { who: 'kknight', face: 'normal', text: ['お前が来ると思っていた。', '……追っ手の隊長が、お前とはな。'] },
+      { who: 'kcap', face: 'scorn', text: ['紋章を捨てて、どこへ行く。', '帝国の外に、お前の居場所などない。'] },
+      { who: 'kknight', face: 'normal', text: ['あるさ。', '……まだ、だれかが自由に笑える場所が。'] },
+      { who: 'kcap', face: 'glare', text: ['ならば、俺が止める。', '騎士として、ここを通すわけにはいかない。'] },
+      { who: 'kknight', face: 'anger', text: ['来い。――手加減はしない。'] }
+    ],
+    gaiden_end: [
+      { who: 'kcap', face: 'normal', text: ['……腕は、落ちていないな。'] },
+      { who: 'kknight', face: 'normal', text: ['お前もな。', '……とどめは、刺さない。'] },
+      { who: 'kcap', face: 'normal', text: ['……行け。', '今夜、俺は誰も見なかった。'] },
+      { who: 'kknight', face: 'surprise', text: ['……いいのか。', 'お前が、罰を受けることになる。'] },
+      { who: 'kcap', face: 'scorn', text: ['勘違いするな。', '次に会うときは、紋章を賭けて戦う。'] },
+      { who: 'kurose', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
+      { who: 'kurose', face: 'camera', text: ['最後に、一枚だけ撮らせてくれ。'] },
+      { who: 'kcap', face: 'normal', bg: 'photo', text: ['……おかしなやつだ。', '城から逃げる夜に、写真か。'] },
+      { who: 'kurose', face: 'grin', text: ['撮っておかないと、思い出は消えちまうからな。'] },
+      { who: 'kurose', face: 'reach', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
+    ],
     // 第3章: 名瀬の港に着いたあと（第3章のマップの上。62_map.js の 'maptalk'）。案内役の梨之迫 ほのかと出会う。
     //   ゆうべの紅い月で「だれかが来る気がした」・カメラの印が島を指す・神さまの場所が多いので案内する、は私の解釈（2026-12-02）
     //   2026-12-02 の要望「3章のほのかとの会話は、かなりほのかの天然要素を加えてください」→ 朝なのに「こんばんは」・港で待つうちに三回寝た・
@@ -656,6 +689,8 @@
     sannomiya: { side: 1, col: '#8ab8ff', dark: '#06122e', lite: '#1a4a9a', mid: '#10306a', plate: '#0e2a60', name: '三ノ宮', kana: 'さんのみや', en: 'SANNOMIYA', icon: null, pics: true },
     // 四角: 通信で話す。pics = 表情ごとの絵（09_shikaku_art.js）、tag = 帯に出す小さな札
     // 帝国騎士（黒騎士）: 第2章 第5話（開聞岳）の山頂で初登場。pics（09_knight_art.js。ユーザーのカットイン素材集から）: normal 通常・威圧 / scorn 蔑視 / glare 激昂 / attack 攻撃。名前はまだ決めていない
+    kknight: { side: -1, col: '#ffd36a', dark: '#1a1004', lite: '#6a4a10', mid: '#3a2808', plate: '#3a2a08', name: '黒瀬', kana: 'くろせ', en: 'KUROSE  -  IMPERIAL KNIGHT', icon: null, pics: true, img: 'kkFace_' },      // 外伝: 兜をかぶった黒瀬（20_chars.js が顔を読み込む）
+    kcap: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '追っ手の隊長', kana: '', en: 'PURSUIT CAPTAIN', icon: null, pics: true },      // 外伝: 開聞岳の騎士の昔の姿（絵は knight と同じ）
     knight: { side: 1, col: '#d890ff', dark: '#12061e', lite: '#5a2a8a', mid: '#341650', plate: '#2a1040', name: '帝国騎士', kana: '', en: 'IMPERIAL KNIGHT', icon: null, pics: true },
     // 梨之迫 ほのか: 第3章（奄美大島）の案内役。名瀬の港で出会う（39_honoka.js）。pics（09_honoka_art.js）: normal やさしい笑顔 / talk 説明 / puzzled きょとん / surprise 驚き /
     //   shy 照れ / joy うれしい / worry 心配 / cheer 応援 / guide 道案内 / lead やさしい導き / happy みんなと一緒 / realize 重要な気づき
@@ -677,6 +712,7 @@
     var Kn = (window.REBELL_KNIGHT && window.REBELL_KNIGHT.pics) || {};      // 帝国騎士の絵（ない表情は normal で代わる）
     for (k in Kn) { im = new Image(); im.src = Kn[k]; PICS['knight_' + k] = im; }
     if (PICS.knight_normal && !PICS.knight_smile) PICS.knight_smile = PICS.knight_normal;
+    for (k in Kn) PICS['kcap_' + k] = PICS['knight_' + k];      // 外伝の追っ手の隊長も、同じ騎士の絵
     var Hn = (window.REBELL_HONOKA && window.REBELL_HONOKA.pics) || {};      // 梨之迫 ほのかの絵
     for (k in Hn) { im = new Image(); im.src = Hn[k]; PICS['honoka_' + k] = im; }
     if (PICS.honoka_normal && !PICS.honoka_smile) PICS.honoka_smile = PICS.honoka_normal;
@@ -762,7 +798,7 @@
       return;
     }
     if (tk.mid) kx = Math.min(kx, cam + R.W - GAP - 24);      // ステージの終わりの会話: 蒼が画面の右へはみ出さないように
-    if (!(tk.mid && p.chars.aoi.down)) actor('aoi', kx + GAP, -1, 40, G.S && G.S.shooter ? 0 : GAP + 34);      // シューティングの前（喜入）は、二人とも竜に乗るので、跳び去らない      // 蒼を先に描く（跳び去るとき、紅の後ろを通る）
+    if (!(G.S && G.S.solo) && !(tk.mid && p.chars.aoi.down)) actor('aoi', kx + GAP, -1, 40, G.S && G.S.shooter ? 0 : GAP + 34);      // シューティングの前（喜入）は、二人とも竜に乗るので、跳び去らない      // 蒼を先に描く（跳び去るとき、紅の後ろを通る）
     if (!(tk.mid && p.chars.kurenai.down)) actor('kurenai', kx, R.Tamarin && R.Tamarin.onStage && R.Tamarin.onStage(tk) ? -1 : 1, 0, 0);      // たまりん（二人の左。38_tamarin.js）が出てきたら、紅はそちらを向く
   };
   // 中ボスの大きな絵（顔とカメラが入るように、上寄りを切り取る）

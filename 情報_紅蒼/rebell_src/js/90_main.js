@@ -17,7 +17,8 @@
 
   // 背景の看板などに重ねる文字（ドット絵の上に高解像度で描く）
   function decals() {
-    var S = G.S; if (S.day && !S.shooter) { dayDecals(S); return; }      // 昼の横スクロール（谷山・平川・名瀬） if (S.id !== 'school') return;
+    var S = G.S; if (S.day && !S.shooter) { dayDecals(S); return; }      // 昼の横スクロール（谷山・平川・名瀬）
+    if (S.id !== 'school') return;      // 校舎の看板と校門の札は、玉龍学園のステージだけ
     var BG = R.BG, cam = R.viewCam, gp = BG.gatePlaque, sg = BG.schoolSign, f = '"Yu Gothic","Yu Gothic UI","Meiryo",sans-serif';
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.textBaseline = 'middle'; F.textAlign = 'center';
     var sx = R.schoolX(cam) + sg.x, sy = 19 + sg.y;      // 校舎の絵と同じ高さ（40_stage.js の drawBackdrop）
@@ -112,6 +113,7 @@
 
   function update() {
     I.poll();
+    var gs = G.state; if (R.setSkin) R.setSkin(G.S && G.S.solo && (gs === 'play' || gs === 'pause' || gs === 'talk' || gs === 'clear' || gs === 'gameover'));      // 外伝のあいだだけ、紅の絵を騎士の黒瀬に（20_chars.js）
     var ok = I.hit.ok || I.hit.jump || I.hit.attack;
     if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }
     if (I.hit.bloom) bloom = !bloom;
@@ -175,7 +177,8 @@
           R.snd('select');
           var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
-          if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
+          if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
+          else if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
             var nd = R.mapNode(CS.ch - 1, G.stageIdx);
             if (!(R.mapIsLast && R.mapIsLast(CS.ch - 1, nd) && R.openMapCh(CS.ch, -1))) R.openMapCh(CS.ch - 1, nd, true);
           }
@@ -230,6 +233,6 @@
     cv.addEventListener('pointerdown', function () { cv.focus(); });
     window.addEventListener('resize', resize);
     // 主人公と中ボスのスプライトを読み込んでから始める
-    R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); });      // 井立（ステージ 2 のボス）も
+    R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); });      // 井立（ステージ 2 のボス）も
   });
 })();
