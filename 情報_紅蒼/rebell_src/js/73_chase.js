@@ -6,7 +6,9 @@
 //   ・ターボはエンジンを熱くする。熱が 100 になるとオーバーヒート（しばらく遅くなる）。水たまり・川・冷却材で冷える。下り坂は勢いがつく。
 //   ・ジャンプ台・こぶ・段差で宙に浮く。宙では ←→ で車体をかたむけ、着く地面の傾きにそろえると NICE（加速）。大きくずれると転倒。
 //   ・うしろから、帝国のバイク部隊（追っ手の群れ）が追ってくる。上に「追っ手まで ○m」。追いつかれると、群れに体当たりされる。
-//     群れから、体当たり兵・地雷兵・盾兵・槍兵が飛び出してくる。最後は、追跡部隊の隊長（大きな装甲バイク）。
+//     群れから、体当たり兵・地雷兵・盾兵・槍兵が飛び出してくる。最後は、バイク部隊の部隊長（大きな装甲バイク）。
+//     2026-12-03 の矛盾修正 06・15: この部隊は帝王の直接の命令で動く（山頂の騎士が呼んだのではない）。ボスの呼び名は「部隊長」。
+//       外伝の「追っ手の隊長」（= 開聞岳の帝国騎士）とは別の人で、騎士ではない。まぎれないよう、「隊長」から呼び名を変えた
 //   ・道のり: 山頂の岩場（夕方・雲の海）→ 雲の中 → 森の下り坂（つり橋）→ すすきの原（5 合目 = 再開の場所）→ ふもとの菜の花畑（夜）→ 池田湖のほとり。
 //   ・会話のキー: ikeda（スタートの前）/ ikeda_end（池田湖で三ノ宮先生たちと合流）。R.TALKS に無ければ飛ばす。
 //   画面: 480x270 の裏キャンバス 2 枚（下の層 = 空・遠景・斜面・道・バイクより奥の物 / 上の層 = 手前の物・爆発・手前の草）。間に、細かい層のバイク（2 倍の細かさ）。
@@ -110,7 +112,7 @@
     put('log', 17100, -1); put('rider', 17250, 0, { mode: 'lancer' }); put('rider', 17300, 2, { mode: 'shield' }); put('item', 17400, 1, { it: 'fix' });
     put('barr', 17700, 1); put('water', 17900, -1, { L: 120 }); drop(18200, 40);
     put('surge', 18400, -1, { len: 400 }); put('rider', 18500, 0, { mode: 'rammer' }); put('rider', 18550, 2, { mode: 'rammer' }); bumps(18800, 3, 90, 9);
-    // ---- 池田湖のほとり: 追跡部隊の隊長
+    // ---- 池田湖のほとり: バイク部隊の部隊長
     put('boss', 19700, 1); put('item', 20000, 2, { it: 'ice' }); bumps(20300, 3, 90, 8);
     put('water', 21000, 1, { L: 90 }); table(21400, 200, 24); put('item', 21900, 0, { it: 'fix' });
     put('water', 22600, 2, { L: 80 }); bumps(23000, 3, 80, 8); put('item', 23500, 1, { it: 'ice' });
@@ -192,7 +194,7 @@
     if (Z.state === 'goal' || Z.state === 'done') { P.v = Math.max(0, P.v - 0.08); P.x += P.v - 2.4; return; }      // ゴールのあとは、あきらめて引き返す
     var v = d > 560 ? Math.max(3.6, b.spd + 0.4) : 3.0 + p * 0.55 + (d > 360 ? 0.5 : 0) - (d < 24 ? 0.8 : 0);      // 離れすぎると、こちらの速さに合わせて詰めてくる（見えなくならない）
     if (Z.surgeT > 0) { Z.surgeT--; v = Math.max(v, d < 30 ? 3.6 : 5.0); }      // 追っ手の加速: ターボの速さで迫る（ふつうの最高速では、少しずつ詰められる）
-    if (Z.boss && !Z.boss.dead) v = Math.min(v, b.spd - 0.2);      // 隊長のいるあいだは、群れは少しうしろで見ている
+    if (Z.boss && !Z.boss.dead) v = Math.min(v, b.spd - 0.2);      // 部隊長のいるあいだは、群れは少しうしろで見ている
     P.v += (v - P.v) * 0.05; P.x += P.v;
     if (P.hitCd > 0) P.hitCd--;
     if (play && d < 26 && P.hitCd <= 0) { P.hitCd = 50; R.snd('hit_heavy'); if (hurt(8, 'pack')) { b.spd = Math.max(b.spd, 2.4); b.x += 10; } fxBurst(b.x - 8, g(b.x) + 10, b.lane, '#ffffff', 8); }
@@ -245,12 +247,12 @@
     Z.foes = Z.foes.filter(function (q) { return !q.dead && !q.gone; });
   }
 
-  // ---- 追跡部隊の隊長（大きな装甲バイク・紫の光の槍）。横に並んで 2 レーンをなぎ払う / 前へ出て地雷を並べる / 体当たり
+  // ---- バイク部隊の部隊長（大きな装甲バイク・紫の光の槍）。横に並んで 2 レーンをなぎ払う / 前へ出て地雷を並べる / 体当たり
   function startBoss() {
     if (Z.boss || Z.bossDone) return;
     var b = Z.b;
     Z.boss = { x: b.x - 220, lane: 1, laneT: 1, spd: b.spd + 2, hp: 14, maxHp: 14, t: 0, act: 'come', actT: 120, tel: 0, sweep: 0, lanes: [], inv: 0, wheel: 0, dead: false, deadT: 0, ram: 0 };
-    banner('追跡部隊の隊長', '#c8a0ff', 150); R.bgm('boss'); say('aoi', '大きいのが来た……！　あれが、隊長。', 100, true);
+    banner('バイク部隊の部隊長', '#c8a0ff', 150); R.bgm('boss'); say('aoi', '大きいのが来た……！　あれが、部隊長。', 100, true);
   }
   function updBoss() {
     var B = Z.boss, b = Z.b, play = Z.state === 'play'; if (!B) return;
@@ -276,7 +278,7 @@
     B.spd += (want - B.spd) * 0.06; B.x += B.spd; B.wheel += B.spd;
     B.lane += clamp(B.laneT - B.lane, -0.035, 0.035);
     // ゴールが近いのに倒せていなければ、うしろへ下がって去る
-    if (b.x > GOALX - 500 && !B.dead) { B.act = 'leave'; B.spd = b.spd - 1.5; if (dx < -300) { Z.boss = null; say('kurenai', '隊長、下がってく……！　逃げ切ったよ！', 90, true); } }
+    if (b.x > GOALX - 500 && !B.dead) { B.act = 'leave'; B.spd = b.spd - 1.5; if (dx < -300) { Z.boss = null; say('kurenai', '部隊長、下がってく……！　逃げ切ったよ！', 90, true); } }
   }
   function nextAct(B) {
     var b = Z.b, k = B.t % 3, r2 = rng();
@@ -289,8 +291,8 @@
     B.hp -= n; B.inv = 14; fxBurst(B.x, g(B.x) + 16, B.lane, '#c8a0ff', 12); R.snd('guard');
     if (B.hp <= 0) {
       B.dead = true; Z.bossDone = true; Z.kills++; Z.score += 3000; Z.cross = Math.min(100, Z.cross + 30); R.snd('boss_die'); Z.flash = 0.7; Z.shake = 12;
-      pop(B.x, 40, B.lane, '3000', '#ffe98a', true); banner('隊長を撃破！', '#ffe04a', 150); say('kurenai', 'やったぁ！　隊長、撃破！', 90, true);
-      Z.pack.x = Math.min(Z.pack.x, Z.b.x - 700);      // 隊長が倒れて、群れが足を止める
+      pop(B.x, 40, B.lane, '3000', '#ffe98a', true); banner('部隊長を撃破！', '#ffe04a', 150); say('kurenai', 'やったぁ！　部隊長、撃破！', 90, true);
+      Z.pack.x = Math.min(Z.pack.x, Z.b.x - 700);      // 部隊長が倒れて、群れが足を止める
     }
     return true;
   }
@@ -587,7 +589,7 @@
     });
     return out;
   }
-  // 追跡部隊の隊長（大きな黒と金の装甲バイク。紫の光の槍。兜の飾り）
+  // バイク部隊の部隊長（大きな黒と金の装甲バイク。紫の光の槍。兜の飾り）
   function buildBoss() {
     var out = [];
     for (var k = 0; k < 4; k++) {
@@ -959,7 +961,7 @@
     var kmh = Math.round(b.spd * 30), hot2 = Z.turbo;
     U.T(g2, String(kmh), 1830, 1010, 80, hot2 ? '#7af3ff' : '#ffffff', 'right', U.font, '#120a30', 9); U.T(g2, 'km/h', 1890, 1010, 26, '#c8c0f0', 'right', U.font, '#120a30', 4);
     if (Z.turbo && blink) U.T(g2, 'TURBO', 1830, 920, 36, '#bff6ff', 'right', U.font, '#120a30', 6);
-    // 区間の題・隊長
+    // 区間の題・部隊長
     if (Z.banner) {
       var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
       g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 300, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 300, 1920, 4); g2.fillRect(0, 426, 1920, 4);
@@ -967,7 +969,7 @@
     }
     if (Z.boss && !Z.boss.dead) {
       var BB = Z.boss; g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(660, 128, 600, 44); g2.strokeStyle = '#c8a0ff'; g2.strokeRect(660, 128, 600, 44);
-      U.T(g2, '隊長', 680, 162, 28, '#d8b8ff', 'left', U.MIN, '#120a30', 5); bar(g2, 760, 140, 480, 20, BB.hp / BB.maxHp, '#8a4ae8', '#e0c0ff');
+      U.T(g2, '部隊長', 660, 162, 28, '#d8b8ff', 'left', U.MIN, '#120a30', 5); bar(g2, 760, 140, 480, 20, BB.hp / BB.maxHp, '#8a4ae8', '#e0c0ff');
     }
     // ひとこと
     if (Z.speech) {
