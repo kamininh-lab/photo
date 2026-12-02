@@ -25,7 +25,8 @@
   function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
   function snapshot() {
     var p = G.pl; if (!p) return null;
-    var ch2 = !!((G.map && G.map.ch === 1) || G.ch2Open), d = { ver: VER, ch2: ch2 ? 1 : 0, at: clampI(G.map ? G.map.at : 0, 0, 7), unl: clampI(G.unlocked, 0, 3),
+    // 第3章のマップ（下見）にいるときは、第2章の最後のマス（池田湖）にいることにして残す（コードに章の番号は入らない）
+    var ch2 = !!((G.map && G.map.ch >= 1) || G.ch2Open), d = { ver: VER, ch2: ch2 ? 1 : 0, at: clampI(G.map ? (G.map.ch >= 2 ? 5 : G.map.at) : 0, 0, 7), unl: clampI(G.unlocked, 0, 3),
       lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
     return d;
