@@ -8257,21 +8257,36 @@ for (var s = 0; s < 2; s++) { g.strokeStyle = s ? CYAN : PINK; g.beginPath(); fo
 g.strokeStyle = '#ffffff'; for (i = 0; i < 6; i++) { a = i * PI / 3; g.beginPath(); g.moveTo(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); }
 g.restore();
 };
-var STORY = ['紅い月が昇る夜。', '玉龍学園に、巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれたという知らせが、街を駆け巡る。', '', 'その知らせを受け、二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、もう一つの真実を。'], STORY_HI = 8;
-R.drawIntro = function (g) {
-var t = G.stateT, i;
-g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
-dim(g, 0.5);
-for (i = 0; i < STORY.length; i++) {
-var a = clamp((t - i * 50) / 40, 0, 1); if (a <= 0) continue;
-g.globalAlpha = a;
-var col = i === STORY_HI ? '#ffd0ec' : '#ffffff';
-T(g, STORY[i], 960, 270 + i * 74 - (1 - a) * 12, i === STORY_HI ? 50 : 40, col, 'center', MIN, '#1a0c40', 8);
+var STORY = ['― 序章 ―', '', '紅い月が昇る夜。', '玉龍学園に、', '巨大な《龍》が姿を現した。', '玉龍の姫が龍にさらわれた', 'という知らせが、', '街を駆け巡る。', '',
+'その知らせを受け、', '二人の少女が立ち上がった――', '大鎌を振るう 紅（くれない）。', '刀を閃かせる 蒼（あおい）。', '', 'しかし、二人はまだ知らなかった。', 'その知らせに隠された、', 'もう一つの真実を。'], STORY_HI = 16;
+var CRAWL = { w: 1500, lh: 92, top: 70, speed: 2.6, horizon: -900, far: 1450, fade: [170, 390] }, crawlTex = null;
+function crawlTexture() {
+if (crawlTex) return crawlTex;
+var c = R.mk(CRAWL.w, CRAWL.top + STORY.length * CRAWL.lh + 40), q = c.getContext('2d');
+for (var i = 0; i < STORY.length; i++) {
+var hi = i === STORY_HI, head = i === 0;
+T(q, STORY[i], CRAWL.w / 2, CRAWL.top + i * CRAWL.lh, hi ? 72 : head ? 56 : 64, hi ? '#ffb8e6' : '#ffd86a', 'center', MIN, '#1a0c40', 8);
 }
-g.globalAlpha = 1;
+crawlTex = c; return c;
+}
+function crawlEnd() { return (crawlTexture().height + CRAWL.far) / CRAWL.speed; }
+R.drawIntro = function (g) {
+var t = G.stateT, i, tex = crawlTexture(), yh = CRAWL.horizon, span = 1080 - yh, scroll = t * CRAWL.speed - 30;
+g.imageSmoothingEnabled = false; g.drawImage(R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 0.85; g.drawImage(R.BG.far, -((t * 0.8) % 3840), 120, 3840, 1080); g.drawImage(R.BG.far, 3840 - ((t * 0.8) % 3840), 120, 3840, 1080); g.globalAlpha = 1;
+dim(g, 0.62);
+g.imageSmoothingEnabled = true;
+for (var y = 1079; y > CRAWL.fade[0]; y -= 2) {
+var s = (y - yh) / span, v = Math.floor(scroll - span * (1 / s - 1));
+if (v < 0) break;
+if (v >= tex.height) continue;
+g.globalAlpha = clamp((y - CRAWL.fade[0]) / (CRAWL.fade[1] - CRAWL.fade[0]), 0, 1);
+var w = CRAWL.w * s;
+g.drawImage(tex, 0, v, CRAWL.w, Math.max(1, 2 / (s * s)), 960 - w / 2, y - 1, w, 2);
+}
+g.globalAlpha = 1; g.imageSmoothingEnabled = false;
 if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
 };
-R.introDone = function () { return G.stateT > STORY.length * 50 + 150; };
+R.introDone = function () { return G.stateT > crawlEnd(); };
 var PRO2 = ['龍が倒れた、あの夜から――', '長きにわたり、鹿児島の地下で進められていた計画が動き始めた。', 'その夜、玉龍学園から、鹿児島全土に布告が届いた。', '《玉龍帝国》の成立。その玉座に座る者の名は、まだ誰も知らない。', '各地に潜んでいた帝国の機械兵が、一斉に動き出す。', 'そして、帝王直属の騎士たちが姿を現した。', '鹿児島全土は、静かに帝国の支配下へと置かれていく。', '',
 '「龍を討った反逆者（REBELL）を、捕らえよ」――帝国の布告。', '紅と蒼は、反逆者として帝国のお尋ね者となった。', '',
 '信じていた人に、裏切られた。', '守ってくれた人を、置いてきた。', '',
