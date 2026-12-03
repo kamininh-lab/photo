@@ -11734,6 +11734,24 @@ window.REBELL_TAMARIN = {
     }
     q.putImageData(d, 0, 0); return c;
   }
+  // 青い月の中の少女の影（2026-12-03 の要望「青い月にルイの影もうっすら入れて」）。
+  //   月詠 ルイの立ち姿（art/source の FFF4D309、上げない素材）を見ながら、全身の輪郭（長い髪・ケープ・左右非対称のスカート・ブーツ）を手でなぞった多角形。絵そのものは使わない。
+  //   座標は立ち姿の切り出し（幅 400 に縮めたもの）の上での位置。小さな画面（k 倍）に塗ってふちを切り、ドットの粗さで広げる
+  var RUI_SIL = [[205, 6], [240, 12], [262, 30], [280, 65], [292, 110], [305, 140], [340, 150], [388, 132], [370, 160], [330, 175], [312, 200], [330, 240], [350, 280], [392, 300], [360, 312], [352, 340], [362, 398], [328, 405], [330, 445],
+    [350, 560], [360, 680], [372, 800], [376, 1012], [300, 1000], [292, 1170], [150, 1170], [150, 1045], [60, 1000], [45, 880], [58, 800], [100, 700], [120, 650], [72, 612],
+    [62, 560], [72, 500], [80, 440], [92, 380], [100, 320], [104, 260], [110, 205], [125, 170], [142, 130], [152, 90], [162, 50], [178, 20]];
+  var RUI_HOLE = [[[124, 236], [142, 232], [150, 430], [138, 470], [122, 430]],      // 抜くすき間: 左の髪と腕の間・右の髪の房とケープの間・スカートの下の両足の間
+    [[350, 316], [380, 312], [354, 346]], [[205, 1040], [232, 1040], [222, 1110], [214, 1110]]];
+  var RS = { k: 0.1, s: 0.205, cx: 215, dx: -26 }, ruiSil = null;      // s = 画面での倍率、cx = 体の中心の x、dx = 月の中心からのずれ
+  function makeRuiSil() {
+    var k = RS.k, c = R.mk(Math.ceil(400 * k), Math.ceil(1172 * k)), q = c.getContext('2d'), i;
+    function poly(P) { q.beginPath(); P.forEach(function (p, j) { if (j) q.lineTo(p[0] * k, p[1] * k); else q.moveTo(p[0] * k, p[1] * k); }); q.closePath(); q.fill(); }
+    q.fillStyle = '#000'; poly(RUI_SIL);
+    q.globalCompositeOperation = 'destination-out'; RUI_HOLE.forEach(poly); q.globalCompositeOperation = 'source-over';
+    var d = q.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (i = 0; i < a.length; i += 4) { a[i] = 2; a[i + 1] = 6; a[i + 2] = 26; a[i + 3] = a[i + 3] > 110 ? 255 : 0; }
+    q.putImageData(d, 0, 0); return c;
+  }
   function titleBlueMoon(g, t) {
     var sky = R.BG.sky, x = BM.x, y = BM.y, r = BM.r, i;
     if (!blueTex) blueTex = makeBlueTex(sky);
@@ -11745,6 +11763,12 @@ window.REBELL_TAMARIN = {
     g.imageSmoothingEnabled = false; g.drawImage(blueTex, x - r, y - r, r * 2, r * 2);
     var mg = g.createLinearGradient(0, y - r, 0, y + r); mg.addColorStop(0, 'rgba(80,170,255,.18)'); mg.addColorStop(1, 'rgba(0,14,80,.45)');
     g.fillStyle = mg; g.fillRect(x - r, y - r, r * 2, r * 2);
+    // 月の中に、うっすらと少女の影（月詠 ルイ。名前は出さない）。ゆっくり濃くなったり薄れたりする。雲の筋はその手前を流れる
+    if (!ruiSil) ruiSil = makeRuiSil();
+    var rs = RS.s / RS.k, ra = 0.4 + 0.12 * Math.sin(t * 0.021);
+    g.globalAlpha = ra; g.shadowColor = 'rgba(150,210,255,.8)'; g.shadowBlur = 12;
+    g.drawImage(ruiSil, Math.round(x + RS.dx - RS.cx * RS.s), Math.round(y - r * 0.9), ruiSil.width * rs, ruiSil.height * rs);
+    g.globalAlpha = 1; g.shadowBlur = 0;
     for (i = 0; i < 3; i++) {      // 月の前を流れる雲の筋（紅い月とは逆に、右から左へ）
       var w = r * (1 + fhash(i * 5 + 2) * 0.8), span = r * 2 + w * 2, cx = x + r - ((t * (0.22 + 0.12 * fhash(i + 9)) + fhash(i * 11) * 900) % span) + w, cy = y - r * 0.4 + i * r * 0.42;
       g.fillStyle = 'rgba(4,8,26,.55)'; g.fillRect(cx - w, cy, w, 6); g.fillRect(cx - w * 0.75, cy + 8, w * 0.5, 3);
