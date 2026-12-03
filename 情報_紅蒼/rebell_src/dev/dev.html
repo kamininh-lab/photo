@@ -11159,8 +11159,10 @@ ohama: [
 { who: 'aoi', face: 'cool', text: ['うん、寝かせておいてあげよう。', '……行こう、紅。'] }
 ],
 ohama_end: [
-{ who: 'kurenai', face: 'cheer', text: ['祭壇、着いたー！', '月と潮、なんだか楽しくなってきちゃった。'] },
+{ who: 'kurenai', face: 'cheer', text: ['月の門、着いたー！', '封印の扉も、ちゃんと ひらいたよ！'] },
 { who: 'rui', face: 'smile', text: ['……思ったより、ずっと早い。', '青い月は、二人を、気に入ったみたい。'] },
+{ who: 'aoi', face: 'normal', text: ['途中の古い碑文……青い月のことが、刻んであった。', '月の譜も、星の階も、ずっと昔に だれかが作ったのね。'] },
+{ who: 'rui', face: 'think', text: ['この島の人たちは、むかし、月と話していた。', '……いまは、もう、だれも読めないけれど。'] },
 { who: 'aoi', face: 'normal', text: ['教えて。青い月は、なに？', '紅い月と、なにか関係があるの？'] },
 { who: 'rui', face: 'sad', text: ['……それを話すには、まだ、月が満ちていない。', 'いまは、潮の動かし方だけ、覚えていて。'] },
 { who: 'kurenai', face: 'surprise', ev: 'robots', text: ['わっ、機兵！', 'まだ、あんなに いたの！？'] },
@@ -22188,9 +22190,12 @@ debug: { god: false, blind: false, hurt: function (n) { if (Z) hurt(n, Z.x - 1, 
 (function () {
 'use strict';
 var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
-var PI = Math.PI, W = 480, H = 270, T = 16, MW = 210, MH = 30;
+var PI = Math.PI, W = 480, H = 270, T = 16, MW = 318, MH = 30;
 var SURF = [26 * T, 22 * T, 18 * T], PH_NAME = ['新月', '半月', '満月'], TIDE_T = 70;
-var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', rui: '#8fd0ff', honoka: '#ffc0dc' }, NM = { kurenai: '紅', aoi: '蒼', rui: '？？？', honoka: 'ほのか' };
+var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', rui: '#8fd0ff', honoka: '#ffc0dc', stone: '#c8d4ff' }, NM = { kurenai: '紅', aoi: '蒼', rui: '？？？', honoka: 'ほのか', stone: '古い碑文' };
+var A = 176, B = 209, C = 243, D = 263, E = 286;
+var SEQ = [0, 2, 1, 2], SETTLE = 30, RG = 8;
+var MV_BEST = 34;
 var ST = { kurenai: { spd: 1.75, swim: 0.6, dmg: 14, len: 16, reach: 27 }, aoi: { spd: 2.05, swim: 0.74, dmg: 10, len: 12, reach: 24 } };
 var GRAV = 0.32, JUMP = -5.9, BOOT_T = 160, ROBOT_HP = 36;
 var M = null, Z = null, ckpt = 0, keep = null, seedN = null, rng = Math.random;
@@ -22202,13 +22207,21 @@ function other(w) { return w === 'kurenai' ? 'aoi' : 'kurenai'; }
 function lerp(a, b, u) { return a + (b - a) * u; }
 function mix(c1, c2, u) { var o = [0, 0, 0], i; for (i = 0; i < 3; i++) o[i] = Math.round(lerp(c1[i], c2[i], u)); return 'rgb(' + o[0] + ',' + o[1] + ',' + o[2] + ')'; }
 var GROUND = [[0, 13, 17, 1], [14, 15, 19, 1], [16, 17, 21, 1], [18, 19, 24, 2], [20, 40, 26, 2], [41, 50, 18, 2], [51, 66, 22, 2], [67, 71, 18, 2], [72, 90, 26, 2],
-[91, 98, 15, 2], [99, 100, 18, 2], [101, 118, 22, 2], [119, 142, 26, 2], [143, 152, 16, 3], [153, 154, 19, 3], [155, 175, 22, 3], [176, 209, 18, 3]];
+[91, 98, 15, 2], [99, 100, 18, 2], [101, 118, 22, 2], [119, 142, 26, 2], [143, 152, 16, 3], [153, 154, 19, 3], [155, 175, 22, 3],
+[A, A + 6, 18, 3], [A + 7, B - 1, 27, 2],
+[B, B + 6, 15, 2], [B + 7, B + 10, 18, 3], [B + 11, C - 5, 26, 3], [C - 4, C - 1, 18, 3],
+[C, C + 9, 29, 2], [C + 10, C + 11, 12, 2], [C + 12, D - 5, 29, 2], [D - 4, D - 3, 18, 2], [D - 2, D - 1, 15, 2],
+[D, D + 3, 12, 3], [D + 4, D + 5, 14, 3], [D + 6, D + 7, 16, 3], [D + 8, MW - 1, 18, 3]];
 var BOXES = [[28, 8, 33, 23, 2], [29, 6, 32, 7, 2], [30, 4, 31, 5, 2],
 [73, 6, 76, 23, 2], [74, 4, 75, 5, 2],
 [97, 3, 118, 8, 2], [103, 9, 118, 18, 2], [100, 2, 112, 2, 2], [104, 1, 109, 1, 2],
-[160, 5, 160, 11, 3], [169, 5, 169, 11, 3], [159, 4, 161, 5, 3], [168, 4, 170, 5, 3]];
-var PILLARS = [[36, 37, 22, 2], [125, 127, 16, 2], [140, 142, 16, 2], [133, 134, 22, 2]];
-var CARVE = [[67, 19, 69, 21]];
+[160, 5, 160, 11, 3], [169, 5, 169, 11, 3], [159, 4, 161, 5, 3], [168, 4, 170, 5, 3],
+[A + 12, 9, A + 18, 17, 2], [A + 27, 15, A + 28, 15, 2],
+[B + 6, 0, C - 5, 10, 3], [B + 19, 11, B + 19, 16, 3]];
+var PILLARS = [[36, 37, 22, 2], [125, 127, 16, 2], [140, 142, 16, 2], [133, 134, 22, 2],
+[A + 22, A + 23, 20, 2],
+[B + 19, B + 19, 21, 3], [B + 20, B + 22, 22, 3], [B + 27, B + 27, 21, 3]];
+var CARVE = [[67, 19, 69, 21], [B + 9, 0, B + 9, 10]];
 function build() {
 var col = new Uint8Array(MW * MH), mat = new Uint8Array(MW * MH), x, y;
 function box(x0, y0, x1, y1, m) { for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { col[y * MW + x] = 1; mat[y * MW + x] = m; } }
@@ -22216,33 +22229,63 @@ GROUND.concat(PILLARS).forEach(function (q) { box(q[0], q[2], q[1], MH - 1, q[3]
 BOXES.forEach(function (q) { box(q[0], q[1], q[2], q[3], q[4]); });
 CARVE.forEach(function (q) { for (y = q[1]; y <= q[3]; y++) for (x = q[0]; x <= q[2]; x++) { col[y * MW + x] = 0; mat[y * MW + x] = 0; } });
 M = {
-col: col, mat: mat, start: [6 * T, 17 * T], goalX: 190 * T, goalY: 18 * T,
+col: col, mat: mat, start: [6 * T, 17 * T], goalX: (E + 14) * T, goalY: 18 * T,
 urch: {},
-jelly: [[54, 58, 0], [58, 63, 1.7], [128.6, 132, 0.6]],
+jelly: [[54, 58, 0], [58, 63, 1.7], [128.6, 132, 0.6], [C + 1, C + 9, 0.3], [C + 12.5, D - 5, 1.4]],
 rafts: [[87, 3], [122, 3], [136, 3]],
 robots: [[108, 105, 110, 22], [114, 111, 117, 22], [165, 162, 167, 22]],
-gates: [{ x: 97, y0: 9, y1: 14, need: 1 }, { x: 160, y0: 12, y1: 21, need: 0 }, { x: 169, y0: 12, y1: 21, need: 2 }],
-bridge: { x: 128 * T, w: 12 * T, x0: 128 * T, x1: 140 * T, y: 16 * T },
-shards: [[37 * T, 22 * T - 14], [68.5 * T, 22 * T - 12], [88.5 * T, 245], [134 * T, 22 * T - 14], [164.5 * T, 266]],
-shrines: [[44.5 * T, 18 * T], [93.5 * T, 15 * T], [146.5 * T, 16 * T]],
+gates: [{ x: 97, y0: 9, y1: 14, need: 1 }, { x: 160, y0: 12, y1: 21, need: 0 }, { x: 169, y0: 12, y1: 21, need: 2 },
+{ x: C - 5, y0: 11, y1: 25, need: -1, key: 'crystal' }, { x: E - 1, y0: 7, y1: 17, need: -1, key: 'seal' }],
+bridges: [{ x: 128 * T, w: 12 * T, y: 16 * T, bridge: true }, { x: (C + 12) * T, w: 8 * T, y: 12 * T, bridge: true }],
+stars: [{ x: (C + 1) * T, w: 2 * T, y: 16 * T, star: true }, { x: (C + 4) * T, w: 2 * T, y: 14 * T, star: true }, { x: (C + 7) * T, w: 2 * T, y: 12 * T, star: true }, { x: (C + 5) * T, w: 2 * T, y: 9 * T, star: true }],
+pumice: [[(A + 9) * T + 2, 27]],
+lanterns: [[(A + 5.5) * T, 18 * T]],
+beam: B + 9,
+mirrors: [[B + 9, 17, '/'], [B + 19, 17, '/'], [B + 19, 20, '/']],
+crystal: [B + 27, 20],
+seal: { x0: D + 8, x1: E - 2 },
+tabs: [[150 * T, 16 * T, ['青き月　満つれば　海は　昇り', '欠くれば　海は　眠る']],
+[(A + 3.5) * T, 18 * T, ['海に浮く　白き石は　月の舟', '満ち潮に　乗りて　高きへ　至る']],
+[(B + 4.5) * T, 15 * T, ['月の光は　鏡にて　曲がり', '水に入りては　消ゆ']],
+[(C - 3.4) * T, 18 * T, ['月の隠るる夜　星　降りて　階となる']],
+[(D + 10.5) * T, 18 * T, ['月の譜　―　闇　満　半　満', 'とどまりし月のみ　うたう']],
+[(E + 3.5) * T, 18 * T, ['ふたつの月　ひとつの空に　並ぶ夜', '門は　見上げる者を　待つ']]],
+shards: [[37 * T, 22 * T - 14], [68.5 * T, 22 * T - 12], [88.5 * T, 245], [134 * T, 22 * T - 14], [164.5 * T, 266],
+[(A + 28) * T, 15 * T - 12], [(B + 27.5) * T, 18 * T + 2, 'crystal'], [(C + 6) * T, 9 * T - 12]],
+shrines: [[44.5 * T, 18 * T], [93.5 * T, 15 * T], [146.5 * T, 16 * T], [(A + 1.5) * T, 18 * T], [(B + 2.5) * T, 15 * T], [(C - 2) * T, 18 * T], [(D + 1.5) * T, 12 * T]],
 rui: [[17.5 * T, null, -1, -1, null],
 [38.5 * T, null, 41 * T, 51 * T, ['欠けた月は、道をひらく。満ちた月は、道をかくす。', '……逆のことも、ある。']],
 [99.5 * T, 18 * T, 91 * T, 97 * T + 6, ['半分の月でしか、開かない門もある。', '鉄の人たちは、潮に弱い。水が引いた、すぐあとは、もっと。']],
 [134.5 * T, 16 * T, 119 * T, 131 * T, ['月の道。', '満ちた月の夜にだけ、かかる橋。']],
-[195 * T, 18 * T, 170 * T, 99999, null]],
-weeds: [], honoka: [9.5 * T, 17 * T]
+[(A + 20.5) * T, null, (A + 7) * T, (A + 11) * T, ['軽い石は、潮と一緒に、のぼっていく。', 'くぐるときと、越えるとき。月の形は、ひとつじゃない。']],
+[(B + 21.5) * T, 22 * T, B * T, (B + 8) * T, ['月の光は、水の中までは、届かない。', '鏡は、向きを変えるだけ。……行き先を決めるのは、あなたたち。']],
+[(C + 10.5) * T, 12 * T, (C - 4) * T, (C + 6) * T, ['月が隠れると、星が、降りてくる。', '満ちた月と、欠けた月。どちらも、道になる。']],
+[(D + 18.5) * T, 18 * T, (D + 4) * T, (D + 14) * T, ['この扉は、月のうたで、ひらく。', '月は、とどまったところで、うたう。']],
+[(E + 19) * T, 18 * T, E * T, 99999, null]],
+weeds: [], glyph: [], flowers: [], honoka: [9.5 * T, 17 * T]
 };
 for (x = 53; x <= 63; x++) M.urch[x] = 22;
-for (x = 20; x < 176; x++) { y = floorRow(x); if (y >= 22 && hash(x * 7 + 3) < 0.3 && !M.urch[x]) M.weeds.push([x * T + 3 + (hash(x) * 10 | 0), y * T, 8 + (hash(x * 3) * 10 | 0)]); }
+for (x = 20; x < MW - 2; x++) { y = floorRow(x); if (y >= 22 && y < MH - 1 && hash(x * 7 + 3) < 0.3 && !M.urch[x]) M.weeds.push([x * T + 3 + (hash(x) * 10 | 0), y * T, 8 + (hash(x * 3) * 10 | 0)]); }
+for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) if (mat[y * MW + x] === 3 && hash(x * 31 + y * 17) < 0.07) M.glyph.push([x, y]);
+for (x = 20; x < MW - 2; x++) { y = topRow(x); if (y > 0 && y <= 20 && hash(x * 41 + 5) < 0.16) M.flowers.push([x * T + 4 + (hash(x * 9) * 8 | 0), y * T, hash(x * 13)]); }
 M.img = paintTerrain();
 }
 function floorRow(tx) { for (var y = MH - 1; y >= 0; y--) if (!M.col[y * MW + tx]) return y + 1; return 0; }
+function topRow(tx) { for (var y = 0; y < MH; y++) if (M.col[y * MW + tx]) return y; return MH; }
 function tileSolid(tx, ty) { return tx < 0 || tx >= MW || ty >= MH ? true : ty < 0 ? false : M.col[ty * MW + tx] === 1; }
 function gateAt(tx, ty) { var L = Z.gates, i; for (i = 0; i < L.length; i++) if (L[i].x === tx && ty >= L[i].y0 && ty <= L[i].y1 && L[i].open < 0.85) return true; return false; }
 function solid(px, py) { var tx = Math.floor(px / T), ty = Math.floor(py / T); return tileSolid(tx, ty) || gateAt(tx, ty); }
-function boxHit(x, y) {
+function pumAt(x0, y0, x1, y1, skip) {
+var L = Z.pum, i, p; for (i = 0; i < L.length; i++) { p = L[i]; if (p !== skip && x1 > p.x && x0 < p.x + p.w && y1 > p.y && y0 < p.y + p.h) return p; } return null;
+}
+function boxHit(x, y, noPum) {
 var xs = [x - 5, x + 4.99], ys = [y - 28, y - 14, y - 0.01], i, j;
 for (i = 0; i < 2; i++) for (j = 0; j < 3; j++) if (solid(xs[i], ys[j])) return true;
+return !noPum && !!pumAt(x - 5, y - 28, x + 5, y);
+}
+function rectHit(x, y, w, h) {
+var xs = [x + 0.01, x + w / 2, x + w - 0.01], ys = [y + 0.01, y + h - 0.01], i, j;
+for (i = 0; i < 3; i++) for (j = 0; j < 2; j++) if (solid(xs[i], ys[j])) return true;
 return false;
 }
 function groundBelow(px, py) { var tx = Math.floor(px / T), ty; for (ty = Math.max(0, Math.floor(py / T)); ty < MH; ty++) if (tileSolid(tx, ty)) return ty * T; return MH * T; }
@@ -22256,10 +22299,15 @@ var PAL = {
 function paintTerrain() {
 var q = mk(MW * T, MH * T), c = q[0], g = q[1], x, y, m, P, d, n, k, i;
 function colm(cx, top, bot, w) { g.fillStyle = '#3a4684'; g.fillRect(cx - w / 2, top, w, bot - top); g.fillStyle = '#56649e'; g.fillRect(cx - w / 2, top, 2, bot - top); g.fillStyle = '#2a3468'; g.fillRect(cx + w / 2 - 2, top, 2, bot - top); g.fillStyle = '#6a78b4'; g.fillRect(cx - w / 2 - 2, top, w + 4, 4); g.fillRect(cx - w / 2 - 2, bot - 4, w + 4, 4); for (var yy = top + 10; yy < bot - 8; yy += 12) { g.fillStyle = '#2a3468'; g.fillRect(cx - w / 2 + 2, yy, w - 4, 1); } }
-[146, 150, 157, 163, 166, 172, 178, 182, 186, 203, 207].forEach(function (tx, j) { var f = floorRow(tx) * T; colm(tx * T + 8, f - 70 - (j % 3) * 14, f, 10); });
-colm(192 * T, 18 * T - 120, 18 * T, 14); colm(198 * T, 18 * T - 120, 18 * T, 14);
-g.fillStyle = '#56649e'; g.fillRect(191 * T - 6, 18 * T - 132, 8 * T + 12, 12); g.fillStyle = '#7a88c4'; g.fillRect(191 * T - 6, 18 * T - 132, 8 * T + 12, 3);
-g.strokeStyle = '#3a4684'; g.lineWidth = 6; g.beginPath(); g.arc(195 * T, 18 * T - 120, 40, PI, 0); g.stroke(); g.strokeStyle = '#7a88c4'; g.lineWidth = 2; g.beginPath(); g.arc(195 * T, 18 * T - 120, 43, PI, 0); g.stroke();
+[146, 150, 157, 163, 166, 172, A + 2, D + 9, D + 13, E + 2, E + 6, E + 10, E + 27, E + 31].forEach(function (tx, j) { var f = floorRow(tx) * T; colm(tx * T + 8, f - 70 - (j % 3) * 14, f, 10); });
+var gx = E + 19;
+colm((gx - 3) * T, 18 * T - 120, 18 * T, 14); colm((gx + 3) * T, 18 * T - 120, 18 * T, 14);
+g.fillStyle = '#56649e'; g.fillRect((gx - 4) * T - 6, 18 * T - 132, 8 * T + 12, 12); g.fillStyle = '#7a88c4'; g.fillRect((gx - 4) * T - 6, 18 * T - 132, 8 * T + 12, 3);
+g.strokeStyle = '#3a4684'; g.lineWidth = 6; g.beginPath(); g.arc(gx * T, 18 * T - 120, 40, PI, 0); g.stroke(); g.strokeStyle = '#7a88c4'; g.lineWidth = 2; g.beginPath(); g.arc(gx * T, 18 * T - 120, 43, PI, 0); g.stroke();
+g.fillStyle = '#26306a'; g.fillRect((D + 14) * T, 4 * T, (E - D - 14) * T, 14 * T); g.fillStyle = '#323e80'; g.fillRect((D + 14) * T, 4 * T, (E - D - 14) * T, 3);
+for (y = 5; y < 18; y++) for (x = D + 14; x < E; x++) { g.fillStyle = '#1e2858'; g.fillRect(x * T, y * T + 15, T, 1); g.fillRect(x * T + ((y % 2) ? 7 : 15), y * T, 1, T); }
+g.fillStyle = '#3a4684'; g.fillRect((D + 13) * T + 4, 3 * T, 10, 15 * T); g.fillRect(E * T - 14, 3 * T, 10, 15 * T); g.fillStyle = '#56649e'; g.fillRect((D + 13) * T, 3 * T - 6, (E - D - 13) * T + 4, 8);
+g.fillStyle = '#93a4dc'; for (y = 0; y < 11; y += 2) { g.fillRect((B + 9) * T - 1, y * T + 3, 1, 10); g.fillRect((B + 10) * T, y * T + 3, 1, 10); }
 for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {
 m = M.mat[y * MW + x]; if (!m) continue; P = PAL[m];
 for (d = 0; d < 4 && y - d - 1 >= 0 && M.col[(y - d - 1) * MW + x]; d++) { }
@@ -22317,6 +22365,17 @@ q = mk(16, 18); g = q[1];
 g.fillStyle = 'rgba(150,220,255,0.85)'; g.fillRect(3, 1, 10, 2); g.fillRect(1, 3, 14, 5); g.fillRect(2, 8, 12, 1); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(4, 2, 4, 1); g.fillRect(3, 4, 2, 2); g.fillStyle = 'rgba(255,150,220,0.8)'; g.fillRect(6, 5, 4, 2);
 g.fillStyle = 'rgba(150,220,255,0.6)'; for (i = 0; i < 4; i++) { g.fillRect(3 + i * 3, 9, 1, 4 + (i % 2) * 3); g.fillRect(4 + i * 3, 12 + (i % 2) * 2, 1, 3); }
 ART.jelly = q[0];
+q = mk(28, 12); g = q[1];
+g.fillStyle = '#5a5e7a'; g.fillRect(1, 1, 26, 11); g.fillRect(0, 3, 28, 7); g.fillStyle = '#c8c8d8'; g.fillRect(2, 1, 24, 9); g.fillRect(1, 3, 26, 5); g.fillStyle = '#e8e8f2'; g.fillRect(3, 1, 20, 2); g.fillRect(2, 3, 6, 2);
+for (i = 0; i < 14; i++) { g.fillStyle = i % 3 ? '#8a8ca8' : '#6a6e8c'; g.fillRect(2 + (hash(i * 7 + 1) * 23 | 0), 3 + (hash(i * 5 + 2) * 6 | 0), 1 + (i % 2), 1); }
+g.fillStyle = '#9a9cb4'; g.fillRect(2, 9, 24, 1); ART.pumice = q[0];
+q = mk(14, 28); g = q[1];
+g.fillStyle = '#56649e'; g.fillRect(5, 12, 4, 13); g.fillRect(2, 24, 10, 4); g.fillRect(1, 8, 12, 4); g.fillStyle = '#7a88c4'; g.fillRect(0, 2, 14, 3); g.fillRect(3, 0, 8, 2); g.fillStyle = '#2a3468'; g.fillRect(3, 5, 8, 4); g.fillStyle = '#93a4dc'; g.fillRect(1, 8, 12, 1); g.fillRect(2, 24, 10, 1);
+ART.lantern = q[0];
+q = mk(22, 30); g = q[1];
+g.fillStyle = '#1c2450'; g.fillRect(1, 4, 20, 26); g.fillRect(3, 1, 16, 3); g.fillStyle = '#3a4684'; g.fillRect(2, 4, 18, 25); g.fillRect(4, 2, 14, 3); g.fillStyle = '#56649e'; g.fillRect(2, 4, 2, 25); g.fillRect(4, 2, 14, 1);
+g.fillStyle = '#26306a'; for (i = 0; i < 5; i++) g.fillRect(6, 9 + i * 4, 10 - (i % 2) * 3, 1);
+g.fillStyle = '#2a3468'; g.fillRect(0, 27, 22, 3); ART.tablet = q[0];
 }
 function moonShape(g, cx, cy, r, f, lit, dark, darkA) {
 g.fillStyle = lit; g.beginPath(); g.arc(cx, cy, r, 0, PI * 2); g.fill();
@@ -22331,11 +22390,15 @@ var z = {
 t: 0, idleT: 0, state: 'ready', x: s[0], y: s[1], vx: 0, vy: 0, face: 1, ground: true, swim: false, wet: false, on: null, moving: false, walkA: 0,
 atk: 0, atkLen: 1, atkHit: null, dashT: 0, dashCd: 0, inv: 60, hurtT: 0, bounceT: 0, swT: 0, moonT: 0, moonDir: 0, overA: 0, overT: 0, coyote: 0,
 phase: ph, lv: ph, moves: K ? K.moves : 0, hits: K ? K.hits : 0, got: K ? K.got : 0, kills: K ? K.kills : 0, finish: K ? K.finish : 0,
-gates: M.gates.map(function (q) { return { x: q.x, y0: q.y0, y1: q.y1, need: q.need, open: q.need === ph ? 1 : 0 }; }),
+crystal: !!(K && K.crystal), lit: 0, beam: null, beamA: 0, settleT: 999, seal: { k: K && K.sealDone ? 4 : 0, done: !!(K && K.sealDone), glow: [0, 0, 0, 0], bad: 0, open: 0 },
+gates: M.gates.map(function (q) { return { x: q.x, y0: q.y0, y1: q.y1, need: q.need, key: q.key || null, open: q.key ? ((q.key === 'crystal' && K && K.crystal) || (q.key === 'seal' && K && K.sealDone) ? 1 : 0) : q.need === ph ? 1 : 0 }; }),
+pum: M.pumice.map(function (q) { return { x: q[0], y: q[1] * T - 12, w: 28, h: 12, vx: 0, vy: 0, hx: q[0], hy: q[1] * T - 12, float: 0 }; }),
+mirrors: M.mirrors.map(function (q, i) { return { c: q[0], r: q[1], s: K && K.mirrors ? K.mirrors[i] : q[2], spin: 0, hitT: 0 }; }),
+stars: M.stars.map(function () { return 0; }), lantT: 0, tabT: M.tabs.map(function () { return 0; }),
 rafts: M.rafts.map(function (q) { return { x: q[0] * T, w: q[1] * T, rest: floorRow(q[0] + 1) * T - 7, y: 0 }; }),
 robots: M.robots.map(function (q, i) { return { x: q[0] * T, y: q[3] * T, x0: q[1] * T + 8, x1: q[2] * T + 8, face: -1, st: 'walk', t: 0, hp: ROBOT_HP, flash: 0, animT: i * 9, dead: !!(K && K.robots[i]), deadT: 0, boot: 0 }; }),
 jelly: M.jelly.map(function (q) { return { x0: q[0] * T, x1: q[1] * T, ph: q[2], x: q[0] * T, y: 0, live: false }; }),
-shards: M.shards.map(function (q, i) { return { x: q[0], y: q[1], got: !!(K && K.shards[i]) }; }),
+shards: M.shards.map(function (q, i) { return { x: q[0], y: q[1], got: !!(K && K.shards[i]), need: q[2] || null }; }),
 shrines: M.shrines.map(function (q, i) { return { x: q[0], y: q[1], on: i < ckpt }; }),
 fx: [], pops: [], petals: [], rings: [], camX: 0, camY: 0, shake: 0, flash: 0, banner: null, speech: null, speechCd: 0, paused: false, tut: {}, goalT: 0,
 dusk: 0, duskTo: 0, moonUp: 1, moonLow: 0, surge: 0, endBots: null,
@@ -22346,7 +22409,8 @@ return z;
 }
 function save(i) {
 ckpt = i;
-keep = { phase: Z.phase, moves: Z.moves, hits: Z.hits, got: Z.got, kills: Z.kills, finish: Z.finish, robots: Z.robots.map(function (q) { return q.dead; }), shards: Z.shards.map(function (q) { return q.got; }) };
+keep = { phase: Z.phase, moves: Z.moves, hits: Z.hits, got: Z.got, kills: Z.kills, finish: Z.finish, robots: Z.robots.map(function (q) { return q.dead; }), shards: Z.shards.map(function (q) { return q.got; }),
+crystal: Z.crystal, sealDone: Z.seal.done, mirrors: Z.mirrors.map(function (m) { return m.s; }) };
 }
 function say(who, text, dur, force) { if (!force && (Z.speechCd > 0 || Z.speech)) return; Z.speech = { who: who, text: typeof text === 'string' ? [text] : text, t: dur || 150 }; Z.speechCd = (dur || 150) + 40; }
 function once(key, who, text, dur, soft) { if (Z.tut[key] || (soft && Z.speech)) return false; Z.tut[key] = 1; say(who, text, dur, true); return true; }
@@ -22372,17 +22436,115 @@ Z.lv = Math.abs(d) <= st ? Z.phase : Z.lv + (d > 0 ? st : -st);
 var sy = surfY() - Z.surge;
 if (Z.state === 'play' && Z.moonLow > 0) Z.moonLow = Math.max(0, Z.moonLow - 0.008);
 Z.gates.forEach(function (gt) {
-var want = Z.phase === gt.need ? 1 : 0, was = gt.open;
-if (want === 0 && Math.abs(Z.x - (gt.x * T + 8)) < 14 && Z.y > gt.y0 * T && Z.y - 28 < (gt.y1 + 1) * T) want = 1;
-gt.open = clamp(gt.open + (want ? 0.035 : -0.035), 0, 1);
-if (was < 0.85 && gt.open >= 0.85) { R.snd('checkpoint'); pop(gt.x * T + 8, gt.y0 * T - 6, '門が開いた', '#bfe4ff'); }
+var want = gt.key ? ((gt.key === 'crystal' && Z.crystal) || (gt.key === 'seal' && Z.seal.done) ? 1 : 0) : Z.phase === gt.need ? 1 : 0, was = gt.open;
+if (want === 0 && Math.abs(Z.x - (gt.x * T + 8)) < 12.5 && Z.y > gt.y0 * T && Z.y - 28 < (gt.y1 + 1) * T) want = 1;
+if (want === 0 && pumAt(gt.x * T, gt.y0 * T, gt.x * T + T, (gt.y1 + 1) * T)) want = 1;
+gt.open = clamp(gt.open + (want ? (gt.key ? 0.012 : 0.035) : -0.035), 0, 1);
+if (was < 0.85 && gt.open >= 0.85 && Z.state === 'play') { R.snd('checkpoint'); pop(gt.x * T + 8, (gt.key ? gt.y1 - 3 : gt.y0) * T - 6, gt.key === 'seal' ? '封印がとけた' : gt.key ? '扉が開いた' : '門が開いた', '#bfe4ff'); }
 });
+for (var k = 0; k < Z.stars.length; k++) Z.stars[k] = clamp(Z.stars[k] + (Z.lv <= 0.15 ? 0.06 : -0.06), 0, 1);
 Z.rafts.forEach(function (rf) { rf.y = Math.min(sy - 3, rf.rest); });
+if (Z.state !== 'play') Z.pum.forEach(function (p) { updPumice(p, sy); });
 Z.jelly.forEach(function (j) {
 var u = (Math.sin((Z.t + Z.idleT) * 0.012 + j.ph) + 1) / 2, fl; j.x = lerp(j.x0, j.x1, u); fl = groundBelow(j.x, sy);
 j.live = fl - sy >= 30; j.y = j.live ? sy + 15 + Math.sin((Z.t + Z.idleT) * 0.05 + j.ph * 3) * 3 : fl - 5;
 });
 return sy;
+}
+function playerIn(x, y, w, h) { return Z.x + 5 > x && Z.x - 5 < x + w && Z.y > y && Z.y - 28 < y + h; }
+function updPumice(p, sy) {
+var eq = sy - 4, carry = Z.on === p, s, n, k, ny, nx;
+if (p.y > eq + 0.6) { p.vy = Math.max(-1.4, p.vy - 0.12); }
+else if (p.y < eq - 0.6) p.vy = Math.min(5, p.vy + GRAV);
+else p.vy = (eq - p.y) * 0.3;
+p.float = p.y + p.h > sy + 1 ? 1 : 0;
+s = p.vy > 0 ? 1 : -1; n = Math.abs(p.vy);
+while (n > 0.001) {
+k = Math.min(1, n); ny = p.y + s * k;
+if (rectHit(p.x, ny, p.w, p.h) || pumAt(p.x, ny, p.x + p.w, ny + p.h, p)) { p.vy = 0; break; }
+if (carry) { if (boxHit(Z.x, Z.y + s * k, true)) { p.vy = 0; break; } }
+else if (playerIn(p.x, ny, p.w, p.h)) { p.vy = 0; break; }
+p.y = ny; if (carry) Z.y += s * k; n -= k;
+}
+if (p.vx) {
+nx = p.x + p.vx;
+if (rectHit(nx, p.y, p.w, p.h) || playerIn(nx, p.y, p.w, p.h) || nx < T || nx + p.w > (MW - 1) * T) p.vx = 0; else { if (carry) { if (!boxHit(Z.x + p.vx, Z.y, true)) Z.x += p.vx; } p.x = nx; }
+p.vx *= p.float ? 0.86 : 0.5; if (Math.abs(p.vx) < 0.04) p.vx = 0;
+}
+}
+function pushPum(p, d) {
+var s = d > 0 ? 1 : -1, n = Math.abs(d), k, done = 0, nx;
+while (n > 0.001) { k = Math.min(0.5, n); nx = p.x + s * k; if (rectHit(nx, p.y, p.w, p.h) || pumAt(nx, p.y, nx + p.w, p.y + p.h, p) || nx < T || nx + p.w > (MW - 1) * T) break; p.x = nx; done += s * k; n -= k; }
+if (done && p.float) p.vx = done * 0.5;
+if (done && (Z.t & 15) === 0) { if (p.float) splash(p.x + (s > 0 ? p.w : 0), p.y + p.h - 4, 3); else R.snd('land'); }
+return done;
+}
+function calcBeam(sy) {
+var a = clamp((Z.lv - 0.55) / 0.45, 0, 1), c = M.beam, r = 0, dc = 0, dr = 1, pts, n = 0, nc, nr, i, m, hit;
+Z.beamA = a; Z.beam = null; Z.lit = 0; Z.beamWet = null; Z.mirrors.forEach(function (q) { q.on = 0; });
+if (a <= 0.01) return;
+pts = [[c * T + 8, 0]];
+while (n++ < 90) {
+nc = c + dc; nr = r + dr;
+if (nc < 0 || nc >= MW || nr < 0 || nr >= MH) break;
+if (nr * T + 8 > sy) { var ey = dr > 0 ? Math.max(r * T + 8, sy) : r * T + 8; pts.push([c * T + 8 + dc * 8, ey]); if (dr > 0) Z.beamWet = [c * T + 8, ey]; Z.beam = pts; return; }
+if (tileSolid(nc, nr) || gateAt(nc, nr)) { pts.push([c * T + 8 + dc * 8, r * T + 8 + dr * 8]); Z.beam = pts; return; }
+if (nc === M.crystal[0] && nr === M.crystal[1]) { pts.push([nc * T + 8, nr * T + 8]); Z.lit = 1; Z.beam = pts; return; }
+hit = null; for (i = 0; i < Z.mirrors.length; i++) { m = Z.mirrors[i]; if (m.c === nc && m.r === nr) hit = m; }
+c = nc; r = nr;
+if (hit) { pts.push([c * T + 8, r * T + 8]); hit.on = 1; var t0 = dc; if (hit.s === '/') { dc = -dr; dr = -t0; } else { dc = dr; dr = t0; } }
+}
+pts.push([c * T + 8, r * T + 8]); Z.beam = pts;
+}
+function useBlade() {
+var i, m, mx, my, best = -1, bd = 1e9, d;
+for (i = 0; i < Z.mirrors.length; i++) {
+m = Z.mirrors[i]; mx = m.c * T + 8; my = m.r * T + 8; d = (mx - Z.x) * Z.face;
+if (d > -10 && d < 36 && Math.abs(my - (Z.y - 14)) < 30 && Math.abs(mx - Z.x) < bd) { bd = Math.abs(mx - Z.x); best = i; }
+}
+if (best >= 0) {
+m = Z.mirrors[best]; mx = m.c * T + 8; my = m.r * T + 8;
+if (!Z.ground && !Z.swim) { pop(mx, my - 14, '足場がないと、回せない', '#c8c0f0'); R.snd('deny'); return true; }
+m.s = m.s === '/' ? '\\' : '/'; m.spin = 12; m.hitT = 20; R.snd('mirror'); spark(mx, my, 10, ['#dff2ff', '#8fd0ff', '#ffffff'], 1.6);
+once('mir', other(G.pl.who), ['鏡が回った……！', '光の向きが、変わるのね。'], 160, true);
+return true;
+}
+var L = M.lanterns[0];
+if (L && Math.abs(L[0] - Z.x) < 30 && (L[0] - Z.x) * Z.face > -10 && Math.abs(L[1] - Z.y) < 20) {
+Z.lantT = 40; R.snd('checkpoint');
+Z.pum.forEach(function (p) {
+if (Z.on === p || playerIn(p.hx, p.hy, p.w, p.h)) return;
+petals(p.x + p.w / 2, p.y + 6, 10); p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; ring(p.x + p.w / 2, p.y + 10); spark(p.x + p.w / 2, p.y + 4, 12, ['#dff2ff', '#8fd0ff'], 1.4);
+});
+pop(L[0], L[1] - 40, '軽石が、もとの場所へ', '#dff2ff');
+return true;
+}
+return false;
+}
+function updSeal() {
+var S = Z.seal, inRoom = Z.x >= M.seal.x0 * T && Z.x <= (M.seal.x1 + 1) * T, p = Z.phase, i;
+if (Z.lv === Z.phase) Z.settleT++; else Z.settleT = 0;
+for (i = 0; i < 4; i++) S.glow[i] = clamp(S.glow[i] + (i < S.k ? 0.05 : -0.08), 0, 1);
+if (S.bad > 0) S.bad--;
+if (S.done || Z.settleT !== SETTLE || !inRoom) return;
+var snd = ['moon_new', 'moon_half', 'moon_full'];
+if (p === SEQ[S.k]) { S.k++; R.snd(snd[p]); sealNote(S.k - 1); }
+else if (S.k > 0 && p === SEQ[S.k - 1]) return;
+else {
+if (S.k > 0) { S.k = 0; S.bad = 50; R.snd('deny'); pop((E - 5) * T, 9 * T, '譜が乱れた', '#ff9ab0'); once('sealbad', 'kurenai', ['あれっ、消えちゃった……。', '途中の形で止まると、やり直しみたい。続けて動かそう！'], 220); }
+if (p === SEQ[0]) { S.k = 1; R.snd(snd[p]); sealNote(0); }
+}
+if (S.k >= SEQ.length) { S.done = true; R.snd('seal'); Z.shake = 5; Z.flash = 0; banner('月の譜　―　封印がとける', '#dff2ff', 150); spark((E - 1) * T + 8, 12 * T, 30, ['#dff2ff', '#8fd0ff', '#ffffff'], 2.4); }
+}
+function sealNote(i) { var x = sealDisk(i); pop(x[0], x[1] + 22, PH_NAME[SEQ[i]], '#dff2ff'); spark(x[0], x[1], 14, ['#dff2ff', '#8fd0ff', '#ffffff'], 1.8); ring(x[0], x[1] + 8, '#dff2ff'); }
+function sealDisk(i) { return [(D + 15.5 + i * 2) * T, 14.5 * T]; }
+function readTabs() {
+M.tabs.forEach(function (q, i) {
+if (Z.tabT[i] > 0) Z.tabT[i]--;
+var near = Math.abs(q[0] - Z.x) < 20 && Math.abs(q[1] - Z.y) < 24;
+if (near && Z.tabT[i] <= 0 && !(Z.speech && Z.speech.who === 'stone')) { say('stone', q[2], 300, true); R.snd('select'); Z.tabT[i] = 900; }
+if (near) Z.tabNear = i;
+});
 }
 function hurt(dmg, sx, quiet) {
 if (Z.inv > 0 || Z.state !== 'play' || R.Tide.debug.god) return false;
@@ -22398,23 +22560,40 @@ else { Z.state = 'over'; Z.overT = 80; Z.overA = 0; }
 return true;
 }
 function moveX(dx) {
-var s = dx > 0 ? 1 : -1, n = Math.abs(dx), k;
-while (n > 0) { k = Math.min(1, n); if (boxHit(Z.x + s * k, Z.y) || Z.x + s * k < 6 || Z.x + s * k > MW * T - 6) { Z.vx = 0; return true; } Z.x += s * k; n -= k; }
+var s = dx > 0 ? 1 : -1, n = Math.abs(dx), k, nx, p, mv;
+while (n > 0) {
+k = Math.min(1, n); nx = Z.x + s * k;
+if (boxHit(nx, Z.y, true) || nx < 6 || nx > MW * T - 6) { Z.vx = 0; return true; }
+p = pumAt(nx - 5, Z.y - 28, nx + 5, Z.y);
+if (p) {
+if (!Z.ground && Z.y - p.y > 0 && Z.y - p.y <= 8 && !boxHit(nx, p.y, true) && !pumAt(nx - 5, p.y - 28, nx + 5, p.y - 0.01)) { Z.y = p.y; Z.vy = Math.min(Z.vy, 0); Z.x = nx; n -= k; continue; }
+mv = pushPum(p, s * k * (p.float ? 0.75 : 0.45));
+if (Math.abs(mv) < 0.01) { Z.vx = 0; return true; }
+if (!pumAt(Z.x + mv - 5, Z.y - 28, Z.x + mv + 5, Z.y)) Z.x += mv; n -= k; continue;
+}
+Z.x = nx; n -= k;
+}
 return false;
 }
 function platTop(x, y0, y1) {
-var i, rf, b = M.bridge;
+var i, rf, b;
 for (i = 0; i < Z.rafts.length; i++) { rf = Z.rafts[i]; if (x > rf.x - 3 && x < rf.x + rf.w + 3 && y0 <= rf.y + 2.5 && y1 >= rf.y) return rf; }
-if (Z.lv >= 1.85 && x > b.x - 3 && x < b.x + b.w + 3 && y0 <= b.y + 0.5 && y1 >= b.y) return b;
+if (Z.lv >= 1.85) for (i = 0; i < M.bridges.length; i++) { b = M.bridges[i]; if (x > b.x - 3 && x < b.x + b.w + 3 && y0 <= b.y + 0.5 && y1 >= b.y) return b; }
+if (Z.lv <= 0.15) for (i = 0; i < M.stars.length; i++) { b = M.stars[i]; if (x > b.x - 3 && x < b.x + b.w + 3 && y0 <= b.y + 0.5 && y1 >= b.y) return b; }
 return null;
 }
 function moveY(dy) {
-var s = dy > 0 ? 1 : -1, n = Math.abs(dy), k, pl;
+var s = dy > 0 ? 1 : -1, n = Math.abs(dy), k, pl, pp;
 Z.ground = false; Z.on = null;
 while (n > 0) {
 k = Math.min(1, n);
 if (s > 0) { pl = platTop(Z.x, Z.y, Z.y + k); if (pl) { Z.y = pl.y; Z.vy = 0; Z.ground = true; Z.on = pl; return; } }
-if (boxHit(Z.x, Z.y + s * k)) { if (s > 0) { Z.y = Math.round(Z.y); Z.ground = true; } Z.vy = 0; return; }
+if (boxHit(Z.x, Z.y + s * k)) {
+pp = s > 0 && !boxHit(Z.x, Z.y + s * k, true) ? pumAt(Z.x - 5, Z.y - 28 + s * k, Z.x + 5, Z.y + s * k) : null;
+if (pp) { Z.y = pp.y; Z.ground = true; Z.on = pp; }
+else if (s > 0) { Z.y = Math.round(Z.y); Z.ground = true; }
+Z.vy = 0; return;
+}
 Z.y += s * k; n -= k;
 }
 }
@@ -22435,7 +22614,7 @@ return hit;
 function updPlayer(sy) {
 var p = G.pl, who = p.who, c = p.chars[who], o = p.chars[other(who)], S0 = ST[who], mx = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), tg = sy + 18, wasWet = Z.wet, i;
 if (Z.inv > 0) Z.inv--; if (Z.hurtT > 0) Z.hurtT--; if (Z.dashCd > 0) Z.dashCd--; if (Z.swT > 0) Z.swT--; if (Z.moonT > 0) Z.moonT--; if (Z.bounceT > 0) Z.bounceT--;
-if (Z.on) { var pf = Z.on; if (!(Z.x > pf.x - 3 && Z.x < pf.x + pf.w + 3) || (pf === M.bridge && Z.lv < 1.85)) Z.on = null; else if (!boxHit(Z.x, pf.y)) { Z.y = pf.y; Z.ground = true; } }
+if (Z.on) { var pf = Z.on; if (!(Z.x > pf.x - 3 && Z.x < pf.x + pf.w + 3) || (pf.bridge && Z.lv < 1.85) || (pf.star && Z.lv > 0.15)) Z.on = null; else if (!boxHit(Z.x, pf.y)) { Z.y = pf.y; Z.ground = true; } }
 Z.wet = Z.y > sy + 8;
 if (Z.wet !== wasWet && Math.abs(Z.vy) > 1.2) { splash(Z.x, sy, 10); R.snd('land'); }
 Z.swim = Z.wet && !(Z.ground && Z.y <= tg + 1);
@@ -22458,7 +22637,7 @@ else if (Z.coyote > 0 && !Z.swim) { Z.vy = JUMP * (who === 'aoi' ? 1.02 : 1); Z.
 }
 if (I.hit.dash && Z.dashCd <= 0 && !Z.wet && Z.hurtT <= 0) { Z.dashT = 11; Z.dashCd = 40; Z.inv = Math.max(Z.inv, 8); R.snd('dash'); }
 if (I.hit.attack && Z.atk <= 0 && Z.hurtT <= 0) { Z.atk = Z.atkLen = S0.len; Z.atkHit = {}; R.snd(who === 'kurenai' ? 'slash_red1' : 'slash_blue1'); }
-if (Z.atk > 0) { Z.atk--; if (Z.atk < Z.atkLen - 3 && Z.atk > 2) tryHit(); }
+if (Z.atk > 0) { Z.atk--; if (Z.atk < Z.atkLen - 3 && Z.atk > 2) { tryHit(); if (!Z.atkHit.blade) { Z.atkHit.blade = 1; useBlade(); } } }
 if (Z.wet && Z.dashT <= 0) {
 if (Z.y > tg) { Z.vy -= 0.26; if (Z.vy < -2.3) Z.vy = -2.3; if (Z.vy > 1.2) Z.vy *= 0.8; }
 else Z.vy += 0.12;
@@ -22477,9 +22656,9 @@ else { Z.vy = -3; Z.ground = false; }
 Z.vx = bd * 2.4; Z.bounceT = 20;
 }
 Z.jelly.forEach(function (j) { if (j.live && Math.abs(j.x - Z.x) < 10 && Math.abs(j.y - (Z.y - 12)) < 15) { if (hurt(8, j.x)) spark(j.x, j.y, 10, ['#7af3ff', '#ffffff', '#ff9ae0'], 1.6); } });
-Z.shards.forEach(function (s) { if (!s.got && Math.hypot(s.x - Z.x, s.y - (Z.y - 14)) < 15) { s.got = true; Z.got++; R.snd('pickup'); pop(s.x, s.y - 12, '月のかけら ' + Z.got + ' / ' + Z.shards.length, '#dff2ff'); spark(s.x, s.y, 14, ['#dff2ff', '#8fd0ff', '#ffffff'], 1.8); if (c) c.sp = Math.min(c.maxsp, c.sp + 15); } });
+Z.shards.forEach(function (s) { if (!s.got && !(s.need === 'crystal' && !Z.crystal) && Math.hypot(s.x - Z.x, s.y - (Z.y - 14)) < 15) { s.got = true; Z.got++; R.snd('pickup'); pop(s.x, s.y - 12, '月のかけら ' + Z.got + ' / ' + Z.shards.length, '#dff2ff'); spark(s.x, s.y, 14, ['#dff2ff', '#8fd0ff', '#ffffff'], 1.8); if (c) c.sp = Math.min(c.maxsp, c.sp + 15); } });
 Z.shrines.forEach(function (s, i2) { if (!s.on && Z.ground && Math.abs(s.x - Z.x) < 16 && Math.abs(s.y - Z.y) < 6) { s.on = true; for (i = 0; i <= i2; i++) Z.shrines[i].on = true; save(i2 + 1); R.snd('checkpoint'); pop(s.x, s.y - 34, '月の祠（チェックポイント）', '#bfe4ff'); spark(s.x, s.y - 18, 16, ['#8fd0ff', '#ffffff'], 1.6); ['kurenai', 'aoi'].forEach(function (k) { var cc = p.chars[k]; if (!cc.down) cc.hp = Math.min(cc.max, cc.hp + Math.round(cc.max * 0.3)); }); } });
-if (Z.ground && Z.x >= M.goalX - 4 && Math.abs(Z.y - M.goalY) < 4) { Z.state = 'goal'; Z.goalT = 0; Z.vx = 0; Z.atk = 0; Z.dashT = 0; }
+if (Z.ground && Z.x >= M.goalX - 4 && Math.abs(Z.y - M.goalY) < 4) { Z.state = 'goal'; Z.goalT = 0; Z.vx = 0; Z.atk = 0; Z.dashT = 0; Z.speech = null; }
 }
 function updRobot(e, sy) {
 if (e.dead) { e.deadT++; return; }
@@ -22510,7 +22689,7 @@ return;
 if (r.mode === 'hold') { xy = ruiSpot(r.i, sy); r.x = xy[0]; r.y = xy[1]; r.a = Math.min(1, r.a + 0.03); return; }
 if (r.mode === 'gone') { r.a = Math.max(0, r.a - 0.04); return; }
 for (i = 1; i < M.rui.length; i++) { q = M.rui[i]; if (Z.x >= q[2] && Z.x <= q[3] && !(i === 3 && Z.lv < 1.85)) want = i; }
-if (want >= 0 && Math.hypot(M.rui[want][0] - Z.x, ruiSpot(want, sy)[1] - Z.y) < 46 && want !== 4) want = -2;
+if (want >= 0 && Math.hypot(M.rui[want][0] - Z.x, ruiSpot(want, sy)[1] - Z.y) < 46 && want !== RG) want = -2;
 if (r.i >= 0 && want !== r.i) { r.a -= 0.05; if (r.a <= 0) { r.a = 0; r.i = -1; } else if (r.a > 0.9) petals(r.x, r.y - 20, 14); }
 else if (r.i < 0 && want >= 0) { r.i = want; r.a = 0; r.t = 0; }
 else if (r.i >= 0) {
@@ -22530,6 +22709,14 @@ if (x > 98.2 && x < 101) once('t5', 'aoi', ['機兵がいる……。水につ�
 if (x > 118.5 && x < 124) once('t6', 'kurenai', ['向こうの柱まで、道がないよ？', '……月が満ちたら、なにか起きるのかな。'], 220, true);
 if (x > 124.5 && x < 128 && Z.lv >= 1.85 && Z.y < 17 * T) once('t7', 'aoi', ['月の光が、橋になってる……！', '満月のあいだだけ、渡れるのね。'], 200, true);
 if (x > 153 && x < 158) once('t8', 'aoi', ['門に、月のしるし……。', '同じ形の月のときだけ、開くみたい。'], 200, true);
+var pm = Z.pum[0];
+if (x > A + 7 && x < A + 12) once('t9', 'kurenai', ['白い石が浮いてる……軽石だ！　押して運べるよ。', 'でも満ち潮だと、あの低い天井につかえちゃうね。'], 240, true);
+if (x > A + 2 && x < A + 7 && pm && Math.abs(pm.x - pm.hx) > T * 2 && Z.tut.t9) once('lan', 'aoi', ['この灯ろう、波の模様……。', 'J でたたけば、軽石を呼びもどせるみたい。'], 220, true);
+if (x > A + 19 && x < A + 22) once('t10', 'aoi', ['この岩の壁は、満ち潮でないと越えられないね。', '軽石も、いっしょに連れていこう。'], 220, true);
+if (x > B + 4 && x < B + 11 && Z.beamA > 0.5) once('t11', 'aoi', ['天井の穴から、月の光……。', 'あの鏡、J で向きが変わりそう。'], 220, true);
+if (x > B + 11 && x < C - 5 && Z.beamWet && Z.mirrors[1].on) once('t12', 'kurenai', ['光が、水に入ったとたん、消えちゃう……！', '潮を引かせたら、もっと奥まで届くかな。'], 240, true);
+if (x > C - 4 && x < C) { if (Z.lv > 0.15) once('t13', 'kurenai', ['向こうの岩まで、道がないね……。', '月を欠けさせたら、星が出てくるかな？'], 220, true); else once('t14', 'aoi', ['星が……降りてきて、足場になってる……！', '新月のあいだだけ、なのね。'], 220, true); }
+if (x > D + 8 && x < D + 13) once('t15', 'aoi', ['扉の上に、月の形が 4 つ……。', '碑文の順に、月をとどめるのね。'], 220, true);
 }
 function step() {
 Z.t++;
@@ -22538,10 +22725,19 @@ if (Z.banner && --Z.banner.t <= 0) Z.banner = null;
 if (Z.shake > 0) Z.shake *= 0.85; if (Z.flash > 0) Z.flash = Math.max(0, Z.flash - 0.03);
 updFx();
 var sy = updTide();
-if (Z.state === 'play') { updPlayer(sy); Z.robots.forEach(function (e) { updRobot(e, sy); }); updRui(sy, false); if (Z.state === 'play') tips(); }
+if (Z.state === 'play') {
+Z.pum.forEach(function (p) { updPumice(p, sy); });
+updPlayer(sy); Z.robots.forEach(function (e) { updRobot(e, sy); }); updRui(sy, false);
+calcBeam(sy);
+if (Z.lit && Z.beamA >= 0.8 && !Z.crystal) { Z.crystal = true; R.snd('crystal'); banner('月の水晶が光った', '#dff2ff', 120); spark(M.crystal[0] * T + 8, M.crystal[1] * T + 8, 24, ['#dff2ff', '#8fd0ff', '#ffffff'], 2.2); once('cry', 'aoi', ['水晶が光った……！', '扉が開いていく。それに、かけらも。'], 180); }
+Z.mirrors.forEach(function (m) { if (m.spin > 0) m.spin--; if (m.hitT > 0) m.hitT--; });
+if (Z.lantT > 0) Z.lantT--;
+updSeal(); Z.tabNear = -1; readTabs();
+if (Z.state === 'play') tips();
+}
 else if (Z.state === 'goal') {
 Z.goalT++; Z.moving = false;
-if (Z.goalT === 30) { if (hasTalk('ohama_end')) { Z.rui.mode = 'hold'; Z.rui.i = 4; R.beginTalk('ohama_end', { mid: true, onEnd: clear }); } else clear(); }
+if (Z.goalT === 30) { if (hasTalk('ohama_end')) { Z.rui.mode = 'hold'; Z.rui.i = RG; R.beginTalk('ohama_end', { mid: true, onEnd: clear }); } else clear(); }
 }
 else if (Z.state === 'over') { Z.overA++; Z.vy = Math.min(6, Z.vy + GRAV); moveY(Z.vy); if (--Z.overT <= 0) { Z.state = 'lost'; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); } }
 cam(false);
@@ -22586,6 +22782,21 @@ for (i = 0; i < 3; i++) { c0[i] = lerp(lerp(SKY.n0[i], SKY.f0[i], f), SKY.d0[i],
 gr.addColorStop(0, mix(c0, c0, 0)); gr.addColorStop(1, mix(c1, c1, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
 for (i = 0; i < 90; i++) { x = (hash(i * 3 + 1) * 560 - cx * 0.02) % 520; y = hash(i * 7 + 2) * 190 - cy * 0.1; var tw = 0.5 + 0.5 * Math.sin(t * 0.04 + i); g.globalAlpha = (1 - dk) * (0.95 - 0.55 * f) * (0.4 + 0.6 * tw); g.fillStyle = i % 5 ? '#dfe8ff' : '#bfe4ff'; g.fillRect(x | 0, y | 0, i % 11 ? 1 : 2, 1); }
 g.globalAlpha = 1;
+var nw = (1 - f) * (1 - dk), k;
+if (nw > 0.05) {
+for (i = 0; i < 9; i++) { x = ((i * 70 - cx * 0.015) % 630 + 630) % 630 - 70; y = 96 - x * 0.16 - cy * 0.08; var hz2 = g.createRadialGradient(x, y, 2, x, y, 46); hz2.addColorStop(0, 'rgba(150,160,230,' + (0.13 * nw) + ')'); hz2.addColorStop(1, 'rgba(150,160,230,0)'); g.fillStyle = hz2; g.fillRect(x - 46, y - 46, 92, 92); }
+for (i = 0; i < 160; i++) { var u2 = hash(i * 17 + 5); x = ((u2 * 640 - cx * 0.015) % 560 + 560) % 560 - 40; y = 96 - x * 0.16 + (hash(i * 3 + 9) - 0.5) * (18 + 20 * hash(i)) - cy * 0.08; g.globalAlpha = nw * (0.3 + 0.5 * hash(i * 7)) * (0.6 + 0.4 * Math.sin(t * 0.05 + i)); g.fillStyle = i % 4 ? '#d8e2ff' : '#f0d8ff'; g.fillRect(x | 0, y | 0, 1, 1); }
+var ms = (t % 340); if (ms < 26 && nw > 0.6) { k = Math.floor(t / 340); x = 60 + hash(k * 3) * 320; y = 14 + hash(k * 5) * 50; g.globalAlpha = nw * (1 - ms / 26); g.strokeStyle = '#eef4ff'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + ms * 4, y + ms * 1.6); g.lineTo(x + ms * 4 - 14, y + ms * 1.6 - 6); g.stroke(); }
+g.globalAlpha = 1;
+}
+var fw = clamp((f - 0.55) / 0.45, 0, 1) * (1 - dk) * Z.moonUp;
+if (fw > 0.02) {
+for (k = 0; k < 3; k++) for (x = 0; x < W; x += 3) {
+var bb = 24 + k * 15 + Math.sin(x * 0.017 + t * 0.008 + k * 2.1) * 12 + Math.sin(x * 0.05 - t * 0.02 + k) * 3 - cy * 0.05, al = fw * (0.05 + 0.05 * Math.sin(x * 0.03 + t * 0.015 + k * 1.7));
+if (al <= 0) continue; g.globalAlpha = al; g.fillStyle = k === 1 ? '#a8f0ff' : '#9ab8ff'; g.fillRect(x, bb, 3, 22 + k * 6); g.globalAlpha = al * 1.6; g.fillRect(x, bb + 20 + k * 6, 3, 2);
+}
+g.globalAlpha = 1;
+}
 var hy = ss - 16;
 g.globalAlpha = 0.85 - 0.3 * dk; g.fillStyle = 'rgba(255,90,120,0.18)'; g.beginPath(); g.arc(70 - cx * 0.02, Math.min(hy - 26, 150 - cy * 0.3), 15, 0, PI * 2); g.fill(); g.fillStyle = '#ff5a7a'; g.beginPath(); g.arc(70 - cx * 0.02, Math.min(hy - 26, 150 - cy * 0.3), 8, 0, PI * 2); g.fill(); g.fillStyle = '#ff9ab0'; g.fillRect(66 - cx * 0.02 | 0, Math.min(hy - 26, 150 - cy * 0.3) - 4 | 0, 3, 2); g.globalAlpha = 1;
 var ml = Z.moonLow || 0; ml = ml * ml * (3 - 2 * ml);
@@ -22595,32 +22806,97 @@ if (Z.moonUp > 0.02) {
 var hg = g.createRadialGradient(mx, my, 20, mx, my, 70 + 50 * f); hg.addColorStop(0, 'rgba(140,200,255,' + (0.1 + 0.3 * f) + ')'); hg.addColorStop(1, 'rgba(140,200,255,0)'); g.fillStyle = hg; g.fillRect(mx - 130, my - 130, 260, 260);
 moonShape(g, mx, my, 30, f, '#cfeaff', mix(c0, c1, 0.3), 0.9);
 g.strokeStyle = 'rgba(190,225,255,' + (0.35 + 0.3 * f) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(mx, my, 30.5, 0, PI * 2); g.stroke();
+var ha = clamp((f - 0.45) / 0.55, 0, 1) * Z.moonUp;
+if (ha > 0.02) {
+g.globalAlpha = ha * 0.5; g.strokeStyle = '#bfe4ff'; g.beginPath(); g.arc(mx, my, 44, 0, PI * 2); g.stroke(); g.globalAlpha = ha * 0.22; g.beginPath(); g.arc(mx, my, 60, 0, PI * 2); g.stroke();
+for (i = 0; i < 16; i++) { var aa = i * PI / 8 + t * 0.003; g.globalAlpha = ha * (0.45 + 0.35 * Math.sin(t * 0.05 + i)); g.fillStyle = '#dff2ff'; x = mx + Math.cos(aa) * 44; y = my + Math.sin(aa) * 44; if (i % 4 === 0) { g.beginPath(); g.arc(x, y, 2.2, 0, PI * 2); g.fill(); } else if (i % 2) g.fillRect(x - 1, y - 1, 2, 2); else { g.fillRect(x - 2, y, 4, 1); g.fillRect(x, y - 2, 1, 4); } }
+g.globalAlpha = 1;
+}
 }
 g.restore();
 g.fillStyle = mix(c1, [6, 10, 34], 0.72);
 for (i = 0; i < 5; i++) { x = ((i * 190 + 60 - cx * 0.08) % 900 + 900) % 900 - 160; var hh = 16 + hash(i * 5 + 3) * 22; g.beginPath(); g.moveTo(x, hy + 2); g.quadraticCurveTo(x + 50, hy - hh, x + 90, hy - hh * 0.7); g.quadraticCurveTo(x + 130, hy - hh * 0.9, x + 170, hy + 2); g.fill(); }
 x = 1150 - cx * 0.3; if (x > -120 && x < W + 40) { g.fillRect(x, hy - 46, 8, 48); g.fillRect(x + 40, hy - 46, 8, 48); g.fillRect(x - 6, hy - 52, 60, 7); g.fillRect(x + 70, hy - 30, 6, 32); g.fillRect(x - 30, hy - 22, 6, 24); }
+for (k = 0; k < 3; k++) {
+x = ((k * 520 + 300 - cx * 0.12) % 1560 + 1560) % 1560 - 240; if (x < -120 || x > W + 120) continue;
+for (i = 0; i < 7; i++) {
+var sx2 = x + i * 15 - Math.abs(i - 3) * 2, sh2 = 12 + (3 - Math.abs(i - 3)) * 5 + hash(k * 9 + i) * 6, sw2 = i === 3 ? 7 : 5;
+g.fillStyle = mix(c1, [4, 8, 30], 0.8); g.fillRect(sx2, hy - sh2, sw2, sh2 + 2); g.fillRect(sx2 - 1, hy - sh2 + 2, sw2 + 2, 2);
+if (f > 0.4) { g.globalAlpha = (f - 0.4) * (0.6 + 0.4 * Math.sin(t * 0.04 + i + k)); g.fillStyle = '#8fd0ff'; g.fillRect(sx2 + (sw2 >> 1), hy - sh2 + 5, 1, 3); g.globalAlpha = 1; }
+}
+g.fillStyle = mix(c1, [4, 8, 30], 0.8); g.fillRect(x + 36, hy - 44, 4, 44); g.fillRect(x + 62, hy - 44, 4, 44); g.fillRect(x + 32, hy - 48, 38, 5);
+}
 if (hy < H) {
 g.fillStyle = mix(c1, [10, 30, 90], 0.55); g.fillRect(0, hy, W, Math.max(0, ss - hy) + 2);
 g.fillStyle = 'rgba(190,225,255,0.5)'; g.fillRect(0, hy, W, 1);
 if (Z.moonUp > 0.5 && f > 0.05) for (i = 0; i < 26; i++) { var u = hash(i * 13 + (t >> 3) * 7); x = mx + (hash(i * 5 + (t >> 4)) - 0.5) * (10 + 36 * u); y = hy + 1 + u * 15; g.globalAlpha = (0.3 + 0.7 * hash(i + (t >> 2))) * f; g.fillStyle = '#dff2ff'; g.fillRect(x | 0, y | 0, 2 + (u * 5 | 0), 1); }
+if (nw > 0.2) for (i = 0; i < 60; i++) { x = ((hash(i * 3 + 1) * 560 - cx * 0.02) % 520); y = hy + 2 + hash(i * 11 + 4) * Math.max(4, ss - hy - 4); g.globalAlpha = nw * 0.5 * (0.4 + 0.6 * Math.sin(t * 0.06 + i * 1.3)); g.fillStyle = '#dfe8ff'; g.fillRect(x | 0, y | 0, 2, 1); }
 g.globalAlpha = 1;
 }
 g.drawImage(M.img, cx, cy, W, H, 0, 0, W, H);
-[[182 * T + 8, 18 * T - 84], [203 * T + 8, 18 * T - 70], [163 * T + 8, 22 * T - 70]].forEach(function (q, k) { x = q[0] - cx; if (x < -8 || x > W + 8) return; for (i = 0; i < 16; i++) { y = (t * 2.2 + i * 9 + k * 5) % (floorRow(Math.floor(q[0] / T)) * T - q[1]); g.fillStyle = i % 3 ? 'rgba(170,215,255,0.5)' : 'rgba(235,245,255,0.75)'; g.fillRect(x - 3 + (i % 3) * 2, q[1] - cy + y, 2, 5); } });
+[[(E + 6) * T + 8, 18 * T - 84], [(E + 27) * T + 8, 18 * T - 70], [163 * T + 8, 22 * T - 70], [(D + 13) * T + 8, 18 * T - 98]].forEach(function (q, k) { x = q[0] - cx; if (x < -8 || x > W + 8) return; for (i = 0; i < 16; i++) { y = (t * 2.2 + i * 9 + k * 5) % (floorRow(Math.floor(q[0] / T)) * T - q[1]); g.fillStyle = i % 3 ? 'rgba(170,215,255,0.5)' : 'rgba(235,245,255,0.75)'; g.fillRect(x - 3 + (i % 3) * 2, q[1] - cy + y, 2, 5); } });
 M.weeds.forEach(function (w) { x = w[0] - cx; if (x < -8 || x > W + 8) return; var wet = sy < w[1] - 6; for (i = 0; i < w[2]; i++) { g.fillStyle = i % 4 < 2 ? '#2a9a7a' : '#1e7a66'; g.fillRect(Math.round(x + (wet ? Math.sin(t * 0.05 + i * 0.4 + w[0]) * i * 0.18 : i * 0.5)), w[1] - cy - (wet ? i : Math.min(i, 3)) - 1, 2, 1); } });
 Z.shrines.forEach(function (s) { x = Math.round(s.x - cx); y = Math.round(s.y - cy); if (x < -20 || x > W + 20) return; g.drawImage(ART.shrine, x - 9, y - 26); g.fillStyle = s.on ? ((t >> 3) % 2 ? '#bfe4ff' : '#8fd0ff') : '#3a4684'; g.fillRect(x - 3, y - 19, 6, 4); if (s.on) { g.fillStyle = 'rgba(143,208,255,0.25)'; g.beginPath(); g.arc(x, y - 17, 9 + Math.sin(t * 0.1) * 2, 0, PI * 2); g.fill(); } });
+M.flowers.forEach(function (q) {
+x = Math.round(q[0] - cx); y = q[1] - cy; if (x < -6 || x > W + 6 || y < -10 || y > H + 6) return; var op = clamp(f * 1.4 - 0.3 + q[2] * 0.2, 0, 1);
+g.fillStyle = '#2a6a70'; g.fillRect(x, y - 5, 1, 5); g.fillRect(x - 2, y - 2, 2, 1);
+if (op < 0.2) { g.fillStyle = '#6a78b4'; g.fillRect(x - 1, y - 7, 3, 2); return; }
+g.globalAlpha = op * 0.35; g.fillStyle = '#bfe4ff'; g.beginPath(); g.arc(x + 0.5, y - 7, 4 + op * 2, 0, PI * 2); g.fill(); g.globalAlpha = 1;
+g.fillStyle = '#eef6ff'; g.fillRect(x - 2, y - 8, 5, 2); g.fillRect(x - 1, y - 9 - Math.round(op), 3, 4); g.fillStyle = '#8fd0ff'; g.fillRect(x, y - 8, 1, 1);
+});
+M.tabs.forEach(function (q, n) {
+x = Math.round(q[0] - cx); y = Math.round(q[1] - cy); if (x < -24 || x > W + 24) return; g.drawImage(ART.tablet, x - 11, y - 30);
+var gl = Z.tabNear === n ? 1 : 0.35 + 0.15 * Math.sin(t * 0.05 + n); g.globalAlpha = gl; g.fillStyle = '#8fd0ff';
+for (i = 0; i < 5; i++) g.fillRect(x - 5, y - 21 + i * 4, 10 - (i % 2) * 3, 1);
+g.fillStyle = '#dff2ff'; g.beginPath(); g.arc(x, y - 25, 2.5, 0, PI * 2); g.fill(); g.globalAlpha = 1;
+});
+M.lanterns.forEach(function (q) { x = Math.round(q[0] - cx); y = Math.round(q[1] - cy); if (x < -20 || x > W + 20) return; g.drawImage(ART.lantern, x - 7, y - 28); g.fillStyle = Z.lantT > 0 ? '#ffffff' : (t >> 4) % 2 ? '#8fd0ff' : '#6ab0f0'; g.fillRect(x - 3, y - 22, 6, 3); g.globalAlpha = 0.25 + (Z.lantT > 0 ? Z.lantT / 40 : 0); g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(x, y - 21, 8 + (Z.lantT > 0 ? (40 - Z.lantT) * 0.6 : 0), 0, PI * 2); g.fill(); g.globalAlpha = 1; });
+var SL = Z.seal;
+if ((E - 6) * T - cx > -60 && (D + 14) * T - cx < W + 60) {
+for (i = 0; i < 4; i++) {
+var dp = sealDisk(i), dx2 = Math.round(dp[0] - cx), dy2 = Math.round(dp[1] - cy), lg = SL.glow[i], bad = SL.bad > 0 && (SL.bad >> 3) % 2;
+g.fillStyle = '#141a44'; g.beginPath(); g.arc(dx2, dy2, 11, 0, PI * 2); g.fill(); g.strokeStyle = bad ? '#ff6a8a' : '#56649e'; g.lineWidth = 2; g.beginPath(); g.arc(dx2, dy2, 11, 0, PI * 2); g.stroke();
+moonShape(g, dx2, dy2, 8, SEQ[i] / 2, lg > 0.5 ? '#eef8ff' : '#6a78b4', '#141a44', 1);
+if (lg > 0) { g.globalAlpha = lg * (0.5 + 0.2 * Math.sin(t * 0.1 + i)); g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(dx2, dy2, 15, 0, PI * 2); g.fill(); g.globalAlpha = 1; moonShape(g, dx2, dy2, 8, SEQ[i] / 2, '#ffffff', '#141a44', 1); }
+if (i < 3) { g.fillStyle = SL.glow[i] > 0.5 ? '#8fd0ff' : '#3a4684'; g.fillRect(dx2 + 13, dy2, 6, 1); }
+}
+if (SL.done) { g.globalAlpha = 0.3 + 0.2 * Math.sin(t * 0.08); g.fillStyle = '#bfe4ff'; g.fillRect(Math.round((E - 1) * T - cx) - 2, 0, 20, Math.round(18 * T - cy)); g.globalAlpha = 1; }
+}
+x = Math.round(M.crystal[0] * T + 8 - cx); y = Math.round(M.crystal[1] * T + 8 - cy);
+if (x > -30 && x < W + 30) {
+var cg = Z.crystal ? 1 : Z.lit ? 0.6 : 0;
+if (cg > 0) { g.globalAlpha = cg * (0.35 + 0.15 * Math.sin(t * 0.12)); g.fillStyle = '#8fd0ff'; g.beginPath(); g.arc(x, y, 16, 0, PI * 2); g.fill(); g.globalAlpha = 1; }
+g.fillStyle = cg ? '#dff2ff' : '#6a78b4'; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 6, y - 1); g.lineTo(x + 3, y + 8); g.lineTo(x - 3, y + 8); g.lineTo(x - 6, y - 1); g.closePath(); g.fill();
+g.fillStyle = cg ? '#ffffff' : '#93a4dc'; g.fillRect(x - 2, y - 5, 2, 8); g.fillStyle = cg ? '#8fd0ff' : '#3a4684'; g.fillRect(x + 2, y - 1, 2, 8);
+}
+Z.mirrors.forEach(function (m) {
+x = Math.round(m.c * T + 8 - cx); y = Math.round(m.r * T + 8 - cy + Math.sin(t * 0.05 + m.c) * 1); if (x < -20 || x > W + 20) return;
+var ang = (m.s === '/' ? -PI / 4 : PI / 4) + (m.spin > 0 ? (m.spin / 12) * PI / 2 * (m.s === '/' ? 1 : -1) : 0);
+if (m.on) { g.globalAlpha = 0.4 * Z.beamA; g.fillStyle = '#bfe4ff'; g.beginPath(); g.arc(x, y, 11, 0, PI * 2); g.fill(); g.globalAlpha = 1; }
+g.save(); g.translate(x, y); g.rotate(ang);
+g.fillStyle = '#3a4684'; g.fillRect(-8, -3, 16, 6); g.fillStyle = m.on ? '#ffffff' : '#bfd8ff'; g.fillRect(-7, -2, 14, 3); g.fillStyle = '#7a88c4'; g.fillRect(-8, 2, 16, 1);
+g.restore();
+g.fillStyle = 'rgba(143,208,255,0.5)'; g.fillRect(x - 1, y + 9, 3, 1); g.fillRect(x, y + 11 + ((t >> 3) % 2), 1, 1);
+});
+Z.pum.forEach(function (p) { x = Math.round(p.x - cx); y = Math.round(p.y - cy + (p.float && Z.on !== p ? Math.sin(t * 0.06 + p.x) * 0.8 : 0)); if (x < -40 || x > W + 10) return; g.drawImage(ART.pumice, x, y); });
 Z.gates.forEach(function (gt) {
 x = gt.x * T - cx; if (x < -20 || x > W + 4) return; var top = gt.y0 * T - cy, hh2 = (gt.y1 - gt.y0 + 1) * T, vis = Math.round(hh2 * (1 - gt.open)), ok = Z.phase === gt.need, ey = (gt.y1 + 1) * T - cy - 46;
 g.fillStyle = '#2a3468'; g.fillRect(x + 1, top, 14, vis); g.fillStyle = '#56649e'; g.fillRect(x + 1, top, 2, vis); g.fillStyle = '#1c2450'; g.fillRect(x + 13, top, 2, vis);
 for (i = 8; i < vis - 2; i += 10) { g.fillStyle = '#1c2450'; g.fillRect(x + 3, top + i, 10, 1); }
 if (vis > 2) { g.fillStyle = '#93a4dc'; g.fillRect(x, top + vis - 2, 16, 2); }
+if (gt.key) {
+if (vis < 6) return; var on2 = gt.key === 'crystal' ? Z.crystal : Z.seal.done;
+g.fillStyle = '#10163a'; g.beginPath(); g.arc(x + 8, ey, 8, 0, PI * 2); g.fill(); g.fillStyle = on2 ? '#dff2ff' : '#7a88c4';
+if (gt.key === 'crystal') { g.beginPath(); g.moveTo(x + 8, ey - 6); g.lineTo(x + 12, ey); g.lineTo(x + 8, ey + 6); g.lineTo(x + 4, ey); g.closePath(); g.fill(); }
+else for (i = 0; i < 4; i++) { g.fillStyle = i < Z.seal.k ? '#dff2ff' : '#56649e'; g.fillRect(x + 4 + (i % 2) * 5, ey - 5 + (i >> 1) * 6, 3, 3); }
+return;
+}
 g.fillStyle = '#10163a'; g.beginPath(); g.arc(x + 8, ey, 8, 0, PI * 2); g.fill();
 moonShape(g, x + 8, ey, 6, gt.need / 2, ok ? '#dff2ff' : '#7a88c4', '#10163a', 1);
 if (ok) { g.strokeStyle = 'rgba(190,225,255,' + (0.5 + 0.4 * Math.sin(t * 0.12)) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(x + 8, ey, 8.5, 0, PI * 2); g.stroke(); }
 });
 Z.rafts.forEach(function (rf) { x = Math.round(rf.x - cx); y = Math.round(rf.y - cy + (rf.y < rf.rest - 1 ? Math.sin(t * 0.06 + rf.x) * 1 : 0)); if (x < -60 || x > W + 10) return; g.strokeStyle = '#8a7a5a'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 24, y + 7); g.lineTo(x + 24 + Math.sin(t * 0.03 + rf.x) * 2, rf.rest + 7 - cy); g.stroke(); g.drawImage(ART.raft, x, y); });
-Z.shards.forEach(function (s) { if (s.got) return; x = Math.round(s.x - cx); y = Math.round(s.y - cy + Math.sin(t * 0.07 + s.x) * 2); if (x < -12 || x > W + 12) return; g.fillStyle = 'rgba(143,208,255,' + (0.2 + 0.12 * Math.sin(t * 0.1 + s.x)) + ')'; g.beginPath(); g.arc(x, y, 9, 0, PI * 2); g.fill(); g.drawImage(ART.shard, x - 5, y - 5); });
+Z.shards.forEach(function (s) { if (s.got || (s.need === 'crystal' && !Z.crystal)) return; x = Math.round(s.x - cx); y = Math.round(s.y - cy + Math.sin(t * 0.07 + s.x) * 2); if (x < -12 || x > W + 12) return; g.fillStyle = 'rgba(143,208,255,' + (0.2 + 0.12 * Math.sin(t * 0.1 + s.x)) + ')'; g.beginPath(); g.arc(x, y, 9, 0, PI * 2); g.fill(); g.drawImage(ART.shard, x - 5, y - 5); });
 Z.robots.forEach(function (e) { if (e.x - cx > -40 && e.x - cx < W + 40) drawRobot(g, e); });
 if (Z.endBots) Z.endBots.forEach(function (e) { drawRobot(g, e); });
 Z.jelly.forEach(function (j) { x = Math.round(j.x - cx); y = Math.round(j.y - cy); if (x < -12 || x > W + 12) return; if (!j.live) { g.globalAlpha = 0.5; g.drawImage(ART.jelly, 0, 0, 16, 9, x - 8, y - 3, 16, 6); g.globalAlpha = 1; return; } g.fillStyle = 'rgba(122,243,255,0.16)'; g.beginPath(); g.arc(x, y, 12, 0, PI * 2); g.fill(); g.drawImage(ART.jelly, x - 8, y - 7 + ((t >> 4) % 2)); });
@@ -22635,16 +22911,55 @@ h.fillStyle = 'rgba(210,235,255,0.85)'; h.fillRect(x, ss + wv, T, 1); h.fillStyl
 if (hash(i * 3 + (t >> 4)) < 0.2 * f + 0.05) { h.fillStyle = '#ffffff'; h.fillRect(x + (hash(i + (t >> 3)) * 12 | 0), ss + wv, 3, 1); }
 }
 if (Z.moonUp > 0.5) for (i = 0; i < 14; i++) { x = mx + (hash(i * 11 + (t >> 4)) - 0.5) * 60; y = ss + 4 + hash(i * 17 + (t >> 5)) * 50; h.globalAlpha = f * 0.5 * hash(i + (t >> 3)); h.fillStyle = '#bfe4ff'; h.fillRect(x | 0, y | 0, 3, 1); }
+for (i = tx0; i <= tx0 + 30; i++) {
+if (tileSolid(i, ty) || gateAt(i, ty)) continue;
+for (k = 0; k < 2; k++) { var bl = hash(i * 7 + k * 31 + (t >> 4)); if (bl > 0.55) continue; h.globalAlpha = (0.35 + 0.45 * (1 - f)) * (0.5 + 0.5 * Math.sin(t * 0.13 + i * 2 + k)); h.fillStyle = k ? '#7af3ff' : '#bfffe8'; h.fillRect(i * T - cx + (hash(i * 3 + k + (t >> 5)) * 15 | 0), ss + 1 + (bl * 5 | 0), 1 + k, 1); }
+}
+M.glyph.forEach(function (q) {
+var gx2 = q[0] * T + 8 - cx, gy2 = q[1] * T + 8 - cy; if (gx2 < -12 || gx2 > W + 12 || gy2 < ss || gy2 > H + 10) return;
+var ga = 0.35 + 0.3 * Math.sin(t * 0.06 + q[0] * 0.7 + q[1]); h.globalAlpha = ga * 0.5; h.fillStyle = '#7af3ff'; h.beginPath(); h.arc(gx2, gy2, 7, 0, PI * 2); h.fill();
+h.globalAlpha = ga + 0.3; h.strokeStyle = '#dffcff'; h.lineWidth = 1; h.beginPath(); h.arc(gx2, gy2, 4, 0.4, PI * 1.6); h.stroke();
+});
 h.globalAlpha = 1;
 }
-var b = M.bridge, ba = clamp((Z.lv - 1.3) / 0.55, 0, 1);
-if (ba > 0 && b.x1 - cx > 0 && b.x0 - cx < W) {
-x = b.x0 - cx; y = b.y - cy; var bw = b.x1 - b.x0, on = Z.lv >= 1.85;
+var ba = clamp((Z.lv - 1.3) / 0.55, 0, 1), on = Z.lv >= 1.85;
+if (ba > 0) M.bridges.forEach(function (b) {
+if (b.x + b.w - cx < 0 || b.x - cx > W) return;
+x = b.x - cx; y = b.y - cy; var bw = b.w;
 h.globalAlpha = ba * (on ? 1 : 0.4); var bg = h.createLinearGradient(0, y, 0, y + 14); bg.addColorStop(0, 'rgba(190,230,255,0.75)'); bg.addColorStop(1, 'rgba(120,190,255,0)'); h.fillStyle = bg; h.fillRect(x, y, bw, 14);
 h.fillStyle = '#eef8ff'; for (i = 0; i < bw; i += 4) if (on || (i >> 2) % 2) h.fillRect(x + i, y + Math.round(Math.sin(t * 0.08 + i * 0.3) * 0.6), 4, 2);
 for (i = 0; i < 12; i++) { h.fillStyle = '#ffffff'; h.fillRect(x + (hash(i * 7 + (t >> 3)) * bw | 0), y - 2 - (hash(i * 3 + (t >> 2)) * 10 | 0), 1, 1); }
 h.globalAlpha = 1;
+});
+var sv = M.stars.some(function (s2) { return s2.x + s2.w - cx > -20 && s2.x - cx < W + 20; });
+if (sv) {
+M.stars.forEach(function (s2, n) {
+var a = Z.stars[n], sx3 = s2.x - cx, sy3 = s2.y - cy, j;
+if (a < 0.05) { h.globalAlpha = 0.25 + 0.1 * Math.sin(t * 0.07 + n); h.fillStyle = '#9ab0e8'; for (j = 0; j < s2.w; j += 4) h.fillRect(sx3 + j, sy3, 2, 1); h.globalAlpha = 1; return; }
+var fall = (1 - a) * 40;
+h.globalAlpha = a * 0.3; h.fillStyle = '#bfd8ff'; h.fillRect(sx3 - 2, sy3 - fall - 1, s2.w + 4, 6);
+for (j = 0; j < 5; j++) { var stx = sx3 + 2 + j * (s2.w - 4) / 4, sty = sy3 - fall + (j % 2) * 2, tw2 = 0.6 + 0.4 * Math.sin(t * 0.15 + j * 1.7 + n); h.globalAlpha = a * tw2; h.fillStyle = '#ffffff'; h.fillRect(stx | 0, sty | 0, 2, 2); h.fillStyle = '#dfe8ff'; h.fillRect((stx | 0) - 1, (sty | 0) + 0.5, 4, 1); h.fillRect((stx | 0) + 0.5, (sty | 0) - 1, 1, 4); }
+h.globalAlpha = a * 0.9; h.fillStyle = '#eef4ff'; h.fillRect(sx3, sy3 - fall, s2.w, 1);
+if (n > 0) { var p0 = M.stars[n - 1]; h.globalAlpha = a * 0.35; h.strokeStyle = '#bfd8ff'; h.lineWidth = 1; h.beginPath(); h.moveTo(p0.x + p0.w / 2 - cx, p0.y - cy - fall); h.lineTo(s2.x + s2.w / 2 - cx, sy3 - fall); h.stroke(); }
+});
+h.globalAlpha = 1;
 }
+if (Z.beam && Z.beamA > 0.01) {
+var BP = Z.beam;
+h.save(); h.globalCompositeOperation = 'lighter'; h.lineCap = 'round';
+[[11, 0.1], [6, 0.22], [3, 0.6]].forEach(function (L) {
+h.globalAlpha = Z.beamA * L[1] * (0.85 + 0.15 * Math.sin(t * 0.1)); h.strokeStyle = L[0] > 2 ? '#6ab0ff' : '#dff2ff'; h.lineWidth = L[0] * (0.6 + 0.4 * Z.beamA); h.beginPath(); h.moveTo(BP[0][0] - cx, BP[0][1] - cy); for (i = 1; i < BP.length; i++) h.lineTo(BP[i][0] - cx, BP[i][1] - cy); h.stroke();
+});
+for (i = 0; i < 10; i++) { var bi = (hash(i * 7 + (t >> 3)) * (BP.length - 1)) | 0, bu = hash(i * 5 + (t >> 2)); x = lerp(BP[bi][0], BP[bi + 1][0], bu) - cx; y = lerp(BP[bi][1], BP[bi + 1][1], bu) - cy; h.globalAlpha = Z.beamA * 0.8; h.fillStyle = '#ffffff'; h.fillRect(x | 0, y | 0, 1, 1); }
+if (Z.beamWet) { x = Z.beamWet[0] - cx; y = Z.beamWet[1] - cy; h.globalAlpha = Z.beamA * (0.4 + 0.2 * Math.sin(t * 0.2)); h.fillStyle = '#bfe4ff'; h.beginPath(); h.ellipse(x, y, 10, 3, 0, 0, PI * 2); h.fill(); }
+h.restore(); h.globalAlpha = 1;
+}
+for (i = 0; i < 26; i++) {
+var mu = hash(i * 13 + 7), per = 420 + (mu * 300 | 0), ph2 = ((t + i * 97) % per) / per;
+x = ((hash(i * 29 + 1) * 1400 - cx * 0.9) % 560 + 560) % 560 - 40 + Math.sin(t * 0.02 + i) * 6; y = H + 10 - ph2 * (H + 40);
+h.globalAlpha = (0.25 + 0.5 * f) * Math.sin(ph2 * PI) * (0.6 + 0.4 * Math.sin(t * 0.1 + i)); h.fillStyle = i % 3 ? '#bfe4ff' : '#e8d8ff'; h.fillRect(x | 0, y | 0, i % 4 ? 1 : 2, i % 4 ? 1 : 2);
+}
+h.globalAlpha = 1;
 Z.rings.forEach(function (q) { h.strokeStyle = q.c; h.globalAlpha = 1 - q.t / 26; h.lineWidth = 1; h.beginPath(); h.ellipse(q.x - cx, q.y - cy, 3 + q.t * 0.8, 1 + q.t * 0.2, 0, 0, PI * 2); h.stroke(); }); h.globalAlpha = 1;
 Z.fx.forEach(function (q) { h.fillStyle = q.c; h.fillRect(Math.round(q.x - cx), Math.round(q.y - cy), q.t > 10 ? 2 : 1, q.t > 10 ? 2 : 1); });
 Z.petals.forEach(function (q) { h.globalAlpha = Math.min(1, q.t / 20); h.fillStyle = (q.t >> 2) % 2 ? '#e8d8ff' : '#c8a8ff'; h.fillRect(Math.round(q.x - cx), Math.round(q.y - cy), 3, 2); }); h.globalAlpha = 1;
@@ -22727,12 +23042,13 @@ g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
 var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
 g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
 }
-function zoneName() { var x = Z.x / T; return x < 20 ? '大浜海岸の浜辺' : x < 41 ? '立神の岩' : x < 51 ? '岩棚' : x < 67 ? 'ウニの入り江' : x < 91 ? 'いかだの淵' : x < 101 ? '月の祠の岩棚' : x < 119 ? '海食洞' : x < 143 ? '月の道' : x < 176 ? '沖の遺跡' : '月の門'; }
+function zoneName() { var x = Z.x / T; return x < 20 ? '大浜海岸の浜辺' : x < 41 ? '立神の岩' : x < 51 ? '岩棚' : x < 67 ? 'ウニの入り江' : x < 91 ? 'いかだの淵' : x < 101 ? '月の祠の岩棚' : x < 119 ? '海食洞' : x < 143 ? '月の道' : x < A ? '沖の遺跡' : x < B ? '軽石の入り江' : x < C - 4 ? '月影の洞' : x < D ? '星の海' : x < E ? '月の譜の祭壇' : '月の門'; }
 function objective() {
 var x = Z.x / T;
-return x < 34 ? '潮を引かせて、岩の下をくぐる' : x < 41 ? '潮を満たして、岩棚へ浮かび上がる' : x < 67 ? '満ち潮のうちに、入り江を泳いで渡る' : x < 77 ? '潮を引かせて、岩のすきまを抜ける' : x < 91 ? 'いかだに乗って、高い岩棚へ' : x < 98 ? '半月の門を開ける' : x < 119 ? '機兵のいる海食洞を抜ける' : x < 143 ? '満月の夜に、月の道を渡る' : x < 170 ? '月のしるしの門を、順に開ける' : '月の門で待つ人のところへ';
+return x < 34 ? '潮を引かせて、岩の下をくぐる' : x < 41 ? '潮を満たして、岩棚へ浮かび上がる' : x < 67 ? '満ち潮のうちに、入り江を泳いで渡る' : x < 77 ? '潮を引かせて、岩のすきまを抜ける' : x < 91 ? 'いかだに乗って、高い岩棚へ' : x < 98 ? '半月の門を開ける' : x < 119 ? '機兵のいる海食洞を抜ける' : x < 143 ? '満月の夜に、月の道を渡る' : x < 170 ? '月のしるしの門を、順に開ける' : x < A ? '満ち潮で、遺跡の岩棚へ'
+: x < B ? '軽石を運んで、高い崖へ' : x < C - 4 ? (Z.crystal ? '開いた扉の先へ' : '鏡で月の光を曲げて、水晶へ') : x < D ? '星の道と月の道で、沖の岩を渡る' : x < E ? (Z.seal.done ? '開いた封印の先へ' : '月の譜のとおりに、月をとどめる') : '月の門で待つ人のところへ';
 }
-var KEYS = [['移動 / 泳ぐ', '← →'], ['月を満たす（潮が満ちる）', '↑'], ['月を欠けさせる（潮が引く）', '↓'], ['跳ぶ（水面からも）', 'Space'], ['攻撃', 'J'], ['ダッシュ', 'L / Shift'], ['交代', 'Q'], ['回復薬', '1']];
+var KEYS = [['移動 / 泳ぐ', '← →'], ['月を満たす（潮が満ちる）', '↑'], ['月を欠けさせる（潮が引く）', '↓'], ['跳ぶ（水面からも）', 'Space'], ['攻撃 / 鏡を回す', 'J'], ['ダッシュ', 'L / Shift'], ['交代', 'Q'], ['回復薬', '1']];
 function drawHud(g2) {
 var U = R.UI, p = G.pl, i;
 if (G.state === 'talk') return;
@@ -22757,6 +23073,12 @@ U.T(g2, PH_NAME[i], mx, 138, 26, on ? '#ffffff' : '#8a94c8', 'center', U.MIN || 
 }
 U.T(g2, '↓', 720, 84, 44, Z.phase > 0 ? '#bfe4ff' : '#4a5488', 'center', U.font, '#120a30', 6); U.T(g2, '↑', 1200, 84, 44, Z.phase < 2 ? '#bfe4ff' : '#4a5488', 'center', U.font, '#120a30', 6);
 g2.fillStyle = 'rgba(18,10,48,0.6)'; g2.fillRect(630, 160, 660, 44); U.T(g2, '目的: ' + objective(), 960, 192, 26, '#ffffff', 'center', U.font, '#120a30', 5);
+if (Z.x >= (D + 4) * T && Z.x < E * T && !Z.seal.done) {
+g2.fillStyle = 'rgba(12,16,60,0.72)'; g2.fillRect(760, 214, 400, 96); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 2; g2.strokeRect(760, 214, 400, 96);
+U.T(g2, '月の譜', 790, 250, 24, '#bfe4ff', 'left', U.MIN || U.font, '#120a30', 4);
+for (i = 0; i < 4; i++) { var lit2 = i < Z.seal.k; g2.globalAlpha = lit2 ? 1 : 0.45; moonShape(g2, 920 + i * 60, 248, 18, SEQ[i] / 2, lit2 ? '#ffffff' : '#9aa8e8', '#141c50', 1); g2.strokeStyle = lit2 ? '#ffffff' : '#56649e'; g2.lineWidth = 2; g2.beginPath(); g2.arc(920 + i * 60, 248, 19, 0, PI * 2); g2.stroke(); g2.globalAlpha = 1; }
+var stl = Z.lv === Z.phase ? Math.min(1, Z.settleT / SETTLE) : 0; bar(g2, 790, 286, 340, 10, stl, '#8fd0ff', '#ffffff');
+}
 var sec = ((G.stg && G.stg.time) || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
 g2.fillStyle = 'rgba(18,10,48,0.66)'; g2.fillRect(1500, 20, 400, 190); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1500, 20, 400, 190);
 U.T(g2, 'TIME', 1520, 62, 24, '#bfe4ff', 'left', U.SERIF || U.font, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1880, 66, 38, '#ffffff', 'right', U.font, '#120a30', 6);
@@ -22790,9 +23112,9 @@ if (Z.duskTo === 0 && Z.dusk < 0.5) Z.moonUp = Math.min(1, Z.moonUp + 0.012);
 if (evDone(tk, 'rui')) { if (r.i !== 0) { r.i = 0; r.a = 0; } r.mode = 'hold'; r.face = -1; }
 r.pose = null;
 } else if (key === 'ohama_end') {
-r.mode = evDone(tk, 'vanish') && tk.lines[tk.i].ev !== 'vanish' ? 'gone' : 'hold'; r.i = 4; r.face = -1; r.pose = null;
+r.mode = evDone(tk, 'vanish') && tk.lines[tk.i].ev !== 'vanish' ? 'gone' : 'hold'; r.i = RG; r.face = -1; r.pose = null;
 if (r.mode === 'gone' && !r.pet) { r.pet = 1; petals(r.x, r.y - 20, 26); R.snd('pickup'); }
-if (evDone(tk, 'robots') && !Z.endBots) { Z.endBots = [0, 1, 2, 3].map(function (i) { return { x: Z.camX + W + 20 + i * 26, y: M.goalY, tx: M.rui[4][0] + 56 + i * 24, face: -1, st: 'walk', t: 0, animT: i * 5, flash: 0, dead: false, deadT: 0, boot: 0 }; }); R.snd('enemy_shot'); }
+if (evDone(tk, 'robots') && !Z.endBots) { Z.endBots = [0, 1, 2, 3].map(function (i) { return { x: Z.camX + W + 20 + i * 26, y: M.goalY, tx: M.rui[RG][0] + 56 + i * 24, face: -1, st: 'walk', t: 0, animT: i * 5, flash: 0, dead: false, deadT: 0, boot: 0 }; }); R.snd('enemy_shot'); }
 if (Z.endBots) Z.endBots.forEach(function (e) { e.animT++; if (e.st === 'walk') { if (e.x > e.tx) e.x -= 0.9; else e.st = 'aim'; } else if (e.st === 'stop') { e.t++; if (e.t > 30) { e.x += 1.6; if (e.t > 80) { e.dead = true; e.deadT = 99; } } } });
 if (evDone(tk, 'surge')) {
 Z.surgeT = (Z.surgeT || 0) + 1; if (Z.surgeT === 1) { R.snd('special_blue'); Z.shake = 6; }
@@ -22849,7 +23171,7 @@ if (Z.shake > 0) Z.shake *= 0.85;
 Z.dusk += clamp(Z.duskTo - Z.dusk, -0.012, 0.012);
 talkScene();
 var sy = updTide();
-updRui(sy, true);
+updRui(sy, true); calcBeam(sy);
 if (Z.state === 'goal' || Z.state === 'ready') cam(false);
 },
 draw: function (F, SCALE) {
@@ -22865,11 +23187,11 @@ drawTexts(F, SCALE);
 drawHud: function (g2) { if (Z) drawHud(g2); },
 grade: function () {
 var s = G.stg || {}, sec = (s.time || 0) / 60, retry = s.retry || 0, n = Z ? Z.got : 0, mv = Z ? Z.moves : 0, h = Z ? Z.hits : 0, all = M ? M.shards.length : 5;
-var tp = sec <= 270 ? 3 : sec <= 360 ? 2 : sec <= 480 ? 1 : 0, np = n >= all ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0, mp = mv <= 21 ? 3 : mv <= 27 ? 2 : mv <= 35 ? 1 : 0;
+var tp = sec <= 480 ? 3 : sec <= 600 ? 2 : sec <= 780 ? 1 : 0, np = n >= all ? 3 : n >= 5 ? 2 : n >= 2 ? 1 : 0, mp = mv <= MV_BEST + 4 ? 3 : mv <= MV_BEST + 12 ? 2 : mv <= MV_BEST + 24 ? 1 : 0;
 var hp = Math.max(0, (h <= 1 ? 3 : h <= 4 ? 2 : h <= 8 ? 1 : 0) - retry), total = tp + np + mp + hp, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
 return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['月のかけら', n + ' / ' + all, np], ['月の満ち欠け', mv + ' 回', mp], ['被弾', h + ' 回' + (retry ? '（やり直し ' + retry + '）' : ''), hp]], total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
 },
-state: function () { return Z ? { t: Z.t, state: Z.state, x: Math.round(Z.x), y: Math.round(Z.y), who: G.pl.who, phase: Z.phase, lv: Math.round(Z.lv * 100) / 100, ground: Z.ground, swim: Z.swim, wet: Z.wet, moves: Z.moves, hits: Z.hits, got: Z.got, kills: Z.kills, finish: Z.finish, ckpt: ckpt, robots: Z.robots.map(function (e) { return e.dead ? 'x' : e.st; }).join(','), gates: Z.gates.map(function (q) { return Math.round(q.open * 10) / 10; }).join(','), rui: Z.rui.i + ':' + Math.round(Z.rui.a * 10) / 10 } : null; },
+state: function () { return Z ? { t: Z.t, state: Z.state, x: Math.round(Z.x), y: Math.round(Z.y), who: G.pl.who, phase: Z.phase, lv: Math.round(Z.lv * 100) / 100, ground: Z.ground, swim: Z.swim, wet: Z.wet, moves: Z.moves, hits: Z.hits, got: Z.got, kills: Z.kills, finish: Z.finish, ckpt: ckpt, robots: Z.robots.map(function (e) { return e.dead ? 'x' : e.st; }).join(','), gates: Z.gates.map(function (q) { return Math.round(q.open * 10) / 10; }).join(','), rui: Z.rui.i + ':' + Math.round(Z.rui.a * 10) / 10, crystal: Z.crystal, lit: Z.lit, beamA: Math.round(Z.beamA * 10) / 10, seal: Z.seal.k + (Z.seal.done ? '!' : ''), pum: Z.pum.map(function (p) { return Math.round(p.x / T * 10) / 10 + '/' + Math.round(p.y); }).join(','), mir: Z.mirrors.map(function (m) { return m.s; }).join(''), on: Z.on ? (Z.on.star ? 'star' : Z.on.bridge ? 'bridge' : Z.on.h ? 'pum' : 'raft') : '' } : null; },
 seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
 debug: { god: false, hurt: function (n) { if (Z) hurt(n, Z.x - 1); }, z: function () { return Z; }, map: function () { if (!M) build(); return M; }, tp: function (x, y, ph) { if (Z) { Z.x = x; Z.y = y; Z.vx = Z.vy = 0; if (ph !== undefined) { Z.phase = ph; Z.lv = ph; } cam(true); } } }
 };
