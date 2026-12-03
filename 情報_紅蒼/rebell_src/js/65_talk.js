@@ -606,7 +606,7 @@
     //   ユーザーの答え: 昔の話（騎士をやめた日）/ 開聞岳の騎士は追っ手の隊長として戦い、黒瀬を見逃す。
     //   台詞はすべて私が書いた。開聞岳の騎士の言葉（「かつて、同じ紋章を背負った男」「今日、俺は何も見なかった」「次に会うときは、紋章を賭けて」）と、
     //   カメラの写真（黒瀬と騎士が並ぶ。この夜に撮ったことにした = 私の解釈）につながるようにした。騎士の名前は出さない（まだ決まっていない）。
-    //   kknight = 兜をかぶった黒瀬（顔は騎士のシートの表情アイコンを金色にしたもの）。兜を脱いだあとは kuroseQ（名前は「？？？」）。kcap = 追っ手の隊長（開聞岳の騎士と同じ絵）
+    //   kknight = 兜をかぶった黒瀬（顔は騎士のシートの表情アイコンを金色にしたもの）。兜を脱いだあとは kuroseQ（名前は「黒瀬」）。kcap = 追っ手の隊長（開聞岳の騎士と同じ絵）
     //   2026-12-03 の矛盾修正 01・05・08・15:
     //     時期 = 玉龍帝国の正式な成立より前（cap = 台詞の上に出す時代の字幕）。このころは帝国の前身の組織と騎士団があるだけで、まだ全土を公然とは支配していない。
     //       だから隊長の台詞は「帝国の外に」ではなく「騎士団の外に」。
@@ -668,7 +668,7 @@
       { who: 'kknight', face: 'anger', text: ['来い、相棒。――手加減はしない。'] }
     ],
     // 2026-12-03 の要望「会話の最後は、兜を脱いでお互いの正体がわかるようにしてほしい」。ユーザーの答え: 隊長の名前は蒼木卿（あおききょう）、
-    //   兜を脱いだあと名前を出すのは蒼木卿だけ（黒瀬は「？？？」のまま）、顔は 09_aoki_art.js（tools/make_aoki.py。蒼木卿の表情シートと、騎士時代の黒瀬のシート）。
+    //   兜を脱いだあと蒼木卿の名前を出す（黒瀬も、同じ日の 2 つ目の要望で、兜を脱いだら名前を出すことに）、顔は 09_aoki_art.js（tools/make_aoki.py。蒼木卿の表情シートと、騎士時代の黒瀬のシート）。
     //   兜を脱ぐきっかけ・「変わらないな、蒼木」・写真では蒼木卿が兜をかぶり直す（開聞岳で映る写真の騎士は兜をかぶっているので）、は私の解釈
     gaiden_end: [
       { who: 'kcap', face: 'normal', text: ['……腕は、落ちていないな。'] },
@@ -794,9 +794,9 @@
     honoka: { side: 1, col: '#e6a8ff', dark: '#1a0a2e', lite: '#6a2a9a', mid: '#3e1668', plate: '#36145a', name: '梨之迫', kana: 'なしのさこ', en: 'NASHINOSAKO HONOKA', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
-  // 外伝: 兜を脱いだ黒瀬。絵は黒瀬のまま、名前だけ伏せる（2026-12-03 の要望「外伝の黒瀬は名前を？？？にして」）
+  // 外伝: 兜を脱いだ黒瀬（gaiden_end の後半だけで使う）。兜のあいだ（kknight）は名前を伏せて「？？？」（2026-12-03 の要望「外伝の黒瀬は名前を？？？にして」）、
+  //   兜を脱いだら名前を出す（2026-12-03 の要望「外伝マップでは、黒瀬は仮面を外した時に名前が表示されるようにしてください」）。名前・読み・英字は kurose と同じ
   WHO.kuroseQ = {}; for (var wk in WHO.kurose) WHO.kuroseQ[wk] = WHO.kurose[wk];
-  WHO.kuroseQ.name = '？？？'; WHO.kuroseQ.kana = ''; WHO.kuroseQ.en = '???';
   WHO.kuroseQ.portrait = false; WHO.kuroseQ.img = null; WHO.kuroseQ.side = -1;      // 兜の黒瀬（kknight）と同じく、左から      // 2026-12-03: 顔は騎士だったころの黒瀬のシート（09_aoki_art.js の REBELL_KUROSE_KN）。normal / shout / resolve / grin / old / attack / back
   // 外伝の終わりで兜を脱いだ隊長「蒼木卿」（2026-12-03 ユーザー指定の名前）。色は追っ手の隊長と同じ。pics（09_aoki_art.js の REBELL_AOKI）:
   //   normal / think / surprise / wary / discontent / anger / shout / pain / smirk / wry / smile / trouble / regret / resolve / calm / reveal 兜脱ぎ / helm 兜装着 / command 号令 / stand 対峙
