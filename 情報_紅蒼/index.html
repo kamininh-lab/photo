@@ -11720,6 +11720,38 @@ window.REBELL_TAMARIN = {
     g.restore();
   }
 
+  // ---- タイトル画面の、青い月（2026-12-03 の要望「タイトル画面に青い月も加えて、赤と青が対比しているように」）----
+  //   紅い月（左、龍の影）と向かい合うように、右上に青い月。右半分が画面の外に少しはみ出す。
+  //   絵は紅い月と同じ空の月を、左右を反転し青く塗り直したもの（blueTex、一度だけ作る）。光の脈打ちは紅い月と逆の拍子で、雲の筋は逆向きに流れる
+  var BM = { x: 1812, y: 120, r: 124 }, blueTex = null;
+  function makeBlueTex(sky) {
+    var c = R.mk(68, 68), q = c.getContext('2d'), i;
+    q.translate(68, 0); q.scale(-1, 1); q.drawImage(sky, 245 - 34, 56 - 34, 68, 68, 0, 0, 68, 68);
+    var d = q.getImageData(0, 0, 68, 68), a = d.data;
+    for (i = 0; i < a.length; i += 4) {
+      var v = a[i] * 0.62 + a[i + 1] * 0.28 + a[i + 2] * 0.1;
+      a[i] = Math.min(255, v * 0.26); a[i + 1] = Math.min(255, v * 0.68 + 6); a[i + 2] = Math.min(255, v * 1.5 + 34);
+    }
+    q.putImageData(d, 0, 0); return c;
+  }
+  function titleBlueMoon(g, t) {
+    var sky = R.BG.sky, x = BM.x, y = BM.y, r = BM.r, i;
+    if (!blueTex) blueTex = makeBlueTex(sky);
+    g.save();
+    var hg = g.createRadialGradient(x, y, r * 0.9, x, y, r * 2.6);      // 月のまわりの青い光（紅い月と逆の拍子で脈打つ）
+    hg.addColorStop(0, 'rgba(40,140,255,' + (0.42 - 0.07 * Math.sin(t * 0.03)) + ')'); hg.addColorStop(1, 'rgba(10,60,255,0)');
+    g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 2.6, 0, PI * 2); g.fill();
+    g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.clip();
+    g.imageSmoothingEnabled = false; g.drawImage(blueTex, x - r, y - r, r * 2, r * 2);
+    var mg = g.createLinearGradient(0, y - r, 0, y + r); mg.addColorStop(0, 'rgba(80,170,255,.18)'); mg.addColorStop(1, 'rgba(0,14,80,.45)');
+    g.fillStyle = mg; g.fillRect(x - r, y - r, r * 2, r * 2);
+    for (i = 0; i < 3; i++) {      // 月の前を流れる雲の筋（紅い月とは逆に、右から左へ）
+      var w = r * (1 + fhash(i * 5 + 2) * 0.8), span = r * 2 + w * 2, cx = x + r - ((t * (0.22 + 0.12 * fhash(i + 9)) + fhash(i * 11) * 900) % span) + w, cy = y - r * 0.4 + i * r * 0.42;
+      g.fillStyle = 'rgba(4,8,26,.55)'; g.fillRect(cx - w, cy, w, 6); g.fillRect(cx - w * 0.75, cy + 8, w * 0.5, 3);
+    }
+    g.restore();
+  }
+
   // ---- タイトル画面の二人の動き ----
   //   TH.cycle フレームで一巡: しばらく走り、ゲームと同じ並びのコマで連続攻撃（ATK.g を順に）、続けて遠距離攻撃（ATK.s を順に）、また走る。
   //   斬撃の光・紅の鎖鎌・蒼の飛ぶ刃は、この画面用に簡単に描く（ゲームの当たり判定や音はない）。G.t だけで決まる
@@ -11864,6 +11896,7 @@ window.REBELL_TAMARIN = {
     g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080);
     g.globalAlpha = 0.55; pix(g, R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 1;
     titleCity(g, t);      // ネオンがにじむ街（窓の明かりは、ついたり消えたりする）
+    titleBlueMoon(g, t);      // 右上の青い月（左の紅い月と対になる）
     titleMoon(g, t);      // 紅い月と、羽ばたく龍の影
     // ポスター
     var img = R.IMG.poster, pw = 664, ph = 996, px = 110, py = 42;
