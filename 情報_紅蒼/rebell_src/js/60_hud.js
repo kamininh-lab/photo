@@ -1098,6 +1098,15 @@
   //   空の絵の月を大きく描き直し、その前で、龍の影が大きく羽ばたきながら浮かぶ。
   //   龍の影は起動ロゴと同じ絵（R.Dragon.emblem）を黒く塗ったもの。翼の曲げ方は起動ロゴと同じ bendWings
   var TM = { x: 935, y: 236, r: 150 }, darkC = null;      // ポスターとタイトルロゴの間（月の左端はポスターの後ろに隠れる）
+  //   2026-12-03 の要望「タイトルの二つの月はゆっくり対照的に回るように」: 紅い月は右回り、青い月は左回りに、約 150 秒で 1 回転。
+  //   月の絵（68 ドット四方）を、ドットのまま（ぼかさずに）小さな画面の上で回してから広げるので、回ってもドットの粗さが変わらない
+  var MOON_SPIN = PI * 2 / (60 * 150), spinC = {};
+  function spunMoon(key, src, sx, sy, a) {
+    var c = spinC[key] || (spinC[key] = R.mk(68, 68)), q = c.getContext('2d');
+    q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 68, 68); q.imageSmoothingEnabled = false;
+    q.translate(34, 34); q.rotate(a); q.drawImage(src, sx, sy, 68, 68, -34, -34, 68, 68); q.setTransform(1, 0, 0, 1, 0, 0);
+    return c;
+  }
   function titleMoon(g, t) {
     var sky = R.BG.sky, x = TM.x, y = TM.y, r = TM.r, i;
     g.save();
@@ -1105,7 +1114,7 @@
     hg.addColorStop(0, 'rgba(255,40,70,' + (0.32 + 0.06 * Math.sin(t * 0.03)) + ')'); hg.addColorStop(1, 'rgba(255,0,40,0)');
     g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 2, 0, PI * 2); g.fill();
     g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.clip();
-    g.imageSmoothingEnabled = false; g.drawImage(sky, 245 - 34, 56 - 34, 68, 68, x - r, y - r, r * 2, r * 2);
+    g.imageSmoothingEnabled = false; g.drawImage(spunMoon('red', sky, 245 - 34, 56 - 34, t * MOON_SPIN), x - r, y - r, r * 2, r * 2);      // 右回りに、ゆっくり回る
     var mg = g.createLinearGradient(0, y - r, 0, y + r); mg.addColorStop(0, 'rgba(255,60,80,.18)'); mg.addColorStop(1, 'rgba(60,0,20,.45)');
     g.fillStyle = mg; g.fillRect(x - r, y - r, r * 2, r * 2);
     for (i = 0; i < 3; i++) {      // 月の前を流れる黒い雲の筋
@@ -1170,7 +1179,7 @@
     hg.addColorStop(0, 'rgba(40,140,255,' + (0.42 - 0.07 * Math.sin(t * 0.03)) + ')'); hg.addColorStop(1, 'rgba(10,60,255,0)');
     g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 2.6, 0, PI * 2); g.fill();
     g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.clip();
-    g.imageSmoothingEnabled = false; g.drawImage(blueTex, x - r, y - r, r * 2, r * 2);
+    g.imageSmoothingEnabled = false; g.drawImage(spunMoon('blue', blueTex, 0, 0, -t * MOON_SPIN), x - r, y - r, r * 2, r * 2);      // 紅い月と逆に、左回り
     var mg = g.createLinearGradient(0, y - r, 0, y + r); mg.addColorStop(0, 'rgba(80,170,255,.18)'); mg.addColorStop(1, 'rgba(0,14,80,.45)');
     g.fillStyle = mg; g.fillRect(x - r, y - r, r * 2, r * 2);
     // 月の中に、うっすらと少女の影（月詠 ルイ。名前は出さない）。ゆっくり濃くなったり薄れたりする。雲の筋はその手前を流れる
