@@ -20,9 +20,9 @@ for m in re.finditer(r'\n    (\w+): \[(.*?)\n    \]', body, re.S):
         items.append((it.group(1), re.findall(r"'([^']*)'", it.group(2))))
     TALKS[m.group(1)] = items
 
-NAME = {'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫', 'kknight': '？？？', 'kuroseQ': '？？？', 'kcap': '追っ手の隊長'}
+NAME = {'aoki': '蒼木卿', 'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫', 'kknight': '？？？', 'kuroseQ': '？？？', 'kcap': '追っ手の隊長'}
 COL = {'kurenai': RGBColor(0xD0, 0x2C, 0x86), 'aoi': RGBColor(0x1E, 0x6F, 0xC0), 'shikaku': RGBColor(0xB0, 0x7A, 0x00),
-       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64), 'kknight': RGBColor(0xA0, 0x78, 0x10), 'kuroseQ': RGBColor(0x7A, 0x3C, 0xC0), 'kcap': RGBColor(0x5A, 0x3C, 0x8C)}
+       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64), 'kknight': RGBColor(0xA0, 0x78, 0x10), 'kuroseQ': RGBColor(0x7A, 0x3C, 0xC0), 'kcap': RGBColor(0x5A, 0x3C, 0x8C), 'aoki': RGBColor(0x5A, 0x3C, 0x8C)}
 JP = 'Yu Mincho'; JPG = 'Yu Gothic'
 
 doc = Document()

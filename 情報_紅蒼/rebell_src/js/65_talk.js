@@ -667,20 +667,30 @@
       { who: 'kcap', face: 'glare', text: ['ならば、俺が止める。', '騎士として、ここを通すわけにはいかない。'] },
       { who: 'kknight', face: 'anger', text: ['来い、相棒。――手加減はしない。'] }
     ],
+    // 2026-12-03 の要望「会話の最後は、兜を脱いでお互いの正体がわかるようにしてほしい」。ユーザーの答え: 隊長の名前は蒼木卿（あおききょう）、
+    //   兜を脱いだあと名前を出すのは蒼木卿だけ（黒瀬は「？？？」のまま）、顔は 09_aoki_art.js（tools/make_aoki.py。蒼木卿の表情シートと、騎士時代の黒瀬のシート）。
+    //   兜を脱ぐきっかけ・「変わらないな、蒼木」・写真では蒼木卿が兜をかぶり直す（開聞岳で映る写真の騎士は兜をかぶっているので）、は私の解釈
     gaiden_end: [
       { who: 'kcap', face: 'normal', text: ['……腕は、落ちていないな。'] },
       { who: 'kknight', face: 'normal', text: ['お前もな。', '……とどめは、刺さない。'] },
       { who: 'kcap', face: 'normal', text: ['……行け。', '今夜、俺は誰も見なかった。'] },
       { who: 'kknight', face: 'surprise', text: ['……いいのか。', 'お前が、罰を受けることになる。'] },
       { who: 'kcap', face: 'scorn', text: ['勘違いするな。', '次に会うときは、紋章を賭けて戦う。'] },
-      { who: 'kuroseQ', face: 'grin', text: ['ああ。……そのときまで、くたばるなよ。'] },
-      { who: 'kuroseQ', face: 'old', text: ['……背中は、預けたままにしておく。', '中のことは、頼んだぞ。相棒。'] },
-      { who: 'kcap', face: 'normal', text: ['……早く行け。'] },
-      { who: 'kuroseQ', face: 'old', text: ['この鎧も、ここへ置いていく。紋章は、もう置いてきた。', '……その前に、最後に一枚だけ撮らせてくれ。'] },
-      { who: 'kuroseQ', face: 'camera', text: ['セルフタイマーだ。', '……お前も、となりに並べ。'] },
-      { who: 'kcap', face: 'normal', text: ['……おかしなやつだ。', '城から逃げる夜に、記念写真か。'] },
+      { who: 'kknight', face: 'normal', text: ['ああ。……そのときまで、くたばるなよ。'] },
+      { who: 'kknight', face: 'normal', text: ['……行く前に、ひとつだけ。', '最後くらい、兜ごしじゃなく、顔を見て話そう。'] },
+      { who: 'kuroseQ', face: 'grin', text: ['――ふう。', 'やっぱり、こっちのほうが、話しやすい。'] },
+      { who: 'kcap', face: 'normal', text: ['……お前というやつは。'] },
+      { who: 'aoki', face: 'reveal', text: ['……いいだろう。', '今夜だけは、騎士団の兜を外してやる。'] },
+      { who: 'kuroseQ', face: 'old', text: ['変わらないな、蒼木。', '……紋章を受けた日と、同じ顔だ。'] },
+      { who: 'aoki', face: 'smile', text: ['お前こそ。', '……その顔で、どこへでも行け。'] },
+      { who: 'kuroseQ', face: 'resolve', text: ['……背中は、預けたままにしておく。', '中のことは、頼んだぞ。相棒。'] },
+      { who: 'aoki', face: 'calm', text: ['……ああ。', '盾は、ここに残る。'] },
+      { who: 'kuroseQ', face: 'normal', text: ['この鎧も、ここへ置いていく。紋章は、もう置いてきた。', '……その前に、最後に一枚だけ撮らせてくれ。'] },
+      { who: 'kuroseQ', face: 'grin', text: ['セルフタイマーだ。', '……お前も、となりに並べ。'] },
+      { who: 'aoki', face: 'wry', text: ['……おかしなやつだ。', '城から逃げる夜に、記念写真か。'] },
+      { who: 'aoki', face: 'helm', text: ['兜は、かぶらせてもらう。', '騎士団の者が、素顔で裏切り者と写るわけにはいかない。'] },
       { who: 'kuroseQ', face: 'grin', bg: 'photo', shot: true, text: ['撮っておかないと、思い出は消えちまうからな。'] },
-      { who: 'kuroseQ', face: 'reach', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
+      { who: 'kuroseQ', face: 'back', bg: null, text: ['――じゃあな。', 'いつか、この写真が、だれかの道しるべになるといい。'] }
     ],
     // 第3章: 名瀬の港に着いたあと（第3章のマップの上。62_map.js の 'maptalk'）。案内役の梨之迫 ほのかと出会う。
     //   ゆうべの紅い月で「だれかが来る気がした」・カメラの印が島を指す・神さまの場所が多いので案内する、は私の解釈（2026-12-02）
@@ -787,6 +797,11 @@
   // 外伝: 兜を脱いだ黒瀬。絵は黒瀬のまま、名前だけ伏せる（2026-12-03 の要望「外伝の黒瀬は名前を？？？にして」）
   WHO.kuroseQ = {}; for (var wk in WHO.kurose) WHO.kuroseQ[wk] = WHO.kurose[wk];
   WHO.kuroseQ.name = '？？？'; WHO.kuroseQ.kana = ''; WHO.kuroseQ.en = '???';
+  WHO.kuroseQ.portrait = false; WHO.kuroseQ.img = null; WHO.kuroseQ.side = -1;      // 兜の黒瀬（kknight）と同じく、左から      // 2026-12-03: 顔は騎士だったころの黒瀬のシート（09_aoki_art.js の REBELL_KUROSE_KN）。normal / shout / resolve / grin / old / attack / back
+  // 外伝の終わりで兜を脱いだ隊長「蒼木卿」（2026-12-03 ユーザー指定の名前）。色は追っ手の隊長と同じ。pics（09_aoki_art.js の REBELL_AOKI）:
+  //   normal / think / surprise / wary / discontent / anger / shout / pain / smirk / wry / smile / trouble / regret / resolve / calm / reveal 兜脱ぎ / helm 兜装着 / command 号令 / stand 対峙
+  WHO.aoki = {}; for (wk in WHO.kcap) WHO.aoki[wk] = WHO.kcap[wk];
+  WHO.aoki.name = '蒼木卿'; WHO.aoki.kana = 'あおききょう'; WHO.aoki.en = 'AOKI-KYO';
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
@@ -803,6 +818,10 @@
     for (k in Kn) { im = new Image(); im.src = Kn[k]; PICS['knight_' + k] = im; }
     if (PICS.knight_normal && !PICS.knight_smile) PICS.knight_smile = PICS.knight_normal;
     for (k in Kn) PICS['kcap_' + k] = PICS['knight_' + k];      // 外伝の追っ手の隊長も、同じ騎士の絵
+    var Ao = (window.REBELL_AOKI && window.REBELL_AOKI.pics) || {}, Kk = (window.REBELL_KUROSE_KN && window.REBELL_KUROSE_KN.pics) || {};      // 外伝の終わり: 兜を脱いだ蒼木卿と黒瀬
+    for (k in Ao) { im = new Image(); im.src = Ao[k]; PICS['aoki_' + k] = im; }
+    for (k in Kk) { im = new Image(); im.src = Kk[k]; PICS['kuroseQ_' + k] = im; }
+    if (PICS.kuroseQ_grin) PICS.kuroseQ_smile = PICS.kuroseQ_grin;
     var Hn = (window.REBELL_HONOKA && window.REBELL_HONOKA.pics) || {};      // 梨之迫 ほのかの絵
     for (k in Hn) { im = new Image(); im.src = Hn[k]; PICS['honoka_' + k] = im; }
     if (PICS.honoka_normal && !PICS.honoka_smile) PICS.honoka_smile = PICS.honoka_normal;
