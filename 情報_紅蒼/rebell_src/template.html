@@ -30,6 +30,12 @@
   #touch.top button[data-act="jump"], #touch.top button[data-act="shot"] { font-size: 0; }
   #touch.top button[data-act="jump"]::after { content: "忍び足"; font-size: 2.2vmin; }
   #touch.top button[data-act="shot"]::after { content: "小石"; font-size: 2.2vmin; }
+  /* 月と潮のステージ（第3章 第2話 大浜海岸。75_tide.js）の間: ▲ = 月を満たす、▼ = 月を欠けさせる。交錯・遠距離・特技・晶は使わない（90_main.js が moon を付ける） */
+  #touch.moon button[data-act="up"] { display: block; }
+  #touch.moon button[data-act="cross"], #touch.moon button[data-act="shot"], #touch.moon button[data-act="special"], #touch.moon button[data-act="crystal"] { display: none; }
+  #touch.moon button[data-act="up"], #touch.moon button[data-act="down"] { font-size: 0; border-color: rgba(143,208,255,.9); }
+  #touch.moon button[data-act="up"]::after { content: "▲満"; font-size: 2.2vmin; }
+  #touch.moon button[data-act="down"]::after { content: "▼欠"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

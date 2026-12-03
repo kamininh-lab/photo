@@ -765,6 +765,59 @@
       { who: 'honoka', face: 'lead', pose: 'pointBack', text: ['行ってみましょう。', '大浜海岸は、こっちです！'] },
       { who: 'kurenai', face: 'blank', text: ['……ほのかちゃん。', 'そっち、いま来た道だよ。'] },
       { who: 'honoka', face: 'shy', text: ['……えへへ。'] }
+    ],
+    // 第3章 第2話（大浜海岸）のステージの前（40_stage.js の ohama。月と潮のステージ 75_tide.js が出す）。2026-12-04 の要望「第3章ステージ２は初めてルイが出てくるステージに。
+    //   ルイはまだ名前を明かさずに、青い月に関する人物であるようにふるまいます」。話し手 rui の札は「？？？」。台詞はすべて私の解釈（PV の 3 つの台詞と合わせてある）。
+    //   ev = 75_tide.js の talkScene が見る合図: sleep ほのかが眠る / night 夜になり青い月が昇る / rui 少女が水の上に現れる。rpose = その台詞のあいだの少女の立ち姿
+    //   二人の武器が青い月にこたえるのは、指宿で三ノ宮先生が、四角の「止める回路」を外したから（少女はそれを見抜く）
+    ohama: [
+      { who: 'kurenai', face: 'cheer', text: ['大浜海岸、とうちゃーく！', 'わぁ……海が、まっかだよ！'] },
+      { who: 'honoka', face: 'guide', text: ['ここの夕日は、島でいちばんなんです。', 'お日さまが、海に とぷん、って沈むんですよ。'] },
+      { who: 'aoi', face: 'normal', text: ['……でも、機兵の姿は、見えないね。', '浜辺に集まっているって、聞いたのに。'] },
+      { who: 'honoka', face: 'talk', text: ['銀色の方たちは、夜になると出てくるそうです。', 'それまで、ここで待ちましょう。'] },
+      { who: 'honoka', face: 'shy', ev: 'sleep', text: ['砂が、あったかくて……。', '……すぅ……。'] },
+      { who: 'kurenai', face: 'blank', text: ['……寝た！？　はやっ！'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。港でも、三回 寝たって言ってたものね。', '起こさないで、少し待とう。'] },
+      { who: 'aoi', face: 'surprise', ev: 'night', cap: '―― 夜 ――', text: ['……紅。月が、二つ。', '紅い月のとなりに……青い、月。'] },
+      { who: 'kurenai', face: 'wonder', cap: '―― 夜 ――', text: ['ほんとだ……。あんな月、見たことない。', '……あれっ。鎌が、ふるえてる。'] },
+      { who: 'aoi', face: 'puzzled', text: ['私の刀も。', '……青い月に、こたえているみたい。'] },
+      { who: 'rui', face: 'normal', ev: 'rui', text: ['……来たんだね。', '紅い月の下を、歩いてきた、二人。'] },
+      { who: 'kurenai', face: 'surprise', text: ['わっ！？　だ、だれ！？', '……っていうか、水の上に立ってる！？'] },
+      { who: 'rui', face: 'think', text: ['その二振り……止めていたものが、外れたんだね。', 'だから、青い月の声が、届く。'] },
+      { who: 'aoi', face: 'normal', text: ['……あなたは、だれ？', 'どうして、この刀のことを。'] },
+      { who: 'rui', face: 'smile', text: ['私のことは、まだ、知らなくていい。', '……青い月を見上げる者、とだけ。'] },
+      { who: 'rui', face: 'serious', text: ['この浜で、帝国の機兵が、潮を測っている。', '海の満ち引きまで、「管理」するつもりで。'] },
+      { who: 'kurenai', face: 'anger', text: ['海まで！？', 'そんなの、させないよ！'] },
+      { who: 'rui', face: 'normal', rpose: 'crescent', text: ['月が満ちれば、潮は満ちる。', '月が欠ければ、潮は引く。'] },
+      { who: 'rui', face: 'gentle', text: ['刃を、青い月へ。……いまの二人になら、できる。', '岬の祭壇で、待っている。'] },
+      { who: 'kurenai', face: 'grin', text: ['よーし、やってみよう！', '……蒼、ほのかちゃんは？'] },
+      { who: 'aoi', face: 'cool', text: ['うん、寝かせておいてあげよう。', '……行こう、紅。'] }
+    ],
+    // 大浜海岸のゴール（岬の祭壇）。ev: robots 機兵が右から来る / surge 少女が満月をかざし、満ち潮が機兵をのみこむ / vanish 花びらになって消える（その台詞のあと）/
+    //   ebb 潮が引く / honoka ほのかが左から歩いてくる。少女は名前を明かさない。行き先は金作原。「月のお使いさん」は、ほのかのおばあちゃんの言い伝え（私の解釈）
+    ohama_end: [
+      { who: 'kurenai', face: 'cheer', text: ['祭壇、着いたー！', '月と潮、なんだか楽しくなってきちゃった。'] },
+      { who: 'rui', face: 'smile', text: ['……思ったより、ずっと早い。', '青い月は、二人を、気に入ったみたい。'] },
+      { who: 'aoi', face: 'normal', text: ['教えて。青い月は、なに？', '紅い月と、なにか関係があるの？'] },
+      { who: 'rui', face: 'sad', text: ['……それを話すには、まだ、月が満ちていない。', 'いまは、潮の動かし方だけ、覚えていて。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'robots', text: ['わっ、機兵！', 'まだ、あんなに いたの！？'] },
+      { who: 'rui', face: 'warn', ev: 'surge', rpose: 'full', text: ['……下がって。', '――満ちて。'] },
+      { who: 'aoi', face: 'surprise', text: ['波が……機兵を、ぜんぶ……！'] },
+      { who: 'kurenai', face: 'blank', text: ['す、すごい……！', 'いまの、あたしたちにも できる！？'] },
+      { who: 'rui', face: 'gentle', text: ['いつか、ね。', 'その二振りが、目を覚ましたのなら――青い月も、また。'] },
+      { who: 'rui', face: 'normal', text: ['金作原の森へ。', '古い木たちが、月のことを、まだ覚えている。'] },
+      { who: 'aoi', face: 'fluster', text: ['待って。あなたの名前を――'] },
+      { who: 'rui', face: 'smile', ev: 'vanish', text: ['……また、月の満ちる夜に。'] },
+      { who: 'kurenai', face: 'wonder', ev: 'ebb', text: ['……消えちゃった。', '花びらだけ、残して。'] },
+      { who: 'aoi', face: 'normal', text: ['青い月を見上げる者……。', '敵じゃ、ないと思う。……たぶん。'] },
+      { who: 'honoka', face: 'surprise', ev: 'honoka', text: ['紅さーん、蒼さーん！', '起きたら、だれもいなくて……！'] },
+      { who: 'kurenai', face: 'tehe', text: ['ごめんごめん！', 'すっごく、よく寝てたから。'] },
+      { who: 'honoka', face: 'puzzled', text: ['あれ？　お二人とも、びしょびしょ……。', '……夜の海水浴ですか？'] },
+      { who: 'aoi', face: 'wry', text: ['……そんなところ、かな。', 'ほのかさん。青い月のこと、なにか知ってる？'] },
+      { who: 'honoka', face: 'realize', text: ['青い月……。おばあちゃんが言ってました。', '青い月の夜は、「月のお使いさん」が浜を歩くって。'] },
+      { who: 'kurenai', face: 'surprise', text: ['月のお使いさん……！', 'その人がね、金作原の森へ行って、って。'] },
+      { who: 'honoka', face: 'lead', text: ['金作原なら、わたし、ご案内できます！', '……たぶん、こっちです。'] },
+      { who: 'aoi', face: 'cool', text: ['……ふふっ。', '地図も、いっしょに見ようね。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -792,6 +845,9 @@
     // 梨之迫 ほのか: 第3章（奄美大島）の案内役。名瀬の港で出会う（39_honoka.js）。pics（09_honoka_art.js）: normal やさしい笑顔 / talk 説明 / puzzled きょとん / surprise 驚き /
     //   shy 照れ / joy うれしい / worry 心配 / cheer 応援 / guide 道案内 / lead やさしい導き / happy みんなと一緒 / realize 重要な気づき
     honoka: { side: 1, col: '#e6a8ff', dark: '#1a0a2e', lite: '#6a2a9a', mid: '#3e1668', plate: '#36145a', name: '梨之迫', kana: 'なしのさこ', en: 'NASHINOSAKO HONOKA', icon: null, pics: true },
+    // 月詠 ルイ（青月の使徒）: 第3章 第2話（大浜海岸）で初めて出る。まだ名前を明かさないので、札は「？？？」（2026-12-04 の要望）。
+    //   pics（09_rui_art.js。make_rui.py）: normal 通常 / smile 微笑み / serious 真剣 / surprise 驚き / sad 哀しみ / think 思惟 / warn 警告 / gentle 優しい笑顔
+    rui: { side: 1, col: '#8fd0ff', dark: '#060a2a', lite: '#1c3a9a', mid: '#10226a', plate: '#0e1c5a', name: '？？？', kana: '', en: '???  -  BLUE MOON', icon: null, pics: true },
     shikaku: { side: 1, col: '#ffc84a', dark: '#07122e', lite: '#1c4a86', mid: '#123260', plate: '#143058', name: '四角', kana: 'よすみ', en: 'YOSUMI AKIHIRO', icon: null, pics: true, tag: '通信中  ‐  SUPPORT', tag2: '黒幕  ‐  MASTERMIND' }      // tag2 = 裏切りを明かしたあとの札（台詞の turn: true から）
   };
   // 外伝: 兜を脱いだ黒瀬（gaiden_end の後半だけで使う）。兜のあいだ（kknight）は名前を伏せて「？？？」（2026-12-03 の要望「外伝の黒瀬は名前を？？？にして」）、
@@ -825,6 +881,8 @@
     var Hn = (window.REBELL_HONOKA && window.REBELL_HONOKA.pics) || {};      // 梨之迫 ほのかの絵
     for (k in Hn) { im = new Image(); im.src = Hn[k]; PICS['honoka_' + k] = im; }
     if (PICS.honoka_normal && !PICS.honoka_smile) PICS.honoka_smile = PICS.honoka_normal;
+    var Ru = (window.REBELL_RUI && window.REBELL_RUI.pics) || {};      // 月詠 ルイの絵
+    for (k in Ru) { im = new Image(); im.src = Ru[k]; PICS['rui_' + k] = im; }
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();
