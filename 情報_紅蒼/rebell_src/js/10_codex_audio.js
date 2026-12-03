@@ -775,6 +775,19 @@
       case 'gust':         // 一陣の風（山頂で騎士が消える）
         n(1.5, 0.22, 420, 0, 'bandpass', 2400); n(1.2, 0.09, 4800, 0.25, 'highpass', 9000);
         p(1320, 1980, 1.0, 0.035, 'triangle', 0.3); p(990, 1480, 0.9, 0.03, 'triangle', 0.45); break;
+      // 第3章 第2話（大浜海岸）の月の譜: 月がとどまったときの鐘の音（新月 = レ、半月 = ラ、満月 = 高いレ）
+      case 'moon_new': case 'moon_half': case 'moon_full': {
+        const m = name === 'moon_new' ? 74 : name === 'moon_half' ? 81 : 86;
+        p(hz(m), hz(m), 1.4, 0.13, 'triangle'); p(hz(m + 12), hz(m + 12), 0.9, 0.035, 'sine', 0.01); p(hz(m + 19), hz(m + 19), 0.6, 0.02, 'sine', 0.02);
+        n(0.5, 0.025, 7000, 0); break;
+      }
+      case 'mirror':       // 鏡が回る: 石のこすれる音と、きらり
+        n(0.16, 0.12, 700, 0, 'lowpass'); p(hz(93), hz(98), 0.3, 0.06, 'triangle', 0.06); break;
+      case 'crystal':      // 水晶が光る: きらめく 5 音
+        run([86, 90, 93, 98, 102], 0.07, 0.7, 'triangle', 0.11); n(0.9, 0.03, 7000, 0.1); break;
+      case 'seal':         // 封印がとける: 低く響く和音と、のぼっていく鐘
+        [62, 69, 74].forEach(m => p(hz(m), hz(m), 2.4, 0.06, 'sawtooth', 0, 1400));
+        run([74, 81, 86, 89, 93, 98], 0.12, 1.2, 'triangle', 0.11); n(1.6, 0.04, 6000, 0.2); break;
     }
   }
 
@@ -784,7 +797,8 @@
     'slash_red1', 'slash_red2', 'slash_red3', 'slash_blue1', 'slash_blue2', 'slash_blue3',
     'hit', 'hit_heavy', 'special_red', 'special_blue', 'switch', 'cross',
     'hurt', 'enemy_shot', 'enemy_die', 'explosion', 'pickup', 'potion',
-    'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust'
+    'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust',
+    'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。
