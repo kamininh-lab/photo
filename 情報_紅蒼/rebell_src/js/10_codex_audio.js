@@ -37,6 +37,22 @@
         '81 - - 77 - 74 - -|77 - 76 - 72 - 69 -|' +
         '71 - 76 - 80 - 83 -|80 - 76 - 71 - - -')
     },
+    // 第3章 第2話（大浜海岸。75_tide.js）の曲「月の汀」。ニ短調のゆっくりした曲で、タイトルと同じ静かな鳴らし方（arrange の title の枝）
+    moon: {
+      bpm: 76, loop: true,
+      harmony: chords('50,53,57|46,50,53|48,53,57|48,52,55|' +
+        '50,53,57|46,50,53|43,46,50|45,49,52|' +
+        '46,50,53|48,52,55|50,53,57|53,57,60|' +
+        '43,46,50|46,50,53|45,49,52|45,49,52'),
+      melody: rows('81 - - - 77 - 74 -|77 - - - 74 - - -|' +
+        '72 - 77 - 81 - - -|79 - - 76 - - 72 -|' +
+        '81 - - - 77 - 74 -|82 - - - 77 - 74 -|' +
+        '79 - - 74 - 70 - -|76 - - - 73 - - -|' +
+        '74 - 77 - 82 - 77 -|76 - 79 - 84 - 79 -|' +
+        '77 - 81 - 86 - 81 -|84 - 81 - 77 - 72 -|' +
+        '79 - - 82 - 79 - -|77 - 74 - 70 - 74 -|' +
+        '76 - - - 73 - 76 -|81 - - - - - - -')
+    },
     city: {
       bpm: 140, loop: true,
       harmony: chords('45,48,52|45,48,52|41,45,48|43,47,50|' +
@@ -423,7 +439,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'gameover') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'gameover') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -446,7 +462,7 @@
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
-    if (name === 'title') {
+    if (name === 'title' || name === 'moon') {
       if (beat % 2 === 0) {
         const k = beat / 2, arp = [0, 1, 2, 1, 0, 2, 1, 2][k];
         note(g, t, chord[arp] + (b && k > 3 ? 36 : 24),
