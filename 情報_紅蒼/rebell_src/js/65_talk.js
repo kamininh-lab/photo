@@ -921,6 +921,61 @@
       { who: 'honoka', face: 'lead', text: ['南へ行くと、古仁屋の港です！', '……たぶん。'] },
       { who: 'kurenai', face: 'cheer', text: ['へへっ、「たぶん」には もう慣れたよ！', 'よーし、次は港だ！'] },
       { who: 'aoi', face: 'tease', text: ['うん。いっしょに行こうね、', 'ほのかさん。'] }
+    ],
+    // 第3章 第5話（古仁屋）のステージの前（40_stage.js の koniya。見下ろしのサバイバル 78_survivor.js が出す）。2026-12-05 の要望
+    //   「ヴァンパイアサバイバーのような、押し寄せる敵たちをひたすら倒していくローグライクサバイバルアクション」。ユーザーが選んだこと: 青い月にひかれた影の群れ（帝国の兵もまざる）/
+    //   ボスは帝国の大型艦、倒すとルイが現れて名を明かす / 二人いっしょに戦う / 10 分。台詞と「潮が変わるまで」（大島海峡の潮）の理由づけは、私の解釈。
+    //   ev = 78_survivor.js の talkScene が見る合図: moon 青い月が昇り、海に光の道 / kage 海から影が上がってくる
+    koniya: [
+      { who: 'honoka', face: 'guide', text: ['着きました、古仁屋の港です！', '向こうに見えるのが、加計呂麻島なんですよ。'] },
+      { who: 'kurenai', face: 'wonder', text: ['海が、静か……。', '川みたいに、島と島のあいだを流れてる。'] },
+      { who: 'honoka', face: 'talk', text: ['大島海峡です。', '潮の満ち引きで、流れる向きが変わるんです。'] },
+      { who: 'aoi', face: 'surprise', ev: 'moon', cap: '―― 夜 ――', text: ['……青い月。', 'マングローブの光が、海に集まってる。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'kage', text: ['ねえ、海の中……なにか動いてる！', '黒い……影！？'] },
+      { who: 'honoka', face: 'worry', text: ['おばあちゃんが言ってました。', '月の光が海へ帰る夜は、影が光を追って上がってくるって。'] },
+      { who: 'aoi', face: 'cool', text: ['こっちへ来る。……私たちの武器に、', '青い月の光が宿っているから。'] },
+      { who: 'kurenai', face: 'serious', text: ['それに……帝国の機兵も まざってる。', 'あいつらも、追いかけられてるみたい。'] },
+      { who: 'honoka', face: 'realize', text: ['あっ……潮が変わるまで、あと十分くらいです。', '潮が変われば、影は海へ帰る……はずです。'] },
+      { who: 'aoi', face: 'normal', text: ['十分……。町の人たちは？'] },
+      { who: 'honoka', face: 'cheer', text: ['港の待合所に、みなさんと隠れてます！', 'わたしも、そっちへ行きますね。'] },
+      { who: 'honoka', face: 'happy', text: ['木箱の黒糖は、おばあちゃんのです。', 'つかれたら、食べてください！'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ、ありがと！', 'じゃあ、十分。ここで、ぜんぶ止めよう！'] },
+      { who: 'aoi', face: 'smile', text: ['うん。紅が前で、私がうしろ。', '……いつもどおりに、ね。'] }
+    ],
+    // 10 分たって潮が変わったとき（ボスの前）。ev: ship 帝国の吸光艦が右から海峡へ入ってくる。船の名前は私の解釈
+    koniya_boss: [
+      { who: 'kurenai', face: 'joy', text: ['潮が、変わった……！', 'これで、影も帰って――'] },
+      { who: 'aoi', face: 'fluster', ev: 'ship', text: ['待って、紅。海峡の奥から、', 'なにか来る。'] },
+      { who: 'kurenai', face: 'surprise', text: ['船……！？　でっかい、帝国の船！'] },
+      { who: 'aoi', face: 'cool', text: ['あの灯り、光を吸ってる。', 'マングローブの装置と、同じ……。'] },
+      { who: 'kurenai', face: 'anger', text: ['じゃあ、影を呼んでたのも、あの船！？', '潮が変わるのを、待ってたんだ！'] },
+      { who: 'aoi', face: 'awaken', text: ['両側の砲台をこわせば、', 'まんなかの芯が出てくるはず。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、しずめちゃおう！', 'いくよ、蒼！'] }
+    ],
+    // 古仁屋のゴール。ev: light 吸われていた光が、海からもどる / rui 青い月の下、少女が水の上に現れる / name 少女が名を明かす（ここから話し手は ruiN、札に名前が出る）/
+    //   vanish 花びらになって消える / honoka ほのかが待合所から走ってくる。名前「月詠 ルイ」と肩書き「青月の使徒」はユーザー指定。台詞と、第4章への引きの中身は私の解釈
+    koniya_end: [
+      { who: 'kurenai', face: 'joy', text: ['しずんだ……！', 'やったよ、蒼！'] },
+      { who: 'aoi', face: 'relief', ev: 'light', text: ['光が、海からもどってくる……。', '影も、もう いない。'] },
+      { who: 'rui', face: 'smile', ev: 'rui', text: ['……よく、守ったね。', 'この港も、光も。'] },
+      { who: 'kurenai', face: 'surprise', text: ['あっ！　大浜海岸の……！'] },
+      { who: 'rui', face: 'normal', text: ['潮は、変わった。', '青い月の光は、もう、まっすぐ海へ帰れる。'] },
+      { who: 'aoi', face: 'normal', text: ['今度こそ、教えて。', 'あなたは、だれ？'] },
+      { who: 'rui', face: 'think', text: ['……ここまで来たのなら、', 'もう、名乗ってもいい。'] },
+      { who: 'ruiN', face: 'gentle', ev: 'name', text: ['私は、月詠 ルイ。', '青い月に仕える者――青月の使徒。'] },
+      { who: 'kurenai', face: 'wonder', text: ['つくよみ……ルイ。', 'きれいな名前……！'] },
+      { who: 'ruiN', face: 'serious', text: ['帝国は、この島の光を、', 'あちこちで吸い集めていた。'] },
+      { who: 'ruiN', face: 'warn', text: ['集めた光が、どこへ運ばれたのか。', '……それは、まだ、見えない。'] },
+      { who: 'aoi', face: 'puzzled', text: ['紅い月と、青い月。', 'それと、なにか関係があるの？'] },
+      { who: 'ruiN', face: 'sad', text: ['……次の月が満ちるころに、話す。', 'いまは、その二振りを、休ませてあげて。'] },
+      { who: 'ruiN', face: 'smile', ev: 'vanish', text: ['また、会おう。', '紅、蒼。'] },
+      { who: 'kurenai', face: 'blank', text: ['……あれっ。', 'いま、名前 呼ばれた？'] },
+      { who: 'honoka', face: 'joy', ev: 'honoka', text: ['おふたりとも～！', '町のみなさん、ぶじです！'] },
+      { who: 'honoka', face: 'puzzled', text: ['いま、海の上に だれか いませんでした？', '花びらが、いっぱい……。'] },
+      { who: 'aoi', face: 'smile', text: ['うん。……月詠 ルイ、さん。', 'ちゃんと、名前を教えてくれた。'] },
+      { who: 'honoka', face: 'realize', text: ['それって……おばあちゃんの話の、', '「月のお使いさん」かもしれません！'] },
+      { who: 'kurenai', face: 'cheer', text: ['へへっ。また会えるって、言ってたし。', 'そのとき、ぜんぶ聞いちゃおう！'] },
+      { who: 'aoi', face: 'normal', text: ['うん。紅い月と、青い月……。', 'この先に、きっと答えがある。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -961,6 +1016,9 @@
   //   normal / think / surprise / wary / discontent / anger / shout / pain / smirk / wry / smile / trouble / regret / resolve / calm / reveal 兜脱ぎ / helm 兜装着 / command 号令 / stand 対峙
   WHO.aoki = {}; for (wk in WHO.kcap) WHO.aoki[wk] = WHO.kcap[wk];
   WHO.aoki.name = '蒼木卿'; WHO.aoki.kana = 'あおききょう'; WHO.aoki.en = 'AOKI-KYO';
+  // 名を明かしたあとの月詠 ルイ（koniya_end の後半。2026-12-05、ユーザー指定「ルイが現れ、名前を明かす」）。見た目と絵は rui と同じで、札だけ名前に。肩書き「青月の使徒」もユーザー指定
+  WHO.ruiN = {}; for (wk in WHO.rui) WHO.ruiN[wk] = WHO.rui[wk];
+  WHO.ruiN.name = '月詠'; WHO.ruiN.kana = 'つくよみ'; WHO.ruiN.en = 'TSUKUYOMI RUI  -  BLUE MOON';
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
@@ -986,6 +1044,7 @@
     if (PICS.honoka_normal && !PICS.honoka_smile) PICS.honoka_smile = PICS.honoka_normal;
     var Ru = (window.REBELL_RUI && window.REBELL_RUI.pics) || {};      // 月詠 ルイの絵
     for (k in Ru) { im = new Image(); im.src = Ru[k]; PICS['rui_' + k] = im; }
+    for (k in Ru) PICS['ruiN_' + k] = PICS['rui_' + k];      // 名を明かしたあとも、同じ絵
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();

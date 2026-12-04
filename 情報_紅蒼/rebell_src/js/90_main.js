@@ -118,7 +118,7 @@
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
-    var tkd = stg ? (sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
+    var tkd = stg ? (sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
@@ -148,6 +148,7 @@
     else if (st === 'prologue3') R.drawPrologue3(F);
     else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }      // 地図の上の会話（第3章、ほのかとの出会い。62_map.js）
     else if (st === 'ending') R.drawEnding(F);
+    else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
   }
 
   function update() {
@@ -216,7 +217,8 @@
           R.snd('select');
           var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
-          if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
+          if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第3章のマップへ（第4章はまだない）
+          else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
           else if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
             var nd = R.mapNode(CS.ch - 1, G.stageIdx);
             if (!(R.mapIsLast && R.mapIsLast(CS.ch - 1, nd) && R.openMapCh(CS.ch, -1))) R.openMapCh(CS.ch - 1, nd, true);
@@ -234,6 +236,10 @@
           if (R.drawPrologue2) { G.state = 'prologue2'; G.stateT = 0; }      // 「第1章 完」のあとは、第2章のプロローグ（60_hud.js）→ 第2章のマップ（下見。62_map.js）
           else if (!(R.openMapPreview && R.openMapPreview(1))) { G.state = 'title'; G.stateT = 0; G.titleFade = 24; }
         }
+        break;
+      case 'ending3':      // 「第3章 完」（78_survivor.js の R.drawEnding3）。決定で第3章のマップの古仁屋へ
+        G.t++; G.stateT++;
+        if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(2, 4, true); }
         break;
       case 'prologue3':      // 第3章のプロローグ（62_map.js の openMapCh が出す）。決定で飛ばせる。終わると第3章のマップへ
         G.t++; G.stateT++;

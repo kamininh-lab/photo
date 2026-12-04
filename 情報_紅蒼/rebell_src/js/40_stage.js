@@ -322,6 +322,15 @@
       //   部屋の種類・敵・加護の中身・ボス「月喰い」・数字・会話（mangrove・mangrove_boss・mangrove_end）は、私の解釈（77_roguelite.js の頭に説明）
       id: 'mangrove', ch: 3, shooter: 'rogue', title: '第4話　住用のマングローブ　月だまりの迷路', sub: 'STAGE 4  -  SUMIYO MANGROVE : MAZE OF MOON POOLS', bgm: 'mangrove', len: 480,
       talk: 'mangrove', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第3章 第5話（古仁屋）: 押し寄せる影をひたすら倒す、見下ろしのサバイバル。shooter: 'surv' = R.Surv（78_survivor.js、町と絵は 78_surv_art.js）が受けもつ。
+      //   2026-12-05 の要望「ステージ5はヴァンパイアサバイバーのような、押し寄せる敵たちをひたすら倒していくローグライクサバイバルアクションゲームにして欲しい。」
+      //   ユーザーが選んだこと: 青い月にひかれた影の群れ（帝国の兵もまざる）/ ボスは帝国の大型艦。倒すと青い月の下にルイが現れ、はじめて「月詠 ルイ」と名乗る（第4章への引き）/
+      //   二人いっしょに戦う（動かすのは片方、もう片方はついて来る。紅は大鎌・蒼は遠くを射る。体力は共通、攻撃は自動）/ 10 分生きのびるとボス。
+      //   武器と強化・敵の種類・中ボス・船の攻撃・数字・会話（koniya・koniya_boss・koniya_end）は、私の解釈（78_survivor.js の頭に説明）
+      id: 'koniya', ch: 3, shooter: 'surv', title: '第5話　古仁屋　青い月と影の港', sub: 'STAGE 5  -  KONIYA : TIDE OF SHADOWS', bgm: 'koniya', len: 480,
+      talk: 'koniya', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 

@@ -45,6 +45,12 @@
   /* 見下ろしのローグライト（第3章 第4話 住用のマングローブ。77_roguelite.js）の間: 十字のボタン（▲ つき）と攻撃・ダッシュ・特技・交代・薬・晶。跳ぶ・遠距離・交錯は使わない。メニューは 十字で選んで「攻撃」で決める（90_main.js が rogue を付ける） */
   #touch.rogue button[data-act="up"] { display: block; }
   #touch.rogue button[data-act="jump"], #touch.rogue button[data-act="shot"], #touch.rogue button[data-act="cross"] { display: none; }
+  /* 見下ろしのサバイバル（第3章 第5話 古仁屋。78_survivor.js）の間: 攻撃は自動。十字（▲ つき）で動き、ダッシュ・交代と、「特技」＝紅蒼交錯。「攻撃」はレベルアップの選択の決定（90_main.js が surv を付ける） */
+  #touch.surv button[data-act="up"] { display: block; }
+  #touch.surv button[data-act="jump"], #touch.surv button[data-act="shot"], #touch.surv button[data-act="cross"], #touch.surv button[data-act="potion"], #touch.surv button[data-act="crystal"] { display: none; }
+  #touch.surv button[data-act="special"], #touch.surv button[data-act="attack"] { font-size: 0; }
+  #touch.surv button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
+  #touch.surv button[data-act="attack"]::after { content: "決定"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

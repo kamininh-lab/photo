@@ -1,6 +1,6 @@
 // セーブ（2026-11-29 の要望。ちがう端末でも続きを遊べるように）。
 //   ・自動セーブ: マップの画面に来るたび（＝ステージをクリアしたあと）、進み具合をこの端末のブラウザ（localStorage）に保存する。
-//   ・つづきコード: 進み具合を 16 文字のコード（例 K7QF-M3XA-9PRT-2BWE。版 3 までは 14 文字）にする。別の端末のタイトル画面で入力すると、続きから遊べる。
+//   ・つづきコード: 進み具合を 20 文字のコード（例 K7QF-M3XA-9PRT-2BWE-5HNC。版 4 は 16 文字、版 3 までは 14 文字）にする。別の端末のタイトル画面で入力すると、続きから遊べる。
 //     サーバーは使わない。コードに入るのは進み具合の数字だけ（名前などの個人の情報は入らない）。
 //   残すもの: どこまで開いたか（第1章のマス・第2章へ進んだか・いたマス）、各ステージのランク、Lv と経験値、回復薬とクリスタルの数。
 //     ステージの途中は残さない（区切りはクリア）。HP は満タンで再開する。
@@ -10,19 +10,22 @@
 //   版 3（2026-12-02、第2章 第6話 池田湖を足したとき）: ステージ 10 個のランクを、6 進数でまとめて 26 ビットに詰める（6 の 10 乗 < 2 の 26 乗）・確認用 9 ビット。
 //   版 4（2026-12-02、第3章 第1話 名瀬を足したとき）: コードを 16 文字（80 ビット）にのばす。ステージ 15 個（第3章の 5 つまで）のランクを 6 進数で 39 ビットに。
 //     「第2章」「第1章の開いたマス」の代わりに、進み具合 prog 3 ビット（0〜3 = 第1章で開いたマスの数 / 4 = 第2章 / 5 = 第3章のマップ）。確認用 6 ビット。
-//     コードを作るのはいつも版 4。読むときは、頭の 3 ビットで版を見分ける（14 文字の版 1〜3 のコードも、そのまま読める）。
+//   版 5（2026-12-05、第3章 第5話 古仁屋を足したとき。版 4 のステージ 15 個が埋まった）: コードを 20 文字（100 ビット）にのばす。ランクは 2 つに分けて詰める
+//     （ステージ 0〜14 の 15 個を 39 ビット ＋ 15〜21 の 7 個を 19 ビット。一つにまとめると 2 の 53 乗をこえて、数がくずれるため）。確認用 7 ビット。ステージは 22 個まで入る。
+//     コードを作るのはいつも版 5。読むときは、頭の 3 ビットで版を見分ける（14 文字の版 1〜3、16 文字の版 4 のコードも、そのまま読める）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
-  var KEY = 'rebell_save_v1', VER = 4, NST = 15;
+  var KEY = 'rebell_save_v1', VER = 5, NST = 22;
   var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
   var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
   // 版ごとの形: ステージの数と、確認用のビット数。packed = ランクを 6 進数でまとめる（版 3 から）
   var HEAD4 = [['ver', 3], ['prog', 3], ['at', 3], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
-  var FORM = { 1: { nst: 8, chk: 11, len: 14 }, 2: { nst: 9, chk: 8, len: 14 }, 3: { nst: 10, chk: 9, packed: 26, len: 14 }, 4: { nst: 15, chk: 6, packed: 39, len: 16, head: HEAD4 } };
-  function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packed) { F.push(['rk', FORM[v].packed]); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
-  function pack(d, n) { var v = 0; for (var k = n - 1; k >= 0; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
-  function unpack(d, v, n) { for (var k = 0; k < n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
+  var FORM = { 1: { nst: 8, chk: 11, len: 14 }, 2: { nst: 9, chk: 8, len: 14 }, 3: { nst: 10, chk: 9, packs: [['rk', 0, 10, 26]], len: 14 }, 4: { nst: 15, chk: 6, packs: [['rk', 0, 15, 39]], len: 16, head: HEAD4 },
+    5: { nst: 22, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 7, 19]], len: 20, head: HEAD4 } };      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
+  function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packs) { FORM[v].packs.forEach(function (q) { F.push([q[0], q[3]]); }); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
+  function pack(d, s, n) { var v = 0; for (var k = s + n - 1; k >= s; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
+  function unpack(d, v, s, n) { for (var k = s; k < s + n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
 
   // ---------------------------------------------------------------- 進み具合 ⇔ 数字 ⇔ コード
   function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
@@ -35,24 +38,24 @@
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
     return d;
   }
-  function check(bits, n) {      // 確認用（打ちまちがい・写しまちがいを見つける）。n = ビット数（11 なら 2039、9 なら 509、8 なら 251、6 なら 61 で割ったあまり）
-    var h = 0x2a5, m = n === 11 ? 2039 : n === 9 ? 509 : n === 6 ? 61 : 251;
+  function check(bits, n) {      // 確認用（打ちまちがい・写しまちがいを見つける）。n = ビット数（11 なら 2039、9 なら 509、8 なら 251、7 なら 127、6 なら 61 で割ったあまり）
+    var h = 0x2a5, m = n === 11 ? 2039 : n === 9 ? 509 : n === 7 ? 127 : n === 6 ? 61 : 251;
     for (var k = 0; k < bits.length; k++) h = ((h * 31) + bits[k] * 7 + k) % m;
     return h;
   }
   function encode(d) {
     var bits = [], F = FORM[VER];
     d.ver = VER;
-    if (F.packed) d.rk = pack(d, F.nst);
+    if (F.packs) F.packs.forEach(function (q) { d[q[0]] = pack(d, q[1], q[2]); });
     fields(VER).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push(Math.floor(d[f[0]] / Math.pow(2, b)) % 2); });      // ランクの 39 ビットは 32 ビットをこえるので、>> を使わない
     var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
     for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
-    return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12) + '-' + s.slice(12);      // 版 4 は 4-4-4-4
+    return s.match(/.{1,4}/g).join('-');      // 版 5 は 4-4-4-4-4
   }
   function decode(code) {
     var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '').replace(/^RB/, '');
-    if (s.length !== 14 && s.length !== 16) return { err: 'コードは 16 文字です（いま ' + s.length + ' 文字）。' };
+    if (s.length !== 14 && s.length !== 16 && s.length !== 20) return { err: 'コードは 20 文字です（いま ' + s.length + ' 文字）。' };
     var bits = [], k, j;
     for (k = 0; k < s.length; k++) {
       var v = AB.indexOf(s.charAt(k));
@@ -66,7 +69,7 @@
     if (check(body, F.chk) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
     var d = {}, pos = 0;
     fields(ver).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
-    if (F.packed) { unpack(d, d.rk, F.nst); delete d.rk; }
+    if (F.packs) F.packs.forEach(function (q) { unpack(d, d[q[0]], q[1], q[2]); delete d[q[0]]; });
     for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 古い版のコードには、あとから足したステージのランクが無い
     if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog === 5 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に
     else d.ch3 = 0;
@@ -143,7 +146,7 @@
       autosave();
       h.textContent = 'つづきコード'; panel.appendChild(h);
       var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
-      css(c, 'font:700 34px Consolas,"Courier New",monospace;letter-spacing:.12em;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
+      css(c, 'font:700 min(32px, 4.8vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
       panel.appendChild(c);
       var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコードを入力」に、このコードを入れてください。この端末では、自動でセーブされています。';
       css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
@@ -154,7 +157,7 @@
       panel.appendChild(cp); panel.appendChild(button('閉じる', closeBox));
     } else {
       h.textContent = 'つづきコードを入力'; panel.appendChild(h);
-      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE'; inp.maxLength = 24;
+      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC'; inp.maxLength = 30;
       css(inp, 'width:100%;box-sizing:border-box;font:700 26px Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
       panel.appendChild(inp);
       msg = document.createElement('div'); css(msg, 'min-height:1.7em;font-size:14px;color:#ffb8c0;'); panel.appendChild(msg);
