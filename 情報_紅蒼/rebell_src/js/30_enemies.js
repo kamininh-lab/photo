@@ -5,6 +5,7 @@
 
   var ROBO = {
     normal: { a: '#ebe6fb', b: '#b2aadc', c: '#7b72b6', d: '#241e50', dL: '#3e377c', o: '#f8b430', oS: '#c07818', eye: '#ff2036', eyeM: '#ff7a86', eyeL: '#ffffff' },
+    gunner: { a: '#e0f6f0', b: '#9ad8cc', c: '#4e9a94', d: '#14302e', dL: '#24504c', o: '#ffd36a', oS: '#b08a2a', eye: '#5aff8a', eyeM: '#b8ffd0', eyeL: '#ffffff' },   // 射撃型（77_roguelite.js）
     guard: { a: '#c0b8ff', b: '#8278e0', c: '#4c44a0', d: '#161238', dL: '#2c266a', o: '#ff4fb0', oS: '#a8286e', eye: '#37e6ff', eyeM: '#9af4ff', eyeL: '#ffffff' }
   };
 
@@ -207,6 +208,8 @@
     R.SPR.robot = bakeRobot('normal', 1.3, 104, 84, 44, 76);
     R.SPR.robotS = bakeRobot('normal', 0.85, 70, 58, 30, 52);      // 小さい機兵（見下ろしステージ用。74_topdown.js）
     R.SPR.guard = bakeRobot('guard', 1.8, 150, 122, 62, 112);
+    R.SPR.robotG = bakeRobot('gunner', 0.85, 70, 58, 30, 52);     // 撃ってくる小さい機兵（77_roguelite.js）
+    R.SPR.guardS = bakeRobot('guard', 1.15, 96, 78, 41, 70);      // 小さいガーディアン（77_roguelite.js）
     R.SPR.drone = bakeDrone();
     R.SPR.items = bakeItems();
   };
