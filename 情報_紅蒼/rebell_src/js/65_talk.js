@@ -821,6 +821,57 @@
       { who: 'kurenai', face: 'surprise', text: ['月のお使いさん……！', 'その人がね、金作原の森へ行って、って。'] },
       { who: 'honoka', face: 'lead', text: ['金作原なら、わたし、ご案内できます！', '……たぶん、こっちです。'] },
       { who: 'aoi', face: 'cool', text: ['……ふふっ。', '地図も、いっしょに見ようね。'] }
+    ],
+    // 第3章 第3話（金作原）のステージの前（40_stage.js の kinsaku。照準で撃つガンシューティング 76_gun.js が出す）。2026-12-05 の要望
+    //   「遠距離攻撃をメインで使用するステージ」。ユーザーが選んだこと: 照準で撃つ / 武器が青い月の力で弓のような形に変わる / 帝国の狙撃部隊が森を占拠・
+    //   ほのかが案内・最後は大きな狙撃型の機兵・ルイは出ない。台詞はすべて私の解釈。
+    //   ev = 76_gun.js の talkScene が見る合図: glowtree 古い木の模様が青く光る / laser 紅の胸に赤い点 / shot 狙撃（ヘゴの幹に当たる）/
+    //   glow 古い木から二人の武器へ光の粒 / bow 大鎌と刀が弓の形に変わる。「森の木が月の光を分けた」は、ほのかの推測のまま（だれの力かは決めていない）
+    kinsaku: [
+      { who: 'honoka', face: 'guide', text: ['着きました！　ここが、金作原の森です。', '大きなシダの木は、ヒカゲヘゴっていうんですよ。'] },
+      { who: 'kurenai', face: 'wonder', text: ['わぁ……木が、空を ぜんぶ かくしてる。', 'なんだか、恐竜が出てきそう！'] },
+      { who: 'aoi', face: 'surprise', ev: 'glowtree', text: ['……見て。あの古い木の模様、', '青く、光ってる。'] },
+      { who: 'honoka', face: 'realize', text: ['あっ。おばあちゃんが言ってました。', '古い木は、月の光を ためておくんだって。'] },
+      { who: 'aoi', face: 'normal', text: ['古い木たちが、月のことを まだ覚えている……。', '浜辺のあの人も、そう言ってた。'] },
+      { who: 'kurenai', face: 'cheer', text: ['じゃあ、ここだね！', '月のお使いさんが言ってた森！'] },
+      { who: 'aoi', face: 'awaken', ev: 'laser', text: ['……紅、うごかないで。'] },
+      { who: 'kurenai', face: 'surprise', text: ['えっ？　……この赤い点、なに――'] },
+      { who: 'aoi', face: 'fluster', ev: 'shot', text: ['伏せて！'] },
+      { who: 'honoka', face: 'surprise', text: ['ひゃっ……！？', 'か、かみなりですか！？'] },
+      { who: 'aoi', face: 'awaken', text: ['狙撃……！　霧の向こう、木の上から。', '帝国の部隊が、もう森に入ってる。'] },
+      { who: 'aoi', face: 'puzzled', text: ['あの人たちも、月を覚えている木を', '探しているのかもしれない。'] },
+      { who: 'kurenai', face: 'anger', text: ['ずるい！　あんな遠くじゃ、', '刃が届かないよ！'] },
+      { who: 'aoi', face: 'surprise', ev: 'glow', text: ['……待って。刀が、光ってる。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'bow', text: ['大鎌が……ひらいて、', '弓になった！？'] },
+      { who: 'aoi', face: 'relief', text: ['私のも……細い弓に。', '弦が、月の光で できてる。'] },
+      { who: 'honoka', face: 'happy', text: ['森の木たちが、月の光を', '分けてくれたんです。……きっと！'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ、これなら届く！', 'よーし、撃ち返すよ、蒼！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。ほのかさんは、', '私たちの うしろにいてね。'] },
+      { who: 'honoka', face: 'cheer', text: ['はい！　道案内は、まかせてくださいね。', '……たぶん、まっすぐです！'] }
+    ],
+    // 金作原のボスの前（森でいちばん古い木の前。ev: boss 狙撃型の大きな機兵が起き上がる）。「森の長老さん」は、ほのかのおばあちゃんの呼び名（私の解釈）
+    kinsaku_boss: [
+      { who: 'honoka', face: 'guide', text: ['この先が、森でいちばん古い木です。', 'おばあちゃんは、「森の長老さん」って呼んでました。'] },
+      { who: 'aoi', face: 'fluster', ev: 'boss', text: ['……下がって！', 'なにか、起き上がる！'] },
+      { who: 'kurenai', face: 'surprise', text: ['でっか……！'] },
+      { who: 'aoi', face: 'normal', text: ['長い砲……。', 'この森の狙撃部隊の、親玉だね。'] },
+      { who: 'honoka', face: 'worry', text: ['長老さんに、変な機械が', 'たくさん つけられてます……！'] },
+      { who: 'kurenai', face: 'anger', text: ['森の木にまで、勝手なことして！', 'いくよ、蒼！'] },
+      { who: 'aoi', face: 'awaken', text: ['うん。あの目を、射抜こう。'] }
+    ],
+    // 金作原のゴール。ev: tree 古い木の機械が外れて光が落ち着く / unbow 弓がもとの大鎌と刀にもどる / flow 光の粒が川の下のほうへ流れていく。
+    //   行き先は第4話のマングローブ（住用）。川の流れる向きなど、土地のことは言い切らない（ほのかの「たぶん」）。青い月と紅い月の関係は、まだ話さない
+    kinsaku_end: [
+      { who: 'honoka', face: 'surprise', ev: 'tree', text: ['長老さんの機械が、', 'はずれていきます……！'] },
+      { who: 'aoi', face: 'relief', text: ['木の光が……やさしくなった。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'unbow', text: ['あっ、弓が……', 'もとの大鎌に もどった。'] },
+      { who: 'aoi', face: 'smile', text: ['森が貸してくれた力、だったのかな。', '……ありがとう。'] },
+      { who: 'honoka', face: 'realize', text: ['おばあちゃんが言ってました。', '月の光は、川をくだって、海へ帰るんだって。'] },
+      { who: 'aoi', face: 'surprise', ev: 'flow', text: ['見て。光が、森の外へ', '流れていく……。'] },
+      { who: 'kurenai', face: 'wonder', text: ['あっちには、なにがあるの？'] },
+      { who: 'honoka', face: 'lead', text: ['あの方角は……住用のマングローブです！', '……たぶん。'] },
+      { who: 'kurenai', face: 'cheer', text: ['光についていけば、だいじょうぶ！', 'よーし、行こう！'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。', '今度は、光が道案内だね。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う

@@ -36,6 +36,12 @@
   #touch.moon button[data-act="up"], #touch.moon button[data-act="down"] { font-size: 0; border-color: rgba(143,208,255,.9); }
   #touch.moon button[data-act="up"]::after { content: "▲満"; font-size: 2.2vmin; }
   #touch.moon button[data-act="down"]::after { content: "▼欠"; font-size: 2.2vmin; }
+  /* 照準で撃つステージ（第3章 第3話 金作原。76_gun.js）の間: 画面をさわった所をねらって撃つ（紅は長押しでためる）。「跳ぶ」は隠れる（押しているあいだ）、「特技」は矢雨。交代・薬・Ⅱ だけ残す（90_main.js が gun を付ける） */
+  #touch.gun button[data-act="left"], #touch.gun button[data-act="right"], #touch.gun button[data-act="down"], #touch.gun button[data-act="up"], #touch.gun button[data-act="attack"],
+  #touch.gun button[data-act="dash"], #touch.gun button[data-act="shot"], #touch.gun button[data-act="cross"], #touch.gun button[data-act="crystal"] { display: none; }
+  #touch.gun button[data-act="jump"], #touch.gun button[data-act="special"] { font-size: 0; border-color: rgba(143,208,255,.9); }
+  #touch.gun button[data-act="jump"]::after { content: "隠れる"; font-size: 2.2vmin; }
+  #touch.gun button[data-act="special"]::after { content: "矢雨"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

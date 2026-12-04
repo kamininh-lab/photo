@@ -788,6 +788,25 @@
       case 'seal':         // 封印がとける: 低く響く和音と、のぼっていく鐘
         [62, 69, 74].forEach(m => p(hz(m), hz(m), 2.4, 0.06, 'sawtooth', 0, 1400));
         run([74, 81, 86, 89, 93, 98], 0.12, 1.2, 'triangle', 0.11); n(1.6, 0.04, 6000, 0.2); break;
+      // 第3章 第3話（金作原）の弓と狙撃
+      case 'bow_red':      // 紅の大弓: 太い弦がはじける音と、重い風切り
+        p(150, 70, 0.16, 0.24, 'triangle'); p(420, 210, 0.12, 0.08, 'sawtooth', 0, 1600);
+        n(0.2, 0.16, 900, 0.02, 'bandpass', 3800); break;
+      case 'bow_blue':     // 蒼の連弓: 細い弦の、軽くて高い音
+        p(980, 520, 0.06, 0.1, 'triangle'); n(0.08, 0.09, 4800, 0.01, 'bandpass', 7000); break;
+      case 'bow_full':     // ためきった: 月の光がたまる、きらり
+        run([88, 95], 0.04, 0.22, 'triangle', 0.1); n(0.2, 0.03, 7000, 0.02); break;
+      case 'arrow_hit':    // 矢が木や盾に刺さる: 短い「とすっ」
+        p(260, 90, 0.07, 0.2, 'triangle'); n(0.05, 0.12, 1200, 0, 'lowpass'); break;
+      case 'reload':       // 矢を込め直す: 矢筒からぬく音
+        n(0.07, 0.08, 3000, 0, 'bandpass', 6000); p(700, 900, 0.04, 0.05, 'triangle', 0.03); break;
+      case 'lock':         // 狙撃の照準が合いそう: 高い警告音
+        p(1760, 1760, 0.06, 0.08, 'square', 0, 4000); p(1760, 1760, 0.06, 0.08, 'square', 0.09, 4000); break;
+      case 'snipe':        // 狙撃の銃声: 乾いた破裂音と、遠くへ抜けるこだま
+        n(0.05, 0.32, 2500); p(1200, 120, 0.12, 0.18, 'sawtooth', 0, 3000);
+        n(0.6, 0.08, 1200, 0.06, 'lowpass', 300); break;
+      case 'rail':         // 大型機兵の砲のため: のぼっていく、うなり
+        p(80, 900, 1.2, 0.12, 'sawtooth', 0, 1800); p(160, 1800, 1.2, 0.05, 'triangle'); break;
     }
   }
 
@@ -798,7 +817,8 @@
     'hit', 'hit_heavy', 'special_red', 'special_blue', 'switch', 'cross',
     'hurt', 'enemy_shot', 'enemy_die', 'explosion', 'pickup', 'potion',
     'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust',
-    'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal'
+    'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal',
+    'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。

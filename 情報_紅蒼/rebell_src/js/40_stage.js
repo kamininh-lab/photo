@@ -305,6 +305,14 @@
       //   2026-12-04 の作りこみ: 沖の遺跡のあとに、軽石の入り江・月影の洞（鏡と月の光）・星の海・月の譜の祭壇と、古い碑文を足した（中身は私の解釈。75_tide.js の頭に説明）
       id: 'ohama', ch: 3, shooter: 'tide', title: '第2話　大浜海岸　青い月の汀', sub: 'STAGE 2  -  OHAMA BEACH : TIDE OF THE BLUE MOON', bgm: 'moon', len: 480,
       talk: 'ohama', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第3章 第3話（金作原）: 照準で撃つガンシューティング。shooter: 'gun' = R.Gun（76_gun.js）が受けもつ。
+      //   2026-12-05 の要望「第３章第3話を作成してください。ジャンルは遠距離攻撃をメインで使用するステージにして作りこんでほしい」。
+      //   ユーザーが選んだこと: 照準で撃つガンシューティング / 武器が青い月の力で弓の形に変わる / 帝国の狙撃部隊が森を占拠（ほのかが案内、最後は大きな狙撃型の機兵、ルイは出ない）。
+      //   道すじ・敵・数字・会話（kinsaku・kinsaku_boss・kinsaku_end）・武器の名前は、私の解釈（76_gun.js の頭に説明）
+      id: 'kinsaku', ch: 3, shooter: 'gun', title: '第3話　金作原　霧の森の狙撃手', sub: 'STAGE 3  -  KINSAKUBARU : SNIPERS IN THE MIST', bgm: 'city', len: 480,
+      talk: 'kinsaku', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
