@@ -872,6 +872,55 @@
       { who: 'honoka', face: 'lead', text: ['あの方角は……住用のマングローブです！', '……たぶん。'] },
       { who: 'kurenai', face: 'cheer', text: ['光についていけば、だいじょうぶ！', 'よーし、行こう！'] },
       { who: 'aoi', face: 'tease', text: ['ふふっ。', '今度は、光が道案内だね。'] }
+    ],
+    // 第3章 第4話（住用のマングローブ）のステージの前（40_stage.js の mangrove。見下ろしのローグライト 77_roguelite.js が出す）。2026-12-05 の要望
+    //   「見下ろし方アクション・ローグライト」。ユーザーが選んだこと: 月の光が集まる水路の迷路（帝国が光を吸う装置を沈めて、入るたびに形が変わる）/
+    //   部屋をクリアするたびに月の加護を選ぶ / 倒れたら加護は消え、月のしずくを ほのかが預かって少し強くしてくれる・ほのかが案内・ルイは出ない。台詞はすべて私の解釈。
+    //   ev = 77_roguelite.js の talkScene が見る合図: glow 光の粒が水路の奥へ流れる / shift 水路の形が変わる（ゆれと音）
+    mangrove: [
+      { who: 'honoka', face: 'guide', text: ['着きました！　ここが、住用のマングローブです。', '川と海が、まざるところなんですよ。'] },
+      { who: 'kurenai', face: 'wonder', text: ['わぁ……水の上に、', '木がいっぱい立ってる！'] },
+      { who: 'honoka', face: 'happy', text: ['ヒルギっていう木です。', '根っこが、タコの足みたいで……かわいいですよね。'] },
+      { who: 'aoi', face: 'puzzled', text: ['……タコ、かな？'] },
+      { who: 'aoi', face: 'surprise', ev: 'glow', text: ['見て。金作原の光が、', '水路の奥へ集まっていく。'] },
+      { who: 'honoka', face: 'realize', ev: 'shift', text: ['あれ？　水路の形が……', 'さっきと、ちがいます。'] },
+      { who: 'kurenai', face: 'surprise', text: ['えっ、道が動いたの！？'] },
+      { who: 'aoi', face: 'cool', text: ['奥のほうで、なにかが光を吸ってる。', '……その力で、水路がゆがんでるみたい。'] },
+      { who: 'honoka', face: 'worry', text: ['帝国の機械、でしょうか……。', '入るたびに、迷路の形が変わってしまいそうです。'] },
+      { who: 'kurenai', face: 'resolve', text: ['だったら、いちばん奥まで行って、', 'こわしちゃえばいいんだよ！'] },
+      { who: 'honoka', face: 'guide', text: ['水路は、三つの区画に分かれてるはずです。', '……たぶん。'] },
+      { who: 'honoka', face: 'cheer', text: ['わたしは、この桟橋で待ってますね。', '拾った「月のしずく」は、わたしが預かります。'] },
+      { who: 'aoi', face: 'normal', text: ['月のしずく？'] },
+      { who: 'honoka', face: 'happy', text: ['月の光の、つぶつぶです。', 'おばあちゃん直伝の……ええと、なにかで、ふたりを強くします！'] },
+      { who: 'kurenai', face: 'wry', text: ['なにか、って……。'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。たのもしいね。'] },
+      { who: 'kurenai', face: 'cheer', text: ['へへっ。よーし、行こう、蒼！', '迷路なんて、ぜんぶ通っちゃえ！'] }
+    ],
+    // マングローブのボスの前（いちばん奥の月だまり。ev: rise 光を吸う装置を背負った大きな機械の蟹「月喰い」が、水の中から上がってくる。名前は私の解釈）
+    mangrove_boss: [
+      { who: 'aoi', face: 'surprise', text: ['ここが、いちばん奥……。', '光が、水の底へ吸いこまれてる。'] },
+      { who: 'kurenai', face: 'serious', text: ['水の中に、なにか光って――'] },
+      { who: 'aoi', face: 'fluster', ev: 'rise', text: ['下がって、紅！', 'なにか、上がってくる！'] },
+      { who: 'kurenai', face: 'surprise', text: ['か、蟹！？　でっか……！'] },
+      { who: 'aoi', face: 'cool', text: ['背中の機械が、光を吸ってる。', 'あれが、水路をゆがめてた装置だね。'] },
+      { who: 'kurenai', face: 'anger', text: ['月の光を、ひとりじめしないで！', 'いくよ、蒼！'] },
+      { who: 'aoi', face: 'awaken', text: ['うん。背中の芯が開いたら、', 'そこをねらおう。'] }
+    ],
+    // マングローブのゴール。ev: free 装置がこわれて、吸われていた光が水路へもどる / honoka ほのかが桟橋から歩いてくる。
+    //   次は第5話の古仁屋（ユーザー指定の 5 マス目）。月の光が海へ帰ることは、ほのかの「おばあちゃんの話」のまま（言い切らない）
+    mangrove_end: [
+      { who: 'aoi', face: 'relief', ev: 'free', text: ['光が……水路にもどっていく。'] },
+      { who: 'kurenai', face: 'joy', text: ['やったぁ！　これで、', '迷路も もとどおりだね！'] },
+      { who: 'honoka', face: 'happy', ev: 'honoka', text: ['おふたりとも～！', 'ぶじで よかったです！'] },
+      { who: 'honoka', face: 'realize', text: ['見てください、水路が まっすぐです。', '……あれ？　もとから、まっすぐでしたっけ？'] },
+      { who: 'kurenai', face: 'wry', text: ['ほのかさん、それは', 'わたしたちに聞かれても……。'] },
+      { who: 'aoi', face: 'smile', text: ['ふふっ。でも、水の音が', 'やさしくなった気がする。'] },
+      { who: 'honoka', face: 'normal', text: ['預かってた「月のしずく」も、', '水路に かえしておきますね。'] },
+      { who: 'honoka', face: 'talk', text: ['おばあちゃんが言ってました。', '月の光は、さいごは海へ帰るんだって。'] },
+      { who: 'aoi', face: 'normal', text: ['海……。', 'この川の先には、なにがあるの？'] },
+      { who: 'honoka', face: 'lead', text: ['南へ行くと、古仁屋の港です！', '……たぶん。'] },
+      { who: 'kurenai', face: 'cheer', text: ['へへっ、「たぶん」には もう慣れたよ！', 'よーし、次は港だ！'] },
+      { who: 'aoi', face: 'tease', text: ['うん。いっしょに行こうね、', 'ほのかさん。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
