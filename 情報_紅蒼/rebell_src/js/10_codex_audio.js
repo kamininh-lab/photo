@@ -110,6 +110,17 @@
         '74 - 75 74 70 - 69 -|67 - 69 70 74 - - -|75 - 79 - 81 - 79 75|74 - - 70 69 - 67 -|' +
         '81 - 82 81 79 - 75 -|74 75 74 70 69 - 67 -|63 - 62 - 58 - 57 -|62 - - - - - - -')
     },
+    // 住用のマングローブ（第3章 第4話、77_roguelite.js）。水の上をゆっくり進む、明るすぎない E マイナー。
+    // 三角波の分散和音と、水音のような軽い打ち物。編曲は arrange() の 'mangrove' の枝
+    mangrove: {
+      bpm: 112, loop: true,
+      harmony: chords('40,43,47|36,40,43|38,42,45|40,43,47|45,48,52|43,47,50|41,45,48|35,39,42|' +
+        '40,43,47|36,40,43|38,42,45|43,47,50|45,48,52|41,45,48|35,39,42|35,39,42'),
+      melody: rows('76 - 79 - 81 - 79 76|72 - - - 76 - - -|74 - 78 - 81 - 78 74|76 - - - - - 71 -|' +
+        '72 - 76 - 79 - 76 -|74 - 71 - 67 - 71 -|72 - - 69 - 72 - 76|75 - - - 71 - - -|' +
+        '83 - 81 79 - 76 - 79|84 - 83 - 79 - 76 -|81 - 78 - 74 - 78 81|79 - - - 83 - - -|' +
+        '81 - 84 - 88 - 84 81|77 - 76 - 72 - 69 -|71 - 75 - 78 - 83 -|81 - 78 - 75 - - -')
+    },
     clear: { bpm: 120, loop: false, seconds: 4.35 },
     gameover: { bpm: 120, loop: false, seconds: 4.4 }
   };
@@ -462,6 +473,19 @@
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
+    if (name === 'mangrove') {
+      if (beat % 2 === 0) {
+        const k = beat / 2;
+        note(g, t, chord[[0, 2, 1, 2, 0, 2, 1, 2][k]] + 24, eighth * 0.7, 0.06, 'triangle');
+        note(g, t, melody[k], eighth * 1.6, 0.075, 'triangle');
+      }
+      if ([0, 6, 10].includes(beat)) note(g, t, root - 12, eighth * 1.4, 0.2, 'triangle', 1600);
+      if (beat === 0 || beat === 10) drum(g, t, 'kick', 0.7);
+      if (beat === 4 || beat === 12) drum(g, t, 'snare', 0.4);
+      if (beat % 2 === 1) drum(g, t, 'hat', 0.4);
+      if (b && beat === 14) hiss(g, t, 0.1, 0.02, 5000);
+      return;
+    }
     if (name === 'title' || name === 'moon') {
       if (beat % 2 === 0) {
         const k = beat / 2, arp = [0, 1, 2, 1, 0, 2, 1, 2][k];

@@ -1610,6 +1610,7 @@
     var how = 'ENTER でチェックポイントから再開', sh = R.shooterOf ? R.shooterOf() : R.Shooter, ck;
     if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? (sh.ckText || 'ENTER で中ボスの後から再開') : 'ENTER で最初からやり直す'; }
     g.globalAlpha = 1; if (G.stateT > 50) blinkText(g, how, 960, 750, 38);
+    if (sh && sh.on && sh.on() && sh.overInfo) sh.overInfo(g, a);      // ステージ独自の集計（第3章 第4話のローグライト: 拾ったしずく・ぬけた部屋。77_roguelite.js）
   };
   function stats(g, y) {
     var s = Math.floor(G.time / 60), rows = [['TIME', Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2)], ['MAX COMBO', G.maxCombo + ' HIT'], ['撃破数', G.kills], ['LEVEL', 'Lv.' + G.pl.lv]];

@@ -313,6 +313,15 @@
       //   道すじ・敵・数字・会話（kinsaku・kinsaku_boss・kinsaku_end）・武器の名前は、私の解釈（76_gun.js の頭に説明）
       id: 'kinsaku', ch: 3, shooter: 'gun', title: '第3話　金作原　霧の森の狙撃手', sub: 'STAGE 3  -  KINSAKUBARU : SNIPERS IN THE MIST', bgm: 'city', len: 480,
       talk: 'kinsaku', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第3章 第4話（住用のマングローブ）: 見下ろしのアクション・ローグライト。shooter: 'rogue' = R.Rogue（77_roguelite.js、迷路と部屋は 77_rogue_map.js）が受けもつ。
+      //   2026-12-05 の要望「さらにステージ４を作成してほしいが、ステーションは見下ろし方アクション・ローグライトゲームにして、かなり作りこんでください。」
+      //   ユーザーが選んだこと: 月の光が集まる水路の迷路（帝国が光を吸う装置を沈め、入るたびに形が変わる。ほのかが案内、ルイは出ない）/
+      //   部屋をつなぐ迷路＋月の加護を 3 つから 1 つ選ぶ（3 つの区画のあとにボス）/ 倒れたら加護は消え、「月のしずく」でほのかの所で少し強くなる（ほかのステージには持ちこさない）。
+      //   部屋の種類・敵・加護の中身・ボス「月喰い」・数字・会話（mangrove・mangrove_boss・mangrove_end）は、私の解釈（77_roguelite.js の頭に説明）
+      id: 'mangrove', ch: 3, shooter: 'rogue', title: '第4話　住用のマングローブ　月だまりの迷路', sub: 'STAGE 4  -  SUMIYO MANGROVE : MAZE OF MOON POOLS', bgm: 'mangrove', len: 480,
+      talk: 'mangrove', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
