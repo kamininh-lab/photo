@@ -13,6 +13,7 @@
 //   版 5（2026-12-05、第3章 第5話 古仁屋を足したとき。版 4 のステージ 15 個が埋まった）: コードを 20 文字（100 ビット）にのばす。ランクは 2 つに分けて詰める
 //     （ステージ 0〜14 の 15 個を 39 ビット ＋ 15〜21 の 7 個を 19 ビット。一つにまとめると 2 の 53 乗をこえて、数がくずれるため）。確認用 7 ビット。ステージは 22 個まで入る。
 //     コードを作るのはいつも版 5。読むときは、頭の 3 ビットで版を見分ける（14 文字の版 1〜3、16 文字の版 4 のコードも、そのまま読める）。
+//   2026-12-05（第4章のマップを足したとき）: 版は 5 のまま。進み具合 prog に 6 = 第4章のマップ を足した（3 ビットの空きを使う。前のコードは、そのまま読める）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
@@ -31,8 +32,8 @@
   function clampI(v, a, b) { v = Math.round(+v || 0); return v < a ? a : v > b ? b : v; }
   function snapshot() {
     var p = G.pl; if (!p) return null;
-    // prog: 第3章のマップにいる = 5、第2章へ進んだ = 4、まだ第1章 = 開いたマスの数（版 4）
-    var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
+    // prog: 第4章のマップにいる = 6、第3章のマップにいる = 5、第2章へ進んだ = 4、まだ第1章 = 開いたマスの数（版 4）
+    var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 3 ? 6 : ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
     var d = { ver: VER, prog: prog, at: clampI(G.map ? G.map.at : 0, 0, 7),
       lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
@@ -71,8 +72,8 @@
     fields(ver).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
     if (F.packs) F.packs.forEach(function (q) { unpack(d, d[q[0]], q[1], q[2]); delete d[q[0]]; });
     for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 古い版のコードには、あとから足したステージのランクが無い
-    if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog === 5 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に
-    else d.ch3 = 0;
+    if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog >= 5 ? 1 : 0; d.ch4 = d.prog >= 6 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に（ch4 = 第4章のマップにいた）
+    else { d.ch3 = 0; d.ch4 = 0; }
     return { d: d };
   }
 
@@ -96,7 +97,8 @@
     G.ch2Open = !!d.ch2; G.helpT = 0;
     var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (k !== 11 && d['r' + k]) c3 = true;      // 11 = 外伝（第3章の前。クリアしていても、第3章に来たとは限らない）
     if (c3) { G.pro3Seen = true; G.honokaMet = true; }      // 第3章まで来ていたら、プロローグとほのかとの出会いは見たことにする
-    if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));      // 第3章のマップ（マスは 5 つ）
+    if (d.ch4 && R.openMapCh && R.openMapCh(3, d.at)) { }      // 第4章のマップ（いたマスが開いていなければ、openMapCh が開いているマスまで戻す）
+    else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));      // 第3章のマップ（マスは 5 つ）
     else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));      // 第2章のマスは 6 つ（2026-12-02 から）
     else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
     lastCode = encode(d); store(lastCode);
