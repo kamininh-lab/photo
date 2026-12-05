@@ -531,10 +531,12 @@
     if (S.vertical) {      // 縦のステージ: 地形の絵は縦に長い。画面の上端に映る世界の y は -oy
       bg.drawImage(S.layer, cam, clamp(-oy - S.top, 0, S.layer.height - R.H), R.W, R.H, 0, 0, R.W, R.H);
     } else bg.drawImage(S.layer, cam, 0, R.W, R.H, 0, oy, R.W, R.H);
+    if (S.volcano && R.Sakurajima) R.Sakurajima.drawBack(bg, cam, oy);      // 動物園の木のデッキ（隕石でこわれるので、地形の絵には入れていない。56_zoo_volcano.js）
     if (S.dusk) {      // 夕方: 景色の全体に、夕焼けの色をかぶせる（主人公と敵は、そのままの色）
       var dg = bg.createLinearGradient(0, 0, 0, R.H); dg.addColorStop(0, '#c890c8'); dg.addColorStop(0.55, '#ffb890'); dg.addColorStop(1, '#e8a888');
       bg.globalCompositeOperation = 'multiply'; bg.fillStyle = dg; bg.fillRect(0, 0, R.W, R.H); bg.globalCompositeOperation = 'source-over';
     }
+    if (S.volcano && R.Sakurajima) R.Sakurajima.drawGlow(bg, cam, oy);      // 噴火の光（夕焼けの色で沈まないよう、かぶせた後に足す）
     if (R.Cyber && !S.day) R.Cyber.near(bg, S, cam, G.t, oy);      // ネオンの霧・蒸気・雲（14_cyber.js）
     if (G.slow > 0) { bg.fillStyle = 'rgba(40,70,220,' + (0.24 * Math.min(1, G.slow / 12)) + ')'; bg.fillRect(0, 0, R.W, R.H); }      // ジャスト回避のスロー中は青く沈む
     var X = G.cross;
@@ -594,6 +596,7 @@
     }
     // 敵
     if (R.ZooBeast) R.ZooBeast.drawMid(fg, cam);      // 機獣ベヒモスの跳びかかりの赤い輪・岩の落ちる所の影（56_zoo_beasts.js）
+    if (G.S.volcano && R.Sakurajima) R.Sakurajima.drawMid(fg, cam);      // 隕石の落ちる所の赤い印・燃えている所（56_zoo_volcano.js）
     sakuraDraw(fg, false, oy);      // 龍との戦いの桜吹雪（奥の花びら。龍や主人公の後ろ）
     for (i = 0; i < G.enemies.length; i++) { e = G.enemies[i]; if (!e.dead && e.x > cam - 260 && e.x < cam + R.W + 200) drawEnemy(fg, e, cam); }
     // 斬撃の弧・突きの線・輪・魔法陣（主人公の絵を隠さないよう、後ろに描く）
