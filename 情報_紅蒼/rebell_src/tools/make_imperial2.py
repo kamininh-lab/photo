@@ -11,6 +11,7 @@
     切り出した顔とドット絵は、ゲームに入れて公開してよい（もとの PNG は上げない）。
 
 作り:
+  ・角崎卿のドット絵は、2026-12-05 に描き直された AB7184BD-….png から（待機と歩きだけ使う）。
   ・ドット絵: シートの区画ごとに、コマの範囲を目で測って決めた（下の N_FR・K_FR。シートの座標）。
     背景（紺の方眼・紫）は、ふちからたどれる「背景に近い色」の画素として消す。いちばん大きなかたまりと、それに重なる小さなかたまりだけ残す
     （コンボの桃色の軌跡・矢印・煙は、たいてい離れているので落ちる）。
@@ -27,7 +28,8 @@ import make_midboss as MB
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
 SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '帝国')
 NOMA = 'nomazetsu-kyo-datasheet-researcher.png'
-KADO = 'kadosaki-kyo-cutin-sprites.png'
+KADO = 'kadosaki-kyo-cutin-sprites.png'      # 角崎卿の会話の顔（表情カットイン・ストーリーカットイン）
+KADO_SPR = 'AB7184BD-3328-45BB-9A95-A38BA6660310.png'      # 角崎卿のドット絵（2026-12-05 にユーザーが描き直したシート。顔は前のシートのまま）
 OUT = os.path.join(HERE, 'js', '09_imperial2_art.js')
 PIC = A.PIC
 
@@ -51,12 +53,12 @@ N_FR = {
     'getup': (963, 1028, [(958, 1012), (1015, 1074), (1076, 1134)]),
     'win': (963, 1028, [(1180, 1240), (1248, 1305), (1308, 1357), (1357, 1412)]),
 }
-K_FR = {
-    'idle': (519, 571, [(765, 808), (808, 850), (850, 893), (893, 937)]),
-    'walk': (519, 571, [(968, 1014), (1016, 1060), (1060, 1100), (1100, 1144)]),
+K_FR = {      # KADO_SPR の「基本動作」の段（見出しの字の下から、枠の線の上まで）
+    'idle': (362, 401, [(660, 693), (693, 723), (723, 755), (755, 790)]),
+    'walk': (362, 401, [(803, 836), (836, 866), (866, 894), (894, 922)]),
 }
-SCALE = {'noma': 0.85, 'kado': 1.0}
-THR = {'noma': 44, 'kado': 22}      # 背景とみなす色の近さ（角崎卿のシートは背景が暗い紫で、黒髪が背景に近いので、きびしく）
+SCALE = {'noma': 0.85, 'kado': 1.2}      # 新しい角崎卿のコマは高さ約 35 なので、前の絵（約 40）・野間舌卿（約 43）に近づける
+THR = {'noma': 44, 'kado': 42}      # 背景とみなす色の近さ（角崎卿の新しいシートは 22 だと背景のかけらが残り、55 だと髪が欠ける）
 # 野間舌卿のシートの、区画の見出しの札（桃色の札と文字）。コマを切る前に、背景の色でぬりつぶす
 N_LABELS = [(24, 140, 734, 755), (398, 512, 734, 755), (848, 950, 734, 755),
             (22, 140, 804, 827), (305, 392, 804, 827), (565, 660, 804, 826), (853, 945, 804, 826), (1128, 1200, 804, 826),
@@ -83,7 +85,7 @@ ICON_Y, ICON_R = 638, 31
 N_HUD = [62, 371, 603, 216]; HUD_SIZE = (104, 114)
 
 
-def cut(a, x0, x1, y0, y1, thr=44, smoke=False):
+def cut(a, x0, x1, y0, y1, thr=44, smoke=False, shadow=False):
     """[x0, x1) × [y0, y1) の 1 コマ。ふちからたどれる背景色の画素を消して、体のかたまりを残す"""
     c = a[y0:y1, x0:x1].astype(int); h, w = c.shape[:2]
     brd = np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]]); bgm = np.median(brd, axis=0)
@@ -124,6 +126,11 @@ def cut(a, x0, x1, y0, y1, thr=44, smoke=False):
             n0 = keep[y].sum(); n1 = keep[y + 1].sum(); n2 = keep[y + 2].sum()
             if n0 >= 8 and max(n1, n2) < 0.45 * n0: keep[top:y + 1] = False; break
             if n0 >= 8 and n1 >= 8 and n2 < 0.45 * min(n0, n1): keep[top:y + 2] = False; break
+    if shadow:      # 足もとの影（暗い横線）: いちばん下の行が暗い画素だけなら、落とす（基準の足もとがずれないように）
+        ys = np.nonzero(keep.any(axis=1))[0]
+        for y in ys[::-1][:4]:
+            if (lum[y][keep[y]] < 50).all(): keep[y] = False
+            else: break
     rgba = np.dstack([np.clip(c, 0, 255), np.where(keep, 255, 0)]).astype(np.uint8)
     rgba, _ = T.trim(rgba)
     return rgba
@@ -148,7 +155,7 @@ def atlas_of(a, spec, s, thr=44):
     tiles = []
     for gname, (y0, y1, boxes) in spec.items():
         for i, (x0, x1) in enumerate(boxes):
-            f = cut(a, x0, x1, y0, y1, thr, gname in SMOKE and thr == THR['noma'])
+            f = cut(a, x0, x1, y0, y1, thr, gname in SMOKE and spec is N_FR, spec is K_FR)
             if f is None: raise SystemExit('empty frame %s %d' % (gname, i))
             im = scaled(f, s); cx, h = foot(im); tiles.append(((gname, i), im, cx, h))
     W = 512; x = y = rowh = 0; pos = {}
@@ -171,9 +178,8 @@ def icon_face(src, cx):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    an = T.load(os.path.join(SRC, NOMA)).copy(); ak = T.load(os.path.join(SRC, KADO)).copy()
+    an = T.load(os.path.join(SRC, NOMA)).copy(); ak = T.load(os.path.join(SRC, KADO_SPR)).copy()
     for (x0, x1, y0, y1) in N_LABELS: an[y0:y1, x0:x1] = (20, 19, 39)
-    ak[500:521, 760:840] = (10, 4, 24)      # 角崎卿の「待機（通常）」の見出しの字
     n_at, n_fr, n_img = atlas_of(an, N_FR, SCALE['noma'], THR['noma'])
     k_at, k_fr, k_img = atlas_of(ak, K_FR, SCALE['kado'], THR['kado'])
     sn = Image.open(os.path.join(SRC, NOMA)).convert('RGB'); sk = Image.open(os.path.join(SRC, KADO)).convert('RGB')
