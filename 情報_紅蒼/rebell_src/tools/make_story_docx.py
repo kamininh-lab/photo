@@ -21,9 +21,9 @@ for m in re.finditer(r'\n    (\w+): \[(.*?)\n    \]', body, re.S):
         items.append((it.group(1), re.findall(r"'([^']*)'", it.group(2)), nd.group(1) if nd else None))
     TALKS[m.group(1)] = items
 
-NAME = {'aoki': '蒼木卿', 'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫', 'rui': '？？？', 'ruiN': '月詠 ルイ', 'kknight': '？？？', 'kuroseQ': '黒瀬', 'kcap': '追っ手の隊長', 'stone': '古い碑文'}
+NAME = {'aoki': '蒼木卿', 'kurenai': '紅', 'aoi': '蒼', 'shikaku': '四角', 'kurose': '黒瀬', 'idachi': '井立', 'mako': '大森', 'saki': '大倉', 'tamarin': 'たまりん', 'sannomiya': '三ノ宮', 'knight': '帝国騎士', 'honoka': '梨之迫', 'rui': '？？？', 'ruiN': '月詠 ルイ', 'kknight': '？？？', 'kuroseQ': '黒瀬', 'kcap': '追っ手の隊長', 'stone': '古い碑文', 'noma': '野間舌卿', 'kado': '角崎卿'}
 COL = {'kurenai': RGBColor(0xD0, 0x2C, 0x86), 'aoi': RGBColor(0x1E, 0x6F, 0xC0), 'shikaku': RGBColor(0xB0, 0x7A, 0x00),
-       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64), 'kknight': RGBColor(0xA0, 0x78, 0x10), 'rui': RGBColor(0x2A, 0x6E, 0xC8), 'ruiN': RGBColor(0x2A, 0x6E, 0xC8), 'kuroseQ': RGBColor(0x7A, 0x3C, 0xC0), 'kcap': RGBColor(0x5A, 0x3C, 0x8C), 'aoki': RGBColor(0x5A, 0x3C, 0x8C), 'stone': RGBColor(0x5A, 0x6E, 0xA8)}
+       'kurose': RGBColor(0x7A, 0x3C, 0xC0), 'idachi': RGBColor(0x14, 0x7A, 0x96), 'tamarin': RGBColor(0x1E, 0x8A, 0x4E), 'sannomiya': RGBColor(0x2A, 0x5A, 0xB4), 'knight': RGBColor(0x50, 0x54, 0x64), 'kknight': RGBColor(0xA0, 0x78, 0x10), 'rui': RGBColor(0x2A, 0x6E, 0xC8), 'ruiN': RGBColor(0x2A, 0x6E, 0xC8), 'kuroseQ': RGBColor(0x7A, 0x3C, 0xC0), 'kcap': RGBColor(0x5A, 0x3C, 0x8C), 'aoki': RGBColor(0x5A, 0x3C, 0x8C), 'stone': RGBColor(0x5A, 0x6E, 0xA8), 'noma': RGBColor(0xC0, 0x2A, 0x84), 'kado': RGBColor(0x6A, 0x3A, 0x9A)}
 JP = 'Yu Mincho'; JPG = 'Yu Gothic'
 
 doc = Document()
@@ -483,7 +483,8 @@ doc.add_heading('城の回廊　潜入の前に', level=3)
 note('夜の回廊。黒瀬は、まだ紋章をつけている。うわさを自分の目で確かめるために、立ち入りを禁じられた城の奥の作戦室へ向かう。')
 talk('gaiden')
 doc.add_heading('機兵の工房', level=3)
-note('工房に入ると、棚の奥まで機兵がならんでいる。途中に、紋章を受けた日の短い回想が入る（台詞の上に「―― 紋章を受けた日 ――」の字幕）。')
+note('工房に入ると、棚の奥まで機兵がならんでいる。足音がして、黒瀬は物陰にかくれる。工房の奥に、騎士団の角崎卿（かどさききょう）と野間舌卿（のまぜつきょう。白衣の研究員）が来て、'
+     '機兵の数と「計画」のことを話し、作戦室へ去っていく（2026-12-05 に追加）。そのあと、紋章を受けた日の短い回想が入る（台詞の上に「―― 紋章を受けた日 ――」の字幕）。')
 talk('gaiden_forge')
 doc.add_heading('作戦室　計画書', level=3)
 note('作戦室の机で、計画書と布告の下書きを見つける。壁の地図には、鹿児島全土の町に紅い印が打たれ、線は海の向こうの島までのびている。'
@@ -492,6 +493,13 @@ talk('gaiden_plan')
 doc.add_heading('城壁　隊長の声', level=3)
 note('城壁を走る途中で、隊長の声が届く。')
 talk('gaiden_wall')
+doc.add_heading('城壁　野間舌卿', level=3)
+note('2026-12-05 に追加。城壁の後半で、白衣の野間舌卿が中ボスとして立ちはだかる（籠手の三連打・チャージ打撃・ショルダーチャージ・試験管投げ。体力が半分を切ると「出力最大」になり、跳びかかりと衝撃波も使う）。'
+     '倒すと、ひざをついたところへ角崎卿が現れ、野間舌卿を工房へ下がらせる。角崎卿は戦わず、黒瀬を城門へ通す。技と台詞は私の解釈。')
+talk('gaiden_noma')
+doc.add_heading('野間舌卿を退けたあと　角崎卿', level=3)
+talk('gaiden_noma_end')
+note('野間舌卿は工房のほうへ走り去り、角崎卿は紫の花びらになって消える。道が開き、城門へ向かう。')
 doc.add_heading('城門の前　追っ手の隊長', level=3)
 note('城門の前で、追っ手の隊長が待っている。隊長は騎士だったころの黒瀬の相棒（同期）で、のちに開聞岳の山頂に立つ帝国騎士と同じ人（名前は出ない）。体力が半分になると、剣に闇が宿り、技が強くなる。')
 talk('gaiden_boss')

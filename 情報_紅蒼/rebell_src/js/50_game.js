@@ -1301,6 +1301,7 @@
     else if (type === 'kcap') { if (R.KCap) R.KCap.init(e); }      // 外伝のボス「追っ手の隊長」（帝国騎士）。中身は 54_kcaptain.js
     else if (type === 'ksol') { if (R.KCap) R.KCap.initSoldier(e); }      // 外伝の「追っ手の騎士」（騎士団の兵。隊長の動きを軽くしたもの。54_kcaptain.js）
     else if (type === 'monkey' || type === 'bird' || type === 'rhino') { if (R.ZooBeast) R.ZooBeast.init(e); }      // 第2章 第2話の機獣（ザル・フラミンゴ・サイ）。中身は 56_zoo_beasts.js
+    else if (type === 'noma') { if (R.Noma) R.Noma.init(e); }      // 外伝の中ボス「野間舌卿」（帝国騎士・白衣の研究員）。中身は 54_noma.js
     else if (R.Karate) R.Karate.init(e);      // 中ボス「黒瀬 龍士」（karate）と、その写し身（photo）。中身は 52_karate.js
     return e;
   }
@@ -1609,7 +1610,7 @@
     if (!fromCheckpoint || !G.stg || G.stg.stage !== idx) G.stg = { stage: idx, time: 0, combo: 0, dmg: 0, hurts: 0, best: 0, retry: 0 };      // このステージだけの成績（クリアの評価に使う）
     else G.stg.retry++;
     if (!fromCheckpoint) { G.midDone = false; G.midMet = false; G.midHint = null; G.tHint = {}; G.idaMet = false; G.idaHint = null; G.dragonMet = false; G.dragonRageMet = false; }
-    if (!fromCheckpoint) { G.guardMet = false; G.makoMet = false; G.kcapMet = false; G.kcapHint = null; }
+    if (!fromCheckpoint) { G.guardMet = false; G.makoMet = false; G.kcapMet = false; G.kcapHint = null; G.nomaMet = false; G.nomaHint = null; }
     G.mako = null;      // 助っ人の大森（36_mako.js）は、龍が真の力を解き放つたびに駆けつける
     G.guardWait = null; G.guardEnd = false; G.endTalked = false;
     if (!fromCheckpoint || !G.ambDone) G.ambDone = {};      // 待ち伏せ・追われる区間（updStageEvents）。倒しきった待ち伏せは、やり直しても覚えておく
@@ -1739,12 +1740,13 @@
     var S = G.S, b = S.boss, m = S.mid, p = G.pl;
     if (S.goal) { updGoal(); return; }
     // 中ボス: ステージの途中で立ちはだかる。退けると先へ進める（ステージクリアにはならない）。一騎打ちなので、ほかの敵は入れない
-    if (m && R.Karate && R.Karate.ok() && !G.midDone && !G.boss && !G.cross && p.x > m.trigger && p.x < m.arena[1]) {
+    var MB = m && (m.type === 'noma' ? R.Noma : R.Karate);      // 中ボスの中身（外伝の野間舌卿は 54_noma.js、ほかは黒瀬の 52_karate.js）
+    if (m && MB && MB.ok() && !G.midDone && !G.boss && !G.cross && p.x > m.trigger && p.x < m.arena[1]) {
       G.arena = m.arena.slice();
       G.boss = spawn(m.type, m.x, GY); G.boss.name = m.name; G.boss.sub = m.sub; G.boss.mid = m; G.enemies.push(G.boss);
       G.enemies = G.enemies.filter(function (e) { return e === G.boss || e.x < m.arena[0] - 60 || e.x > m.arena[1] + 60; });
       G.shots = []; G.bossIntro = 150;
-      R.Karate.enter(G.boss, m);
+      MB.enter(G.boss, m);
     }
     if (!G.boss && !G.bossDefeated && p.x > b.trigger) {
       G.arena = b.arena.slice();
