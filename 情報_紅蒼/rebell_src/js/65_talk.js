@@ -634,6 +634,15 @@
     gaiden_forge: [
       { who: 'kknight', face: 'surprise', text: ['……これは。', '棚の奥まで、ぜんぶ機兵か。'] },
       { who: 'kknight', face: 'scorn', text: ['城の見張りにしては、多すぎる。', '町という町に、置いて回るつもりか。'] },
+      // 2026-12-05: 角崎卿と野間舌卿の立ち聞き（ユーザーの答え「二人とも会話に出る」。台詞は私の解釈）。imp: 'in' から 'out' まで、工房の奥に二人が立つ（54_noma.js の drawProps）
+      { who: 'kknight', face: 'surprise', imp: 'in', text: ['……足音。だれか来る。', '――物陰へ。'] },
+      { who: 'noma', face: 'laugh', text: ['ハッハッハ！　見たまえ、角崎卿。', '今月だけで三百体。眠らず、文句も言わない兵だ。'] },
+      { who: 'kado', face: 'elegant', text: ['ええ、見事です、野間舌卿。', '人の騎士は迷います。機兵は、迷わない。'] },
+      { who: 'noma', face: 'smile', text: ['計画が動けば、町という町に一体ずつ。', '人の行き来も話し声も、ぜんぶ記録してあげよう。'] },
+      { who: 'kado', face: 'scheme', text: ['騎士の剣も、いずれ要らなくなるでしょう。', '……そのとき、だれが残るか。楽しみですね。'] },
+      { who: 'noma', face: 'laugh', text: ['ハッハッハ！　残るのは、我々の作ったものだけさ！'] },
+      { who: 'kado', face: 'normal', imp: 'out', text: ['では、続きは作戦室で。', '――計画書は、もう仕上がっていますから。'] },
+      { who: 'kknight', face: 'scorn', text: ['……角崎卿と、野間舌卿。', '作戦室に、計画書か。'] },
       { who: 'kknight', face: 'normal', text: ['……あいつは、これを知っているのか。'] },
       { who: 'kcap', face: 'normal', cap: '―― 紋章を受けた日 ――', text: ['お前が剣で、俺が盾だ。', '背中は、預ける。'] },
       { who: 'kknight', face: 'normal', cap: '―― 紋章を受けた日 ――', text: ['ああ。', '守るための剣だ。……そう、誓ったはずだ。'] },
@@ -659,6 +668,32 @@
       { who: 'kknight', face: 'scorn', text: ['ひとつだけ答えろ。', 'お前も、あの部屋を知っていたのか。'] },
       { who: 'kcap', face: 'normal', text: ['…………。'] },
       { who: 'kknight', face: 'normal', text: ['……そうか。', 'なら、城門で会おう。――相棒。'] }
+    ],
+    // 2026-12-05: 城壁の中ボス「野間舌卿」の前とあと（54_noma.js）。ユーザーの答え: 野間舌卿と戦う・角崎卿は戦わない・野間舌卿はずっと白衣。
+    //   台詞はすべて私が書いた（私の解釈）: 籠手の出力を試す・きみのデータ・角崎卿が野間舌卿を下がらせて黒瀬を通す・「騎士団の席が、ひとつ空く」。
+    //   相棒（隊長）の名前は出さない。kado: 'in' の台詞から、野間舌卿のうしろに角崎卿が立つ
+    gaiden_noma: [
+      { who: 'noma', face: 'laugh', text: ['ハッハッハ！　ここで会えるとはね、黒の騎士。', '機兵の目が、きみの走り方をぜんぶ記録してくれたよ。'] },
+      { who: 'kknight', face: 'scorn', text: ['野間舌卿……。', '工房の機兵は、あんたの作か。'] },
+      { who: 'noma', face: 'smile', text: ['「作品」と呼んでくれたまえ。', '騎士団の明日を守る、かわいい子たちだ。'] },
+      { who: 'kknight', face: 'anger', text: ['守る？　見張る、のまちがいだろう。', 'そこをどけ。'] },
+      { who: 'noma', face: 'shout', text: ['どくものか！　紋章を捨てた騎士など、', 'めったに手に入らない、実験の相手だ！'] },
+      { who: 'noma', face: 'attack', text: ['この籠手の出力、きみの体で試させてもらう！', '――データを、取らせてもらうよ！'] },
+      { who: 'kknight', face: 'normal', text: ['……白衣のまま、やる気か。', 'いいだろう。押し通る。'] }
+    ],
+    gaiden_noma_end: [
+      { who: 'noma', face: 'pain', text: ['ぐ、ぐぬ……！', 'ば、ばかな……出力は、計算どおりのはず……！'] },
+      { who: 'kknight', face: 'normal', text: ['計算に、人の覚悟は入っていなかったようだな。'] },
+      { who: 'noma', face: 'agony', text: ['ま、まだだ……！　予備の籠手を……！'] },
+      { who: 'kado', face: 'normal', kado: 'in', text: ['――そこまでです、野間舌卿。'] },
+      { who: 'noma', face: 'surprise', text: ['か、角崎卿！？　なぜ、ここに……！'] },
+      { who: 'kado', face: 'elegant', text: ['工房の子たちが、あなたを待っていますよ。', '早く戻って、直してあげなさい。'] },
+      { who: 'noma', face: 'anger', text: ['く……！　お、覚えていたまえ、黒の騎士！', 'きみのデータは、もう取ったからな！'] },
+      { who: 'kknight', face: 'scorn', text: ['……角崎卿。', 'あんたまで、俺を止めに来たのか。'] },
+      { who: 'kado', face: 'pleased', text: ['いいえ。止めは、しません。', '城門で、あなたの相棒が待っていますよ。'] },
+      { who: 'kado', face: 'scheme', text: ['あなたが城を去れば、騎士団の席が、ひとつ空く。', '……わたしには、それで十分です。'] },
+      { who: 'kknight', face: 'anger', text: ['……あんたの思いどおりに、', '動いてやるつもりはない。'] },
+      { who: 'kado', face: 'dark', text: ['ふふ……どうぞ、お好きに。', 'さて……次の一手を、打ちましょうか。'] }
     ],
     gaiden_boss: [
       { who: 'kcap', face: 'normal', text: ['――来たか。', '戻れと、言ったはずだ。'] },
@@ -1042,6 +1077,11 @@
   //   normal / think / surprise / wary / discontent / anger / shout / pain / smirk / wry / smile / trouble / regret / resolve / calm / reveal 兜脱ぎ / helm 兜装着 / command 号令 / stand 対峙
   WHO.aoki = {}; for (wk in WHO.kcap) WHO.aoki[wk] = WHO.kcap[wk];
   WHO.aoki.name = '蒼木卿'; WHO.aoki.kana = 'あおききょう'; WHO.aoki.en = 'AOKI-KYO';
+  // 外伝の新しい帝国騎士 2 人（2026-12-05 追加の絵。09_imperial2_art.js・tools/make_imperial2.py）。読みはファイル名とシートから。
+  //   野間舌卿（のまぜつきょう）: 白衣の研究員の騎士。城壁の中ボス（54_noma.js）。pics: normal / laugh / glare / shout / attack / smile / taunt / anger / surprise / pain / agony / victory
+  //   角崎卿（かどさききょう）: 戦わない。工房の立ち聞きと、中ボスのあとに出る。pics: normal / elegant / persuade / surprise / think / anger / scorn / pleased / resolve / dark / pressure / attack / scheme
+  WHO.noma = { side: 1, col: '#ff8ad0', dark: '#22061a', lite: '#8a2a6a', mid: '#4a1038', plate: '#3a0c2c', name: '野間舌卿', kana: 'のまぜつきょう', en: 'NOMAZETSU-KYO', icon: null, pics: true };
+  WHO.kado = { side: 1, col: '#e0b8ff', dark: '#14061e', lite: '#5a2a80', mid: '#2e1248', plate: '#28103e', name: '角崎卿', kana: 'かどさききょう', en: 'KADOSAKI-KYO', icon: null, pics: true };
   // 名を明かしたあとの月詠 ルイ（koniya_end の後半。2026-12-05、ユーザー指定「ルイが現れ、名前を明かす」）。見た目と絵は rui と同じで、札だけ名前に。肩書き「青月の使徒」もユーザー指定
   WHO.ruiN = {}; for (wk in WHO.rui) WHO.ruiN[wk] = WHO.rui[wk];
   WHO.ruiN.name = '月詠'; WHO.ruiN.kana = 'つくよみ'; WHO.ruiN.en = 'TSUKUYOMI RUI  -  BLUE MOON';
@@ -1065,6 +1105,10 @@
     for (k in Ao) { im = new Image(); im.src = Ao[k]; PICS['aoki_' + k] = im; }
     for (k in Kk) { im = new Image(); im.src = Kk[k]; PICS['kuroseQ_' + k] = im; }
     if (PICS.kuroseQ_grin) PICS.kuroseQ_smile = PICS.kuroseQ_grin;
+    var Nm = (window.REBELL_NOMA && window.REBELL_NOMA.pics) || {}, Kd = (window.REBELL_KADO && window.REBELL_KADO.pics) || {};      // 外伝の野間舌卿と角崎卿
+    for (k in Nm) { im = new Image(); im.src = Nm[k]; PICS['noma_' + k] = im; }
+    for (k in Kd) { im = new Image(); im.src = Kd[k]; PICS['kado_' + k] = im; }
+    if (PICS.kado_elegant) PICS.kado_smile = PICS.kado_elegant;
     var Hn = (window.REBELL_HONOKA && window.REBELL_HONOKA.pics) || {};      // 梨之迫 ほのかの絵
     for (k in Hn) { im = new Image(); im.src = Hn[k]; PICS['honoka_' + k] = im; }
     if (PICS.honoka_normal && !PICS.honoka_smile) PICS.honoka_smile = PICS.honoka_normal;
@@ -1222,9 +1266,15 @@
     var W = WHO[ln.who], K = W.side < 0, col = W.col, x = 250, w = 1420, h = 204, y = 806 + (1 - k) * 320, n = shownOf(tk), i;
     panel(g, x, y, w, h, 18, 'rgba(14,9,44,.92)', col, 5); panel(g, x + 9, y + 9, w - 18, h - 18, 12, null, 'rgba(255,255,255,.3)', 2);
     // 名札（紅は左、蒼と中ボスは右）
-    var nw = 286, nx = K ? x + 46 : x + w - 46 - nw, two = W.name.length > 1;
+    var long4 = W.name.length >= 4 && W.kana, nw = long4 ? 372 : 286, nx = K ? x + 46 : x + w - 46 - nw, two = W.name.length > 1;      // long4 = 漢字 4 字の名前（野間舌卿）: 名札を広げる
     panel(g, nx, y - 36, nw, 62, 12, W.plate, col, 4);
-    if (W.name.length >= 3 && W.kana) {      // 漢字 3 字の名前（三ノ宮）: 名前を小さめにして、読みがなも横にならべる
+    if (long4) {      // 名前のすぐ右に読みがな（名札に収まるよう小さく）
+      g.font = '42px ' + U.MIN; var lw = g.measureText(W.name).width;
+      T(g, W.name, nx + 22, y + 10, 42, '#ffffff', 'left', U.MIN, '#120a30', 6);
+      g.font = '26px ' + U.font; var lk = g.measureText(W.kana).width, lroom = nw - 22 - lw - 10 - 16, lks = lk > lroom ? Math.floor(26 * lroom / lk) : 26;
+      T(g, W.kana, nx + 22 + lw + 10, y + 6, lks, '#ffffff', 'left', U.font, '#120a30', 5);
+    }
+    else if (W.name.length >= 3 && W.kana) {      // 漢字 3 字の名前（三ノ宮）: 名前を小さめにして、読みがなも横にならべる
       T(g, W.name, nx + 22, y + 10, 42, '#ffffff', 'left', U.MIN, '#120a30', 6);
       g.font = '26px ' + U.font; var kw = g.measureText(W.kana).width, ks = kw > nw - 172 ? Math.floor(26 * (nw - 172) / kw) : 26;      // 読みがなが長いとき（なしのさこ）は、名札に収まるよう小さく
       T(g, W.kana, nx + 158, y + 6, ks, '#ffffff', 'left', U.font, '#120a30', 5);
