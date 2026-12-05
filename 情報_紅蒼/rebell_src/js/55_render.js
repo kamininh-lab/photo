@@ -599,6 +599,7 @@
     if (G.S.volcano && R.Sakurajima) R.Sakurajima.drawMid(fg, cam);      // 隕石の落ちる所の赤い印・燃えている所（56_zoo_volcano.js）
     sakuraDraw(fg, false, oy);      // 龍との戦いの桜吹雪（奥の花びら。龍や主人公の後ろ）
     for (i = 0; i < G.enemies.length; i++) { e = G.enemies[i]; if (!e.dead && e.x > cam - 260 && e.x < cam + R.W + 200) drawEnemy(fg, e, cam); }
+    if (G.S.id === 'escape' && R.Noma) R.Noma.drawProps(fg, cam);      // 外伝の会話の場面に立つ角崎卿・野間舌卿（54_noma.js）
     // 斬撃の弧・突きの線・輪・魔法陣（主人公の絵を隠さないよう、後ろに描く）
     for (i = 0; i < G.fx.length; i++) {
       e = G.fx[i];

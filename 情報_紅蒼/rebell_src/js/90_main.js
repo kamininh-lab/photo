@@ -278,6 +278,6 @@
     cv.addEventListener('pointerdown', function () { cv.focus(); });
     window.addEventListener('resize', resize);
     // 主人公と中ボスのスプライトを読み込んでから始める
-    R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); });      // 井立（ステージ 2 のボス）も
+    R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { (R.loadImperial2 || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); }); });      // 井立（ステージ 2 のボス）も
   });
 })();

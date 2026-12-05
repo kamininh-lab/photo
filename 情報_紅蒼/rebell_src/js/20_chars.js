@@ -69,6 +69,19 @@
     img.src = D.img;
     if (D.faces) Object.keys(D.faces).forEach(function (k) { var im = new Image(); im.src = D.faces[k]; R.IMG['kkFace_' + k] = im; });
   };
+  // 外伝に出る二人の帝国騎士（2026-12-05。09_imperial2_art.js、make_imperial2.py）: R.SPR.noma = 野間舌卿（白衣。中ボス、54_noma.js）、R.SPR.kado = 角崎卿（会話の場面に立つだけ）。
+  //   顔のアイコン（戦いの体力の帯の左）は R.IMG.nomaIcons
+  R.loadImperial2 = function (done) {
+    var list = [['noma', window.REBELL_NOMA], ['kado', window.REBELL_KADO]].filter(function (q) { return q[1]; }), left = list.length;
+    if (!left) { done(); return; }
+    list.forEach(function (q) {
+      var img = new Image();
+      img.onload = function () { var o = {}; for (var g in q[1].frames) o[g] = q[1].frames[g].map(function (f) { return slice(img, f); }); R.SPR[q[0]] = o; if (--left === 0) done(); };
+      img.onerror = function () { if (--left === 0) done(); };
+      img.src = q[1].img;
+    });
+    if (window.REBELL_NOMA && window.REBELL_NOMA.icons) { var ic = new Image(); ic.src = window.REBELL_NOMA.icons; R.IMG.nomaIcons = ic; }
+  };
   // 外伝のあいだだけ、紅の絵・立ちポーズ・名前を、騎士の黒瀬のものに替える（動きのしくみは紅のまま。90_main.js が毎フレーム呼ぶ）
   var SKIN = null;
   R.setSkin = function (on) {
