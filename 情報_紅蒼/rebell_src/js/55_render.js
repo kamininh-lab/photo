@@ -191,6 +191,7 @@
     else if (e.st === 'charge') { if (t < 34) { an = 'attack'; fr = 1; warn = true; } else if (t < 80) { an = 'walk'; fr = Math.floor(t / 3) % 6; } else { an = 'walk'; fr = 0; } }
     else if (e.st === 'hurt') { an = 'hurt'; fr = 0; }
     else { an = 'walk'; fr = 0; }
+    if (e.anim) { an = e.anim[0]; fr = e.anim[1]; warn = !!e.warn; }      // 機獣ベヒモスは、技ごとのコマを自分で決める（56_zoo_beasts.js）
     c = S[an].frames[fr];
     if (e.flash > 0 && (e.flash >> 1) % 2 === 0) c = white(c);
     spr(g, c, x, e.y, e.face, S.ox, S.oy);
@@ -592,6 +593,7 @@
       else if (it.type === 'chest') fg.drawImage(I.chest[it.open ? 1 : 0], ix - 13, Math.round(it.y) - 22);
     }
     // 敵
+    if (R.ZooBeast) R.ZooBeast.drawMid(fg, cam);      // 機獣ベヒモスの跳びかかりの赤い輪・岩の落ちる所の影（56_zoo_beasts.js）
     sakuraDraw(fg, false, oy);      // 龍との戦いの桜吹雪（奥の花びら。龍や主人公の後ろ）
     for (i = 0; i < G.enemies.length; i++) { e = G.enemies[i]; if (!e.dead && e.x > cam - 260 && e.x < cam + R.W + 200) drawEnemy(fg, e, cam); }
     // 斬撃の弧・突きの線・輪・魔法陣（主人公の絵を隠さないよう、後ろに描く）

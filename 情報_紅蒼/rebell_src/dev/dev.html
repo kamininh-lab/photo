@@ -2735,31 +2735,34 @@ posters: [300, 1150, 2000, 2440, 3500, 4500],
 goal: [5200, GY, 200]
 },
 {
-id: 'hirakawa', ch: 2, day: true, dusk: true, title: '第2話　夕暮れの動物公園', sub: 'STAGE 2  -  HIRAKAWA ZOO', bgm: 'school', len: 4600,
+id: 'hirakawa', ch: 2, day: true, dusk: true, title: '第2話　夕暮れの動物公園', sub: 'STAGE 2  -  HIRAKAWA ZOO', bgm: 'school', len: 5400,
 talk: 'hirakawa',
-ground: [[0, 980], [1076, 2100], [2196, 3200], [3296, 4600]],
-blocks: [[360, 60, 34], [420, 60, 62], [760, 56, 40], [1300, 64, 36], [1364, 64, 70], [1700, 56, 44], [2400, 60, 36], [2460, 60, 66], [3420, 60, 36]],
-spikes: [[600, 36], [1500, 36], [1880, 150], [3560, 36]],
-springs: [880, 2280],
-movers: [[975, 150, 50, 72, 0, 170, 'gondola'], [1872, 146, 52, 106, 0, 200, 'gondola'], [2096, 150, 50, 74, -10, 170, 'gondola'], [3196, 150, 50, 62, 0, 160, 'gondola']],
-crumbles: [[2610, 156, 40], [2676, 132, 40]],
-lasers: [[1620, 181, 40, 150, 0], [3640, 181, 40, 150, 50]],
-plats: [[500, 120, 70], [640, 96, 60], [840, 128, 60], [1180, 120, 70], [1440, 96, 64], [1600, 124, 60], [2010, 112, 60], [2330, 112, 60],
-[2540, 124, 60], [2744, 104, 70], [3000, 120, 70], [3110, 96, 60], [3480, 116, 64]],
-enemies: [['robot', 300], ['drone', 560, 70], ['robot', 700], ['drone', 800, 60], ['robot', 1280], ['drone', 1460, 50],
-['robot', 1580], ['robot', 1780], ['drone', 1980, 60], ['robot', 2380], ['drone', 2520, 70], ['drone', 3400, 60], ['robot', 3520], ['robot', 3700]],
-ambushes: [
-{ trigger: 2840, arena: [2670, 3190], waves: [[['robot', 2720], ['robot', 3140], ['drone', 2860, 132], ['drone', 3040, 132]], [['robot', 2710], ['robot', 2980], ['robot', 3150], ['drone', 2800, 132], ['drone', 3080, 132]]] }
-],
-items: [['crystal', 390, 136], ['crystal', 450, 108], ['crystal', 535, 100], ['crystal', 670, 76], ['crystal', 870, 108], ['crystal', 1000, 126], ['crystal', 1050, 126],
-['crystal', 1215, 100], ['chest', 1396, 100], ['crystal', 1472, 76], ['crystal', 1630, 104], ['crystal', 1900, 122], ['crystal', 1960, 122], ['crystal', 2040, 92],
-['potion', 2130, 126], ['crystal', 2360, 92], ['crystal', 2490, 104], ['crystal', 2630, 136], ['crystal', 2696, 112], ['chest', 2778, 104], ['crystal', 3030, 100],
-['crystal', 3140, 76], ['crystal', 3222, 126], ['crystal', 3510, 96], ['potion', 3760, 176]],
-checkpoints: [150, 1120, 2240, 3740],
-posters: [240, 2180],
-signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1100, 'ゾウ', 'ELEPHANT'], [2220, 'フラミンゴ', 'FLAMINGO'], [3310, 'コアラ館', 'KOALA HOUSE']],
-cages: [[520, 'giraffe'], [1150, 'elephant'], [1640, 'zebra'], [2290, 'flamingo'], [2960, 'giraffe'], [3350, 'koala']],
-boss: { type: 'guard', skin: 'beast', hp: 760, x: 4340, arena: [3820, 4580], trigger: 3910, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
+ground: [[0, 1000], [1210, 2300], [2640, 3540], [3840, 5400]],
+blocks: [[360, 60, 34], [420, 60, 62], [760, 56, 40], [1420, 60, 34], [1480, 60, 66], [2166, 46, 30], [2212, 46, 58]],
+spikes: [[580, 60], [1900, 190], [4380, 64]],
+springs: [4060],
+movers: [[990, 150, 52, 166, 0, 190, 'gondola'], [2600, 128, 48, -126, 20, 200, 'gondola'], [2290, 150, 48, 120, 0, 200, 'gondola']],
+crumbles: [[1972, 140, 34], [2044, 150, 34], [2448, 176, 26], [3560, 168, 34], [3634, 150, 34], [3786, 150, 34]],
+lasers: [[2800, 181, 34, 110, 0], [2858, 150, 34, 110, 55], [2916, 181, 34, 110, 55], [4470, 181, 40, 100, 30]],
+plats: [[500, 120, 70], [640, 96, 60], [840, 128, 60], [1890, 150, 44], [3160, 130, 120], [3706, 132, 40], [4090, 104, 60], [4190, 80, 56]],
+enemies: [['robot', 300], ['monkey', 670, 96], ['bird', 820, 74], ['monkey', 930], ['bird', 1110, 72],
+['drone', 1460, 60], ['robot', 1700], ['rhino', 1830], ['monkey', 1912, 150], ['bird', 2000, 74], ['monkey', 2189], ['monkey', 2235],
+['drone', 2760, 70], ['bird', 3490, 74], ['bird', 3760, 74], ['drone', 4150, 70], ['monkey', 4218, 80], ['rhino', 4330], ['bird', 4420, 74]],
+ambushes: [{ trigger: 3110, arena: [3000, 3440], msg: '檻が開いた！ ― 機獣たちを倒しきるまで、先へ進めない', waves: [
+[['monkey', 3040], ['monkey', 3400], ['bird', 3220, 80]],
+[['rhino', 3060], ['robot', 3380], ['bird', 3140, 80], ['bird', 3320, 80]],
+[['monkey', 3030], ['monkey', 3410], ['robot', 3060], ['drone', 3120, 120], ['drone', 3320, 120]]] }],
+items: [['crystal', 390, 136], ['crystal', 450, 108], ['crystal', 535, 100], ['crystal', 670, 76], ['crystal', 788, 130], ['crystal', 870, 108],
+['crystal', 1060, 126], ['crystal', 1130, 126], ['crystal', 1450, 136], ['chest', 1510, 126], ['crystal', 1640, 168], ['crystal', 1780, 168],
+['crystal', 1912, 128], ['crystal', 1989, 118], ['crystal', 2061, 128], ['potion', 2108, 176], ['crystal', 2189, 140], ['crystal', 2235, 112],
+['crystal', 2400, 126], ['crystal', 2540, 108], ['crystal', 2832, 140], ['crystal', 2950, 140], ['chest', 3220, 130], ['crystal', 3490, 150],
+['crystal', 3577, 146], ['crystal', 3651, 128], ['crystal', 3801, 128], ['crystal', 3960, 170], ['crystal', 4110, 82], ['crystal', 4140, 82],
+['chest', 4230, 80], ['potion', 4524, 176]],
+checkpoints: [150, 1254, 2690, 3880, 4560],
+posters: [240, 3470],
+signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1234, 'ゾウ', 'ELEPHANT'], [2096, 'サル山', 'MONKEY HILL'], [2664, 'フラミンゴ', 'FLAMINGO'], [3930, 'コアラ館', 'KOALA HOUSE']],
+cages: [[520, 'giraffe'], [1284, 'elephant'], [1740, 'open'], [2716, 'flamingo'], [3200, 'open'], [4010, 'koala'], [4250, 'open']],
+boss: { type: 'guard', skin: 'beast', hp: 1150, x: 5140, arena: [4620, 5380], trigger: 4710, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
 },
 {
 id: 'kiire', ch: 2, day: true, dusk: true, shooter: true, title: '第3話　喜入　竜、夕空を翔ける', sub: 'STAGE 3  -  KIIRE OIL TERMINAL', bgm: 'city', len: 480,
@@ -3241,14 +3244,28 @@ P.rect(x, y, w, 6, '#a8703c'); P.rect(x, y, w, 1, '#e0b078'); P.rect(x, y + 5, w
 for (var i = x + 8; i < x + w; i += 10) P.rect(i, y + 1, 1, 4, '#7a5028');
 P.rect(x + 4, y + 6, 3, 10, '#7a5028'); P.rect(x + w - 7, y + 6, 3, 10, '#7a5028'); P.line(x + 6, y + 14, x + 16, y + 6, 1, '#7a5028'); P.line(x + w - 6, y + 14, x + w - 16, y + 6, 1, '#7a5028');
 }
-function thorns(P, x, w) {
+function zooThorns(P, x, w) {
 P.rect(x, GY - 3, w, 3, '#3a2a30');
 for (var i = 0; i + 6 <= w; i += 6) { P.poly([[x + i, GY - 3], [x + i + 3, GY - 12], [x + i + 6, GY - 3]], '#8a1024'); P.poly([[x + i + 2, GY - 3], [x + i + 3, GY - 10], [x + i + 3, GY - 3]], '#ff4a5e'); }
 }
-function cage(P, r, x, kind) {
-var w = 76, h = 62, y = GY - h, k;
+function zooCage(P, r, x, kind) {
+var w = 76, h = 62, y = GY - h, k, open = kind === 'open', d0 = x + 26, d1 = x + 50;
 P.rect(x, y, w, h, 'rgba(30,24,44,.55)');
 var ax = x + w / 2, ay = GY - 2, col = '#1c1630';
+if (open) {
+P.rect(x + 6, ay - 1, 14, 1, '#5a5068'); P.line(x + 20, ay - 1, x + 25, ay - 5, 1, '#5a5068'); P.disc(x + 26, ay - 6, 1.5, '#8a80a0');
+P.rect(x + 58, ay - 3, 6, 3, '#4a4458'); P.rect(x + 59, ay - 3, 2, 1, '#8a80a0'); P.px(x + 66, ay - 1, '#ffd36a');
+for (k = 0; k < 3; k++) P.line(x + 8 + k * 4, y + 20 + k, x + 14 + k * 4, y + 34 + k, 1, '#8a80a0');
+for (k = x; k <= x + w; k += 6) { if (k > d0 && k < d1) continue; P.rect(k, y, 2, h, '#5a5068'); P.rect(k, y, 1, h, '#8a80a0'); }
+P.line(d0, y + 2, d0 - 3, y + 30, 2, '#5a5068'); P.line(d0 - 3, y + 30, d0, GY - 4, 2, '#5a5068');
+P.rect(x - 2, y - 4, w + 5, 5, '#3a3048'); P.rect(x - 2, y - 4, w + 5, 1, '#8a80a0'); P.rect(x - 2, GY - 4, w + 5, 4, '#3a3048');
+P.rect(d1, y + 2, 2, h - 6, '#3a3048');
+for (k = 0; k < 5; k++) { P.rect(d1 + 3 + k * 3, y + 4 + k * 2, 1, h - 10 - k * 3, '#8a80a0'); }
+P.line(d1 + 1, y + 3, d1 + 16, y + 12, 2, '#3a3048'); P.line(d1 + 1, GY - 5, d1 + 16, GY - 8, 2, '#3a3048');
+P.rect(d0 + 4, GY - 4, 8, 4, '#7a1020'); P.rect(d0 + 5, GY - 3, 3, 1, '#ff3048'); P.px(d0 + 10, GY - 5, '#5a5068');
+P.rect(x + w - 10, y - 26, 2, 24, '#5a5068'); P.rect(x + w - 8, y - 26, 12, 9, '#a00a1e'); P.rect(x + w - 4, y - 23, 3, 3, '#ffd36a');
+return;
+}
 if (kind === 'giraffe') { P.rect(ax - 12, ay - 22, 20, 10, col); P.rect(ax - 11, ay - 12, 3, 12, col); P.rect(ax + 4, ay - 12, 3, 12, col); P.line(ax + 6, ay - 20, ax + 14, ay - 50, 4, col); P.rect(ax + 12, ay - 54, 10, 5, col); }
 else if (kind === 'elephant') { P.ell(ax - 4, ay - 20, 20, 15, col); P.rect(ax - 18, ay - 10, 6, 10, col); P.rect(ax + 4, ay - 10, 6, 10, col); P.ell(ax + 16, ay - 26, 10, 10, col); P.line(ax + 24, ay - 22, ax + 27, ay - 4, 3, col); }
 else if (kind === 'zebra') { P.rect(ax - 14, ay - 24, 26, 11, col); P.rect(ax - 13, ay - 13, 3, 13, col); P.rect(ax + 7, ay - 13, 3, 13, col); P.line(ax + 10, ay - 22, ax + 17, ay - 34, 5, col); P.rect(ax + 14, ay - 38, 10, 6, col); }
@@ -3287,7 +3304,7 @@ P.rect(x0, GY + 36, w, R.H - GY - 36, '#8a7a6a');
 for (k = GY + 38; k < R.H; k += 10) for (x = x0 - ((k / 10 | 0) % 2) * 9; x < x1; x += 18) { P.rect(x, k, 17, 9, r() < 0.5 ? '#7a6c5e' : '#948472'); P.rect(x, k, 17, 1, '#a89884'); }
 P.rect(x0, GY, 2, R.H - GY, '#a89884'); P.rect(x1 - 2, GY, 2, R.H - GY, '#5a4e42');
 });
-(S.cages || []).forEach(function (q) { cage(P, r, q[0], q[1]); });
+(S.cages || []).forEach(function (q) { zooCage(P, r, q[0], q[1]); });
 (S.signs || []).forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#6a4a30'); P.rect(q[0] + 55, GY - 44, 3, 44, '#6a4a30'); P.rect(q[0], GY - 72, 62, 30, '#3a2a20'); P.rect(q[0] + 2, GY - 70, 58, 26, '#f4e8c8'); P.rect(q[0] + 2, GY - 70, 58, 2, '#4a9a5c'); });
 (S.posters || []).forEach(function (px) {
 P.rect(px + 4, GY - 40, 2, 40, '#6a7484'); P.rect(px + 30, GY - 40, 2, 40, '#6a7484');
@@ -3301,7 +3318,7 @@ for (k = 0; k < 4; k++) { P.rect(bx + 20 + k * 50, GY - 70, 30, 36, '#3a4a68'); 
 P.rect(bx + 92, GY - 44, 36, 44, '#4a3a2a'); P.rect(bx + 94, GY - 42, 32, 42, '#1c1630');
 P.rect(bx + 60, GY - 122, 3, 30, '#5a5068'); P.rect(bx + 63, GY - 122, 22, 14, '#a00a1e'); P.rect(bx + 71, GY - 118, 5, 5, '#ffd36a');
 S.blocks.forEach(function (b) { rock(P, r, b[0], b[2], b[1], S); });
-S.spikes.forEach(function (k2) { thorns(P, k2[0], k2[1]); });
+S.spikes.forEach(function (k2) { zooThorns(P, k2[0], k2[1]); });
 S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });
 return cv;
 }
@@ -5091,6 +5108,7 @@ else if (type === 'dragon') R.Dragon.init(e);
 else if (type === 'idachi') { if (R.Idachi) R.Idachi.init(e); }
 else if (type === 'kcap') { if (R.KCap) R.KCap.init(e); }
 else if (type === 'ksol') { if (R.KCap) R.KCap.initSoldier(e); }
+else if (type === 'monkey' || type === 'bird' || type === 'rhino') { if (R.ZooBeast) R.ZooBeast.init(e); }
 else if (R.Karate) R.Karate.init(e);
 return e;
 }
@@ -5135,7 +5153,7 @@ if (e.wrecked || Math.abs(e.vx) < 2.4) return;
 var b = box(e), i, o, hbs, j;
 for (i = 0; i < G.enemies.length; i++) {
 o = G.enemies[i];
-if (o === e || o.dead || o.dying || o.gone || o.invul > 0 || o.type === 'photo') continue;
+if (o === e || o.dead || o.dying || o.gone || o.invul > 0 || o.type === 'photo' || o.noWreck) continue;
 hbs = hurtboxes(o);
 for (j = 0; j < hbs.length; j++) if (R.overlap(b, hbs[j])) {
 var dir = R.sign(e.vx), sp = Math.abs(e.vx);
@@ -5172,6 +5190,7 @@ if (e.amb && G.arena && (e.x < G.arena[0] + 14 || e.x > G.arena[1] - 14)) { e.x 
 e.y = e.baseY + Math.sin(e.animT * 0.05) * 8;
 }
 function updGuard(e) {
+if (e.skin === 'beast' && R.ZooBeast) { R.ZooBeast.behemoth(e); return; }
 var p = G.pl, dx = p.x - e.x, ad = Math.abs(dx), i;
 e.animT++; e.stT++; if (e.cd > 0) e.cd--;
 var rage = e.hp < e.max * 0.5;
@@ -5222,14 +5241,14 @@ else if (e.upd) e.upd(e);
 }
 G.enemies = G.enemies.filter(function (e) { return !e.dead || e === G.boss; });
 }
-var TOUCH = { robot: 6, drone: 5, guard: 10, dragon: 10, karate: 8, idachi: 8 };
+var TOUCH = { robot: 6, drone: 5, guard: 10, dragon: 10, karate: 8, idachi: 8, monkey: 6, bird: 6, rhino: 10 };
 function updTouch() {
 var p = G.pl, pb, i, j, e, parts, b;
 if (p.inv > 0 || p.st === 'attack' || p.st === 'dash' || p.st === 'special' || p.st === 'cross' || p.st === 'hurt') return;
 pb = box(p);
 for (i = 0; i < G.enemies.length; i++) {
 e = G.enemies[i];
-if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
+if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.st === 'dizzy' || e.noTouch || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
 parts = hurtboxes(e);
 for (j = 0; j < parts.length; j++) {
 b = parts[j];
@@ -5425,7 +5444,7 @@ R.beginTalk(talk, { onEnd: function () { if (G.mako) G.mako.on = false; } });
 };
 R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : R.Shooter) || null; };
 R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
-var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330, escape: 540 };
+var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 540 };
 R.stageGrade = function () {
 var s = G.stg, S = G.S; if (!s || !S) return null;
 var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();
@@ -7443,6 +7462,7 @@ else if (e.st === 'slam') { an = 'slam'; fr = t < 18 ? 0 : t < 36 ? 1 : t < 42 ?
 else if (e.st === 'charge') { if (t < 34) { an = 'attack'; fr = 1; warn = true; } else if (t < 80) { an = 'walk'; fr = Math.floor(t / 3) % 6; } else { an = 'walk'; fr = 0; } }
 else if (e.st === 'hurt') { an = 'hurt'; fr = 0; }
 else { an = 'walk'; fr = 0; }
+if (e.anim) { an = e.anim[0]; fr = e.anim[1]; warn = !!e.warn; }
 c = S[an].frames[fr];
 if (e.flash > 0 && (e.flash >> 1) % 2 === 0) c = white(c);
 spr(g, c, x, e.y, e.face, S.ox, S.oy);
@@ -7801,6 +7821,7 @@ if (it.type === 'crystal') { var bob = it.loose ? 0 : Math.round(Math.sin((G.t +
 else if (it.type === 'potion') fg.drawImage(I.potion, ix - 6, Math.round(it.y) - 8 + (it.loose ? 0 : Math.round(Math.sin((G.t + it.x) * 0.07) * 2)));
 else if (it.type === 'chest') fg.drawImage(I.chest[it.open ? 1 : 0], ix - 13, Math.round(it.y) - 22);
 }
+if (R.ZooBeast) R.ZooBeast.drawMid(fg, cam);
 sakuraDraw(fg, false, oy);
 for (i = 0; i < G.enemies.length; i++) { e = G.enemies[i]; if (!e.dead && e.x > cam - 260 && e.x < cam + R.W + 200) drawEnemy(fg, e, cam); }
 for (i = 0; i < G.fx.length; i++) {
@@ -7899,6 +7920,507 @@ sakuraDraw(fg, true, oy);
 fg.restore();
 if (R.Cyber && !indoors()) R.Cyber.rain(fg, G.S, cam, oy, G.t);
 };
+})();
+</script>
+<script>
+// ==== 56_zoo_beasts.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, rand = R.rand, lerp = R.lerp, PI = Math.PI;
+var X = null;
+var GRAV = 0.45;
+var A = null;
+var CH = 0;
+function hint(key, str) { var H = G.tHint || (G.tHint = {}); if (H[key]) return; H[key] = true; X.toast(str, '#ffe04a'); }
+function go(e, st) { e.st = st; e.stT = 0; }
+function keepIn(e, m) { if ((e.amb || e.minion) && G.arena) e.x = clamp(e.x, G.arena[0] + m, G.arena[1] - m); }
+function hitPl(b, dmg, dir, big) { return R.overlap(b, X.box(G.pl)) && X.hurtPlayer(dmg, dir, !!big); }
+function fled(e) {
+if (!(e.minion && G.bossDefeated)) return false;
+e.dead = true; X.burst(e.x, e.y - 10, 10, ['#ffd36a', '#ffffff'], 2.2, 20);
+return true;
+}
+var M_CROUCH = 22;
+function monkeyInit(e) {
+e.w = 14; e.h = 22; e.hp = e.max = 44; e.exp = 11; e.cd = rand(20, 70); e.zoo = 'monkey';
+e.upd = monkeyUpd; e.draw = monkeyDraw;
+}
+function leap(e, p) {
+var ty = p.ground ? p.y : Math.min(p.y + 24, GY), dy = ty - e.y;
+var v = Math.sqrt(2 * GRAV * (Math.max(0, -dy) + 28)), T = (v + Math.sqrt(Math.max(0, v * v + 2 * GRAV * dy))) / GRAV;
+var tx = p.x + clamp(p.vx, -2.5, 2.5) * 8, need = Math.abs(tx - e.x) / 4.4;
+if (need > T && T < 30) { T = Math.min(need, 30); v = (0.5 * GRAV * T * T - dy) / T; }
+e.vy = -v; e.vx = clamp((tx - e.x) / T, -4.4, 4.4); if (Math.abs(e.vx) > 0.1) e.face = e.vx > 0 ? 1 : -1;
+go(e, 'leap'); e.hitP = false; e.ground = false; R.snd('dash'); X.dust(e.x, e.y, 4);
+}
+function monkeyUpd(e) {
+if (!X) X = R.GX;
+if (fled(e)) return;
+var p = G.pl, dx = p.x - e.x, ad = Math.abs(dx), see = (ad < 220 || e.amb || e.minion) && Math.abs(p.y - e.y) < 130 && X.onScreen(e.x, 0, e.y);
+e.animT++; e.stT++; if (e.cd > 0) e.cd--; e.warn = false;
+if (e.st === 'hurt') { if (e.ground) e.vx *= 0.8; if (e.stT > 18 && e.ground) { go(e, 'idle'); e.cd = Math.max(e.cd, 26); } }
+else if (e.st === 'crouch') { e.vx = 0; e.warn = true; if (e.stT >= M_CROUCH) leap(e, p); }
+else if (e.st === 'leap') {
+if (!e.hitP && hitPl(X.box(e), 9, e.face, false)) e.hitP = true;
+if (e.ground && e.stT > 2) { go(e, 'land'); e.vx = 0; X.dust(e.x, e.y, 4); R.snd('land'); }
+} else if (e.st === 'land') {
+e.vx *= 0.6;
+if (e.stT > 24) {
+go(e, 'idle'); e.cd = rand(36, 76);
+var bx = e.x - e.face * 44;
+if (ad < 60 && Math.random() < 0.6 && Math.abs(e.y - GY) < 2 && X.floorAt(bx) === GY && !(G.arena && (bx < G.arena[0] + 14 || bx > G.arena[1] - 14))) { go(e, 'hop'); e.vx = -e.face * 2.2; e.vy = -4.4; e.ground = false; }
+}
+} else if (e.st === 'hop') { if (e.ground && e.stT > 2) { go(e, 'idle'); e.vx = 0; } }
+else {
+e.st = 'idle'; e.vx *= 0.7;
+if (see) {
+e.face = dx >= 0 ? 1 : -1;
+hint('zMonkey', '機獣ザル ― 身をかがめたら、跳びかかってくる！');
+if (e.cd <= 0 && e.ground) go(e, 'crouch');
+}
+}
+e.vy = Math.min(9, e.vy + GRAV); X.moveBody(e);
+keepIn(e, 12);
+if (e.y > R.H + 80) e.dead = true;
+}
+function birdInit(e) {
+e.w = 20; e.h = 16; e.hp = e.max = 30; e.exp = 10; e.armor = true; e.ground = false; e.zoo = 'bird';
+e.baseY = e.y; e.homeX = e.x; e.cd = rand(50, 110); e.st = 'fly';
+e.upd = birdUpd; e.draw = birdDraw; e.boxes = birdBoxes; e.afterHit = birdHit;
+}
+function birdBoxes(e) { return [{ x: e.x - 11, y: e.y - 9, w: 22, h: 16 }]; }
+function birdHit(e, d, dir) {
+e.vx = dir * 2.4; e.vy = -1.4;
+if (e.st === 'lock' || e.st === 'dive') { go(e, 'rise'); e.cd = rand(80, 120); }
+}
+function birdUpd(e) {
+if (!X) X = R.GX;
+if (fled(e)) return;
+var p = G.pl, ad = Math.abs(p.x - e.x), see = ad < 280 && X.onScreen(e.x, 20, e.y), d;
+e.animT++; e.stT++; if (e.cd > 0) e.cd--; e.warn = false;
+if (e.st === 'lock') {
+e.warn = true; e.vx *= 0.85; e.vy *= 0.85;
+if (e.stT <= 22) { e.tx = p.x + clamp(p.vx, -2, 2) * 6; e.ty = Math.min(p.y - 12, GY - 10); e.face = e.tx >= e.x ? 1 : -1; }
+if (e.stT >= 36) {
+d = Math.hypot(e.tx - e.x, e.ty - e.y) || 1;
+go(e, 'dive'); e.vx = (e.tx - e.x) / d * 5.2; e.vy = (e.ty - e.y) / d * 5.2; e.dl = d + 10; R.snd('whoosh');
+}
+} else if (e.st === 'dive') {
+e.dl -= 5.2;
+if (e.stT % 2 === 0) X.part(e.x - e.vx * 2, e.y - e.vy * 2, 0, 0, 10, '#ffb0c4', 2, 0, true);
+hitPl(birdBoxes(e)[0], 10, e.face, false);
+if (e.dl <= 0 || e.y > GY - 8 || e.stT > 60) { go(e, 'rise'); e.vy = Math.min(e.vy, 1); }
+} else if (e.st === 'rise') {
+e.vx += clamp(e.face * 2.4 - e.vx, -0.14, 0.14); e.vy += clamp(-2.2 - e.vy, -0.25, 0.25);
+if (e.y <= e.baseY) { e.y = e.baseY; e.vy = 0; go(e, 'fly'); e.cd = rand(80, 140); e.homeX = e.x; }
+} else {
+var want = see ? p.x - (e.x < p.x ? 1 : -1) * 70 : e.homeX + Math.sin(e.animT * 0.012) * 60;
+e.vx = clamp((e.vx + clamp((want - e.x) * 0.004, -0.06, 0.06)) * 0.985, -1.6, 1.6);
+e.vy = (e.baseY + Math.sin(e.animT * 0.06) * 6 - e.y) * 0.1;
+if (Math.abs(e.vx) > 0.25) e.face = e.vx > 0 ? 1 : -1;
+if (see) {
+hint('zBird', '機獣フラミンゴ ― 赤い点線の先へ、急降下してくる！');
+if (e.cd <= 0 && ad < 170 && p.y > e.y + 40) { go(e, 'lock'); R.snd('lock'); }
+}
+}
+e.x += e.vx; e.y += e.vy;
+keepIn(e, 16);
+}
+function rhinoInit(e) {
+e.w = 30; e.h = 28; e.hp = e.max = 130; e.exp = 22; e.armor = true; e.cd = rand(30, 80); e.zoo = 'rhino'; e.st = 'walk';
+e.upd = rhinoUpd; e.draw = rhinoDraw; e.boxes = rhinoBoxes;
+}
+function rhinoBoxes(e) { var b = { x: e.x - e.w / 2, y: e.y - e.h, w: e.w, h: e.h }; if (e.st === 'dizzy') b.weak = true; return [b]; }
+function rhinoCrash(e) {
+go(e, 'dizzy'); e.dz = 110; e.vx = -e.face * 1.6; e.vy = -2.4; X.shake(5);
+X.dust(e.x + e.face * 16, e.y - 10, 8); X.text(e.x, e.y - e.h - 8, 'CRASH!', '#ffd36a', true);
+X.damageEnemy(e, 20, -e.face, 0, { env: true, heavy: true, noGain: true, snd: 'hit_heavy', stop: 3 });
+}
+function rhinoUpd(e) {
+if (!X) X = R.GX;
+if (fled(e)) return;
+var p = G.pl, dx = p.x - e.x, ad = Math.abs(dx), i, o, hb, ob;
+e.animT++; e.stT++; if (e.cd > 0) e.cd--; e.warn = false;
+var see = ad < 270 && Math.abs(p.y - e.y) < 70 && X.onScreen(e.x, 0, e.y);
+if (e.st === 'paw') {
+e.vx = 0; e.warn = true;
+if (e.stT % 12 === 6) { X.dust(e.x + e.face * 14, e.y, 4); R.snd('land'); }
+if (e.stT % 6 === 0) X.part(e.x + e.face * 26, e.y - 14, e.face * 0.6, -0.4, 14, '#e8eef8', 2, 0.01);
+if (e.stT >= 50) { go(e, 'charge'); e.cx0 = e.x; e.ch = ++CH; R.snd('dash'); X.shake(2); }
+} else if (e.st === 'charge') {
+e.vx = e.face * Math.min(4.8, 1.6 + e.stT * 0.32);
+if (e.stT % 3 === 0) X.dust(e.x - e.face * 14, e.y, 2);
+hb = { x: e.x - 15, y: e.y - 28, w: 30, h: 28 };
+hitPl(hb, 14, e.face, true);
+for (i = 0; i < G.enemies.length; i++) {
+o = G.enemies[i];
+if (o === e || o.dead || o.dying || o.gone || o === G.boss || o.invul > 0 || o.rhinoBy === e.ch) continue;
+ob = X.hurtboxes(o)[0]; if (!ob || !R.overlap(hb, ob)) continue;
+o.rhinoBy = e.ch;
+X.damageEnemy(o, 26, e.face, 4.2, { env: true, heavy: true, noGain: true, lift: -3.6, snd: 'hit_heavy', stop: 3 });
+X.text(o.x, o.y - 40, 'CRASH!', '#ffd36a', true); X.styleAdd(18, 'CRASH');
+}
+if (e.hitWall) rhinoCrash(e);
+else if (X.floorAt(e.x + e.face * 30) === null || Math.abs(e.x - e.cx0) > 360 || (G.arena && (e.x < G.arena[0] + 26 || e.x > G.arena[1] - 26))) { go(e, 'skid'); R.snd('land'); }
+} else if (e.st === 'skid') {
+e.vx *= 0.82; if (e.stT % 2 === 0) X.dust(e.x + e.face * 12, e.y, 2);
+if (X.floorAt(e.x + e.face * 8) === null) e.vx = 0;
+if (Math.abs(e.vx) < 0.3 || e.stT > 26) { go(e, 'dizzy'); e.vx = 0; e.dz = 64; }
+} else if (e.st === 'dizzy') {
+if (e.ground) e.vx *= 0.8;
+if (e.stT >= e.dz) { go(e, 'walk'); e.cd = rand(50, 100); e.face = dx >= 0 ? 1 : -1; }
+} else {
+e.st = 'walk';
+if (see) {
+e.face = dx >= 0 ? 1 : -1;
+hint('zRhino', '機獣サイ ― 地面をかいたら、突進してくる！　跳び越えろ');
+e.vx = ad > 90 && X.floorAt(e.x + e.face * 24) !== null ? e.face * 0.45 : 0;
+if (e.cd <= 0 && ad > 36) { go(e, 'paw'); e.vx = 0; }
+} else e.vx *= 0.8;
+}
+e.noWreck = e.st === 'charge' || e.st === 'skid';
+e.vy = Math.min(9, e.vy + GRAV); X.moveBody(e);
+keepIn(e, 18);
+if (e.y > R.H + 80) e.dead = true;
+}
+function minions() { var n = 0, i; for (i = 0; i < G.enemies.length; i++) if (G.enemies[i].minion && !G.enemies[i].dead) n++; return n; }
+function bmStart(e, st) { go(e, st); e.vx = 0; e.last = st; e.sinceCall = st === 'call' ? 0 : (e.sinceCall || 0) + 1; }
+function bmDone(e, a, b) { go(e, 'idle'); e.cd = Math.round((e.hp < e.max * 0.5 ? a : b) * rand(0.85, 1.2)); }
+function bmChoose(e, ad, rage) {
+var w = [], tot = 0, k, i;
+function add(n, wt) { if (wt <= 0) return; if (n === e.last) wt *= 0.35; w.push([n, wt]); tot += wt; }
+if (ad < 62) { add('punch', 5); add('slam', 3); add('rocks', 1.4); add('leap', rage ? 1.4 : 0.6); }
+else if (ad > 150) { add('charge', 3.4); add('leap', 3); add('rocks', 2); }
+else { add('slam', 3); add('charge', 2); add('leap', 2.4); add('rocks', 1.8); }
+if (minions() < (rage ? 3 : 2) && (e.sinceCall || 0) >= 3) add('call', 2.4);
+if (rage) add('roar', 0.7);
+k = Math.random() * tot; for (i = 0; i < w.length; i++) { k -= w[i][1]; if (k <= 0) return w[i][0]; }
+return w[w.length - 1][0];
+}
+function shock(e, x, dir, sp) { X.shoot({ type: 'shock', x: x, y: e.y, vx: dir * sp, vy: 0, life: 110, dmg: 14, w: 16, h: 22 }); }
+function rockShot(x, delay) { X.shoot({ type: 'rock', x: x, y: -60, vx: 0, vy: 0, life: 400, dmg: 12, w: 20, h: 18, delay: delay, warnT: 46, upd: rockUpd, draw: rockDraw }); }
+function rockUpd(s, p, pb) {
+var k = s.t - s.delay - s.warnT;
+if (k < 0) { s.vy = 0; s.g = 0; s.y = -60; return false; }
+if (k === 0) { s.y = -(G.cam.y || 0) - 24; s.vy = 3.5; s.g = 0.36; R.snd('whoosh'); }
+if (s.y >= GY) {
+s.dead = true; X.shake(3); R.snd('hit_heavy');
+X.burst(s.x, GY - 6, 12, ['#8a7a6a', '#c8b8a0', '#5a4e42', '#ffffff'], 3, 24, 0.22); X.dust(s.x, GY, 6);
+return R.overlap({ x: s.x - 18, y: GY - 14, w: 36, h: 14 }, pb);
+}
+return R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
+}
+function rocks(e, n, aim) {
+var lo = Math.max(G.arena ? G.arena[0] + 20 : -1e9, G.cam.x + 16), hi = Math.min(G.arena ? G.arena[1] - 20 : 1e9, G.cam.x + R.W - 16), xs = [], i, x, k, tries;
+if (aim != null) xs.push(clamp(aim, lo, hi));
+for (tries = 0; xs.length < n && tries < 80; tries++) {
+x = rand(lo, hi);
+for (k = 0; k < xs.length; k++) if (Math.abs(xs[k] - x) < 52) break;
+if (k === xs.length) xs.push(x);
+}
+for (i = 0; i < xs.length; i++) rockShot(xs[i], i * 8);
+}
+function roarWave(e, dir) { X.shoot({ type: 'roar', x: e.x + dir * 34, y: GY, vx: dir * 2.9, vy: 0, life: 170, dmg: 12, w: 14, h: 46, big: true, upd: waveUpd, draw: waveDraw }); }
+function waveUpd(s, p, pb) {
+var A2 = G.arena; if (A2 && (s.x < A2[0] + 4 || s.x > A2[1] - 4)) { s.dead = true; return false; }
+if (s.t % 3 === 0) X.part(s.x + rand(-4, 4), s.y - rand(0, s.h), -s.vx * 0.2, rand(-0.8, 0), 12, s.t % 6 ? '#ffd0d6' : '#ffffff', 2, 0, true);
+return R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
+}
+function callMinions(e, n) {
+var A2 = G.arena || [e.x - 220, e.x + 220], lim = e.hp < e.max * 0.5 ? 3 : 2, cx = G.cam.x, side = G.pl.x - cx < R.W / 2 ? 1 : -1, i, m, x, kind;
+n = Math.min(n, lim - minions());
+for (i = 0; i < n; i++) {
+kind = i === 1 ? 'bird' : 'monkey';
+x = side > 0 ? Math.min(A2[1] - 40, cx + R.W - 40) - i * 46 : Math.max(A2[0] + 40, cx + 40) + i * 46;
+m = X.spawn(kind, x, kind === 'bird' ? 80 : GY);
+m.minion = true; m.amb = true;
+if (kind === 'monkey') { m.y = GY - 120; m.vy = 1; m.ground = false; m.st = 'hop'; m.cd = 40; }
+G.enemies.push(m);
+X.fx({ type: 'ring', x: x, y: kind === 'bird' ? 80 : GY - 70, life: 22, r: 30, col: '#ff4a5e' });
+X.burst(x, kind === 'bird' ? 80 : GY - 70, 10, ['#ff4a5e', '#ffffff'], 2, 18);
+}
+}
+function behemoth(e) {
+if (!X) X = R.GX;
+var p = G.pl, dx = p.x - e.x, ad = Math.abs(dx), rage = e.hp < e.max * 0.5, t, A2;
+e.animT++; e.stT++; if (e.cd > 0) e.cd--;
+e.anim = null; e.warn = false; e.noTouch = e.st === 'leap' && e.stT >= 30;
+if (rage && !e.raged && (e.st === 'idle' || e.st === 'walk' || e.st === 'hurt') && e.cd < 9000) { e.raged = true; e.firstRoar = true; bmStart(e, 'roar'); }
+t = e.stT;
+if (e.st === 'idle' || e.st === 'walk' || e.st === 'hurt') {
+e.face = dx >= 0 ? 1 : -1;
+e.vx = ad > 44 ? e.face * (rage ? 0.8 : 0.58) : 0; e.st = e.vx ? 'walk' : 'idle';
+if (e.cd <= 0) bmStart(e, bmChoose(e, ad, rage));
+} else if (e.st === 'punch') {
+e.vx *= 0.8; e.warn = t < 24; e.anim = ['attack', t < 12 ? 0 : t < 24 ? 1 : t < 30 ? 2 : t < 44 ? 3 : 4];
+if (t === 24) { e.vx = e.face * 3.6; R.snd('slash_red2'); }
+if (t >= 24 && t <= 34 && R.overlap({ x: e.face > 0 ? e.x : e.x - 62, y: e.y - 60, w: 62, h: 52 }, X.box(p))) X.hurtPlayer(16, e.face, true);
+if (t > 54) bmDone(e, 26, 52);
+} else if (e.st === 'slam') {
+e.vx = 0; e.warn = t < 36 || (rage && t >= 46 && t < 56);
+e.anim = ['slam', t < 18 ? 0 : t < 36 ? 1 : t < 42 ? 2 : !rage ? (t < 58 ? 3 : 4) : t < 46 ? 3 : t < 56 ? 1 : t < 62 ? 2 : t < 76 ? 3 : 4];
+if (t === 36 || (rage && t === 56)) {
+X.shake(8); R.snd('special_red'); X.dust(e.x + e.face * 28, e.y, 14);
+shock(e, e.x + e.face * 30, e.face, 3.3); shock(e, e.x - e.face * 10, -e.face, 3.3);
+if (R.overlap({ x: e.x - 50, y: e.y - 30, w: 100, h: 30 }, X.box(p)) && p.ground) X.hurtPlayer(16, p.x >= e.x ? 1 : -1, true);
+}
+if (t > (rage ? 84 : 68)) bmDone(e, 30, 60);
+} else if (e.st === 'charge') {
+if (t < 30) { e.vx = -e.face * 0.3; e.warn = true; e.anim = ['attack', 1]; }
+else if (t < 78) {
+if (t === 30) R.snd('dash');
+e.anim = ['walk', (t / 3 | 0) % 6];
+e.vx = e.face * (rage ? 5.8 : 4.6);
+if (t % 3 === 0) X.dust(e.x - e.face * 14, e.y, 2);
+if (R.overlap({ x: e.x - 20, y: e.y - 62, w: 40, h: 62 }, X.box(p))) X.hurtPlayer(15, e.face, true);
+if (e.hitWall || (G.arena && (e.x < G.arena[0] + 30 || e.x > G.arena[1] - 30))) {
+e.stT = t = 78; X.shake(7); R.snd('hit_heavy');
+if (rage) rocks(e, 3, null);
+}
+} else { e.vx *= 0.8; e.anim = ['walk', 0]; if (t > 118) bmDone(e, 28, 56); }
+} else if (e.st === 'leap') {
+if (t < 30) { e.vx = 0; e.warn = true; e.face = dx >= 0 ? 1 : -1; e.anim = ['slam', t < 14 ? 4 : 0]; if (t === 1) hint('zLeap', '跳びかかり！ ― 赤い輪から離れて、着地の衝撃波を跳び越えろ'); }
+else if (t === 30) {
+A2 = G.arena || [e.x - 300, e.x + 300];
+var tx = clamp(p.x + clamp(p.vx, -2, 2) * 10, A2[0] + 40, A2[1] - 40);
+e.vy = -9; e.vx = clamp((tx - e.x) / 40, -6, 6); e.ring = tx; e.ground = false; e.anim = ['slam', 1];
+R.snd('dash'); X.dust(e.x, e.y, 10); X.shake(3);
+} else {
+e.anim = ['slam', e.vy < 0 ? 1 : 2];
+if (e.vy > 0 && R.overlap({ x: e.x - 18, y: e.y - 44, w: 36, h: 44 }, X.box(p))) X.hurtPlayer(18, p.x >= e.x ? 1 : -1, true);
+if (e.ground && t > 34) {
+go(e, 'leapLand'); e.vx = 0; e.ring = null; e.anim = ['slam', 3];
+X.shake(11); R.snd('slam_red'); X.dust(e.x - 24, e.y, 10); X.dust(e.x + 24, e.y, 10);
+shock(e, e.x + 30, 1, 3.6); shock(e, e.x - 30, -1, 3.6);
+if (p.ground && Math.abs(p.x - e.x) < 58) X.hurtPlayer(18, p.x >= e.x ? 1 : -1, true);
+}
+}
+} else if (e.st === 'leapLand') { e.vx = 0; e.anim = ['slam', t < 20 ? 3 : 4]; if (t > 44) bmDone(e, 30, 56); }
+else if (e.st === 'rocks') {
+e.vx = 0; e.warn = t < 32; e.anim = ['slam', t < 14 ? 0 : t < 32 ? 1 : t < 40 ? 2 : 3];
+if (t === 32) { X.shake(9); R.snd('explosion'); X.dust(e.x + e.face * 20, e.y, 12); rocks(e, rage ? 7 : 5, p.x); hint('zRocks', '岩が降ってくる！ ― 地面の影から離れろ'); }
+if (t > 70) bmDone(e, 34, 64);
+} else if (e.st === 'roar') {
+e.vx = 0; e.warn = t < 22; e.anim = t < 22 ? ['attack', 0] : ['slam', 1];
+if (t === 22) { R.snd('roar'); X.shake(6); G.flash = Math.max(G.flash || 0, 0.25); roarWave(e, 1); roarWave(e, -1); hint('zRoar', '咆哮！ ― 音の波は、大きく跳ぶか、ダッシュで突き抜けろ'); }
+if (t > 22 && t < 80) {
+if (t % 8 === 0) X.fx({ type: 'ring', x: e.x + e.face * 22, y: e.y - 52, life: 18, r: 34, col: '#ffd0d6' });
+if (t % 6 === 0) X.shake(3);
+if (p.st !== 'dash' && Math.abs(p.x - e.x) < 260) p.x += (p.x >= e.x ? 1 : -1) * 0.9;
+}
+if (t === 50 && e.firstRoar) { e.firstRoar = false; callMinions(e, 2); }
+if (t > 92) bmDone(e, 26, 50);
+} else if (e.st === 'call') {
+e.vx = 0; e.warn = t < 24; e.anim = ['attack', t < 24 ? (t >> 3) % 2 : 1];
+if (t === 24) { R.snd('roar'); X.shake(4); callMinions(e, rage ? 2 : 1 + (Math.random() < 0.5 ? 1 : 0)); hint('zCall', '手下を呼んだ！ ― 機獣ザルとフラミンゴにも気をつけて'); }
+if (t > 56) bmDone(e, 30, 56);
+} else { go(e, 'idle'); }
+e.vy = Math.min(9, e.vy + GRAV); X.moveBody(e);
+if (G.arena) e.x = clamp(e.x, G.arena[0] + 22, G.arena[1] - 22);
+}
+var MC = { d: '#5a3a30', m: '#8a5a40', l: '#c08a5e', f: '#f2dcc0', fs: '#c8a88a', j: '#3a2a34', r: '#a00a1e', g: '#ffd36a', eye: '#ff3048', eyeL: '#ffd0d6' };
+var BC = { d: '#b8405e', m: '#ff7a9a', l: '#ffb0c4', h: '#ffe0ea', t: '#2a1e2a', b: '#f4e8d8', j: '#3a2a34', r: '#a00a1e', g: '#ffd36a', eye: '#ff3048', jet: '#37e6ff' };
+var RC = { k: '#161a26', d: '#2e3448', m: '#4e5a74', l: '#7a88a6', h: '#b4c2dc', g: '#ffd36a', gs: '#c08a2a', gl: '#fff3b0', r: '#a00a1e', eye: '#ff3048', eyeL: '#ffd0d6', f: '#23283a' };
+function drawMonkey(P, q) {
+var C = MC, hx = 0, hy = -q.by, sn = Math.sin(q.lean), cs = Math.cos(q.lean), j, tw = q.tail || 0;
+var cx = hx + sn * 7, cy = hy - cs * 7;
+P.line(hx - 4, hy - 1, hx - 9, hy - 3 + tw, 2, C.d); P.line(hx - 9, hy - 3 + tw, hx - 12, hy - 9 + tw, 2, C.d); P.line(hx - 12, hy - 9 + tw, hx - 10, hy - 13 + tw, 2, C.d);
+P.disc(hx - 8, hy - 13 + tw, 1.4, C.eye);
+j = R.ik(cx - 1, cy - 1, q.aB[0], q.aB[1], 6, 7, 1); P.bar(cx - 1, cy - 1, j[0], j[1], 2, C.j); P.bar(j[0], j[1], q.aB[0], q.aB[1], 2, C.j); P.disc(q.aB[0], q.aB[1], 1.6, C.d);
+j = R.ik(hx - 2, hy, q.fB[0], q.fB[1], 5, 5, -1); P.bar(hx - 2, hy, j[0], j[1], 3, C.j); P.bar(j[0], j[1], q.fB[0], q.fB[1], 3, C.j); P.rect(q.fB[0] - 2, q.fB[1] - 1, 5, 2, C.d);
+P.ell(cx - 1, cy + 2, 6, 6.5, C.d); P.ell(cx - 1.5, cy + 1.5, 5, 5.5, C.m); P.ell(cx - 2.5, cy - 0.5, 2.5, 2.8, C.l);
+P.ell(cx + 2, cy + 3, 2.8, 3.4, C.f); P.px(cx + 1, cy + 1, '#ffffff');
+P.rect(cx - 4, cy - 4, 8, 2, C.r); P.px(cx, cy - 4, C.g);
+j = R.ik(hx + 1, hy, q.fF[0], q.fF[1], 5, 5, -1); P.bar(hx + 1, hy, j[0], j[1], 3, C.m); P.bar(j[0], j[1], q.fF[0], q.fF[1], 3, C.m); P.rect(q.fF[0] - 2, q.fF[1] - 1, 6, 2, C.l);
+var hdx = cx + q.hd[0], hdy = cy + q.hd[1];
+P.disc(hdx - 4.5, hdy - 0.5, 2.6, C.d); P.disc(hdx - 4.5, hdy - 0.5, 1.3, C.fs);
+P.disc(hdx, hdy, 5, C.d); P.disc(hdx - 0.4, hdy - 0.4, 4.3, C.m); P.ell(hdx - 1.6, hdy - 2.6, 2.2, 1.4, C.l);
+P.ell(hdx + 2.4, hdy + 1.2, 3.2, 2.8, C.f); P.rect(hdx + 1, hdy + 3, 4, 1, C.fs);
+P.rect(hdx + 1, hdy - 1.6, 4, 2, C.eye); P.px(hdx + 3, hdy - 1.6, C.eyeL);
+j = R.ik(cx + 1, cy - 1, q.aF[0], q.aF[1], 6, 7, 1); P.bar(cx + 1, cy - 1, j[0], j[1], 2, C.m); P.bar(j[0], j[1], q.aF[0], q.aF[1], 2, C.l); P.disc(q.aF[0], q.aF[1], 1.8, C.l);
+}
+var M_POSE = {
+sit0: { by: 8, lean: 0.3, hd: [3, -6], aF: [6, -1], aB: [2, -1], fF: [3, 0], fB: [-3, 0], tail: 0 },
+sit1: { by: 7.5, lean: 0.3, hd: [3, -5.5], aF: [6, -1], aB: [2, -1], fF: [3, 0], fB: [-3, 0], tail: 2 },
+crouch: { by: 5, lean: 0.7, hd: [4, -3.5], aF: [8, 0], aB: [4, 0], fF: [1, 0], fB: [-5, 0], tail: -1 },
+leap: { by: 9, lean: 1.0, hd: [5, -3], aF: [15, -12], aB: [12, -14], fF: [-5, -2], fB: [-9, -1], tail: 3 },
+land: { by: 6, lean: 0.45, hd: [4, -5], aF: [8, 0], aB: [5, 0], fF: [4, 0], fB: [-4, 0], tail: 1 },
+hurt: { by: 9, lean: -0.35, hd: [0, -7], aF: [-2, -14], aB: [-5, -12], fF: [3, 0], fB: [-3, 0], tail: -2 }
+};
+function wing(P, a, back) {
+var C = BC, sx = 1, sy = -2, L = 15, tx = sx - Math.cos(a) * L, ty = sy - Math.sin(a) * L;
+var bx = sx - Math.cos(a - 0.55) * 9, by = sy - Math.sin(a - 0.55) * 9 + 2;
+P.poly([[sx + 3, sy - 1], [tx, ty], [bx, by], [sx - 3, sy + 3]], back ? C.d : C.m);
+if (!back) P.poly([[sx + 2, sy - 1], [lerp(sx, tx, 0.6), lerp(sy, ty, 0.6)], [lerp(sx, bx, 0.6), lerp(sy, by, 0.6)]], C.l);
+P.line(tx, ty, lerp(tx, bx, 0.45), lerp(ty, by, 0.45), 2, C.t);
+}
+function tiltEll(P, cx, cy, rx, ry, an, col) {
+var c = Math.cos(an), s = Math.sin(an), r = Math.ceil(Math.max(rx, ry)), x, y, u, v;
+for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) { u = (x * c + y * s) / rx; v = (-x * s + y * c) / ry; if (u * u + v * v <= 1) P.px(cx + x, cy + y, col); }
+}
+function drawBird(P, q) {
+var C = BC;
+if (q.dive) {
+P.line(-5, -3, -12, -10, 1, C.d); P.line(-12, -10, -18, -12, 1, C.d); P.line(-3, -4, -9, -12, 1, C.m);
+wing(P, 0.75, true);
+tiltEll(P, 0, 0, 9, 5.5, 0.75, C.d); tiltEll(P, -0.5, -0.5, 8, 4.5, 0.75, C.m); tiltEll(P, -2, -2.5, 4.5, 1.8, 0.75, C.l);
+P.rect(-6, -5, 3, 3, C.j); P.rect(-8, -7, 2, 2, C.jet);
+P.line(5, 4, 10, 10, 2, C.m); P.disc(12, 12, 2.7, C.m); P.rect(12, 11, 2, 1, C.eye);
+P.poly([[13, 13], [19, 18], [17, 19], [12, 15]], C.b); P.poly([[17, 16.5], [19, 18], [17, 19], [16, 17.5]], C.t);
+wing(P, 0.55, false);
+return;
+}
+P.line(-5, 3, -13, 6, 1, C.d); P.line(-13, 6, -20, 5, 1, C.d); P.px(-13, 6, C.j); P.rect(-22, 4, 3, 2, C.j);
+P.line(-3, 4, -11, 8, 1, C.m); P.line(-11, 8, -18, 8, 1, C.m); P.px(-11, 8, C.j);
+wing(P, q.wb, true);
+P.ell(0, 0, 9, 5.5, C.d); P.ell(-0.5, -0.6, 8, 4.6, C.m); P.ell(-2, -2.2, 4.6, 1.8, C.l); P.px(-4, -3, C.h);
+P.rect(-4, -4, 2, 8, C.r); P.px(-3, -1, C.g);
+P.rect(-12, -2, 3, 4, C.j); P.rect(-14, -1, 2, 2, C.jet);
+P.line(6, -2, 9, -7, 2, C.m); P.line(9, -7, 8, -11, 2, C.m); P.line(8, -11, 10, -14, 2, C.l);
+P.disc(11, -15, 2.8, C.m); P.px(10, -16, C.h); P.rect(11, -16, 2, 1, C.eye);
+P.poly([[13, -16], [19, -14], [18, -12], [13, -13]], C.b); P.poly([[17, -14.5], [19, -14], [18, -12], [16.5, -12.5]], C.t);
+wing(P, q.wa, false);
+}
+var B_POSE = { fly0: { wa: 1.15, wb: 1.3 }, fly1: { wa: 0.25, wb: 0.4 }, fly2: { wa: -0.6, wb: -0.45 }, dive: { dive: true } };
+function rleg(P, x, y, f, back) {
+var C = RC, fx = x + f[0], fy = f[1];
+P.bar(x, y, fx, fy - 2, 6, back ? C.d : C.m); if (!back) P.bar(x - 1, y, fx - 1, fy - 3, 2, C.l);
+P.rect(fx - 4, fy - 3, 8, 3, back ? C.k : C.f); P.rect(fx - 3, fy - 3, 6, 1, back ? C.d : C.l);
+}
+function drawRhino(P, q) {
+var C = RC, by = -18 + (q.dy || 0), bx = q.bx || 0, hd = q.hd || 0, i, tl = q.tail || 0;
+rleg(P, bx + 9, by + 6, q.l[1], true); rleg(P, bx - 13, by + 6, q.l[3], true);
+P.line(bx - 19, by - 4, bx - 24, by + 2 + tl, 2, C.d); P.rect(bx - 26, by + 2 + tl, 3, 3, C.r);
+P.ell(bx - 2, by, 19, 11, C.k); P.ell(bx - 2, by - 0.5, 18, 10, C.m); P.ell(bx - 4, by - 4, 13, 5, C.l); P.ell(bx - 7, by - 7, 6, 2, C.h);
+for (i = 0; i < 3; i++) P.line(bx - 14 + i * 10, by - 9 + (i === 1 ? -1 : 0), bx - 12 + i * 10, by + 4, 1, C.d);
+P.rect(bx - 16, by + 3, 24, 2, C.r); P.rect(bx - 4, by + 2, 3, 3, C.g);
+P.ell(bx - 2, by + 8, 14, 3, C.d);
+rleg(P, bx - 9, by + 7, q.l[2], false); rleg(P, bx + 12, by + 7, q.l[0], false);
+var hx = bx + 18, hy = by - 1 + hd, hn = q.horn || 0;
+P.ell(hx, hy, 9, 7.5, C.k); P.ell(hx, hy - 0.5, 8, 6.5, C.m); P.ell(hx - 2, hy - 3, 4, 2.2, C.l);
+P.ell(hx + 7, hy + 3, 5, 4, C.m); P.ell(hx + 8, hy + 2, 3, 2, C.l);
+P.disc(hx - 4, hy - 7, 2.4, C.d); P.disc(hx - 4, hy - 7, 1.2, C.l);
+P.poly([[hx + 6, hy - 2], [hx + 14 + hn, hy - 18 + Math.max(0, hn)], [hx + 10, hy - 1]], C.gs);
+P.poly([[hx + 6.5, hy - 2.5], [hx + 13 + hn, hy - 16 + Math.max(0, hn)], [hx + 9, hy - 2]], C.g); P.line(hx + 8, hy - 5, hx + 11 + hn * 0.6, hy - 12, 1, C.gl);
+P.poly([[hx + 1, hy - 5], [hx + 4, hy - 11], [hx + 4.5, hy - 5]], C.g);
+if (q.dizzy) { P.rect(hx - 1, hy - 3, 1, 1, C.eye); P.rect(hx + 1, hy - 3, 1, 1, C.eye); P.rect(hx, hy - 2, 1, 1, C.eye); P.rect(hx - 1, hy - 1, 1, 1, C.eye); P.rect(hx + 1, hy - 1, 1, 1, C.eye); }
+else { P.rect(hx - 1, hy - 2, 4, 2, C.eye); P.px(hx, hy - 2, C.eyeL); }
+}
+var R_POSE = {
+walk0: { l: [[2, 0], [-2, 0], [-2, 0], [2, 0]] },
+walk1: { l: [[0, -2], [0, 0], [0, 0], [0, -2]], dy: -1, tail: 1 },
+walk2: { l: [[-2, 0], [2, 0], [2, 0], [-2, 0]] },
+walk3: { l: [[0, 0], [0, -2], [0, -2], [0, 0]], dy: -1, tail: -1 },
+paw: { l: [[5, -6], [-1, 0], [-3, 0], [1, 0]], hd: 3, horn: -2, tail: 2 },
+charge0: { l: [[6, 0], [-4, -3], [-6, -2], [4, 0]], hd: 4, horn: 3, bx: 2, tail: -2 },
+charge1: { l: [[-2, -3], [5, 0], [5, 0], [-4, -2]], hd: 4, horn: 3, bx: 2, dy: -1, tail: -3 },
+dizzy: { l: [[3, 0], [-2, 0], [-4, 0], [2, 0]], hd: 5, dy: 2, dizzy: true }
+};
+function bakeSet(w, h, ox, oy, poses, fn) {
+var out = {}, k, raw, P;
+for (k in poses) { raw = R.mk(w, h); P = R.painter(raw.getContext('2d')); P.ox = ox; P.oy = oy; fn(P, poses[k]); out[k] = R.outline(raw); }
+return out;
+}
+function bake() {
+if (A) return;
+A = { mOx: 20, mOy: 33, bOx: 26, bOy: 24, rOx: 38, rOy: 46 };
+A.monkey = bakeSet(40, 36, A.mOx, A.mOy, M_POSE, drawMonkey);
+A.bird = bakeSet(52, 46, A.bOx, A.bOy, B_POSE, drawBird);
+A.rhino = bakeSet(78, 52, A.rOx, A.rOy, R_POSE, drawRhino);
+var raw = R.mk(26, 24), P = R.painter(raw.getContext('2d'));
+P.ell(13, 13, 10, 8.5, '#5a4e42'); P.ell(12, 12, 9, 7.5, '#8a7a6a'); P.ell(10, 9, 5, 3.5, '#a89884'); P.px(8, 7, '#c8b8a0');
+P.rect(13, 13, 4, 1, '#5a4e42'); P.rect(7, 15, 3, 1, '#6a5c50'); P.rect(14, 5, 3, 2, '#4a9a5c'); P.px(17, 6, '#6ab878');
+A.rock = R.outline(raw);
+}
+function put(g, c, x, y, face, ox, oy) {
+x = Math.round(x); y = Math.round(y);
+if (face < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(c, -ox, -oy); g.restore(); }
+else g.drawImage(c, x - ox, y - oy);
+}
+function whiteOf(c) { return c._w || (c._w = R.tint(c, '#ffffff')); }
+function lit(e, c) { return e.flash > 0 && (e.flash >> 1) % 2 === 0 ? whiteOf(c) : c; }
+function bang(g, x, y) {
+if (!((G.t >> 2) % 2)) return;
+x = Math.round(x); y = Math.round(y);
+g.fillStyle = '#ff3048'; g.fillRect(x - 1, y, 3, 7); g.fillRect(x - 1, y + 9, 3, 3); g.fillStyle = '#ffd0d6'; g.fillRect(x, y + 1, 1, 5);
+}
+function monkeyDraw(g, e, cam) {
+bake();
+var t = e.stT, f = e.st === 'crouch' ? 'crouch' : e.st === 'leap' || e.st === 'hop' ? 'leap' : e.st === 'land' ? 'land' : e.st === 'hurt' ? 'hurt' : ((e.animT >> 4) % 2 ? 'sit1' : 'sit0');
+var sh = e.st === 'crouch' && t > 12 ? ((t >> 1) % 2 ? 1 : -1) : 0;
+put(g, lit(e, A.monkey[f]), e.x - cam + sh, e.y, e.face, A.mOx, A.mOy);
+if (e.warn) bang(g, e.x - cam, e.y - 40);
+}
+function birdDraw(g, e, cam) {
+bake();
+var x = e.x - cam, i;
+if (e.st === 'lock') {
+var dxl = e.tx - e.x, dyl = e.ty - e.y, L = Math.hypot(dxl, dyl) || 1, ux = dxl / L, uy = dyl / L, sEnd = L + 10, s, on = (G.t >> 2) % 2;
+if (uy > 0.05) sEnd = Math.min(sEnd, (GY - 8 - e.y) / uy);
+g.save();
+for (s = 12; s < sEnd; s += 7) { g.globalAlpha = 0.9; g.fillStyle = on ? '#ff3048' : '#ff7a8a'; g.fillRect(Math.round(x + ux * s) - 1, Math.round(e.y + uy * s) - 1, 3, 3); }
+var lx = Math.round(x + ux * sEnd), ly = Math.round(e.y + uy * sEnd);
+g.globalAlpha = 0.65 + 0.35 * on; g.strokeStyle = '#ff3048'; g.lineWidth = 2; g.beginPath(); g.ellipse(lx, ly, 13, 4, 0, 0, PI * 2); g.stroke();
+g.restore();
+}
+var seq = ['fly0', 'fly1', 'fly2', 'fly1'], f = e.st === 'dive' ? 'dive' : seq[(e.animT >> (e.st === 'lock' || e.st === 'rise' ? 1 : 3)) % 4];
+put(g, lit(e, A.bird[f]), x, e.y, e.face, A.bOx, A.bOy);
+if (e.warn) bang(g, x, e.y - 34);
+}
+function rhinoDraw(g, e, cam) {
+bake();
+var t = e.stT, f, x = Math.round(e.x - cam), y = Math.round(e.y), i;
+if (e.st === 'paw') f = (t >> 3) % 2 ? 'paw' : 'walk0';
+else if (e.st === 'charge') f = (t >> 2) % 2 ? 'charge1' : 'charge0';
+else if (e.st === 'skid') f = 'charge0';
+else if (e.st === 'dizzy') f = 'dizzy';
+else f = Math.abs(e.vx) > 0.1 ? 'walk' + ((e.animT >> 3) % 4) : 'walk0';
+put(g, lit(e, A.rhino[f]), x + (e.st === 'paw' && t > 36 ? ((t >> 1) % 2 ? 1 : -1) : 0), y, e.face, A.rOx, A.rOy);
+if (e.st === 'dizzy') {
+for (i = 0; i < 3; i++) {
+var a = G.t * 0.15 + i * PI * 2 / 3, sx = Math.round(x + e.face * 16 + Math.cos(a) * 9), sy = Math.round(y - 32 + Math.sin(a) * 3);
+g.fillStyle = i % 2 ? '#ffe04a' : '#ffffff'; g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3);
+}
+}
+if (e.warn) bang(g, x, y - 48);
+}
+function rockDraw(g, s, cam) {
+if (s.t - s.delay < s.warnT) return;
+bake();
+var x = Math.round(s.x - cam), y = Math.round(s.y);
+g.save(); g.globalAlpha = 0.35; g.fillStyle = '#c8b8a0'; g.fillRect(x - 1, y - 40, 2, 18); g.fillRect(x - 7, y - 32, 1, 12); g.fillRect(x + 6, y - 34, 1, 12); g.restore();
+g.drawImage(A.rock, x - 13, y - 22);
+}
+function waveDraw(g, s, cam) {
+var x = Math.round(s.x - cam), d = s.vx > 0 ? 1 : -1, i, k, u, off;
+g.save(); g.globalCompositeOperation = 'lighter';
+for (i = 0; i < 3; i++) {
+g.globalAlpha = [0.85, 0.55, 0.3][i] * (0.8 + 0.2 * Math.sin(s.t * 0.6 + i)); g.fillStyle = ['#ffffff', '#ffb0c4', '#ff4a7a'][i];
+for (k = 0; k < s.h; k += 2) { u = k / s.h - 0.5; off = Math.round((1 - 4 * u * u) * 5) * d - d * i * 5; g.fillRect(x + off - 1, Math.round(s.y - s.h + k), 2, 2); }
+}
+g.restore();
+}
+function drawMid(g, cam) {
+var b = G.boss, i, s, x, u;
+if (b && !b.dead && b.ring != null) {
+x = Math.round(b.ring - cam); var rr = 30 + Math.sin(G.t * 0.3) * 2, on = (G.t >> 2) % 2, sh = clamp((GY - b.y) / 120, 0, 1);
+g.save(); g.globalAlpha = 0.45 - 0.2 * sh; g.fillStyle = '#1c1630'; g.beginPath(); g.ellipse(x, GY - 1, 24 - 10 * sh, 4, 0, 0, PI * 2); g.fill();
+g.globalAlpha = 0.75 + 0.25 * on; g.strokeStyle = on ? '#ff3048' : '#ff8a9a'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, GY - 1, rr, 6, 0, 0, PI * 2); g.stroke();
+g.globalAlpha = 0.5; g.lineWidth = 1; g.beginPath(); g.ellipse(x, GY - 1, rr * 0.6, 3.5, 0, 0, PI * 2); g.stroke(); g.restore();
+}
+for (i = 0; i < G.shots.length; i++) {
+s = G.shots[i]; if (s.type !== 'rock' || s.t < s.delay) continue;
+u = Math.min(1, (s.t - s.delay) / (s.warnT + 26)); x = Math.round(s.x - cam);
+g.save(); g.globalAlpha = 0.2 + 0.45 * u; g.fillStyle = '#1c1630'; g.beginPath(); g.ellipse(x, GY - 1, 5 + 11 * u, 1.5 + 2 * u, 0, 0, PI * 2); g.fill();
+if (s.t - s.delay < s.warnT && (s.t >> 2) % 2) { g.globalAlpha = 0.85; g.fillStyle = '#ff3048'; g.fillRect(x - 9 - Math.round(5 * u), GY - 2, 3, 2); g.fillRect(x + 7 + Math.round(5 * u), GY - 2, 3, 2); }
+g.restore();
+}
+}
+function init(e) {
+if (e.type === 'monkey') monkeyInit(e); else if (e.type === 'bird') birdInit(e); else if (e.type === 'rhino') rhinoInit(e);
+return true;
+}
+R.ZooBeast = { init: init, behemoth: behemoth, drawMid: drawMid, bake: bake, art: function () { bake(); return A; }, M_POSE: M_POSE, B_POSE: B_POSE, R_POSE: R_POSE };
 })();
 </script>
 <script>
