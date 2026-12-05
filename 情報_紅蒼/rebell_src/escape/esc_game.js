@@ -494,7 +494,7 @@ ESC.begin = function () {
     setTimeout(() => {
       ESC.say('置き手紙', '扉の鍵は、開けておいた。門の結界を解くには、三つの鍵がいる。執務室、機兵の工房、練兵場。月が沈む前に。', '――署名は、ない');
       ESC.say('このみ姫', '……だれが、これを。ううん、考えるのはあと。ここを、出なくちゃ。', '見張りの視界に入らないように。C でしゃがむと、気づかれにくい。F で石を投げると、見張りの気をそらせる');
-    }, 900);
+    }, 2800);
   } else toast('つづきから', '鍵 ' + ESC.phase + ' / 3　' + ESC.objLine());
 };
 ESC.respawn = function () {
@@ -548,6 +548,8 @@ ESC.finish = function () {
 };
 ESC.reset = function () { ESC.phase = 0; ESC.caughtN = 0; ESC.savedT = 0; ESC.won = false; ESC.docs = 0; ESC.save(); };
 ESC.key = function (code) {
+  if (ST.started && !auLive()) auStart();             // 本をひらくクリックがなくなったので、さいしょのキーで音を鳴らしはじめる
+  if (ST.menu && ST.started && code === 'Enter') { ESC.resume(); return true; }
   if (code === 'KeyC' && !ST.menu && !ST.map && !ESC.busy) { ESC.crouch = !ESC.crouch; return true; }
   if (code === 'KeyF') { if (!ST.menu && !ST.map) escThrow(); return true; }
   return code === 'KeyR' || code === 'KeyG' || code === 'KeyY' || code === 'KeyV';
@@ -556,10 +558,15 @@ ESC.key = function (code) {
 ESC.pre = function () {
   if (ESC.ready) return;
   const b = $('btnStart');
-  if (!nvBuild(9)) { if (b) { b.disabled = true; b.textContent = '見張りを配置しています… ' + Math.round(NV.x.length / 100) / 10 + '千'; } return; }
+  if (!nvBuild(9)) {
+    if (b) { b.disabled = true; b.textContent = '見張りを配置しています…'; }
+    const ip = $('escIntroP'); if (ip) ip.textContent = '見張りを配置しています…　' + Math.min(99, Math.round(NV.x.length / 1270)) + '%';
+    return;
+  }
   for (const o of ESC_OBJ) { const i = nvNear(o.x, o.y, o.z, 6); o.px = i >= 0 ? NV.x[i] : o.x; o.py = i >= 0 ? NV.y[i] : o.y; o.pz = i >= 0 ? NV.z[i] : o.z; }
   escDocInit(); escMakeGuards(); ESC.ready = true;
   if (b) { b.disabled = false; } menuText(); ESC.menu();
+  ESC.autoStart();
 };
 // 毎コマ（歩いているあいだ）
 ESC.tick = function (dt) {
@@ -612,6 +619,8 @@ ESC.slow = function () {
   b.classList.toggle('escAlert', !!ESC.alert); b.classList.toggle('escCrouch', !!ESC.crouch);
   const m = $('mission'), s = ESC.alert ? '追われている！　視界の外へ逃げて、身をかくせ' : ESC.crouch ? 'しゃがんでいる（C で立つ）' : '';
   if (m.textContent !== s) m.textContent = s;
+  if (document.pointerLockElement || ST.drag) ESC.looked = true;
+  { const c = $('escClick'); if (c) c.classList.toggle('on', !ESC.looked && !ST.menu && !ST.map && !ESC.busy); }
   auMusic(0.0, 0.8);                           // もとの曲は鳴らさない。かわりに、低い鐘とうなり
   ESC.ambT = (ESC.ambT || 0) - 0.1;
   if (ESC.ambT <= 0) { ESC.ambT = ESC.alert ? 1.3 : 2.6; escSfx('amb'); }
@@ -683,6 +692,375 @@ ESC.compass = function (g, W, yawDeg) {
   if (e && e.textContent !== s) e.textContent = s;
 };
 
+// ---------- 絵の描きかえ：黒板・貼り紙・書・旗・表札・時計を、帝国のものに ----------
+// もとのゲームは、絵を 1 枚ずつアトラスに描く（artUV）。make_escape.py がそこへ ESC.art をはさみ、ここで描いた絵に置きかえる
+const ESC_RED_C = '#8a0f1a', ESC_INK = '#2a0c10', ESC_CHALK = '#e9ddd2', ESC_CRED = '#ff5a4a';
+const escSeed = k => { let h = 7; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+// 文字（はばが足りなければ小さくする）
+function escT(g, s, x, y, px, c, font, al, maxW, wt) {
+  g.font = (wt || 'bold') + ' ' + px + 'px ' + (font || F_MI);
+  if (maxW) { const m = g.measureText(s).width; if (m > maxW) px = Math.max(6, Math.floor(px * maxW / m)); }
+  tx(g, s, x, y, px, c, font || F_MI, al, wt);
+}
+function escCk(g, s, x, y, px, c, al, maxW) {          // チョークの字
+  g.font = 'bold ' + px + 'px ' + F_CH;
+  if (maxW) { const m = g.measureText(s).width; if (m > maxW) px = Math.max(8, Math.floor(px * maxW / m)); }
+  ck(g, s, x, y, px, c || ESC_CHALK, al);
+}
+// 帝国の紋章：とげのある輪と、たてに長い瞳（皇帝の眼）。line = チョークの線で描く
+function escEmb(g, cx, cy, r, c1, c2, line) {
+  c1 = c1 || '#a0141e'; c2 = c2 || '#120608';
+  g.save(); g.translate(cx, cy);
+  const ring = () => { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.78 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); };
+  if (line) {
+    g.strokeStyle = c1; g.lineWidth = Math.max(1.5, r * 0.06); g.lineJoin = 'round';
+    ring(); g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.6, 0, 7); g.stroke();
+    g.beginPath(); g.ellipse(0, 0, r * 0.5, r * 0.28, 0, 0, 7); g.stroke();
+    g.fillStyle = c1; g.beginPath(); g.ellipse(0, 0, r * 0.07, r * 0.25, 0, 0, 7); g.fill();
+  } else {
+    g.fillStyle = c1; ring(); g.fill();
+    g.fillStyle = c2; g.beginPath(); g.arc(0, 0, r * 0.62, 0, 7); g.fill();
+    g.fillStyle = c1; g.beginPath(); g.ellipse(0, 0, r * 0.52, r * 0.3, 0, 0, 7); g.fill();
+    g.fillStyle = c2; g.beginPath(); g.ellipse(0, 0, r * 0.08, r * 0.27, 0, 0, 7); g.fill();
+  }
+  g.restore();
+}
+// 古い紙（dark = 黒ずんだ紙）。ふちは焦げたように暗く
+function escPaper(g, w, h, R, dark) {
+  g.fillStyle = dark ? '#2c1c18' : '#c9b48e'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 36; i++) { g.fillStyle = (dark ? 'rgba(0,0,0,' : 'rgba(90,46,24,') + (0.03 + R() * 0.06).toFixed(3) + ')'; g.beginPath(); g.arc(R() * w, R() * h, 3 + R() * Math.max(w, h) * 0.16, 0, 7); g.fill(); }
+  const gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.74);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(34,10,4,.62)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}
+function escSeal(g, x, y, r) {                          // 朱の印
+  g.fillStyle = 'rgba(168,18,28,.92)'; g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.strokeStyle = 'rgba(240,210,200,.7)'; g.lineWidth = Math.max(1, r * 0.12); g.strokeRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
+  tx(g, '帝', x, y + r * 0.05, Math.round(r * 1.2), '#f4e0d0', F_MI, 'center');
+}
+// 布告（たて長・よこ長のどちらにも）。lines の '~' は読めない走り書きの行、'!' で始まる行は紅い字
+const escNotice = (title, lines, o) => (g, w, h) => {
+  o = o || {}; const R = mkRnd(o.seed || escSeed(title)), s = Math.min(w, h) / 120, ink = o.dark ? '#ead8c6' : ESC_INK;
+  escPaper(g, w, h, R, o.dark);
+  g.strokeStyle = o.dark ? '#a0141e' : '#7a1018'; g.lineWidth = Math.max(2, 2.6 * s); g.strokeRect(5 * s, 5 * s, w - 10 * s, h - 10 * s);
+  let y = 9 * s;
+  if (o.emb !== false && h > 70) { escEmb(g, w / 2, y + 13 * s, 12 * s); y += 30 * s; }
+  escT(g, title, w / 2, y + 10 * s, 18 * s, o.dark ? '#ff6a5a' : ESC_RED_C, F_BR, 'center', w - 16 * s); y += 27 * s;
+  g.strokeStyle = ink; g.lineWidth = Math.max(1, 1.1 * s);
+  for (const L of lines || []) {
+    if (y > h - 18 * s) break;
+    if (L === '~') { scribble(g, R, 12 * s, y, w - 24 * s, 3.5 * s); y += 11 * s; continue; }
+    const red = L[0] === '!', t = red ? L.slice(1) : L;
+    escT(g, t, w / 2, y, 10.5 * s, red ? '#a0101c' : ink, F_MI, 'center', w - 18 * s); y += 15 * s;
+  }
+  if (o.seal !== false) escSeal(g, w - 17 * s, h - 17 * s, 8 * s);
+};
+// 手配書
+const escWanted = (who, tint) => (g, w, h) => {
+  const R = mkRnd(escSeed(who)), s = w / 120; escPaper(g, w, h, R);
+  g.strokeStyle = '#5a1010'; g.lineWidth = 2; g.strokeRect(4 * s, 4 * s, w - 8 * s, h - 8 * s);
+  escT(g, '手 配', w / 2, 19 * s, 24 * s, '#6a0a12', F_BR, 'center');
+  g.fillStyle = '#3a2418'; g.fillRect(16 * s, 34 * s, w - 32 * s, 74 * s);
+  g.fillStyle = '#0c0606'; g.beginPath(); g.arc(w / 2, 62 * s, 14 * s, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(w / 2, 108 * s, 30 * s, 26 * s, 0, Math.PI, 0); g.fill();
+  if (tint) { g.fillStyle = tint; g.beginPath(); g.ellipse(w / 2, 55 * s, 15 * s, 8 * s, 0, Math.PI, 0); g.fill(); }
+  escT(g, who, w / 2, 121 * s, 11.5 * s, ESC_INK, F_MI, 'center', w - 12 * s);
+  escT(g, '見つけしだい、騎士団へ', w / 2, 138 * s, 9 * s, ESC_INK, F_MI, 'center', w - 12 * s);
+  escT(g, '褒美　金百両', w / 2, 154 * s, 10 * s, '#8a0f1a', F_MI, 'center', w - 12 * s);
+};
+// 勧誘・標語（黒地に紅）
+const escPoster = (title, sub, o) => (g, w, h) => {
+  o = o || {}; const s = Math.min(w, h) / 120;
+  g.fillStyle = o.bg || '#140608'; g.fillRect(0, 0, w, h);
+  const gr = g.createRadialGradient(w / 2, h * 0.42, 4, w / 2, h * 0.42, Math.max(w, h) * 0.7); gr.addColorStop(0, 'rgba(160,20,30,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  escEmb(g, w / 2, h * 0.36, Math.min(w, h) * 0.26, '#c0182a', '#0a0204');
+  escT(g, title, w / 2, h * 0.72, 17 * s, '#ffd2c4', F_BR, 'center', w - 12 * s);
+  if (sub) escT(g, sub, w / 2, h * 0.86, 9 * s, '#e09080', F_MI, 'center', w - 12 * s);
+  g.strokeStyle = '#7a1018'; g.lineWidth = 2; g.strokeRect(3, 3, w - 6, h - 6);
+};
+// 書（たて書きと、朱の印）
+const escBrush = (word, sub) => (g, w, h) => {
+  const R = mkRnd(escSeed(word)), s = w / 90; escPaper(g, w, h, R);
+  g.fillStyle = 'rgba(40,14,10,.35)'; g.fillRect(0, 0, w, 6 * s); g.fillRect(0, h - 6 * s, w, 6 * s);
+  const px = Math.min(52 * s, (h - 70 * s) / word.length / 1.1);
+  vt(g, word, w / 2, 30 * s + px * 0.5, px, '#140808', F_BR);
+  if (sub) escT(g, sub, w / 2, h - 30 * s, 8 * s, '#3a1810', F_MI, 'center', w - 8 * s);
+  escSeal(g, w / 2, h - 16 * s, 7 * s);
+};
+// たれ幕（紅い布に金の字）。よこ長なら一行、たて長なら「　」で二行に分ける
+const escBanner = (text) => (g, w, h) => {
+  g.fillStyle = '#7a0c16'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 0; x < w; x += 22) g.fillRect(x, 0, 6, h);
+  g.strokeStyle = '#d4a24c'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+  if (w > h) { escEmb(g, 52, h / 2, h * 0.36, '#d4a24c', '#3a0608'); escEmb(g, w - 52, h / 2, h * 0.36, '#d4a24c', '#3a0608'); escT(g, text, w / 2, h / 2 + 2, Math.round(h * 0.5), '#f2cf86', F_BR, 'center', w - 150); }
+  else {
+    escEmb(g, w / 2, w * 0.62, w * 0.34, '#d4a24c', '#3a0608');
+    const t = text.split('　'), px = Math.min(w * 0.4, (h - w * 1.4) / Math.max(...t.map(q => q.length)) / 1.1);
+    t.forEach((q, i) => vt(g, q, w / 2 + (t.length === 2 ? (i ? -1 : 1) * w * 0.22 : 0), w * 1.2 + px / 2, px, '#f2cf86', F_BR));
+  }
+};
+// 誓いの書き取り（同じ文を、何度も。終わりのほうは字が乱れる）
+const escOath = (n) => (g, w, h) => {
+  const R = mkRnd(900 + n), s = w / 80; g.fillStyle = '#d6cbb4'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(120,60,50,.35)'; g.lineWidth = 1; for (let y = 14 * s; y < h; y += 8 * s) { g.beginPath(); g.moveTo(3, y); g.lineTo(w - 3, y); g.stroke(); }
+  for (let i = 0, y = 11 * s; y < h - 4; i++, y += 8 * s) {
+    const k = i / 11, c = i > 8 && n % 2 ? '#8a0f1a' : '#1c1010';
+    g.save(); g.translate(4 * s + R() * k * 3 * s, y); g.rotate((R() - 0.5) * k * 0.12);
+    escT(g, '帝国に忠誠を誓います', 0, 0, Math.round(6.2 * s), c, F_CH, 'left', w - 8 * s, 'normal'); g.restore();
+  }
+};
+// 黒板（もとの深緑のかわりに、黒い石板。右はしは日付と当番）
+function escBoardBase(g, w, h, R) {
+  g.fillStyle = '#18110f'; g.fillRect(0, 0, w, h); g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,225,215,.05)'; g.lineWidth = 18; for (let i = 0; i < 10; i++) { g.beginPath(); g.moveTo(R() * w, R() * h); g.lineTo(R() * w, R() * h); g.stroke(); }
+  g.strokeStyle = 'rgba(150,16,28,.13)'; g.lineWidth = 30; for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(R() * w, R() * h); g.lineTo(R() * w, R() * h); g.stroke(); }
+  g.strokeStyle = 'rgba(233,221,210,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w - 78, 8); g.lineTo(w - 78, h - 8); g.stroke();
+  escCk(g, '紅月', w - 40, 22, 15, ESC_CHALK, 'center'); escCk(g, (2 + Math.floor(R() * 27)) + '日', w - 40, 44, 16, ESC_CHALK, 'center');
+  escCk(g, '当番', w - 40, 80, 17, ESC_CRED, 'center');
+  g.strokeStyle = 'rgba(233,221,210,.75)'; g.lineWidth = 2.2; for (let k = 0; k < 2; k++) scribble(g, R, w - 62, 112 + k * 40, 44, 14);
+}
+const ESC_EDICTS = ['一、夜に出歩くことを禁ず', '一、三人より多く集まることを禁ず', '一、機兵の前では、足を止めよ', '一、歌うこと、笑うことは、許しを得てから', '一、帝国に問うことを禁ず', '一、すべての灯りは、亥の刻に消せ', '一、見たことは、すべて騎士団へ'];
+const ESC_BBT = [
+  (g, w, h, R) => {                                      // 本日の布告
+    escCk(g, '本日の布告', 20, 26, 26, ESC_CRED);
+    const L = ESC_EDICTS.slice(); for (let i = 0; i < 4; i++) escCk(g, L.splice(Math.floor(R() * L.length), 1)[0], 26, 66 + i * 34, 20, ESC_CHALK, 'left', w - 120);
+  },
+  (g, w, h, R) => {                                      // 機兵の図解
+    escCk(g, '機兵　第七型', 20, 24, 22, ESC_CRED);
+    const cx = 130, C = 'rgba(233,221,210,.85)'; g.strokeStyle = C; g.lineWidth = 2.4;
+    g.strokeRect(cx - 14, 46, 28, 24); g.strokeRect(cx - 30, 72, 60, 56); g.strokeRect(cx - 46, 74, 14, 50); g.strokeRect(cx + 32, 74, 14, 50); g.strokeRect(cx - 26, 130, 18, 52); g.strokeRect(cx + 8, 130, 18, 52);
+    g.fillStyle = ESC_CRED; g.fillRect(cx - 8, 55, 16, 5); g.beginPath(); g.arc(cx, 98, 9, 0, 7); g.fill();
+    for (const [y0, ty, s] of [[57, 58, '視る石（紅）'], [98, 98, '動力炉'], [118, 134, '装甲は三重'], [158, 172, '関節：油を切らすな']]) { arw(g, cx + 34, y0, 236, ty, C); escCk(g, s, 244, ty, 17, ESC_CHALK, 'left', w - 330); }
+    escCk(g, '眠らない・恐れない・問い返さない', 390, 26, 15, ESC_CRED, 'center', 300);
+  },
+  (g, w, h, R) => {                                      // 管理区域の地図
+    escCk(g, '管理区域', 20, 24, 22, ESC_CRED);
+    const C = 'rgba(233,221,210,.85)'; g.strokeStyle = C; g.lineWidth = 2.2; g.lineJoin = 'round';
+    const poly = p => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); };
+    poly([[60, 44], [120, 40], [132, 70], [118, 96], [126, 130], [104, 176], [80, 186], [62, 150], [48, 104]]);          // 薩摩
+    poly([[150, 56], [196, 50], [214, 92], [200, 140], [178, 184], [160, 172], [168, 128], [150, 96]]);                   // 大隅
+    g.beginPath(); g.arc(141, 96, 9, 0, 7); g.stroke();                                                                    // 桜島
+    g.beginPath(); g.ellipse(300, 140, 22, 10, -0.5, 0, 7); g.stroke(); g.beginPath(); g.arc(370, 178, 5, 0, 7); g.stroke();   // 奄美・与論
+    escCk(g, '第一区 鹿児島', 66, 70, 13, ESC_CHALK); escCk(g, '第二区 指宿', 60, 168, 13, ESC_CHALK); escCk(g, '第三区 奄美', 262, 116, 13, ESC_CHALK);
+    for (const [x, y] of [[112, 58], [104, 150], [326, 132]]) { g.strokeStyle = ESC_CRED; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x - 1, y + 6); g.lineTo(x + 9, y - 7); g.stroke(); }
+    g.strokeStyle = ESC_CRED; g.lineWidth = 2.6; g.beginPath(); g.arc(370, 178, 14, 0, 7); g.stroke(); arw(g, 430, 120, 386, 168, ESC_CRED);
+    escCk(g, '次は　与論島', 440, 110, 20, ESC_CRED, 'left', 76);
+  },
+  (g, w, h, R) => {                                      // 見張りの交代表
+    escCk(g, '見張りの交代表', 20, 24, 22, ESC_CRED);
+    const cols = ['', '子', '丑', '寅', '卯'], rows = ['正門', '幽閉の間', '工房', '練兵場'], x0 = 20, y0 = 44, cw = 96, rh = 30;
+    g.strokeStyle = 'rgba(233,221,210,.6)'; g.lineWidth = 1.8;
+    for (let i = 0; i <= rows.length + 1; i++) { g.beginPath(); g.moveTo(x0, y0 + i * rh); g.lineTo(x0 + cw * 5, y0 + i * rh); g.stroke(); }
+    for (let j = 0; j <= 5; j++) { g.beginPath(); g.moveTo(x0 + j * cw, y0); g.lineTo(x0 + j * cw, y0 + rh * (rows.length + 1)); g.stroke(); }
+    cols.forEach((c, j) => escCk(g, c, x0 + j * cw + cw / 2, y0 + rh / 2, 17, ESC_CHALK, 'center'));
+    rows.forEach((r, i) => { escCk(g, r, x0 + cw / 2, y0 + (i + 1.5) * rh, 15, ESC_CHALK, 'center', cw - 8); for (let j = 1; j < 5; j++) { if (i === 1 && j === 4) continue; g.strokeStyle = 'rgba(233,221,210,.7)'; g.lineWidth = 1.8; scribble(g, R, x0 + j * cw + 18, y0 + (i + 1.5) * rh, cw - 36, 8); } });
+    escCk(g, '？', x0 + 4.5 * cw, y0 + 2.5 * rh, 22, ESC_CRED, 'center');
+  },
+  (g, w, h, R) => {                                      // 帝国の三つの教え
+    escEmb(g, 80, h / 2, 56, 'rgba(233,221,210,.8)', null, true);
+    escCk(g, '問うな。恐れよ。従え。', 300, h / 2 - 6, 40, ESC_CHALK, 'center', 360);
+    escCk(g, '―― 帝国の三つの教え', 380, h / 2 + 48, 16, ESC_CRED, 'center');
+  },
+  (g, w, h, R) => {                                      // 数え書き
+    escCk(g, '機兵　仕上がった数', 20, 28, 20, ESC_CRED); escCk(g, '正正正正正正正正正一', 26, 66, 26, ESC_CHALK, 'left', w - 120);
+    escCk(g, '捕らえた反逆者', 20, 112, 20, ESC_CRED); escCk(g, '正正正丁', 26, 148, 26, ESC_CHALK);
+    escCk(g, '目標まで　あと二百', 380, 182, 17, ESC_CRED, 'center');
+  },
+  (g, w, h, R) => {                                      // 幽閉の間の見回り
+    escCk(g, '幽閉の間　見回りの記録', 20, 24, 20, ESC_CRED);
+    ['子の刻　異常なし', '丑の刻　異常なし', '寅の刻　異常なし'].forEach((s, i) => escCk(g, s, 30, 62 + i * 32, 19, ESC_CHALK));
+    escCk(g, '卯の刻　……扉の鍵が、合わない？', 30, 62 + 3 * 32, 19, ESC_CRED, 'left', w - 130);
+    g.globalAlpha = 0.3; escCk(g, 'ここから出して', 500, 190, 11, ESC_CHALK, 'right'); g.globalAlpha = 1;
+  },
+  (g, w, h, R) => {                                      // 正門の結界（遊ぶ人への手がかり）
+    escCk(g, '正門の結界', 20, 24, 22, ESC_CRED);
+    const C = 'rgba(233,221,210,.85)', cx = 260, cy = 108; g.strokeStyle = C; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(cx, cy, 34, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.stroke(); escCk(g, '門', cx, cy, 22, ESC_CRED, 'center');
+    for (const [x, y, s] of [[100, 70, '印章'], [100, 150, '工房の鍵'], [440, 108, '騎士団の鍵']]) { g.strokeStyle = C; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + (x < cx ? 48 : -58), y); g.lineTo(cx + (x < cx ? -36 : 36), cy); g.stroke(); escCk(g, s, x, y, 18, ESC_CHALK, 'center'); }
+    escCk(g, '三つそろわねば、門はひらかぬ', 260, 182, 16, ESC_CRED, 'center');
+  },
+  (g, w, h, R) => {                                      // 帝国は、見ている
+    escEmb(g, 260, 88, 62, 'rgba(255,90,74,.85)', null, true);
+    escCk(g, '帝国は、すべてを見ている', 260, 178, 22, ESC_CHALK, 'center');
+  },
+];
+const escBB = (t, seed) => (g, w, h) => { const R = mkRnd(seed); escBoardBase(g, w, h, R); ESC_BBT[t](g, w, h, R); };
+// 時計（黒い文字盤、紅い針）
+function escClock(g, w, h) {
+  const r = Math.min(w, h) / 2, cx = w / 2, cy = h / 2; g.fillStyle = '#0c0607'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#26100f'; g.beginPath(); g.arc(cx, cy, r * 0.95, 0, 7); g.fill(); g.strokeStyle = '#a8803e'; g.lineWidth = r * 0.08; g.stroke();
+  g.strokeStyle = '#c89a52'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.lineWidth = i % 3 ? r * 0.03 : r * 0.07; g.beginPath(); g.moveTo(cx + Math.sin(a) * r * 0.66, cy - Math.cos(a) * r * 0.66); g.lineTo(cx + Math.sin(a) * r * 0.82, cy - Math.cos(a) * r * 0.82); g.stroke(); }
+  escEmb(g, cx, cy + r * 0.35, r * 0.18, '#7a1018', '#120608');
+  g.strokeStyle = '#e02a2a'; g.lineCap = 'round'; g.lineWidth = r * 0.07; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(-0.9) * r * 0.42, cy - Math.cos(-0.9) * r * 0.42); g.stroke();
+  g.lineWidth = r * 0.04; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(2.7) * r * 0.66, cy - Math.cos(2.7) * r * 0.66); g.stroke();
+}
+// 紅い灯りの文字板（得点板・電光板のかわり）
+const escLed = (rows) => (g, w, h) => {
+  g.fillStyle = '#080304'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a1416'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+  rows.forEach(([s, px, c], i) => { g.shadowColor = c || '#ff3030'; g.shadowBlur = 10; escT(g, s, w / 2, h * (i + 0.6) / (rows.length + 0.2), px, c || '#ff3a30', F_MO, 'center', w - 24); });
+  g.shadowBlur = 0;
+};
+// 木炭のスケッチ（塔と紅い月）
+const escSketch = (g, w, h) => {
+  const R = mkRnd(w * 7 + h); escPaper(g, w, h, R);
+  g.fillStyle = 'rgba(170,20,30,.85)'; g.beginPath(); g.arc(w * 0.68, h * 0.3, Math.min(w, h) * 0.16, 0, 7); g.fill();
+  g.fillStyle = '#1a0c0a'; const gy = h * 0.78; g.fillRect(0, gy, w, h - gy);
+  for (const [x, bw, bh] of [[0.12, 0.12, 0.34], [0.3, 0.1, 0.5], [0.46, 0.16, 0.26], [0.7, 0.08, 0.44], [0.84, 0.12, 0.3]]) { g.fillRect(w * x, gy - h * bh, w * bw, h * bh + 1); g.beginPath(); g.moveTo(w * x - 2, gy - h * bh); g.lineTo(w * (x + bw / 2), gy - h * bh - h * 0.12); g.lineTo(w * (x + bw) + 2, gy - h * bh); g.fill(); }
+};
+// 一覧（番号のならび。ところどころ紅い線で消してある）
+const escList = (title) => (g, w, h) => {
+  const R = mkRnd(escSeed(title)); escPaper(g, w, h, R, true);
+  g.fillStyle = '#5a0a12'; g.fillRect(8, 8, w - 16, 30); escT(g, title, w / 2, 23, 18, '#ffd8c8', F_MI, 'center', w - 30);
+  const cols = 6, rows = Math.floor((h - 56) / 16), cw = (w - 24) / cols;
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    const x = 12 + j * cw + cw / 2, y = 52 + i * 16, n = 1000 + Math.floor(R() * 8999);
+    escT(g, String(n), x, y, 11, '#d8c4b4', F_MO, 'center', cw - 6, 'normal');
+    if (R() < 0.18) { g.strokeStyle = '#d02030'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - cw * 0.38, y); g.lineTo(x + cw * 0.38, y); g.stroke(); }
+  }
+};
+// 視力表のかわり：だんだん小さくなる眼
+const escEyeChart = (g, w, h) => {
+  g.fillStyle = '#d4c8b4'; g.fillRect(0, 0, w, h); escT(g, '視　る　力', w / 2, 14, 11, ESC_RED_C, F_MI, 'center');
+  let y = 36; for (const [n, r] of [[1, 13], [2, 9], [3, 6.5], [4, 4.6], [5, 3.4], [6, 2.5]]) { for (let i = 0; i < n; i++) escEmb(g, w / 2 + (i - (n - 1) / 2) * r * 3.2, y, r, '#1a0a0a', '#d4c8b4'); y += r * 2.4 + 6; }
+};
+// 騎士団の写真（かぶとの影がならぶ）
+const escTroop = (g, w, h) => {
+  const R = mkRnd(31); escPaper(g, w, h, R, true);
+  g.fillStyle = '#3a2620'; g.fillRect(14, 14, w - 28, h - 56);
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) {
+    const x = 34 + i * (w - 68) / 8 + (row % 2) * 8, y = 44 + row * 40;
+    g.fillStyle = '#0c0606'; g.fillRect(x - 10, y - 12, 20, 22); g.fillRect(x - 16, y + 10, 32, 26); g.fillStyle = '#a0141e'; g.fillRect(x - 7, y - 4, 14, 3);
+  }
+  escT(g, '騎士団　第三隊', w / 2, h - 24, 18, '#e8c8b4', F_MI, 'center');
+};
+// 誓約書（名前の走り書きと、朱の拇印）
+const escPledge = (g, w, h) => {
+  const R = mkRnd(41); escPaper(g, w, h, R); escT(g, '誓　約　書', w / 2, 20, 17, ESC_RED_C, F_BR, 'center');
+  g.strokeStyle = ESC_INK; g.lineWidth = 1.2; for (let i = 0; i < 8; i++) scribble(g, R, 14 + (i % 2) * 58, 44 + Math.floor(i / 2) * 22, 48, 5);
+  for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(160,16,26,' + (0.45 + R() * 0.4).toFixed(2) + ')'; g.beginPath(); g.ellipse(12 + R() * (w - 24), 40 + R() * (h - 52), 5, 7, R() * 3, 0, 7); g.fill(); }
+};
+const escScrap = (red) => (g, w, h) => {                  // 書きつけ
+  const R = mkRnd(w * 3 + h); escPaper(g, w, h, R); g.strokeStyle = ESC_INK; g.lineWidth = 1.1;
+  for (let y = 12; y < h - 8; y += 10) scribble(g, R, 8, y, w - 16 - R() * 20, 4);
+  if (red) escT(g, red, w / 2, h / 2, Math.round(Math.min(w, h) * 0.3), '#9a0e1a', F_CH, 'center', w - 8);
+};
+const ESC_ART = {
+  // 掲示物
+  pRun: escNotice('走る者は、捕らえる', ['!足音は、遠くまでひびく', '回廊では、しずかに歩け']),
+  pTime: escNotice('見張りの交代', ['子の刻　正門', '丑の刻　回廊', '寅の刻　工房', '卯の刻　幽閉の間', '~']),
+  pNews: escNotice('帝国新報', ['機兵、さらに増産', '奄美の浜も、帳面に', '~', '~', '~']),
+  pGoal1: escWanted('反逆者　大鎌の娘'), pGoal2: escWanted('反逆者　黒の騎士', '#2a2a30'), pGoal3: escWanted('反逆者　二人組の娘'),
+  pTest: escNotice('夜警の心得', ['一、灯りを絶やすな', '!一、物音は、かならず見に行け', '一、走る者は、捕らえよ']),
+  pHealth: escNotice('配給の知らせ', ['黒パン　ひとつ', '水　一杯', '―― 毎朝　卯の刻']),
+  pLost: escNotice('没収品', ['歌の本', '笛', '絵の具', '!手紙（宛名なし）']),
+  pFes: escPoster('閲兵式', '騎士団は、全員　参列せよ'), pBrass: escPoster('軍楽隊', '行進の太鼓を、打つ者を求む'), pBase: escPoster('射手　求む', '射場にて、腕をためす'),
+  pBand: escPoster('機兵の工房', '働き手を求む。昼も夜も'), pArt: escPoster('紋章の工房', '旗を縫う者を求む'), pKyudo: escPoster('射場', '弓兵は、夜明けまで鍛錬'), pLit: escPoster('写本係', '布告を、百枚ずつ写せ'),
+  pEye: escEyeChart, pMap: escNotice('城の見取り図', ['本城　研究棟　練兵場', '閲兵場　正門', '!門は、三つの鍵で'], { dark: 1 }),
+  pElem: escNotice('機兵の部品表', ['視る石　動力炉　装甲', '関節　鎖　油', '~'], { dark: 1, emb: false }),
+  pZenkoku: escNotice('南の島々　平定', ['帝国は、奄美を帳面にのせた', '!次の地、与論島', '~'], { dark: 1 }),
+  pOnAir: escLed([['監視中', 26]]), pRequest: escNotice('密告箱', [], { emb: false, seal: false }), pBosshu: escNotice('徴　用', [], { emb: false }),
+  pMenu: escNotice('兵の献立', ['黒パン　塩のスープ', '干し魚　水', '!食べのこしを禁ず'], { dark: 1 }),
+  pVend: (g, w, h) => {
+    g.fillStyle = '#16090a'; g.fillRect(0, 0, w, h); escT(g, '配給機', w / 2, 18, 18, '#ff8a70', F_MI, 'center');
+    g.fillStyle = '#060203'; g.fillRect(10, 32, w - 20, 120);
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const x = 18 + i * (w - 36) / 4, y = 40 + r * 38; g.fillStyle = '#2a1416'; g.fillRect(x, y, 18, 30); g.fillStyle = '#a0141e'; g.fillRect(x, y + 12, 18, 6); g.fillStyle = '#ff4030'; g.fillRect(x + 6, y + 33, 6, 3); }
+    g.fillStyle = '#0a0405'; g.fillRect(14, 176, w - 28, 40); escT(g, '一日　一本まで', w / 2, 166, 11, '#e0a090', F_MI, 'center');
+  },
+  pScore: escLed([['警戒　III', 34], ['機兵　稼働 128', 22, '#ff8a40']]), pScoreB: escLed([['警戒　III　　機兵　稼働 128', 34], ['捕縛　7　　逃亡　0', 24, '#ff8a40']]),
+  pResult: escList('収容者　番号'), pClock: escClock, clockF: escClock, clockG: escClock,
+  pOtsukare: (g, w, h) => { const R = mkRnd(5); escBoardBase(g, w, h, R); escCk(g, '本日の任務', 20, 30, 28, ESC_CRED); ['・東門の見回り', '・工房へ、部品を運ぶ', '・姫の見張り（交代は三刻ごと）'].forEach((s, i) => escCk(g, s, 30, 78 + i * 38, 22, ESC_CHALK, 'left', w - 120)); },
+  // 書・額・たれ幕・表札
+  cSeishun: escBrush('服従'), cYujo: escBrush('秩序'), cDoryoku: escBrush('管理'), cKibo: escBrush('忠誠'), cChosen: escBrush('沈黙'), cKansha: escBrush('鉄則'),
+  pKake: escBrush('帝国永劫'), pNyugaku: escBrush('忠誠の儀'), pHeight: escBrush('沈黙は忠誠'),
+  pKokun: (g, w, h) => { const R = mkRnd(3); escPaper(g, w, h, R); escEmb(g, 44, h / 2, 30); escT(g, '服従　秩序　沈黙', w / 2 + 26, h / 2, 34, '#140808', F_BR, 'center', w - 110); },
+  bnKokoro: escBanner('すべては、管理のもとに'), bnZenryoku: escBanner('帝国に、栄光を'), bnrBun: escBanner('管理こそ秩序　沈黙こそ忠誠'),
+  plate3: (g, w, h) => { g.fillStyle = '#1c0e0a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a8803e'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12); escEmb(g, w / 2, 44, 26, '#a8803e', '#1c0e0a'); vt(g, '玉龍帝国本城', w / 2, 98, 40, '#e0b866', F_BR); },
+  stripeW: (g, w, h) => { for (let x = 0; x < w; x += 32) { g.fillStyle = (x / 32) % 2 ? '#1a0608' : '#7a0c16'; g.fillRect(x, 0, 32, h); } },
+  embHi: (g, w, h) => escEmb(g, w / 2, h / 2, Math.min(w, h) * 0.46), embMi: (g, w, h) => escEmb(g, w / 2, h / 2, Math.min(w, h) * 0.46),
+  pDaruma: (g, w, h) => { g.fillStyle = '#160608'; g.fillRect(0, 0, w, h); escEmb(g, w / 2, h / 2, w * 0.42); },
+  // 小さな紙
+  pLetter: (g, w, h) => { g.fillStyle = '#16100e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a2a26'; g.lineWidth = 2; g.beginPath(); g.moveTo(2, 2); g.lineTo(w / 2, h * 0.55); g.lineTo(w - 2, 2); g.stroke(); g.fillStyle = '#a0141e'; g.beginPath(); g.arc(w / 2, h * 0.55, 9, 0, 7); g.fill(); escEmb(g, w / 2, h * 0.55, 6, '#d04040', '#6a0a12'); },
+  pSticky: escScrap('見ている'), pWavy: escScrap(), pPara: escScrap(),
+  pShikishi: escPledge, pSunset: escSketch, pSketch: escSketch, pClass: escTroop,
+  pCount: (g, w, h) => { const R = mkRnd(9); g.fillStyle = '#18110f'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,225,215,.05)'; g.lineWidth = 14; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(R() * w, R() * h); g.lineTo(R() * w, R() * h); g.stroke(); } escCk(g, '次の儀式まで', w / 2, 34, 22, ESC_CHALK, 'center'); escCk(g, 'あと 12 日', w / 2, 82, 34, ESC_CRED, 'center'); },
+  pFesSign: escNotice('閲兵式', ['紅月の夜、閲兵場にて', '!機兵、百体　ならぶ'], { dark: 1 }),
+  // 浮かぶ描き文字（青春のひとコマ）は、出さない
+  pGanbare: () => {}, fxZzz: () => {}, fxNya: () => {}, fxZaza: () => {}, fxOnpu: () => {},
+};
+for (let i = 0; i < 5; i++) ESC_ART['pPrin' + i] = escNotice(['布告', '配給', '夜警', '徴用', '告示'][i], ['~', '~', '~', '~'], { emb: false });
+for (let i = 0; i < 6; i++) ESC_ART['pComp' + i] = escOath(i);
+ESC.art = function (key) {
+  if (!ESC.on) return null;
+  if (ESC_ART[key]) return ESC_ART[key];
+  if (/^bb/.test(key)) { const s = escSeed(key); return escBB(s % ESC_BBT.length, s); }
+  if (/^fx/.test(key)) return () => {};
+  if (/^p/.test(key)) return escNotice('布告', ['~', '~', '~', '~']);
+  return null;
+};
+// 教室の飾り：黒板の両わきの燭台、黒板の上の小旗、槍かけ、うしろの壁の垂れ幕、天井からの鎖。
+// buildSeishun の中では部屋を覚えておくだけにして、城の色に塗りかえたあと（ESC.build）で置く（塗りかえで暗くならないように）
+const ESC_DECO = [];
+ESC.deco = function (r, len, back) { ESC_DECO.push([r, len, back]); };
+const ESC_IRON = [36, 30, 32];
+function escDecoBuild() {
+  const I = (mat, x0, y0, z0, x1, y1, z1, c) => box(mat, x0, y0, z0, x1, y1, z1, { c, ns: 1, e: 0 });
+  const L = (x0, y0, z0, x1, y1, z1, c) => box('lamp', x0, y0, z0, x1, y1, z1, { c: c || [255, 140, 56], ns: 1, e: 0 });
+  for (const [r, len, back] of ESC_DECO) {
+    const { x0, x1, z0, z1, y } = r, zc = (z0 + z1) / 2, wx = x0 + 0.1, R = mkRnd(Math.round(x0 * 13 + z0 * 7 + y * 31) >>> 0);
+    for (const s of [-1, 1]) {                         // 燭台
+      const z = zc + s * (len / 2 + 0.32); if (z < z0 + 0.3 || z > z1 - 0.3) continue;
+      I('plain', wx, y + 1.62, z - 0.035, wx + 0.24, y + 1.67, z + 0.035, ESC_IRON);
+      I('plain', wx + 0.16, y + 1.67, z - 0.07, wx + 0.3, y + 1.71, z + 0.07, ESC_IRON);
+      I('plain', wx + 0.2, y + 1.71, z - 0.028, wx + 0.26, y + 1.88, z + 0.028, [190, 170, 150]);
+      L(wx + 0.214, y + 1.88, z - 0.012, wx + 0.246, y + 1.96, z + 0.012);
+      L(wx + 0.222, y + 1.96, z - 0.006, wx + 0.238, y + 2.0, z + 0.006, [255, 210, 120]);
+    }
+    for (const s of [-1, 1]) {                         // 黒板の上の小旗（時計の両わき）
+      const z = zc + s * 0.62;
+      I('plain', wx + 0.02, y + 2.86, z - 0.2, wx + 0.06, y + 2.9, z + 0.2, ESC_IRON);
+      I('plain', wx + 0.03, y + 2.18, z - 0.16, wx + 0.05, y + 2.86, z + 0.16, ESC_RED);
+      I('plain', wx + 0.025, y + 2.42, z - 0.1, wx + 0.055, y + 2.6, z + 0.1, ESC_GOLD);
+    }
+    {                                                   // 槍かけ
+      const side = R() < 0.5 ? -1 : 1, zs = zc + side * (len / 2 + 0.75), za = zs - 0.35;
+      if (za > z0 + 0.3 && za + 0.7 < z1 - 0.3) {
+        I('wood', wx, y + 0.3, za, wx + 0.12, y + 0.36, za + 0.7, [64, 42, 36]); I('wood', wx, y + 1.5, za, wx + 0.12, y + 1.56, za + 0.7, [64, 42, 36]);
+        for (let k = 0; k < 3; k++) { const z = za + 0.12 + k * 0.23; I('plain', wx + 0.05, y + 0.02, z - 0.012, wx + 0.075, y + 2.15, z + 0.012, ESC_IRON); I('plain', wx + 0.045, y + 2.15, z - 0.03, wx + 0.08, y + 2.34, z + 0.03, [140, 136, 146]); }
+      }
+    }
+    if (back) for (const s of [-1, 1]) {               // うしろの壁の垂れ幕
+      const z = zc + s * 2.35; if (z - 0.36 < z0 + 0.2 || z + 0.36 > z1 - 0.2) continue;
+      I('plain', x1 - 0.13, y + 1.3, z - 0.34, x1 - 0.11, y + 3.0, z + 0.34, ESC_RED);
+      I('plain', x1 - 0.135, y + 2.3, z - 0.22, x1 - 0.105, y + 2.7, z + 0.22, ESC_GOLD);
+      I('plain', x1 - 0.15, y + 3.0, z - 0.42, x1 - 0.1, y + 3.05, z + 0.42, ESC_IRON);
+      I('plain', x1 - 0.13, y + 1.22, z - 0.34, x1 - 0.11, y + 1.3, z - 0.1, ESC_RED); I('plain', x1 - 0.13, y + 1.22, z + 0.1, x1 - 0.11, y + 1.3, z + 0.34, ESC_RED);
+    }
+    if (R() < 0.45) {                                   // 天井から下がる鎖と、かせ
+      const cx = x1 - 1.1 - R() * 1.5, cz = z0 + 0.7 + R() * 0.6;
+      for (let k = 0; k < 9; k++) { const yy = y + 3.28 - k * 0.12; if (k % 2) I('plain', cx - 0.03, yy - 0.1, cz - 0.008, cx + 0.03, yy, cz + 0.008, ESC_IRON); else I('plain', cx - 0.008, yy - 0.1, cz - 0.03, cx + 0.008, yy, cz + 0.03, ESC_IRON); }
+      I('plain', cx - 0.07, y + 2.06, cz - 0.07, cx + 0.07, y + 2.2, cz + 0.07, [48, 40, 42]);
+    }
+  }
+}
+
+// ---------- 表紙の本は使わない：読みこみ → そのまま脱出がはじまる。Esc で、小さな一時停止の画面 ----------
+// もとのゲームの showMenu（本をひらく）は、make_escape.py が ESC.pause へまわす
+ESC.pause = function (on) {
+  if (!ST.started) { ST.menu = true; $('hud').classList.add('hidden'); return; }   // 読みこみ中
+  if (ESC.won && on) return;
+  ST.menu = on; $('hud').classList.remove('hidden');
+  const p = $('escPause'); if (p) p.classList.toggle('on', on);
+  if (on) { ESC.pauseText(); if (document.pointerLockElement) document.exitPointerLock(); }
+};
+ESC.resume = function () { ESC.pause(false); lock(); auStart(); };
+ESC.pauseText = function () { const e = $('escPS'); if (e) e.textContent = '鍵 ' + ESC.phase + ' / 3　　文書 ' + escDocCount() + ' / ' + ESC.docN + '　　時間 ' + fmt(ST.t) + '　　つかまった回数 ' + ESC.caughtN; };
+// 見張りの配置が終わったら、すぐ始める（ボタンを押さなくてよい）
+ESC.autoStart = function () {
+  if (ST.started || !begin()) return;
+  ST.menu = false; $('hud').classList.remove('hidden');
+  const it = $('escIntro');
+  if (it) { $('escIntroP').textContent = '紅い月の夜――'; it.classList.add('go'); setTimeout(() => { if (it.parentNode) it.parentNode.removeChild(it); }, 5200); }
+};
+
 // ---------- 見た目 ----------
 // 紅い月の夜（時間帯「夜」の色を、帝国の色に置きかえる）
 ESC.env = function () {
@@ -701,7 +1079,12 @@ function escRecolor() {
     dirt: [0.6, 0.42, 0.32, 0.33], asph: [0.6, 0.42, 0.34, 0.36], grass: [0.85, 0.36, 0.29, 0.28], roof: [0.8, 0.28, 0.21, 0.26], roofb: [0.8, 0.28, 0.21, 0.26], roofw: [0.8, 0.30, 0.23, 0.28],
     forest: [0.75, 0.30, 0.19, 0.23], tuft: [0.7, 0.50, 0.28, 0.28], meadow: [0.7, 0.46, 0.27, 0.27], water: [0, 1, 1, 1], line: [0.3, 0.6, 0.3, 0.3] };
   for (const k in MAT) {
-    const B = MAT[k].batch; if (!B || !B.nv || k === 'lamp' || k === 'winlit' || k === 'sign' || k === 'glass' || k === 'fx') continue;
+    const B = MAT[k].batch; if (!B || !B.nv || k === 'sign' || k === 'glass' || k === 'fx' || k === 'art' || k === 'bb' || k === 'ph') continue;   // 絵は ESC.art で描きかえる
+    if (k === 'lamp' || k === 'winlit') {         // 蛍光灯と、灯りのついた窓は、ろうそくの色に
+      const c = B.c, f = k === 'lamp' ? [1.0, 0.5, 0.28] : [0.9, 0.42, 0.24];
+      for (let i = 0; i < B.nv; i++) { const o = i * 4, l = Math.max(c[o], c[o + 1], c[o + 2]); c[o] = l * f[0]; c[o + 1] = l * f[1]; c[o + 2] = l * f[2]; }
+      continue;
+    }
     const t = T[k] || T._, c = B.c, leaf = k === 'leaf' || k === 'leafh';
     for (let i = 0; i < B.nv; i++) {
       const o = i * 4, r = c[o], g = c[o + 1], b = c[o + 2], l = 0.3 * r + 0.59 * g + 0.11 * b;
@@ -761,7 +1144,7 @@ function escSigil(x, y, z, r, n) {
   for (let i = 0; i < n; i++) { const a = i / n * 6.2832, w = r * 3.1416 / n * 0.72; rbox('lamp', x + Math.cos(a) * r, z + Math.sin(a) * r, 0.06, w, y + 0.02, y + 0.05, a, { c: [200, 20, 30], skip: 2 }); }
 }
 ESC.build = function () {
-  escRecolor();
+  escRecolor(); escDecoBuild();
   // --- 屋根のふち：狭間と、帝国の垂れ幕（高さの地図から、屋根の端をさがす）---
   const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   for (let z = -78; z < 128; z++) for (let x = -6; x < 172; x++) {
@@ -974,7 +1357,7 @@ ESC.init = function () {
   const goal = document.createElement('div'); goal.id = 'escGoal'; hud.appendChild(goal);
   const ov = document.createElement('div'); ov.id = 'escOver'; document.body.appendChild(ov);
   $('keys').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>マウス</kbd> 視点　<kbd>Shift</kbd> 走る（足音で気づかれる）　<kbd>C</kbd> しゃがむ（気づかれにくい）　<kbd>F</kbd> 石を投げる（気をそらす）<br>' +
-    '<kbd>M</kbd> 地図　<kbd>N</kbd> 音　<kbd>Esc</kbd> メニュー　<kbd>H</kbd> 表示を消す';
+    '<kbd>M</kbd> 地図　<kbd>N</kbd> 音　<kbd>Esc</kbd> 一時停止　<kbd>H</kbd> 表示を消す';
   $('loading').textContent = '城を建てています…';
   // 表紙と本
   const q = s => document.querySelector(s);
@@ -997,6 +1380,23 @@ ESC.init = function () {
   for (const id of ['warps', 'stamps', 'word', 'komas', 'kword', 'kmH', 'stH']) { const e = $(id); if (e) e.style.display = 'none'; }
   const ms = $('mapside'); if (ms) { for (const h of ms.querySelectorAll('h3')) if (/ワープ/.test(h.textContent)) h.style.display = 'none'; const p = ms.querySelector('p'); if (p) p.textContent = 'ホイールで拡大・ドラッグで移動。階を切りかえて、道すじを確かめられます'; }
   addEventListener('keydown', e => { if (e.code === 'Enter' && ESC.won && $('escEnd')) ESC.finish(); });
+  // 読みこみの画面（表紙の本のかわり）と、一時停止の画面
+  BK.state = 'open';                                  // 本は出さない（とじた本をひらく音も鳴らさない）
+  const it = document.createElement('div'); it.id = 'escIntro';
+  it.innerHTML = '<small>REBELL ― 外伝</small><b>このみ姫の脱出</b><i>SIDE STORY ― THE PRINCESS ESCAPES</i><span id="escIntroP">城を建てています…</span>';
+  document.body.appendChild(it);
+  const ck2 = document.createElement('div'); ck2.id = 'escClick'; ck2.textContent = '画面をクリックすると、マウスで見まわせます（Esc で一時停止）'; hud.appendChild(ck2);
+  for (const ev of ['mousedown', 'touchstart']) $('gl').addEventListener(ev, () => { if (ST.started) { ESC.looked = true; ck2.classList.remove('on'); } }, { passive: true });
+  const pz = document.createElement('div'); pz.id = 'escPause';
+  pz.innerHTML = '<div class="pp"><small>REBELL 外伝 ― 一時停止</small><h1>このみ姫の脱出</h1><p id="escPS"></p>' +
+    '<div class="btns"><button id="escGo" class="main">つづける（Enter）</button><button id="escEasy">酔いにくい設定にする</button></div><div id="escOpt"></div>' +
+    '<div class="btns" id="escPB"><button id="escRst" class="sm">はじめからやり直す</button></div></div>';
+  document.body.appendChild(pz);
+  { const opt = $('escOpt'), t = q('table.k'); if (t) opt.appendChild(t); for (const o of [...document.querySelectorAll('.pgR .mn .opts')]) opt.appendChild(o); }
+  $('escGo').onclick = () => ESC.resume();
+  $('escEasy').onclick = () => { CF.sp = 0; CF.calm = 1; applyEnv(); toast('酔いにくい設定にしました', '歩く速さ：ゆっくり、画面の動き：ひかえめ'); };
+  $('escRst').onclick = () => { if (confirm('鍵も文書も、はじめからやり直しますか？')) { ESC.reset(); location.reload(); } };
+  if (ESC.embedded) { const b = document.createElement('button'); b.className = 'sm'; b.textContent = 'REBELL へもどる'; b.onclick = () => { try { parent.postMessage({ type: 'rebell-escape', event: 'quit' }, '*'); } catch (e) { /* 何もしない */ } }; $('escPB').appendChild(b); }
   ESC.objText();
   window.ESC = ESC; window.ESCD = { NV, nvNear, nvPath, escLos, OBJ: ESC_OBJ, START: ESC_START, DYN, escGuardTick, escResetGuard, CF_SP, EYES: ESC_EYES, DOCS: ESC_DOCS, escThrow };
 };
