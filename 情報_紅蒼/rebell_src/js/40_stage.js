@@ -218,6 +218,10 @@
       posters: [240, 3470],
       signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1234, 'ゾウ', 'ELEPHANT'], [2096, 'サル山', 'MONKEY HILL'], [2664, 'フラミンゴ', 'FLAMINGO'], [3930, 'コアラ館', 'KOALA HOUSE']],
       cages: [[520, 'giraffe'], [1284, 'elephant'], [1740, 'open'], [2716, 'flamingo'], [3200, 'open'], [4010, 'koala'], [4250, 'open']],
+      // 桜島の噴火（56_zoo_volcano.js。2026-12-05 の要望「桜島が噴火して隕石が落ちてくるギミックをこのステージのみ追加して」）。
+      //   ユーザーの答え: 道中だけ（ボス戦では噴火しない）・隕石の落ちた所が燃える・足場をこわす。数字は私の解釈:
+      //   first = 最初の噴火までのフレーム、gap = 次の噴火までの幅、n = 1 回に降る隕石の数（x2 より先では n2）、until = この x より先では新しく噴火しない（最後の端末）
+      volcano: { first: 360, gap: [1080, 1380], n: 3, n2: 4, x2: 2600, until: 4560 },
       boss: { type: 'guard', skin: 'beast', hp: 1150, x: 5140, arena: [4620, 5380], trigger: 4710, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
     },
     {
@@ -806,6 +810,7 @@
     for (var i = x + 8; i < x + w; i += 10) P.rect(i, y + 1, 1, 4, '#7a5028');
     P.rect(x + 4, y + 6, 3, 10, '#7a5028'); P.rect(x + w - 7, y + 6, 3, 10, '#7a5028'); P.line(x + 6, y + 14, x + 16, y + 6, 1, '#7a5028'); P.line(x + w - 6, y + 14, x + w - 16, y + 6, 1, '#7a5028');
   }
+  R.zooDeck = deck;      // 隕石でこわれる木のデッキを、毎フレーム描くため（56_zoo_volcano.js）
   function zooThorns(P, x, w) {      // いばらの柵（帝国が張った。触れると痛い）。名前は zoo〜（外伝の城の絵で同じ名前の thorns / cage を足したとき（788f603）から、動物園の檻といばらが描かれなくなっていた。2026-12-05 に直した）
     P.rect(x, GY - 3, w, 3, '#3a2a30');
     for (var i = 0; i + 6 <= w; i += 6) { P.poly([[x + i, GY - 3], [x + i + 3, GY - 12], [x + i + 6, GY - 3]], '#8a1024'); P.poly([[x + i + 2, GY - 3], [x + i + 3, GY - 10], [x + i + 3, GY - 3]], '#ff4a5e'); }
@@ -887,7 +892,7 @@
     P.rect(bx + 60, GY - 122, 3, 30, '#5a5068'); P.rect(bx + 63, GY - 122, 22, 14, '#a00a1e'); P.rect(bx + 71, GY - 118, 5, 5, '#ffd36a');
     S.blocks.forEach(function (b) { rock(P, r, b[0], b[2], b[1], S); });
     S.spikes.forEach(function (k2) { zooThorns(P, k2[0], k2[1]); });
-    S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });
+    if (!S.volcano) S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });      // 桜島の噴火があるときは、隕石でこわれるので毎フレーム描く（56_zoo_volcano.js の drawBack）
     return cv;
   }
   // ---- 夕方の喜入の岸壁（第2章 第3話の、ステージの前の会話だけ。遊ぶのはシューティング）----
@@ -1443,6 +1448,7 @@
     g.drawImage(S.dusk ? BG.duskSky : BG.daySky, 0, 0);
     x = -Math.round(camX * 0.02 + t * 0.05) % 960; g.drawImage(BG.dayCloud, x, 0); g.drawImage(BG.dayCloud, x + 960, 0);
     x = -Math.round(camX * 0.04) % 960; g.drawImage(far, x - 60, 0); g.drawImage(far, x + 900, 0);
+    if (S.volcano && R.Sakurajima) R.Sakurajima.drawFar(g, x + 300, t);      // 桜島の噴火（噴煙・火口の光・溶岩。56_zoo_volcano.js）。火口は遠景の絵の 360, 74
     x = -Math.round(camX * 0.25) % 960; g.drawImage(mid, x, 0); g.drawImage(mid, x + 960, 0);
   };
 

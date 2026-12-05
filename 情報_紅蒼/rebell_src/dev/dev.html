@@ -2762,6 +2762,7 @@ checkpoints: [150, 1254, 2690, 3880, 4560],
 posters: [240, 3470],
 signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1234, 'ゾウ', 'ELEPHANT'], [2096, 'サル山', 'MONKEY HILL'], [2664, 'フラミンゴ', 'FLAMINGO'], [3930, 'コアラ館', 'KOALA HOUSE']],
 cages: [[520, 'giraffe'], [1284, 'elephant'], [1740, 'open'], [2716, 'flamingo'], [3200, 'open'], [4010, 'koala'], [4250, 'open']],
+volcano: { first: 360, gap: [1080, 1380], n: 3, n2: 4, x2: 2600, until: 4560 },
 boss: { type: 'guard', skin: 'beast', hp: 1150, x: 5140, arena: [4620, 5380], trigger: 4710, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
 },
 {
@@ -3244,6 +3245,7 @@ P.rect(x, y, w, 6, '#a8703c'); P.rect(x, y, w, 1, '#e0b078'); P.rect(x, y + 5, w
 for (var i = x + 8; i < x + w; i += 10) P.rect(i, y + 1, 1, 4, '#7a5028');
 P.rect(x + 4, y + 6, 3, 10, '#7a5028'); P.rect(x + w - 7, y + 6, 3, 10, '#7a5028'); P.line(x + 6, y + 14, x + 16, y + 6, 1, '#7a5028'); P.line(x + w - 6, y + 14, x + w - 16, y + 6, 1, '#7a5028');
 }
+R.zooDeck = deck;
 function zooThorns(P, x, w) {
 P.rect(x, GY - 3, w, 3, '#3a2a30');
 for (var i = 0; i + 6 <= w; i += 6) { P.poly([[x + i, GY - 3], [x + i + 3, GY - 12], [x + i + 6, GY - 3]], '#8a1024'); P.poly([[x + i + 2, GY - 3], [x + i + 3, GY - 10], [x + i + 3, GY - 3]], '#ff4a5e'); }
@@ -3319,7 +3321,7 @@ P.rect(bx + 92, GY - 44, 36, 44, '#4a3a2a'); P.rect(bx + 94, GY - 42, 32, 42, '#
 P.rect(bx + 60, GY - 122, 3, 30, '#5a5068'); P.rect(bx + 63, GY - 122, 22, 14, '#a00a1e'); P.rect(bx + 71, GY - 118, 5, 5, '#ffd36a');
 S.blocks.forEach(function (b) { rock(P, r, b[0], b[2], b[1], S); });
 S.spikes.forEach(function (k2) { zooThorns(P, k2[0], k2[1]); });
-S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });
+if (!S.volcano) S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });
 return cv;
 }
 function oilTank(P, x, w, h, base, lit) {
@@ -3811,6 +3813,7 @@ var mid = S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : S.i
 g.drawImage(S.dusk ? BG.duskSky : BG.daySky, 0, 0);
 x = -Math.round(camX * 0.02 + t * 0.05) % 960; g.drawImage(BG.dayCloud, x, 0); g.drawImage(BG.dayCloud, x + 960, 0);
 x = -Math.round(camX * 0.04) % 960; g.drawImage(far, x - 60, 0); g.drawImage(far, x + 900, 0);
+if (S.volcano && R.Sakurajima) R.Sakurajima.drawFar(g, x + 300, t);
 x = -Math.round(camX * 0.25) % 960; g.drawImage(mid, x, 0); g.drawImage(mid, x + 960, 0);
 };
 R.buildStages = function () {
@@ -5417,6 +5420,7 @@ G.rings = (S.rings || []).map(function (q) { return { x: q[0], y: q[1], t: 99 };
 G.fans = (S.fans || []).map(function (q) { return { x: q[0], y: q[1], w: q[2], h: q[3] }; });
 G.lasers = (S.lasers || []).map(function (q) { return { x: q[0], y: q[1], w: q[2], per: q[3], off: q[4] || 0, on: false, warn: false }; });
 G.plats = S.platRects.concat(G.movers, G.crumbles);
+if (R.Sakurajima) R.Sakurajima.start(S, fromCheckpoint);
 G.springs = (S.springs || []).map(function (q) { if (typeof q !== 'number') return { x: q[0], y: q[1], t: 0 }; var y = floorAt(q); return { x: q, y: y === null ? GY : y, t: 0 }; });
 var sx = S.startX || 70, sy = S.startY === undefined ? GY : S.startY;
 if (fromCheckpoint && G.respawn && G.respawn.stage === idx) {
@@ -5605,6 +5609,7 @@ if (G.slow > 0) G.slow--;
 if (G.cross) updCross(); else if (!(G.slow > 0) || G.t % 3 === 0) { updEnemies(); updShots(); }
 if (!G.cross) updTouch();
 updItems(); updFx(); updBossTrigger(); updStageEvents(); updSpikes();
+if (G.S.volcano && R.Sakurajima) R.Sakurajima.update(R.GX);
 if (G.S.stealth && R.Stealth) R.Stealth.update(R.GX);
 if (G.S.sky) { skyScroll(); return; }
 var p = G.pl, tx = p.x - R.W * 0.42 + p.face * 26, lo = 0, hi = G.S.len - R.W;
@@ -7767,10 +7772,12 @@ R.drawBackdrop(bg, S, cam, G.t, G.rage, oy);
 if (S.vertical) {
 bg.drawImage(S.layer, cam, clamp(-oy - S.top, 0, S.layer.height - R.H), R.W, R.H, 0, 0, R.W, R.H);
 } else bg.drawImage(S.layer, cam, 0, R.W, R.H, 0, oy, R.W, R.H);
+if (S.volcano && R.Sakurajima) R.Sakurajima.drawBack(bg, cam, oy);
 if (S.dusk) {
 var dg = bg.createLinearGradient(0, 0, 0, R.H); dg.addColorStop(0, '#c890c8'); dg.addColorStop(0.55, '#ffb890'); dg.addColorStop(1, '#e8a888');
 bg.globalCompositeOperation = 'multiply'; bg.fillStyle = dg; bg.fillRect(0, 0, R.W, R.H); bg.globalCompositeOperation = 'source-over';
 }
+if (S.volcano && R.Sakurajima) R.Sakurajima.drawGlow(bg, cam, oy);
 if (R.Cyber && !S.day) R.Cyber.near(bg, S, cam, G.t, oy);
 if (G.slow > 0) { bg.fillStyle = 'rgba(40,70,220,' + (0.24 * Math.min(1, G.slow / 12)) + ')'; bg.fillRect(0, 0, R.W, R.H); }
 var X = G.cross;
@@ -7822,6 +7829,7 @@ else if (it.type === 'potion') fg.drawImage(I.potion, ix - 6, Math.round(it.y) -
 else if (it.type === 'chest') fg.drawImage(I.chest[it.open ? 1 : 0], ix - 13, Math.round(it.y) - 22);
 }
 if (R.ZooBeast) R.ZooBeast.drawMid(fg, cam);
+if (G.S.volcano && R.Sakurajima) R.Sakurajima.drawMid(fg, cam);
 sakuraDraw(fg, false, oy);
 for (i = 0; i < G.enemies.length; i++) { e = G.enemies[i]; if (!e.dead && e.x > cam - 260 && e.x < cam + R.W + 200) drawEnemy(fg, e, cam); }
 for (i = 0; i < G.fx.length; i++) {
@@ -8421,6 +8429,271 @@ if (e.type === 'monkey') monkeyInit(e); else if (e.type === 'bird') birdInit(e);
 return true;
 }
 R.ZooBeast = { init: init, behemoth: behemoth, drawMid: drawMid, bake: bake, art: function () { bake(); return A; }, M_POSE: M_POSE, B_POSE: B_POSE, R_POSE: R_POSE };
+})();
+</script>
+<script>
+// ==== 56_zoo_volcano.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, clamp = R.clamp, rand = R.rand, PI = Math.PI, GY = R.GY;
+var X = null;
+var WATER = 222;
+var CRATER_X = 300, CRATER_Y = 74;
+var RUMBLE = 72;
+var T_FALL = 60;
+var VX = 1.4, VY0 = 2.6, GM = 0.06;
+var DROP = T_FALL * VY0 + GM * T_FALL * (T_FALL - 1) / 2;
+var SPAWN_GAP = 22, FIRE_LIFE = 130, BREAK_T = 300, DMG = 12, FIRE_DMG = 10, FIRE_W = 30, SAFE = 100;
+var BP = null;
+function gx() { if (!X) X = R.GX; return X; }
+function hint(key, str, col, force) {
+var H = G.tHint || (G.tHint = {});
+if (H[key] || (!force && G.toast && G.toast.t < 100)) return;
+H[key] = true; gx().toast(str, col || '#ffe04a');
+}
+function overWater(x) { return !gx().groundAt(x); }
+function start(S, fromCp) {
+(S.platRects || []).forEach(function (q) { q.gone = 0; });
+G.volc = S.volcano ? { next: fromCp ? 300 : (S.volcano.first || 360), ph: 'idle', pt: 0, left: 0, sp: 0, aimNext: false, count: 0, fires: [], lava: [], puffs: [], glow: 0 } : null;
+}
+function surfaceAt(x, below) {
+var best = null, L = G.S.platRects || [], C = G.crumbles || [], B = G.S.blockRects || [], i, q, lim = below == null ? -1e9 : below - 0.5;
+function take(y, kind, ref) { if (y >= lim && (!best || y < best.y)) best = { y: y, kind: kind, ref: ref }; }
+for (i = 0; i < L.length; i++) { q = L[i]; if (!(q.gone > 0) && x >= q.x && x <= q.x + q.w) take(q.y, 'deck', q); }
+for (i = 0; i < C.length; i++) { q = C[i]; if (!(q.gone > 0) && x >= q.x && x <= q.x + q.w) take(q.y, 'crumble', q); }
+for (i = 0; i < B.length; i++) { q = B[i]; if (x >= q.x && x <= q.x + q.w) take(q.y, 'block', q); }
+if (gx().groundAt(x)) take(GY, 'ground', null);
+return best || { y: WATER, kind: 'water', ref: null };
+}
+function spawnMeteor(aimed) {
+var p = G.pl, lo = G.cam.x + 40, hi = G.cam.x + R.W - 26, xs = [], i, k, tx = null, x, cand, q, pw = overWater(p.x);
+if (G.S.boss) hi = Math.min(hi, G.S.boss.arena[0] - 10);
+if (hi < lo) return;
+for (i = 0; i < G.shots.length; i++) if (G.shots[i].type === 'meteor') xs.push(G.shots[i].tx);
+function ok(x) {
+var k2 = surfaceAt(x).kind;
+for (var j = 0; j < xs.length; j++) if (Math.abs(xs[j] - x) < 44) return false;
+if ((k2 === 'deck' || k2 === 'crumble') && overWater(x)) return false;
+return !(Math.abs(x - p.x) < SAFE && (pw || overWater(x)));
+}
+if (aimed && !pw) { x = clamp(p.x + clamp(p.vx, -3, 3) * 16, lo, hi); if (!overWater(x)) tx = x; }
+if (tx === null) {
+cand = (G.S.platRects || []).concat(G.crumbles || []).filter(function (c) { var m = c.x + c.w / 2; return !(c.gone > 0) && m > lo && m < hi && !overWater(m); });
+for (k = 0; k < 40 && tx === null; k++) {
+if (cand.length && Math.random() < 0.4) { q = cand[(Math.random() * cand.length) | 0]; x = clamp(q.x + 6 + Math.random() * Math.max(0, q.w - 12), lo, hi); }
+else x = rand(lo, hi);
+if (ok(x)) tx = x;
+}
+if (tx === null) return;
+}
+dropAt(tx); R.snd('whoosh');
+}
+function dropAt(tx) {
+var ty = surfaceAt(tx).y;
+return gx().shoot({ type: 'meteor', x: tx - VX * T_FALL, y: ty - DROP, vx: VX, vy: VY0, g: GM, tx: tx, life: T_FALL + 60, dmg: DMG, big: true, upd: meteorUpd, draw: meteorDraw });
+}
+function meteorUpd(s, p, pb) {
+var sf;
+gx();
+if (s.t >= T_FALL) s.vx = 0;
+if (s.t % 2 === 0 && s.y > -10) X.part(s.x - s.vx * 2 + rand(-1.5, 1.5), s.y - s.vy * 2 + rand(-1.5, 1.5), rand(-0.3, 0.3), rand(-0.6, 0), rand(10, 18), s.t % 4 ? '#ff8a2a' : '#ffd36a', 2, 0, true);
+if (R.overlap({ x: s.x - 6, y: s.y - 6, w: 12, h: 12 }, pb)) {
+if (p.st === 'dash' || p.st === 'special' || p.st === 'cross') X.hurtPlayer(DMG, 1, true);
+else if (!(p.inv > 0)) { blast(s, s.x, s.y, 'air', null, p, pb); return false; }
+}
+sf = surfaceAt(s.tx, s.y - (s.vy - s.g));
+if (s.y >= sf.y) blast(s, s.tx, sf.y, sf.kind, sf.ref, p, pb);
+return false;
+}
+function blast(s, x, y, kind, ref, p, pb) {
+var k;
+s.dead = true;
+if (kind === 'water') {
+X.burst(x, WATER - 2, 22, ['#a8e8f8', '#ffffff', '#5ab0d8'], 3.4, 26, 0.2); R.snd('land');
+for (k = 0; k < 10; k++) X.part(x + rand(-8, 8), WATER - 2, rand(-0.4, 0.4), rand(-1.4, -0.4), rand(20, 34), '#e0e0e8', 3, -0.01);
+return;
+}
+X.fx({ type: 'boom', x: x, y: y - 8, life: 16, r: 26 }); X.burst(x, y - 4, 16, ['#ff6a2a', '#ffd36a', '#ff3048', '#ffffff'], 3.2, 26, 0.18);
+X.shake(4); R.snd('explosion');
+if (R.overlap(kind === 'air' ? { x: x - 16, y: y - 16, w: 32, h: 32 } : { x: x - 22, y: y - 34, w: 44, h: 36 }, pb)) X.hurtPlayer(DMG, p.x >= x ? 1 : -1, true);
+if (kind === 'deck' || kind === 'crumble') breakPlat(ref, kind);
+else if (kind === 'ground' || kind === 'block') addFire(x, y);
+}
+function breakPlat(q, kind) {
+var k, it, cols = kind === 'deck' ? ['#a8703c', '#e0b078', '#6a4420'] : ['#5a3a22', '#c89060', '#8a6040'];
+if (kind === 'crumble') q.t = 0;
+q.gone = BREAK_T; R.snd('hit_heavy');
+for (k = 0; k < 14; k++) X.part(q.x + rand(0, q.w), q.y + rand(0, 6), rand(-1.8, 1.8), rand(-2.8, -0.4), rand(24, 40), cols[k % 3], 2, 0.25);
+for (k = 0; k < G.items.length; k++) {
+it = G.items[k];
+if (it.type === 'chest' && !it.fall && it.x > q.x - 4 && it.x < q.x + q.w + 4 && Math.abs(it.y - q.y) < 3) { it.fall = true; it.fvy = 0; }
+}
+hint('vBreak', '隕石で足場がこわれた！ ― しばらくすると元にもどる');
+}
+function addFire(x, y) {
+var v = G.volc; if (!v) return;
+v.fires.push({ x: x, y: y, w: FIRE_W, t: 0, life: FIRE_LIFE });
+hint('vFire', '隕石の落ちた所が燃えている ― 火が消えるまで踏まないで');
+}
+function puff(v, r, sp) { v.puffs.push({ dx: rand(-3, 3), dy: rand(-4, 0), vx: rand(0.12, 0.4) * sp + 0.08, vy: -rand(0.35, 0.8) * sp - 0.15, r: r, vr: rand(0.05, 0.12), t: 0, life: Math.round(rand(150, 260)), c: Math.random() < 0.5 ? 0 : 1 }); }
+function lava(v, n, sp) { for (var k = 0; k < n; k++) v.lava.push({ dx: rand(-2, 2), dy: -2, vx: rand(-1.1, 1.1) * sp, vy: -rand(1.4, 3.0) * sp, t: 0, life: Math.round(rand(34, 60)) }); }
+function erupt(v, cfg) {
+var p = G.pl, k;
+v.ph = 'fall'; v.pt = 0; v.count++; v.glow = 1.6;
+v.left = cfg.n2 && p.x >= (cfg.x2 || 0) ? cfg.n2 : cfg.n || 3; v.sp = 26; v.aimNext = true;
+X.shake(6); G.flash = Math.max(G.flash, 0.22); R.snd('explosion');
+for (k = 0; k < 10; k++) puff(v, 5 + Math.random() * 5, 0.45 + Math.random() * 0.3);
+lava(v, 34, 1);
+hint('vErupt', '桜島が噴火！ ― 隕石が降ってくる。赤い印から離れて！', '#ff9a5a', true);
+}
+function update(X0) {
+X = X0 || gx();
+var v = G.volc, S = G.S, cfg = S.volcano, p = G.pl, i, q, f, it, sf;
+if (!v || !cfg) return;
+(S.platRects || []).forEach(function (d) { if (d.gone > 0 && --d.gone === 0) X.burst(d.x + d.w / 2, d.y, 8, ['#e0b078', '#ffffff'], 1.4, 14); });
+for (i = 0; i < G.items.length; i++) {
+it = G.items[i]; if (!it.fall) continue;
+it.fvy = Math.min(7, it.fvy + 0.25); it.y += it.fvy; sf = surfaceAt(it.x, it.y - it.fvy);
+if (it.y >= sf.y) {
+if (sf.kind === 'water') { it.dead = true; X.burst(it.x, WATER - 2, 12, ['#a8e8f8', '#ffffff'], 2.2, 20, 0.2); }
+else { it.y = sf.y; it.fall = false; X.burst(it.x, it.y - 2, 8, ['#c8a878', '#8a7058'], 1.6, 16, 0.1); }
+R.snd('land');
+}
+}
+for (i = 0; i < v.fires.length; i++) {
+f = v.fires[i]; f.t++;
+if (f.t % 3 === 0) X.part(f.x + rand(-f.w / 2, f.w / 2), f.y - rand(2, 8), rand(-0.2, 0.2), rand(-1.4, -0.6), rand(10, 18), f.t % 2 ? '#ff8a2a' : '#ffd36a', 1, 0, true);
+if (f.t < f.life - 16 && p.ground && Math.abs(p.y - f.y) < 2 && Math.abs(p.x - f.x) < f.w / 2 + 2 && !(p.inv > 0) && p.st !== 'dash' && p.st !== 'special' && p.st !== 'cross') {
+if (X.hurtPlayer(FIRE_DMG, p.x >= f.x ? 1 : -1, false)) p.vy = -4.5;
+}
+}
+v.fires = v.fires.filter(function (o) { return o.t < o.life; });
+for (i = 0; i < v.lava.length; i++) { q = v.lava[i]; q.t++; q.dx += q.vx; q.dy += q.vy; q.vy += 0.07; }
+v.lava = v.lava.filter(function (o) { return o.t < o.life; });
+for (i = 0; i < v.puffs.length; i++) { q = v.puffs[i]; q.t++; q.dx += q.vx; q.dy += q.vy; q.vy *= 0.995; q.r += q.vr; }
+v.puffs = v.puffs.filter(function (o) { return o.t < o.life; });
+if (v.ph !== 'rumble') v.glow = Math.max(0, v.glow - 0.012);
+if (G.boss) {
+v.ph = 'idle'; v.left = 0; v.next = 1e9;
+if (G.shots.some(function (s) { return s.type === 'meteor'; })) G.shots = G.shots.filter(function (s) { return s.type !== 'meteor'; });
+return;
+}
+var on = G.state === 'play' && !G.bossDefeated && !G.cross && p.x < (cfg.until || 1e9);
+if (v.ph === 'idle') {
+if (on && --v.next <= 0) { v.ph = 'rumble'; v.pt = 0; R.snd('fire'); }
+} else if (v.ph === 'rumble') {
+v.pt++; X.shake(1.2); v.glow = Math.min(1, v.glow + 0.03);
+if (v.pt % 6 === 0) puff(v, 3 + Math.random() * 2, 0.25);
+if (v.pt % 4 === 0) lava(v, 1, 0.5);
+if (v.pt === 36) R.snd('fire');
+if (v.pt >= RUMBLE) erupt(v, cfg);
+} else if (v.ph === 'fall') {
+v.pt++;
+if (v.left > 0 && --v.sp <= 0) { spawnMeteor(v.aimNext); v.aimNext = false; v.left--; v.sp = SPAWN_GAP; }
+if (v.left <= 0) { v.ph = 'idle'; v.next = Math.round(rand(cfg.gap[0], cfg.gap[1])); }
+}
+}
+function drawFar(g, cx, t) {
+var v = G.volc, i, q, a, cy = CRATER_Y, gl, gr;
+if (!v) return;
+for (i = 0; i < v.puffs.length; i++) {
+q = v.puffs[i]; a = Math.min(1, q.t / 12) * (1 - q.t / q.life);
+g.globalAlpha = 0.85 * a; g.fillStyle = q.c ? '#6a5a66' : '#4a3e4c';
+g.beginPath(); g.ellipse(Math.round(cx + q.dx), Math.round(cy + q.dy), q.r, q.r * 0.8, 0, 0, PI * 2); g.fill();
+}
+g.globalAlpha = 1;
+gl = Math.min(1.6, v.glow + (v.ph === 'rumble' ? 0.15 * Math.sin(t * 0.5) : 0));
+if (gl > 0.02) {
+gr = g.createRadialGradient(cx, cy + 2, 0, cx, cy + 2, 8 + 14 * gl);
+gr.addColorStop(0, 'rgba(255,230,140,' + Math.min(1, 0.95 * gl) + ')'); gr.addColorStop(0.4, 'rgba(255,110,50,' + Math.min(1, 0.7 * gl) + ')'); gr.addColorStop(1, 'rgba(255,60,40,0)');
+g.fillStyle = gr; g.fillRect(cx - 40, cy - 38, 80, 76);
+}
+for (i = 0; i < v.lava.length; i++) { q = v.lava[i]; g.fillStyle = (q.t >> 2) % 2 ? '#fff0a0' : '#ff8a3a'; g.fillRect(Math.round(cx + q.dx), Math.round(cy + q.dy), 2, 2); }
+}
+function drawBack(bg, cam, oy) {
+var L = G.S.platRects || [], i, q, k;
+if (!BP || BP.ctx !== bg) BP = R.painter(bg);
+BP.ox = -cam; BP.oy = oy;
+for (i = 0; i < L.length; i++) {
+q = L[i]; if (q.x + q.w < cam - 24 || q.x > cam + R.W + 24) continue;
+if (q.gone > 0) {
+BP.rect(q.x + 4, q.y + 9, 3, 7, '#5a3a20'); BP.rect(q.x + q.w - 7, q.y + 9, 3, 7, '#5a3a20');
+if (q.gone < 60) { if ((G.t >> 2) % 2) { bg.globalAlpha = 0.45; R.zooDeck(BP, q.x, q.y, q.w); bg.globalAlpha = 1; } }
+else if ((G.t >> 3) % 2) for (k = 0; k < q.w; k += 6) BP.rect(q.x + k, q.y, 3, 1, 'rgba(255,200,120,.45)');
+continue;
+}
+R.zooDeck(BP, q.x, q.y, q.w);
+}
+}
+function drawGlow(bg, cam, oy) {
+var v = G.volc, cx, cy = CRATER_Y, gl, rr, gr;
+if (!v || v.glow <= 0.02) return;
+cx = -Math.round(cam * 0.04) % 960 + CRATER_X; gl = Math.min(1.6, v.glow); rr = 24 + 30 * gl;
+bg.save(); bg.globalCompositeOperation = 'lighter';
+gr = bg.createRadialGradient(cx, cy, 0, cx, cy, rr);
+gr.addColorStop(0, 'rgba(255,140,60,' + Math.min(0.4, 0.28 * gl) + ')'); gr.addColorStop(1, 'rgba(255,60,30,0)');
+bg.fillStyle = gr; bg.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+bg.restore();
+}
+function drawMid(g, cam) {
+var v = G.volc, i, s, f, x, y, u, on, k, h, fade;
+if (!v) return;
+for (i = 0; i < G.shots.length; i++) {
+s = G.shots[i]; if (s.type !== 'meteor') continue;
+u = clamp(s.t / T_FALL, 0, 1); x = Math.round(s.tx - cam); y = Math.round(surfaceAt(s.tx, s.y).y);
+on = (G.t >> (u > 0.7 ? 1 : 2)) % 2;
+g.save();
+g.globalAlpha = 0.3 + 0.45 * u; g.fillStyle = '#2a0a10'; g.beginPath(); g.ellipse(x, y - 1, 4 + 12 * u, 1.5 + 2.5 * u, 0, 0, PI * 2); g.fill();
+g.globalAlpha = 0.8 + 0.2 * on; g.strokeStyle = on ? '#ff3048' : '#ffffff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - 1, 22 - 8 * u, 5 - u, 0, 0, PI * 2); g.stroke();
+g.restore();
+}
+if (!v.fires.length) return;
+g.save();
+for (i = 0; i < v.fires.length; i++) {
+f = v.fires[i]; fade = f.t > f.life - 30 ? (f.life - f.t) / 30 : 1;
+g.globalAlpha = 0.5 * fade; g.fillStyle = '#1a0c0c'; g.beginPath(); g.ellipse(Math.round(f.x - cam), f.y, f.w / 2 + 2, 2.5, 0, 0, PI * 2); g.fill();
+}
+g.globalCompositeOperation = 'lighter';
+for (i = 0; i < v.fires.length; i++) {
+f = v.fires[i]; x = Math.round(f.x - cam); y = Math.round(f.y);
+fade = f.t < 10 ? f.t / 10 : f.t > f.life - 30 ? (f.life - f.t) / 30 : 1;
+for (k = -f.w / 2; k < f.w / 2; k += 3) {
+h = Math.max(1, Math.round((7 + 8 * Math.abs(Math.sin(G.t * 0.35 + k * 0.9 + f.x))) * fade * (1 - Math.abs(k) / (f.w * 0.8))));
+g.globalAlpha = 0.8 * fade; g.fillStyle = '#ff3a1a'; g.fillRect(x + k, y - h, 3, h);
+g.fillStyle = '#ff9a2a'; g.fillRect(x + k, y - Math.round(h * 0.65), 3, Math.round(h * 0.65));
+g.fillStyle = '#ffe04a'; g.fillRect(x + k + 1, y - Math.max(1, Math.round(h * 0.3)), 1, Math.max(1, Math.round(h * 0.3)));
+}
+}
+g.restore();
+}
+function meteorDraw(g, s, cam) {
+var x = Math.round(s.x - cam), y = Math.round(s.y), k, r, u, d, sp, ux, uy, L, ax, ay, on;
+u = clamp(s.t / T_FALL, 0, 1); on = (G.t >> (u > 0.7 ? 1 : 2)) % 2;
+ax = Math.round(s.tx - cam); ay = Math.round(surfaceAt(s.tx, s.y).y) - 48 - (on ? 2 : 0);
+g.fillStyle = '#2a0a10'; for (k = 0; k < 5; k++) g.fillRect(ax - 5 + k, ay + k + 1, 11 - 2 * k, 1); g.fillRect(ax - 2, ay - 6, 5, 7);
+g.fillStyle = on ? '#ff3048' : '#ffffff'; for (k = 0; k < 5; k++) g.fillRect(ax - 4 + k, ay + k, 9 - 2 * k, 1); g.fillRect(ax - 1, ay - 6, 3, 6);
+if (y < -30) return;
+sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy) || 1; ux = s.vx / sp; uy = s.vy / sp; L = Math.min(1.6, 0.6 + sp * 0.16);
+for (k = 7; k >= 1; k--) {
+d = k * 6 * L; r = Math.round(2 + k * 0.8);
+g.globalAlpha = 0.5 * (1 - k / 8); g.fillStyle = k % 2 ? '#3a2a2e' : '#54424a';
+g.fillRect(Math.round(x - ux * d) - r, Math.round(y - uy * d) - r, r * 2, r * 2);
+}
+for (k = 5; k >= 1; k--) {
+d = k * 3.2 * L; r = Math.max(1, 6 - k);
+g.globalAlpha = 0.95 - k * 0.12; g.fillStyle = k < 2 ? '#fff0a0' : k < 4 ? '#ffb040' : '#ff5a2a';
+g.fillRect(Math.round(x - ux * d) - r, Math.round(y - uy * d) - r, r * 2, r * 2);
+}
+g.globalAlpha = 1;
+g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35; g.fillStyle = '#ff6a2a'; g.fillRect(x - 11, y - 9, 22, 18); g.fillRect(x - 9, y - 11, 18, 22); g.restore();
+g.fillStyle = '#ff5a2a'; g.fillRect(x - 7, y - 5, 14, 10); g.fillRect(x - 5, y - 7, 10, 14);
+g.fillStyle = '#ffd36a'; g.fillRect(x - 6, y - 4, 12, 8); g.fillRect(x - 4, y - 6, 8, 12);
+g.fillStyle = '#2a1410'; g.fillRect(x - 4, y - 4, 8, 8); g.fillRect(x - 5, y - 3, 10, 6); g.fillRect(x - 3, y - 5, 6, 10);
+g.fillStyle = (s.t >> 2) % 2 ? '#ffb040' : '#ff5a2a'; g.fillRect(x - 3, y - 1, 3, 1); g.fillRect(x, y, 1, 3); g.fillRect(x + 1, y - 3, 2, 1);
+g.fillStyle = '#fff0a0'; g.fillRect(x + 3, y + 3, 2, 2);
+}
+function now() { var v = G.volc; if (v && v.ph === 'idle') v.next = 1; }
+R.Sakurajima = { start: start, update: update, drawFar: drawFar, drawBack: drawBack, drawGlow: drawGlow, drawMid: drawMid, surfaceAt: surfaceAt, now: now, dropAt: dropAt, T_FALL: T_FALL, RUMBLE: RUMBLE };
 })();
 </script>
 <script>
@@ -11309,6 +11582,8 @@ taniyama_end: [
 ],
 hirakawa: [
 { who: 'kurenai', face: 'cheer', text: ['わぁ、丘の上から海が見える！', '夕焼けで、桜島がまっ赤だよ！'] },
+{ who: 'aoi', face: 'surprise', text: ['……待って。あの赤、夕焼けだけじゃないよ。', '桜島が、噴火してる……！'] },
+{ who: 'kurenai', face: 'surprise', text: ['えっ、燃えてる石が、こっちまで飛んでくる！', '隕石みたい……当たらないようにしなきゃ！'] },
 { who: 'aoi', face: 'normal', text: ['平川動物公園……。', '黒瀬さんのカメラの印は、この奥だね。'] },
 { who: 'kurenai', face: 'wonder', text: ['でも、なんか静かすぎない？', '動物の声が、ぜんぜん聞こえないよ。'] },
 { who: 'aoi', face: 'puzzled', text: ['檻に、帝国の旗……。', 'みんな、閉じこめられてる。'] },
