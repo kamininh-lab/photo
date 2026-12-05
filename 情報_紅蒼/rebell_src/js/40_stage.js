@@ -184,31 +184,41 @@
       //   帝国に乗っ取られた園内を、右へ進む。岩（blocks）を登り、お堀（穴）をゴンドラ（movers の 'gondola'）や足場で渡る。
       //   signs = 案内板 [x, 文字]（文字は 90_main.js の dayDecals）。cages = 檻 [x, 中の動物]（絵だけ）
       //   ボスは、帝国の機獣（重機兵ガーディアンの動きを使い、ツノ・キバ・尾を描き足したもの。skin: 'beast'）。倒すと、大倉 咲が現れる（会話 beast_end）
-      id: 'hirakawa', ch: 2, day: true, dusk: true, title: '第2話　夕暮れの動物公園', sub: 'STAGE 2  -  HIRAKAWA ZOO', bgm: 'school', len: 4600,
+      // 2026-12-05 に難しくした（要望「動物園のステージが簡単なので、もっとステージのアクション要素を難しくして」）。
+      //   ユーザーの答え: 動物型の新しい敵・足場と罠を難しく・ボスに新しい技。難しさは「かなり」（何度かやりなおす前提）。
+      //   機獣ザル（monkey）・機獣フラミンゴ（bird）・機獣サイ（rhino）とボスの新しい技は 56_zoo_beasts.js。ボスの体力 760 → 1150。
+      //   お堀を広げ（ゴンドラの乗り継ぎ・崩れる足場・フラミンゴに狙われるデッキ）、いばらの上を崩れる足場で渡り、レーザーを交互に点く並びにした。
+      //   待ち伏せは「檻が開いた」機獣の 3 波。cages の 'open' = 扉の開いた空の檻。並べ方・数字は、すべて私の解釈
+      id: 'hirakawa', ch: 2, day: true, dusk: true, title: '第2話　夕暮れの動物公園', sub: 'STAGE 2  -  HIRAKAWA ZOO', bgm: 'school', len: 5400,
       talk: 'hirakawa',
-      ground: [[0, 980], [1076, 2100], [2196, 3200], [3296, 4600]],
-      blocks: [[360, 60, 34], [420, 60, 62], [760, 56, 40], [1300, 64, 36], [1364, 64, 70], [1700, 56, 44], [2400, 60, 36], [2460, 60, 66], [3420, 60, 36]],
-      spikes: [[600, 36], [1500, 36], [1880, 150], [3560, 36]],
-      springs: [880, 2280],
-      movers: [[975, 150, 50, 72, 0, 170, 'gondola'], [1872, 146, 52, 106, 0, 200, 'gondola'], [2096, 150, 50, 74, -10, 170, 'gondola'], [3196, 150, 50, 62, 0, 160, 'gondola']],
-      crumbles: [[2610, 156, 40], [2676, 132, 40]],
-      lasers: [[1620, 181, 40, 150, 0], [3640, 181, 40, 150, 50]],
-      plats: [[500, 120, 70], [640, 96, 60], [840, 128, 60], [1180, 120, 70], [1440, 96, 64], [1600, 124, 60], [2010, 112, 60], [2330, 112, 60],
-      [2540, 124, 60], [2744, 104, 70], [3000, 120, 70], [3110, 96, 60], [3480, 116, 64]],
-      enemies: [['robot', 300], ['drone', 560, 70], ['robot', 700], ['drone', 800, 60], ['robot', 1280], ['drone', 1460, 50],
-      ['robot', 1580], ['robot', 1780], ['drone', 1980, 60], ['robot', 2380], ['drone', 2520, 70], ['drone', 3400, 60], ['robot', 3520], ['robot', 3700]],
-      ambushes: [
-        { trigger: 2840, arena: [2670, 3190], waves: [[['robot', 2720], ['robot', 3140], ['drone', 2860, 132], ['drone', 3040, 132]], [['robot', 2710], ['robot', 2980], ['robot', 3150], ['drone', 2800, 132], ['drone', 3080, 132]]] }
-      ],
-      items: [['crystal', 390, 136], ['crystal', 450, 108], ['crystal', 535, 100], ['crystal', 670, 76], ['crystal', 870, 108], ['crystal', 1000, 126], ['crystal', 1050, 126],
-      ['crystal', 1215, 100], ['chest', 1396, 100], ['crystal', 1472, 76], ['crystal', 1630, 104], ['crystal', 1900, 122], ['crystal', 1960, 122], ['crystal', 2040, 92],
-      ['potion', 2130, 126], ['crystal', 2360, 92], ['crystal', 2490, 104], ['crystal', 2630, 136], ['crystal', 2696, 112], ['chest', 2778, 104], ['crystal', 3030, 100],
-      ['crystal', 3140, 76], ['crystal', 3222, 126], ['crystal', 3510, 96], ['potion', 3760, 176]],
-      checkpoints: [150, 1120, 2240, 3740],
-      posters: [240, 2180],
-      signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1100, 'ゾウ', 'ELEPHANT'], [2220, 'フラミンゴ', 'FLAMINGO'], [3310, 'コアラ館', 'KOALA HOUSE']],
-      cages: [[520, 'giraffe'], [1150, 'elephant'], [1640, 'zebra'], [2290, 'flamingo'], [2960, 'giraffe'], [3350, 'koala']],
-      boss: { type: 'guard', skin: 'beast', hp: 760, x: 4340, arena: [3820, 4580], trigger: 3910, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
+      ground: [[0, 1000], [1210, 2300], [2640, 3540], [3840, 5400]],
+      blocks: [[360, 60, 34], [420, 60, 62], [760, 56, 40], [1420, 60, 34], [1480, 60, 66], [2166, 46, 30], [2212, 46, 58]],
+      spikes: [[580, 60], [1900, 190], [4380, 64]],
+      springs: [4060],
+      // お堀 1: ゴンドラ 1 台（フラミンゴが上から）。お堀 2: ゴンドラ 2 台の乗り継ぎ（間に小さな崩れる足場）。お堀 3: 崩れる足場 2 つ → デッキ（フラミンゴが狙う）→ 崩れる足場
+      //   movers の順番で動きのずれ（ph = 番号 × 37）が決まる。奥のゴンドラ（2600 から左へ）を先に書くと、手前のゴンドラが右の端に着くころ、奥のゴンドラが近づいてくる
+      movers: [[990, 150, 52, 166, 0, 190, 'gondola'], [2600, 128, 48, -126, 20, 200, 'gondola'], [2290, 150, 48, 120, 0, 200, 'gondola']],
+      crumbles: [[1972, 140, 34], [2044, 150, 34], [2448, 176, 26], [3560, 168, 34], [3634, 150, 34], [3786, 150, 34]],
+      lasers: [[2800, 181, 34, 110, 0], [2858, 150, 34, 110, 55], [2916, 181, 34, 110, 55], [4470, 181, 40, 100, 30]],
+      plats: [[500, 120, 70], [640, 96, 60], [840, 128, 60], [1890, 150, 44], [3160, 130, 120], [3706, 132, 40], [4090, 104, 60], [4190, 80, 56]],
+      enemies: [['robot', 300], ['monkey', 670, 96], ['bird', 820, 74], ['monkey', 930], ['bird', 1110, 72],
+      ['drone', 1460, 60], ['robot', 1700], ['rhino', 1830], ['monkey', 1912, 150], ['bird', 2000, 74], ['monkey', 2189], ['monkey', 2235],
+      ['drone', 2760, 70], ['bird', 3490, 74], ['bird', 3760, 74], ['drone', 4150, 70], ['monkey', 4218, 80], ['rhino', 4330], ['bird', 4420, 74]],
+      ambushes: [{ trigger: 3110, arena: [3000, 3440], msg: '檻が開いた！ ― 機獣たちを倒しきるまで、先へ進めない', waves: [
+        [['monkey', 3040], ['monkey', 3400], ['bird', 3220, 80]],
+        [['rhino', 3060], ['robot', 3380], ['bird', 3140, 80], ['bird', 3320, 80]],
+        [['monkey', 3030], ['monkey', 3410], ['robot', 3060], ['drone', 3120, 120], ['drone', 3320, 120]]] }],
+      items: [['crystal', 390, 136], ['crystal', 450, 108], ['crystal', 535, 100], ['crystal', 670, 76], ['crystal', 788, 130], ['crystal', 870, 108],
+      ['crystal', 1060, 126], ['crystal', 1130, 126], ['crystal', 1450, 136], ['chest', 1510, 126], ['crystal', 1640, 168], ['crystal', 1780, 168],
+      ['crystal', 1912, 128], ['crystal', 1989, 118], ['crystal', 2061, 128], ['potion', 2108, 176], ['crystal', 2189, 140], ['crystal', 2235, 112],
+      ['crystal', 2400, 126], ['crystal', 2540, 108], ['crystal', 2832, 140], ['crystal', 2950, 140], ['chest', 3220, 130], ['crystal', 3490, 150],
+      ['crystal', 3577, 146], ['crystal', 3651, 128], ['crystal', 3801, 128], ['crystal', 3960, 170], ['crystal', 4110, 82], ['crystal', 4140, 82],
+      ['chest', 4230, 80], ['potion', 4524, 176]],
+      checkpoints: [150, 1254, 2690, 3880, 4560],
+      posters: [240, 3470],
+      signs: [[60, '平川動物公園', 'HIRAKAWA ZOO'], [1234, 'ゾウ', 'ELEPHANT'], [2096, 'サル山', 'MONKEY HILL'], [2664, 'フラミンゴ', 'FLAMINGO'], [3930, 'コアラ館', 'KOALA HOUSE']],
+      cages: [[520, 'giraffe'], [1284, 'elephant'], [1740, 'open'], [2716, 'flamingo'], [3200, 'open'], [4010, 'koala'], [4250, 'open']],
+      boss: { type: 'guard', skin: 'beast', hp: 1150, x: 5140, arena: [4620, 5380], trigger: 4710, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
     },
     {
       // 第2章 第3話（喜入）: シューティング。shooter = 世界の更新と描画を R.Shooter（70_shooter.js。rebell_src/stg の断片から make_shooter.py が作る）に任せる。
@@ -796,14 +806,29 @@
     for (var i = x + 8; i < x + w; i += 10) P.rect(i, y + 1, 1, 4, '#7a5028');
     P.rect(x + 4, y + 6, 3, 10, '#7a5028'); P.rect(x + w - 7, y + 6, 3, 10, '#7a5028'); P.line(x + 6, y + 14, x + 16, y + 6, 1, '#7a5028'); P.line(x + w - 6, y + 14, x + w - 16, y + 6, 1, '#7a5028');
   }
-  function thorns(P, x, w) {      // いばらの柵（帝国が張った。触れると痛い）
+  function zooThorns(P, x, w) {      // いばらの柵（帝国が張った。触れると痛い）。名前は zoo〜（外伝の城の絵で同じ名前の thorns / cage を足したとき（788f603）から、動物園の檻といばらが描かれなくなっていた。2026-12-05 に直した）
     P.rect(x, GY - 3, w, 3, '#3a2a30');
     for (var i = 0; i + 6 <= w; i += 6) { P.poly([[x + i, GY - 3], [x + i + 3, GY - 12], [x + i + 6, GY - 3]], '#8a1024'); P.poly([[x + i + 2, GY - 3], [x + i + 3, GY - 10], [x + i + 3, GY - 3]], '#ff4a5e'); }
   }
-  function cage(P, r, x, kind) {      // 檻（帝国の旗つき）。中に、動物の影
-    var w = 76, h = 62, y = GY - h, k;
+  function zooCage(P, r, x, kind) {      // 檻（帝国の旗つき）。中に、動物の影。kind 'open' = 機獣が出ていったあとの、扉の開いた空の檻（2026-12-05。絵は私の解釈）
+    var w = 76, h = 62, y = GY - h, k, open = kind === 'open', d0 = x + 26, d1 = x + 50;
     P.rect(x, y, w, h, 'rgba(30,24,44,.55)');
     var ax = x + w / 2, ay = GY - 2, col = '#1c1630';
+    if (open) {
+      P.rect(x + 6, ay - 1, 14, 1, '#5a5068'); P.line(x + 20, ay - 1, x + 25, ay - 5, 1, '#5a5068'); P.disc(x + 26, ay - 6, 1.5, '#8a80a0');      // ちぎれた鎖
+      P.rect(x + 58, ay - 3, 6, 3, '#4a4458'); P.rect(x + 59, ay - 3, 2, 1, '#8a80a0'); P.px(x + 66, ay - 1, '#ffd36a');      // 機械の部品
+      for (k = 0; k < 3; k++) P.line(x + 8 + k * 4, y + 20 + k, x + 14 + k * 4, y + 34 + k, 1, '#8a80a0');      // 内側のひっかき傷
+      for (k = x; k <= x + w; k += 6) { if (k > d0 && k < d1) continue; P.rect(k, y, 2, h, '#5a5068'); P.rect(k, y, 1, h, '#8a80a0'); }
+      P.line(d0, y + 2, d0 - 3, y + 30, 2, '#5a5068'); P.line(d0 - 3, y + 30, d0, GY - 4, 2, '#5a5068');      // 押し広げられた、ふちの格子
+      P.rect(x - 2, y - 4, w + 5, 5, '#3a3048'); P.rect(x - 2, y - 4, w + 5, 1, '#8a80a0'); P.rect(x - 2, GY - 4, w + 5, 4, '#3a3048');
+      // 開いた扉（手前へ斜めに開いて、細く見える）
+      P.rect(d1, y + 2, 2, h - 6, '#3a3048');
+      for (k = 0; k < 5; k++) { P.rect(d1 + 3 + k * 3, y + 4 + k * 2, 1, h - 10 - k * 3, '#8a80a0'); }
+      P.line(d1 + 1, y + 3, d1 + 16, y + 12, 2, '#3a3048'); P.line(d1 + 1, GY - 5, d1 + 16, GY - 8, 2, '#3a3048');
+      P.rect(d0 + 4, GY - 4, 8, 4, '#7a1020'); P.rect(d0 + 5, GY - 3, 3, 1, '#ff3048'); P.px(d0 + 10, GY - 5, '#5a5068');      // 壊れて落ちた錠
+      P.rect(x + w - 10, y - 26, 2, 24, '#5a5068'); P.rect(x + w - 8, y - 26, 12, 9, '#a00a1e'); P.rect(x + w - 4, y - 23, 3, 3, '#ffd36a');      // 帝国の旗
+      return;
+    }
     if (kind === 'giraffe') { P.rect(ax - 12, ay - 22, 20, 10, col); P.rect(ax - 11, ay - 12, 3, 12, col); P.rect(ax + 4, ay - 12, 3, 12, col); P.line(ax + 6, ay - 20, ax + 14, ay - 50, 4, col); P.rect(ax + 12, ay - 54, 10, 5, col); }
     else if (kind === 'elephant') { P.ell(ax - 4, ay - 20, 20, 15, col); P.rect(ax - 18, ay - 10, 6, 10, col); P.rect(ax + 4, ay - 10, 6, 10, col); P.ell(ax + 16, ay - 26, 10, 10, col); P.line(ax + 24, ay - 22, ax + 27, ay - 4, 3, col); }
     else if (kind === 'zebra') { P.rect(ax - 14, ay - 24, 26, 11, col); P.rect(ax - 13, ay - 13, 3, 13, col); P.rect(ax + 7, ay - 13, 3, 13, col); P.line(ax + 10, ay - 22, ax + 17, ay - 34, 5, col); P.rect(ax + 14, ay - 38, 10, 6, col); }
@@ -845,7 +870,7 @@
       for (k = GY + 38; k < R.H; k += 10) for (x = x0 - ((k / 10 | 0) % 2) * 9; x < x1; x += 18) { P.rect(x, k, 17, 9, r() < 0.5 ? '#7a6c5e' : '#948472'); P.rect(x, k, 17, 1, '#a89884'); }
       P.rect(x0, GY, 2, R.H - GY, '#a89884'); P.rect(x1 - 2, GY, 2, R.H - GY, '#5a4e42');
     });
-    (S.cages || []).forEach(function (q) { cage(P, r, q[0], q[1]); });
+    (S.cages || []).forEach(function (q) { zooCage(P, r, q[0], q[1]); });
     // 案内板（文字は 90_main.js の dayDecals）と、帝国の手配書
     (S.signs || []).forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#6a4a30'); P.rect(q[0] + 55, GY - 44, 3, 44, '#6a4a30'); P.rect(q[0], GY - 72, 62, 30, '#3a2a20'); P.rect(q[0] + 2, GY - 70, 58, 26, '#f4e8c8'); P.rect(q[0] + 2, GY - 70, 58, 2, '#4a9a5c'); });
     (S.posters || []).forEach(function (px) {
@@ -861,7 +886,7 @@
     P.rect(bx + 92, GY - 44, 36, 44, '#4a3a2a'); P.rect(bx + 94, GY - 42, 32, 42, '#1c1630');
     P.rect(bx + 60, GY - 122, 3, 30, '#5a5068'); P.rect(bx + 63, GY - 122, 22, 14, '#a00a1e'); P.rect(bx + 71, GY - 118, 5, 5, '#ffd36a');
     S.blocks.forEach(function (b) { rock(P, r, b[0], b[2], b[1], S); });
-    S.spikes.forEach(function (k2) { thorns(P, k2[0], k2[1]); });
+    S.spikes.forEach(function (k2) { zooThorns(P, k2[0], k2[1]); });
     S.plats.forEach(function (p) { deck(P, p[0], p[1], p[2]); });
     return cv;
   }
