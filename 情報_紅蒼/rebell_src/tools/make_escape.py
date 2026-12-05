@@ -34,6 +34,10 @@ rep("g.fillStyle = style === 1 ? '#1d3557' : style === 2 ? '#1f6b45' : style ===
 rep("else if (style !== 3 && style !== 4) { g.strokeStyle = style ? '#f3e9c6' : '#2b2b2b';", "else if (style !== 3 && style !== 4) { g.strokeStyle = '#8a2a30';")
 rep("g.fillStyle = style === 3 ? '#4a4d50' : style === 4 ? '#d9d2bd' : style === 5 ? '#1a1a1a' : style ? '#ffffff' : '#16233b';",
     "g.fillStyle = style === 3 ? '#5a1418' : style === 4 ? '#e0b070' : style === 5 ? '#1a1a1a' : style ? '#f0c890' : '#e4b878';")
+# --- 空と水：紅い月を大きく、水は血の色に ---
+rep("disc = smoothstep(0.99900, 0.99925, s)", "disc = smoothstep(0.99560, 0.99610, s)")
+rep("dk = 7.0;", "dk = 9.0;")
+rep("rgba(38,120,170,.80)", "rgba(120,8,18,.88)")
 # --- 城の飾り ---
 rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build();\n  buildGrid();")
 # --- 描画：見張りなど、毎コマ作り直す立体 ---

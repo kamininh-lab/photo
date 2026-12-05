@@ -8,7 +8,7 @@
 //  tools/make_escape.py が、校内探索.html にこのファイルを差しこんで hime_escape.html を作る
 // ============================================================
 const ESC = {
-  on: true, speaker: 'このみ姫', phase: 0, busy: false, crouch: false, alert: 0, ready: false, won: false,
+  on: true, speaker: 'このみ姫', phase: 0, docs: 0, docN: 0, busy: false, crouch: false, alert: 0, ready: false, won: false,
   guards: [], t: 0, noiseT: 0, caughtN: 0, sayQ: [], beatT: 0, embedded: false,
 };
 const ESC_SAVE = 'rebell_hime_escape_v1';
@@ -197,6 +197,15 @@ function escGuardDefs() {
   add({ pts: [[70, -4.2, 92], [16, -4.2, 92], [16, -4.2, 70], [70, -4.2, 70]], loop: 1, wait: 0.5 });
   add({ pts: [[58, -4.2, 105], [84, -4.2, 105]], wait: 2.5 });
   add({ pts: [[79.5, -4.2, 109.5]], post: 1, look: [0, 75] });
+  // 鍵を二つ取ると、姫がいないことに気づかれて、見張りが増える（from = その数の鍵を取ってから出てくる）
+  { const c = cor('本館', 1); if (c) add({ pts: [c[1], c[0]], wait: 1.2, t0: 0.4, from: 2 }); }
+  add({ pts: [[92, 0.45, 88], [92, 0.45, 44]], wait: 1.5, from: 2 });
+  add({ pts: [[20, -4.2, 34], [66, -4.2, 88]], wait: 1.5, from: 2 });
+  add({ pts: [[66, -4.2, 34], [20, -4.2, 88]], wait: 1.5, t0: 0.5, from: 2 });
+  add({ pts: [[84, -4.2, 105], [58, -4.2, 105]], wait: 2.0, t0: 0.3, from: 2 });
+  add({ pts: [[120, 0, -11], [138, 0, 5]], wait: 1.5, from: 2 });
+  // 鍵が三つそろうと、閲兵場の機兵が一体、動きだす。どこにいても、ゆっくり追ってくる
+  add({ pts: [[44, -4.2, 25.2]], post: 1, look: [180, 0], from: 3, hunter: 1 });
   return D;
 }
 function escMakeGuards() {
@@ -212,7 +221,7 @@ function escMakeGuards() {
       for (let k = 0; k < m; k++) { const p = nvPath(idx[k], idx[(k + 1) % n], 120000); if (!p) { ok = false; break; } legs.push(p); }
       if (!ok) continue;
     }
-    const g = { d, idx, legs, post: !!d.post || idx.length < 2, home: idx[0] };
+    const g = { d, idx, legs, post: !!d.post || idx.length < 2, home: idx[0], from: d.from || 0, hunter: !!d.hunter };
     escResetGuard(g); ESC.guards.push(g);
   }
 }
@@ -242,13 +251,17 @@ function escMove(g, sp, dt, turn) {
   return false;
 }
 function escGoto(g, node, cap) {
-  const a = nvNear(g.x, g.y, g.z, 2.5);
+  // いま向かっている点がすぐそばなら、そこから先を引き直す（階段の途中で、となりの段の点を拾って引っかからないように）
+  let a = -1;
+  if (g.path && g.pi < g.path.length) { const i = g.path[g.pi]; if (Math.hypot(NV.x[i] - g.x, NV.z[i] - g.z) < 1.2 && Math.abs(NV.y[i] - g.y) < 0.8 && !g.stuck) a = i; }
+  if (a < 0) a = nvNear(g.x, g.y, g.z, 2.5);
   const p = a >= 0 && node >= 0 ? nvPath(a, node, cap || 40000) : null;
   if (p) { g.path = p; g.pi = 0; return true; }
   return false;
 }
 function escResume(g) {                       // もとの巡回へ戻る
   g.st = 'patrol'; g.susp = Math.min(g.susp, 0.2);
+  if (g.hunter) { g.st = 'hunt'; g.repT = 0; return; }
   if (g.post) { if (!escGoto(g, g.home, 120000)) { g.x = NV.x[g.home]; g.y = NV.y[g.home]; g.z = NV.z[g.home]; } g.back = 1; return; }
   const n = g.idx.length, tgt = g.idx[g.d.loop ? (g.leg + 1) % n : g.dir > 0 ? g.leg + 1 : g.leg];
   if (!escGoto(g, tgt, 120000)) escResetGuard(g);
@@ -269,7 +282,17 @@ function escGuardTick(g, dt, PS) {
     g.susp = Math.min(1, g.susp + dt / fill); g.last = PS.node; g.lx = P.x; g.lz = P.z; g.lost = 0;
   } else { g.susp = Math.max(0, g.susp - dt * (chase ? 0 : 0.32)); g.lost += dt; }
   // --- 状態 ---
-  if (g.st === 'patrol') {
+  if (g.hunter) {                              // 追ってくる機兵：姫のいる場所へ、ゆっくり歩きつづける
+    if (g.st === 'patrol' || g.st === 'sus' || g.st === 'inv') { g.st = 'hunt'; g.repT = 0; }
+    if (g.st === 'hunt') {
+      if (g.susp >= 1) return escAlarm(g);
+      if (dist < 1.15 && Math.abs(dy) < 1.3 && seen && !ESC.busy) return escCaught(g);
+      g.repT -= dt;
+      if (g.repT <= 0) { g.repT = 2.4; if (PS.node >= 0) escGoto(g, PS.node, 90000); }
+      escMove(g, PS.walk * 0.82, dt, 4);
+    }
+  }
+  if (g.st === 'hunt') { /* 上で動かした */ } else if (g.st === 'patrol') {
     if (g.susp >= 1) return escAlarm(g);
     if (g.susp > 0.3 && seen) { g.st = 'sus'; g.t = 0; g.sp = 0; return; }
     if (g.post && !g.back) {
@@ -301,7 +324,7 @@ function escGuardTick(g, dt, PS) {
     if (!seen && g.lost < 1.3) g.last = PS.node;                 // 見失ってすぐは、行った向きの見当がつく
     g.repT -= dt;
     if (g.repT <= 0) { g.repT = 0.35; if (g.last >= 0) escGoto(g, g.last, 25000); }
-    const arrived = escMove(g, PS.run * 0.93, dt, 9);
+    const arrived = escMove(g, PS.run * (g.hunter ? 0.8 : 0.93), dt, 9);      // 機兵は重いので、追うときも見張りよりおそい
     if (seen && dist < 3) { g.yaw += clamp(angD(Math.atan2(dx, -dz), g.yaw), -9 * dt, 9 * dt); }
     if (arrived && !seen && g.lost > 0.8) { g.st = 'search'; g.t = 0; g.sy = g.yaw; }
     if (g.lost > 14) escResume(g);
@@ -318,8 +341,12 @@ function escGuardTick(g, dt, PS) {
   if (g.sp > 0) {
     g.stT = (g.stT || 0) + dt;
     if (g.stT > 1.2) {
-      if (Math.hypot(g.x - g.sx, g.z - g.sz) < g.sp * 0.25) { g.stuck++; if (g.stuck > 3) { escResetGuard(g); } else if (g.st !== 'chase') { const e = g.path && g.path.length ? g.path[g.path.length - 1] : -1; if (!escGoto(g, e, 60000)) escResume(g); } }
-      else g.stuck = 0;
+      if (Math.hypot(g.x - g.sx, g.z - g.sz) < g.sp * 0.25) {
+        g.stuck++;
+        // 手すりの角などに引っかかったら、すぐ先の点へ寄せる（道そのものは、歩ける場所だけをつないである）
+        if (g.path && g.pi < g.path.length) { const i = g.path[g.pi]; if (Math.hypot(NV.x[i] - g.x, NV.z[i] - g.z) < 1.6 && Math.abs(NV.y[i] - g.y) < 1.0) { g.x = NV.x[i]; g.y = NV.y[i]; g.z = NV.z[i]; if (g.pi < g.path.length - 1) g.pi++; g.stuck = 0; g.stT = 0; g.sx = g.x; g.sz = g.z; return; } }
+        if (g.stuck > 3) { escResetGuard(g); } else if (g.st !== 'chase') { const e = g.path && g.path.length ? g.path[g.path.length - 1] : -1; if (!escGoto(g, e, 60000)) escResume(g); }
+      } else g.stuck = 0;
       g.stT = 0; g.sx = g.x; g.sz = g.z;
     }
   } else { g.stT = 0; g.sx = g.x; g.sz = g.z; }
@@ -329,7 +356,7 @@ function escAlarm(g) {
   escSfx('alarm');
   if (!ESC.alertSaid || ESC.t - ESC.alertSaid > 20) { ESC.alertSaid = ESC.t; toast('見つかった！', '走って、視界の外へ。見失わせれば、見張りは持ち場へ戻ります'); }
   for (const o of ESC.guards) {                // 声の届く仲間は、様子を見に来る
-    if (o === g || (o.st !== 'patrol' && o.st !== 'sus')) continue;
+    if (o === g || o.from > ESC.phase || o.hunter || (o.st !== 'patrol' && o.st !== 'sus')) continue;
     if (Math.hypot(o.x - g.x, o.z - g.z) < 22 && Math.abs(o.y - g.y) < 4.5 && g.last >= 0 && escGoto(o, g.last, 30000)) { o.st = 'inv'; o.t = 0; o.wait = 0; }
   }
 }
@@ -337,11 +364,11 @@ function escNoise() {                         // 走る足音を聞きつける
   const node = nvNear(P.x, P.y, P.z, 2);
   if (node < 0) return;
   for (const g of ESC.guards) {
-    if (g.st !== 'patrol') continue;
+    if (g.st !== 'patrol' || g.from > ESC.phase || g.hunter) continue;
     if (Math.hypot(g.x - P.x, g.z - P.z) < 8.5 && Math.abs(g.y - P.y) < 2 && escGoto(g, node, 12000)) { g.st = 'inv'; g.t = 0; g.wait = 0; g.susp = Math.max(g.susp, 0.25); g.lx = P.x; g.lz = P.z; }
   }
 }
-function escSfx(kind) {
+function escSfx(kind, v) {
   if (!auLive()) return;
   const t = AU.ctx.currentTime + 0.02, d = AU.sfx;
   if (kind === 'alarm') { auTone(t, 0.32, 520, 780, 0.11, 0.01, d, 'sawtooth'); auTone(t + 0.16, 0.5, 780, 390, 0.09, 0.01, d, 'square'); auNoise(t, 0.4, 'bandpass', 1800, 2, 0.05, 0.01, d); }
@@ -350,6 +377,99 @@ function escSfx(kind) {
   else if (kind === 'key') { for (const [m, k] of [[76, 0], [83, 0.12], [88, 0.24], [95, 0.4]]) auBell(m, t + k, 0.09, 1.8, d); }
   else if (kind === 'gate') { for (const [m, k] of [[64, 0], [71, 0.2], [76, 0.4], [83, 0.6], [88, 0.9]]) auBell(m, t + k, 0.1, 3.2, d); auNoise(t, 2.2, 'lowpass', 300, 1, 0.1, 0.4, d); }
   else if (kind === 'sus') { auTone(t, 0.18, 330, 392, 0.05, 0.01, d, 'triangle'); }
+  else if (kind === 'thud') { const k = v || 0.5; auTone(t, 0.22, 48, 30, 0.42 * k, 0.005, d); auNoise(t, 0.12, 'lowpass', 220, 1, 0.16 * k, 0.005, d); auTone(t + 0.05, 0.08, 900, 400, 0.02 * k, 0.005, d, 'square'); }
+  else if (kind === 'stone') { auNoise(t, 0.07, 'bandpass', 2600, 3, 0.16, 0.002, d); auTone(t, 0.06, 1500, 700, 0.06, 0.002, d, 'triangle'); auNoise(t + 0.16, 0.05, 'bandpass', 2100, 3, 0.08, 0.002, d); }
+  else if (kind === 'throw') { auNoise(t, 0.16, 'bandpass', 900, 1, 0.05, 0.03, d); }
+  else if (kind === 'bell') { for (let k = 0; k < 4; k++) { auBell(41, t + k * 1.5, 0.22, 5.5, d); auBell(29, t + k * 1.5, 0.16, 6.5, d); } }
+  else if (kind === 'eye') { auTone(t, 0.6, 180, 720, 0.09, 0.02, d, 'sawtooth'); auTone(t + 0.3, 0.7, 720, 700, 0.06, 0.02, d, 'square'); }
+  else if (kind === 'doc') { auBell(81, t, 0.07, 1.6, d); auBell(88, t + 0.1, 0.05, 2.2, d); }
+  else if (kind === 'wake') { auTone(t, 1.8, 36, 70, 0.3, 0.3, d, 'sawtooth'); auNoise(t, 1.6, 'lowpass', 400, 1, 0.14, 0.4, d); auTone(t + 1.5, 0.7, 880, 220, 0.07, 0.01, d, 'square'); }
+  else if (kind === 'amb') {                    // 城の音：低い鐘と、うなり
+    const n = ESC.ambN = (ESC.ambN || 0) + 1, N = [38, 45, 44, 41, 38, 46, 45, 37];
+    auBell(N[n % 8], t, 0.06, 5.0, d); if (n % 2 === 0) auBell(N[n % 8] - 12, t + 0.02, 0.05, 6.0, d);
+    if (n % 3 === 0) { auTone(t, 7.5, 55, 51.5, 0.035, 2.0, d, 'sawtooth'); auTone(t, 7.5, 82.4, 81.2, 0.018, 2.5, d, 'triangle'); }
+    if (n % 7 === 3) auNoise(t, 3.5, 'bandpass', 420, 6, 0.03, 1.2, d);
+  }
+}
+
+// ---------- 監視の眼（外を見まわる光の輪）----------
+// 光の輪の中に立ちつづけると、近くの見張りが様子を見に来る。物かげ（眼から見えない場所）なら照らされない
+const ESC_EYES = [
+  { cx: 25, cz: 46, ax: 9, az: 13, w: 0.11, ph: 0, y: -4.2 }, { cx: 59, cz: 52, ax: 9, az: 15, w: 0.09, ph: 2, y: -4.2 }, { cx: 42, cz: 85, ax: 22, az: 5, w: 0.08, ph: 4, y: -4.2 },
+  { cx: 79.5, cz: 103.5, ax: 9, az: 2.5, w: 0.10, ph: 1, y: -4.2 }, { cx: 129, cz: -3, ax: 11, az: 5, w: 0.09, ph: 3, y: 0 },
+];
+function escEyes(dt, PS) {
+  const out = hmapAt(P.x, P.z) <= P.eyeY;
+  for (const e of ESC_EYES) {
+    e.x = e.cx + e.ax * Math.sin(ESC.t * e.w + e.ph); e.z = e.cz + e.az * Math.sin(ESC.t * e.w * 1.31 + e.ph * 1.7); e.cd = Math.max(0, (e.cd || 0) - dt);
+    const r = ESC.crouch ? 2.3 : 3.1;
+    const inn = out && !ESC.busy && Math.abs(P.y - e.y) < 1.6 && Math.hypot(P.x - e.x, P.z - e.z) < r && escLos(e.x, e.y + 6.5, e.z, P.x, P.y + 1.0, P.z);
+    e.k = clamp((e.k || 0) + (inn ? dt / 0.75 : -dt / 1.5), 0, 1);
+    if (e.k >= 1 && e.cd <= 0) {
+      e.cd = 8; e.k = 0.5; escSfx('eye'); toast('監視の眼に、照らされた', '近くの見張りが、様子を見に来る。光の輪の外へ');
+      escLure(PS.node, P.x, P.y, P.z, 42, 0.35);
+    }
+  }
+}
+// 音のした場所へ、近くの見張りを呼ぶ
+function escLure(node, x, y, z, rad, susp) {
+  if (node < 0) return 0;
+  let n = 0;
+  for (const g of ESC.guards) {
+    if (g.from > ESC.phase || g.hunter || (g.st !== 'patrol' && g.st !== 'sus')) continue;
+    if (Math.hypot(g.x - x, g.z - z) < rad && Math.abs(g.y - y) < 3 && escGoto(g, node, 30000)) { g.st = 'inv'; g.t = 0; g.wait = 0; g.susp = Math.max(g.susp, susp || 0.2); g.lx = x; g.lz = z; n++; }
+  }
+  return n;
+}
+// ---------- 石を投げる（F）----------
+function escThrow() {
+  if (ESC.busy || !ESC.ready || !ST.started || (ESC.stoneT || 0) > 0 || ESC.stone) return;
+  const ey = P.y + ESC.eyeH(), sx = Math.sin(P.yaw), sz = -Math.cos(P.yaw);
+  let t = 1;
+  for (let k = 1.5; k <= 13; k += 0.5) { if (!escLos(P.x, ey, P.z, P.x + sx * k, ey - 0.25, P.z + sz * k)) break; t = k; }
+  t = Math.max(1, t - 0.4);
+  const x = P.x + sx * t, z = P.z + sz * t;
+  let node = nvNear(x, P.y, z, 2.5), y = P.y;
+  if (node < 0) for (const dy of [-0.5, -1, -1.5, -2, -3, -4.4]) { node = nvNear(x, P.y + dy, z, 2); if (node >= 0) break; }
+  if (node >= 0) y = NV.y[node]; else node = nvNear(P.x, P.y, P.z, 2.5);
+  ESC.stone = { x0: P.x + sx * 0.4, y0: ey - 0.2, z0: P.z + sz * 0.4, x1: x, y1: y + 0.05, z1: z, t: 0, node };
+  ESC.stoneT = 2.5; escSfx('throw');
+}
+function escStoneTick(dt) {
+  ESC.stoneT = Math.max(0, (ESC.stoneT || 0) - dt);
+  const s = ESC.stone; if (!s) return;
+  s.t += dt / 0.6;
+  if (s.t < 1) return;
+  ESC.stone = null; escSfx('stone');
+  const n = escLure(s.node, s.x1, s.y1, s.z1, 13, 0.2);
+  if (!ESC.stoneSaid) { ESC.stoneSaid = 1; toast('石が、音を立てた', n ? '見張りが、音のしたほうを見に行く。そのすきに' : '近くに見張りがいれば、音のしたほうを見に行く'); }
+}
+// ---------- 文書（集めなくても脱出できる。帝国のたくらみが分かる）----------
+const ESC_DOCS = [
+  { room: '図書室', title: '「管理」の計画書', text: '鹿児島の全土を、帝国の帳面にのせる。町の灯りも、道も、人の行き来も。――すべてを数え、すべてを決める。' },
+  { room: '会議室', title: '布告の下書き', text: '「帝国の許しなく、夜に出歩くことを禁ず」。……日付は、まだ書かれていない。' },
+  { room: '視聴覚室', title: '監視の間の報告', text: '奄美の浜にて、機兵に潮の満ち引きを測らせている。海もまた、管理できる。' },
+  { room: '物理・地学講義室', title: '工房の覚え書き', text: '機兵は、眠らない。恐れない。問い返さない。――だから、数をふやす。' },
+  { room: '生徒支援室', title: '尋問室の命令書', text: '次の地、与論島。南の果ての島まで、帳面にのせよ。' },
+];
+function escDocCount() { let n = 0; for (const d of ESC_DOCS) if (!d.off && (ESC.docs & d.bit)) n++; return n; }
+function escDocInit() {
+  let k = 0; ESC.docN = 0;
+  for (const d of ESC_DOCS) {
+    d.bit = 1 << k++;
+    const r = ROOMS.find(q => q.name === d.room), i = r ? nvNear((r.x0 + r.x1) / 2, r.y, (r.z0 + r.z1) / 2, 6) : -1;
+    if (i < 0) { d.off = 1; continue; }
+    d.px = NV.x[i]; d.py = NV.y[i]; d.pz = NV.z[i]; ESC.docN++;
+  }
+}
+function escDocTick() {
+  for (const d of ESC_DOCS) {
+    if (d.off || (ESC.docs & d.bit) || Math.abs(P.y - d.py) > 1.5 || Math.hypot(P.x - d.px, P.z - d.pz) > 1.2) continue;
+    ESC.docs |= d.bit; ESC.save(); ESC.objText(); escSfx('doc');
+    const n = escDocCount();
+    ESC.say(d.title, d.text, '文書 ' + n + ' / ' + ESC.docN + '（集めなくても、脱出できます）');
+    if (n === ESC.docN) ESC.say('このみ姫', '……これが、帝国のしようとしていること。外へ、伝えなくちゃ。', '文書を、すべて読んだ');
+  }
 }
 
 // ---------- 進行 ----------
@@ -362,8 +482,8 @@ ESC._sayNext = function () {
   ESC.speaker = s[0]; memoNext = ''; speak(s[1], s[2]);
   ESC.sayT = setTimeout(ESC._sayNext, 5200 + s[1].length * 95);
 };
-ESC.save = function () { try { localStorage.setItem(ESC_SAVE, JSON.stringify({ p: ESC.phase, n: ESC.caughtN, t: Math.round(ST.t), won: ESC.won ? 1 : 0 })); } catch (e) { /* 保存できなくても遊べる */ } };
-ESC.load = function () { try { const d = JSON.parse(localStorage.getItem(ESC_SAVE) || '{}'); ESC.phase = d.p >= 0 && d.p <= 3 ? d.p : 0; ESC.caughtN = d.n || 0; ESC.savedT = d.t || 0; ESC.won = !!d.won; } catch (e) { ESC.phase = 0; } };
+ESC.save = function () { try { localStorage.setItem(ESC_SAVE, JSON.stringify({ p: ESC.phase, n: ESC.caughtN, t: Math.round(ST.t), won: ESC.won ? 1 : 0, d: ESC.docs })); } catch (e) { /* 保存できなくても遊べる */ } };
+ESC.load = function () { try { const d = JSON.parse(localStorage.getItem(ESC_SAVE) || '{}'); ESC.phase = d.p >= 0 && d.p <= 3 ? d.p : 0; ESC.caughtN = d.n || 0; ESC.savedT = d.t || 0; ESC.won = !!d.won; ESC.docs = d.d | 0; } catch (e) { ESC.phase = 0; ESC.docs = 0; } };
 // いまの中継地点（鍵を取った場所。まだなら幽閉の間）
 ESC.cp = function () { if (ESC.phase <= 0) return ESC_START; const o = ESC_OBJ[ESC.phase - 1]; return { x: o.px, y: o.py, z: o.pz, yaw: P.yaw }; };
 ESC.begin = function () {
@@ -373,7 +493,7 @@ ESC.begin = function () {
   if (ESC.phase === 0) {
     setTimeout(() => {
       ESC.say('置き手紙', '扉の鍵は、開けておいた。門の結界を解くには、三つの鍵がいる。執務室、機兵の工房、練兵場。月が沈む前に。', '――署名は、ない');
-      ESC.say('このみ姫', '……だれが、これを。ううん、考えるのはあと。ここを、出なくちゃ。', '見張りの視界に入らないように。C でしゃがむと、気づかれにくい');
+      ESC.say('このみ姫', '……だれが、これを。ううん、考えるのはあと。ここを、出なくちゃ。', '見張りの視界に入らないように。C でしゃがむと、気づかれにくい。F で石を投げると、見張りの気をそらせる');
     }, 900);
   } else toast('つづきから', '鍵 ' + ESC.phase + ' / 3　' + ESC.objLine());
 };
@@ -390,7 +510,7 @@ function escCaught(g) {
 ESC.objLine = function () { const o = ESC_OBJ[ESC.phase]; return ESC.phase < 3 ? '「' + o.name + '」（' + o.where + '）で、' + o.item + 'を手に入れる' : '結界は解けた。正門から、城の外へ'; };
 ESC.objText = function () {
   const e = $('escObj'); if (!e) return;
-  e.innerHTML = '<i>鍵</i> <b>' + ESC.phase + '</b> / 3';
+  e.innerHTML = '<i>鍵</i> <b>' + ESC.phase + '</b> / 3' + (ESC.docN ? '　<i>文書</i> ' + escDocCount() + ' / ' + ESC.docN : '');
 };
 ESC.orbs = function () {
   if (!NV.done || ESC.won) { setOrbs(new Float32Array(0)); return; }
@@ -402,8 +522,14 @@ function escPick() {
   ESC.phase++; ESC.save(); ESC.orbs(); ESC.objText(); escSfx(ESC.phase === 3 ? 'gate' : 'key');
   toast(o.item + ' を手に入れた', '鍵 ' + ESC.phase + ' / 3　ここから先は、つかまっても、この場所からやり直せます');
   if (ESC.phase === 1) ESC.say('このみ姫', '帝国の印章……。これが、ひとつめ。', '次は、研究棟の 4 階「機兵の工房」へ');
-  else if (ESC.phase === 2) ESC.say('このみ姫', '工房の鍵。……こんなものを、ここで作っていたなんて。', '次は、練兵場の 2 階へ。本城 2 階の西から、空中回廊で渡れる');
-  else { ESC.say('このみ姫', '騎士団の鍵。……三つ、そろった。門の結界が、ほどけていく。', '閲兵場をぬけて、南の正門へ'); }
+  else if (ESC.phase === 2) {
+    ESC.say('このみ姫', '工房の鍵。……こんなものを、ここで作っていたなんて。', '次は、練兵場の 2 階へ。本城 2 階の西から、空中回廊で渡れる');
+    setTimeout(() => { escSfx('bell'); toast('城じゅうに、鐘が鳴りひびく', '姫がいないことに、気づかれた。見張りが増える'); ESC.say('このみ姫', '鐘……！　気づかれたのね。急がなくちゃ。', '見張りが増えた。小地図の赤い点に気をつけて'); }, 5200);
+  } else {
+    ESC.say('このみ姫', '騎士団の鍵。……三つ、そろった。門の結界が、ほどけていく。', '閲兵場をぬけて、南の正門へ');
+    setTimeout(() => { escSfx('wake'); toast('閲兵場の機兵が、一体、動きだした', '機兵は、どこにいても追ってくる。足を止めないで'); ESC.say('このみ姫', '……なに、この足音。地面が、ゆれてる。', '機兵は歩くより少しおそい。しゃがんだままでは、追いつかれる'); }, 5200);
+  }
+  for (const g of ESC.guards) if (g.from === ESC.phase) escResetGuard(g);
 }
 function escWin() {
   ESC.busy = true; ESC.won = true; ESC.save(); ESC.orbs(); escSfx('gate');
@@ -413,17 +539,18 @@ function escWin() {
   o.className = 'on win';
   o.innerHTML = '<small>REBELL 外伝</small><b>このみ姫は、玉龍帝国を脱出した</b>' +
     '<span>門の外には、夜明け前の風が吹いていた。<br>扉の鍵を開けたのは、だれだったのか。――それは、まだ分からない。</span>' +
-    '<em>かかった時間 ' + fmt(ST.t) + '　／　つかまった回数 ' + n + '</em><button id="escEnd">' + (ESC.embedded ? '物語へもどる' : 'はじめのページへ') + '</button>';
+    '<em>かかった時間 ' + fmt(ST.t) + '　／　つかまった回数 ' + n + (ESC.docN ? '　／　文書 ' + escDocCount() + ' / ' + ESC.docN : '') + '</em><button id="escEnd">' + (ESC.embedded ? '物語へもどる' : 'はじめのページへ') + '</button>';
   $('escEnd').onclick = ESC.finish;
 }
 ESC.finish = function () {
-  if (ESC.embedded) { try { parent.postMessage({ type: 'rebell-escape', event: 'clear', time: Math.round(ST.t), caught: ESC.caughtN }, '*'); } catch (e) { /* 親がいなければ何もしない */ } return; }
+  if (ESC.embedded) { try { parent.postMessage({ type: 'rebell-escape', event: 'clear', time: Math.round(ST.t), caught: ESC.caughtN, docs: escDocCount() }, '*'); } catch (e) { /* 親がいなければ何もしない */ } return; }
   ESC.reset(); location.reload();
 };
-ESC.reset = function () { ESC.phase = 0; ESC.caughtN = 0; ESC.savedT = 0; ESC.won = false; ESC.save(); };
+ESC.reset = function () { ESC.phase = 0; ESC.caughtN = 0; ESC.savedT = 0; ESC.won = false; ESC.docs = 0; ESC.save(); };
 ESC.key = function (code) {
   if (code === 'KeyC' && !ST.menu && !ST.map && !ESC.busy) { ESC.crouch = !ESC.crouch; return true; }
-  return code === 'KeyF' || code === 'KeyR' || code === 'KeyG' || code === 'KeyY' || code === 'KeyV';
+  if (code === 'KeyF') { if (!ST.menu && !ST.map) escThrow(); return true; }
+  return code === 'KeyR' || code === 'KeyG' || code === 'KeyY' || code === 'KeyV';
 };
 // 表紙の画面のあいだ：歩ける場所の網を、少しずつ作る
 ESC.pre = function () {
@@ -431,7 +558,7 @@ ESC.pre = function () {
   const b = $('btnStart');
   if (!nvBuild(9)) { if (b) { b.disabled = true; b.textContent = '見張りを配置しています… ' + Math.round(NV.x.length / 100) / 10 + '千'; } return; }
   for (const o of ESC_OBJ) { const i = nvNear(o.x, o.y, o.z, 6); o.px = i >= 0 ? NV.x[i] : o.x; o.py = i >= 0 ? NV.y[i] : o.y; o.pz = i >= 0 ? NV.z[i] : o.z; }
-  escMakeGuards(); ESC.ready = true;
+  escDocInit(); escMakeGuards(); ESC.ready = true;
   if (b) { b.disabled = false; } menuText(); ESC.menu();
 };
 // 毎コマ（歩いているあいだ）
@@ -448,17 +575,24 @@ ESC.tick = function (dt) {
   }
   if (ESC.busy) return;
   const sp = Math.hypot(P.vx, P.vz), S = CF_SP[CF.sp];
-  const PS = { node: nvNear(P.x, P.y, P.z, 2.5), run: S[1], dark: hmapAt(P.x, P.z) <= P.eyeY };
+  const PS = { node: nvNear(P.x, P.y, P.z, 2.5), run: S[1], walk: S[0], dark: hmapAt(P.x, P.z) <= P.eyeY };
   let al = 0, ms = 0;
   for (const g of ESC.guards) {
+    if (g.from > ESC.phase) continue;
     const was = g.st;
     escGuardTick(g, dt, PS);
     if (ESC.busy) return;
+    if (g.hunter && g.sp > 0) {                  // 機兵の足音（近いほど大きい）
+      g.thT = (g.thT || 0) - dt;
+      if (g.thT <= 0) { g.thT = g.st === 'chase' ? 0.36 : 0.66; const d = Math.hypot(g.x - P.x, g.z - P.z, (g.y - P.y) * 2); if (d < 38) escSfx('thud', Math.pow(1 - d / 38, 1.5)); ESC.huntD = d; }
+    }
     if (g.st === 'chase') al = 1;
     if (was === 'patrol' && g.st === 'sus') escSfx('sus');
     if (g.susp > ms) ms = g.susp;
   }
   ESC.alert = al; ESC.maxS = ms;
+  escEyes(dt, PS); escStoneTick(dt); escDocTick();
+  if (ESC.busy) return;
   // 走る足音
   ESC.noiseT -= dt;
   if (!ESC.crouch && sp > S[1] * 0.8 && ESC.noiseT <= 0) { ESC.noiseT = 0.5; escNoise(); }
@@ -478,7 +612,9 @@ ESC.slow = function () {
   b.classList.toggle('escAlert', !!ESC.alert); b.classList.toggle('escCrouch', !!ESC.crouch);
   const m = $('mission'), s = ESC.alert ? '追われている！　視界の外へ逃げて、身をかくせ' : ESC.crouch ? 'しゃがんでいる（C で立つ）' : '';
   if (m.textContent !== s) m.textContent = s;
-  auMusic(ESC.alert ? 0.15 : 0.5, 0.6);
+  auMusic(0.0, 0.8);                           // もとの曲は鳴らさない。かわりに、低い鐘とうなり
+  ESC.ambT = (ESC.ambT || 0) - 0.1;
+  if (ESC.ambT <= 0) { ESC.ambT = ESC.alert ? 1.3 : 2.6; escSfx('amb'); }
 };
 // 画面の上に重ねる表示：気づかれ具合（見張りのいる向きに、弧が伸びる）
 ESC.hud = function () {
@@ -488,12 +624,13 @@ ESC.hud = function () {
   const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.17;
   for (const q of ESC.guards) {
-    if (q.susp < 0.02 && q.st !== 'chase' && q.st !== 'search') continue;
+    if (q.from > ESC.phase) continue;
+    if (q.susp < 0.02 && q.st !== 'chase' && q.st !== 'search' && !q.hunter) continue;
     if (Math.abs(q.y - P.y) > 6 || Math.hypot(q.x - P.x, q.z - P.z) > 40) continue;
-    const a = angD(Math.atan2(q.x - P.x, -(q.z - P.z)), P.yaw) - Math.PI / 2, ch = q.st === 'chase', k = ch ? 1 : q.st === 'search' ? 0.5 : q.susp, w = 0.16 + 0.34 * k;
+    const a = angD(Math.atan2(q.x - P.x, -(q.z - P.z)), P.yaw) - Math.PI / 2, ch = q.st === 'chase', k = ch ? 1 : q.st === 'search' ? 0.5 : Math.max(q.susp, q.hunter ? 0.25 : 0), w = 0.16 + 0.34 * k;
     g.lineCap = 'round';
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, R, a - 0.5, a + 0.5); g.stroke();
-    g.strokeStyle = ch ? '#ff2a2a' : q.st === 'search' ? '#ff9a3a' : 'rgb(255,' + Math.round(225 - 150 * k) + ',' + Math.round(90 - 60 * k) + ')'; g.lineWidth = 5;
+    g.strokeStyle = ch ? '#ff2a2a' : q.st === 'search' ? '#ff9a3a' : q.hunter && q.susp < 0.3 ? '#7affe0' : 'rgb(255,' + Math.round(225 - 150 * k) + ',' + Math.round(90 - 60 * k) + ')'; g.lineWidth = 5;
     g.beginPath(); g.arc(cx, cy, R, a - w, a + w); g.stroke();
     if (ch) { g.fillStyle = '#ff2a2a'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('！', cx + Math.cos(a) * (R + 20), cy + Math.sin(a) * (R + 20)); }
   }
@@ -510,13 +647,24 @@ ESC.hud = function () {
 // 小地図に、近くの見張りと目標を描く
 ESC.mini = function (cv) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, sc = 1.7, X = x => (x - P.x) * sc + W / 2, Z = z => (z - P.z) * sc + H / 2;
+  for (const e of ESC_EYES) {                    // 監視の眼の、光の輪
+    if (Math.abs(e.y - P.y) > 2.5 || e.x === undefined) continue;
+    const x = X(e.x), z = Z(e.z); if (x < -20 || z < -20 || x > W + 20 || z > H + 20) continue;
+    g.strokeStyle = 'rgba(255,60,60,.9)'; g.fillStyle = 'rgba(255,40,40,' + (0.16 + 0.4 * (e.k || 0)).toFixed(2) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, z, 3.1 * sc, 0, 7); g.fill(); g.stroke();
+  }
+  for (const d of ESC_DOCS) {                    // まだ読んでいない文書
+    if (d.off || (ESC.docs & d.bit) || Math.abs(d.py - P.y) > 1.9) continue;
+    const x = X(d.px), z = Z(d.pz); if (x < 4 || z < 4 || x > W - 4 || z > H - 4) continue;
+    g.fillStyle = '#9fdcff'; g.strokeStyle = '#0a1420'; g.lineWidth = 1; g.fillRect(x - 3, z - 4, 6, 8); g.strokeRect(x - 3, z - 4, 6, 8);
+  }
   for (const q of ESC.guards) {
+    if (q.from > ESC.phase) continue;
     if (Math.abs(q.y - P.y) > 1.9) continue;
     const x = X(q.x), z = Z(q.z); if (x < -20 || z < -20 || x > W + 20 || z > H + 20) continue;
     const ch = q.st === 'chase', a = q.yaw - Math.PI / 2, r = (ESC.crouch ? 9 : 15) * sc;
     g.fillStyle = ch ? 'rgba(255,40,40,.42)' : q.susp > 0.3 ? 'rgba(255,190,60,.40)' : 'rgba(255,90,70,.24)';
     g.beginPath(); g.moveTo(x, z); g.arc(x, z, r, a - 0.72, a + 0.72); g.closePath(); g.fill();
-    g.fillStyle = ch ? '#ff2020' : '#e04a3a'; g.strokeStyle = '#1a0508'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, z, 4, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = ch ? '#ff2020' : q.hunter ? '#7affe0' : '#e04a3a'; g.strokeStyle = '#1a0508'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, z, q.hunter ? 5.5 : 4, 0, 7); g.fill(); g.stroke();
   }
   const o = ESC_OBJ[ESC.phase];
   if (o && o.px !== undefined && Math.abs(o.py - P.y) < 1.9) {
@@ -539,28 +687,165 @@ ESC.compass = function (g, W, yawDeg) {
 // 紅い月の夜（時間帯「夜」の色を、帝国の色に置きかえる）
 ESC.env = function () {
   const N = { sun: [1.0, 0.28, 0.20], sunI: 0.55, zen: [0.030, 0.004, 0.010], hor: [0.150, 0.028, 0.034], glow: [0.20, 0.035, 0.035],
-    skyAmb: [0.62, 0.24, 0.30], ambI: 0.17, gnd: [0.14, 0.06, 0.07], gndI: 0.04, indoor: [0.95, 0.46, 0.40], indI: 0.34, lamp: 2.6, win: 2.0,
-    cloudLit: [0.36, 0.10, 0.12], cloudDark: [0.05, 0.012, 0.02], tintS: [1.06, 0.93, 1.0], tintH: [1.10, 0.97, 0.90], sat: 1.10, expo: 1.25, expoIn: 0.92,
+    skyAmb: [0.62, 0.24, 0.30], ambI: 0.26, gnd: [0.14, 0.06, 0.07], gndI: 0.04, indoor: [0.95, 0.46, 0.40], indI: 0.52, lamp: 3.0, win: 2.4,
+    cloudLit: [0.36, 0.10, 0.12], cloudDark: [0.05, 0.012, 0.02], tintS: [1.06, 0.93, 1.0], tintH: [1.10, 0.97, 0.90], sat: 1.10, expo: 1.45, expoIn: 1.05,
     fog: 0.0020, fogK: 2.2, mist: 0.0052, mote: [1.0, 0.34, 0.22], moteI: 1.7, name: '紅い月の夜', az: 168, el: 34 };
   Object.assign(TIMES[3], N); Object.assign(FANT.night, N);
 };
-// 城の飾り：帝国の旗と、かがり火（当たり判定はつけない）
+// ---------- 城を建てる（校舎を作り終えたあと、当たり判定の網を作る前に呼ばれる）----------
+// 1) 校舎の色を、黒い石と血の色へ寄せる　2) 屋根のふちに狭間（はざま）と垂れ幕　3) 塔・天守・門楼・閲兵場の柵や機兵・中庭の碑
+// 色：校舎の頂点の色を、材質ごとに暗くする（[色を抜く割合, 赤, 緑, 青]）。灯り・表札・ガラスはそのまま
+function escRecolor() {
+  const T = { _: [0.55, 0.50, 0.40, 0.44], plain: [0.45, 0.58, 0.44, 0.46], wall: [0.6, 0.46, 0.37, 0.41], ext: [0.7, 0.36, 0.29, 0.35], conc: [0.7, 0.36, 0.29, 0.35], ceil: [0.6, 0.38, 0.31, 0.35],
+    corr: [0.5, 0.50, 0.35, 0.36], woodf: [0.5, 0.50, 0.35, 0.34], gymf: [0.5, 0.50, 0.35, 0.34], tile: [0.5, 0.46, 0.36, 0.38], tatami: [0.6, 0.46, 0.36, 0.34],
+    dirt: [0.6, 0.42, 0.32, 0.33], asph: [0.6, 0.42, 0.34, 0.36], grass: [0.85, 0.36, 0.29, 0.28], roof: [0.8, 0.28, 0.21, 0.26], roofb: [0.8, 0.28, 0.21, 0.26], roofw: [0.8, 0.30, 0.23, 0.28],
+    forest: [0.75, 0.30, 0.19, 0.23], tuft: [0.7, 0.50, 0.28, 0.28], meadow: [0.7, 0.46, 0.27, 0.27], water: [0, 1, 1, 1], line: [0.3, 0.6, 0.3, 0.3] };
+  for (const k in MAT) {
+    const B = MAT[k].batch; if (!B || !B.nv || k === 'lamp' || k === 'winlit' || k === 'sign' || k === 'glass' || k === 'fx') continue;
+    const t = T[k] || T._, c = B.c, leaf = k === 'leaf' || k === 'leafh';
+    for (let i = 0; i < B.nv; i++) {
+      const o = i * 4, r = c[o], g = c[o + 1], b = c[o + 2], l = 0.3 * r + 0.59 * g + 0.11 * b;
+      if (leaf) { c[o] = l * 0.60; c[o + 1] = l * 0.09; c[o + 2] = l * 0.12; continue; }       // 木の葉は、血の色に
+      c[o] = (l * t[0] + r * (1 - t[0])) * t[1]; c[o + 1] = (l * t[0] + g * (1 - t[0])) * t[2]; c[o + 2] = (l * t[0] + b * (1 - t[0])) * t[3];
+    }
+  }
+}
+const ESC_ST = [34, 27, 33], ESC_ST2 = [22, 17, 22], ESC_RED = [128, 12, 24], ESC_GOLD = [150, 110, 50], ESC_LAMP = [255, 70, 34];
+// 外に置く箱（sol = 1 で当たり判定あり）
+const escB = (mat, x0, y0, z0, x1, y1, z1, c, sol) => box(mat, x0, y0, z0, x1, y1, z1, { c, ns: sol ? 0 : 1, e: 255 });
+// 四角すいの屋根（両面）
+function escPyr(x, z, r, y0, y1, c) {
+  const Q = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+  for (let i = 0; i < 4; i++) {
+    const a = Q[i], b = Q[(i + 1) % 4];
+    quad3('conc', [a[0], y0, a[1], b[0], y0, b[1], x, y1, z, x, y1, z], { c }); quad3('conc', [b[0], y0, b[1], a[0], y0, a[1], x, y1, z, x, y1, z], { c });
+  }
+}
+// 塔：四角い胴・狭間・とがった屋根・紅く光る窓
+function escTower(x, z, r, y0, y1, cap, sol) {
+  escB('conc', x - r, y0, z - r, x + r, y1, z + r, ESC_ST, sol);
+  escB('conc', x - r - 0.25, y1, z - r - 0.25, x + r + 0.25, y1 + 0.35, z + r + 0.25, ESC_ST2);
+  for (let k = -1; k <= 1; k++) for (const s of [-1, 1]) {
+    escB('conc', x + k * r * 0.8 - 0.22, y1 + 0.35, z + s * (r + 0.05) - 0.2, x + k * r * 0.8 + 0.22, y1 + 1.1, z + s * (r + 0.05) + 0.2, ESC_ST2);
+    escB('conc', x + s * (r + 0.05) - 0.2, y1 + 0.35, z + k * r * 0.8 - 0.22, x + s * (r + 0.05) + 0.2, y1 + 1.1, z + k * r * 0.8 + 0.22, ESC_ST2);
+  }
+  escPyr(x, z, r * 0.92, y1 + 0.35, y1 + 0.35 + cap, ESC_ST2);
+  escB('plain', x - 0.04, y1 + cap, z - 0.04, x + 0.04, y1 + cap + 1.6, z + 0.04, ESC_ST2);
+  const wy = y1 - Math.min(2.6, (y1 - y0) * 0.4);
+  for (const s of [-1, 1]) {
+    box('lamp', x - 0.16, wy, z + s * (r + 0.02) - 0.02, x + 0.16, wy + 1.1, z + s * (r + 0.02) + 0.02, { c: ESC_LAMP, ns: 1 });
+    box('lamp', x + s * (r + 0.02) - 0.02, wy, z - 0.16, x + s * (r + 0.02) + 0.02, wy + 1.1, z + 0.16, { c: ESC_LAMP, ns: 1 });
+  }
+}
+// 旗（柱・紅い布・足もとのかがり火）
+function escFlag(x, y, z, ns) {
+  escB('plain', x - 0.05, y, z - 0.05, x + 0.05, y + 4.6, z + 0.05, [34, 30, 38], 1);
+  if (ns) escB('plain', x + 0.05, y + 2.5, z - 0.02, x + 1.1, y + 4.5, z + 0.02, [150, 16, 30]);
+  else escB('plain', x - 0.02, y + 2.5, z + 0.05, x + 0.02, y + 4.5, z + 1.1, [150, 16, 30]);
+  escB('plain', x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, [40, 34, 40]);
+  box('lamp', x - 0.16, y + 0.9, z - 0.16, x + 0.16, y + 1.08, z + 0.16, { c: [255, 96, 40], ns: 1 });
+}
+// 眠っている機兵（閲兵場にならぶ）
+function escMech(x, y, z, c) {
+  const A = c || [40, 38, 50], D = [24, 22, 30];
+  escB('plain', x - 0.75, y, z - 0.6, x + 0.75, y + 0.25, z + 0.6, [30, 24, 30], 1);
+  solid(x - 0.6, y, z - 0.45, x + 0.6, y + 3.2, z + 0.45);
+  for (const s of [-1, 1]) { escB('plain', x + s * 0.3 - 0.17, y + 0.25, z - 0.2, x + s * 0.3 + 0.17, y + 1.35, z + 0.2, D); escB('plain', x + s * 0.72 - 0.15, y + 0.9, z - 0.18, x + s * 0.72 + 0.15, y + 2.2, z + 0.18, A); }
+  escB('plain', x - 0.52, y + 1.35, z - 0.3, x + 0.52, y + 2.35, z + 0.3, A);
+  escB('plain', x - 0.8, y + 2.2, z - 0.34, x + 0.8, y + 2.5, z + 0.34, D);
+  escB('plain', x - 0.24, y + 2.5, z - 0.24, x + 0.24, y + 2.95, z + 0.24, D);
+  box('lamp', x - 0.15, y + 2.68, z + 0.245, x + 0.15, y + 2.74, z + 0.255, { c: [120, 20, 16], ns: 1 });
+}
+// 紅く光る陣（地面の輪）
+function escSigil(x, y, z, r, n) {
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832, w = r * 3.1416 / n * 0.72; rbox('lamp', x + Math.cos(a) * r, z + Math.sin(a) * r, 0.06, w, y + 0.02, y + 0.05, a, { c: [200, 20, 30], skip: 2 }); }
+}
 ESC.build = function () {
-  const flag = (x, y, z, ns) => {
-    box('plain', x - 0.05, y, z - 0.05, x + 0.05, y + 4.6, z + 0.05, { c: [34, 30, 38] });
-    if (ns) box('plain', x + 0.05, y + 2.5, z - 0.02, x + 1.1, y + 4.5, z + 0.02, { c: [150, 16, 30] });
-    else box('plain', x - 0.02, y + 2.5, z + 0.05, x + 0.02, y + 4.5, z + 1.1, { c: [150, 16, 30] });
-    box('plain', x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, { c: [40, 34, 40] });
-    box('lamp', x - 0.16, y + 0.9, z - 0.16, x + 0.16, y + 1.08, z + 0.16, { c: [255, 96, 40] });
-  };
-  for (let x = 114; x <= 144; x += 10) { flag(x, 0, -12.2, 1); flag(x, 0, 6.6, 1); }                  // 中庭
-  for (let z = 22; z <= 94; z += 12) { flag(6.2, -4.2, z, 0); flag(78.6, -4.2, z, 0); }               // 閲兵場
-  for (const x of [72.5, 86.5]) for (const z of [102, 109]) flag(x, -4.2, z, 0);                      // 正門の前
+  escRecolor();
+  // --- 屋根のふち：狭間と、帝国の垂れ幕（高さの地図から、屋根の端をさがす）---
+  const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let z = -78; z < 128; z++) for (let x = -6; x < 172; x++) {
+    const cx = x + 0.5, cz = z + 0.5, h = hmapAt(cx, cz), gy = terrainY(cx, cz);
+    if (h - gy < 6 || h > 30) continue;
+    if (cx > 87 && cx < 143 && cz > 37 && cz < 95) continue;                       // 練兵場は丸い屋根なので、つけない
+    for (let d = 0; d < 4; d++) {
+      const hn = hmapAt(cx + D4[d][0], cz + D4[d][1]); if (h - hn < 2.5) continue;
+      const ex = cx + D4[d][0] * 0.3, ez = cz + D4[d][1] * 0.3;
+      if (((x + z) & 1) === 0) { if (d < 2) escB('conc', ex - 0.18, h, cz - 0.36, ex + 0.18, h + 0.75, cz + 0.36, ESC_ST2); else escB('conc', cx - 0.36, h, ez - 0.18, cx + 0.36, h + 0.75, ez + 0.18, ESC_ST2); }
+      if (h - gy > 9 && hn - gy < 1.5 && ((d < 2 ? z : x) % 13 + 13) % 13 === 6) {     // 垂れ幕（地面まで落ちている壁にだけ）
+        const bx = cx + D4[d][0] * 0.66, bz = cz + D4[d][1] * 0.66, y1 = h - 0.5, y0 = h - 7;
+        if (d < 2) { escB('plain', bx - 0.03, y0, cz - 0.9, bx + 0.03, y1, cz + 0.9, ESC_RED); escB('plain', bx - 0.045, y0 + 3.8, cz - 0.42, bx + 0.045, y0 + 4.9, cz + 0.42, ESC_GOLD); escB('plain', bx - 0.05, y1, cz - 1.0, bx + 0.05, y1 + 0.1, cz + 1.0, ESC_ST2); }
+        else { escB('plain', cx - 0.9, y0, bz - 0.03, cx + 0.9, y1, bz + 0.03, ESC_RED); escB('plain', cx - 0.42, y0 + 3.8, bz - 0.045, cx + 0.42, y0 + 4.9, bz + 0.045, ESC_GOLD); escB('plain', cx - 1.0, y1, bz - 0.05, cx + 1.0, y1 + 0.1, bz + 0.05, ESC_ST2); }
+      }
+    }
+  }
+  // --- 建物の角の塔 ---
+  for (const [x0, z0, x1, z1] of [[4, -8, 88, 18.5], [88, 0, 142.5, 18.5], [88, -28, 145, -13], [104.5, 24.5, 144.5, 36.5], [87, 95, 119, 123], [94.5, -6.5, 111.9, 6]]) {
+    for (const [x, z] of [[x0 + 1.6, z0 + 1.6], [x1 - 1.6, z0 + 1.6], [x1 - 1.6, z1 - 1.6], [x0 + 1.6, z1 - 1.6]]) {
+      const h = hmapAt(x, z); if (h - terrainY(x, z) < 6 || h > 30) continue;
+      escTower(x, z, 1.5, h - 0.3, h + 4.2, 4.5);
+    }
+  }
+  // --- 天守：本城の屋根の上にそびえる塔。てっぺんに「皇帝の眼」 ---
+  { const x = 115.25, z = 9.25, h = Math.max(14.6, hmapAt(x, z));
+    escB('conc', x - 5, h - 0.3, z - 5, x + 5, h + 16, z + 5, ESC_ST);
+    for (let k = -2; k <= 2; k++) for (const s of [-1, 1]) { escB('conc', x + k * 2.1 - 0.45, h + 16, z + s * 5 - 0.3, x + k * 2.1 + 0.45, h + 17.2, z + s * 5 + 0.3, ESC_ST2); escB('conc', x + s * 5 - 0.3, h + 16, z + k * 2.1 - 0.45, x + s * 5 + 0.3, h + 17.2, z + k * 2.1 + 0.45, ESC_ST2); }
+    escTower(x, z, 3.2, h + 16, h + 27, 9);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) escTower(x + sx * 4.4, z + sz * 4.4, 0.9, h + 10, h + 19.5, 3.4);
+    for (const s of [-1, 1]) {                                                    // 皇帝の眼（四方をにらむ、たてに長い瞳）
+      box('lamp', x - 0.5, h + 20.5, z + s * 3.24, x + 0.5, h + 24.5, z + s * 3.26, { c: [255, 40, 30], ns: 1 }); box('lamp', x + s * 3.24, h + 20.5, z - 0.5, x + s * 3.26, h + 24.5, z + 0.5, { c: [255, 40, 30], ns: 1 });
+      box('lamp', x - 1.5, h + 22.1, z + s * 3.23, x + 1.5, h + 22.9, z + s * 3.25, { c: [255, 120, 40], ns: 1 }); box('lamp', x + s * 3.23, h + 22.1, z - 1.5, x + s * 3.25, h + 22.9, z + 1.5, { c: [255, 120, 40], ns: 1 });
+      for (let y = h + 3; y < h + 15; y += 3.4) { box('lamp', x - 0.14, y, z + s * 5.01, x + 0.14, y + 1.5, z + s * 5.03, { c: ESC_LAMP, ns: 1 }); box('lamp', x + s * 5.01, y, z - 0.14, x + s * 5.03, y + 1.5, z + 0.14, { c: ESC_LAMP, ns: 1 }); }
+    }
+  }
+  // --- 正門：門楼（二つの塔と、渡した梁）---
+  { const y = LOW, z = 119.4;
+    for (const x of [67.6, 91.4]) escTower(x, z, 2.0, y, y + 11.5, 5.5, 1);
+    escB('conc', 69.6, y + 6.2, z - 1.1, 89.4, y + 8.6, z + 1.1, ESC_ST);
+    for (let x = 70.4; x < 89; x += 1.6) escB('conc', x - 0.36, y + 8.6, z - 1.1, x + 0.36, y + 9.4, z - 0.6, ESC_ST2);
+    escB('plain', 76.5, y + 2.4, z - 1.16, 82.5, y + 6.2, z - 1.12, ESC_RED); escB('plain', 78.6, y + 3.6, z - 1.19, 80.4, y + 5.2, z - 1.15, ESC_GOLD);
+    for (const x of [71.2, 87.8]) { box('lamp', x - 0.2, y + 4.4, z - 1.14, x + 0.2, y + 5.6, z - 1.12, { c: ESC_LAMP, ns: 1 }); }
+    escSigil(79.5, y, 108.5, 5.2, 26); escSigil(79.5, y, 108.5, 3.4, 16);
+  }
+  // --- 中庭：旗と、帝国の碑 ---
+  for (let x = 114; x <= 144; x += 10) { escFlag(x, 0, -12.2, 1); escFlag(x, 0, 6.6, 1); }
+  { const x = 129, z = -3;
+    escB('conc', x - 1.6, 0, z - 1.6, x + 1.6, 0.7, z + 1.6, ESC_ST2, 1); escB('conc', x - 0.9, 0.7, z - 0.9, x + 0.9, 7.2, z + 0.9, ESC_ST, 1); escPyr(x, z, 0.9, 7.2, 9.4, ESC_ST2);
+    for (const s of [-1, 1]) for (let y = 1.6; y < 6.8; y += 1.3) { box('lamp', x - 0.5, y, z + s * 0.91, x + 0.5, y + 0.09, z + s * 0.92, { c: [255, 40, 40], ns: 1 }); box('lamp', x + s * 0.91, y, z - 0.5, x + s * 0.92, y + 0.09, z + 0.5, { c: [255, 40, 40], ns: 1 }); }
+    escSigil(x, 0, z, 4.2, 22);
+  }
+  // --- 閲兵場：旗・眠る機兵の列・柵・木箱・つるされた檻・まんなかの碑 ---
+  { const y = LOW, R = mkRnd(4141);
+    for (let z = 22; z <= 94; z += 12) { escFlag(6.2, y, z, 0); escFlag(78.6, y, z, 0); }
+    for (const x of [72.5, 86.5]) for (const z of [102, 109]) escFlag(x, y, z, 0);
+    for (let x = 14; x <= 74; x += 6) if (x !== 44) escMech(x, y, 25.2);                 // x = 44 は、動きだす一体の立ち場所
+    const pal = (x0, x1, z) => {                                                         // とがった杭の柵（見通しをさえぎる）
+      solid(x0, y, z - 0.18, x1, y + 2.4, z + 0.18);
+      for (let x = x0; x < x1 - 0.01; x += 0.5) { const h = 2.1 + R() * 0.45; escB('wood', x + 0.03, y, z - 0.15, x + 0.47, y + h, z + 0.15, [70, 50, 44]); escPyr(x + 0.25, z, 0.2, y + h, y + h + 0.4, [60, 42, 38]); }
+      escB('plain', x0, y + 1.3, z - 0.19, x1, y + 1.42, z + 0.19, ESC_ST2);
+    };
+    pal(20, 38, 45); pal(46, 66, 45); pal(22, 40, 80); pal(48, 64, 80);
+    const crate = (x, z) => { const s = 0.75 + R() * 0.15; escB('wood', x - s, y, z - s, x + s, y + s * 2, z + s, [84, 58, 46], 1); if (R() < 0.6) escB('wood', x + s * 0.2, y, z + s + 0.1, x + s * 0.2 + 1.2, y + 1.2, z + s + 1.3, [76, 52, 42], 1); if (R() < 0.5) escB('wood', x - s * 0.7, y + s * 2, z - s * 0.7, x + s * 0.5, y + s * 2 + 1.0, z + s * 0.5, [90, 62, 48]); };
+    for (const [x, z] of [[24, 35], [36, 37], [54, 34], [63, 38], [28, 54], [58, 55], [26, 75], [44, 74], [60, 76], [34, 87], [54, 86]]) crate(x, z);
+    const gibbet = (x, z) => {                                                           // つるされた檻
+      escB('plain', x - 0.09, y, z - 0.09, x + 0.09, y + 5.2, z + 0.09, ESC_ST2, 1); escB('plain', x - 0.07, y + 5.0, z - 0.07, x + 1.7, y + 5.14, z + 0.07, ESC_ST2);
+      escB('plain', x + 1.38, y + 3.9, z - 0.012, x + 1.42, y + 5.0, z + 0.012, [60, 56, 60]);
+      for (const [dx, dz] of [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4], [0, -0.4], [0, 0.4], [-0.4, 0], [0.4, 0]]) escB('plain', x + 1.4 + dx - 0.02, y + 2.4, z + dz - 0.02, x + 1.4 + dx + 0.02, y + 3.9, z + dz + 0.02, [58, 54, 58]);
+      escB('plain', x + 0.96, y + 2.36, z - 0.44, x + 1.84, y + 2.42, z + 0.44, [48, 44, 48]); escB('plain', x + 0.96, y + 3.88, z - 0.44, x + 1.84, y + 3.94, z + 0.44, [48, 44, 48]);
+    };
+    for (const [x, z] of [[10.5, 40], [10.5, 66], [75.5, 52], [75.5, 84], [33, 64], [52, 66]]) gibbet(x, z);
+    { const x = 42, z = 60;                                                              // まんなかの碑
+      escB('conc', x - 2.6, y, z - 2.6, x + 2.6, y + 0.5, z + 2.6, ESC_ST2, 1); escB('conc', x - 1.9, y + 0.5, z - 1.9, x + 1.9, y + 1.0, z + 1.9, ESC_ST, 1);
+      escB('conc', x - 1.0, y + 1.0, z - 1.0, x + 1.0, y + 10.5, z + 1.0, ESC_ST, 1); escPyr(x, z, 1.0, y + 10.5, y + 13.5, ESC_ST2);
+      for (const s of [-1, 1]) { box('lamp', x - 0.3, y + 8.2, z + s * 1.01, x + 0.3, y + 9.6, z + s * 1.02, { c: [255, 40, 30], ns: 1 }); box('lamp', x + s * 1.01, y + 8.2, z - 0.3, x + s * 1.02, y + 9.6, z + 0.3, { c: [255, 40, 30], ns: 1 }); }
+      escSigil(x, y, z, 7.5, 34); escSigil(x, y, z, 5.6, 24);
+    }
+  }
 };
 // 毎コマ作り直す立体（見張り・鍵・結界の柵）。校舎と同じシェーダーで描く
-const DYN = { f: new Float32Array(8 * 16384), c: new Uint8Array(4 * 16384), ix: new Uint32Array(6 * 6 * 2048), nv: 0, ni: 0, vao: null };
+const DYN = { f: new Float32Array(8 * 32768), c: new Uint8Array(4 * 32768), ix: new Uint32Array(6 * 6 * 2048), nv: 0, ni: 0, vao: null };
 function dynBox(cx, cy, cz, hx, hy, hz, yaw, col, a) {
-  if (DYN.nv + 24 > 16384 || DYN.ni + 36 > DYN.ix.length) return;
+  if (DYN.nv + 24 > 32768 || DYN.ni + 36 > DYN.ix.length) return;
   const c = Math.cos(yaw), s = Math.sin(yaw), R = [c, 0, s], U = [0, 1, 0], F = [s, 0, -c], f = DYN.f, cc = DYN.c;
   const face = (N, hn, A, ha, B, hb) => {
     const b0 = DYN.nv;
@@ -596,9 +881,19 @@ ESC.draw = function (Pm, E, time, sty, G) {
   DYN.nv = 0; DYN.ni = 0;
   const AR = [44, 40, 52], AR2 = [26, 24, 32], RED = [138, 18, 30], SK = [20, 18, 22], near = [];
   for (const g of ESC.guards) {
+    if (g.from > ESC.phase && !g.hunter) continue;
     if (Math.hypot(g.x - P.x, g.z - P.z) > 110) continue;
     near.push(g);
     const a = hmapAt(g.x, g.z) > g.y + 2 ? 0 : 255, sw = g.sp > 0 ? Math.sin(g.ph) * 0.2 : 0, bob = g.sp > 0 ? Math.abs(Math.cos(g.ph)) * 0.025 : 0;
+    if (g.hunter) {                                                                                                                      // 機兵：見張りより大きい
+      const K = [52, 50, 66], K2 = [26, 24, 34];
+      dynPart(g, -0.2, 0.55 + bob, sw * 1.4, 0.13, 0.55, 0.15, K2, a); dynPart(g, 0.2, 0.55 + bob, -sw * 1.4, 0.13, 0.55, 0.15, K2, a);
+      dynPart(g, 0, 1.55 + bob, 0, 0.38, 0.45, 0.24, K, a); dynPart(g, 0, 2.08 + bob, 0, 0.62, 0.12, 0.28, K2, a);
+      dynPart(g, -0.56, 1.45 + bob, -sw, 0.11, 0.5, 0.12, K, a); dynPart(g, 0.56, 1.45 + bob, sw, 0.11, 0.5, 0.12, K, a);
+      dynPart(g, 0, 2.38 + bob, 0, 0.17, 0.17, 0.17, K2, a);
+      for (const lx of [-0.2, 0, 0.2]) dynPart(g, lx, 2.25 + bob, -0.3, 0.035, 0.38, 0.035, RED, a);
+      continue;
+    }
     dynPart(g, -0.12, 0.44 + bob, sw, 0.085, 0.44, 0.10, AR2, a); dynPart(g, 0.12, 0.44 + bob, -sw, 0.085, 0.44, 0.10, AR2, a);      // 脚
     dynPart(g, 0, 1.16 + bob, 0, 0.23, 0.31, 0.14, AR, a);                                                                               // 胴
     dynPart(g, 0, 1.10 + bob, 0.15, 0.15, 0.36, 0.012, RED, a);                                                                           // 前だれ（帝国の紅）
@@ -609,14 +904,31 @@ ESC.draw = function (Pm, E, time, sty, G) {
     dynPart(g, 0, 1.92 + bob, -0.02, 0.018, 0.07, 0.15, RED, a);                                                                          // かぶとの飾り
     dynPart(g, 0.36, 1.15 + bob, 0.16, 0.016, 1.15, 0.016, SK, a);                                                                        // 槍
   }
+  if (ESC.stone) { const s = ESC.stone, t = s.t; dynBox(s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t + Math.sin(t * Math.PI) * 1.1, s.z0 + (s.z1 - s.z0) * t, 0.05, 0.04, 0.05, t * 9, [120, 112, 110], 255); }
   const body = DYN.ni;
   // ---- 2. 光る部分（かぶとの目・灯り・槍の先、鍵、結界）----
   for (const g of near) {
     const ch = g.st === 'chase', su = g.st === 'sus' || g.st === 'search' || g.st === 'inv' || g.susp > 0.3, bob = g.sp > 0 ? Math.abs(Math.cos(g.ph)) * 0.025 : 0;
+    if (g.hunter) {
+      const act = g.from <= ESC.phase, c = !act ? [90, 16, 14] : ch ? [255, 30, 24] : [110, 255, 220];
+      dynPart(g, 0, 2.4 + bob, 0.175, 0.12, 0.03, 0.006, c, 255); if (act) dynPart(g, 0, 1.62 + bob, 0.245, 0.07, 0.07, 0.006, c, 255);
+      continue;
+    }
     const eye = ch ? [255, 30, 24] : su ? [255, 200, 40] : [230, 60, 40], lan = ch ? [255, 60, 40] : su ? [255, 190, 70] : [255, 120, 50];
     dynPart(g, 0, 1.74 + bob, 0.143, 0.10, 0.018, 0.006, eye, 255);
     dynPart(g, -0.33, 0.78 + bob, 0.16, 0.055, 0.075, 0.055, lan, 255);
     dynPart(g, 0.36, 2.36 + bob, 0.16, 0.022, 0.09, 0.022, eye, 255);
+  }
+  for (const e of ESC_EYES) {                                                     // 監視の眼：宙にうく眼と、地面の光の輪
+    if (e.x === undefined || Math.hypot(e.x - P.x, e.z - P.z) > 130) continue;
+    const k = e.k || 0, oy = e.y + 6.5 + Math.sin(time * 1.3 + e.ph) * 0.25, c = [255, Math.round(40 + 190 * k), Math.round(40 + 150 * k)], r = 3.1;
+    dynBox(e.x, oy, e.z, 0.3, 0.3, 0.3, time * 0.8, c, 255); dynBox(e.x, oy, e.z, 0.44, 0.07, 0.44, -time * 0.5, [170, 24, 34], 255); dynBox(e.x, oy - 0.36, e.z, 0.12, 0.08, 0.12, time * 0.8, [255, 220, 200], 255);
+    dynBox(e.x, e.y + 3.1, e.z, 0.02, 3.05, 0.02, 0, [200, 40, 44], 255);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832 + time * 0.3; dynBox(e.x + Math.cos(a) * r, e.y + 0.07, e.z + Math.sin(a) * r, 0.04, 0.015, 0.42, a + Math.PI, c, 255); }
+  }
+  for (const d of ESC_DOCS) {                                                     // 文書：青白く光る紙
+    if (d.off || (ESC.docs & d.bit) || Math.hypot(d.px - P.x, d.pz - P.z) > 45) continue;
+    dynBox(d.px, d.py + 1.0 + Math.sin(time * 1.4 + d.bit) * 0.05, d.pz, 0.11, 0.15, 0.006, time * 0.9, [150, 215, 255], 255);
   }
   const o = ESC_OBJ[ESC.phase];
   if (o && ESC.phase < 3 && o.px !== undefined && !ESC.won) {                    // 鍵：台の上で、ゆっくり回る
@@ -661,7 +973,7 @@ ESC.init = function () {
   const cv = document.createElement('canvas'); cv.id = 'escCv'; hud.insertBefore(cv, hud.firstChild);
   const goal = document.createElement('div'); goal.id = 'escGoal'; hud.appendChild(goal);
   const ov = document.createElement('div'); ov.id = 'escOver'; document.body.appendChild(ov);
-  $('keys').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>マウス</kbd> 視点　<kbd>Shift</kbd> 走る（足音で気づかれる）　<kbd>C</kbd> しゃがむ（気づかれにくい）<br>' +
+  $('keys').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>マウス</kbd> 視点　<kbd>Shift</kbd> 走る（足音で気づかれる）　<kbd>C</kbd> しゃがむ（気づかれにくい）　<kbd>F</kbd> 石を投げる（気をそらす）<br>' +
     '<kbd>M</kbd> 地図　<kbd>N</kbd> 音　<kbd>Esc</kbd> メニュー　<kbd>H</kbd> 表示を消す';
   $('loading').textContent = '城を建てています…';
   // 表紙と本
@@ -670,11 +982,11 @@ ESC.init = function () {
   q('.cb .mn h1').innerHTML = '<small>REBELL ― 外伝</small>このみ姫の脱出';
   q('.cb .mn .tag').textContent = '― 紅い月の夜、玉龍帝国の城から ―';
   q('.cb .mn .story').innerHTML = '幽閉の間の扉の鍵が、開いていた。床には、署名のない置き手紙。<br>門の結界を解く三つの鍵は、城のあちこちにある。<br>見張りの目をぬすんで、夜が明ける前に、城の外へ。';
-  q('.cb .mn .desc').innerHTML = '一人称で歩くステルスゲームです。見張り（帝国兵）の視界に入ると気づかれ、気づかれきると追ってきます。走って視界の外へ逃げ、見失わせれば、見張りは持ち場へ戻ります。つかまると、最後に鍵を手に入れた場所からやり直しです。';
+  q('.cb .mn .desc').innerHTML = '一人称で歩くステルスゲームです。見張り（帝国兵）の視界に入ると気づかれ、気づかれきると追ってきます。外では、宙にうく「監視の眼」の光の輪にも気をつけてください。走って視界の外へ逃げ、見失わせれば、見張りは持ち場へ戻ります。つかまると、最後に鍵を手に入れた場所からやり直しです。';
   for (const id of ['btnMission', 'btnMap', 'who', 'kmBook', 'best']) $(id).style.display = 'none';
   for (const b of document.querySelectorAll('[data-sty],[data-wi]')) { const p = b.parentNode; if (p && p.classList.contains('opts')) { for (const c of [...p.children]) if (c.dataset.sty !== undefined || c.dataset.wi !== undefined || /画風|天気/.test(c.textContent)) c.style.display = 'none'; } }
-  const k2 = q('.keys2'); if (k2) k2.textContent = 'そのほか：Esc この本をひらく／Shift 走る（足音がする）／C しゃがむ／Space ジャンプ／N 音・Q 画質';
-  const kt = q('table.k'); if (kt) kt.innerHTML = '<tr><td>W A S D</td><td>移動（Shift で走る。走ると足音で気づかれる）</td></tr><tr><td>マウス ／ 矢印キー</td><td>視点を動かす（画面をクリックして操作）</td></tr><tr><td>C</td><td>しゃがむ（見つかりにくく、足音もしない）</td></tr><tr><td>M</td><td>城の地図（見張りは、小地図に赤い点と視界で出る）</td></tr>';
+  const k2 = q('.keys2'); if (k2) k2.textContent = 'そのほか：Esc この本をひらく／Shift 走る（足音がする）／C しゃがむ／F 石を投げる／Space ジャンプ／N 音・Q 画質';
+  const kt = q('table.k'); if (kt) kt.innerHTML = '<tr><td>W A S D</td><td>移動（Shift で走る。走ると足音で気づかれる）</td></tr><tr><td>マウス ／ 矢印キー</td><td>視点を動かす（画面をクリックして操作）</td></tr><tr><td>C</td><td>しゃがむ（見つかりにくく、足音もしない）</td></tr><tr><td>F</td><td>石を投げる（落ちた音のほうへ、見張りが見に行く）</td></tr><tr><td>M</td><td>城の地図（見張りは、小地図に赤い点と視界で出る）</td></tr>';
   const notes = document.querySelectorAll('.pgR .mn p.note'); if (notes.length) notes[notes.length - 1].innerHTML = '※ 城の建物は「玉龍 校内探索」の校舎をもとにしています。<br>※ 音楽と音は、その場で合成しています。';
   $('btnReset').onclick = () => { ESC.reset(); location.reload(); };
   if (ESC.embedded) {
@@ -686,5 +998,5 @@ ESC.init = function () {
   const ms = $('mapside'); if (ms) { for (const h of ms.querySelectorAll('h3')) if (/ワープ/.test(h.textContent)) h.style.display = 'none'; const p = ms.querySelector('p'); if (p) p.textContent = 'ホイールで拡大・ドラッグで移動。階を切りかえて、道すじを確かめられます'; }
   addEventListener('keydown', e => { if (e.code === 'Enter' && ESC.won && $('escEnd')) ESC.finish(); });
   ESC.objText();
-  window.ESC = ESC; window.ESCD = { NV, nvNear, nvPath, escLos, OBJ: ESC_OBJ, START: ESC_START, DYN, escGuardTick, escResetGuard, CF_SP };
+  window.ESC = ESC; window.ESCD = { NV, nvNear, nvPath, escLos, OBJ: ESC_OBJ, START: ESC_START, DYN, escGuardTick, escResetGuard, CF_SP, EYES: ESC_EYES, DOCS: ESC_DOCS, escThrow };
 };
