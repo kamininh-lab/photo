@@ -313,6 +313,19 @@
     g.restore();
   }
 
+  // 合体技の題字と、二人の顔のカットイン（t = 始まってからのコマ数）。古仁屋の船への とどめ（78_survivor.js）でも使う
+  function crossCut(g, t) {
+    var xa = Math.min(1, t / 10) * (t > 96 ? Math.max(0, (118 - t) / 22) : 1), sp = 150 + Math.max(0, 26 - t) * 24, i;
+    var cu = t < 9 ? R.ease(t / 9) : t > 40 ? Math.max(0, 1 - (t - 40) / 9) : 1;      // 二人の顔のカットイン
+    if (cu > 0) { crossBand(g, 'kurenai', -1300 * (1 - cu), 470, Math.min(1, cu * 2)); crossBand(g, 'aoi', 1300 * (1 - cu), 806, Math.min(1, cu * 2)); }
+    g.globalAlpha = xa;
+    var ch = ['紅', '蒼', '交', '錯'], cc = [RED, CYAN, '#ffffff', '#ffffff'];
+    for (i = 0; i < 4; i++) T(g, ch[i], 960 + (i - 1.5) * sp, 330, 150, cc[i], 'center', MIN, i < 2 ? '#ffffff' : (i === 2 ? RED : CYAN), 10);
+    T(g, 'C R O S S   R E B E L L I O N', 960, 392, 30, '#ffffff', 'center', SERIF, '#120a30', 6);
+    g.globalAlpha = 1;
+  }
+  R.UI.crossCut = crossCut;
+
   // 右下: 2P（四角のドローン）の状態。四角の顔と、修理・シールドが使えるまでの帯。ドローンを呼ぶまでは出さない
   var shikakuPic = null, tamaPic = null;      // 第2章 第4話のあとは、たまりんが動かすドローン（R.DRONE_TAMA）
   function droneHud(g) {
@@ -435,16 +448,7 @@
     if (G.cutin) cutin(g);
     if (G.bossCut && G.state === 'play') bossCut(g);
     // 合体技の題字
-    if (G.cross) {
-      var X = G.cross, xa = Math.min(1, X.t / 10) * (X.t > 96 ? Math.max(0, (118 - X.t) / 22) : 1), sp = 150 + Math.max(0, 26 - X.t) * 24;
-      var cu = X.t < 9 ? R.ease(X.t / 9) : X.t > 40 ? Math.max(0, 1 - (X.t - 40) / 9) : 1;      // 二人の顔のカットイン
-      if (cu > 0) { crossBand(g, 'kurenai', -1300 * (1 - cu), 470, Math.min(1, cu * 2)); crossBand(g, 'aoi', 1300 * (1 - cu), 806, Math.min(1, cu * 2)); }
-      g.globalAlpha = xa;
-      var ch = ['紅', '蒼', '交', '錯'], cc = [RED, CYAN, '#ffffff', '#ffffff'];
-      for (i = 0; i < 4; i++) T(g, ch[i], 960 + (i - 1.5) * sp, 330, 150, cc[i], 'center', MIN, i < 2 ? '#ffffff' : (i === 2 ? RED : CYAN), 10);
-      T(g, 'C R O S S   R E B E L L I O N', 960, 392, 30, '#ffffff', 'center', SERIF, '#120a30', 6);
-      g.globalAlpha = 1;
-    }
+    if (G.cross) crossCut(g, G.cross.t);
     if (G.toast) { var ta = Math.min(1, G.toast.t / 8) * Math.min(1, (130 - G.toast.t) / 20); g.globalAlpha = ta; T(g, G.toast.str, 960, 286 - Math.max(0, 8 - G.toast.t) * 3, 40, G.toast.col, 'center', UI, '#120a30', 9); g.globalAlpha = 1; }
     if (G.card && G.state === 'play') {
       var ct = G.card.t, ca = Math.min(1, ct / 24) * Math.min(1, (190 - ct) / 30);

@@ -879,6 +879,21 @@
         n(0.6, 0.08, 1200, 0.06, 'lowpass', 300); break;
       case 'rail':         // 大型機兵の砲のため: のぼっていく、うなり
         p(80, 900, 1.2, 0.12, 'sawtooth', 0, 1800); p(160, 1800, 1.2, 0.05, 'triangle'); break;
+      // 第3章 第5話（古仁屋）の町の仕掛けと、船との決戦（2026-12-05 の強化）
+      case 'taiko':        // やぐらの大太鼓: 腹にひびく「ドン」と、ばちの当たる音
+        p(96, 44, 0.42, 0.42, 'sine'); p(150, 60, 0.16, 0.2, 'triangle');
+        n(0.05, 0.2, 1400, 0, 'lowpass'); n(0.3, 0.05, 300, 0.02, 'lowpass'); break;
+      case 'drum_kick':    // ドラム缶をける: からっぽの缶の「ゴン」
+        p(210, 120, 0.14, 0.22, 'triangle'); p(520, 380, 0.09, 0.08, 'square', 0, 1800);
+        n(0.06, 0.14, 2200, 0, 'bandpass'); break;
+      case 'firework_up':  // 花火が上がる: 細くのぼっていく笛の音
+        p(520, 1500, 0.5, 0.07, 'sine'); n(0.5, 0.03, 5000, 0, 'bandpass', 8000); break;
+      case 'firework':     // 花火がひらく: 胸にくる破裂と、ぱらぱらと散る音
+        n(0.08, 0.3, 1800, 0, 'lowpass'); p(120, 40, 0.3, 0.26, 'triangle');
+        n(0.9, 0.09, 6500, 0.08, 'highpass', 2500); n(0.5, 0.05, 9000, 0.3); break;
+      case 'drain':        // 吸光艦が光を吸う: 下がっていく、うなり
+        p(900, 70, 1.1, 0.1, 'sawtooth', 0, 1600); p(450, 35, 1.1, 0.08, 'triangle');
+        n(1.0, 0.06, 4000, 0, 'bandpass', 300); break;
     }
   }
 
@@ -890,7 +905,8 @@
     'hurt', 'enemy_shot', 'enemy_die', 'explosion', 'pickup', 'potion',
     'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust',
     'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal',
-    'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail'
+    'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail',
+    'taiko', 'drum_kick', 'firework_up', 'firework', 'drain'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。

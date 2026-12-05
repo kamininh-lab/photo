@@ -1,6 +1,8 @@
 // 第3章 第5話（古仁屋）のサバイバルの、町の形と絵（R.SurvArt）。遊び方は 78_survivor.js（R.Surv）。
 //   夜の古仁屋の港を、上から見下ろした形（110 x 80 マス、1 マス 16 ドット）。北は高台の森と神社、まん中に町、南に岸壁と大島海峡。
 //   町の並び・建物・船・灯台などは、私の解釈（実際の古仁屋の地図を写したものではない）。
+//   2026-12-05 の強化（ユーザーが選んだ「町の絵と仕掛け」）: 商店街・漁協・学校と校庭・西の桟橋・やぐらと提灯のつな・漁網・ドラム缶・自動販売機・屋根の猫などを足した。
+//   置き場所と形は私の解釈で、店や学校に実在の名前はつけていない（看板は絵だけ）。
 //   col: 0 = 歩ける / 1 = 建物・木・崖（だれも通れない。空を飛ぶ影だけ越える）/ 2 = 海（影は通れる。二人は入れない）
 (function () {
   'use strict';
@@ -50,12 +52,29 @@
       trees.push({ x: tx, y: ty, k: rnd() < 0.45 ? 'gaju' : rnd() < 0.6 ? 'palm' : 'cycad', s: Math.floor(rnd() * 1000) }); set(tx, ty, 1);
     }
     parks.forEach(function (p) { for (var q = 0; q < 3; q++) { var tx2 = p.x + 1 + Math.floor(rnd() * Math.max(1, p.w - 2)), ty2 = p.y + 1 + Math.floor(rnd() * Math.max(1, p.h - 2)); if (free(tx2, ty2, 1, 1, 1)) { trees.push({ x: tx2, y: ty2, k: 'gaju', s: q * 77 }); set(tx2, ty2, 1); } } });
+    // ---- 2026-12-05 の強化「町の絵と仕掛け」（ユーザーが選んだ。置き場所と形は、私の解釈。店や学校に、実在の名前はつけていない）----
+    //   名所は、家と木を作りおえたあとで置きかえる（乱数の順番を変えないので、ほかの町並みは前のまま）
+    function wipe(x, y, w, h) {
+      var k, b, t;
+      for (k = B.length - 1; k >= 0; k--) { b = B[k]; if ((b.k === 'red' || b.k === 'flat') && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y) { rect(b.x, b.y, b.w, b.h, 0); B.splice(k, 1); } }
+      for (k = trees.length - 1; k >= 0; k--) { t = trees[k]; if (t.x >= x && t.x < x + w && t.y >= y && t.y < y + h) { set(t.x, t.y, 0); trees.splice(k, 1); } }
+    }
+    function put(x, y, w, h, k, v) { B.push({ x: x, y: y, w: w, h: h, k: k, v: v | 0, s: x * 7 + y }); rect(x, y, w, h, 1); }
+    put(54, 43, 3, 3, 'yagura');      // 広場のまん中の、お祭りのやぐら
+    wipe(20, 37, 13, 8); put(20, 40, 4, 4, 'shop', 0); put(24, 40, 4, 4, 'shop', 1); put(28, 40, 5, 4, 'shop', 2);      // 商店街（魚屋・青果と黒糖の店・食堂。待合所の向かい）
+    B.forEach(function (b) { if (b.k === 'store' && b.x === 76) b.k = 'gyokyo'; });      // 漁協（東の倉庫のひとつ）
+    for (var pk = parks.length - 1; pk >= 0; pk--) if (parks[pk].x === 84 && parks[pk].y === 15) parks.splice(pk, 1);
+    wipe(84, 15, 13, 8); put(85, 15, 11, 3, 'school'); trees.push({ x: 95, y: 21, k: 'gaju', s: 5 }); set(95, 21, 1);      // 学校（北東の公園のかわりに、校舎と校庭）
+    put(72, 52, 2, 1, 'truck');      // 広場の東のはしの軽トラ
+    // 漁網（岸壁に干してある。上を歩く影の足がおそくなる）・提灯のつなを張る竹ざお（やぐらのまわりに 4 本）
+    var nets = [[69, 57, 5, 2], [43, 57, 5, 2], [15, 57, 4, 2], [77, 55, 4, 2]].map(function (q) { return { x: q[0] * T, y: q[1] * T, w: q[2] * T, h: q[3] * T }; });
+    var poles = [[47, 39], [63, 39], [47, 49], [63, 49]].map(function (q) { return { x: q[0] * T + 8, y: q[1] * T + 12 }; });
     // 街灯（通りの角）・係船柱・船
     for (var a = 1; a < VX.length - 1; a++) for (var b = 1; b < HY.length; b++) { var lx = VX[a] + 1, ly = HY[b] - 1; if (get(lx, ly) === 0 && !(lx > 40 && lx < 70 && ly > 40 && ly < 56)) lamps.push({ x: lx * T + 8, y: ly * T + 10 }); }
     [[40, 40], [70, 40], [40, 56], [70, 56], [55, 38]].forEach(function (q) { lamps.push({ x: q[0] * T + 8, y: q[1] * T + 10 }); });
     for (var bx = 4; bx < MW - 4; bx += 6) if (!(bx >= 11 && bx <= 15) && !(bx >= 87 && bx <= 92)) bol.push({ x: bx * T + 8, y: SEA * T - 5 });
     boats.push({ x: 9 * T, y: 63 * T, k: 0, f: 1 }, { x: 18 * T, y: 62 * T + 6, k: 1, f: -1 }, { x: 8 * T, y: 68 * T, k: 1, f: 1 }, { x: 18 * T, y: 67 * T, k: 0, f: -1 }, { x: 30 * T, y: 62 * T, k: 2, f: 1 });
-    return { col: col, B: B, trees: trees, lamps: lamps, bol: bol, boats: boats, parks: parks, VX: VX, HY: HY };
+    return { col: col, B: B, trees: trees, lamps: lamps, bol: bol, boats: boats, parks: parks, VX: VX, HY: HY, nets: nets, poles: poles, wins: [], vend: [], cats: [] };
   }
 
   // ================================================================ 地面の絵（1 回だけ描く）
@@ -74,6 +93,7 @@
     L.HY.forEach(function (v) { if (v <= 3 || v >= 57) return; for (x = 3; x < MW - 3; x += 2) { g.fillStyle = 'rgba(200,200,220,0.16)'; g.fillRect(x * T + 2, v * T + 7, 10, 2); } });
     // 公園・畑
     L.parks.forEach(function (p) { g.fillStyle = '#1a3326'; g.fillRect(p.x * T, p.y * T, p.w * T, p.h * T); for (i = 0; i < p.w * p.h * 3; i++) { g.fillStyle = rnd() < 0.5 ? '#21402e' : '#173022'; g.fillRect(p.x * T + rnd() * p.w * T, p.y * T + rnd() * p.h * T, 2, 3); } g.strokeStyle = '#2c4a38'; g.strokeRect(p.x * T + 0.5, p.y * T + 0.5, p.w * T - 1, p.h * T - 1); });
+    drawYard(P, g); drawStreet(P, g);      // 2026-12-05 の強化: 学校の校庭・商店街の石だたみ・やぐらのまわりの輪
     // 神社の石段と鳥居
     for (y = 7; y < 13; y++) { g.fillStyle = y % 2 ? '#3a3a4c' : '#34344a'; g.fillRect(54 * T, y * T, 3 * T, T); g.fillStyle = '#2a2a3a'; g.fillRect(54 * T, y * T + 14, 3 * T, 2); }
     P.rect(53 * T + 4, 9 * T, 3, 22, '#a8282a'); P.rect(57 * T + 9, 9 * T, 3, 22, '#a8282a'); P.rect(53 * T, 9 * T - 2, 5 * T, 4, '#c03030'); P.rect(53 * T - 2, 9 * T - 5, 5 * T + 4, 3, '#2a1a1a'); P.rect(53 * T + 2, 9 * T + 4, 5 * T - 4, 2, '#a8282a');
@@ -92,6 +112,11 @@
     // 防波堤・桟橋はもう一度上に（波の線を消す）
     g.fillStyle = '#3a3f54'; g.fillRect(88 * T + 2, SEA * T, 4 * T - 4, 15 * T - 3);
     for (y = SEA; y < 75; y += 2) { g.fillStyle = '#30344a'; g.fillRect(88 * T + 4, y * T + 6, 4 * T - 8, 1); }
+    // 西の桟橋も、海の上にもう一度（2026-12-05: 前は海の絵にかくれて、歩けるのに見えなかった）。木の板・くい・ふちの影
+    g.fillStyle = '#16233c'; g.fillRect(12 * T - 1, SEA * T, 3 * T + 2, 8 * T + 3);
+    g.fillStyle = '#5a4630'; g.fillRect(12 * T, SEA * T, 3 * T, 8 * T); for (y = SEA * T; y < 68 * T; y += 4) { g.fillStyle = '#463624'; g.fillRect(12 * T, y, 3 * T, 1); if ((y >> 2) % 3 === 0) { g.fillStyle = '#6a5438'; g.fillRect(12 * T + 2 + ((y * 7) % 30), y + 1, 9, 1); } }
+    g.fillStyle = '#3a2c1e'; g.fillRect(12 * T, SEA * T, 1, 8 * T); g.fillRect(15 * T - 1, SEA * T, 1, 8 * T); g.fillRect(12 * T, 68 * T - 2, 3 * T, 2);
+    for (y = SEA + 1; y < 68; y += 3) { P.rect(12 * T - 2, y * T + 4, 3, 5, '#2e2418'); P.rect(15 * T - 1, y * T + 4, 3, 5, '#2e2418'); P.px(12 * T - 2, y * T + 4, '#7a6444'); P.px(15 * T - 1, y * T + 4, '#7a6444'); }
     // 灯台（白い塔・赤い頭）
     P.disc(90 * T, 73 * T, 14, '#20243a'); P.disc(90 * T, 72 * T + 6, 12, '#e8e8f0'); P.disc(90 * T, 72 * T + 4, 9, '#c8c8d8'); P.disc(90 * T, 72 * T + 3, 7, '#c03030'); P.disc(90 * T, 72 * T + 2, 4, '#ffe8a0');
     // 係船柱
@@ -100,8 +125,12 @@
     for (x = 3; x < MW - 3; x += 4) { if ((x >= 11 && x <= 15) || (x >= 87 && x <= 92)) continue; P.ell(x * T + 8, SEA * T + 2, 5, 3, '#0e0e14'); P.ell(x * T + 8, SEA * T + 1, 3, 1.5, '#22222c'); }
     // 船（漁船。海に浮かぶ）
     L.boats.forEach(function (b) { drawBoat(P, b.x, b.y, b.k, b.f); });
+    // 漁網・提灯の竹ざお（2026-12-05 の強化）
+    L.nets.forEach(function (n) { drawNet(P, g, n); });
+    L.poles.forEach(function (p) { P.ell(p.x + 2, p.y + 1, 4, 1.5, 'rgba(0,0,0,0.35)'); P.rect(p.x - 1, p.y - 28, 2, 28, '#6e7038'); for (var k = 4; k < 28; k += 7) P.rect(p.x - 1, p.y - k, 2, 1, '#8a8c4a'); P.rect(p.x - 2, p.y - 1, 4, 2, '#4a4a2a'); });
     // 建物
-    L.B.forEach(function (b) { drawBuilding(P, g, b, rnd); });
+    L.B.forEach(function (b) { drawBuilding(P, g, b, rnd, L); });
+    drawDecor(P, g, L);      // 自動販売機・ポスト・トロ箱・のぼり・大漁旗・ベンチ・猫の居場所（2026-12-05 の強化）
     // 崖の上の森（北・東・西のふち）
     for (y = 0; y < SEA; y++) for (x = 0; x < MW; x++) {
       if (!(x < 2 || x >= MW - 2 || y < 3)) continue;
@@ -110,6 +139,66 @@
       if (kk < 0.6) { P.disc(x * T + 8 + (kk * 10 | 0) - 5, y * T + 8, 9, kk < 0.3 ? '#14302a' : '#163428'); P.disc(x * T + 6, y * T + 5, 4, '#1e4436'); }
     }
     return c;
+  }
+  // ---- 2026-12-05 の強化「町の絵と仕掛け」の絵（形と色は、私の解釈）----
+  // 学校の校庭（夜の土のグラウンド・だ円の白線・ゴール・鉄棒・朝礼台・旗のポール）と、低いへい
+  function drawYard(P, g) {
+    var x = 84 * T, y = 15 * T, w = 13 * T, h = 8 * T, i, cx = x + w / 2 - 4, cy = y + 5 * T + 6;
+    g.fillStyle = '#2b2a33'; g.fillRect(x, y, w, h);
+    for (i = 0; i < 320; i++) { g.fillStyle = hash(i * 13 + 5) < 0.5 ? '#33323c' : '#25242c'; g.fillRect(Math.round(x + hash(i * 7 + 1) * (w - 2)), Math.round(y + hash(i * 11 + 3) * (h - 1)), 2, 1); }
+    g.strokeStyle = 'rgba(214,214,226,0.34)'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx, cy, 74, 27, 0, 0, PI * 2); g.stroke(); g.beginPath(); g.ellipse(cx, cy, 60, 17, 0, 0, PI * 2); g.stroke();
+    g.fillStyle = 'rgba(214,214,226,0.34)'; g.fillRect(cx - 1, cy - 27, 1, 10); g.fillRect(cx - 1, cy + 17, 1, 10);
+    [cx - 92, cx + 86].forEach(function (gx, k) { P.rect(gx, cy - 9, 6, 1, '#d8d8e4'); P.rect(gx, cy + 8, 6, 1, '#d8d8e4'); P.rect(gx + (k ? 5 : 0), cy - 9, 1, 18, '#d8d8e4'); for (var j = -7; j < 8; j += 3) P.px(gx + (k ? 2 : 3), cy + j, 'rgba(216,216,228,0.5)'); });      // ゴール
+    for (i = 0; i < 3; i++) { var bx = x + 10 + i * 13; P.rect(bx, y + 3 * T + 8, 1, 8 - i, '#8a90a8'); P.rect(bx + 10, y + 3 * T + 8, 1, 8 - i, '#8a90a8'); P.rect(bx, y + 3 * T + 8 + i, 11, 1, '#b0b6cc'); }      // 鉄棒（高さちがいで 3 つ）
+    P.rect(cx - 9, y + 3 * T + 5, 18, 6, '#6a708a'); P.rect(cx - 9, y + 3 * T + 5, 18, 1, '#9aa0b8'); P.rect(cx - 5, y + 3 * T + 11, 10, 2, '#4a4e64');      // 朝礼台
+    P.rect(cx + 34, y + 3 * T - 6, 1, 20, '#c8c8d8'); P.px(cx + 34, y + 3 * T - 7, '#ffe08a');      // 旗のポール
+    g.strokeStyle = '#4c5066'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = '#2b2a33'; g.fillRect(cx - 14, y + h - 2, 28, 2);      // へい（南のまん中が校門）
+    P.rect(cx - 16, y + h - 6, 3, 6, '#7a8098'); P.rect(cx + 13, y + h - 6, 3, 6, '#7a8098'); P.rect(cx - 16, y + h - 7, 3, 1, '#b0b6cc'); P.rect(cx + 13, y + h - 7, 3, 1, '#b0b6cc');
+  }
+  // 商店街の石だたみ（待合所の向かいの通り）と、やぐらのまわりの盆踊りの輪
+  function drawStreet(P, g) {
+    var x, y, i;
+    for (y = 44; y < 49; y++) for (x = 20; x < 33; x++) { g.fillStyle = (x + y) % 2 ? '#35303c' : '#302b37'; g.fillRect(x * T, y * T, T, T); g.fillStyle = '#27232d'; g.fillRect(x * T, y * T, T, 1); g.fillRect(x * T, y * T, 1, T); }
+    for (x = 20 * T; x < 33 * T; x += 8) { g.fillStyle = (x >> 3) % 2 ? '#5c3c36' : '#38485a'; g.fillRect(x + 1, 46 * T + 6, 6, 3); }
+    g.fillStyle = '#4a4458'; g.fillRect(20 * T, 44 * T, 13 * T, 1); g.fillRect(20 * T, 49 * T - 1, 13 * T, 1);
+    // 盆踊りの輪（石だたみに、うすい白い点線が二重に）
+    for (i = 0; i < 64; i++) { var a = i / 64 * PI * 2; if (i % 2) continue; g.fillStyle = 'rgba(232,224,204,0.26)'; g.fillRect(Math.round(55 * T + 8 + Math.cos(a) * 66), Math.round(44 * T + 10 + Math.sin(a) * 50), 3, 1); g.fillStyle = 'rgba(232,224,204,0.16)'; g.fillRect(Math.round(55 * T + 8 + Math.cos(a) * 84), Math.round(44 * T + 10 + Math.sin(a) * 64), 3, 1); }
+  }
+  // 漁網（あみ目・ふちの綱・だいだいと黄色の浮き）
+  function drawNet(P, g, n) {
+    var i;
+    g.fillStyle = 'rgba(30,52,58,0.5)'; g.fillRect(n.x + 1, n.y + 1, n.w - 2, n.h - 2);
+    g.save(); g.beginPath(); g.rect(n.x + 1, n.y + 1, n.w - 2, n.h - 2); g.clip(); g.strokeStyle = 'rgba(136,190,178,0.6)'; g.lineWidth = 1;
+    for (i = -n.h; i < n.w + n.h; i += 5) { g.beginPath(); g.moveTo(n.x + i + 0.5, n.y); g.lineTo(n.x + i + n.h + 0.5, n.y + n.h); g.stroke(); g.beginPath(); g.moveTo(n.x + i + n.h + 0.5, n.y); g.lineTo(n.x + i + 0.5, n.y + n.h); g.stroke(); }
+    g.restore();
+    g.strokeStyle = '#8f8a6c'; g.lineWidth = 1; g.strokeRect(n.x + 1.5, n.y + 1.5, n.w - 3, n.h - 3);
+    for (i = 0; i <= n.w - 4; i += 12) { P.disc(n.x + 2 + i, n.y + 2, 2, (i / 12) % 2 ? '#e08a2a' : '#e8d040'); P.disc(n.x + 2 + i, n.y + n.h - 2, 2, (i / 12) % 2 ? '#e8d040' : '#e08a2a'); }
+  }
+  // 自動販売機（夜にいちばん明るい。暗さの上に光らせる場所を L.vend に残す）
+  function vend(P, L, x, y, c) { P.ell(x + 5, y + 1, 6, 2, 'rgba(0,0,0,0.4)'); P.rect(x, y - 15, 10, 16, c || '#e6eaf2'); P.rect(x, y - 15, 10, 1, '#ffffff'); P.rect(x + 1, y - 13, 8, 7, '#bfe8ff'); for (var i = 0; i < 3; i++) { P.rect(x + 2 + i * 2.5, y - 12, 2, 2, ['#e04a3a', '#3a8ae0', '#e0c030'][i]); P.rect(x + 2 + i * 2.5, y - 9, 2, 2, ['#3ab86a', '#e04a3a', '#f0f0f0'][i]); } P.rect(x + 1, y - 5, 8, 1, '#8a90a8'); P.rect(x + 3, y - 3, 4, 2, '#2a2e40'); L.vend.push({ x: x + 5, y: y - 9 }); }
+  function drawDecor(P, g, L) {
+    var i, x, y;
+    // 自動販売機: 待合所の右はし・食堂のよこ・校門のよこ・漁協のよこ
+    vend(P, L, 31 * T + 3, 56 * T + 2); vend(P, L, 33 * T - 11, 44 * T + 3, '#d8423a'); vend(P, L, 90 * T + 14, 23 * T + 1); vend(P, L, 82 * T - 12, 55 * T + 3, '#3a6ab0');
+    // 赤いポスト（待合所の左はし）・掲示板
+    x = 18 * T + 4; y = 56 * T + 3; P.ell(x + 3, y, 4, 1.5, 'rgba(0,0,0,0.4)'); P.rect(x + 2, y - 4, 2, 4, '#5a1a18'); P.rect(x, y - 12, 6, 8, '#d0342c'); P.rect(x, y - 12, 6, 1, '#f06a5a'); P.rect(x + 1, y - 9, 4, 1, '#2a1010'); P.rect(x, y - 7, 6, 1, '#f0f0f0');
+    x = 21 * T; P.rect(x, y - 13, 1, 13, '#5a4a34'); P.rect(x + 13, y - 13, 1, 13, '#5a4a34'); P.rect(x, y - 14, 14, 9, '#3a5a44'); P.rect(x + 1, y - 13, 12, 7, '#4a7054'); P.rect(x + 2, y - 12, 4, 5, '#f0f0e8'); P.rect(x + 7, y - 12, 5, 3, '#f0e0a0'); P.rect(x + 7, y - 8, 3, 2, '#e8c0c0');
+    // 魚屋の前: トロ箱（氷と魚）。青果の店の前: 木箱のくだもの・黒糖のかご。食堂の前: いす
+    y = 44 * T + 5;
+    for (i = 0; i < 3; i++) { x = 20 * T + 6 + i * 17; P.rect(x, y, 13, 8, '#dfe7f0'); P.rect(x, y, 13, 1, '#ffffff'); P.rect(x + 1, y + 1, 11, 5, '#bfe0f4'); P.rect(x + 2, y + 2, 5, 2, i === 1 ? '#e06a5a' : '#5a8ac8'); P.rect(x + 7, y + 4, 4, 1, i === 2 ? '#e0c060' : '#8ab0d8'); P.rect(x, y + 7, 13, 1, '#8a94a4'); }
+    for (i = 0; i < 3; i++) { x = 24 * T + 7 + i * 17; P.rect(x, y, 13, 8, '#7a5a34'); P.rect(x, y, 13, 1, '#a07a48'); P.rect(x + 1, y + 1, 11, 5, '#3a2a18'); for (var k = 0; k < 4; k++) P.disc(x + 3 + k * 2.6, y + 3 + (k % 2), 1.6, [['#f0a030', '#e8d040'], ['#5ab04a', '#e04a3a'], ['#6a3c1c', '#8a5428']][i][k % 2]); P.rect(x, y + 7, 13, 1, '#3a2614'); }
+    for (i = 0; i < 2; i++) { x = 29 * T + 4 + i * 26; P.rect(x, y + 2, 7, 2, '#8a6238'); P.rect(x + 1, y + 4, 1, 4, '#5a3a20'); P.rect(x + 5, y + 4, 1, 4, '#5a3a20'); }
+    // のぼり（商店街の南がわに 3 本）
+    for (i = 0; i < 3; i++) { x = 21 * T + 8 + i * 4 * T; y = 49 * T - 2; P.rect(x, y - 22, 1, 22, '#c8c8d8'); P.rect(x + 1, y - 22, 5, 15, ['#d8423a', '#2a6ab8', '#e0a020'][i]); P.rect(x + 1, y - 22, 5, 1, '#ffffff'); P.rect(x + 2, y - 19, 3, 2, '#fff4e0'); P.rect(x + 2, y - 15, 3, 2, '#fff4e0'); P.rect(x + 2, y - 11, 3, 2, '#fff4e0'); P.ell(x + 1, y, 3, 1.2, 'rgba(0,0,0,0.4)'); }
+    // 漁協の前: 大漁旗（赤い日の出と波）・浮き玉の山・ロープ
+    x = 76 * T - 9; y = 56 * T - 2; P.ell(x + 1, y + 1, 3, 1.2, 'rgba(0,0,0,0.4)'); P.rect(x, y - 34, 1, 34, '#c8c8d8'); P.rect(x + 1, y - 34, 19, 13, '#f4f0e4'); P.rect(x + 1, y - 34, 19, 1, '#ffffff'); P.disc(x + 10, y - 28, 4, '#d8342c'); P.rect(x + 1, y - 24, 19, 3, '#2a5ab0'); for (i = 0; i < 5; i++) P.rect(x + 2 + i * 4, y - 25, 2, 1, '#6aa0e8'); P.rect(x + 1, y - 34, 2, 13, '#e0a020');
+    x = 82 * T - 30; y = 56 * T + 2; for (i = 0; i < 5; i++) P.disc(x + (i % 3) * 5 + (i > 2 ? 2.5 : 0), y - (i > 2 ? 4 : 0), 2.6, ['#3a9a8a', '#e08a2a', '#4ab0a0', '#e8d040', '#2a7a6a'][i]);
+    // 広場のベンチ（街灯のそばに 2 つ）
+    [[41, 41], [69, 41]].forEach(function (q) { var bx = q[0] * T + 14, by = q[1] * T + 6; P.rect(bx + 1, by + 5, 20, 2, 'rgba(0,0,0,0.3)'); P.rect(bx, by, 20, 3, '#8a6238'); P.rect(bx, by, 20, 1, '#b08a54'); P.rect(bx + 1, by + 3, 2, 3, '#4a4e64'); P.rect(bx + 17, by + 3, 2, 3, '#4a4e64'); P.rect(bx, by - 4, 20, 2, '#7a5630'); });
+    // 猫の居場所（魚屋の屋根の上・赤瓦の家の屋根の上）。絵は 78_survivor.js が、しっぽを動かして描く
+    L.cats.push({ x: 21 * T + 10, y: 41 * T + 4, f: 1 });
+    var rh = L.B.filter(function (b) { return b.k === 'red' && b.x > 56 && b.x < 76 && b.y > 24 && b.y < 34; })[0]; if (rh) L.cats.push({ x: rh.x * T + rh.w * T - 14, y: rh.y * T + 12, f: -1 });
   }
   function drawBoat(P, x, y, k, f) {
     var L = k === 2 ? 46 : 34, Wd = k === 2 ? 14 : 11, cx = x, cy = y;
@@ -120,9 +209,64 @@
     if (k === 2) { P.rect(cx + f * 8 - 1, cy - 9, 2, 9, '#a0a0b0'); P.rect(cx + f * 8 - 4, cy - 9, 8, 1, '#a0a0b0'); }
     P.px(cx - f * 4, cy - 6, '#ffd36a');
   }
-  function drawBuilding(P, g, b, rnd) {
-    var x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, i, j;
+  function drawBuilding(P, g, b, rnd, L) {
+    var x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, i, j, wins = L.wins;
     P.rect(x + 3, y + h - 2, w, 5, 'rgba(0,0,0,0.35)');      // 影
+    // ---- 2026-12-05 の強化「町の絵と仕掛け」の建物（私の解釈）----
+    if (b.k === 'yagura') {      // お祭りのやぐら（紅白の幕・赤い手すり・大太鼓）。うしろの柱と上のわくは、葉と同じ層で人より上に描く（yagTop）
+      P.rect(x + 2, y + 6, w - 4, h - 22, '#7a5632'); for (i = 0; i < w - 4; i += 6) P.rect(x + 2 + i, y + 6, 1, h - 22, '#644424');      // 台の床
+      P.rect(x + 1, y + 4, w - 2, 3, '#a8282a'); P.rect(x + 1, y + 4, w - 2, 1, '#d84a40'); P.rect(x + 1, y + 6, 2, h - 22, '#a8282a'); P.rect(x + w - 3, y + 6, 2, h - 22, '#a8282a');      // 手すり
+      P.rect(x + w / 2 - 9, y + 21, 18, 6, '#4a2a16'); P.rect(x + w / 2 - 9, y + 21, 18, 1, '#6a4020');      // 太鼓の台
+      P.ell(x + w / 2, y + 15, 10.5, 9.5, '#3a1a10'); P.ell(x + w / 2, y + 15, 9, 8, '#f0e4c8'); P.ell(x + w / 2, y + 15, 3.2, 2.8, '#e0d0a4'); P.ell(x + w / 2 - 3, y + 12, 2, 1.2, '#fffaf0');      // 大太鼓（打つ面が前）
+      for (i = 0; i < 10; i++) P.px(Math.round(x + w / 2 + Math.cos(i / 10 * PI * 2) * 9.8), Math.round(y + 15 + Math.sin(i / 10 * PI * 2) * 8.8), '#d8b040');      // びょう
+      P.rect(x + 1, y + h - 17, w - 2, 3, '#a8282a'); P.rect(x + 1, y + h - 17, w - 2, 1, '#d84a40');      // 前の手すり
+      for (i = 0; i < w - 2; i += 8) { P.rect(x + 1 + i, y + h - 14, 4, 12, '#d03a34'); P.rect(x + 5 + i, y + h - 14, Math.min(4, w - 6 - i), 12, '#f2ece0'); }      // 紅白の幕
+      P.rect(x + 1, y + h - 14, w - 2, 1, '#5a3a22'); P.rect(x + 1, y + h - 2, w - 2, 2, '#3a2414');
+      P.rect(x, y + h - 22, 3, 22, '#5a3a22'); P.rect(x + w - 3, y + h - 22, 3, 22, '#5a3a22'); P.rect(x, y + h - 22, 1, 22, '#7a5632'); P.rect(x + w - 3, y + h - 22, 1, 22, '#7a5632');      // 前の柱
+      return;
+    }
+    if (b.k === 'truck') {      // 軽トラ（白。荷台に網と浮き）
+      P.rect(x + 1, y + 2, w - 2, h - 5, '#e4e6ec'); P.rect(x + 1, y + 2, w - 2, 1, '#ffffff'); P.rect(x + w - 11, y, 10, h - 3, '#eef0f4'); P.rect(x + w - 9, y + 1, 7, 4, '#5a8ac8'); P.rect(x + w - 9, y + 1, 7, 1, '#9ac0f0');
+      P.rect(x + 2, y + 3, w - 14, 6, '#3a4a5a'); P.rect(x + 4, y + 4, 6, 4, '#4a6a6a'); P.disc(x + 14, y + 6, 2, '#e08a2a'); P.disc(x + 17, y + 5, 2, '#e8d040');
+      P.rect(x + 4, y + h - 4, 5, 3, '#15151c'); P.rect(x + w - 9, y + h - 4, 5, 3, '#15151c'); P.px(x + w - 1, y + 7, '#ffe8a0'); P.px(x + 1, y + 7, '#d8423a');
+      return;
+    }
+    if (b.k === 'school') {      // 学校の校舎（平らな屋根・時計・ならんだ教室の窓。職員室だけ灯りがついている）
+      var rs = h - 20;
+      P.rect(x, y, w, rs, '#50556a'); P.rect(x + 2, y + 2, w - 4, rs - 4, '#5a6076'); P.rect(x, y, w, 2, '#666c84');
+      P.rect(x + 12, y + 7, 14, 8, '#484d62'); P.rect(x + 30, y + 7, 14, 8, '#484d62'); P.disc(x + w - 20, y + 13, 6, '#727890'); P.disc(x + w - 20, y + 12, 4, '#8e94ac');      // 屋上: 室外機・給水タンク
+      P.rect(x, y + rs, w, 20, '#c9c6ba'); P.rect(x, y + rs, w, 1, '#ffffff'); P.rect(x, y + h - 3, w, 3, '#8a887e'); P.rect(x, y + rs + 10, w, 1, '#aeaba0');
+      for (i = 6; i < w - 12; i += 12) { if (i > w / 2 - 20 && i < w / 2 + 10) continue; var on = i > w - 54 && i < w - 20; P.rect(x + i, y + rs + 3, 9, 6, on ? '#ffe6a0' : '#28304a'); P.rect(x + i + 4, y + rs + 3, 1, 6, on ? '#d8b860' : '#3a4460'); P.rect(x + i, y + rs + 12, 9, 5, '#28304a'); P.rect(x + i + 4, y + rs + 12, 1, 5, '#3a4460'); if (on) wins.push({ x: x + i, y: y + rs + 3, w: 9, h: 6 }); }
+      P.rect(x + w / 2 - 11, y + rs + 5, 22, 15, '#3a4058'); P.rect(x + w / 2 - 9, y + rs + 7, 18, 13, '#586088'); P.rect(x + w / 2 - 1, y + rs + 7, 2, 13, '#3a4058'); P.rect(x + w / 2 - 13, y + rs + 3, 26, 2, '#8a90a8');      // 玄関
+      P.disc(x + w / 2, y + rs - 6, 6, '#3a3e52'); P.disc(x + w / 2, y + rs - 6, 5, '#f4f4f8'); P.rect(x + w / 2, y + rs - 10, 1, 4, '#2a2a3a'); P.rect(x + w / 2, y + rs - 6, 3, 1, '#2a2a3a');      // 時計
+      return;
+    }
+    if (b.k === 'shop') {      // 商店街の店（瓦の屋根・看板・明るい店先・しまのひさし）。v: 0 = 魚屋 / 1 = 青果と黒糖の店 / 2 = 食堂。看板は文字のかわりに、絵のしるし
+      var SC = [['#24406c', '#3a6aa8', '#eaf2ff'], ['#7a2424', '#c0403a', '#fff2e2'], ['#3a2c1c', '#6a5030', '#f4e6c8']][b.v], rh = h - 20, mx = x + w / 2;
+      P.rect(x - 1, y - 1, w + 2, rh + 2, '#1c1c26'); P.rect(x, y, w, rh, '#474c5e');
+      for (j = 0; j < rh; j += 4) for (i = (j / 4) % 2 ? 2 : 0; i < w; i += 5) P.rect(x + i, y + j, Math.min(4, w - i), 3, (i + j) % 3 ? '#50566a' : '#5a6076');
+      P.rect(x, y + rh / 2 - 1, w, 2, '#6a708a'); P.rect(x + w - 1, y, 1, rh, '#2a2c3a');
+      P.rect(x + 3, y + rh - 12, w - 6, 11, SC[0]); P.rect(x + 3, y + rh - 12, w - 6, 1, SC[1]); P.rect(x + 3, y + rh - 2, w - 6, 1, '#101018');      // 看板
+      if (b.v === 0) { P.ell(mx - 2, y + rh - 6, 7, 3, SC[2]); P.poly([[mx + 5, y + rh - 6], [mx + 10, y + rh - 10], [mx + 10, y + rh - 2]], SC[2]); P.px(mx - 6, y + rh - 7, SC[0]); P.rect(mx - 18, y + rh - 7, 6, 1, SC[1]); P.rect(mx + 14, y + rh - 5, 6, 1, SC[1]); }      // 魚
+      else if (b.v === 1) { P.disc(mx - 9, y + rh - 6, 3, '#f0a030'); P.disc(mx - 1, y + rh - 6, 3, '#e8d040'); P.px(mx - 9, y + rh - 10, '#5ab04a'); P.rect(mx + 6, y + rh - 9, 8, 6, '#6a3c1c'); P.rect(mx + 7, y + rh - 8, 3, 2, '#a06a38'); }      // みかん・たんかん・黒糖
+      else { P.rect(mx - 8, y + rh - 7, 16, 2, SC[2]); P.ell(mx, y + rh - 5, 7, 3, SC[2]); P.rect(mx - 8, y + rh - 9, 16, 2, SC[0]); P.rect(mx - 3, y + rh - 11, 1, 3, SC[2]); P.rect(mx + 2, y + rh - 11, 1, 3, SC[2]); }      // どんぶりと湯気
+      P.rect(x, y + rh, w, 20, '#2c2a34'); P.rect(x + 3, y + rh + 3, w - 6, 15, '#ffd88a'); P.rect(x + 3, y + rh + 3, w - 6, 2, '#fff2c8'); wins.push({ x: x + 3, y: y + rh + 3, w: w - 6, h: 15, shop: 1 });      // 明るい店先
+      if (b.v === 0) { for (i = 0; i < w - 14; i += 11) { P.rect(x + 6 + i, y + rh + 10, 9, 7, '#e8f0f8'); P.rect(x + 7 + i, y + rh + 11, 6, 2, (i / 11) % 2 ? '#5a8ac8' : '#e06a5a'); } P.rect(x + 5, y + rh + 7, w - 10, 1, '#c8a060'); }
+      else if (b.v === 1) { for (i = 0; i < w - 14; i += 9) { P.rect(x + 6 + i, y + rh + 11, 7, 6, '#7a5a34'); P.disc(x + 8 + i, y + rh + 11, 1.6, ['#f0a030', '#5ab04a', '#e04a3a', '#e8d040'][(i / 9) % 4]); P.disc(x + 11 + i, y + rh + 12, 1.6, ['#e8d040', '#f0a030', '#6a3c1c', '#5ab04a'][(i / 9) % 4]); } P.rect(x + 5, y + rh + 7, w - 10, 1, '#c8a060'); }
+      else { for (i = 0; i < 5; i++) { P.rect(x + 10 + i * 10, y + rh + 3, 9, 8, '#26366a'); P.rect(x + 13 + i * 10, y + rh + 5, 3, 3, '#e8ecf8'); } P.rect(x + 8, y + rh + 3, w - 30, 1, '#5a3a20'); P.rect(x + w - 20, y + rh + 5, 12, 13, '#6a4a2c'); P.rect(x + w - 15, y + rh + 5, 1, 13, '#3a2414'); P.ell(x + 5, y + rh + 9, 3, 4.5, '#d8423a'); P.rect(x + 4, y + rh + 4, 3, 1, '#2a1a14'); P.rect(x + 4, y + rh + 13, 3, 1, '#2a1a14'); P.px(x + 5, y + rh + 8, '#ffb08a'); L.vend.push({ x: x + 5, y: y + rh + 9, red: 1 }); }      // のれん・戸・赤ちょうちん
+      for (i = 0; i < w; i += 6) { P.rect(x + i, y + h - 1, 3, 5, SC[1]); P.rect(x + i + 3, y + h - 1, Math.min(3, w - i - 3), 5, SC[2]); } P.rect(x, y + h + 4, w, 1, 'rgba(0,0,0,0.35)');      // ひさし
+      return;
+    }
+    if (b.k === 'gyokyo') {      // 漁協（青みどりの波板の屋根に白い帯・製氷の塔・開いたシャッターの中の灯りとトロ箱・事務所の戸）
+      P.rect(x, y, w, h - 16, '#3a5a64'); for (i = 0; i < w; i += 3) P.rect(x + i, y, 1, h - 16, '#30505a');
+      P.rect(x, y + (h - 16) / 2 - 1, w, 2, '#4e707a'); P.rect(x + 4, y + 8, w - 8, 4, '#e8ecf0'); P.rect(x + 4, y + 8, w - 8, 1, '#ffffff'); for (i = 0; i < 3; i++) P.disc(x + 14 + i * 10, y + 10, 1.5, '#2a5ab0');
+      P.rect(x + w - 28, y + 22, 22, 30, '#22323a'); P.rect(x + w - 27, y + 20, 20, 30, '#5a7a84'); P.rect(x + w - 25, y + 22, 16, 26, '#6a8a94'); P.rect(x + w - 27, y + 20, 20, 2, '#8aaab4'); P.rect(x + w - 20, y + 50, 6, 30, '#4a6a74'); P.rect(x + w - 19, y + 50, 1, 30, '#6a8a94');      // 製氷の塔と、氷のすべり台
+      P.rect(x, y + h - 16, w, 16, '#2a3a44'); P.rect(x + 5, y + h - 14, w - 34, 14, '#ffe0a0'); P.rect(x + 5, y + h - 14, w - 34, 2, '#8a9aa4'); wins.push({ x: x + 5, y: y + h - 12, w: w - 34, h: 12, shop: 1 });
+      for (i = 0; i < w - 46; i += 11) { P.rect(x + 8 + i, y + h - 7, 9, 6, '#e8f0f8'); P.rect(x + 9 + i, y + h - 6, 6, 2, (i / 11) % 2 ? '#5a8ac8' : '#8ab0d8'); }
+      P.rect(x + w - 24, y + h - 13, 16, 13, '#3a4a58'); P.rect(x + w - 22, y + h - 11, 5, 4, '#ffcf70'); wins.push({ x: x + w - 22, y: y + h - 11, w: 5, h: 4 });
+      for (i = 0; i < 6; i++) P.disc(x + 8 + i * 7, y + h - 19, 3, i % 2 ? '#e08a2a' : '#3a9a8a');      // 軒につるした浮き玉
+      return;
+    }
     if (b.k === 'shrine') {
       P.rect(x, y + 8, w, h - 8, '#3a2a22'); P.rect(x - 4, y - 2, w + 8, 14, '#2a2430'); P.rect(x - 4, y - 2, w + 8, 3, '#4a4058'); for (i = 0; i < w + 8; i += 4) P.rect(x - 4 + i, y + 1, 1, 10, '#221c28');
       P.rect(x + w / 2 - 10, y + 16, 20, h - 16, '#5a3a24'); P.rect(x + w / 2 - 1, y + 16, 2, h - 16, '#2a1a10'); P.rect(x + w / 2 - 14, y + 12, 28, 3, '#c03030');
@@ -134,7 +278,7 @@
       for (i = 0; i < 6; i++) P.rect(x + 10 + i * (w - 20) / 5, y + 6, 10, 8, '#3e4460');      // 屋上の室外機
       P.rect(x + w - 40, y + 20, 28, 20, '#3a4058'); P.rect(x + w - 38, y + 22, 24, 3, '#5a6080');
       P.rect(x, y + h - 14, w, 14, '#2e3248');
-      for (i = 0; i < w - 16; i += 14) { P.rect(x + 8 + i, y + h - 12, 10, 8, '#ffd88a'); P.rect(x + 8 + i, y + h - 12, 10, 2, '#fff0c0'); }
+      for (i = 0; i < w - 16; i += 14) { P.rect(x + 8 + i, y + h - 12, 10, 8, '#ffd88a'); P.rect(x + 8 + i, y + h - 12, 10, 2, '#fff0c0'); wins.push({ x: x + 8 + i, y: y + h - 12, w: 10, h: 8, shop: 1 }); }
       P.rect(x - 2, y + h - 16, w + 4, 3, '#6a7090'); P.rect(x + w / 2 - 12, y + h - 12, 24, 12, '#ffe8b0'); P.rect(x + w / 2 - 1, y + h - 12, 2, 12, '#c8a870');
       return;
     }
@@ -154,10 +298,14 @@
       P.rect(x, y, w, roofH, '#4a4e60'); P.rect(x + 2, y + 2, w - 4, roofH - 4, '#535868'); P.rect(x, y, w, 2, '#5e6476');
       if (s % 2) { P.disc(x + w - 9, y + 8, 5, '#6a7088'); P.disc(x + w - 9, y + 7, 3, '#8a90a8'); }
       if (s % 5 === 1) { P.rect(x + 4, y + roofH - 8, 10, 4, '#3a3e50'); }
+      if (s % 3 === 0 && w >= 80 && roofH >= 30) {      // 屋上の物干し（2026-12-05）: さお 2 本と、洗たく物
+        var ly = y + roofH - 16; P.rect(x + 6, ly, 1, 9, '#8a90a8'); P.rect(x + 40, ly, 1, 9, '#8a90a8'); P.rect(x + 6, ly + 1, 35, 1, '#c8c8d8');
+        for (i = 0; i < 5; i++) P.rect(x + 9 + i * 6, ly + 2, 4, 3 + (s + i) % 3, ['#e8e8f0', '#6a9ad8', '#e8a0b0', '#f0e0a0', '#e8e8f0'][(s + i) % 5]);
+      }
     }
     // 正面の壁（窓の灯り・戸）
     P.rect(x, y + roofH, w, 10, red ? '#cfc6b4' : '#9a9cac'); P.rect(x, y + roofH, w, 1, '#ffffff');
-    for (i = 6; i < w - 8; i += 14) { var lit = hash(s + i) < 0.7; P.rect(x + i, y + roofH + 3, 7, 5, lit ? '#ffd27a' : '#2a2e40'); if (lit) P.rect(x + i, y + roofH + 3, 7, 1, '#fff0c0'); }
+    for (i = 6; i < w - 8; i += 14) { var lit = hash(s + i) < 0.7; P.rect(x + i, y + roofH + 3, 7, 5, lit ? '#ffd27a' : '#2a2e40'); if (lit) { P.rect(x + i, y + roofH + 3, 7, 1, '#fff0c0'); wins.push({ x: x + i, y: y + roofH + 3, w: 7, h: 5 }); } }
     P.rect(x + w - 10, y + roofH + 2, 6, 8, red ? '#6a4a34' : '#4a4e60');
   }
 
@@ -255,6 +403,40 @@
   }
   function glowSpr(r, rgb) { var c = R.mk(r * 2, r * 2), g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, 'rgba(' + rgb + ',0.75)'); gr.addColorStop(0.4, 'rgba(' + rgb + ',0.25)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return c; }
 
+  // ---- 2026-12-05 の強化「町の絵と仕掛け」（私の解釈）----
+  // ドラム缶。k: 0 = 立っている / 1・2 = けられて転がっている。足もとが (8, 16)
+  function sprDrum(k) {
+    return mk(16, 18, function (P) {
+      if (!k) { P.ell(8, 16, 6, 2, 'rgba(0,0,0,0.35)'); P.rect(3, 4, 10, 12, '#b8482a'); P.rect(3, 4, 2, 12, '#d8683a'); P.rect(11, 4, 2, 12, '#8a3220'); P.rect(3, 7, 10, 1, '#7a2a1a'); P.rect(3, 12, 10, 1, '#7a2a1a'); P.ell(8, 4, 5, 2, '#d8683a'); P.ell(8, 4, 3.5, 1.2, '#8a3220'); P.rect(6, 9, 4, 2, '#ffe04a'); P.px(7, 9, '#2a1a10'); }
+      else { var a = k === 1 ? 0.2 : 0.2 + PI / 4, c = Math.cos(a) * 5, s = Math.sin(a) * 5; P.ell(8, 16, 7, 2, 'rgba(0,0,0,0.35)'); P.disc(8, 10, 6.5, '#7a2a1a'); P.disc(8, 10, 5.5, '#b8482a'); P.line(8 - c, 10 - s, 8 + c, 10 + s, 1, '#ffe04a'); P.line(8 + s, 10 - c, 8 - s, 10 + c, 1, '#8a3220'); P.disc(8, 10, 1.6, '#d8683a'); }
+    });
+  }
+  // 猫（屋根の上。f = しっぽの向き）。足もとが (5, 8)
+  function sprCat(f) { return mk(11, 9, function (P) { P.ell(5, 6, 3.5, 2.5, '#e8e0d0'); P.ell(4, 6, 2, 1.5, '#c89a5a'); P.rect(6, 1, 4, 4, '#e8e0d0'); P.px(6, 0, '#e8e0d0'); P.px(9, 0, '#e8e0d0'); P.px(6, 1, '#c89a5a'); if (f) { P.line(2, 6, 0, 3, 1, '#c89a5a'); } else { P.line(2, 7, 0, 7, 1, '#c89a5a'); P.px(0, 6, '#c89a5a'); } }); }
+  // 提灯のつな（やぐらから 4 本の竹ざおへ・商店街の上をジグザグに）。葉と同じ層で、人や影より上に描く。lights = 提灯ひとつずつの場所（暗さの上に光らせる）
+  function festLines(segs, lights) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    segs.forEach(function (s) { x0 = Math.min(x0, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); x1 = Math.max(x1, s[0], s[2]); y1 = Math.max(y1, s[1], s[3]); });
+    x0 -= 4; y0 -= 4; x1 += 4; y1 += 22;
+    var c = mk(x1 - x0, y1 - y0, function (P) {
+      segs.forEach(function (s, si) {
+        var len = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.max(2, Math.round(len / 13)), q = n * 4, i, px = 0, py = 0;
+        for (i = 0; i <= q; i++) { var u = i / q, x = s[0] + (s[2] - s[0]) * u - x0, y = s[1] + (s[3] - s[1]) * u + Math.sin(u * PI) * len * 0.07 - y0; if (i) P.line(px, py, x, y, 1, '#4a4452'); px = x; py = y; }
+        for (i = 2; i < q; i += 4) { var u2 = i / q, lx = Math.round(s[0] + (s[2] - s[0]) * u2), ly = Math.round(s[1] + (s[3] - s[1]) * u2 + Math.sin(u2 * PI) * len * 0.07) + 1, red = ((i >> 2) + si) % 2 === 0; P.rect(lx - x0 - 1, ly - y0, 3, 4, red ? '#d8423a' : '#f0e6cc'); P.rect(lx - x0 - 1, ly - y0, 3, 1, '#2a2020'); P.px(lx - x0, ly - y0 + 4, '#2a2020'); P.px(lx - x0, ly - y0 + 2, red ? '#ff9a7a' : '#ffffff'); lights.push({ x: lx, y: ly + 2, red: red ? 1 : 0 }); }
+      });
+    });
+    return { img: c, x: x0, y: y0, r: [0, 0, 0, 0] };
+  }
+  // やぐらの上のわく（うしろの柱 2 本・紅白の はり・まん中の大きな提灯）。やぐらのうしろに立つと、すける
+  function yagTop() {
+    var c = mk(56, 28, function (P) {
+      P.rect(3, 4, 3, 24, '#5a3a22'); P.rect(50, 4, 3, 24, '#5a3a22'); P.rect(3, 4, 1, 24, '#7a5632'); P.rect(50, 4, 1, 24, '#7a5632');
+      P.rect(1, 3, 54, 4, '#5a3a22'); P.rect(1, 3, 54, 1, '#8a6238'); for (var i = 0; i < 54; i += 8) { P.rect(1 + i, 7, 4, 3, '#d03a34'); P.rect(5 + i, 7, Math.min(4, 50 - i), 3, '#f2ece0'); }
+      P.rect(26, 0, 4, 3, '#5a3a22'); P.ell(28, 14, 4.5, 6, '#d8423a'); P.rect(25, 8, 6, 1, '#2a2020'); P.rect(25, 19, 6, 1, '#2a2020'); P.rect(27, 10, 1, 8, '#ff9a7a'); P.rect(27, 20, 2, 3, '#e0a020');
+    });
+    return { img: c, x: 54 * T - 4, y: 43 * T - 24, r: [54 * T - 8, 43 * T - 30, 64, 36] };
+  }
+
   // 木の上の葉（人や影より上に描く。下にいるとすける）
   function canopy(t) {
     var k = t.k, r = k === 'gaju' ? 15 : k === 'palm' ? 13 : 9;
@@ -296,6 +478,16 @@
       A.item = { sugar: sprItem('sugar'), shell: sprItem('shell'), bell: sprItem('bell'), chest: sprItem('chest') };
       A.glow = { blue: glowSpr(10, '120,200,255'), gold: glowSpr(12, '255,210,120'), lamp: glowSpr(40, '255,200,120'), moon: glowSpr(16, '150,200,255'), red: glowSpr(14, '255,90,80') };
       A.canopy = L.trees.map(canopy);
+      // 2026-12-05 の強化「町の絵と仕掛け」: ドラム缶・猫の絵、窓と自動販売機の灯りの場所、漁網、やぐら（太鼓をたたく所）、提灯のつな
+      A.drum = [sprDrum(0), sprDrum(1), sprDrum(2)]; A.cat = [sprCat(0), sprCat(1)];
+      A.wins = L.wins; A.vend = L.vend; A.nets = L.nets; A.cats = L.cats;
+      A.yag = { x: 55 * T + 8, y: 44 * T + 8, spot: { x: 55 * T + 8, y: 47 * T + 2 } };
+      A.drums = [[16, 56], [38, 57], [58, 57], [75, 56], [83, 56], [27, 46], [86, 23], [46, 31], [9, 35]].map(function (q) { return spot(L.col, q[0], q[1]); });
+      A.fest = [];
+      A.canopy.push(yagTop());
+      A.canopy.push(festLines([[864, 668, L.poles[0].x, L.poles[0].y - 28], [912, 668, L.poles[1].x, L.poles[1].y - 28], [865, 714, L.poles[2].x, L.poles[2].y - 28], [911, 714, L.poles[3].x, L.poles[3].y - 28]], A.fest));
+      A.canopy.push(festLines([[326, 700, 374, 784], [374, 784, 422, 700], [422, 700, 470, 784], [470, 784, 518, 700]], A.fest));
+      A.glow.warm = glowSpr(7, '255,190,110'); A.glow.fest = glowSpr(6, '255,120,90'); A.glow.fire = glowSpr(30, '255,170,90');
       // 木の幹は地面の絵に描きこむ
       var g = A.map.getContext('2d'), P = R.painter(g);
       L.trees.forEach(function (t) { var x = t.x * T + 8, y = t.y * T + 12; P.ell(x + 2, y + 2, 7, 3, 'rgba(0,0,0,0.35)'); P.rect(x - 2, y - 8, 4, 10, t.k === 'palm' ? '#6a5434' : '#4a3a2a'); if (t.k === 'gaju') { P.line(x - 2, y, x - 5, y + 2, 1, '#4a3a2a'); P.line(x + 2, y, x + 5, y + 2, 1, '#4a3a2a'); } });
