@@ -103,6 +103,11 @@ rep("function lamp(x0, z0, x1, z1, y) {", "function lamp(x0, z0, x1, z1, y) { if
 rep("function ceilLamps(x0, z0, x1, z1, y, nx, nz) {", "function ceilLamps(x0, z0, x1, z1, y, nx, nz) { if (ESC.on) return ESC.later(() => escCeilLamps(x0, z0, x1, z1, y, nx, nz));")
 rep("for (let x = s[0] + 2; x < s[1]; x += 6) box('lamp', x - 0.5, y + WH - 0.05, mid - 0.1, x + 0.5, y + WH - 0.01, mid + 0.1, { ns: 1, skip: 1 });",
     "for (let x = s[0] + 2; x < s[1]; x += 6) if (ESC.on) { const Y = y + WH, Z = mid; ESC.later(() => escChand(x, Y, Z, 0.26, 0.5, false)); } else box('lamp', x - 0.5, y + WH - 0.05, mid - 0.1, x + 0.5, y + WH - 0.01, mid + 0.1, { ns: 1, skip: 1 });")
+# --- 交龍館（謁見の館）の天井の灯りと、謁見の間（安田ホール）の細長い灯りも、シャンデリアに ---
+rep("box('lamp', x - 0.35, y1 + WH - 0.06, z - 0.35, x + 0.35, y1 + WH - 0.01, z + 0.35, { ns: 1, skip: 1, c: '#fffdf0' });   // 吹き抜けの下をさけて、天井の灯り",
+    "if (ESC.on) { const Y = y1 + WH; ESC.later(() => escChand(x, Y, z, 0.3, 0.6, false)); } else box('lamp', x - 0.35, y1 + WH - 0.06, z - 0.35, x + 0.35, y1 + WH - 0.01, z + 0.35, { ns: 1, skip: 1, c: '#fffdf0' });   // 吹き抜けの下をさけて、天井の灯り")
+rep("for (const x of [94.5, 98, 101.5, 105]) box('lamp', x - 0.08, y3 + WH + 0.4, Z0 + 1.5, x + 0.08, y3 + WH + 0.45, Z1 - 1.5, { ns: 1, skip: 1, c: '#fffdf0' });",
+    "for (const x of [94.5, 98, 101.5, 105]) if (ESC.on) { const Y = y3 + WH + 0.45, za = Z0 + 1.5, zb = Z1 - 1.5; ESC.later(() => escHallLamps(x, Y, za, zb)); } else box('lamp', x - 0.08, y3 + WH + 0.4, Z0 + 1.5, x + 0.08, y3 + WH + 0.45, Z1 - 1.5, { ns: 1, skip: 1, c: '#fffdf0' });")
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading">城を建てています…</div>')

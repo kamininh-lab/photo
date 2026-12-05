@@ -1329,6 +1329,12 @@ function escCeilLamps(x0, z0, x1, z1, y, nx, nz) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) escChand(x0 + (x1 - x0) * (i + 0.5) / nx, y, z0 + (z1 - z0) * (j + 0.5) / nz, 0.5, 0.75, true);
 }
 
+// 謁見の間（もとの安田ホール）の細長い灯りは、その線にそって大きな輪のシャンデリアを並べる
+function escHallLamps(x, Y, za, zb) {
+  const n = Math.max(1, Math.round((zb - za) / 3.2));
+  for (let i = 0; i < n; i++) escChand(x, Y, za + (zb - za) * (i + 0.5) / n, 0.45, 0.9, true);
+}
+
 // ---------- 窓・本・ロッカー・板の絵を、城のものに描きなおす（絵は build のあとで GPU へ送られるので、ここで描けば間に合う）----------
 function escRepaint() {
   const R = (n) => { let v = n; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
