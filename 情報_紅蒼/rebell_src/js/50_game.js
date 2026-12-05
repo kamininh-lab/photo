@@ -1300,6 +1300,7 @@
     else if (type === 'idachi') { if (R.Idachi) R.Idachi.init(e); }      // ステージ 2 のボス「井立 快晴」。中身は 53_idachi.js
     else if (type === 'kcap') { if (R.KCap) R.KCap.init(e); }      // 外伝のボス「追っ手の隊長」（帝国騎士）。中身は 54_kcaptain.js
     else if (type === 'ksol') { if (R.KCap) R.KCap.initSoldier(e); }      // 外伝の「追っ手の騎士」（騎士団の兵。隊長の動きを軽くしたもの。54_kcaptain.js）
+    else if (type === 'monkey' || type === 'bird' || type === 'rhino') { if (R.ZooBeast) R.ZooBeast.init(e); }      // 第2章 第2話の機獣（ザル・フラミンゴ・サイ）。中身は 56_zoo_beasts.js
     else if (R.Karate) R.Karate.init(e);      // 中ボス「黒瀬 龍士」（karate）と、その写し身（photo）。中身は 52_karate.js
     return e;
   }
@@ -1346,7 +1347,7 @@
     var b = box(e), i, o, hbs, j;
     for (i = 0; i < G.enemies.length; i++) {
       o = G.enemies[i];
-      if (o === e || o.dead || o.dying || o.gone || o.invul > 0 || o.type === 'photo') continue;
+      if (o === e || o.dead || o.dying || o.gone || o.invul > 0 || o.type === 'photo' || o.noWreck) continue;      // noWreck = 突進中の機獣サイ（はね飛ばした相手が、サイ自身にぶつからないように。56_zoo_beasts.js）
       hbs = hurtboxes(o);
       for (j = 0; j < hbs.length; j++) if (R.overlap(b, hbs[j])) {
         var dir = R.sign(e.vx), sp = Math.abs(e.vx);
@@ -1384,6 +1385,7 @@
     e.y = e.baseY + Math.sin(e.animT * 0.05) * 8;
   }
   function updGuard(e) {
+    if (e.skin === 'beast' && R.ZooBeast) { R.ZooBeast.behemoth(e); return; }      // 第2章 第2話の機獣ベヒモス: 跳びかかり・岩落とし・咆哮・手下を呼ぶ（56_zoo_beasts.js）。第1章の重機兵は、このまま
     var p = G.pl, dx = p.x - e.x, ad = Math.abs(dx), i;
     e.animT++; e.stT++; if (e.cd > 0) e.cd--;
     var rage = e.hp < e.max * 0.5;
@@ -1436,14 +1438,14 @@
   }
   // 敵の体に触れると、のけぞってダメージを受ける。
   //   こちらが攻撃している間・ダッシュや技の最中・無敵の間は受けない。斬られてひるんでいる敵（白く光っている間）にも当たらない
-  var TOUCH = { robot: 6, drone: 5, guard: 10, dragon: 10, karate: 8, idachi: 8 };
+  var TOUCH = { robot: 6, drone: 5, guard: 10, dragon: 10, karate: 8, idachi: 8, monkey: 6, bird: 6, rhino: 10 };
   function updTouch() {
     var p = G.pl, pb, i, j, e, parts, b;
     if (p.inv > 0 || p.st === 'attack' || p.st === 'dash' || p.st === 'special' || p.st === 'cross' || p.st === 'hurt') return;
     pb = box(p);
     for (i = 0; i < G.enemies.length; i++) {
       e = G.enemies[i];
-      if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
+      if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.st === 'dizzy' || e.noTouch || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
       parts = hurtboxes(e);
       for (j = 0; j < parts.length; j++) {
         b = parts[j];
@@ -1655,7 +1657,7 @@
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
   //   PAR = ステージごとの目安の秒数。縦と空のステージは敵が少ないので、コンボの目安を低くしてある。やり直した回数だけ、ダメージの点が下がる
-  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 260, naze: 330, escape: 540 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540
+  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 540 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540。hirakawa: 2026-12-05 に難しくした（機獣・ゴンドラ・待ち伏せ）ぶん、260 → 330
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
     var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
