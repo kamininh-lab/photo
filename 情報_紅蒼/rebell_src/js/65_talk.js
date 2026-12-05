@@ -952,6 +952,24 @@
       { who: 'aoi', face: 'awaken', text: ['両側の砲台をこわせば、', 'まんなかの芯が出てくるはず。'] },
       { who: 'kurenai', face: 'resolve', text: ['よーし、しずめちゃおう！', 'いくよ、蒼！'] }
     ],
+    // 影の大ダコをしずめたあと（5 分ごろ。78_survivor.js の midTalk）。2026-12-05 の作りこみ。台詞は私の解釈
+    koniya_mid: [
+      { who: 'kurenai', face: 'joy', text: ['へへっ、タコ、しずめたよ！', 'これで ひと安心……かな？'] },
+      { who: 'aoi', face: 'relief', text: ['うん。……でも、海の影は', 'まだ へってないね。'] },
+      { who: 'honoka', face: 'cheer', text: ['おふたりとも～！', '待合所の窓から、見えてましたよ～！'] },
+      { who: 'honoka', face: 'worry', text: ['でも、まだ町に にげおくれた人が', 'いるみたいなんです～。'] },
+      { who: 'kurenai', face: 'resolve', text: ['まかせて！　見つけたら、', '待合所まで つれて来る！'] },
+      { who: 'aoi', face: 'cool', text: ['潮が変わるまで、あと半分。', '……行こう、紅。'] }
+    ],
+    // 月食（7 分。78_survivor.js の eclipseEvent）。ev: ecl 月が欠けはじめる。2026-12-05 の作りこみ。月食と灯台の言い伝えは私の解釈
+    koniya_eclipse: [
+      { who: 'aoi', face: 'surprise', ev: 'ecl', text: ['……月が、欠けていく。'] },
+      { who: 'kurenai', face: 'wonder', text: ['え、月食！？', 'こんな夜に！？'] },
+      { who: 'honoka', face: 'worry', text: ['島のおばあちゃんたちは、月がかくれる夜は、', '海に近づくなって……。'] },
+      { who: 'honoka', face: 'realize', text: ['あっ、灯台！　灯台に灯をともせば、', '海から来るものを照らせるって、聞いたことがあります～！'] },
+      { who: 'aoi', face: 'cool', text: ['東の防波堤の、先だね。', '……紅、いこう。'] },
+      { who: 'kurenai', face: 'grin', text: ['よーし！', '灯台まで、ひとっ走り！'] }
+    ],
     // 古仁屋のゴール。ev: light 吸われていた光が、海からもどる / rui 青い月の下、少女が水の上に現れる / name 少女が名を明かす（ここから話し手は ruiN、札に名前が出る）/
     //   vanish 花びらになって消える / honoka ほのかが待合所から走ってくる。名前「月詠 ルイ」と肩書き「青月の使徒」はユーザー指定。台詞と、第4章への引きの中身は私の解釈
     koniya_end: [
@@ -971,6 +989,11 @@
       { who: 'ruiN', face: 'smile', ev: 'vanish', text: ['また、会おう。', '紅、蒼。'] },
       { who: 'kurenai', face: 'blank', text: ['……あれっ。', 'いま、名前 呼ばれた？'] },
       { who: 'honoka', face: 'joy', ev: 'honoka', text: ['おふたりとも～！', '町のみなさん、ぶじです！'] },
+      // need: 待合所へ送った人数で変わる（78_survivor.js の R.talkNeed。town4 = 4 人 / town1 = 1〜3 人 / town0 = 0 人）。2026-12-05 の作りこみ、私の解釈
+      { who: 'honoka', face: 'happy', need: 'town4', text: ['にげおくれた人も、ひとりも かけてません！', 'おふたりが、つれて来てくれたから～！'] },
+      { who: 'kurenai', face: 'cheer', need: 'town4', text: ['へへっ、みんなで帰れるね！'] },
+      { who: 'honoka', face: 'worry', need: 'town1', text: ['にげおくれた人は、何人か 家の中に かくれたままで……。', 'でも、影は もう いないから、だいじょうぶです！'] },
+      { who: 'honoka', face: 'puzzled', need: 'town0', text: ['にげおくれた人たちは、家の中に かくれてたみたいです。', '……あとで、ひとりずつ 声をかけてきますね～！'] },
       { who: 'honoka', face: 'puzzled', text: ['いま、海の上に だれか いませんでした？', '花びらが、いっぱい……。'] },
       { who: 'aoi', face: 'smile', text: ['うん。……月詠 ルイ、さん。', 'ちゃんと、名前を教えてくれた。'] },
       { who: 'honoka', face: 'realize', text: ['それって……おばあちゃんの話の、', '「月のお使いさん」かもしれません！'] },
@@ -1057,7 +1080,7 @@
   //   inT = 入りの演出、outT = 終わりの演出（-1 = まだ）、full = 台詞を全部出したか、prev = すべり出ていく前のカットイン
   //   opt.vs = 向かい合っている相手（中ボス）。ステージの途中の会話で、終わったらそのまま戦いに戻る
   R.beginTalk = function (key, opt) {
-    var C = (G.pl && G.pl.chars) || {}, lines = R.TALKS[key].filter(function (ln) { return !(C[ln.who] && C[ln.who].down) && !(ln.who === 'mako' && !(G.mako && G.mako.on)); });      // 戦闘不能の子の台詞は飛ばす（大森の台詞は、大森が来ているときだけ）
+    var C = (G.pl && G.pl.chars) || {}, lines = R.TALKS[key].filter(function (ln) { return !(C[ln.who] && C[ln.who].down) && !(ln.who === 'mako' && !(G.mako && G.mako.on)) && !(ln.need && !(R.talkNeed && R.talkNeed(ln.need))); });      // 戦闘不能の子の台詞は飛ばす（大森の台詞は、大森が来ているときだけ。need のある台詞は、R.talkNeed が通したときだけ）
     G.talk = { key: key, lines: lines, i: 0, t: 0, T: 0, inT: 0, outT: -1, full: false, prev: null, vs: (opt && opt.vs) || null, mid: !!(opt && opt.mid), onEnd: (opt && opt.onEnd) || null };      // onEnd = 会話が終わったときに呼ぶ      // mid = 相手のいない、ステージの途中・終わりの会話（二人が向かい合って話す）
     G.state = 'talk'; G.stateT = 0;
   };

@@ -132,6 +132,17 @@
         '81 - - 84 81 - 77 -|79 - - 76 79 - 84 -|86 - 84 - 81 - 77 -|82 - 81 - 77 - 74 -|' +
         '79 - 82 - 86 - 82 -|84 - 79 - 76 - 72 -|73 - 76 - 81 - 85 -|88 - 85 - 81 - 76 -')
     },
+    // 古仁屋の月食（78_survivor.js、2026-12-05 の作りこみ。私の解釈）。月が欠けて赤くなる 1 分間: 遅く暗い D マイナー。
+    // 低い持続音・心臓の音のようなキック（どくん、どくん）・まばらな三角波の旋律・ときどき鐘。編曲は arrange() の 'eclipse' の枝
+    eclipse: {
+      bpm: 96, loop: true,
+      harmony: chords('38,41,45|38,41,45|34,38,41|33,37,40|31,34,38|34,38,41|39,43,46|33,37,40|' +
+        '38,41,45|34,38,41|31,34,38|38,41,45|39,43,46|38,41,45|31,34,38|33,37,40'),
+      melody: rows('74 - - - - - 72 -|69 - - - 70 - - -|74 - - - 77 - 74 -|73 - - - - - - -|' +
+        '70 - - - 69 - 67 -|65 - - - 67 - 69 -|70 - - - 67 - 63 -|61 - - - - - - -|' +
+        '74 - - 77 - - 81 -|82 - - - 81 - 77 -|79 - - - 77 - 74 -|77 - - - 74 - - -|' +
+        '75 - - - 79 - 82 -|81 - - - 77 - 74 -|74 - 70 - 67 - 70 -|73 - - - - - - -')
+    },
     clear: { bpm: 120, loop: false, seconds: 4.35 },
     gameover: { bpm: 120, loop: false, seconds: 4.4 }
   };
@@ -461,7 +472,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'gameover') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -511,6 +522,16 @@
       if (beat % 2 === 1) drum(g, t, 'hat', 0.5);
       if (bar % 4 === 3 && beat >= 12) drum(g, t, 'snare', 0.3 + (beat - 12) * 0.12);
       if (b && beat === 0 && bar % 2 === 0) hiss(g, t, 0.14, 0.03, 6000);
+      return;
+    }
+    if (name === 'eclipse') {
+      if (beat === 0) note(g, t, root - 12, barTime * 0.98, 0.16, 'triangle', 900);      // 低い持続音
+      if (beat % 2 === 0) note(g, t, melody[beat / 2], eighth * 2.2, 0.08, 'triangle', 3200);
+      if (beat === 0 || (b && beat === 8)) drum(g, t, 'kick', 0.8);      // どくん
+      if (beat === 3 || (b && beat === 11)) drum(g, t, 'kick', 0.45);
+      if (b && beat % 4 === 2) drum(g, t, 'hat', 0.22);
+      if (bar % 2 === 0 && beat === 0) voice(g, t, 2.4, { freq: hz(chord[2] + 36), wave: 'sine', vol: 0.03, attack: 0.002, hold: 0.04, cut: 9000 });      // 鐘
+      if (bar % 4 === 1 && beat === 4) hiss(g, t, 0.9, 0.022, 2600, 'bandpass', 700);      // 風
       return;
     }
     if (name === 'title' || name === 'moon') {

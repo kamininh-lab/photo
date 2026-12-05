@@ -1629,9 +1629,9 @@
     if (!gd) stats(g, 540);
     else {
       // 評価: 4 つの項目が順に出て（それぞれ ◆ 0 〜 3 個）、最後に総合ランクの判が押される
-      var t = G.stateT, i, j;
+      var t = G.stateT, i, j, sp = gd.rows.length > 4 ? 46 : 56;      // 5 項目（古仁屋の「町の人」など）のときは、行を少しつめる
       for (i = 0; i < gd.rows.length; i++) {
-        var ra = clamp((t - 30 - i * 14) / 12, 0, 1), y = 540 + i * 56, row = gd.rows[i]; if (ra <= 0) continue;
+        var ra = clamp((t - 30 - i * 14) / 12, 0, 1), y = 540 + i * sp, row = gd.rows[i]; if (ra <= 0) continue;
         g.globalAlpha = a * ra;
         T(g, row[0], 760 - (1 - ra) * 30, y, 34, '#c8b8ff', 'right', UI, '#120a30', 6); T(g, String(row[1]), 800 - (1 - ra) * 30, y, 38, '#ffffff', 'left', UI, '#120a30', 6);
         for (j = 0; j < 3; j++) { g.save(); g.translate(1150 + j * 40, y - 13); g.rotate(PI / 4); g.fillStyle = j < row[2] ? '#ffe04a' : 'rgba(60,40,110,.9)'; g.fillRect(-11, -11, 22, 22); g.restore(); }
