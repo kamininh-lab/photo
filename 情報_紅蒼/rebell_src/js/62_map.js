@@ -187,7 +187,8 @@
   R.openMapCh = function (ch, k, cleared) {      // cleared = そのマスのステージをクリアして戻ってきた（次のマスが新しく開いたら、そこへ走る）
     var C = CH[ch]; if (!C) return false;
     if (!G.ranks) G.ranks = {};
-    if (ch === 2 && k < 0 && R.gaidenStart && R.gaidenStart()) return true;      // 第2章から第3章へ移るとき: まだ遊んでいなければ、先に外伝（黒瀬の昔の話。クリアすると 90_main.js がここへ戻す）
+    if (ch === 2 && k < 0 && R.gaidenStart && R.gaidenStart()) return true;
+    if (ch === 3 && k < 0 && R.gaiden2Start && R.gaiden2Start()) return true;      // 第3章から第4章へ移るとき: まだ遊んでいなければ、先に外伝「このみ姫の脱出」（79_hime_escape.js。クリアすると 90_main.js がここへ戻す）      // 第2章から第3章へ移るとき: まだ遊んでいなければ、先に外伝（黒瀬の昔の話。クリアすると 90_main.js がここへ戻す）
     if (ch === 2 && k < 0 && !G.pro3Seen && R.drawPrologue3) { G.pro3Seen = true; G.state = 'prologue3'; G.stateT = 0; R.bgm('title'); return true; }      // 第3章のマップへ初めて入るとき: 先にプロローグ（60_hud.js。終わると 90_main.js がここへ戻す）
     var u = unl(C, ch); if (!G.mapSeen) G.mapSeen = {};
     if (k > u) k = u;      // まだ開いていないマスにはいない（前の、どこでも行けた版のセーブから来たとき）
@@ -203,6 +204,11 @@
   R.gaidenStart = function () {
     var i = R.gaidenIdx(); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl) return false;
     R.snd('start'); R.startStage(i, false, R.STAGES[i].talk); return true;      // G.map は第2章の池田湖のまま（外伝の途中でセーブしても、池田湖から続く）
+  };
+  // 二つめの外伝（S.gaiden2。このみ姫の脱出）を始める。もうクリアしていれば false（そのまま第4章へ）
+  R.gaiden2Start = function () {
+    var i = R.STAGES.findIndex(function (S) { return !!S.gaiden2; }); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl || !R.HimeEsc) return false;
+    R.snd('start'); R.startStage(i, false); return true;      // G.map は第3章の古仁屋のまま（途中でやめても、古仁屋から続く）
   };
   // 次の章のマップへ進めるか（第2章からあと。いまの章の最後のマスのステージをクリアしていること）
   function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.stages.length - 1]; return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
