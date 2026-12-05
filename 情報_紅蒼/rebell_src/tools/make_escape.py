@@ -42,11 +42,13 @@ rep("rgba(38,120,170,.80)", "rgba(120,8,18,.88)")
 rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build();\n  buildGrid();")
 # --- 描画：見張りなど、毎コマ作り直す立体 ---
 rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G);")
+# 煙玉の煙：校舎の半透明のあとに、半透明の板として描く
+rep("  pass('blend');\n", "  pass('blend'); ESC.fx(vp, eye, E, time);\n")
 # --- 歩く：速さ・目の高さ・落ちたとき ---
 rep("sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : (run ? S[1] : S[0]);", "sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);")
 rep("  let ty = P.y + 1.6;", "  let ty = P.y + ESC.eyeH();")
 rep("if (P.y < -40) { tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw); return; }", "if (P.y < -40) { ESC.respawn(); return; }")
-rep("if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded) {", "if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded && !ESC.crouch && !ESC.busy) {")
+rep("if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded) {", "if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded && !ESC.crouch && !ESC.busy && !ESC.hidden && !ESC.carry) {")
 # --- 現在地の表示。光のかけら（スタンプ）は使わない ---
 rep("function label(r) { return isOut(r) ? r.name : r.bld + ' ' + r.fl + '階 ／ ' + r.name; }", "function label(r) { return ESC.label(r); }")
 rep("$('locR').textContent = r ? label(r) : '屋外（校内）';", "$('locR').textContent = r ? label(r) : '城内（屋外）';")
@@ -111,6 +113,8 @@ rep("for (const x of [94.5, 98, 101.5, 105]) box('lamp', x - 0.08, y3 + WH + 0.4
 # --- 本城の玄関の庇の下の灯りは、つり灯籠に ---
 rep("for (const x of [xg - 2.2, xg + 1.2]) box('lamp', x, 2.86, zc - 0.1, x + 1.0, 2.9, zc + 0.1, { ns: 1, skip: 1 });",
     "for (const x of [xg - 2.2, xg + 1.2]) if (ESC.on) { const Z = zc; ESC.later(() => escLantern(x + 0.5, 2.9, Z)); } else box('lamp', x, 2.86, zc - 0.1, x + 1.0, 2.9, zc + 0.1, { ns: 1, skip: 1 });")
+# --- ステルス：背の高いロッカー（戸棚）には、隠れられる。置いた場所を ESC.cab で覚える（置き方 XF も、そこで直す）---
+rep("function shelf(x0, z0, x1, z1, y, h, mat) { box(", "function shelf(x0, z0, x1, z1, y, h, mat) { if (ESC.on && mat === 'locker' && (h || 1.8) >= 1.6) ESC.cab(x0, z0, x1, z1, y, h || 1.8); box(")
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading">城を建てています…</div>')
