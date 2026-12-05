@@ -1335,6 +1335,22 @@ function escHallLamps(x, Y, za, zb) {
   for (let i = 0; i < n; i++) escChand(x, Y, za + (zb - za) * (i + 0.5) / n, 0.45, 0.9, true);
 }
 
+// 本城の玄関の庇の下の、つり灯籠（鉄のかごに、紅いガラス越しの灯り）。Y: 庇の下の面の高さ
+function escLantern(x, Y, z) {
+  const o = { c: ESC_IRON, ns: 1 }, yb = Y - 0.8, yt = Y - 0.46, ym = (yb + yt) / 2;     // yb: かごの底　yt: かごの上
+  box('metal', x - 0.06, Y - 0.03, z - 0.06, x + 0.06, Y, z + 0.06, o);                  // 座金
+  box('metal', x - 0.012, Y - 0.33, z - 0.012, x + 0.012, Y - 0.03, z + 0.012, o);       // 吊りの棒
+  box('metal', x - 0.05, Y - 0.36, z - 0.05, x + 0.05, Y - 0.33, z + 0.05, o);           // 輪
+  box('metal', x - 0.18, Y - 0.42, z - 0.18, x + 0.18, Y - 0.36, z + 0.18, o);           // 屋根
+  box('metal', x - 0.13, yt, z - 0.13, x + 0.13, Y - 0.42, z + 0.13, o);
+  box('lamp', x - 0.115, yb + 0.03, z - 0.115, x + 0.115, yt, z + 0.115, { c: [255, 112, 52], ns: 1 });   // 灯り
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('metal', x + sx * 0.125 - 0.016, yb, z + sz * 0.125 - 0.016, x + sx * 0.125 + 0.016, yt, z + sz * 0.125 + 0.016, o);   // 四すみの柱
+  box('metal', x - 0.012, yb, z - 0.122, x + 0.012, yt, z + 0.122, o); box('metal', x - 0.122, yb, z - 0.012, x + 0.122, yt, z + 0.012, o);   // 格子（たて）
+  box('metal', x - 0.122, ym - 0.012, z - 0.122, x + 0.122, ym + 0.012, z + 0.122, o);   // 格子（よこ）
+  box('metal', x - 0.15, yb, z - 0.15, x + 0.15, yb + 0.03, z + 0.15, o);                // 底
+  box('metal', x - 0.03, yb - 0.1, z - 0.03, x + 0.03, yb, z + 0.03, o);                 // 下の飾り
+}
+
 // ---------- 窓・本・ロッカー・板の絵を、城のものに描きなおす（絵は build のあとで GPU へ送られるので、ここで描けば間に合う）----------
 function escRepaint() {
   const R = (n) => { let v = n; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
