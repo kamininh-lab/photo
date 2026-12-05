@@ -108,6 +108,9 @@ rep("box('lamp', x - 0.35, y1 + WH - 0.06, z - 0.35, x + 0.35, y1 + WH - 0.01, z
     "if (ESC.on) { const Y = y1 + WH; ESC.later(() => escChand(x, Y, z, 0.3, 0.6, false)); } else box('lamp', x - 0.35, y1 + WH - 0.06, z - 0.35, x + 0.35, y1 + WH - 0.01, z + 0.35, { ns: 1, skip: 1, c: '#fffdf0' });   // 吹き抜けの下をさけて、天井の灯り")
 rep("for (const x of [94.5, 98, 101.5, 105]) box('lamp', x - 0.08, y3 + WH + 0.4, Z0 + 1.5, x + 0.08, y3 + WH + 0.45, Z1 - 1.5, { ns: 1, skip: 1, c: '#fffdf0' });",
     "for (const x of [94.5, 98, 101.5, 105]) if (ESC.on) { const Y = y3 + WH + 0.45, za = Z0 + 1.5, zb = Z1 - 1.5; ESC.later(() => escHallLamps(x, Y, za, zb)); } else box('lamp', x - 0.08, y3 + WH + 0.4, Z0 + 1.5, x + 0.08, y3 + WH + 0.45, Z1 - 1.5, { ns: 1, skip: 1, c: '#fffdf0' });")
+# --- 本城の玄関の庇の下の灯りは、つり灯籠に ---
+rep("for (const x of [xg - 2.2, xg + 1.2]) box('lamp', x, 2.86, zc - 0.1, x + 1.0, 2.9, zc + 0.1, { ns: 1, skip: 1 });",
+    "for (const x of [xg - 2.2, xg + 1.2]) if (ESC.on) { const Z = zc; ESC.later(() => escLantern(x + 0.5, 2.9, Z)); } else box('lamp', x, 2.86, zc - 0.1, x + 1.0, 2.9, zc + 0.1, { ns: 1, skip: 1 });")
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading">城を建てています…</div>')
