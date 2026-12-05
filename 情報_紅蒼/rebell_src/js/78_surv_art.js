@@ -169,8 +169,77 @@
   function sprKurage(k) { return mk(18, 22, function (P) { P.ell(9, 7, 7, 6, DK); P.rect(2, 7, 14, 3, DK); P.ell(9, 8, 4, 3, MD); P.rect(5, 2, 7, 1, RM); P.rect(3, 3, 2, 2, RM); for (var i = 0; i < 4; i++) { var bx = 4 + i * 3.4, ph = (k + i) % 3; P.line(bx, 10, bx + (ph - 1), 14, 1, DK); P.line(bx + (ph - 1), 14, bx, 18 + (i % 2), 1, DK); } }); }
   function sprEi(k) { return mk(28, 16, function (P) { var f = k ? -2 : 1; P.ell(13, 8, 6, 4, DK); P.line(13, 6, 1, 8 + f, 3, DK); P.line(13, 6, 25 - 0, 8 + f, 3, DK); P.line(13, 10, 3, 9 + f, 2, DK); P.line(13, 10, 23, 9 + f, 2, DK); P.line(13, 11, 13, 16, 1, DK); P.rect(9, 5, 8, 1, RM); P.px(3, 7 + f, RL); P.px(23, 7 + f, RL); }); }
   function sprOni(k) { return mk(36, 36, function (P) { P.ell(18, 15, 13, 13, '#160c30'); P.rect(5, 15, 26, 12, '#160c30'); for (var i = 0; i < 5; i++) P.rect(5 + i * 5.4, 25, 4, 5 + ((k + i) % 2) * 3, '#160c30'); P.ell(19, 17, 8, 8, '#241446'); P.line(8, 6, 4, -1, 3, '#160c30'); P.line(28, 6, 32, -1, 3, '#160c30'); P.rect(10, 3, 14, 1, '#7a3aff'); P.rect(7, 5, 2, 6, '#7a3aff'); P.px(4, 0, '#b08aff'); P.px(32, 0, '#b08aff'); }); }
+  // 影のヤドカリ（2026-12-05 の作りこみ）。shell = 背中に、月の光のふちが光る巻き貝のから。から が割れると、小さな影の蟹になる
+  function sprYado(k, shell) {
+    return mk(22, 18, function (P) {
+      var a = k ? 1 : -1, i;
+      if (shell) {
+        for (i = 0; i < 3; i++) P.line(13 + i, 12 + i * 0.5, 17 + i, 15 + a * (i % 2), 1, DK);
+        P.ell(16, 11, 4, 3, DK); P.ell(19, 8, 2.5, 2, DK); P.px(20, 6, RL);      // 前に出た からだと はさみ
+        P.ell(9, 9, 8, 7, '#1a1640'); P.ell(9, 9, 6.5, 5.5, '#262058'); P.ell(8, 8, 4, 3.5, '#1a1640'); P.ell(8, 8, 2, 1.8, '#262058');      // 巻き貝
+        P.rect(4, 3, 8, 1, RM); P.rect(2, 5, 1, 4, RM); P.px(3, 4, RL); P.px(11, 2, RL); P.rect(13, 6, 1, 4, RM);
+      } else {
+        for (i = 0; i < 3; i++) { P.line(9 - i, 11 + i, 5 - i, 14 + a * (i % 2), 1, DK); P.line(13 + i, 11 + i, 17 + i, 14 - a * (i % 2), 1, DK); }
+        P.ell(11, 11, 5, 3.5, DK); P.ell(12, 12, 3, 2, MD); P.ell(6, 8, 2.5, 2, DK); P.ell(16, 8, 2.5, 2, DK); P.rect(8, 8, 7, 1, RM); P.px(5, 7, RL); P.px(16, 7, RL);
+      }
+    });
+  }
   // 目の位置（足もと (0,0) からのずれ）と色
-  var EYES = { kage: [[-3, -9], [2, -9]], kani: [[-3, -12], [3, -12]], uo: [[7, -6]], kurage: [[-3, -13], [2, -13]], ei: [[-4, -9], [4, -9]], oni: [[-8, -19], [-3, -20], [3, -20], [8, -19]] };
+  var EYES = { kage: [[-3, -9], [2, -9]], kani: [[-3, -12], [3, -12]], uo: [[7, -6]], kurage: [[-3, -13], [2, -13]], ei: [[-4, -9], [4, -9]], oni: [[-8, -19], [-3, -20], [3, -20], [8, -19]], yado: [[7, -10], [9, -11]], yadoN: [[-3, -10], [3, -10]] };
+
+  // ================================================================ 逃げおくれた町の人（2026-12-05 の作りこみ。私の解釈）。f: 0 = 立つ / 1・2 = 歩く / 3 = 手をふる。右向き、足もとが (8, 25)
+  //   oji = 漁師のおじさん（はちまき・長ぐつ）/ ko = 子ども（麦わら帽子）/ ane = 店のお姉さん（エプロン）/ oba = おばあさん（大島紬の着物・つえ）
+  function sprTown(k, f) {
+    return mk(16, 26, function (P) {
+      var x = 8, sk = '#e8b890', skD = '#c08a64', lg = f === 1 ? 1 : f === 2 ? -1 : 0, i;
+      if (k === 'ko') {      // 子ども（背が低い）
+        P.rect(x - 3 + lg, 22, 2, 3, '#c83a30'); P.rect(x + 1 - lg, 22, 2, 3, '#c83a30');
+        P.rect(x - 3 + lg, 20, 2, 2, sk); P.rect(x + 1 - lg, 20, 2, 2, sk);
+        P.rect(x - 3, 18, 6, 2, '#3a6ab0'); P.rect(x - 4, 13, 8, 5, '#f0f0f0'); P.rect(x - 4, 13, 8, 1, '#ffffff');
+        if (f === 3) { P.rect(x + 4, 9, 2, 5, '#f0f0f0'); P.rect(x + 4, 8, 2, 2, sk); } else { P.rect(x - 5, 14, 1, 4, sk); P.rect(x + 4, 14, 1, 4, sk); }
+        P.rect(x - 3, 8, 6, 5, sk); P.rect(x - 3, 12, 6, 1, skD); P.px(x + 1, 10, '#2a1a10');
+        P.rect(x - 5, 8, 10, 1, '#d8b060'); P.rect(x - 3, 5, 6, 3, '#e0c070'); P.rect(x - 3, 7, 6, 1, '#c83a30');      // 麦わら帽子
+        return;
+      }
+      if (k === 'oba') {      // おばあさん（少し前かがみ。泥染めの大島紬に、細かい柄）
+        P.rect(x - 3, 23, 2, 2, '#6a5a4a'); P.rect(x + 1, 23, 2, 2, '#6a5a4a');
+        P.rect(x - 4, 11, 8, 12, '#3a2a22'); for (i = 0; i < 12; i++) P.px(x - 3 + (i * 3) % 7, 12 + ((i * 5) % 10), '#5a4232'); P.rect(x - 4, 15, 8, 2, '#8a6a40');
+        P.rect(x + 12 - 8 + 1, 13, 1, 12, '#7a5a34'); P.rect(x + 4, 13, 2, 1, '#7a5a34');      // つえ
+        if (f === 3) { P.rect(x + 4, 7, 2, 5, '#3a2a22'); P.rect(x + 4, 6, 2, 2, sk); } else { P.rect(x + 3, 14, 2, 4, '#3a2a22'); P.px(x + 4, 18, sk); }
+        P.rect(x - 2, 5, 6, 6, sk); P.rect(x - 2, 9, 6, 2, skD); P.px(x + 2, 7, '#2a1a10'); P.px(x + 3, 9, '#a07060');
+        P.rect(x - 3, 4, 7, 2, '#e0e0e8'); P.rect(x - 3, 5, 2, 3, '#d0d0d8'); P.ell(x - 2, 3, 2, 1.5, '#e8e8f0');      // 白い髪とおだんご
+        return;
+      }
+      var C = k === 'oji' ? { top: '#2a3a6a', bot: '#3a3a48', hair: '#2a2420', boot: '#e0c030' } : { top: '#c84a6a', bot: '#3a2a3a', hair: '#1a1418', boot: '#5a3a2a' };
+      P.rect(x - 3 + lg, 22, 2, 3, C.boot); P.rect(x + 1 - lg, 22, 2, 3, C.boot);
+      if (k === 'oji') { P.rect(x - 3 + lg, 19, 2, 3, C.boot); P.rect(x + 1 - lg, 19, 2, 3, C.boot); }
+      P.rect(x - 3, 15, 6, 6, C.bot); P.rect(x - 1, 17, 1, 4, 'rgba(0,0,0,0.3)');
+      P.rect(x - 4, 9, 8, 7, C.top);
+      if (k === 'ane') { P.rect(x - 3, 11, 6, 9, '#f4ecd8'); P.rect(x - 3, 11, 6, 1, '#ffffff'); P.rect(x - 4, 3, 2, 10, C.hair); }      // エプロン・長い髪
+      if (k === 'oji') { P.rect(x - 4, 9, 8, 1, '#e8e8e8'); P.px(x + 3, 10, '#e8e8e8'); }      // 首のタオル
+      if (f === 3) { P.rect(x + 4, 4, 2, 6, C.top); P.rect(x + 4, 2, 2, 2, sk); } else { P.rect(x - 5, 10, 1, 4, C.top); P.rect(x + 4, 10, 1, 4, C.top); P.rect(x - 5, 14, 1, 1, sk); P.rect(x + 4, 14, 1, 1, sk); }
+      P.rect(x - 3, 3, 6, 6, sk); P.rect(x - 3, 7, 6, 2, skD); P.px(x + 1, 5, '#2a1a10');
+      P.rect(x - 3, 2, 6, 2, C.hair); P.rect(x - 3, 3, 1, 3, C.hair);
+      if (k === 'oji') { P.rect(x - 3, 3, 6, 1, '#f4f4f4'); P.rect(x - 5, 3, 2, 2, '#f4f4f4'); }      // はちまき
+    });
+  }
+  // 石の灯籠。lit = 月の光がともったとき（窓が青く光る）
+  function sprLantern(lit) {
+    return mk(12, 20, function (P) {
+      P.ell(6, 18, 5, 2, 'rgba(0,0,0,0.35)'); P.rect(1, 16, 10, 2, '#4a4e64'); P.rect(2, 15, 8, 1, '#5a5f78');
+      P.rect(4, 10, 4, 5, '#5a5f78'); P.rect(4, 10, 1, 5, '#6a708a');
+      P.rect(2, 6, 8, 4, '#5a5f78'); P.rect(4, 7, 4, 2, lit ? '#bfe8ff' : '#1a1e30'); if (lit) P.px(5, 7, '#ffffff');
+      P.rect(0, 4, 12, 2, '#6a708a'); P.rect(1, 3, 10, 1, '#7a809a'); P.rect(5, 1, 2, 2, '#6a708a');
+    });
+  }
+  // ルリカケス（奄美の青い鳥）。f = 羽の上げ下げ
+  function sprBird(f) {
+    return mk(12, 9, function (P) {
+      P.ell(6, 5, 3.5, 2.2, '#8a3a20'); P.ell(8, 4, 2.2, 2, '#2a4ab8'); P.px(10, 4, '#e8e0d0'); P.px(8, 3, '#ffffff'); P.rect(1, 5, 3, 1, '#2a4ab8');      // 胸と背は栗色、頭と尾は瑠璃色
+      if (f) { P.line(5, 4, 3, 0, 2, '#3a5ad0'); P.px(3, 0, '#8ab0ff'); } else { P.line(5, 5, 3, 8, 2, '#3a5ad0'); P.px(3, 8, '#8ab0ff'); }
+    });
+  }
+  function sprNote() { return mk(9, 11, function (P) { P.ell(3, 8.5, 2.6, 2, '#c8a0ff'); P.px(2, 8, '#ffffff'); P.rect(5, 1, 1, 8, '#c8a0ff'); P.rect(6, 1, 2, 1, '#c8a0ff'); P.rect(7, 2, 1, 2, '#c8a0ff'); }); }
 
   // ================================================================ 拾うもの・木箱・光
   function sprGem(k) { var C = [['#bfe8ff', '#7ab8ff', '#ffffff'], ['#7ad0ff', '#2a7aff', '#e0f8ff'], ['#ffe08a', '#e0a020', '#fffbe0']][k], s = [5, 7, 9][k];
@@ -198,6 +267,17 @@
     return { img: c, x: t.x * T + 8 - (r + 2), y: t.y * T + 2 - (r + 2) - 6, r: [t.x * T - 10, t.y * T - 24, 36, 30] };
   }
 
+  // (tx, ty) にいちばん近い、まわり 8 マスも歩けるマスの足もと（灯籠・神社の前など。木や家の上に置かない）
+  function spot(col, tx, ty) {
+    for (var r = 0; r < 9; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      var x = tx + dx, y = ty + dy, ok = true;
+      for (var j = -1; j <= 1 && ok; j++) for (var i = -1; i <= 1; i++) { var xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= MW || yy >= SEA - 1 || col[yy * MW + xx] !== 0) { ok = false; break; } }
+      if (ok) return { x: x * T + 8, y: y * T + 10 };
+    }
+    return { x: tx * T + 8, y: ty * T + 10 };
+  }
+
   R.SurvArt = {
     T: T, MW: MW, MH: MH, SEA: SEA,
     build: function () {
@@ -206,9 +286,15 @@
       A = { L: L, col: L.col, map: drawMap(L), lamps: L.lamps, en: {}, white: {}, eyes: EYES };
       A.en.kage = [sprKage(0), sprKage(1)]; A.en.kani = [sprKani(0), sprKani(1)]; A.en.uo = [sprUo(0), sprUo(1)]; A.en.kurage = [sprKurage(0), sprKurage(1), sprKurage(2)];
       A.en.ei = [sprEi(0), sprEi(1)]; A.en.oni = [sprOni(0), sprOni(1)];
+      A.en.yado = [sprYado(0, true), sprYado(1, true)]; A.en.yadoN = [sprYado(0, false), sprYado(1, false)];
+      // 2026-12-05 の作りこみ: 町の人・灯籠・ルリカケス・音符と、町の中の目印（待合所の戸口・神社の前・灯台の下・灯籠 8 つ）
+      A.town = {}; ['oji', 'ko', 'ane', 'oba'].forEach(function (k) { A.town[k] = [0, 1, 2, 3].map(function (f) { return sprTown(k, f); }); });
+      A.lantern = [sprLantern(false), sprLantern(true)]; A.bird = [sprBird(0), sprBird(1)]; A.note = sprNote();
+      A.door = { x: 25 * T, y: 56 * T + 8 }; A.shrine = spot(L.col, 55, 8); A.light = { x: 90 * T, y: 70 * T + 8 };
+      A.lanterns = [[45, 36], [65, 36], [37, 48], [73, 48], [22, 29], [88, 29], [55, 19], [101, 44]].map(function (q) { return spot(L.col, q[0], q[1]); });
       A.gem = [sprGem(0), sprGem(1), sprGem(2)]; A.crate = [sprCrate(false), sprCrate(true)];
       A.item = { sugar: sprItem('sugar'), shell: sprItem('shell'), bell: sprItem('bell'), chest: sprItem('chest') };
-      A.glow = { blue: glowSpr(10, '120,200,255'), gold: glowSpr(12, '255,210,120'), lamp: glowSpr(40, '255,200,120'), moon: glowSpr(16, '150,200,255') };
+      A.glow = { blue: glowSpr(10, '120,200,255'), gold: glowSpr(12, '255,210,120'), lamp: glowSpr(40, '255,200,120'), moon: glowSpr(16, '150,200,255'), red: glowSpr(14, '255,90,80') };
       A.canopy = L.trees.map(canopy);
       // 木の幹は地面の絵に描きこむ
       var g = A.map.getContext('2d'), P = R.painter(g);
