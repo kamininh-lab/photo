@@ -218,6 +218,7 @@
           var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
+          else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
           else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
           else if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
             var nd = R.mapNode(CS.ch - 1, G.stageIdx);

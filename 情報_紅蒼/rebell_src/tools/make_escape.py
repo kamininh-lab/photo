@@ -1,0 +1,85 @@
+# REBELL 外伝「このみ姫の脱出」を作る。
+#   art/参照ゲーム/校内探索.html（3D 一人称で校舎を歩くゲーム）に、rebell_src/escape/esc_game.js と esc.css を差しこみ、
+#   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
+#   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
+import io, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+SRC = os.path.join(ROOT, 'art', '参照ゲーム', '校内探索.html')
+OUT = os.path.join(ROOT, 'hime_escape.html')
+ESC_JS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_game.js')
+ESC_CSS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc.css')
+
+def read(p):
+    with io.open(p, 'r', encoding='utf-8', newline='') as f:
+        return f.read().replace('\r\n', '\n')
+
+html = read(SRC)
+
+def rep(old, new, count=1):
+    global html
+    n = html.count(old)
+    if n != count:
+        sys.exit('置きかえる場所が %d 個（%d 個のはず）: %s' % (n, count, old[:70]))
+    html = html.replace(old, new)
+
+# --- 見出し・読みこみ中の文字 ---
+html, n = re.subn(r'<title>[^<]*</title>', '<title>REBELL 外伝 ― このみ姫の脱出</title>', html)
+assert n == 1
+# --- 表札：城としての名前に。色は、黒い鉄の板に、くすんだ金の字 ---
+rep("const S = MAT.sign, key = (style || 0) + '|' + text;", "text = ESC.name(text); const S = MAT.sign, key = (style || 0) + '|' + text;")
+rep("g.fillStyle = style === 1 ? '#1d3557' : style === 2 ? '#1f6b45' : style === 3 ? '#d9d5c9' : style === 4 ? '#3a3d40' : '#fbfbf6';",
+    "g.fillStyle = style === 1 ? '#2a0a10' : style === 2 ? '#3a0d14' : style === 3 ? '#d9d5c9' : style === 4 ? '#1a0508' : '#1c1114';")
+rep("else if (style !== 3 && style !== 4) { g.strokeStyle = style ? '#f3e9c6' : '#2b2b2b';", "else if (style !== 3 && style !== 4) { g.strokeStyle = '#8a2a30';")
+rep("g.fillStyle = style === 3 ? '#4a4d50' : style === 4 ? '#d9d2bd' : style === 5 ? '#1a1a1a' : style ? '#ffffff' : '#16233b';",
+    "g.fillStyle = style === 3 ? '#5a1418' : style === 4 ? '#e0b070' : style === 5 ? '#1a1a1a' : style ? '#f0c890' : '#e4b878';")
+# --- 城の飾り ---
+rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build();\n  buildGrid();")
+# --- 描画：見張りなど、毎コマ作り直す立体 ---
+rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G);")
+# --- 歩く：速さ・目の高さ・落ちたとき ---
+rep("sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : (run ? S[1] : S[0]);", "sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);")
+rep("  let ty = P.y + 1.6;", "  let ty = P.y + ESC.eyeH();")
+rep("if (P.y < -40) { tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw); return; }", "if (P.y < -40) { ESC.respawn(); return; }")
+rep("if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded) {", "if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded && !ESC.crouch && !ESC.busy) {")
+# --- 現在地の表示。光のかけら（スタンプ）は使わない ---
+rep("function label(r) { return isOut(r) ? r.name : r.bld + ' ' + r.fl + '階 ／ ' + r.name; }", "function label(r) { return ESC.label(r); }")
+rep("$('locR').textContent = r ? label(r) : '屋外（校内）';", "$('locR').textContent = r ? label(r) : '城内（屋外）';")
+rep("if (area !== ST.area && ST.started && RD.style) showArea(area);", "if (area !== ST.area && ST.started && RD.style) showArea(ESC.name(area));")
+rep("  if (!r || r.pass || !ST.started) return;\n  const k = rkey(r);", "  if (ESC.on || !r || r.pass || !ST.started) return;\n  const k = rkey(r);")
+rep("function refreshOrbs() {", "function refreshOrbs() {\n  if (ESC.on) { ESC.orbs(); return; }")
+rep("function todFor() { return ", "function todFor() { if (ESC.on) return 3; return ")
+rep("const voiceName = () => (ST.revealed ? VOICE.real : VOICE.name);", "const voiceName = () => ESC.speaker;")
+rep("const SAVE = 'gyokuryu_tanken_v1';", "const SAVE = 'rebell_hime_escape_cfg_v1';")
+rep("const finBusy = () => FIN.phase === 1 || FIN.phase === 2;", "const finBusy = () => FIN.phase === 1 || FIN.phase === 2 || ESC.won;")
+# --- 地図：部屋の名前と色 ---
+rep("let tw = g.measureText(r.name).width;", "const nm = ESC.name(r.name); let tw = g.measureText(nm).width;")
+rep("g.fillStyle = ink; g.fillText(r.name, x + w / 2, z + h / 2); }", "g.fillStyle = ink; g.fillText(nm, x + w / 2, z + h / 2); }")
+rep("g.fillStyle = ink; g.fillText(r.name, 0, 0); g.restore(); }", "g.fillStyle = ink; g.fillText(nm, 0, 0); g.restore(); }")
+rep("const fan = !!RD.style, ink = fan ? '#4a3520' : '#23303f',", "const fan = !!RD.style, ink = fan ? '#f0d8c0' : '#23303f',")
+rep("const C = fan ? { bg: '#efe3c2', bgA: 'rgba(239,227,194,.90)', line: 'rgba(96,70,38,.7)', court: '#d6dfae', field: '#e9d8a8', out: '#e4d6b0', pass: '#d8ccac', got: '#f3d98a', room: '#fbf5e3' }",
+    "const C = fan ? { bg: '#1a0a0e', bgA: 'rgba(26,10,14,.90)', line: 'rgba(200,110,100,.7)', court: '#2a1a1c', field: '#3a2420', out: '#2e181a', pass: '#3a2226', got: '#5a4420', room: '#4a2a30' }")
+rep("g.strokeStyle = fan ? '#6b4a22' : '#1d3557'; g.fillStyle = g.strokeStyle; g.lineWidth = 2;", "g.strokeStyle = fan ? '#ff9a8a' : '#1d3557'; g.fillStyle = g.strokeStyle; g.lineWidth = 2;")
+rep("cell(r, r === ST.room ? '#ffe08a' :", "cell(r, r === ST.room ? '#6a4a2a' :")
+rep("const fill = r === ST.room ? '#ffd24a' :", "const fill = r === ST.room ? '#8a5a30' :")
+rep("drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); }", "drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); ESC.mini(m); }")
+rep("  g.fillStyle = '#fff'; g.fillRect(W / 2 - 1, 22, 2, 9);\n}", "  g.fillStyle = '#fff'; g.fillRect(W / 2 - 1, 22, 2, 9);\n  ESC.compass(g, W, yawDeg);\n}")
+rep("    if (MAPV.moved) return;\n", "    if (MAPV.moved || ESC.on) return;\n")
+# --- 操作・メニュー ---
+rep("    if (e.code === 'KeyM') { if (!ST.menu) toggleMap(); }", "    if (ESC.key(e.code)) return;\n    if (e.code === 'KeyM') { if (!ST.menu) toggleMap(); }")
+rep("function begin() { if (ST.started) return false; ST.started = true; tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw);", "function begin() { if (ST.started || !ESC.ready) return false; ST.started = true; if (ESC.won) ESC.reset(); ESC.begin();")
+rep("function startGame(mission) {\n", "function startGame(mission) {\n  if (!ESC.ready) return;\n")
+rep("  $('kmBook').textContent = '青春のひとコマ：' + komaSeen.size + ' / ' + SCENES.length;", "  $('kmBook').textContent = ''; ESC.menu();")
+rep("    initInput(); applyEnv(); showMenu(true, true);", "    initInput(); ESC.init(); applyEnv(); showMenu(true, true);")
+# --- 毎コマ ---
+rep("  if (!ST.started) {                       // タイトル画面", "  if (!ST.started) { ESC.pre();            // タイトル画面")
+rep("    ST.t += dt; update(dt);", "    ST.t += dt; update(dt); ESC.tick(dt);")
+rep("    if (!ST.menu && !ST.map) checkKoma(); else drawCompass();", "    if (!ST.menu && !ST.map) ESC.slow(); else drawCompass();")
+# --- 差しこむ ---
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep("</style>\n</head>", read(ESC_CSS) + "</style>\n</head>")
+
+with io.open(OUT, 'w', encoding='utf-8', newline='') as f:
+    f.write(html)
+print('wrote', OUT, len(html.encode('utf-8')), 'bytes')

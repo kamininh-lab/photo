@@ -1,0 +1,47 @@
+  /* ---------- REBELL 外伝「このみ姫の脱出」：帝国の城の色 ---------- */
+  body.esc { background: #0a0306; }
+  body.esc #stamp { font-size: 0; }
+  body.esc #stamp > * { display: none; }
+  body.esc #stamp #escObj, body.esc #stamp #fps { display: inline; font-size: 13px; }
+  body.esc #stamp #fps { margin-left: 10px; opacity: .6; }
+  body.esc #escObj i { font-style: normal; color: #ffd98a; letter-spacing: .2em; }
+  body.esc #escObj b { color: #ffe39a; font-size: 17px; text-shadow: 0 0 10px rgba(255,200,90,.8); }
+  #escCv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #escGoal { position: absolute; left: 50%; top: 94px; transform: translateX(-50%); color: #ffe9c4; font-size: 14px; letter-spacing: .06em; white-space: nowrap;
+    padding: 5px 16px; border-radius: 4px; background: linear-gradient(180deg, rgba(60,10,18,.72), rgba(30,6,12,.78)); border: 1px solid rgba(255,120,110,.45); text-shadow: 0 1px 3px #000; }
+  body.esc #mission { top: 132px; background: linear-gradient(180deg, rgba(150,20,28,.9), rgba(96,10,18,.92)); border: 1px solid rgba(255,170,150,.7); border-radius: 4px; padding: 5px 16px; letter-spacing: .08em; }
+  body.esc #mission:empty { display: none; }
+  body.esc.escAlert #mission { animation: escPulse .6s infinite alternate; }
+  @keyframes escPulse { from { box-shadow: 0 0 0 rgba(255,40,40,0); } to { box-shadow: 0 0 22px rgba(255,40,40,.9); } }
+  body.esc .chip { background: linear-gradient(180deg, rgba(54,12,20,.70), rgba(22,6,12,.78)) !important; border: 1px solid rgba(255,120,110,.45) !important; color: #ffe9d6; }
+  body.esc #locR::before { content: "☾ " !important; color: #ff6a5a !important; }
+  body.esc #mini { border: 2px solid rgba(255,110,100,.85) !important; box-shadow: 0 0 0 4px rgba(30,4,10,.55), 0 6px 18px rgba(0,0,0,.5) !important; }
+  body.esc #area { color: #ffd9cf; text-shadow: 0 0 18px rgba(255,40,40,.75), 0 2px 6px #000; }
+  body.esc #toast { background: linear-gradient(180deg, #2a0a12, #18060b) !important; border: 1px solid #a03a40 !important; color: #ffe6d8 !important; }
+  body.esc #toast b::before, body.esc #toast b::after { color: #ff6a5a !important; }
+  body.esc #memo .mv { color: #ff9a8a !important; }
+  body.esc .panel { background: radial-gradient(ellipse at center, rgba(60,8,16,.36), rgba(8,2,6,.78)) !important; }
+  body.esc .book { --pp: #241016 !important; --pp2: #180a0f !important; --pi: #f0dccc !important; --pe: #5a2228 !important; --cv: #3a0810 !important; --cv2: #1a0408 !important; --ac: #ff8a70 !important; --hd: #ffb49a !important; }
+  body.esc .book h1 small, body.esc .tag { color: #ff8a70 !important; }
+  body.esc .book h2 { border-bottom-color: #7a2a30 !important; color: #ffb49a; }
+  body.esc .pgR, body.esc .cb { border-color: rgba(160,58,64,.6) !important; }
+  body.esc button { border-color: #7a2a30 !important; background: #2a1016 !important; color: #ffe6d8 !important; }
+  body.esc button:hover { background: #40161e !important; }
+  body.esc button.main, body.esc .opts button.sel, body.esc #floors button.sel { background: linear-gradient(180deg, #a01e2a, #6a0e18) !important; color: #fff3ea !important; border-color: #6a0e18 !important; }
+  body.esc button:disabled { opacity: .6; cursor: wait; }
+  body.esc .opts span, body.esc table.k td:first-child, body.esc #mapside h3 { color: #ff9a8a !important; }
+  body.esc .card { background: linear-gradient(180deg, #241016, #160a0e) !important; border-color: #7a2a30 !important; color: #f0dccc !important; }
+  body.esc #mapside { border-left-color: #5a2228 !important; }
+  body.esc .note, body.esc .desc, body.esc .story { color: #e6cfc2; }
+  #escOver { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; pointer-events: none; opacity: 0; transition: opacity .5s;
+    color: #ffe9dc; text-align: center; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; z-index: 30; }
+  #escOver.on { opacity: 1; }
+  #escOver.caught { background: radial-gradient(ellipse at center, rgba(90,0,10,.55), rgba(10,0,2,.94)); }
+  #escOver.win { background: radial-gradient(ellipse at center, rgba(40,20,40,.72), rgba(6,2,8,.96)); pointer-events: auto; transition: opacity 2.4s; }
+  #escOver b { font-size: clamp(26px, 4.2vw, 46px); letter-spacing: .2em; text-shadow: 0 0 24px rgba(255,60,60,.8); font-weight: 600; }
+  #escOver.win b { text-shadow: 0 0 26px rgba(255,220,160,.7); }
+  #escOver small { letter-spacing: .5em; color: #ff9a8a; font-size: 14px; }
+  #escOver span { font-size: clamp(14px, 1.7vw, 19px); line-height: 2.1; letter-spacing: .12em; opacity: .92; }
+  #escOver em { font-style: normal; font-size: 14px; color: #ffd98a; letter-spacing: .1em; }
+  #escOver button { pointer-events: auto; font: inherit; font-size: 17px; padding: 10px 34px; cursor: pointer; letter-spacing: .2em; }
+  body.esc #locI { display: none; }
