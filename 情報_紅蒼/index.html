@@ -1661,6 +1661,21 @@ window.REBELL_TAMARIN = {
         n(0.6, 0.08, 1200, 0.06, 'lowpass', 300); break;
       case 'rail':         // 大型機兵の砲のため: のぼっていく、うなり
         p(80, 900, 1.2, 0.12, 'sawtooth', 0, 1800); p(160, 1800, 1.2, 0.05, 'triangle'); break;
+      // 第3章 第5話（古仁屋）の町の仕掛けと、船との決戦（2026-12-05 の強化）
+      case 'taiko':        // やぐらの大太鼓: 腹にひびく「ドン」と、ばちの当たる音
+        p(96, 44, 0.42, 0.42, 'sine'); p(150, 60, 0.16, 0.2, 'triangle');
+        n(0.05, 0.2, 1400, 0, 'lowpass'); n(0.3, 0.05, 300, 0.02, 'lowpass'); break;
+      case 'drum_kick':    // ドラム缶をける: からっぽの缶の「ゴン」
+        p(210, 120, 0.14, 0.22, 'triangle'); p(520, 380, 0.09, 0.08, 'square', 0, 1800);
+        n(0.06, 0.14, 2200, 0, 'bandpass'); break;
+      case 'firework_up':  // 花火が上がる: 細くのぼっていく笛の音
+        p(520, 1500, 0.5, 0.07, 'sine'); n(0.5, 0.03, 5000, 0, 'bandpass', 8000); break;
+      case 'firework':     // 花火がひらく: 胸にくる破裂と、ぱらぱらと散る音
+        n(0.08, 0.3, 1800, 0, 'lowpass'); p(120, 40, 0.3, 0.26, 'triangle');
+        n(0.9, 0.09, 6500, 0.08, 'highpass', 2500); n(0.5, 0.05, 9000, 0.3); break;
+      case 'drain':        // 吸光艦が光を吸う: 下がっていく、うなり
+        p(900, 70, 1.1, 0.1, 'sawtooth', 0, 1600); p(450, 35, 1.1, 0.08, 'triangle');
+        n(1.0, 0.06, 4000, 0, 'bandpass', 300); break;
     }
   }
 
@@ -1672,7 +1687,8 @@ window.REBELL_TAMARIN = {
     'hurt', 'enemy_shot', 'enemy_die', 'explosion', 'pickup', 'potion',
     'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust',
     'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal',
-    'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail'
+    'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail',
+    'taiko', 'drum_kick', 'firework_up', 'firework', 'drain'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。
@@ -12060,6 +12076,19 @@ window.REBELL_TAMARIN = {
     g.restore();
   }
 
+  // 合体技の題字と、二人の顔のカットイン（t = 始まってからのコマ数）。古仁屋の船への とどめ（78_survivor.js）でも使う
+  function crossCut(g, t) {
+    var xa = Math.min(1, t / 10) * (t > 96 ? Math.max(0, (118 - t) / 22) : 1), sp = 150 + Math.max(0, 26 - t) * 24, i;
+    var cu = t < 9 ? R.ease(t / 9) : t > 40 ? Math.max(0, 1 - (t - 40) / 9) : 1;      // 二人の顔のカットイン
+    if (cu > 0) { crossBand(g, 'kurenai', -1300 * (1 - cu), 470, Math.min(1, cu * 2)); crossBand(g, 'aoi', 1300 * (1 - cu), 806, Math.min(1, cu * 2)); }
+    g.globalAlpha = xa;
+    var ch = ['紅', '蒼', '交', '錯'], cc = [RED, CYAN, '#ffffff', '#ffffff'];
+    for (i = 0; i < 4; i++) T(g, ch[i], 960 + (i - 1.5) * sp, 330, 150, cc[i], 'center', MIN, i < 2 ? '#ffffff' : (i === 2 ? RED : CYAN), 10);
+    T(g, 'C R O S S   R E B E L L I O N', 960, 392, 30, '#ffffff', 'center', SERIF, '#120a30', 6);
+    g.globalAlpha = 1;
+  }
+  R.UI.crossCut = crossCut;
+
   // 右下: 2P（四角のドローン）の状態。四角の顔と、修理・シールドが使えるまでの帯。ドローンを呼ぶまでは出さない
   var shikakuPic = null, tamaPic = null;      // 第2章 第4話のあとは、たまりんが動かすドローン（R.DRONE_TAMA）
   function droneHud(g) {
@@ -12182,16 +12211,7 @@ window.REBELL_TAMARIN = {
     if (G.cutin) cutin(g);
     if (G.bossCut && G.state === 'play') bossCut(g);
     // 合体技の題字
-    if (G.cross) {
-      var X = G.cross, xa = Math.min(1, X.t / 10) * (X.t > 96 ? Math.max(0, (118 - X.t) / 22) : 1), sp = 150 + Math.max(0, 26 - X.t) * 24;
-      var cu = X.t < 9 ? R.ease(X.t / 9) : X.t > 40 ? Math.max(0, 1 - (X.t - 40) / 9) : 1;      // 二人の顔のカットイン
-      if (cu > 0) { crossBand(g, 'kurenai', -1300 * (1 - cu), 470, Math.min(1, cu * 2)); crossBand(g, 'aoi', 1300 * (1 - cu), 806, Math.min(1, cu * 2)); }
-      g.globalAlpha = xa;
-      var ch = ['紅', '蒼', '交', '錯'], cc = [RED, CYAN, '#ffffff', '#ffffff'];
-      for (i = 0; i < 4; i++) T(g, ch[i], 960 + (i - 1.5) * sp, 330, 150, cc[i], 'center', MIN, i < 2 ? '#ffffff' : (i === 2 ? RED : CYAN), 10);
-      T(g, 'C R O S S   R E B E L L I O N', 960, 392, 30, '#ffffff', 'center', SERIF, '#120a30', 6);
-      g.globalAlpha = 1;
-    }
+    if (G.cross) crossCut(g, G.cross.t);
     if (G.toast) { var ta = Math.min(1, G.toast.t / 8) * Math.min(1, (130 - G.toast.t) / 20); g.globalAlpha = ta; T(g, G.toast.str, 960, 286 - Math.max(0, 8 - G.toast.t) * 3, 40, G.toast.col, 'center', UI, '#120a30', 9); g.globalAlpha = 1; }
     if (G.card && G.state === 'play') {
       var ct = G.card.t, ca = Math.min(1, ct / 24) * Math.min(1, (190 - ct) / 30);
@@ -32074,6 +32094,8 @@ RB.Shooter = {
 // 第3章 第5話（古仁屋）のサバイバルの、町の形と絵（R.SurvArt）。遊び方は 78_survivor.js（R.Surv）。
 //   夜の古仁屋の港を、上から見下ろした形（110 x 80 マス、1 マス 16 ドット）。北は高台の森と神社、まん中に町、南に岸壁と大島海峡。
 //   町の並び・建物・船・灯台などは、私の解釈（実際の古仁屋の地図を写したものではない）。
+//   2026-12-05 の強化（ユーザーが選んだ「町の絵と仕掛け」）: 商店街・漁協・学校と校庭・西の桟橋・やぐらと提灯のつな・漁網・ドラム缶・自動販売機・屋根の猫などを足した。
+//   置き場所と形は私の解釈で、店や学校に実在の名前はつけていない（看板は絵だけ）。
 //   col: 0 = 歩ける / 1 = 建物・木・崖（だれも通れない。空を飛ぶ影だけ越える）/ 2 = 海（影は通れる。二人は入れない）
 (function () {
   'use strict';
@@ -32123,12 +32145,29 @@ RB.Shooter = {
       trees.push({ x: tx, y: ty, k: rnd() < 0.45 ? 'gaju' : rnd() < 0.6 ? 'palm' : 'cycad', s: Math.floor(rnd() * 1000) }); set(tx, ty, 1);
     }
     parks.forEach(function (p) { for (var q = 0; q < 3; q++) { var tx2 = p.x + 1 + Math.floor(rnd() * Math.max(1, p.w - 2)), ty2 = p.y + 1 + Math.floor(rnd() * Math.max(1, p.h - 2)); if (free(tx2, ty2, 1, 1, 1)) { trees.push({ x: tx2, y: ty2, k: 'gaju', s: q * 77 }); set(tx2, ty2, 1); } } });
+    // ---- 2026-12-05 の強化「町の絵と仕掛け」（ユーザーが選んだ。置き場所と形は、私の解釈。店や学校に、実在の名前はつけていない）----
+    //   名所は、家と木を作りおえたあとで置きかえる（乱数の順番を変えないので、ほかの町並みは前のまま）
+    function wipe(x, y, w, h) {
+      var k, b, t;
+      for (k = B.length - 1; k >= 0; k--) { b = B[k]; if ((b.k === 'red' || b.k === 'flat') && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y) { rect(b.x, b.y, b.w, b.h, 0); B.splice(k, 1); } }
+      for (k = trees.length - 1; k >= 0; k--) { t = trees[k]; if (t.x >= x && t.x < x + w && t.y >= y && t.y < y + h) { set(t.x, t.y, 0); trees.splice(k, 1); } }
+    }
+    function put(x, y, w, h, k, v) { B.push({ x: x, y: y, w: w, h: h, k: k, v: v | 0, s: x * 7 + y }); rect(x, y, w, h, 1); }
+    put(54, 43, 3, 3, 'yagura');      // 広場のまん中の、お祭りのやぐら
+    wipe(20, 37, 13, 8); put(20, 40, 4, 4, 'shop', 0); put(24, 40, 4, 4, 'shop', 1); put(28, 40, 5, 4, 'shop', 2);      // 商店街（魚屋・青果と黒糖の店・食堂。待合所の向かい）
+    B.forEach(function (b) { if (b.k === 'store' && b.x === 76) b.k = 'gyokyo'; });      // 漁協（東の倉庫のひとつ）
+    for (var pk = parks.length - 1; pk >= 0; pk--) if (parks[pk].x === 84 && parks[pk].y === 15) parks.splice(pk, 1);
+    wipe(84, 15, 13, 8); put(85, 15, 11, 3, 'school'); trees.push({ x: 95, y: 21, k: 'gaju', s: 5 }); set(95, 21, 1);      // 学校（北東の公園のかわりに、校舎と校庭）
+    put(72, 52, 2, 1, 'truck');      // 広場の東のはしの軽トラ
+    // 漁網（岸壁に干してある。上を歩く影の足がおそくなる）・提灯のつなを張る竹ざお（やぐらのまわりに 4 本）
+    var nets = [[69, 57, 5, 2], [43, 57, 5, 2], [15, 57, 4, 2], [77, 55, 4, 2]].map(function (q) { return { x: q[0] * T, y: q[1] * T, w: q[2] * T, h: q[3] * T }; });
+    var poles = [[47, 39], [63, 39], [47, 49], [63, 49]].map(function (q) { return { x: q[0] * T + 8, y: q[1] * T + 12 }; });
     // 街灯（通りの角）・係船柱・船
     for (var a = 1; a < VX.length - 1; a++) for (var b = 1; b < HY.length; b++) { var lx = VX[a] + 1, ly = HY[b] - 1; if (get(lx, ly) === 0 && !(lx > 40 && lx < 70 && ly > 40 && ly < 56)) lamps.push({ x: lx * T + 8, y: ly * T + 10 }); }
     [[40, 40], [70, 40], [40, 56], [70, 56], [55, 38]].forEach(function (q) { lamps.push({ x: q[0] * T + 8, y: q[1] * T + 10 }); });
     for (var bx = 4; bx < MW - 4; bx += 6) if (!(bx >= 11 && bx <= 15) && !(bx >= 87 && bx <= 92)) bol.push({ x: bx * T + 8, y: SEA * T - 5 });
     boats.push({ x: 9 * T, y: 63 * T, k: 0, f: 1 }, { x: 18 * T, y: 62 * T + 6, k: 1, f: -1 }, { x: 8 * T, y: 68 * T, k: 1, f: 1 }, { x: 18 * T, y: 67 * T, k: 0, f: -1 }, { x: 30 * T, y: 62 * T, k: 2, f: 1 });
-    return { col: col, B: B, trees: trees, lamps: lamps, bol: bol, boats: boats, parks: parks, VX: VX, HY: HY };
+    return { col: col, B: B, trees: trees, lamps: lamps, bol: bol, boats: boats, parks: parks, VX: VX, HY: HY, nets: nets, poles: poles, wins: [], vend: [], cats: [] };
   }
 
   // ================================================================ 地面の絵（1 回だけ描く）
@@ -32147,6 +32186,7 @@ RB.Shooter = {
     L.HY.forEach(function (v) { if (v <= 3 || v >= 57) return; for (x = 3; x < MW - 3; x += 2) { g.fillStyle = 'rgba(200,200,220,0.16)'; g.fillRect(x * T + 2, v * T + 7, 10, 2); } });
     // 公園・畑
     L.parks.forEach(function (p) { g.fillStyle = '#1a3326'; g.fillRect(p.x * T, p.y * T, p.w * T, p.h * T); for (i = 0; i < p.w * p.h * 3; i++) { g.fillStyle = rnd() < 0.5 ? '#21402e' : '#173022'; g.fillRect(p.x * T + rnd() * p.w * T, p.y * T + rnd() * p.h * T, 2, 3); } g.strokeStyle = '#2c4a38'; g.strokeRect(p.x * T + 0.5, p.y * T + 0.5, p.w * T - 1, p.h * T - 1); });
+    drawYard(P, g); drawStreet(P, g);      // 2026-12-05 の強化: 学校の校庭・商店街の石だたみ・やぐらのまわりの輪
     // 神社の石段と鳥居
     for (y = 7; y < 13; y++) { g.fillStyle = y % 2 ? '#3a3a4c' : '#34344a'; g.fillRect(54 * T, y * T, 3 * T, T); g.fillStyle = '#2a2a3a'; g.fillRect(54 * T, y * T + 14, 3 * T, 2); }
     P.rect(53 * T + 4, 9 * T, 3, 22, '#a8282a'); P.rect(57 * T + 9, 9 * T, 3, 22, '#a8282a'); P.rect(53 * T, 9 * T - 2, 5 * T, 4, '#c03030'); P.rect(53 * T - 2, 9 * T - 5, 5 * T + 4, 3, '#2a1a1a'); P.rect(53 * T + 2, 9 * T + 4, 5 * T - 4, 2, '#a8282a');
@@ -32165,6 +32205,11 @@ RB.Shooter = {
     // 防波堤・桟橋はもう一度上に（波の線を消す）
     g.fillStyle = '#3a3f54'; g.fillRect(88 * T + 2, SEA * T, 4 * T - 4, 15 * T - 3);
     for (y = SEA; y < 75; y += 2) { g.fillStyle = '#30344a'; g.fillRect(88 * T + 4, y * T + 6, 4 * T - 8, 1); }
+    // 西の桟橋も、海の上にもう一度（2026-12-05: 前は海の絵にかくれて、歩けるのに見えなかった）。木の板・くい・ふちの影
+    g.fillStyle = '#16233c'; g.fillRect(12 * T - 1, SEA * T, 3 * T + 2, 8 * T + 3);
+    g.fillStyle = '#5a4630'; g.fillRect(12 * T, SEA * T, 3 * T, 8 * T); for (y = SEA * T; y < 68 * T; y += 4) { g.fillStyle = '#463624'; g.fillRect(12 * T, y, 3 * T, 1); if ((y >> 2) % 3 === 0) { g.fillStyle = '#6a5438'; g.fillRect(12 * T + 2 + ((y * 7) % 30), y + 1, 9, 1); } }
+    g.fillStyle = '#3a2c1e'; g.fillRect(12 * T, SEA * T, 1, 8 * T); g.fillRect(15 * T - 1, SEA * T, 1, 8 * T); g.fillRect(12 * T, 68 * T - 2, 3 * T, 2);
+    for (y = SEA + 1; y < 68; y += 3) { P.rect(12 * T - 2, y * T + 4, 3, 5, '#2e2418'); P.rect(15 * T - 1, y * T + 4, 3, 5, '#2e2418'); P.px(12 * T - 2, y * T + 4, '#7a6444'); P.px(15 * T - 1, y * T + 4, '#7a6444'); }
     // 灯台（白い塔・赤い頭）
     P.disc(90 * T, 73 * T, 14, '#20243a'); P.disc(90 * T, 72 * T + 6, 12, '#e8e8f0'); P.disc(90 * T, 72 * T + 4, 9, '#c8c8d8'); P.disc(90 * T, 72 * T + 3, 7, '#c03030'); P.disc(90 * T, 72 * T + 2, 4, '#ffe8a0');
     // 係船柱
@@ -32173,8 +32218,12 @@ RB.Shooter = {
     for (x = 3; x < MW - 3; x += 4) { if ((x >= 11 && x <= 15) || (x >= 87 && x <= 92)) continue; P.ell(x * T + 8, SEA * T + 2, 5, 3, '#0e0e14'); P.ell(x * T + 8, SEA * T + 1, 3, 1.5, '#22222c'); }
     // 船（漁船。海に浮かぶ）
     L.boats.forEach(function (b) { drawBoat(P, b.x, b.y, b.k, b.f); });
+    // 漁網・提灯の竹ざお（2026-12-05 の強化）
+    L.nets.forEach(function (n) { drawNet(P, g, n); });
+    L.poles.forEach(function (p) { P.ell(p.x + 2, p.y + 1, 4, 1.5, 'rgba(0,0,0,0.35)'); P.rect(p.x - 1, p.y - 28, 2, 28, '#6e7038'); for (var k = 4; k < 28; k += 7) P.rect(p.x - 1, p.y - k, 2, 1, '#8a8c4a'); P.rect(p.x - 2, p.y - 1, 4, 2, '#4a4a2a'); });
     // 建物
-    L.B.forEach(function (b) { drawBuilding(P, g, b, rnd); });
+    L.B.forEach(function (b) { drawBuilding(P, g, b, rnd, L); });
+    drawDecor(P, g, L);      // 自動販売機・ポスト・トロ箱・のぼり・大漁旗・ベンチ・猫の居場所（2026-12-05 の強化）
     // 崖の上の森（北・東・西のふち）
     for (y = 0; y < SEA; y++) for (x = 0; x < MW; x++) {
       if (!(x < 2 || x >= MW - 2 || y < 3)) continue;
@@ -32183,6 +32232,66 @@ RB.Shooter = {
       if (kk < 0.6) { P.disc(x * T + 8 + (kk * 10 | 0) - 5, y * T + 8, 9, kk < 0.3 ? '#14302a' : '#163428'); P.disc(x * T + 6, y * T + 5, 4, '#1e4436'); }
     }
     return c;
+  }
+  // ---- 2026-12-05 の強化「町の絵と仕掛け」の絵（形と色は、私の解釈）----
+  // 学校の校庭（夜の土のグラウンド・だ円の白線・ゴール・鉄棒・朝礼台・旗のポール）と、低いへい
+  function drawYard(P, g) {
+    var x = 84 * T, y = 15 * T, w = 13 * T, h = 8 * T, i, cx = x + w / 2 - 4, cy = y + 5 * T + 6;
+    g.fillStyle = '#2b2a33'; g.fillRect(x, y, w, h);
+    for (i = 0; i < 320; i++) { g.fillStyle = hash(i * 13 + 5) < 0.5 ? '#33323c' : '#25242c'; g.fillRect(Math.round(x + hash(i * 7 + 1) * (w - 2)), Math.round(y + hash(i * 11 + 3) * (h - 1)), 2, 1); }
+    g.strokeStyle = 'rgba(214,214,226,0.34)'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx, cy, 74, 27, 0, 0, PI * 2); g.stroke(); g.beginPath(); g.ellipse(cx, cy, 60, 17, 0, 0, PI * 2); g.stroke();
+    g.fillStyle = 'rgba(214,214,226,0.34)'; g.fillRect(cx - 1, cy - 27, 1, 10); g.fillRect(cx - 1, cy + 17, 1, 10);
+    [cx - 92, cx + 86].forEach(function (gx, k) { P.rect(gx, cy - 9, 6, 1, '#d8d8e4'); P.rect(gx, cy + 8, 6, 1, '#d8d8e4'); P.rect(gx + (k ? 5 : 0), cy - 9, 1, 18, '#d8d8e4'); for (var j = -7; j < 8; j += 3) P.px(gx + (k ? 2 : 3), cy + j, 'rgba(216,216,228,0.5)'); });      // ゴール
+    for (i = 0; i < 3; i++) { var bx = x + 10 + i * 13; P.rect(bx, y + 3 * T + 8, 1, 8 - i, '#8a90a8'); P.rect(bx + 10, y + 3 * T + 8, 1, 8 - i, '#8a90a8'); P.rect(bx, y + 3 * T + 8 + i, 11, 1, '#b0b6cc'); }      // 鉄棒（高さちがいで 3 つ）
+    P.rect(cx - 9, y + 3 * T + 5, 18, 6, '#6a708a'); P.rect(cx - 9, y + 3 * T + 5, 18, 1, '#9aa0b8'); P.rect(cx - 5, y + 3 * T + 11, 10, 2, '#4a4e64');      // 朝礼台
+    P.rect(cx + 34, y + 3 * T - 6, 1, 20, '#c8c8d8'); P.px(cx + 34, y + 3 * T - 7, '#ffe08a');      // 旗のポール
+    g.strokeStyle = '#4c5066'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = '#2b2a33'; g.fillRect(cx - 14, y + h - 2, 28, 2);      // へい（南のまん中が校門）
+    P.rect(cx - 16, y + h - 6, 3, 6, '#7a8098'); P.rect(cx + 13, y + h - 6, 3, 6, '#7a8098'); P.rect(cx - 16, y + h - 7, 3, 1, '#b0b6cc'); P.rect(cx + 13, y + h - 7, 3, 1, '#b0b6cc');
+  }
+  // 商店街の石だたみ（待合所の向かいの通り）と、やぐらのまわりの盆踊りの輪
+  function drawStreet(P, g) {
+    var x, y, i;
+    for (y = 44; y < 49; y++) for (x = 20; x < 33; x++) { g.fillStyle = (x + y) % 2 ? '#35303c' : '#302b37'; g.fillRect(x * T, y * T, T, T); g.fillStyle = '#27232d'; g.fillRect(x * T, y * T, T, 1); g.fillRect(x * T, y * T, 1, T); }
+    for (x = 20 * T; x < 33 * T; x += 8) { g.fillStyle = (x >> 3) % 2 ? '#5c3c36' : '#38485a'; g.fillRect(x + 1, 46 * T + 6, 6, 3); }
+    g.fillStyle = '#4a4458'; g.fillRect(20 * T, 44 * T, 13 * T, 1); g.fillRect(20 * T, 49 * T - 1, 13 * T, 1);
+    // 盆踊りの輪（石だたみに、うすい白い点線が二重に）
+    for (i = 0; i < 64; i++) { var a = i / 64 * PI * 2; if (i % 2) continue; g.fillStyle = 'rgba(232,224,204,0.26)'; g.fillRect(Math.round(55 * T + 8 + Math.cos(a) * 66), Math.round(44 * T + 10 + Math.sin(a) * 50), 3, 1); g.fillStyle = 'rgba(232,224,204,0.16)'; g.fillRect(Math.round(55 * T + 8 + Math.cos(a) * 84), Math.round(44 * T + 10 + Math.sin(a) * 64), 3, 1); }
+  }
+  // 漁網（あみ目・ふちの綱・だいだいと黄色の浮き）
+  function drawNet(P, g, n) {
+    var i;
+    g.fillStyle = 'rgba(30,52,58,0.5)'; g.fillRect(n.x + 1, n.y + 1, n.w - 2, n.h - 2);
+    g.save(); g.beginPath(); g.rect(n.x + 1, n.y + 1, n.w - 2, n.h - 2); g.clip(); g.strokeStyle = 'rgba(136,190,178,0.6)'; g.lineWidth = 1;
+    for (i = -n.h; i < n.w + n.h; i += 5) { g.beginPath(); g.moveTo(n.x + i + 0.5, n.y); g.lineTo(n.x + i + n.h + 0.5, n.y + n.h); g.stroke(); g.beginPath(); g.moveTo(n.x + i + n.h + 0.5, n.y); g.lineTo(n.x + i + 0.5, n.y + n.h); g.stroke(); }
+    g.restore();
+    g.strokeStyle = '#8f8a6c'; g.lineWidth = 1; g.strokeRect(n.x + 1.5, n.y + 1.5, n.w - 3, n.h - 3);
+    for (i = 0; i <= n.w - 4; i += 12) { P.disc(n.x + 2 + i, n.y + 2, 2, (i / 12) % 2 ? '#e08a2a' : '#e8d040'); P.disc(n.x + 2 + i, n.y + n.h - 2, 2, (i / 12) % 2 ? '#e8d040' : '#e08a2a'); }
+  }
+  // 自動販売機（夜にいちばん明るい。暗さの上に光らせる場所を L.vend に残す）
+  function vend(P, L, x, y, c) { P.ell(x + 5, y + 1, 6, 2, 'rgba(0,0,0,0.4)'); P.rect(x, y - 15, 10, 16, c || '#e6eaf2'); P.rect(x, y - 15, 10, 1, '#ffffff'); P.rect(x + 1, y - 13, 8, 7, '#bfe8ff'); for (var i = 0; i < 3; i++) { P.rect(x + 2 + i * 2.5, y - 12, 2, 2, ['#e04a3a', '#3a8ae0', '#e0c030'][i]); P.rect(x + 2 + i * 2.5, y - 9, 2, 2, ['#3ab86a', '#e04a3a', '#f0f0f0'][i]); } P.rect(x + 1, y - 5, 8, 1, '#8a90a8'); P.rect(x + 3, y - 3, 4, 2, '#2a2e40'); L.vend.push({ x: x + 5, y: y - 9 }); }
+  function drawDecor(P, g, L) {
+    var i, x, y;
+    // 自動販売機: 待合所の右はし・食堂のよこ・校門のよこ・漁協のよこ
+    vend(P, L, 31 * T + 3, 56 * T + 2); vend(P, L, 33 * T - 11, 44 * T + 3, '#d8423a'); vend(P, L, 90 * T + 14, 23 * T + 1); vend(P, L, 82 * T - 12, 55 * T + 3, '#3a6ab0');
+    // 赤いポスト（待合所の左はし）・掲示板
+    x = 18 * T + 4; y = 56 * T + 3; P.ell(x + 3, y, 4, 1.5, 'rgba(0,0,0,0.4)'); P.rect(x + 2, y - 4, 2, 4, '#5a1a18'); P.rect(x, y - 12, 6, 8, '#d0342c'); P.rect(x, y - 12, 6, 1, '#f06a5a'); P.rect(x + 1, y - 9, 4, 1, '#2a1010'); P.rect(x, y - 7, 6, 1, '#f0f0f0');
+    x = 21 * T; P.rect(x, y - 13, 1, 13, '#5a4a34'); P.rect(x + 13, y - 13, 1, 13, '#5a4a34'); P.rect(x, y - 14, 14, 9, '#3a5a44'); P.rect(x + 1, y - 13, 12, 7, '#4a7054'); P.rect(x + 2, y - 12, 4, 5, '#f0f0e8'); P.rect(x + 7, y - 12, 5, 3, '#f0e0a0'); P.rect(x + 7, y - 8, 3, 2, '#e8c0c0');
+    // 魚屋の前: トロ箱（氷と魚）。青果の店の前: 木箱のくだもの・黒糖のかご。食堂の前: いす
+    y = 44 * T + 5;
+    for (i = 0; i < 3; i++) { x = 20 * T + 6 + i * 17; P.rect(x, y, 13, 8, '#dfe7f0'); P.rect(x, y, 13, 1, '#ffffff'); P.rect(x + 1, y + 1, 11, 5, '#bfe0f4'); P.rect(x + 2, y + 2, 5, 2, i === 1 ? '#e06a5a' : '#5a8ac8'); P.rect(x + 7, y + 4, 4, 1, i === 2 ? '#e0c060' : '#8ab0d8'); P.rect(x, y + 7, 13, 1, '#8a94a4'); }
+    for (i = 0; i < 3; i++) { x = 24 * T + 7 + i * 17; P.rect(x, y, 13, 8, '#7a5a34'); P.rect(x, y, 13, 1, '#a07a48'); P.rect(x + 1, y + 1, 11, 5, '#3a2a18'); for (var k = 0; k < 4; k++) P.disc(x + 3 + k * 2.6, y + 3 + (k % 2), 1.6, [['#f0a030', '#e8d040'], ['#5ab04a', '#e04a3a'], ['#6a3c1c', '#8a5428']][i][k % 2]); P.rect(x, y + 7, 13, 1, '#3a2614'); }
+    for (i = 0; i < 2; i++) { x = 29 * T + 4 + i * 26; P.rect(x, y + 2, 7, 2, '#8a6238'); P.rect(x + 1, y + 4, 1, 4, '#5a3a20'); P.rect(x + 5, y + 4, 1, 4, '#5a3a20'); }
+    // のぼり（商店街の南がわに 3 本）
+    for (i = 0; i < 3; i++) { x = 21 * T + 8 + i * 4 * T; y = 49 * T - 2; P.rect(x, y - 22, 1, 22, '#c8c8d8'); P.rect(x + 1, y - 22, 5, 15, ['#d8423a', '#2a6ab8', '#e0a020'][i]); P.rect(x + 1, y - 22, 5, 1, '#ffffff'); P.rect(x + 2, y - 19, 3, 2, '#fff4e0'); P.rect(x + 2, y - 15, 3, 2, '#fff4e0'); P.rect(x + 2, y - 11, 3, 2, '#fff4e0'); P.ell(x + 1, y, 3, 1.2, 'rgba(0,0,0,0.4)'); }
+    // 漁協の前: 大漁旗（赤い日の出と波）・浮き玉の山・ロープ
+    x = 76 * T - 9; y = 56 * T - 2; P.ell(x + 1, y + 1, 3, 1.2, 'rgba(0,0,0,0.4)'); P.rect(x, y - 34, 1, 34, '#c8c8d8'); P.rect(x + 1, y - 34, 19, 13, '#f4f0e4'); P.rect(x + 1, y - 34, 19, 1, '#ffffff'); P.disc(x + 10, y - 28, 4, '#d8342c'); P.rect(x + 1, y - 24, 19, 3, '#2a5ab0'); for (i = 0; i < 5; i++) P.rect(x + 2 + i * 4, y - 25, 2, 1, '#6aa0e8'); P.rect(x + 1, y - 34, 2, 13, '#e0a020');
+    x = 82 * T - 30; y = 56 * T + 2; for (i = 0; i < 5; i++) P.disc(x + (i % 3) * 5 + (i > 2 ? 2.5 : 0), y - (i > 2 ? 4 : 0), 2.6, ['#3a9a8a', '#e08a2a', '#4ab0a0', '#e8d040', '#2a7a6a'][i]);
+    // 広場のベンチ（街灯のそばに 2 つ）
+    [[41, 41], [69, 41]].forEach(function (q) { var bx = q[0] * T + 14, by = q[1] * T + 6; P.rect(bx + 1, by + 5, 20, 2, 'rgba(0,0,0,0.3)'); P.rect(bx, by, 20, 3, '#8a6238'); P.rect(bx, by, 20, 1, '#b08a54'); P.rect(bx + 1, by + 3, 2, 3, '#4a4e64'); P.rect(bx + 17, by + 3, 2, 3, '#4a4e64'); P.rect(bx, by - 4, 20, 2, '#7a5630'); });
+    // 猫の居場所（魚屋の屋根の上・赤瓦の家の屋根の上）。絵は 78_survivor.js が、しっぽを動かして描く
+    L.cats.push({ x: 21 * T + 10, y: 41 * T + 4, f: 1 });
+    var rh = L.B.filter(function (b) { return b.k === 'red' && b.x > 56 && b.x < 76 && b.y > 24 && b.y < 34; })[0]; if (rh) L.cats.push({ x: rh.x * T + rh.w * T - 14, y: rh.y * T + 12, f: -1 });
   }
   function drawBoat(P, x, y, k, f) {
     var L = k === 2 ? 46 : 34, Wd = k === 2 ? 14 : 11, cx = x, cy = y;
@@ -32193,9 +32302,64 @@ RB.Shooter = {
     if (k === 2) { P.rect(cx + f * 8 - 1, cy - 9, 2, 9, '#a0a0b0'); P.rect(cx + f * 8 - 4, cy - 9, 8, 1, '#a0a0b0'); }
     P.px(cx - f * 4, cy - 6, '#ffd36a');
   }
-  function drawBuilding(P, g, b, rnd) {
-    var x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, i, j;
+  function drawBuilding(P, g, b, rnd, L) {
+    var x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, i, j, wins = L.wins;
     P.rect(x + 3, y + h - 2, w, 5, 'rgba(0,0,0,0.35)');      // 影
+    // ---- 2026-12-05 の強化「町の絵と仕掛け」の建物（私の解釈）----
+    if (b.k === 'yagura') {      // お祭りのやぐら（紅白の幕・赤い手すり・大太鼓）。うしろの柱と上のわくは、葉と同じ層で人より上に描く（yagTop）
+      P.rect(x + 2, y + 6, w - 4, h - 22, '#7a5632'); for (i = 0; i < w - 4; i += 6) P.rect(x + 2 + i, y + 6, 1, h - 22, '#644424');      // 台の床
+      P.rect(x + 1, y + 4, w - 2, 3, '#a8282a'); P.rect(x + 1, y + 4, w - 2, 1, '#d84a40'); P.rect(x + 1, y + 6, 2, h - 22, '#a8282a'); P.rect(x + w - 3, y + 6, 2, h - 22, '#a8282a');      // 手すり
+      P.rect(x + w / 2 - 9, y + 21, 18, 6, '#4a2a16'); P.rect(x + w / 2 - 9, y + 21, 18, 1, '#6a4020');      // 太鼓の台
+      P.ell(x + w / 2, y + 15, 10.5, 9.5, '#3a1a10'); P.ell(x + w / 2, y + 15, 9, 8, '#f0e4c8'); P.ell(x + w / 2, y + 15, 3.2, 2.8, '#e0d0a4'); P.ell(x + w / 2 - 3, y + 12, 2, 1.2, '#fffaf0');      // 大太鼓（打つ面が前）
+      for (i = 0; i < 10; i++) P.px(Math.round(x + w / 2 + Math.cos(i / 10 * PI * 2) * 9.8), Math.round(y + 15 + Math.sin(i / 10 * PI * 2) * 8.8), '#d8b040');      // びょう
+      P.rect(x + 1, y + h - 17, w - 2, 3, '#a8282a'); P.rect(x + 1, y + h - 17, w - 2, 1, '#d84a40');      // 前の手すり
+      for (i = 0; i < w - 2; i += 8) { P.rect(x + 1 + i, y + h - 14, 4, 12, '#d03a34'); P.rect(x + 5 + i, y + h - 14, Math.min(4, w - 6 - i), 12, '#f2ece0'); }      // 紅白の幕
+      P.rect(x + 1, y + h - 14, w - 2, 1, '#5a3a22'); P.rect(x + 1, y + h - 2, w - 2, 2, '#3a2414');
+      P.rect(x, y + h - 22, 3, 22, '#5a3a22'); P.rect(x + w - 3, y + h - 22, 3, 22, '#5a3a22'); P.rect(x, y + h - 22, 1, 22, '#7a5632'); P.rect(x + w - 3, y + h - 22, 1, 22, '#7a5632');      // 前の柱
+      return;
+    }
+    if (b.k === 'truck') {      // 軽トラ（白。荷台に網と浮き）
+      P.rect(x + 1, y + 2, w - 2, h - 5, '#e4e6ec'); P.rect(x + 1, y + 2, w - 2, 1, '#ffffff'); P.rect(x + w - 11, y, 10, h - 3, '#eef0f4'); P.rect(x + w - 9, y + 1, 7, 4, '#5a8ac8'); P.rect(x + w - 9, y + 1, 7, 1, '#9ac0f0');
+      P.rect(x + 2, y + 3, w - 14, 6, '#3a4a5a'); P.rect(x + 4, y + 4, 6, 4, '#4a6a6a'); P.disc(x + 14, y + 6, 2, '#e08a2a'); P.disc(x + 17, y + 5, 2, '#e8d040');
+      P.rect(x + 4, y + h - 4, 5, 3, '#15151c'); P.rect(x + w - 9, y + h - 4, 5, 3, '#15151c'); P.px(x + w - 1, y + 7, '#ffe8a0'); P.px(x + 1, y + 7, '#d8423a');
+      return;
+    }
+    if (b.k === 'school') {      // 学校の校舎（平らな屋根・時計・ならんだ教室の窓。職員室だけ灯りがついている）
+      var rs = h - 20;
+      P.rect(x, y, w, rs, '#50556a'); P.rect(x + 2, y + 2, w - 4, rs - 4, '#5a6076'); P.rect(x, y, w, 2, '#666c84');
+      P.rect(x + 12, y + 7, 14, 8, '#484d62'); P.rect(x + 30, y + 7, 14, 8, '#484d62'); P.disc(x + w - 20, y + 13, 6, '#727890'); P.disc(x + w - 20, y + 12, 4, '#8e94ac');      // 屋上: 室外機・給水タンク
+      P.rect(x, y + rs, w, 20, '#c9c6ba'); P.rect(x, y + rs, w, 1, '#ffffff'); P.rect(x, y + h - 3, w, 3, '#8a887e'); P.rect(x, y + rs + 10, w, 1, '#aeaba0');
+      for (i = 6; i < w - 12; i += 12) { if (i > w / 2 - 20 && i < w / 2 + 10) continue; var on = i > w - 54 && i < w - 20; P.rect(x + i, y + rs + 3, 9, 6, on ? '#ffe6a0' : '#28304a'); P.rect(x + i + 4, y + rs + 3, 1, 6, on ? '#d8b860' : '#3a4460'); P.rect(x + i, y + rs + 12, 9, 5, '#28304a'); P.rect(x + i + 4, y + rs + 12, 1, 5, '#3a4460'); if (on) wins.push({ x: x + i, y: y + rs + 3, w: 9, h: 6 }); }
+      P.rect(x + w / 2 - 11, y + rs + 5, 22, 15, '#3a4058'); P.rect(x + w / 2 - 9, y + rs + 7, 18, 13, '#586088'); P.rect(x + w / 2 - 1, y + rs + 7, 2, 13, '#3a4058'); P.rect(x + w / 2 - 13, y + rs + 3, 26, 2, '#8a90a8');      // 玄関
+      P.disc(x + w / 2, y + rs - 6, 6, '#3a3e52'); P.disc(x + w / 2, y + rs - 6, 5, '#f4f4f8'); P.rect(x + w / 2, y + rs - 10, 1, 4, '#2a2a3a'); P.rect(x + w / 2, y + rs - 6, 3, 1, '#2a2a3a');      // 時計
+      return;
+    }
+    if (b.k === 'shop') {      // 商店街の店（瓦の屋根・看板・明るい店先・しまのひさし）。v: 0 = 魚屋 / 1 = 青果と黒糖の店 / 2 = 食堂。看板は文字のかわりに、絵のしるし
+      var SC = [['#24406c', '#3a6aa8', '#eaf2ff'], ['#7a2424', '#c0403a', '#fff2e2'], ['#3a2c1c', '#6a5030', '#f4e6c8']][b.v], rh = h - 20, mx = x + w / 2;
+      P.rect(x - 1, y - 1, w + 2, rh + 2, '#1c1c26'); P.rect(x, y, w, rh, '#474c5e');
+      for (j = 0; j < rh; j += 4) for (i = (j / 4) % 2 ? 2 : 0; i < w; i += 5) P.rect(x + i, y + j, Math.min(4, w - i), 3, (i + j) % 3 ? '#50566a' : '#5a6076');
+      P.rect(x, y + rh / 2 - 1, w, 2, '#6a708a'); P.rect(x + w - 1, y, 1, rh, '#2a2c3a');
+      P.rect(x + 3, y + rh - 12, w - 6, 11, SC[0]); P.rect(x + 3, y + rh - 12, w - 6, 1, SC[1]); P.rect(x + 3, y + rh - 2, w - 6, 1, '#101018');      // 看板
+      if (b.v === 0) { P.ell(mx - 2, y + rh - 6, 7, 3, SC[2]); P.poly([[mx + 5, y + rh - 6], [mx + 10, y + rh - 10], [mx + 10, y + rh - 2]], SC[2]); P.px(mx - 6, y + rh - 7, SC[0]); P.rect(mx - 18, y + rh - 7, 6, 1, SC[1]); P.rect(mx + 14, y + rh - 5, 6, 1, SC[1]); }      // 魚
+      else if (b.v === 1) { P.disc(mx - 9, y + rh - 6, 3, '#f0a030'); P.disc(mx - 1, y + rh - 6, 3, '#e8d040'); P.px(mx - 9, y + rh - 10, '#5ab04a'); P.rect(mx + 6, y + rh - 9, 8, 6, '#6a3c1c'); P.rect(mx + 7, y + rh - 8, 3, 2, '#a06a38'); }      // みかん・たんかん・黒糖
+      else { P.rect(mx - 8, y + rh - 7, 16, 2, SC[2]); P.ell(mx, y + rh - 5, 7, 3, SC[2]); P.rect(mx - 8, y + rh - 9, 16, 2, SC[0]); P.rect(mx - 3, y + rh - 11, 1, 3, SC[2]); P.rect(mx + 2, y + rh - 11, 1, 3, SC[2]); }      // どんぶりと湯気
+      P.rect(x, y + rh, w, 20, '#2c2a34'); P.rect(x + 3, y + rh + 3, w - 6, 15, '#ffd88a'); P.rect(x + 3, y + rh + 3, w - 6, 2, '#fff2c8'); wins.push({ x: x + 3, y: y + rh + 3, w: w - 6, h: 15, shop: 1 });      // 明るい店先
+      if (b.v === 0) { for (i = 0; i < w - 14; i += 11) { P.rect(x + 6 + i, y + rh + 10, 9, 7, '#e8f0f8'); P.rect(x + 7 + i, y + rh + 11, 6, 2, (i / 11) % 2 ? '#5a8ac8' : '#e06a5a'); } P.rect(x + 5, y + rh + 7, w - 10, 1, '#c8a060'); }
+      else if (b.v === 1) { for (i = 0; i < w - 14; i += 9) { P.rect(x + 6 + i, y + rh + 11, 7, 6, '#7a5a34'); P.disc(x + 8 + i, y + rh + 11, 1.6, ['#f0a030', '#5ab04a', '#e04a3a', '#e8d040'][(i / 9) % 4]); P.disc(x + 11 + i, y + rh + 12, 1.6, ['#e8d040', '#f0a030', '#6a3c1c', '#5ab04a'][(i / 9) % 4]); } P.rect(x + 5, y + rh + 7, w - 10, 1, '#c8a060'); }
+      else { for (i = 0; i < 5; i++) { P.rect(x + 10 + i * 10, y + rh + 3, 9, 8, '#26366a'); P.rect(x + 13 + i * 10, y + rh + 5, 3, 3, '#e8ecf8'); } P.rect(x + 8, y + rh + 3, w - 30, 1, '#5a3a20'); P.rect(x + w - 20, y + rh + 5, 12, 13, '#6a4a2c'); P.rect(x + w - 15, y + rh + 5, 1, 13, '#3a2414'); P.ell(x + 5, y + rh + 9, 3, 4.5, '#d8423a'); P.rect(x + 4, y + rh + 4, 3, 1, '#2a1a14'); P.rect(x + 4, y + rh + 13, 3, 1, '#2a1a14'); P.px(x + 5, y + rh + 8, '#ffb08a'); L.vend.push({ x: x + 5, y: y + rh + 9, red: 1 }); }      // のれん・戸・赤ちょうちん
+      for (i = 0; i < w; i += 6) { P.rect(x + i, y + h - 1, 3, 5, SC[1]); P.rect(x + i + 3, y + h - 1, Math.min(3, w - i - 3), 5, SC[2]); } P.rect(x, y + h + 4, w, 1, 'rgba(0,0,0,0.35)');      // ひさし
+      return;
+    }
+    if (b.k === 'gyokyo') {      // 漁協（青みどりの波板の屋根に白い帯・製氷の塔・開いたシャッターの中の灯りとトロ箱・事務所の戸）
+      P.rect(x, y, w, h - 16, '#3a5a64'); for (i = 0; i < w; i += 3) P.rect(x + i, y, 1, h - 16, '#30505a');
+      P.rect(x, y + (h - 16) / 2 - 1, w, 2, '#4e707a'); P.rect(x + 4, y + 8, w - 8, 4, '#e8ecf0'); P.rect(x + 4, y + 8, w - 8, 1, '#ffffff'); for (i = 0; i < 3; i++) P.disc(x + 14 + i * 10, y + 10, 1.5, '#2a5ab0');
+      P.rect(x + w - 28, y + 22, 22, 30, '#22323a'); P.rect(x + w - 27, y + 20, 20, 30, '#5a7a84'); P.rect(x + w - 25, y + 22, 16, 26, '#6a8a94'); P.rect(x + w - 27, y + 20, 20, 2, '#8aaab4'); P.rect(x + w - 20, y + 50, 6, 30, '#4a6a74'); P.rect(x + w - 19, y + 50, 1, 30, '#6a8a94');      // 製氷の塔と、氷のすべり台
+      P.rect(x, y + h - 16, w, 16, '#2a3a44'); P.rect(x + 5, y + h - 14, w - 34, 14, '#ffe0a0'); P.rect(x + 5, y + h - 14, w - 34, 2, '#8a9aa4'); wins.push({ x: x + 5, y: y + h - 12, w: w - 34, h: 12, shop: 1 });
+      for (i = 0; i < w - 46; i += 11) { P.rect(x + 8 + i, y + h - 7, 9, 6, '#e8f0f8'); P.rect(x + 9 + i, y + h - 6, 6, 2, (i / 11) % 2 ? '#5a8ac8' : '#8ab0d8'); }
+      P.rect(x + w - 24, y + h - 13, 16, 13, '#3a4a58'); P.rect(x + w - 22, y + h - 11, 5, 4, '#ffcf70'); wins.push({ x: x + w - 22, y: y + h - 11, w: 5, h: 4 });
+      for (i = 0; i < 6; i++) P.disc(x + 8 + i * 7, y + h - 19, 3, i % 2 ? '#e08a2a' : '#3a9a8a');      // 軒につるした浮き玉
+      return;
+    }
     if (b.k === 'shrine') {
       P.rect(x, y + 8, w, h - 8, '#3a2a22'); P.rect(x - 4, y - 2, w + 8, 14, '#2a2430'); P.rect(x - 4, y - 2, w + 8, 3, '#4a4058'); for (i = 0; i < w + 8; i += 4) P.rect(x - 4 + i, y + 1, 1, 10, '#221c28');
       P.rect(x + w / 2 - 10, y + 16, 20, h - 16, '#5a3a24'); P.rect(x + w / 2 - 1, y + 16, 2, h - 16, '#2a1a10'); P.rect(x + w / 2 - 14, y + 12, 28, 3, '#c03030');
@@ -32207,7 +32371,7 @@ RB.Shooter = {
       for (i = 0; i < 6; i++) P.rect(x + 10 + i * (w - 20) / 5, y + 6, 10, 8, '#3e4460');      // 屋上の室外機
       P.rect(x + w - 40, y + 20, 28, 20, '#3a4058'); P.rect(x + w - 38, y + 22, 24, 3, '#5a6080');
       P.rect(x, y + h - 14, w, 14, '#2e3248');
-      for (i = 0; i < w - 16; i += 14) { P.rect(x + 8 + i, y + h - 12, 10, 8, '#ffd88a'); P.rect(x + 8 + i, y + h - 12, 10, 2, '#fff0c0'); }
+      for (i = 0; i < w - 16; i += 14) { P.rect(x + 8 + i, y + h - 12, 10, 8, '#ffd88a'); P.rect(x + 8 + i, y + h - 12, 10, 2, '#fff0c0'); wins.push({ x: x + 8 + i, y: y + h - 12, w: 10, h: 8, shop: 1 }); }
       P.rect(x - 2, y + h - 16, w + 4, 3, '#6a7090'); P.rect(x + w / 2 - 12, y + h - 12, 24, 12, '#ffe8b0'); P.rect(x + w / 2 - 1, y + h - 12, 2, 12, '#c8a870');
       return;
     }
@@ -32227,10 +32391,14 @@ RB.Shooter = {
       P.rect(x, y, w, roofH, '#4a4e60'); P.rect(x + 2, y + 2, w - 4, roofH - 4, '#535868'); P.rect(x, y, w, 2, '#5e6476');
       if (s % 2) { P.disc(x + w - 9, y + 8, 5, '#6a7088'); P.disc(x + w - 9, y + 7, 3, '#8a90a8'); }
       if (s % 5 === 1) { P.rect(x + 4, y + roofH - 8, 10, 4, '#3a3e50'); }
+      if (s % 3 === 0 && w >= 80 && roofH >= 30) {      // 屋上の物干し（2026-12-05）: さお 2 本と、洗たく物
+        var ly = y + roofH - 16; P.rect(x + 6, ly, 1, 9, '#8a90a8'); P.rect(x + 40, ly, 1, 9, '#8a90a8'); P.rect(x + 6, ly + 1, 35, 1, '#c8c8d8');
+        for (i = 0; i < 5; i++) P.rect(x + 9 + i * 6, ly + 2, 4, 3 + (s + i) % 3, ['#e8e8f0', '#6a9ad8', '#e8a0b0', '#f0e0a0', '#e8e8f0'][(s + i) % 5]);
+      }
     }
     // 正面の壁（窓の灯り・戸）
     P.rect(x, y + roofH, w, 10, red ? '#cfc6b4' : '#9a9cac'); P.rect(x, y + roofH, w, 1, '#ffffff');
-    for (i = 6; i < w - 8; i += 14) { var lit = hash(s + i) < 0.7; P.rect(x + i, y + roofH + 3, 7, 5, lit ? '#ffd27a' : '#2a2e40'); if (lit) P.rect(x + i, y + roofH + 3, 7, 1, '#fff0c0'); }
+    for (i = 6; i < w - 8; i += 14) { var lit = hash(s + i) < 0.7; P.rect(x + i, y + roofH + 3, 7, 5, lit ? '#ffd27a' : '#2a2e40'); if (lit) { P.rect(x + i, y + roofH + 3, 7, 1, '#fff0c0'); wins.push({ x: x + i, y: y + roofH + 3, w: 7, h: 5 }); } }
     P.rect(x + w - 10, y + roofH + 2, 6, 8, red ? '#6a4a34' : '#4a4e60');
   }
 
@@ -32328,6 +32496,40 @@ RB.Shooter = {
   }
   function glowSpr(r, rgb) { var c = R.mk(r * 2, r * 2), g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, 'rgba(' + rgb + ',0.75)'); gr.addColorStop(0.4, 'rgba(' + rgb + ',0.25)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return c; }
 
+  // ---- 2026-12-05 の強化「町の絵と仕掛け」（私の解釈）----
+  // ドラム缶。k: 0 = 立っている / 1・2 = けられて転がっている。足もとが (8, 16)
+  function sprDrum(k) {
+    return mk(16, 18, function (P) {
+      if (!k) { P.ell(8, 16, 6, 2, 'rgba(0,0,0,0.35)'); P.rect(3, 4, 10, 12, '#b8482a'); P.rect(3, 4, 2, 12, '#d8683a'); P.rect(11, 4, 2, 12, '#8a3220'); P.rect(3, 7, 10, 1, '#7a2a1a'); P.rect(3, 12, 10, 1, '#7a2a1a'); P.ell(8, 4, 5, 2, '#d8683a'); P.ell(8, 4, 3.5, 1.2, '#8a3220'); P.rect(6, 9, 4, 2, '#ffe04a'); P.px(7, 9, '#2a1a10'); }
+      else { var a = k === 1 ? 0.2 : 0.2 + PI / 4, c = Math.cos(a) * 5, s = Math.sin(a) * 5; P.ell(8, 16, 7, 2, 'rgba(0,0,0,0.35)'); P.disc(8, 10, 6.5, '#7a2a1a'); P.disc(8, 10, 5.5, '#b8482a'); P.line(8 - c, 10 - s, 8 + c, 10 + s, 1, '#ffe04a'); P.line(8 + s, 10 - c, 8 - s, 10 + c, 1, '#8a3220'); P.disc(8, 10, 1.6, '#d8683a'); }
+    });
+  }
+  // 猫（屋根の上。f = しっぽの向き）。足もとが (5, 8)
+  function sprCat(f) { return mk(11, 9, function (P) { P.ell(5, 6, 3.5, 2.5, '#e8e0d0'); P.ell(4, 6, 2, 1.5, '#c89a5a'); P.rect(6, 1, 4, 4, '#e8e0d0'); P.px(6, 0, '#e8e0d0'); P.px(9, 0, '#e8e0d0'); P.px(6, 1, '#c89a5a'); if (f) { P.line(2, 6, 0, 3, 1, '#c89a5a'); } else { P.line(2, 7, 0, 7, 1, '#c89a5a'); P.px(0, 6, '#c89a5a'); } }); }
+  // 提灯のつな（やぐらから 4 本の竹ざおへ・商店街の上をジグザグに）。葉と同じ層で、人や影より上に描く。lights = 提灯ひとつずつの場所（暗さの上に光らせる）
+  function festLines(segs, lights) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    segs.forEach(function (s) { x0 = Math.min(x0, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); x1 = Math.max(x1, s[0], s[2]); y1 = Math.max(y1, s[1], s[3]); });
+    x0 -= 4; y0 -= 4; x1 += 4; y1 += 22;
+    var c = mk(x1 - x0, y1 - y0, function (P) {
+      segs.forEach(function (s, si) {
+        var len = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.max(2, Math.round(len / 13)), q = n * 4, i, px = 0, py = 0;
+        for (i = 0; i <= q; i++) { var u = i / q, x = s[0] + (s[2] - s[0]) * u - x0, y = s[1] + (s[3] - s[1]) * u + Math.sin(u * PI) * len * 0.07 - y0; if (i) P.line(px, py, x, y, 1, '#4a4452'); px = x; py = y; }
+        for (i = 2; i < q; i += 4) { var u2 = i / q, lx = Math.round(s[0] + (s[2] - s[0]) * u2), ly = Math.round(s[1] + (s[3] - s[1]) * u2 + Math.sin(u2 * PI) * len * 0.07) + 1, red = ((i >> 2) + si) % 2 === 0; P.rect(lx - x0 - 1, ly - y0, 3, 4, red ? '#d8423a' : '#f0e6cc'); P.rect(lx - x0 - 1, ly - y0, 3, 1, '#2a2020'); P.px(lx - x0, ly - y0 + 4, '#2a2020'); P.px(lx - x0, ly - y0 + 2, red ? '#ff9a7a' : '#ffffff'); lights.push({ x: lx, y: ly + 2, red: red ? 1 : 0 }); }
+      });
+    });
+    return { img: c, x: x0, y: y0, r: [0, 0, 0, 0] };
+  }
+  // やぐらの上のわく（うしろの柱 2 本・紅白の はり・まん中の大きな提灯）。やぐらのうしろに立つと、すける
+  function yagTop() {
+    var c = mk(56, 28, function (P) {
+      P.rect(3, 4, 3, 24, '#5a3a22'); P.rect(50, 4, 3, 24, '#5a3a22'); P.rect(3, 4, 1, 24, '#7a5632'); P.rect(50, 4, 1, 24, '#7a5632');
+      P.rect(1, 3, 54, 4, '#5a3a22'); P.rect(1, 3, 54, 1, '#8a6238'); for (var i = 0; i < 54; i += 8) { P.rect(1 + i, 7, 4, 3, '#d03a34'); P.rect(5 + i, 7, Math.min(4, 50 - i), 3, '#f2ece0'); }
+      P.rect(26, 0, 4, 3, '#5a3a22'); P.ell(28, 14, 4.5, 6, '#d8423a'); P.rect(25, 8, 6, 1, '#2a2020'); P.rect(25, 19, 6, 1, '#2a2020'); P.rect(27, 10, 1, 8, '#ff9a7a'); P.rect(27, 20, 2, 3, '#e0a020');
+    });
+    return { img: c, x: 54 * T - 4, y: 43 * T - 24, r: [54 * T - 8, 43 * T - 30, 64, 36] };
+  }
+
   // 木の上の葉（人や影より上に描く。下にいるとすける）
   function canopy(t) {
     var k = t.k, r = k === 'gaju' ? 15 : k === 'palm' ? 13 : 9;
@@ -32369,6 +32571,16 @@ RB.Shooter = {
       A.item = { sugar: sprItem('sugar'), shell: sprItem('shell'), bell: sprItem('bell'), chest: sprItem('chest') };
       A.glow = { blue: glowSpr(10, '120,200,255'), gold: glowSpr(12, '255,210,120'), lamp: glowSpr(40, '255,200,120'), moon: glowSpr(16, '150,200,255'), red: glowSpr(14, '255,90,80') };
       A.canopy = L.trees.map(canopy);
+      // 2026-12-05 の強化「町の絵と仕掛け」: ドラム缶・猫の絵、窓と自動販売機の灯りの場所、漁網、やぐら（太鼓をたたく所）、提灯のつな
+      A.drum = [sprDrum(0), sprDrum(1), sprDrum(2)]; A.cat = [sprCat(0), sprCat(1)];
+      A.wins = L.wins; A.vend = L.vend; A.nets = L.nets; A.cats = L.cats;
+      A.yag = { x: 55 * T + 8, y: 44 * T + 8, spot: { x: 55 * T + 8, y: 47 * T + 2 } };
+      A.drums = [[16, 56], [38, 57], [58, 57], [75, 56], [83, 56], [27, 46], [86, 23], [46, 31], [9, 35]].map(function (q) { return spot(L.col, q[0], q[1]); });
+      A.fest = [];
+      A.canopy.push(yagTop());
+      A.canopy.push(festLines([[864, 668, L.poles[0].x, L.poles[0].y - 28], [912, 668, L.poles[1].x, L.poles[1].y - 28], [865, 714, L.poles[2].x, L.poles[2].y - 28], [911, 714, L.poles[3].x, L.poles[3].y - 28]], A.fest));
+      A.canopy.push(festLines([[326, 700, 374, 784], [374, 784, 422, 700], [422, 700, 470, 784], [470, 784, 518, 700]], A.fest));
+      A.glow.warm = glowSpr(7, '255,190,110'); A.glow.fest = glowSpr(6, '255,120,90'); A.glow.fire = glowSpr(30, '255,170,90');
       // 木の幹は地面の絵に描きこむ
       var g = A.map.getContext('2d'), P = R.painter(g);
       L.trees.forEach(function (t) { var x = t.x * T + 8, y = t.y * T + 12; P.ell(x + 2, y + 2, 7, 3, 'rgba(0,0,0,0.35)'); P.rect(x - 2, y - 8, 4, 10, t.k === 'palm' ? '#6a5434' : '#4a3a2a'); if (t.k === 'gaju') { P.line(x - 2, y, x - 5, y + 2, 1, '#4a3a2a'); P.line(x + 2, y, x + 5, y + 2, 1, '#4a3a2a'); } });
@@ -32396,7 +32608,7 @@ RB.Shooter = {
 //   ・武器は 7 つ（はじめは紅の「紅月薙ぎ」と蒼の「青月の矢」）。強化は 8 つ。レベルが上がるたびに 3 つ（星まわり Lv2 から 4 つ）から 1 つ選ぶ。武器 Lv5 と組の強化で「進化」。
 //   ・前に立つほう（Q で交代）の武器が少し強くなる。L・Shift = ダッシュ（少しのあいだ無敵）、K・F = 紅蒼交錯（影を倒すとたまる。画面じゅうの影をなぎはらう）。
 //   ・木箱に「黒糖」（回復。ほのかのおばあちゃんの）・「ほら貝」（かけらを全部よせる）・「月の鈴」（影を止める）。大きな影は「月の宝箱」を落とす。
-//   ・5 分で中ボス「影の大ダコ」。倒すと、そこから再開できる。10 分で帝国の吸光艦（両側の砲台 → 光を吸う芯）。船の前からも、再開できる。
+//   ・5 分で中ボス「影の大ダコ」。倒すと、そこから再開できる。10 分で帝国の吸光艦（両側の砲台 → 光を吸う芯。同じ日の強化で、3 段の戦いと とどめに作りなおした）。船の前からも、再開できる。
 //   ・会話のキー: koniya（はじめ）/ koniya_boss（10 分で船が来る）/ koniya_end（船のあと。ルイが名を明かす）。R.TALKS に無ければ飛ばす。
 //   2026-12-05 の要望「第3章の第5話をもっと作りこんで」。足すもの（AskUserQuestion の答え。4 つとも）: 町の中の出来事・新しい敵と中ボス・宝箱と育てる楽しさ・途中の会話と演出。
 //   ここから下の中身は、ぜんぶ私の解釈:
@@ -32410,6 +32622,15 @@ RB.Shooter = {
 //   ・武器を 2 つ（ルリカケスの羽・月の譜）、強化を 1 つ（月夜の長さ）足した。
 //   ・会話: koniya_mid（大ダコのあと）/ koniya_eclipse（月食の前）。koniya_end は、送った人数で台詞が変わる（台詞の need: town4 / town1 / town0。R.talkNeed で選ぶ）。
 //   ・夜の色: 時間とともに暗く、海の色が変わる。月食のあいだは赤い暗さで、曲は 'eclipse'。
+//   2026-12-05 の要望「第3章の第5話のステージの作りこみを強化してほしい」。
+//   ユーザーが選んだこと（AskUserQuestion の答え）: 強化する所 = 「船との決戦」「終盤の育てる楽しさ」「町の絵と仕掛け」の 3 つ
+//   （4 つめの「攻めに行く目的」＝影の巣・帝国の吸光装置・ほのかのお願い は選ばれていないので、入れていない）。むずかしさ = 「かんたんすぎる」。
+//   ここから下の中身と数字は、ぜんぶ私の解釈（くわしくは、それぞれの所の注釈）:
+//   ・町の絵と仕掛け: 商店街・漁協・学校・西の桟橋・やぐらと提灯・窓や自動販売機の灯り（絵は 78_surv_art.js）。ドラム缶（ダッシュでけると転がって爆発）・漁網（影の足が半分）・やぐらの太鼓（まわりの影をひるませる）。
+//   ・育てる楽しさ: 極み（武器 Lv5 の先に 5 段）・合わせ技を 4 つ（星めぐり・大渦・瑠璃の調べ・星空の一枚）・紅と蒼の特技（前に立つほうのダッシュが変わる。紅の突進／蒼の残月）。
+//   ・むずかしさ: 影の数を 2 割ほど増やし、後半の体力を重く。大ダコと大ウミヘビは体力を増やし、半分を切ると「怒り」。そのぶん、中ボスが出た所でも再開の印をとる。
+//   ・船との決戦: 3 段（砲台 → 光を吸う芯 → 月を吸う）＋ とどめ（紅蒼交錯）。上陸艇・光の柱・砲弾の雨・泡の輪。助け = 灯台・待合所からの花火・ドラム缶・ほのかの黒糖の差し入れ。
+//     船の体力は二人の強さに合わせて決め、段の長さには歯止めがある（自動操作の通し 12 回で、船との戦いは 40〜53 秒。強化の前は 7〜29 秒）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
@@ -32468,11 +32689,35 @@ RB.Shooter = {
     { id: 'bLuck', nm: '縁むすび', k: '縁', c: '#ffd0a0', d: '選びなおし +3・月の宝箱から、たくさん出やすくなる' }
   ];
   var WPI = {}, PSI = {}, BLI = {}; WP.forEach(function (w) { WPI[w.id] = w; }); PS.forEach(function (p) { PSI[p.id] = p; }); BLESS.forEach(function (b) { BLI[b.id] = b; });
-  var UNI = { k: '閃', c: '#ffffff', nm: '紅蒼一閃', d: '紅と蒼が、画面を X の字に斬りぬく（紅月・大薙ぎ ＋ 青月・流星）' };
+  // 合わせ技（月の宝箱から）。紅蒼一閃は 2 つとも進化、ほかは 2 つとも Lv5 で出る（2026-12-05 の強化で 4 つ足した。中身は私の解釈）
+  var UNIS = [
+    { id: 'isen', k: '閃', c: '#ffffff', nm: '紅蒼一閃', a: 'scythe', b: 'arrow', evo: true, d: '紅と蒼が、画面を X の字に斬りぬく', tag: '紅月・大薙ぎ ＋ 青月・流星' },
+    { id: 'hoshi', k: '巡', c: '#fff0b0', nm: '星めぐり', a: 'orbit', b: 'star', d: '星の輪が二人のまわりに降り、外へ広がっていく', tag: '月の輪 ＋ 星くず' },
+    { id: 'uzu', k: '渦', c: '#7ad8ff', nm: '大渦', a: 'tide', b: 'pool', d: '月だまりが渦になって影を引きこみ、波が来ると はじける', tag: '潮鳴り ＋ 月だまり' },
+    { id: 'shirabe', k: '調', c: '#a8a0ff', nm: '瑠璃の調べ', a: 'jay', b: 'fu', d: '鳥が飛びこむたびに、月の音符が生まれる', tag: 'ルリカケスの羽 ＋ 月の譜' },
+    { id: 'ichimai', k: '枚', c: '#ffe8d0', nm: '星空の一枚', a: 'flash', b: 'star', d: '写真にとった影の上に、星が落ちてくる', tag: '黒瀬のカメラ ＋ 星くず' }
+  ];
+  var UNII = {}; UNIS.forEach(function (u) { UNII[u.id] = u; });
+  // 極み（Lv5 の先。武器ごとに 5 段。1 段ごとに威力 +8%・間隔 -3%、3 段めで技が増え、5 段めで威力がさらに +10%）
+  var ULTP = { scythe: 'なぎはらう広さ +15%', arrow: '矢が 1 本ふえる', orbit: '三日月が 1 つふえる', flash: '影を止める時間がのびる', tide: '波が もう 1 回つづく', star: '星が 2 つふえる', pool: '水たまりが 1 つふえる', jay: '鳥が 1 羽ふえる', fu: '音符が 1 つふえる' };
+  // 特技（Lv6 から。前に立っているほうのダッシュが変わる。3 段）
+  var SKI = {
+    kurenai: { id: 'kurenai', k: '突', c: '#ff5aa8', nm: '紅の突進', d: ['紅が前のとき、ダッシュで影を斬りぬける', '斬りぬける広さと威力が上がる', 'ダッシュの終わりに、ぐるりと なぎはらう'] },
+    aoi: { id: 'aoi', k: '残', c: '#5ae0ff', nm: '蒼の残月', d: ['蒼が前のとき、ダッシュのあと ふりむいて、矢を 5 本', '矢が 7 本・1 体多くつらぬく', '矢が 9 本・当たった影は おそくなる'] }
+  };
   function wl(id) { return Z.wp[id] | 0; }
   function evo(id) { return !!Z.evo[id]; }
   function pl(id) { return Z.ps[id] | 0; }
   function bl(id) { return !!(Z.bless && Z.bless[id]); }
+  function ul(id) { return Z.ult[id] | 0; }
+  function un(id) { return id === 'isen' ? !!Z.uni : !!Z.un[id]; }
+  function skl(who) { return Z.sk[who] | 0; }
+  function ultD(id) { var r = ul(id); return 1 + 0.08 * r + (r >= 5 ? 0.1 : 0); }
+  function ultC(id) { return 1 - 0.03 * ul(id); }
+  function wName(id) { return evo(id) ? WPI[id].evn : WPI[id].nm; }
+  function uniOk(u) { return u.evo ? evo(u.a) && evo(u.b) : wl(u.a) >= 5 && wl(u.b) >= 5; }
+  function uniReady() { for (var i = 0; i < UNIS.length; i++) if (!un(UNIS[i].id) && uniOk(UNIS[i])) return UNIS[i].id; return null; }
+  function pairsOf(id) { var L = []; UNIS.forEach(function (u) { if (un(u.id) || u.evo) return; if (u.a === id) L.push(WPI[u.b].nm); else if (u.b === id) L.push(WPI[u.a].nm); }); return L; }      // まだ覚えていない合わせ技の、相手の武器
   function cdK() { return 1 - 0.06 * pl('cd'); }
   function areaK() { return 1 + 0.1 * pl('area'); }
   function durK() { return 1 + 0.12 * pl('dur'); }
@@ -32496,20 +32741,21 @@ RB.Shooter = {
     tate: { hp: 130, spd: 0.4, dmg: 10, r: 10, exp: 8 }      // 帝国の盾の機兵: 正面からの矢・羽・音符をはじく。近くで盾ごと体当たり
   };
   // [何秒から, 1 秒に何体, 出る影の重み]
+  //   2026-12-05 の強化: ユーザーの答え「かんたんすぎる」→ 影の数を 2 割ほど増やし、体力（hpK）と中ボスを手ごわくした。数字は私の解釈（自動操作の通しで確かめて決めた）
   var WAVES = [
-    [0, 1.4, { kage: 1 }], [45, 2.2, { kage: 3, kani: 1 }], [100, 2.8, { kage: 3, kani: 2 }], [160, 3.4, { kage: 3, kani: 2, kurage: 1 }],
-    [190, 3.7, { kage: 3, kani: 2, kurage: 1, yado: 0.5 }],
-    [220, 4.2, { kage: 3, kani: 2, kurage: 1, ei: 1, hei: 0.35, yado: 0.6 }], [330, 5.5, { kage: 3, kani: 1.6, kurage: 1.4, ei: 1.2, hei: 0.45, yado: 0.8, hebi: 0.8 }],
-    [420, 7.0, { kage: 3, kani: 1.6, kurage: 1.6, ei: 1.5, hei: 0.5, yado: 1, hebi: 1 }], [480, 8.5, { kage: 4, kani: 2, kurage: 2, ei: 2, hei: 0.55, yado: 1, hebi: 1.2 }],
-    [540, 10.5, { kage: 5, kani: 2, kurage: 2.5, ei: 2.5, hei: 0.6, yado: 1, hebi: 1.4, tate: 0.12 }], [600, 1.2, { kage: 1 }]
+    [0, 1.6, { kage: 1 }], [45, 2.6, { kage: 3, kani: 1 }], [100, 3.3, { kage: 3, kani: 2 }], [160, 4.0, { kage: 3, kani: 2, kurage: 1 }],
+    [190, 4.4, { kage: 3, kani: 2, kurage: 1, yado: 0.5 }],
+    [220, 4.8, { kage: 3, kani: 2, kurage: 1, ei: 1, hei: 0.35, yado: 0.6 }], [330, 6.6, { kage: 3, kani: 1.6, kurage: 1.4, ei: 1.2, hei: 0.45, yado: 0.8, hebi: 0.8 }],
+    [420, 8.4, { kage: 3, kani: 1.6, kurage: 1.6, ei: 1.5, hei: 0.5, yado: 1, hebi: 1 }], [480, 10, { kage: 4, kani: 2, kurage: 2, ei: 2, hei: 0.55, yado: 1, hebi: 1.2 }],
+    [540, 12, { kage: 5, kani: 2, kurage: 2.5, ei: 2.5, hei: 0.6, yado: 1, hebi: 1.4, tate: 0.12 }], [600, 1.2, { kage: 1 }]
   ];
   // wall = 影の大波（一方から、帯になって押し寄せる）。town = 町の人 / shrine = 神社が光る / eclipse = 月食 / hebi = 影の大ウミヘビ / squad = 帝国の小隊（2026-12-05 の作りこみ）
   var EVENTS = [[75, 'town'], [130, 'school'], [150, 'elite'], [165, 'shrine'], [200, 'school'], [215, 'town'], [240, 'wall'], [270, 'ring'], [300, 'mid'],
     [345, 'squad'], [360, 'school'], [375, 'town'], [390, 'elite'], [410, 'wall'], [420, 'eclipse'], [440, 'school'], [455, 'shrine'], [465, 'ring'], [483, 'hebi'],
     [510, 'elite'], [520, 'school'], [530, 'town'], [545, 'squad'], [560, 'school'], [575, 'ring'], [588, 'wall']];
-  var MAXEN = 300;
+  var MAXEN = 340;
   function wave() { var s = sec(), w = WAVES[0]; for (var i = 0; i < WAVES.length; i++) if (s >= WAVES[i][0]) w = WAVES[i]; return w; }
-  function hpK() { var s = sec(), q = Math.max(0, s - 300) / 100; return 1 + s / 100 + q * q * 0.6; }      // 5 分をすぎると、影は急に しぶとくなる（画面に たまって、押し寄せる）
+  function hpK() { var s = sec(), q = Math.max(0, s - 300) / 100; return 1 + s / 85 + q * q * 0.95; }      // 5 分をすぎると、影は急に しぶとくなる（画面に たまって、押し寄せる）。極み・合わせ技のぶん、後半を前より重くした
   function dK() { return 1 + Math.min(1, sec() / 600) * 0.6; }
 
   // ================================================================ 町（当たり・道のり）
@@ -32582,24 +32828,36 @@ RB.Shooter = {
       mid: null, boss: null, hon: null, rui: null, goalT: 0, overT: 0, overA: 0, attempt: 1, ck: 1, flowAt: -1, flowT: -99, tide: 0,
       // 2026-12-05 の作りこみ
       sq: [], bless: {}, uni: false, xs: null, birds: [], town: { L: [], i: 0, saved: 0, hid: 0 }, lan: [], lanN: 0, shr: { on: 0, ch: 0, n: 0 }, ecl: null, eclDone: false,
-      light: { ch: 0, on: false, a: 0, t: 0 }, hebi: null, hebiDone: false, chestQ: [], chestT: 0, chests: 0, squads: [], sqId: 0, ckTo: 0
+      light: { ch: 0, on: false, a: 0, t: 0 }, hebi: null, hebiDone: false, chestQ: [], chestT: 0, chests: 0, squads: [], sqId: 0, ckTo: 0,
+      // 2026-12-05 の強化（町の仕掛け）
+      drums: [], booms: [], drumN: 0, taiko: { ch: 0, cd: 0, n: 0, bt: 0, fest: 0 }, winK: 1,
+      // 2026-12-05 の強化（育てる楽しさ）: 極み・合わせ技・特技
+      ult: {}, un: {}, sk: { kurenai: 0, aoi: 0 }, dsk: null, dashSet: null, dashFx: null,
+      // 2026-12-05 の強化（船との決戦）: このごろ与えている傷の速さ（1 秒あたり。船の砲台の、はじめの体力の目安）
+      dps: 0, dpsAcc: 0
     };
   }
   var CKN = { 2: '影の大ダコのあと', 3: '影の大ウミヘビのあと', 4: '船が来る前' };      // 再開の印の名前（1 = はじめ）
+  //   2026-12-05 の強化: 中ボスを手ごわくしたぶん、中ボスが出た所でも印をとる（CK.pre = 1 大ダコの前 / 2 大ウミヘビの前。印の番号 ck は変えない）。私の解釈
+  function ckName(c, short) { if (!c) return ''; var s = c.pre === 1 ? '影の大ダコの前' : c.pre === 2 ? '影の大ウミヘビの前' : c.ck >= 4 ? (short ? '船の前' : CKN[4]) : CKN[c.ck] || ''; return short ? s.replace('影の大', '').replace('ダコ', '大ダコ') : s; }
+  function preSnap(n) { snapshot(n); CK.pre = n; CK.time = Math.max(0, Z.time - 150); }      // 少し手前の時刻で写す（再開して 2 秒半で、中ボスが出る）
   function snapshot(ck) {      // 中ボスのあと・船の前から再開するときの、強さの写し
     CK = { ck: ck, time: Z.time, lv: Z.lv, exp: Z.exp, maxLv: Z.maxLv, wp: JSON.parse(JSON.stringify(Z.wp)), wpO: Z.wpO.slice(), ps: JSON.parse(JSON.stringify(Z.ps)), psO: Z.psO.slice(), evo: JSON.parse(JSON.stringify(Z.evo)), kills: Z.kills, hits: Z.hits, rer: Z.rer, x: Z.x, y: Z.y, midDone: !!(Z.mid && Z.mid.dead) || ck >= 2,
-      bless: JSON.parse(JSON.stringify(Z.bless)), uni: Z.uni, saved: Z.town.saved, hid: Z.town.hid, shrN: Z.shr.n, lightOn: Z.light.on, hebiDone: !!(Z.hebi && Z.hebi.dead) || Z.hebiDone || ck >= 3, chests: Z.chests, lanN: Z.lanN };
+      bless: JSON.parse(JSON.stringify(Z.bless)), uni: Z.uni, saved: Z.town.saved, hid: Z.town.hid, shrN: Z.shr.n, lightOn: Z.light.on, hebiDone: !!(Z.hebi && Z.hebi.dead) || Z.hebiDone || ck >= 3, chests: Z.chests, lanN: Z.lanN,
+      ult: JSON.parse(JSON.stringify(Z.ult)), un: JSON.parse(JSON.stringify(Z.un)), sk: JSON.parse(JSON.stringify(Z.sk)), dps: Z.dps };
   }
   function restore() {
     var c = CK; if (!c) return;
     var cp = function (o) { return JSON.parse(JSON.stringify(o)); };      // 写しのまま使うと、再開したあとの強化で印の中身まで変わってしまうので、もう一度写す
     Z.time = c.time; Z.lv = c.lv; Z.exp = c.exp; Z.maxLv = c.maxLv; Z.wp = cp(c.wp); Z.wpO = c.wpO.slice(); Z.ps = cp(c.ps); Z.psO = c.psO.slice(); Z.evo = cp(c.evo); Z.kills = c.kills; Z.hits = c.hits; Z.rer = Math.max(c.rer, 1); Z.ck = c.ck;
     Z.x = c.x; Z.y = c.y; Z.fx2 = Z.x - 18; Z.fy2 = Z.y; Z.cd = {}; Z.wpO.forEach(function (id) { Z.cd[id] = 20; });
-    var s = Z.time / 60; Z.evI = 0; while (Z.evI < EVENTS.length && EVENTS[Z.evI][0] <= s) { if (EVENTS[Z.evI][1] === 'town') Z.town.i++; Z.evI++; }
+    var s = Z.time / 60; Z.evI = 0;
+    while (Z.evI < EVENTS.length && EVENTS[Z.evI][0] <= s) { var ek = EVENTS[Z.evI][1]; if ((ek === 'mid' && !c.midDone) || (ek === 'hebi' && !c.hebiDone)) break; if (ek === 'town') Z.town.i++; Z.evI++; }      // まだ しずめていない中ボスの出番は、とばさない
     if (c.midDone) Z.midDone = true;
     Z.bless = c.bless ? JSON.parse(JSON.stringify(c.bless)) : {}; Z.uni = !!c.uni; if (Z.uni) Z.cd.uni = 60;
+    Z.ult = c.ult ? cp(c.ult) : {}; Z.un = c.un ? cp(c.un) : {}; Z.sk = c.sk ? cp(c.sk) : { kurenai: 0, aoi: 0 }; if (Z.un.hoshi) Z.cd.hoshi = 90;
     Z.town.saved = c.saved | 0; Z.town.hid = c.hid | 0; Z.shr.n = c.shrN | 0; Z.light.on = !!c.lightOn; Z.hebiDone = !!c.hebiDone; Z.eclDone = s >= 480; Z.chests = c.chests | 0; Z.lanN = c.lanN | 0;
-    Z.max = maxHp(); Z.hp = Z.max; Z.cross = 50;
+    Z.max = maxHp(); Z.hp = Z.max; Z.cross = 50; Z.dps = c.dps || 0;
   }
   function placeCrates(n, nearP) {
     for (var i = 0; i < n; i++) { var p = nearP ? freeSpot(Z.x, Z.y, 260, 560) : freeSpot(56 * T, 40 * T, 40, 900); if (p) Z.crates.push({ x: p.x, y: p.y, hp: 1, br: 0 }); }
@@ -32624,7 +32882,8 @@ RB.Shooter = {
   }
   function pickTy(w) { var s = 0, k; for (k in w) s += w[k]; var r = rng() * s; for (k in w) { r -= w[k]; if (r < 0) return k; } return 'kage'; }
   function spawnTick() {
-    var w = wave(), rate = w[1] * ((Z.mid && !Z.mid.dead) || (Z.hebi && !Z.hebi.dead) ? 0.45 : 1) * (Z.ecl ? 1.15 : 1), live = Z.en.length;
+    if (Z.boss && (Z.boss.fin || Z.boss.dead)) return;      // とどめを待つあいだ・沈んだあとは、影が出ない
+    var w = wave(), rate = w[1] * ((Z.mid && !Z.mid.dead) || (Z.hebi && !Z.hebi.dead) ? 0.6 : 1) * (Z.ecl ? 1.15 : 1), live = Z.en.length;
     Z.spawnAcc += rate / 60;
     while (Z.spawnAcc >= 1) {
       Z.spawnAcc -= 1; if (live >= MAXEN) continue;
@@ -32682,7 +32941,7 @@ RB.Shooter = {
       e.shell -= dmg; dmg *= 0.25; kb *= 0.3;
       if (e.shell <= 0) { e.shell = 0; e.spd *= 1.6; sfx('guard', 5); spark(e.x, e.y - 8, 10, ['#4658c8', '#7a8aff', '#ffffff'], 1.6); pop(e.x, e.y - 24, 'から が割れた', '#bfe8ff'); }
     }
-    e.hp -= dmg; e.flash = 6; if (kb) { var l = Math.hypot(kx, ky) || 1, m = kb * (e.elite ? 0.25 : e.ty === 'tate' ? 0.4 : 1); e.kx += kx / l * m; e.ky += ky / l * m; }
+    Z.dpsAcc += Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.flash = 6; if (kb) { var l = Math.hypot(kx, ky) || 1, m = kb * (e.elite ? 0.25 : e.ty === 'tate' ? 0.4 : 1); e.kx += kx / l * m; e.ky += ky / l * m; }
     if (Z.pops.length < 46 && (dmg >= 14 || rng() < 0.35)) pop(e.x + (rng() - 0.5) * 6, e.y - 14 - e.r, String(Math.round(dmg)), dmg >= 40 ? '#ffe04a' : '#ffffff');
     if (e.hp <= 0) killEnemy(e);
   }
@@ -32705,6 +32964,7 @@ RB.Shooter = {
   }
   function dropGem(x, y, v) {
     v *= (1 + 0.08 * pl('luck')) * (bl('bHarv') ? 1.2 : 1);
+    if (Z.boss && y > SEA * T - 3 && colAt(x, y) === 2) y = SEA * T - 5 - rng() * 12;      // 船との戦いの間、海の上で倒した影のかけらは 岸へ流れつく（2026-12-05 の強化。船のまわりの かけらを拾えるように。道中は前のまま）
     if (Z.gems.length >= 380) { var g = Z.gems[(Z.t * 7 + Z.kills) % Z.gems.length]; g.v += v; return; }
     Z.gems.push({ x: x + (rng() - 0.5) * 4, y: y - 2, v: v, t: 0, mag: false });
   }
@@ -32715,10 +32975,10 @@ RB.Shooter = {
     c.br = 1; c.t = 0; sfx('hit_heavy', 3); spark(c.x, c.y - 6, 8, ['#8a6238', '#c8a070'], 1.4);
     var r = rng(), k = r < 0.55 ? 'sugar' : r < 0.8 ? 'shell' : 'bell'; Z.items.push({ x: c.x, y: c.y, k: k, t: 0 });
   }
-  function hitParts(x, y, r, dmg) {      // 中ボス・船の部品
+  function hitParts(x, y, r, dmg, pct) {      // 中ボス・船の部品（pct = 船の部品には、上限のこの割合の傷を下回らない。ドラム缶）
     var M = Z.mid, B = Z.boss, n = 0;
     if (M && !M.dead && M.st !== 'rise' && Math.hypot(M.x - x, (M.y - 18) - y) < r + 26) { hitMid(dmg); n++; }
-    if (B && !B.dead && B.st === 'fight') B.parts.forEach(function (p) { if (p.hp > 0 && (p.id !== 'core' || B.open > 0.7) && Math.hypot(p.x - x, p.y - y) < r + p.r) { hitPart(p, dmg); n++; } });
+    if (B && !B.dead && B.st === 'fight') B.parts.forEach(function (p) { if (p.hp > 0 && (p.id !== 'core' || coreOpen(B)) && Math.hypot(p.x - x, p.y - y) < r + p.r) { if (pct) hitPart(p, Math.max(dmg, p.max * pct), true); else hitPart(p, dmg); n++; } });
     var Hb = Z.hebi;      // 大ウミヘビ: 頭は そのまま、胴は 0.35 倍
     if (Hb && !Hb.dead && Hb.z < 0.5) {
       if (Math.hypot(Hb.x - x, Hb.y - 8 - y) < r + 13) { hitHebi(dmg); n++; }
@@ -32737,7 +32997,7 @@ RB.Shooter = {
     var best = null, bd = rmax;
     near(x, y, rmax, function (e) { if (e.rise > 0) return; var d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = { x: e.x, y: e.y - (e.fly ? 10 : 6) }; } });
     var M = Z.mid; if (M && !M.dead && M.st !== 'rise') { var d2 = Math.hypot(M.x - x, M.y - 18 - y) - 20; if (d2 < bd) { bd = d2; best = { x: M.x, y: M.y - 18 }; } }
-    var B = Z.boss; if (B && !B.dead && B.st === 'fight') B.parts.forEach(function (p) { if (p.hp <= 0 || (p.id === 'core' && B.open < 0.7)) return; var d3 = Math.hypot(p.x - x, p.y - y) - 8; if (d3 < bd) { bd = d3; best = { x: p.x, y: p.y }; } });
+    var B = Z.boss; if (B && !B.dead && B.st === 'fight') B.parts.forEach(function (p) { if (p.hp <= 0 || (p.id === 'core' && !coreOpen(B))) return; var d3 = Math.hypot(p.x - x, p.y - y) - 8; if (d3 < bd) { bd = d3; best = { x: p.x, y: p.y }; } });
     var Hb = Z.hebi; if (Hb && !Hb.dead && Hb.z < 0.5) { var d4 = Math.hypot(Hb.x - x, Hb.y - 6 - y) - 18; if (d4 < bd) { bd = d4; best = { x: Hb.x, y: Hb.y - 6 }; } }
     return best;
   }
@@ -32749,74 +33009,85 @@ RB.Shooter = {
 
   // ================================================================ 武器（毎コマ）
   function weapons() {
+    if (Z.boss && !Z.boss.dead && Z.boss.fin && Z.boss.fin.go) return;      // 船への とどめの間は、ふつうの攻撃を止める
     var K = mightK();
     Z.wpO.forEach(function (id) {
       if (id === 'orbit' || id === 'jay') return;
       Z.cd[id] = (Z.cd[id] || 0) - 1; if (Z.cd[id] > 0) return;
-      var L = wl(id), E = evo(id), k = K * leadK(id);
+      var L = wl(id), E = evo(id), k = K * leadK(id) * ultD(id), U3 = ul(id) >= 3, uc = ultC(id);      // 極み: 威力と間隔、3 段めの技
       if (id === 'scythe') {
-        var P = heroPos('kurenai'), Rr = [0, 34, 37, 38, 40, 44][L] * areaK() * (E ? 1.45 : 1), dmg = [0, 16, 20, 22, 27, 30][L] * (E ? 1.7 : 1) * k;
+        var P = heroPos('kurenai'), Rr = [0, 34, 37, 38, 40, 44][L] * areaK() * (E ? 1.45 : 1) * (U3 ? 1.15 : 1), dmg = [0, 16, 20, 22, 27, 30][L] * (E ? 1.7 : 1) * k;
         var arcs = L >= 5 || E ? [Z.fa, Z.fa + PI * 2 / 3, Z.fa - PI * 2 / 3] : L >= 3 ? [Z.fa, Z.fa + PI] : [Z.fa];
         Z.sweeps.push({ who: 'kurenai', t: 0, n: 14, r: Rr, arcs: arcs, dmg: dmg, hit: {}, two: E });
         Z.an.kurenai = 12; sfx(Z.t % 2 ? 'slash_red1' : 'slash_red2', 6);
         if (E) Z.proj.push({ k: 'wave', x: P.x, y: P.y - 8, vx: Math.cos(Z.fa) * 3.6, vy: Math.sin(Z.fa) * 3.6, r: 14, dmg: dmg * 0.6, pierce: 99, hit: {}, life: 46, t: 0 });
-        Z.cd[id] = [0, 70, 66, 62, 52, 50][L] * cdK() * (E ? 0.85 : 1);
+        Z.cd[id] = [0, 70, 66, 62, 52, 50][L] * cdK() * (E ? 0.85 : 1) * uc;
       } else if (id === 'arrow') {
         var Pa = heroPos('aoi'), tg = nearestTarget(Pa.x, Pa.y - 8, 230), a0 = tg ? Math.atan2(tg.y - (Pa.y - 8), tg.x - Pa.x) : Z.fa;
-        var n = E ? 4 : [0, 1, 2, 2, 3, 3][L], pr = [0, 1, 1, 2, 2, 3][L] + (E ? 1 : 0), dm = [0, 11, 12, 13, 16, 17][L] * (E ? 1.4 : 1) * k;
+        var n = (E ? 4 : [0, 1, 2, 2, 3, 3][L]) + (U3 ? 1 : 0), pr = [0, 1, 1, 2, 2, 3][L] + (E ? 1 : 0), dm = [0, 11, 12, 13, 16, 17][L] * (E ? 1.4 : 1) * k;
         for (var i = 0; i < n; i++) { var a = a0 + (i - (n - 1) / 2) * 0.14; Z.proj.push({ k: 'arrow', x: Pa.x, y: Pa.y - 8, vx: Math.cos(a) * 5.4, vy: Math.sin(a) * 5.4, r: 4, dmg: dm, pierce: pr, hit: {}, life: 50, t: 0, split: E }); }
         Z.an.aoi = 10; Z.aoiFa = a0; sfx('slash_blue1', 7);
-        Z.cd[id] = [0, 46, 44, 40, 38, 32][L] * cdK() * (E ? 0.7 : 1);
+        Z.cd[id] = [0, 46, 44, 40, 38, 32][L] * cdK() * (E ? 0.7 : 1) * uc;
       } else if (id === 'flash') {
-        var cx = (Z.x + Z.fx2) / 2, cy = (Z.y + Z.fy2) / 2 - 8, len = E ? 999 : [0, 110, 110, 130, 130, 150][L] * areaK(), half = [0, 0.42, 0.42, 0.6, 0.6, 0.62][L], dmf = (E ? 60 : [0, 22, 22, 26, 36, 38][L]) * k, stun = E ? 120 : [0, 45, 45, 50, 80, 80][L];
+        var cx = (Z.x + Z.fx2) / 2, cy = (Z.y + Z.fy2) / 2 - 8, len = E ? 999 : [0, 110, 110, 130, 130, 150][L] * areaK(), half = [0, 0.42, 0.42, 0.6, 0.6, 0.62][L], dmf = (E ? 60 : [0, 22, 22, 26, 36, 38][L]) * k, stun = (E ? 120 : [0, 45, 45, 50, 80, 80][L]) + (U3 ? 40 : 0);
         Z.flashFx = { t: 0, x: cx, y: cy, a: Z.fa, len: len, half: half, ev: E };
-        var setF = {};
+        var shotL = [];
         Z.en.forEach(function (e) {
           if (e.dead || e.rise > 0) return; var dx = e.x - cx, dy = e.y - 6 - cy;
           if (E) { if (Math.abs(e.x - Z.camX - W / 2) > W / 2 + 10 || Math.abs(e.y - Z.camY - H / 2) > H / 2 + 10) return; }
           else { var d = Math.hypot(dx, dy); if (d > len) return; var ad = Math.atan2(dy, dx) - Z.fa; while (ad > PI) ad -= PI * 2; while (ad < -PI) ad += PI * 2; if (Math.abs(ad) > half) return; }
-          e.stun = Math.max(e.stun, stun); hitEnemy(e, dmf, dx, dy, 1);
+          e.stun = Math.max(e.stun, stun); hitEnemy(e, dmf, dx, dy, 1); if (!e.dead) shotL.push(e);
         });
-        var fp = E ? 1 : 0; if (fp || Math.hypot(0, 0) === 0) { var tx = cx + Math.cos(Z.fa) * len * 0.5, ty = cy + Math.sin(Z.fa) * len * 0.5; hitParts(E ? (Z.boss ? Z.boss.x : tx) : tx, E ? (Z.boss ? Z.boss.y : ty) : ty, E ? 300 : len * 0.5, dmf); hitCrates(tx, ty, len * 0.4); }
+        if (un('ichimai') && shotL.length) {      // 合わせ技「星空の一枚」: 写した影（大きいもの・近いものから）の上に、星が落ちる
+          shotL.sort(function (a, b) { return (b.elite ? 1e6 : 0) + b.hp - (a.elite ? 1e6 : 0) - a.hp; });
+          var nI = Math.min(shotL.length, E ? 9 : 6), dI = 34 * K * (1 + 0.012 * Z.lv);
+          for (var qi = 0; qi < nI; qi++) Z.marks.push({ k: 'star', x: shotL[qi].x, y: shotL[qi].y, t: -6 - qi * 3, T: 18, r: 20 * areaK(), dmg: dI });
+        }
+        var tx = cx + Math.cos(Z.fa) * len * 0.5, ty = cy + Math.sin(Z.fa) * len * 0.5, fpx = E ? (Z.boss ? Z.boss.x : Z.x) : tx, fpy = E ? (Z.boss ? Z.boss.y : Z.y) : ty;      // 進化したカメラは、画面の中の中ボスも写す
+        var fpn = hitParts(fpx, fpy, E ? 300 : len * 0.5, dmf); if (!E) hitCrates(tx, ty, len * 0.4);
+        if (fpn && un('ichimai')) { var tgS = nearestTarget(fpx, fpy, 320); if (tgS) for (var qs = 0; qs < 2; qs++) Z.marks.push({ k: 'star', x: tgS.x + (qs ? 10 : -10), y: tgS.y + 6, t: -4 - qs * 5, T: 18, r: 20 * areaK(), dmg: 34 * K * (1 + 0.012 * Z.lv) }); }
         Z.flash = Math.max(Z.flash, E ? 0.32 : 0.12); sfx('shutter', 8);
-        Z.cd[id] = (E ? 230 : [0, 300, 260, 260, 230, 200][L]) * cdK();
+        Z.cd[id] = (E ? 230 : [0, 300, 260, 260, 230, 200][L]) * cdK() * uc;
       } else if (id === 'tide') {
         var Rt = [0, 56, 66, 70, 74, 86][L] * areaK() * (E ? 1.3 : 1), dt = [0, 10, 10, 13, 13, 15][L] * (E ? 1.6 : 1) * k;
         Z.tideQ.push({ t: 0, r: Rt, dmg: dt, ev: E }); if (L >= 4 || E) Z.tideQ.push({ t: -22, r: Rt * 1.1, dmg: dt, ev: E });
-        sfx('wave', 10); Z.cd[id] = [0, 230, 220, 210, 200, 170][L] * cdK();
+        if (U3) Z.tideQ.push({ t: L >= 4 || E ? -44 : -22, r: Rt * 1.2, dmg: dt, ev: E });
+        sfx('wave', 10); Z.cd[id] = [0, 230, 220, 210, 200, 170][L] * cdK() * uc;
       } else if (id === 'star') {
-        var ns = E ? 8 : [0, 2, 3, 3, 4, 5][L], rs = (E ? 26 : [0, 16, 16, 19, 20, 21][L]) * areaK(), ds = (E ? 40 : [0, 18, 18, 20, 25, 26][L]) * k;
+        var ns = (E ? 8 : [0, 2, 3, 3, 4, 5][L]) + (U3 ? 2 : 0), rs = (E ? 26 : [0, 16, 16, 19, 20, 21][L]) * areaK(), ds = (E ? 40 : [0, 18, 18, 20, 25, 26][L]) * k;
         var cand = Z.en.filter(function (e) { return !e.dead && e.rise <= 0 && Math.abs(e.x - Z.x) < W / 2 && Math.abs(e.y - Z.y) < H / 2; });
         for (var s2 = 0; s2 < ns; s2++) { var tgt = cand.length ? cand[(rng() * cand.length) | 0] : { x: Z.x + (rng() - 0.5) * 200, y: Z.y + (rng() - 0.5) * 140 }; Z.marks.push({ k: 'star', x: tgt.x + (rng() - 0.5) * 8, y: tgt.y, t: -s2 * 3, T: 18, r: rs, dmg: ds }); }
-        Z.cd[id] = [0, 100, 96, 96, 90, 84][L] * cdK();
+        Z.cd[id] = [0, 100, 96, 96, 90, 84][L] * cdK() * uc;
       } else if (id === 'pool') {
-        var np = E ? 4 : [0, 1, 1, 2, 2, 3][L], rp = (E ? 32 : [0, 18, 20, 20, 22, 24][L]) * areaK(), dp = (E ? 11 : [0, 6, 6, 6, 8, 8][L]) * k, lf = Math.round((E ? 240 : [0, 170, 170, 170, 200, 200][L]) * durK());
+        var np = (E ? 4 : [0, 1, 1, 2, 2, 3][L]) + (U3 ? 1 : 0), rp = (E ? 32 : [0, 18, 20, 20, 22, 24][L]) * areaK(), dp = (E ? 11 : [0, 6, 6, 6, 8, 8][L]) * k, lf = Math.round((E ? 240 : [0, 170, 170, 170, 200, 200][L]) * durK());
         for (var q = 0; q < np; q++) { var tg2 = nearestTarget(Z.x + (rng() - 0.5) * 120, Z.y + (rng() - 0.5) * 90, 120), p2 = tg2 || { x: Z.x + (rng() - 0.5) * 140, y: Z.y + (rng() - 0.5) * 100 }; Z.pools.push({ x: p2.x, y: p2.y + 4, r: rp, dmg: dp, t: 0, life: lf, ev: E }); }
-        sfx('wave', 12); Z.cd[id] = [0, 210, 200, 200, 190, 180][L] * cdK();
+        sfx('wave', 12); Z.cd[id] = [0, 210, 200, 200, 190, 180][L] * cdK() * uc;
       } else if (id === 'fu') {      // 月の譜: 影から影へ はねる音符
-        var nn = E ? 4 : [0, 1, 2, 2, 3, 3][L], bn = [0, 2, 2, 4, 4, 6][L] + (E ? 2 : 0) + Math.floor(pl('dur') / 2), dn = (E ? 22 : [0, 14, 14, 15, 18.75, 19][L]) * k;
+        var nn = (E ? 4 : [0, 1, 2, 2, 3, 3][L]) + (U3 ? 1 : 0), bn = [0, 2, 2, 4, 4, 6][L] + (E ? 2 : 0) + Math.floor(pl('dur') / 2), dn = (E ? 22 : [0, 14, 14, 15, 18.75, 19][L]) * k;
         for (var q3 = 0; q3 < nn; q3++) { var tgN = seek(Z.x, Z.y - 8, 200, null), an = (tgN ? Math.atan2(tgN.y - (Z.y - 12), tgN.x - Z.x) : rng() * PI * 2) + (q3 - (nn - 1) / 2) * 0.6; Z.proj.push({ k: 'note', x: Z.x, y: Z.y - 12, vx: Math.cos(an) * 2.6, vy: Math.sin(an) * 2.6, r: 4, dmg: dn, pierce: bn + 1, hit: {}, life: Math.round(160 * durK()), t: 0, home: true, res: E }); }
-        sfx('crystal', 14); Z.cd[id] = (E ? 84 : [0, 120, 110, 110, 100, 88][L]) * cdK();
+        sfx('crystal', 14); Z.cd[id] = (E ? 84 : [0, 120, 110, 110, 100, 88][L]) * cdK() * uc;
       }
     });
     // ルリカケスの羽（いつも二人のまわりを飛び、ときどき影へ飛びこむ）
     if (wl('jay')) {
-      var Lj = wl('jay'), Ej = evo('jay'), nb = Ej ? 6 : [0, 2, 3, 3, 4, 4][Lj], dj = (Ej ? 26 : [0, 12, 12, 15.6, 15.6, 17][Lj]) * K * leadK('jay'), pj = Ej ? 3 : Lj >= 5 ? 2 : 1, cdj = (Ej ? 40 : Lj >= 3 ? 70 : 90) * cdK();
+      var Lj = wl('jay'), Ej = evo('jay'), nb = (Ej ? 6 : [0, 2, 3, 3, 4, 4][Lj]) + (ul('jay') >= 3 ? 1 : 0), dj = (Ej ? 26 : [0, 12, 12, 15.6, 15.6, 17][Lj]) * K * leadK('jay') * ultD('jay'), pj = Ej ? 3 : Lj >= 5 ? 2 : 1, cdj = (Ej ? 40 : Lj >= 3 ? 70 : 90) * cdK() * ultC('jay');
+      var shr = un('shirabe'), dnS = 19 * K * (1 + 0.012 * Z.lv);      // 合わせ技「瑠璃の調べ」: 飛びこんで当たるたびに（1 回の飛びこみで 1 つ）、月の音符が生まれる
       while (Z.birds.length < nb) Z.birds.push({ st: 'orbit', x: Z.x, y: Z.y - 14, cd: 30 + Z.birds.length * 14, hit: {}, t: 0, n: 0, vx: 1, vy: 0 });
       if (Z.birds.length > nb) Z.birds.length = nb;
       Z.birds.forEach(function (b, i) {
         b.t++; var oa = Z.t * 0.035 + i / Z.birds.length * PI * 2, ox = Z.x + Math.cos(oa) * 46, oy = Z.y - 16 + Math.sin(oa) * 30;
         if (b.st === 'orbit') {
           var bx = (ox - b.x) * 0.12, by = (oy - b.y) * 0.12; b.x += bx; b.y += by; if (Math.abs(bx) > 0.1) b.vx = bx;
-          if (--b.cd <= 0) { var tgB = nearestTarget(b.x, b.y, 150); if (tgB) { var l = Math.hypot(tgB.x - b.x, tgB.y - b.y) || 1; b.st = 'dive'; b.t = 0; b.hit = {}; b.hitP = 0; b.n = pj; b.vx = (tgB.x - b.x) / l * 4.4; b.vy = (tgB.y - b.y) / l * 4.4; } else b.cd = 20; }
+          if (--b.cd <= 0) { var tgB = nearestTarget(b.x, b.y, 150); if (tgB) { var l = Math.hypot(tgB.x - b.x, tgB.y - b.y) || 1; b.st = 'dive'; b.t = 0; b.hit = {}; b.hitP = 0; b.n = pj; b.note = shr; b.vx = (tgB.x - b.x) / l * 4.4; b.vy = (tgB.y - b.y) / l * 4.4; } else b.cd = 20; }
         } else if (b.st === 'dive') {
           b.x += b.vx; b.y += b.vy;
+          var sing = function (skipId) { if (!b.note) return; b.note = false; var an0 = rng() * PI * 2, c0 = { k: 'note', x: b.x, y: b.y, vx: Math.cos(an0) * 2.6, vy: Math.sin(an0) * 2.6, r: 4, dmg: dnS, pierce: 4, hit: {}, life: Math.round(130 * durK()), t: 0, home: true, res: evo('fu') }; if (skipId) c0.hit[skipId] = 1; Z.proj.push(c0); spark(b.x, b.y - 2, 4, ['#c8a0ff', '#ffffff'], 1.2); sfx('crystal', 10); };
           near(b.x, b.y, 12, function (e) {
             if (b.st !== 'dive' || b.hit[e.id] || e.rise > 0 || Math.hypot(e.x - b.x, e.y - (e.fly ? 10 : 6) - b.y) > 6 + e.r) return;
             b.hit[e.id] = 1; if (shieldFront(e, b.vx)) { guardFx(e); b.st = 'back'; return; }
-            hitEnemy(e, dj, b.vx, b.vy, 1.2); spark(b.x, b.y, 3, ['#6a90ff', '#bfe8ff'], 1); if (--b.n <= 0) b.st = 'back';
+            hitEnemy(e, dj, b.vx, b.vy, 1.2); spark(b.x, b.y, 3, ['#6a90ff', '#bfe8ff'], 1); sing(e.id); if (--b.n <= 0) b.st = 'back';
           });
-          if (b.st === 'dive' && !b.hitP && hitParts(b.x, b.y, 6, dj)) { b.hitP = 1; b.st = 'back'; }
+          if (b.st === 'dive' && !b.hitP && hitParts(b.x, b.y, 6, dj)) { b.hitP = 1; b.st = 'back'; sing(0); }
           hitCrates(b.x, b.y, 5); if (b.t > 40) b.st = 'back';
         } else { b.x += (ox - b.x) * 0.16; b.y += (oy - b.y) * 0.16; b.vx = ox - b.x; if (Math.hypot(ox - b.x, oy - b.y) < 8) { b.st = 'orbit'; b.cd = cdj; } }
       });
@@ -32829,10 +33100,17 @@ RB.Shooter = {
       Z.xs = { t: 0, x: ucx, y: ucy, a: ua, len: ulen }; sfx('cross', 30); Z.shake = Math.max(Z.shake, 4); Z.flash = Math.max(Z.flash, 0.12);
     }
     if (Z.xs && ++Z.xs.t > 22) Z.xs = null;
+    // 合わせ技「星めぐり」: 二人のまわりに星の輪が降り、外へ広がっていく（輪は 3 つ）
+    if (Z.un.hoshi && (Z.cd.hoshi = (Z.cd.hoshi || 0) - 1) <= 0) {
+      Z.cd.hoshi = 330 * cdK();
+      var hD = 30 * K * (1 + 0.012 * Z.lv), hRr = 22 * areaK(), hA0 = rng() * PI * 2;
+      for (var hk = 0; hk < 3; hk++) { var hN = 6 + hk * 3, hR = (44 + hk * 34) * areaK(); for (var hi = 0; hi < hN; hi++) { var hA = hA0 + hk * 0.4 + hi / hN * PI * 2; Z.marks.push({ k: 'star', x: Z.x + Math.cos(hA) * hR, y: Z.y + Math.sin(hA) * hR * 0.8, t: -hk * 12 - (hi % 3), T: 18, r: hRr, dmg: hD }); } }
+      ring(Z.x, Z.y - 6, 120 * areaK(), '#fff0b0', 34); sfx('seal', 30);
+    }
     // 月の輪（いつも回っている）
     if (wl('orbit')) {
-      var L2 = wl('orbit'), E2 = evo('orbit'), no = E2 ? 6 : [0, 2, 3, 3, 4, 4][L2], ro = (E2 ? 54 : [0, 36, 36, 42, 42, 44][L2]) * areaK(), dor = (E2 ? 18 : [0, 8, 8, 10.4, 10.4, 12.5][L2]) * K * leadK('orbit');
-      Z.orbA += (E2 ? 0.075 : L2 >= 5 ? 0.07 : 0.055); Z.orbs = [];
+      var L2 = wl('orbit'), E2 = evo('orbit'), no = (E2 ? 6 : [0, 2, 3, 3, 4, 4][L2]) + (ul('orbit') >= 3 ? 1 : 0), ro = (E2 ? 54 : [0, 36, 36, 42, 42, 44][L2]) * areaK(), dor = (E2 ? 18 : [0, 8, 8, 10.4, 10.4, 12.5][L2]) * K * leadK('orbit') * ultD('orbit');
+      Z.orbA += (E2 ? 0.075 : L2 >= 5 ? 0.07 : 0.055) * (1 + 0.05 * ul('orbit')); Z.orbs = [];      // 月の輪の極みは、間隔のかわりに回る速さ
       for (var o = 0; o < no; o++) {
         var oa = Z.orbA + o / no * PI * 2, ox = Z.x + Math.cos(oa) * ro, oy = Z.y - 8 + Math.sin(oa) * ro * 0.8; Z.orbs.push({ x: ox, y: oy, a: oa });
         near(ox, oy, 9, function (e) { if (e.ohT > 0 || e.rise > 0) return; if (Math.hypot(e.x - ox, e.y - 6 - oy) > 8 + e.r) return; e.ohT = 18; hitEnemy(e, dor, e.x - Z.x, e.y - Z.y, 1.2); });
@@ -32869,7 +33147,7 @@ RB.Shooter = {
         if (!alive || p.hit[e.id] || e.rise > 0) return; if (Math.hypot(e.x - p.x, e.y - (e.fly ? 10 : 6) - p.y) > p.r + e.r) return;
         p.hit[e.id] = 1;
         if (p.k !== 'wave' && shieldFront(e, p.vx)) { guardFx(e); alive = false; return; }      // 盾の機兵の正面: はじかれる
-        hitEnemy(e, p.dmg, p.vx, p.vy, p.k === 'wave' ? 1.6 : 1); if (p.k === 'arrow') sfx('arrow_hit', 5);
+        hitEnemy(e, p.dmg, p.vx, p.vy, p.k === 'wave' ? 1.6 : 1); if (p.k === 'arrow') sfx('arrow_hit', 5); if (p.slow) e.slow = Math.max(e.slow, p.slow);
         if (p.k === 'note') { p.tg = null; sfx('crystal', 6); if (p.res) { circleHit(e.x, e.y - 6, 22 * areaK(), p.dmg * 0.5, 0.8, {}); ring(e.x, e.y - 6, 22 * areaK(), '#c8a0ff', 12); } }
         if (p.split) { for (var j = -1; j <= 1; j++) { var a = Math.atan2(p.vy, p.vx) + j * 0.6; var c = { k: 'shard', x: p.x, y: p.y, vx: Math.cos(a) * 4.4, vy: Math.sin(a) * 4.4, r: 3, dmg: p.dmg * 0.45, pierce: 1, hit: {}, life: 18, t: 0 }; c.hit[e.id] = 1; Z.proj.push(c); } p.split = false; }
         if (--p.pierce <= 0) alive = false;
@@ -32881,7 +33159,8 @@ RB.Shooter = {
     // 潮鳴り
     Z.tideQ = Z.tideQ.filter(function (q) {
       q.t++;
-      if (q.t === 1) { ring(Z.x, Z.y - 6, q.r, q.ev ? '#7af3ff' : '#5ac8ff', 22); ring(Z.x, Z.y - 6, q.r * 0.7, '#ffffff', 18); circleHit(Z.x, Z.y - 6, q.r, q.dmg, q.ev ? 4.5 : 3.2, {}, q.ev ? { slow: 90 } : null); for (i = 0; i < 10; i++) { var a = i / 10 * PI * 2; Z.fx.push({ x: Z.x + Math.cos(a) * q.r * 0.8, y: Z.y - 6 + Math.sin(a) * q.r * 0.6, vx: Math.cos(a) * 1.2, vy: Math.sin(a) * 0.8, t: 16, c: '#bfeaff' }); } }
+      if (q.t === 1) { ring(Z.x, Z.y - 6, q.r, q.ev ? '#7af3ff' : '#5ac8ff', 22); ring(Z.x, Z.y - 6, q.r * 0.7, '#ffffff', 18); circleHit(Z.x, Z.y - 6, q.r, q.dmg, q.ev ? 4.5 : 3.2, {}, q.ev ? { slow: 90 } : null); for (i = 0; i < 10; i++) { var a = i / 10 * PI * 2; Z.fx.push({ x: Z.x + Math.cos(a) * q.r * 0.8, y: Z.y - 6 + Math.sin(a) * q.r * 0.6, vx: Math.cos(a) * 1.2, vy: Math.sin(a) * 0.8, t: 16, c: '#bfeaff' }); }
+        if (Z.un.uzu) Z.pools.forEach(function (p) { if (p.t > 8) p.burst = 1; }); }      // 合わせ技「大渦」: 波が来ると、渦が はじける
       return q.t < 1;
     });
     // 星くず
@@ -32892,8 +33171,17 @@ RB.Shooter = {
       return m.t < m.T + 2;
     });
     // 月だまり
+    var uz = Z.un.uzu, uzD = 36 * mightK() * (1 + 0.012 * Z.lv);
     Z.pools = Z.pools.filter(function (p) {
       p.t++;
+      if (uz) {      // 合わせ技「大渦」: まわりの影を、渦のまん中へ引きこむ（大きな影は引けない。盾の機兵は少しだけ）
+        var pr = p.r * 2.6;
+        near(p.x, p.y, pr, function (e) {
+          if (e.elite || e.rise > 0 || e.straight) return; var dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > pr || d < 3) return;
+          var pw = (e.ty === 'tate' ? 0.2 : e.fly ? 0.4 : 0.55), nx = e.x + dx / d * pw, ny = e.y + dy / d * pw; if (e.fly || colAt(nx, e.y) !== 1) e.x = nx; if (e.fly || colAt(e.x, ny) !== 1) e.y = ny;
+        });
+        if (p.burst) { p.burst = 0; circleHit(p.x, p.y - 2, p.r * 1.9, uzD, 1.5, {}, { partK: 0.6, slow: 60 }); ring(p.x, p.y, p.r * 1.9, '#7ad8ff', 18); ring(p.x, p.y, p.r * 1.2, '#ffffff', 12); spark(p.x, p.y - 2, 10, ['#7ad8ff', '#ffffff', '#bfeaff'], 2); sfx('wave', 8); }
+      }
       if (p.t % 15 === 0) circleHit(p.x, p.y - 2, p.r, p.dmg, 0, null, { partK: 0.5 });
       if (p.ev && Math.hypot(Z.x - p.x, (Z.y - p.y) * 1.3) < p.r) Z.hp = Math.min(Z.max, Z.hp + 0.012);
       return p.t < p.life;
@@ -32916,6 +33204,7 @@ RB.Shooter = {
       if (e.stun > 0) { e.stun--; continue; }
       if (frz) continue;
       var dx = tx - e.x, dy = (ty - 4) - e.y, d = Math.hypot(dx, dy) || 1, sp = e.spd * (e.slow > 0 ? 0.5 : 1) * eK, vx = 0, vy = 0;
+      if (!e.fly && inNet(e.x, e.y)) { sp *= 0.5; if (e.t % 22 === 0) spark(e.x, e.y - 2, 1, ['#88beb2'], 0.5); if (d < 150 && sec() > 15) onceQ('net', 'kurenai', '見て、影が網に足をとられてる！　いまのうち！', 130); }      // 漁網（2026-12-05）
       var sq = e.sq ? sqOf(e) : null;
       if (sq) {      // 隊列のまま歩く（盾の機兵は前、機兵はうしろ）
         var gx = sq.x + e.ox - e.x, gy = sq.y + e.oy - e.y, gl = Math.hypot(gx, gy);
@@ -32978,8 +33267,11 @@ RB.Shooter = {
   }
 
   // ================================================================ 中ボス「影の大ダコ」（私の解釈）
-  var MIDHP = 3800;
+  //   2026-12-05 の強化（「かんたんすぎる」への答え。私の解釈）: 体力 3800 → 6200。体力が半分を切ると「怒り」: 足が 5 本・少しずらして二度打ち・墨が 5 つ・呼ぶ影が 14・動きと間隔が速い
+  var MIDHP = 6200;
+  function slamLines(M, a0) { M.lines = (M.rage ? [-1.1, -0.55, 0, 0.55, 1.1] : [-0.55, 0, 0.55]).map(function (o) { return { a: a0 + o, len: M.rage ? 170 : 150 }; }); }
   function spawnMid() {
+    if (Z.ck < 2 && Z.state === 'play') preSnap(1);      // 大ダコの前から、やりなおせる
     var p = freeSpot(Z.x, Z.y, 92, 120) || freeSpot(Z.x, Z.y, 60, 160), x = p ? p.x : clamp(Z.x, 8 * T, (MW - 8) * T), y = p ? p.y : Z.y - 90;
     ring(x, y, 46, '#b08aff', 40); ring(x, y, 30, '#ffffff', 30);
     Z.mid = { x: x, y: y, hp: MIDHP, max: MIDHP, st: 'rise', t: 0, cd: 90, flash: 0, dead: false, deadT: 0, legA: 0, seq: 0 };
@@ -32988,21 +33280,31 @@ RB.Shooter = {
   }
   function updMid() {
     var M = Z.mid; if (!M) return;
-    M.t++; M.legA += 0.08; if (M.flash > 0) M.flash--;
+    M.t++; M.legA += M.rage ? 0.13 : 0.08; if (M.flash > 0) M.flash--;
     if (M.dead) { M.deadT++; if (M.deadT % 6 === 0 && M.deadT < 80) { spark(M.x + (rng() - 0.5) * 50, M.y - 18 + (rng() - 0.5) * 30, 10, ['#b08aff', '#ffffff', '#5a6aff'], 2); sfx('explosion', 3); } return; }
     if (M.st === 'rise') { if (M.t >= 70) { M.st = 'walk'; M.t = 0; } return; }
     var dx = Z.x - M.x, dy = Z.y - M.y, d = Math.hypot(dx, dy) || 1;
+    if (!M.rage && M.hp <= M.max * 0.5 && M.st === 'walk') {      // 怒り
+      M.rage = true; M.cd = 50; R.snd('roar'); Z.shake = 8; ring(M.x, M.y - 14, 70, '#ff6a9a', 30); spark(M.x, M.y - 18, 24, ['#ff6a9a', '#ffffff', '#b08aff'], 2.4);
+      banner('影の大ダコが、怒った', '#ff8ab0', 100); sayQ('aoi', '色が変わった……！　足がふえるよ、気をつけて！', 130);
+    }
+    var rg = M.rage, ck = rg ? 0.7 : 1;
     if (M.st === 'walk') {
-      if (d > 30) { M.x += dx / d * 0.34; M.y += dy / d * 0.34; }
-      if (--M.cd <= 0) { var k = ['slam', 'ink', 'slam', 'call'][M.seq++ % 4]; M.st = k + 'W'; M.t = 0; if (k === 'slam') { var a0 = Math.atan2(dy, dx); M.lines = [a0 - 0.55, a0, a0 + 0.55].map(function (a) { return { a: a, len: 150 }; }); } }
-    } else if (M.st === 'slamW') { if (M.t >= 44) { M.st = 'slam'; M.t = 0; Z.shake = 7; R.snd('hit_heavy'); M.lines.forEach(function (Ln) { for (var s = 20; s < Ln.len; s += 12) { var px = M.x + Math.cos(Ln.a) * s, py = M.y - 10 + Math.sin(Ln.a) * s; spark(px, py, 2, ['#3a2a6a', '#b08aff'], 1.2); circleHit(px, py, 0, 0, 0, null); if (Z.state === 'play' && Math.hypot(Z.x - px, Z.y - 6 - py) < 12) hurt(16 * dK(), 'slam'); } }); } }
-    else if (M.st === 'slam') { if (M.t >= 26) { M.st = 'walk'; M.cd = 90; M.lines = null; } }
-    else if (M.st === 'inkW') { if (M.t === 20) { for (var i = 0; i < 3; i++) { var tx = Z.x + (i - 1) * 40 + (rng() - 0.5) * 16, ty = Z.y + (rng() - 0.5) * 30; Z.marks.push({ k: 'ink', x: tx, y: ty, sx: M.x, sy: M.y - 26, t: 0, T: 40, r: 24 }); } R.snd('fire'); } if (M.t >= 50) { M.st = 'walk'; M.cd = 110; } }
-    else if (M.st === 'callW') { if (M.t === 24) { for (var j = 0; j < 10; j++) { var a = j / 10 * PI * 2; spawnAt('kage', M.x + Math.cos(a) * 40, M.y + Math.sin(a) * 30, { rise: true }); } R.snd('roar'); } if (M.t >= 50) { M.st = 'walk'; M.cd = 100; } }
+      if (d > 30) { M.x += dx / d * (rg ? 0.5 : 0.34); M.y += dy / d * (rg ? 0.5 : 0.34); }
+      if (--M.cd <= 0) { var k = ['slam', 'ink', 'slam', 'call'][M.seq++ % 4]; M.st = k + 'W'; M.t = 0; M.twice = false; if (k === 'slam') slamLines(M, Math.atan2(dy, dx)); }
+    } else if (M.st === 'slamW') { if (M.t >= (rg ? 38 : 44)) { M.st = 'slam'; M.t = 0; Z.shake = 7; R.snd('hit_heavy'); M.lines.forEach(function (Ln) { for (var s = 20; s < Ln.len; s += 12) { var px = M.x + Math.cos(Ln.a) * s, py = M.y - 10 + Math.sin(Ln.a) * s; spark(px, py, 2, ['#3a2a6a', '#b08aff'], 1.2); circleHit(px, py, 0, 0, 0, null); if (Z.state === 'play' && Math.hypot(Z.x - px, Z.y - 6 - py) < 12) hurt(16 * dK(), 'slam'); } }); } }
+    else if (M.st === 'slam') {
+      if (M.t >= 26) {
+        if (rg && !M.twice) { M.twice = true; M.st = 'slamW'; M.t = 0; slamLines(M, Math.atan2(dy, dx) + 0.27); }      // 怒り: すきまへ、もう一度
+        else { M.st = 'walk'; M.cd = 90 * ck; M.lines = null; }
+      }
+    }
+    else if (M.st === 'inkW') { if (M.t === 20) { var nI = rg ? 5 : 3; for (var i = 0; i < nI; i++) { var tx = Z.x + (i - (nI - 1) / 2) * 40 + (rng() - 0.5) * 16, ty = Z.y + (rng() - 0.5) * 30 + (rg && i % 2 ? 30 : 0); Z.marks.push({ k: 'ink', x: tx, y: ty, sx: M.x, sy: M.y - 26, t: 0, T: 40, r: 24 }); } R.snd('fire'); } if (M.t >= 50) { M.st = 'walk'; M.cd = 110 * ck; } }
+    else if (M.st === 'callW') { if (M.t === 24) { var nC = rg ? 14 : 10; for (var j = 0; j < nC; j++) { var a = j / nC * PI * 2; spawnAt('kage', M.x + Math.cos(a) * 40, M.y + Math.sin(a) * 30, { rise: true }); } R.snd('roar'); } if (M.t >= 50) { M.st = 'walk'; M.cd = 100 * ck; } }
     if (Z.state === 'play' && Z.inv <= 0 && Math.hypot(Z.x - M.x, (Z.y - M.y) * 1.3) < 24) hurt(14 * dK(), 'tako');
   }
   function hitMid(dmg) {
-    var M = Z.mid; M.hp -= dmg; M.flash = 4; if (rng() < 0.4) pop(M.x + (rng() - 0.5) * 30, M.y - 46, String(Math.round(dmg)), '#ffd0ff');
+    var M = Z.mid; Z.dpsAcc += Math.min(dmg, Math.max(0, M.hp)); M.hp -= dmg; M.flash = 4; if (rng() < 0.4) pop(M.x + (rng() - 0.5) * 30, M.y - 46, String(Math.round(dmg)), '#ffd0ff');
     if (M.hp <= 0) {
       M.hp = 0; M.dead = true; M.deadT = 0; M.lines = null; Z.midDone = true; R.snd('boss_die'); Z.flash = 0.5; Z.shake = 10;
       for (var i = 0; i < 26; i++) dropGem(M.x + (rng() - 0.5) * 60, M.y + (rng() - 0.5) * 40, 3);
@@ -33016,8 +33318,10 @@ RB.Shooter = {
 
   // ================================================================ 2 体目の中ボス「影の大ウミヘビ」（8 分。2026-12-05 の作りこみ、私の解釈）
   //   頭と、28 の節の胴。頭への傷はそのまま、胴は 0.35 倍。もぐる → 地の下を波紋が追ってくる → 赤い輪の所から飛び出す / とぐろで囲んで、輪をちぢめる / 墨の弾を 3 回
-  var HEBIHP = 5600, HN = 28, HS = 8;
+  //   2026-12-05 の強化（私の解釈）: 体力 5600 → 8600。体力が半分を切ると「怒り」: 速く追う・飛び出したあと もう一度もぐる・とぐろが速くちぢむ・墨の弾が 4 回で広い
+  var HEBIHP = 8600, HN = 28, HS = 8;
   function spawnHebi() {
+    if (Z.ck === 2 && Z.midDone && Z.state === 'play') preSnap(2);      // 大ウミヘビの前から、やりなおせる（大ダコをしずめたあとだけ）
     var x = clamp(Z.x + (rng() - 0.5) * 140, 12 * T, (MW - 12) * T), y = SEA * T + 46, segs = [];
     for (var i = 0; i < HN; i++) segs.push({ x: x, y: y + i * 2 });
     Z.hebi = { x: x, y: y, a: -PI / 2, segs: segs, hp: HEBIHP, max: HEBIHP, st: 'rise', t: 0, cd: 90, seq: 0, flash: 0, dead: false, deadT: 0, z: 1, rip: null, warn: null, coil: null };
@@ -33030,9 +33334,14 @@ RB.Shooter = {
     H.t++; if (H.flash > 0) H.flash--;
     if (H.dead) { H.deadT++; if (H.deadT % 5 === 0 && H.deadT < 90) { var s0 = H.segs[(H.deadT / 5 * 3) % HN | 0]; spark(s0.x, s0.y - 6, 10, ['#1a1640', '#7af3ff', '#ffffff'], 2); sfx('explosion', 3); } if (H.deadT > 130) Z.hebi = null; return; }
     var dx = Z.x - H.x, dy = Z.y - H.y, d = Math.hypot(dx, dy) || 1, sp = 0, ox = H.x, oy = H.y;
+    if (!H.rage && H.hp <= H.max * 0.5 && H.st === 'chase') {      // 怒り
+      H.rage = true; H.cd = Math.min(H.cd, 40); R.snd('roar'); Z.shake = 8; ring(H.x, H.y - 8, 60, '#ff7a8a', 30); spark(H.x, H.y - 8, 20, ['#ff7a8a', '#ffffff', '#7af3ff'], 2.2);
+      banner('影の大ウミヘビが、怒った', '#ff9aa8', 100); sayQ('kurenai', 'うわっ、背中が赤く光った！　速いよ、気をつけて！', 130);
+    }
+    var rg = H.rage, ck = rg ? 0.75 : 1;
     if (H.st === 'rise') { H.z = Math.max(0, 1 - H.t / 50); hebiTurn(H, Math.atan2(dy, dx), 0.05); sp = 1.1; if (H.t >= 70) { H.st = 'chase'; H.t = 0; H.cd = 80; } }
     else if (H.st === 'chase') {
-      hebiTurn(H, Math.atan2(dy, dx) + Math.sin(H.t * 0.07) * 0.55, 0.05); sp = d > 70 ? 1.35 : 0.9;
+      hebiTurn(H, Math.atan2(dy, dx) + Math.sin(H.t * 0.07) * 0.55, 0.05); sp = d > 70 ? (rg ? 1.6 : 1.35) : 0.9;
       if (--H.cd <= 0) {
         var k = ['dive', 'spit', 'coil', 'dive', 'coil', 'spit'][H.seq++ % 6]; H.st = k; H.t = 0;
         if (k === 'coil') H.coil = { cx: Z.x, cy: Z.y, r: 84, a: Math.atan2(H.y - Z.y, H.x - Z.x), dir: rng() < 0.5 ? 1 : -1 };
@@ -33041,8 +33350,8 @@ RB.Shooter = {
     } else if (H.st === 'dive') { H.z = Math.min(1, H.t / 30); sp = 1.5; hebiTurn(H, Math.atan2(dy, dx), 0.08); if (H.t >= 34) { H.st = 'under'; H.t = 0; H.rip = { x: H.x, y: H.y }; } }
     else if (H.st === 'under') {      // 地の下を、波紋だけが追ってくる
       var Rp = H.rip, rx = Z.x - Rp.x, ry = Z.y - Rp.y, rd = Math.hypot(rx, ry) || 1;
-      if (H.t < 66 && rd > 3) { Rp.x += rx / rd * Math.min(2.4, rd); Rp.y += ry / rd * Math.min(2.4, rd); }
-      if (H.t === 66) { H.warn = { x: Rp.x, y: Rp.y, r: 34, t: 0 }; R.snd('lock'); }
+      if (H.t < 66 && rd > 3) { Rp.x += rx / rd * Math.min(rg ? 2.8 : 2.4, rd); Rp.y += ry / rd * Math.min(rg ? 2.8 : 2.4, rd); }
+      if (H.t === 66) { H.warn = { x: Rp.x, y: Rp.y, r: rg ? 40 : 34, t: 0 }; R.snd('lock'); }
       if (H.warn) H.warn.t++;
       if (H.t >= 108) {      // 飛び出す
         var Wn = H.warn; H.x = Wn.x; H.y = Wn.y; H.a = -PI / 2 + (rng() - 0.5) * 0.8;
@@ -33051,16 +33360,19 @@ RB.Shooter = {
         if (Z.state === 'play' && Math.hypot(Z.x - Wn.x, (Z.y - Wn.y) * 1.2) < Wn.r + 4) hurt(18 * dK(), 'hebi');
         H.warn = null; H.rip = null;
       }
-    } else if (H.st === 'erupt') { sp = 0.5; hebiTurn(H, Math.atan2(dy, dx), 0.06); if (H.t >= 40) { H.st = 'chase'; H.t = 0; H.cd = 110; } }
+    } else if (H.st === 'erupt') {
+      sp = 0.5; hebiTurn(H, Math.atan2(dy, dx), 0.06);
+      if (H.t >= 40) { if (rg && !H.again) { H.again = true; H.st = 'dive'; H.t = 0; R.snd('whoosh'); } else { H.again = false; H.st = 'chase'; H.t = 0; H.cd = 110 * ck; } }      // 怒り: もう一度もぐる
+    }
     else if (H.st === 'coil') {      // とぐろ: 回りながら、輪をちぢめる（ダッシュでぬける）
-      var C = H.coil; C.r = Math.max(30, 84 - H.t * 0.34); C.a += C.dir * 2.5 / C.r;
+      var C = H.coil; C.r = Math.max(30, 84 - H.t * (rg ? 0.42 : 0.34)); C.a += C.dir * 2.5 / C.r;
       var nx = C.cx + Math.cos(C.a) * C.r, ny = C.cy + Math.sin(C.a) * C.r * 0.8; H.a = Math.atan2(ny - H.y, nx - H.x); H.x += (nx - H.x) * 0.35; H.y += (ny - H.y) * 0.35;
       if (H.t === 1) { R.snd('gust'); sayQ('kurenai', 'かこまれる……！　ダッシュで ぬけよう！', 110); }
-      if (H.t >= 170) { H.st = 'chase'; H.t = 0; H.cd = 90; H.coil = null; }
-    } else if (H.st === 'spit') {      // 頭を上げて、墨の弾を 3 回
+      if (H.t >= 170) { H.st = 'chase'; H.t = 0; H.cd = 90 * ck; H.coil = null; }
+    } else if (H.st === 'spit') {      // 頭を上げて、墨の弾を 3 回（怒り: 4 回・広く）
       hebiTurn(H, Math.atan2(dy, dx), 0.1);
-      if (H.t === 24 || H.t === 54 || H.t === 84) { var a0 = Math.atan2(dy - 6, dx); for (var b = -3; b <= 3; b++) { var aa = a0 + b * 0.2; Z.shots.push({ x: H.x, y: H.y - 10, vx: Math.cos(aa) * 1.8, vy: Math.sin(aa) * 1.8, t: 0, dmg: 9 * dK(), r: 4, ink: true }); } R.snd('fire'); }
-      if (H.t >= 110) { H.st = 'chase'; H.t = 0; H.cd = 100; }
+      if (H.t === 24 || H.t === 54 || H.t === 84 || (rg && H.t === 114)) { var a0 = Math.atan2(dy - 6, dx), nb2 = rg ? 4 : 3; for (var b = -nb2; b <= nb2; b++) { var aa = a0 + b * 0.2; Z.shots.push({ x: H.x, y: H.y - 10, vx: Math.cos(aa) * 1.8, vy: Math.sin(aa) * 1.8, t: 0, dmg: 9 * dK(), r: 4, ink: true }); } R.snd('fire'); }
+      if (H.t >= (rg ? 140 : 110)) { H.st = 'chase'; H.t = 0; H.cd = 100 * ck; }
     }
     if (sp > 0) { H.x += Math.cos(H.a) * sp; H.y += Math.sin(H.a) * sp; }
     H.x = clamp(H.x, 3 * T, (MW - 3) * T); H.y = clamp(H.y, 4 * T, (MH - 2) * T);
@@ -33075,7 +33387,7 @@ RB.Shooter = {
   }
   function hitHebi(dmg) {
     var H = Z.hebi; if (!H || H.dead || H.z > 0.5) return;
-    H.hp -= dmg; H.flash = 4; if (rng() < 0.4) pop(H.x + (rng() - 0.5) * 20, H.y - 26, String(Math.round(dmg)), '#bff4ff');
+    Z.dpsAcc += Math.min(dmg, Math.max(0, H.hp)); H.hp -= dmg; H.flash = 4; if (rng() < 0.4) pop(H.x + (rng() - 0.5) * 20, H.y - 26, String(Math.round(dmg)), '#bff4ff');
     if (H.hp <= 0) {
       H.hp = 0; H.dead = true; H.deadT = 0; H.warn = null; H.rip = null; H.coil = null; Z.hebiDone = true; R.snd('boss_die'); Z.flash = 0.5; Z.shake = 10;
       for (var i = 0; i < 30; i++) { var s = H.segs[(i * 3) % HN]; dropGem(s.x + (rng() - 0.5) * 16, Math.min(s.y, (SEA - 2) * T) + (rng() - 0.5) * 12, 3); }
@@ -33188,17 +33500,26 @@ RB.Shooter = {
   function updEclipse() {
     var E = Z.ecl, L = Z.light;
     if (E && ++E.t >= E.T) endEclipse();
-    if (!L.on && E) {
+    if (!L.on && (E || lightCan())) {
       if (Math.hypot(Z.x - A.light.x, Z.y - A.light.y) < 22 && Z.state === 'play') {
         if (++L.ch >= 90) {
           L.on = true; L.ch = 0; L.a = PI; L.t = 0; Z.flash = 0.35; R.snd('mirror'); ring(90 * T, 72 * T, 60, '#ffe8a0', 30);
           banner('灯台に、灯がともった', '#ffe8a0', 120, 'THE LIGHTHOUSE SHINES'); say('kurenai', 'やった、灯台がついた！　光が、町じゅうを照らしてる！', 140, true);
-          Z.chestQ.push(2); Z.chestT = 90;
+          if (!Z.boss) { Z.chestQ.push(2); Z.chestT = 90; }
         }
       } else L.ch = Math.max(0, L.ch - 2);
     }
-    if (L.on && !Z.boss) {      // まわる光（船が来るまで）: 光の筋の中の影を焼いて止める
-      L.a += 0.025; L.t++;
+    var Bq = Z.boss;
+    if (L.on && !(Bq && (Bq.dead || Bq.st !== 'fight'))) {      // まわる光: 光の筋の中の影を焼いて止める。2026-12-05 の強化: 船との戦いのあいだも まわり、探照灯をくらませて、船を焼く（私の解釈）
+      L.a += 0.025; if (L.a > PI) L.a -= PI * 2; L.t++;
+      if (Bq && !Bq.fin && Bq.trans <= 0 && Bq.t - Bq.lhAt > 150) {
+        var sa = Math.atan2(Bq.y - 30 - 72 * T, Bq.x + 20 - 90 * T) - L.a; while (sa > PI) sa -= PI * 2; while (sa < -PI) sa += PI * 2;
+        if (Math.abs(sa) < 0.1) {
+          Bq.lhAt = Bq.t; Bq.blind = 120; sfx('mirror', 30); spark(Bq.x + 20, Bq.y - 50, 14, ['#ffe8a0', '#ffffff'], 2); ring(Bq.x + 20, Bq.y - 50, 46, '#ffe8a0', 22); pop(Bq.x + 20, Bq.y - 70, '灯台の光', '#ffe8a0', true);
+          Bq.parts.forEach(function (p) { if (p.hp > 0 && (p.id !== 'core' || coreOpen(Bq))) hitPart(p, p.max * 0.012, true); });
+          onceQ('lhHelp', 'aoi', '灯台の光が、探照灯を くらませた……！　いまのうち！', 130);
+        }
+      }
       if (L.t % 6 === 0) {
         var ox = 90 * T, oy = 72 * T, dm = 20 * mightK();
         Z.en.forEach(function (e) {
@@ -33210,62 +33531,312 @@ RB.Shooter = {
       }
     }
   }
+  function lightCan() { var B = Z.boss; return !!(B && !B.dead && B.st === 'fight' && !B.fin); }      // 船との戦いのあいだも、灯台をともせる
   function mood() {      // 夜の色: a = 暗さ、c = 暗さの色、sea = 海の上にかける色、moon = 月の光の道の強さ、hr = 二人のまわりの明るさ
     var s = sec(), E = Z.ecl, u = 0;
     if (E) u = Math.min(1, E.t / 120, (E.T - E.t) / 120); else if (Z.state === 'talk' && Z.ev.eclA) u = Math.min(1, Z.ev.eclA) * 0.6;
-    if (Z.boss && !Z.boss.dead) return { a: 0.5, c: '4,8,30', sea: 'rgba(60,20,40,0.10)', moon: 0.8, hr: 120 };
+    if (Z.boss && !Z.boss.dead) { var dk = Z.boss.dk || 0; return { a: 0.5 + 0.1 * dk, c: Math.round(4 + 6 * dk) + ',' + Math.round(8 - 4 * dk) + ',' + Math.round(30 - 4 * dk), sea: 'rgba(' + Math.round(60 + 30 * dk) + ',20,' + Math.round(40 + 50 * dk) + ',' + (0.10 + 0.08 * dk).toFixed(3) + ')', moon: 0.8 - 0.6 * dk, hr: 120 - 14 * dk }; }      // 月を吸われると（第 3 段）、さらに暗く、月の道が消えていく
     if (u > 0) return { a: 0.44 + 0.22 * u, c: Math.round(4 + 26 * u) + ',' + Math.round(8 - 4 * u) + ',' + Math.round(30 - 16 * u), sea: 'rgba(110,14,24,' + (0.24 * u).toFixed(3) + ')', moon: 1 - 0.85 * u, hr: 120 - 30 * u };
     if (s < 420) { var k = s / 420; return { a: 0.40 + 0.07 * k, c: '4,8,30', sea: 'rgba(40,20,90,' + (0.13 * k).toFixed(3) + ')', moon: 1, hr: 120 }; }
     return { a: 0.44, c: '4,10,34', sea: 'rgba(40,150,210,0.12)', moon: 1.25, hr: 124 };      // 月食のあと: 青い月が、いちばん強く光る
   }
 
+  // ================================================================ 町の仕掛け（2026-12-05 の強化。ユーザーが選んだ「町の絵と仕掛け」。仕掛けの中身と数字は、私の解釈）
+  //   ドラム缶 = ダッシュでけると転がって、影の中で爆発する（二人は けがをしない。45 秒で もとの所にもどる。武器では こわれない。船の砲台にも当たる）
+  //   漁網 = 上を歩く影（飛ばない影）の足が、半分になる。二人は ふつうに歩ける
+  //   やぐらの太鼓 = やぐらの前に 1 秒 立つと、太鼓を 3 つ打って、まわりの影をまとめて ひるませる（40 秒に 1 回）
+  var DRUM_CD = 45 * 60, TAIKO_CD = 40 * 60;
+  function inNet(x, y) { var N = A.nets; for (var i = 0; i < N.length; i++) { var n = N[i]; if (x >= n.x && x < n.x + n.w && y >= n.y && y < n.y + n.h) return true; } return false; }
+  function partNear(x, y, r) {      // 中ボス・船の部品・大ウミヘビの頭に、ふれたか（ドラム缶が当たって はじける）
+    var M = Z.mid, B = Z.boss, Hb = Z.hebi, hit = false;
+    if (M && !M.dead && M.st !== 'rise' && Math.hypot(M.x - x, M.y - 18 - y) < r + 24) return true;
+    if (B && !B.dead && B.st === 'fight') B.parts.forEach(function (p) { if (p.hp > 0 && (p.id !== 'core' || coreOpen(B)) && Math.hypot(p.x - x, p.y - y) < r + p.r) hit = true; });
+    if (Hb && !Hb.dead && Hb.z < 0.5 && Math.hypot(Hb.x - x, Hb.y - 8 - y) < r + 13) hit = true;
+    return hit;
+  }
+  function drumBoom(d) {
+    var r = 62;
+    circleHit(d.x, d.y - 6, r, 60 * hpK(), 5, { parts: 1 }, { stun: 45 }); hitParts(d.x, d.y - 6, r, 300 + sec(), 0.07);      // ふつうの影は ほぼ一撃。中ボスには、時間でふえる決まった傷。船の部品には、その部品の体力の 7%（船の体力は二人の強さで変わるので、割合で）
+    d.st = 2; d.t = Z.boss ? 30 * 60 : DRUM_CD; Z.shake = Math.max(Z.shake, 7); Z.flash = Math.max(Z.flash, 0.18); sfx('explosion', 2);
+    ring(d.x, d.y - 6, r, '#ffb04a', 20); ring(d.x, d.y - 6, r * 0.6, '#ffffff', 14); spark(d.x, d.y - 8, 26, ['#ff8a3a', '#ffd36a', '#ffffff', '#5a2a1a'], 2.6);
+    Z.booms.push({ x: d.x, y: d.y - 6, t: 0, r: r });
+    if (++Z.drumN === 1) sayQ('aoi', 'ふふっ、よく転がるね。影が、まとめて吹きとんだ。', 130);
+  }
+  function updDrums() {
+    Z.drums.forEach(function (d) {
+      if (d.st === 2) { if (--d.t <= 0) { d.st = 0; d.x = d.hx; d.y = d.hy; spark(d.x, d.y - 6, 6, ['#c8c8d8', '#ffffff'], 1); } return; }
+      if (d.st === 0) {
+        var dd = Math.hypot(Z.x - d.x, Z.y - d.y);
+        if (Z.dashT > 0 && dd < 16) { d.st = 1; d.t = 0; d.vx = Z.dvx * 4.4; d.vy = Z.dvy * 4.4; d.set = {}; R.snd('drum_kick'); spark(d.x, d.y - 6, 8, ['#ffd36a', '#ffffff'], 1.6); Z.tut.drum = 1; }
+        else if (dd < 70 && sec() > 20) onceQ('drum', 'kurenai', 'ドラム缶だ！　ダッシュで、けとばせそう！', 130);
+        return;
+      }
+      d.t++;      // 転がる: 通り道の影をはねて、壁・大きな敵に当たるか、止まりかけると爆発
+      var nx = d.x + d.vx, ny = d.y + d.vy, wall = colAt(nx, ny) === 1 || nx < 2 * T || nx > (MW - 2) * T || ny < 3 * T || ny > (MH - 1) * T;
+      if (!wall) { d.x = nx; d.y = ny; }
+      d.vx *= 0.985; d.vy *= 0.985;
+      near(d.x, d.y, 12, function (e) { if (d.set[e.id] || e.rise > 0 || Math.hypot(e.x - d.x, e.y - d.y) > 12 + e.r) return; d.set[e.id] = 1; hitEnemy(e, 24 * hpK(), d.vx, d.vy, 4); });
+      if (d.t % 3 === 0) spark(d.x, d.y - 2, 1, [colAt(d.x, d.y) === 2 ? '#bfe4ff' : '#8a8a9a'], 0.5);
+      if (wall || d.t >= 48 || partNear(d.x, d.y - 6, 8)) drumBoom(d);
+    });
+  }
+  function taikoBeat(i) {      // ドン: やぐらから広がる波。影をひるませて、押しもどす（3 つめが、いちばん大きい）
+    var p = A.yag, r = [150, 190, 240][i], dm = (2 + sec() / 60) * mightK() * (i === 2 ? 2 : 1);      // 傷は少しだけ（ひるませるのが役目）
+    R.snd('taiko'); Z.shake = Math.max(Z.shake, i === 2 ? 8 : 4); ring(p.x, p.y, r, i === 2 ? '#ffe08a' : '#ff9a7a', i === 2 ? 34 : 24); ring(p.x, p.y, r * 0.6, '#ffffff', 18);
+    Z.en.forEach(function (e) { if (e.dead || e.rise > 0) return; var dx = e.x - p.x, dy = e.y - p.y; if (Math.hypot(dx, dy) > r) return; e.stun = Math.max(e.stun, [70, 100, 170][i]); hitEnemy(e, dm, dx, dy, i === 2 ? 7 : 3.5); });
+    if (i === 2) { Z.cross = Math.min(100, Z.cross + 12); pop(p.x, p.y - 44, 'ドドン！', '#ffe08a', true); }
+  }
+  function updTaiko() {
+    var K = Z.taiko, p = A.yag.spot, d = Math.hypot(Z.x - p.x, Z.y - p.y);
+    if (K.fest > 0) K.fest--;
+    if (K.bt > 0) { K.bt++; if (K.bt === 20) taikoBeat(1); else if (K.bt === 40) { taikoBeat(2); K.bt = 0; } }
+    if (K.cd > 0) { if (--K.cd === 0) spark(p.x, p.y - 4, 8, ['#ffe08a', '#ffffff'], 1.2); return; }
+    if (d < 20 && Z.state === 'play' && !K.bt) {
+      if (++K.ch >= 50) { K.ch = 0; K.cd = TAIKO_CD; K.n++; K.bt = 1; K.fest = 360; taikoBeat(0); if (K.n === 1) sayQ('kurenai', 'ドドーン！　へへっ、お祭りの太鼓だよ！', 120); }
+    } else K.ch = Math.max(0, K.ch - 2);
+    if (!Z.tut.taiko && d < 120 && sec() > 30) onceQ('taiko', 'aoi', 'お祭りのやぐら……。太鼓の音なら、影もひるむかも。前に立ってみよう。', 150);
+  }
+  function winTarget() { var B = Z.boss; if (B && !B.dead && B.st !== 'enter') return B.ph >= 3 ? 0.2 : 0.55; return Z.ecl ? 0.45 : 1; }      // 窓と提灯の明るさ（月食と、光を吸う船の間は暗い）
+  function drawDrum(g, d, cx, cy, t) {
+    var x = Math.round(d.x - cx), y = Math.round(d.y - cy); if (x < -20 || x > W + 20 || y < -20 || y > H + 30) return;
+    if (d.st === 1) { g.drawImage(A.drum[1 + ((d.t >> 1) % 2)], x - 8, y - 16 - Math.round(Math.abs(Math.sin(d.t * 0.5)) * 2)); return; }
+    g.drawImage(A.drum[0], x - 8, y - 16);
+    if (Math.hypot(Z.x - d.x, Z.y - d.y) < 44 && (t >> 3) % 2) { g.fillStyle = '#ffe04a'; g.fillRect(x - 1, y - 23, 2, 4); g.fillRect(x - 1, y - 18, 2, 1); }      // 近くにいると「！」
+  }
+
   // ================================================================ 帝国の吸光艦（私の解釈）
+  //   2026-12-05 の強化（ユーザーが選んだ「船との決戦」＝ 3 段階の戦い・新しい攻撃・送った町の人や灯台が助けてくれる・とどめの演出。中身と数字は、私の解釈）
+  //   第 1 段「砲台」      : 両側の砲台の砲弾（片方がこわれると、残りは 5 発の連射）・上陸艇（機兵をおろす）・探照灯・甲板からの影
+  //   第 2 段「光を吸う芯」: 吸光砲（横一線）・光の柱（縦）・泡の弾・吸いこみ
+  //   第 3 段「月を吸う」  : 月の光まで吸いはじめ、町も暗くなる。吸光砲と光の柱が同時（十字）・砲弾の雨・泡の輪・強い吸いこみ
+  //   とどめ              : 芯の体力が尽きると「とどめ！」。K / F で紅蒼交錯（5 秒たつと自動）→ 二人が X の字に斬りぬけ、吸われていた光が空へ帰る
+  //   助け                : 灯台（ともしてあれば、まわる光が探照灯をくらませて船を焼く。まだなら、戦いのあいだにも ともせる）・
+  //                         花火（待合所の前から。ほのかの 1 発 ＋ 送った町の人 1 人につき 1 発）・ドラム缶（30 秒でもどる）
+  //   ほのかの差し入れ    : 段が変わるたびに、黒糖が 1 つ 二人の近くへ飛んでくる（第 2 段のはじめ・第 3 段のはじめ）
+  //   体力                : 段ごとに別。二人の強さに合わせて決める（船に与えた傷の速さを測って、その段・次の段の体力にする）ので、育ちきっていても すぐには沈まない。
+  //                         目安は 1 段 14 秒・2 段 24 秒・3 段 28 秒（強いほど少し早く 0.75 倍まで、弱いと 1.3 倍まで）。助けのぶん、実際は これより 2〜3 割 早い
+  //                         （自動操作の通し 12 回の実測: 1 段 7〜17 秒・2 段 10〜15 秒・3 段 17〜25 秒〔段が移る 3 秒こみ〕。合わせて 40〜53 秒）。
+  //                         第 1 段は 5 秒で測って付けなおす。第 2・3 段は 4 割の所で もう一度だけ測り、思ったより傷が通っていなければ のこりを軽くする（半分まで）。
+  //                         歯止め（船に当たる傷は、まわりの影の数や立ち位置で大きく ゆれる。測りそこねても 長さが ばらつかないように）:
+  //                         二人の武器の傷は、目安の 0.75 倍の時間で尽きる速さまでしか通らない。当てつづけている間は、目安の 1.25 倍の時間で尽きる速さより遅くならない。
+  //                         花火・灯台・ドラム缶・紅蒼交錯の傷は「傷の速さ」に数えず、歯止めも受けないので、使うほど早く終わる。
+  //                         船の前から やりなおすたびに 1 割ずつ軽くなる（6 割まで）
+  //   泡                  : はじめは ゆっくりで、だんだん速くなる（出たのを見てから、扇の外へ よけられる。ダッシュの間は当たらない）
+  var BT = [0, 14, 24, 28], BMIN = 0.75, BMAX = 1.25, bossTries = 0, FWC = ['#ff7ad1', '#7af3ff', '#ffe08a', '#9dffb0', '#c8a0ff'];
+  function bossMercy() { return Math.max(0.6, Math.pow(0.9, Math.max(0, bossTries - 1))); }
+  function bossDps() { var B = Z.boss; return clamp(B.stD / Math.max(1, B.stF / 60), 60, 6000); }      // この段で、船に与えた傷の速さ（1 秒あたり。はじめて当ててからの時間で割る）
+  function bossK(d) { return clamp(Math.pow(d / 600, -0.25), 0.75, 1.3); }
+  function bossPool(d, s) { return clamp(d * s * bossK(d) * bossMercy(), 1500, 140000); }
+  function bossRescale(L, R0) {      // 残りの体力の合計が R0 になるように、上限を付けなおす（体力の帯の長さは変わらない）
+    var sf = 0; L.forEach(function (p) { if (p.hp > 0) sf += p.hp / p.max; }); if (sf <= 0) return;
+    var mx = R0 / sf; L.forEach(function (p) { var f = p.hp > 0 ? p.hp / p.max : 0; p.max = mx; p.hp = mx * f; });
+  }
+  function bossFrac() { var B = Z.boss, P = B.parts; return B.ph === 1 ? (Math.max(0, P[0].hp) + Math.max(0, P[1].hp)) / (P[0].max + P[1].max) : Math.max(0, P[2].hp) / P[2].max; }
+  function stagePool(B) { var P = B.parts; return B.ph === 1 ? P[0].max + P[1].max : P[2].max; }      // いまの段の体力の上限
+  function coreOpen(B) { return B.ph >= 2 && B.open > 0.7 && B.trans <= 0 && !B.fin; }      // 芯に傷がつくか
   function newBoss() {
-    var x = clamp(Z.x, 26 * T, 80 * T), y = SEA * T + 34;
-    return { x: MW * T + 160, tx: x, y: y, st: 'enter', t: 0, open: 0, dead: false, deadT: 0, beamA: -PI / 2, lamp: 0, beamT: 0, sink: 0, cd: { tL: 60, tR: 100, launch: 240, laser: 200, pull: 420, bub: 120 }, pullT: 0, laser: null,
-      parts: [{ id: 'tL', dx: -64, dy: -16, r: 12, hp: 2000, max: 2000, flash: 0 }, { id: 'tR', dx: 64, dy: -16, r: 12, hp: 2000, max: 2000, flash: 0 }, { id: 'core', dx: 0, dy: -10, r: 14, hp: 7000, max: 7000, flash: 0 }] };
+    var x = clamp(Z.x, 26 * T, 80 * T), y = SEA * T + 34, h0 = clamp(Z.dps * 0.12, 150, 1400) * BT[1] / 2 * bossMercy();      // はじめの体力は、町で与えていた傷の速さからの見当（5 秒で測って付けなおす）
+    return { x: MW * T + 160, tx: x, y: y, st: 'enter', t: 0, ph: 1, open: 0, dead: false, deadT: 0, beamA: -PI / 2, bph: 0, lamp: 0, beamT: 0, sink: 0, blind: 0, trans: 0, fin: null, dk: 0,
+      cd: { tL: 60, tR: 100, launch: 240, boat: 200, laser: 200, col: 330, pull: 420, bub: 120, rain: 160, fw: 300 }, pullT: 0, laser: null, cols: null, boats: [], fw: [], bubN: 0,
+      f0: false, stF: 0, stD: 0, probed: false, reprobe: false, dps1: 0, dps2: 0, lhAt: -999, bk: 0.05, fd: 0, hitT: 999, lastP: null, gift: 0,
+      parts: [{ id: 'tL', dx: -64, dy: -16, r: 12, hp: h0, max: h0, flash: 0 }, { id: 'tR', dx: 64, dy: -16, r: 12, hp: h0, max: h0, flash: 0 }, { id: 'core', dx: 0, dy: -10, r: 14, hp: 1, max: 1, flash: 0 }] };
   }
   function bossParts() { var B = Z.boss; B.parts.forEach(function (p) { p.x = B.x + p.dx; p.y = B.y + p.dy + Math.sin(B.t * 0.03) * 1; }); }
-  function bossHp() { var B = Z.boss, s = 0, m = 0; B.parts.forEach(function (p) { s += Math.max(0, p.hp); m += p.max; }); return [s, m]; }
+  function bossStage2() {      // 両側の砲台がこわれた: 芯が開く
+    var B = Z.boss, c = B.parts[2], d = bossDps(); B.dps1 = d; B.ph = 2; c.max = c.hp = bossPool(d, BT[2]); B.stD = 0; B.stF = 0; B.reprobe = false; Z.sq = []; B.bk = 0.05; B.fd = 0; B.hitT = 999; B.lastP = null;
+    honokaGift('黒糖の差し入れです～！　うけとってください～！');
+    B.cd.laser = 170; B.cd.col = 320; B.cd.bub = 110; B.cd.pull = 420; B.cd.boat = Math.max(B.cd.boat, 420);
+    Z.marks = Z.marks.filter(function (m) { return m.k !== 'shell'; });
+  }
+  function bossStage3() {      // 第 2 段の体力が尽きた: 月の光まで吸いはじめる（3 秒ほど、芯に傷がつかない。そのあいだに芯の体力がもどる）
+    var B = Z.boss, c = B.parts[2], d = B.stF >= 300 ? bossDps() : B.dps1 || bossDps();
+    B.ph = 3; B.trans = 170; B.dps2 = d; c.max = bossPool(d, BT[3]); c.hp = 1; B.stD = 0; B.stF = 0; B.reprobe = false; Z.sq = []; B.bk = 0.05; B.fd = 0; B.hitT = 999; B.lastP = null;
+    B.laser = null; B.cols = null; B.pullT = 0; Z.shots = Z.shots.filter(function (s) { return !s.bub; }); Z.marks = Z.marks.filter(function (m) { return m.k !== 'shell'; });
+    B.cd.laser = 130; B.cd.col = 280; B.cd.bub = 90; B.cd.pull = 330; B.cd.rain = 170; B.cd.launch = 120; B.cd.boat = Math.max(B.cd.boat, 300);
+    R.snd('drain'); Z.shake = 10; Z.flash = 0.4; banner('月の光まで、吸いはじめた', '#c8a0ff', 150, 'IT DRINKS THE MOON');
+    say('aoi', '月の光まで……！　このままじゃ、月が消える！', 130, true); sayQ('kurenai', 'そんなの、させない！　いくよ、蒼！', 110);
+    honokaGift('もうひとつ、黒糖です～！　まけないでください～！');
+  }
+  function honokaGift(text) {      // ほのかの差し入れ: 段が変わるたびに、黒糖が 1 つ 二人の近くへ飛んでくる（ふつうの黒糖と同じ。体力の 35%）
+    var B = Z.boss, p = freeSpot(Z.x + (Z.x < B.x ? -1 : 1) * 30, Math.min(Z.y, SEA * T - 40) - 26, 0, 60) || { x: Z.x, y: Z.y };
+    Z.items.push({ x: p.x, y: p.y, k: 'sugar', t: 0, fall: 44 }); B.gift++; sayQ('honoka', text, 130);
+  }
+  function bossFinish() {      // 第 3 段の体力が尽きた: とどめを待つ
+    var B = Z.boss; B.fin = { t: 0, go: 0 }; B.laser = null; B.cols = null; B.pullT = 0; B.boats = []; Z.shots = []; Z.marks = Z.marks.filter(function (m) { return m.k !== 'shell'; });
+    Z.en.forEach(function (e) { if (!e.dead) e.stun = Math.max(e.stun, 900); }); Z.cross = 100; Z.crossT = 0; Z.inv = Math.max(Z.inv, 60);
+    R.snd('seal'); Z.shake = 8; Z.flash = 0.4; Z.speech = null; Z.sq = []; Z.banner = null;
+  }
+  function bossFinishGo() { var F = Z.boss.fin; if (!F || F.go) return; F.go = 1; F.t = 0; Z.cross = 0; R.snd('cross'); Z.shake = 6; Z.speech = null; }
+  function quayX(x) { for (var k = 0; k < 6; k++) { var xx = x + [0, 16, -16, 32, -32, 48][k]; if (colAt(xx, SEA * T - 8) === 0) return xx; } return x; }
+  function bossBoat() {      // 上陸艇: 船の横から岸へ。着くと、機兵がおりる（第 2 段からは、盾の機兵も）
+    var B = Z.boss, side = Z.x < B.x ? -1 : 1, tx = quayX(clamp(Z.x + side * (56 + rng() * 40), 17 * T, 86 * T));
+    B.boats.push({ x0: B.x + side * 86, y0: B.y - 2, tx: tx, ty: SEA * T + 7, t: 0, T: 80, side: side });
+    sfx('lock', 10); onceQ('boat', 'aoi', '上陸艇……！　機兵が おりてくるよ。岸で、むかえうとう。', 140);
+  }
+  function startCols(withLaser) {      // 光の柱（縦）: 第 2 段は 2 本、第 3 段は 5 本（すきまへ入る）
+    var B = Z.boss, xs = [], s = rng() < 0.5 ? 1 : -1, o, i;
+    if (B.ph >= 3) { o = (rng() - 0.5) * 30; for (i = -2; i <= 2; i++) xs.push(Z.x + o + i * 50); }
+    else xs = [Z.x + (rng() - 0.5) * 8, Z.x + s * (40 + rng() * 10)];
+    B.cols = { xs: xs, t: 0, T: withLaser ? 60 : 54 }; sfx('lock', 10);
+    onceQ('cols', 'kurenai', '空から、光の柱！？　赤い線の外へ、よけるよ！', 120);
+  }
+  function fwVolley(cele) {      // 花火（待合所の前から）。cele = 船が沈んだあとの、お祝いの花火（傷はない）
+    var B = Z.boss, n = 1 + Math.min(4, Z.town.saved), live = B.parts.filter(function (p) { return p.hp > 0 && (p.id !== 'core' || B.ph >= 2); }), i;
+    if (cele) { for (i = 0; i < n + 2; i++) B.fw.push({ x0: A.door.x + (i - n / 2) * 12, y0: A.door.y - 6, tx: B.x + (rng() - 0.5) * 240, ty: B.y - 46 - rng() * 60, t: -i * 6, T: 36 + (rng() * 8 | 0), c: FWC[(i + B.deadT) % 5], pid: '' }); return; }
+    if (!live.length) return;
+    for (i = 0; i < n; i++) { var p = live[i % live.length]; B.fw.push({ x0: A.door.x + (i - (n - 1) / 2) * 12, y0: A.door.y - 6, tx: p.x + (rng() - 0.5) * 26, ty: p.y - 18 - rng() * 14, t: -i * 9, T: 46 + (rng() * 10 | 0), c: FWC[i % 5], pid: p.id }); }
+    if (!B.fwSaid) { B.fwSaid = 1; sayQ('honoka', Z.town.saved > 0 ? '町のみなさんと、お祭りの花火です～！　えいっ！' : 'わたしも、お祭りの花火で お手伝いします～！', 140); }
+  }
+  function updFw() {
+    var B = Z.boss; if (!B.fw.length) return;
+    B.fw = B.fw.filter(function (f) {
+      f.t++; if (f.t === 0) sfx('firework_up', 5);
+      if (f.t === f.T) {      // ひらく
+        sfx('firework', 4); Z.shake = Math.max(Z.shake, 3);
+        if (!B.dead) {
+          var p = null; B.parts.forEach(function (q) { if (q.id === f.pid) p = q; });
+          if (p && p.hp > 0 && !B.fin && B.trans <= 0 && (p.id !== 'core' || B.open > 0.7)) hitPart(p, p.max * 0.009, true);
+          if (Z.state === 'play') { circleHit(f.tx, SEA * T - 14, 46, 14 * hpK(), 2, { parts: 1 }, { stun: 50 }); Z.cross = Math.min(100, Z.cross + 1.5); }      // 岸の近くの影も、ひるむ
+        }
+      }
+      return f.t < f.T + 34;
+    });
+  }
   function updBoss() {
     var B = Z.boss; if (!B) return;
     B.t++; B.parts.forEach(function (p) { if (p.flash > 0) p.flash--; });
+    updFw();
     if (B.st === 'enter') { B.x += (B.tx - B.x) * 0.03; if (Math.abs(B.x - B.tx) < 2) { B.x = B.tx; } bossParts(); return; }
-    if (B.dead) { B.deadT++; B.sink = Math.min(1, B.deadT / 160); if (B.deadT % 7 === 0 && B.deadT < 150) { spark(B.x + (rng() - 0.5) * 180, B.y - 20 + (rng() - 0.5) * 30, 12, ['#ff8a3a', '#ffd36a', '#ffffff'], 2.4); sfx('explosion', 3); Z.shake = 5; } bossParts(); return; }
+    if (B.dead) {
+      B.deadT++; B.sink = Math.min(1, B.deadT / 160); B.dk = Math.max(0, B.dk - 0.03);
+      if (B.deadT % 7 === 0 && B.deadT < 150) { spark(B.x + (rng() - 0.5) * 180, B.y - 20 + (rng() - 0.5) * 30, 12, ['#ff8a3a', '#ffd36a', '#ffffff'], 2.4); sfx('explosion', 3); Z.shake = 5; }
+      if (B.deadT === 12 || B.deadT === 52) fwVolley(true);      // 町から、お祝いの花火
+      bossParts(); return;
+    }
     if (B.st !== 'fight') { bossParts(); return; }
     B.x = B.tx + Math.sin(B.t * 0.008) * 18; bossParts();
-    var tL = B.parts[0], tR = B.parts[1], core = B.parts[2], ph2 = tL.hp <= 0 && tR.hp <= 0;
-    if (ph2 && B.open < 1) { B.open = Math.min(1, B.open + 0.012); if (B.open > 0.98 && !B.saidOpen) { B.saidOpen = 1; say('aoi', '芯が開いた……！　いまだよ、紅！', 120, true); banner('光を吸う芯が、開いた', '#bfe4ff', 100); } }
-    // 探照灯（光を吸う灯り）: 陸のほうをゆっくりなめる。灯りの中にいると、影がわいて少し痛い
-    B.beamA = -PI / 2 + Math.sin(B.t * 0.011) * 0.95; var lx = B.x + 20, ly = B.y - 30;
-    var bdx = Z.x - lx, bdy = Z.y - 6 - ly, bd = Math.hypot(bdx, bdy), ba = Math.atan2(bdy, bdx) - B.beamA; while (ba > PI) ba -= PI * 2; while (ba < -PI) ba += PI * 2;
-    if (Z.state === 'play' && bd < 320 && Math.abs(ba) < 0.15) { if (++B.beamT % 30 === 0) { for (var i = 0; i < 3; i++) { var a = rng() * PI * 2; spawnAt('kage', Z.x + Math.cos(a) * 60, Z.y + Math.sin(a) * 45, { rise: true }); } Z.hp = Math.max(1, Z.hp - 3); pop(Z.x, Z.y - 40, '光を吸われた', '#bfe4ff'); once('beam', 'aoi', 'あの灯りの中は、だめ……！　光を吸われる！', 140); } } else B.beamT = 0;
-    // 砲台の砲弾（落ちる所に印）
-    [tL, tR].forEach(function (p) { if (p.hp <= 0) return; if (--B.cd[p.id] <= 0) { B.cd[p.id] = 96 + (rng() * 30 | 0); for (var j = 0; j < 3; j++) Z.marks.push({ k: 'shell', x: Z.x + (j - 1) * 26 + (rng() - 0.5) * 20, y: Z.y + (rng() - 0.5) * 24, sx: p.x, sy: p.y - 8, t: -j * 6, T: 56, r: 20, dmg: 16 * dK() }); R.snd('fire'); } });
+    var tL = B.parts[0], tR = B.parts[1], core = B.parts[2], ph = B.ph, i, j, k;
+    B.dk += ((ph >= 3 ? 1 : 0) - B.dk) * 0.03;
+    if (B.f0 && !B.fin && B.trans <= 0 && (ph === 1 || B.open > 0.7)) B.stF++;      // 傷のつく間だけ、時間を数える
+    // とどめ
+    if (B.fin) {
+      var F = B.fin; F.t++; Z.inv = Math.max(Z.inv, 20); Z.cross = F.go ? 0 : 100;
+      if (!F.go) {
+        if (F.t % 5 === 0) spark(core.x + (rng() - 0.5) * 24, core.y - 8 + (rng() - 0.5) * 16, 3, ['#5ac8ff', '#ffffff', '#c8a0ff'], 1.8);
+        if (F.t % 45 === 1) sfx('lock', 20);
+        if (F.t >= 300) bossFinishGo();
+      } else {
+        if (F.t === 30) { Z.an.kurenai = 14; Z.an.aoi = 14; }
+        if (F.t === 40) { Z.flash = 0.9; Z.shake = 14; R.snd('slash_red1'); R.snd('slash_blue1'); R.snd('explosion'); spark(core.x, core.y - 8, 40, ['#ff4fb0', '#37e6ff', '#ffffff'], 3.4); ring(core.x, core.y - 8, 90, '#ffffff', 26); }
+        if (F.t > 40 && F.t < 100 && F.t % 6 === 0) { spark(B.x + (rng() - 0.5) * 190, B.y - 16 + (rng() - 0.5) * 30, 12, ['#ff8a3a', '#ffd36a', '#ffffff'], 2.4); sfx('explosion', 3); Z.shake = Math.max(Z.shake, 5); }
+        if (F.t === 100) { Z.flash = 0.8; Z.shake = 12; R.snd('mirror'); ring(core.x, core.y - 8, 120, '#bfe4ff', 34); }
+        if (F.t >= 100 && F.t % 2 === 0 && Z.motes.length < 300) Z.motes.push({ x: core.x + (rng() - 0.5) * 30, y: core.y - 10, t: 0, tx: core.x + (rng() - 0.5) * 240, ty: Z.camY - 60, sp: 2.6 });
+        if (F.t === 140) { B.dead = true; B.deadT = 0; R.snd('boss_die'); Z.flash = 0.7; if (R.GX && R.GX.gainExp) R.GX.gainExp(30); goal(); }
+      }
+      return;
+    }
+    // 第 1 段: 砲台の体力を、実際に与えた傷の速さに合わせなおす（当てはじめて 5 秒で測る。片方が先にこわれたら、そこで測る）
+    if (ph === 1 && !B.probed) {
+      var nA = (tL.hp > 0 ? 1 : 0) + (tR.hp > 0 ? 1 : 0);
+      if (B.stF >= 300 || (nA === 1 && B.stF >= 90)) { B.probed = true; var d0 = bossDps(), rs = nA === 2 ? Math.max(BT[1] * 0.5, BT[1] - B.stF / 60) : BT[1] / 2; bossRescale([tL, tR], clamp(d0 * rs * bossK(d0) * bossMercy(), 600, 90000)); }
+    }
+    if (ph >= 2 && B.open < 1) { B.open = Math.min(1, B.open + 0.012); if (B.open > 0.98 && !B.saidOpen) { B.saidOpen = 1; say('aoi', '芯が開いた……！　いまだよ、紅！', 120, true); banner('光を吸う芯が、開いた', '#bfe4ff', 100); } }
+    // 第 3 段へ: 月の光を吸って、芯がもどっていく
+    if (B.trans > 0) {
+      B.trans--; core.hp = Math.max(1, core.max * (1 - B.trans / 170));
+      if (B.trans % 3 === 0 && Z.motes.length < 300) Z.motes.push({ x: Z.camX + rng() * W, y: Z.camY - 10, t: 0, tx: core.x, ty: core.y - 10, sp: 3.4 });
+      if (B.trans % 8 === 0 && A.lamps.length && Z.motes.length < 300) { var l0 = A.lamps[(rng() * A.lamps.length) | 0]; Z.motes.push({ x: l0.x, y: l0.y - 14, t: 0, tx: core.x, ty: core.y - 10, sp: 3.4 }); }
+      if (B.trans === 0) { core.hp = core.max; R.snd('roar'); Z.shake = 9; ring(core.x, core.y - 8, 80, '#c8a0ff', 28); }
+      return;
+    }
+    // 段の長さの歯止め: 傷は 1 秒に「目安の 0.75 倍の時間で尽きる速さ」までしか通らない（ためは 5%）。当てつづけている間は「目安の 1.25 倍の時間で尽きる速さ」より遅くならない
+    if (ph === 1 || B.open > 0.7) {
+      B.bk = Math.min(0.05, B.bk + 1 / (BMIN * BT[ph] * 60));
+      if (B.hitT < 60) {
+        var fl = 1 / (BMAX * BT[ph] * 60) - B.fd;
+        if (fl > 0) { var lp = B.lastP && B.lastP.hp > 0 ? B.lastP : ph === 1 ? (tL.hp > 0 ? tL : tR) : core; B.fd = 0; hitPart(lp, fl * stagePool(B), true, true); if (B.fin || B.ph !== ph || B.trans > 0) return; }
+      }
+      B.hitT++;
+    }
+    B.fd = 0;
+    if (ph >= 2 && !B.reprobe && B.stF >= BT[ph] * 24) {      // 段の 4 割の所で、もう一度だけ測る。思ったより傷が通っていなければ、のこりを軽くする（半分まで。帯の長さは変わらない）
+      B.reprobe = true; var dS = bossDps(), want = dS * (BT[ph] * 1.25 - B.stF / 60) * bossK(dS) * bossMercy();
+      if (want < core.hp) { var f9 = core.hp / core.max, nr = Math.max(want, core.hp * 0.5); core.hp = nr; core.max = nr / f9; }
+    }
+    // 探照灯（光を吸う灯り）: 陸のほうをゆっくりなめる。灯りの中にいると、影がわいて少し痛い。灯台の光を浴びると、しばらく くらむ
+    if (ph >= 3 && B.t % 8 === 0 && Z.motes.length < 300) Z.motes.push({ x: core.x + (rng() - 0.5) * 170, y: Z.camY - 10, t: 0, tx: core.x, ty: core.y - 10, sp: 2.6 });      // 月の光が、芯へ吸われていく
+    B.bph += ph >= 3 ? 0.0155 : 0.011; B.beamA = -PI / 2 + Math.sin(B.bph) * 0.95; var lx = B.x + 20, ly = B.y - 30;
+    if (B.blind > 0) { B.blind--; B.beamT = 0; if (B.blind % 9 === 0) spark(lx, ly - 20, 2, ['#ffe8a0', '#ffffff'], 1.2); }
+    else {
+      var bdx = Z.x - lx, bdy = Z.y - 6 - ly, bd = Math.hypot(bdx, bdy), ba = Math.atan2(bdy, bdx) - B.beamA; while (ba > PI) ba -= PI * 2; while (ba < -PI) ba += PI * 2;
+      if (Z.state === 'play' && bd < 320 && Math.abs(ba) < 0.15) { if (++B.beamT % 30 === 0) { for (i = 0; i < 3; i++) { var a = rng() * PI * 2; spawnAt('kage', Z.x + Math.cos(a) * 60, Z.y + Math.sin(a) * 45, { rise: true }); } Z.hp = Math.max(1, Z.hp - 3); pop(Z.x, Z.y - 40, '光を吸われた', '#bfe4ff'); once('beam', 'aoi', 'あの灯りの中は、だめ……！　光を吸われる！', 140); } } else B.beamT = 0;
+    }
+    if (!Z.light.on && B.t === 260) sayQ('aoi', '東の灯台をともせば、あの灯りに 勝てるかも……。', 140);
+    // 砲台の砲弾（落ちる所に印）。片方がこわれると、残りは二人をつらぬく線に 5 発の連射
+    [tL, tR].forEach(function (p, pi) {
+      if (p.hp <= 0 || --B.cd[p.id] > 0) return;
+      var solo = (pi ? tL : tR).hp <= 0; B.cd[p.id] = (solo ? 84 : 96) + (rng() * 30 | 0);
+      if (solo) { var ax = Z.x - p.x, ay = Z.y - p.y, al = Math.hypot(ax, ay) || 1; for (j = 0; j < 5; j++) Z.marks.push({ k: 'shell', x: Z.x + ax / al * (j - 2) * 24 + (rng() - 0.5) * 6, y: Z.y + ay / al * (j - 2) * 24 + (rng() - 0.5) * 6, sx: p.x, sy: p.y - 8, t: -j * 5, T: 56, r: 18, dmg: 16 * dK() }); }
+      else for (j = 0; j < 3; j++) Z.marks.push({ k: 'shell', x: Z.x + (j - 1) * 26 + (rng() - 0.5) * 20, y: Z.y + (rng() - 0.5) * 24, sx: p.x, sy: p.y - 8, t: -j * 6, T: 56, r: 20, dmg: 16 * dK() });
+      R.snd('fire');
+    });
     // 甲板から影を放つ
-    if (--B.cd.launch <= 0) { B.cd.launch = ph2 ? 260 : 340; for (var k = 0; k < 7; k++) spawnAt('kage', B.x + (k - 3) * 22, SEA * T - 6, { rise: true }); sfx('roar', 30); }
-    if (ph2 && B.open > 0.9) {
-      // 吸光砲: 岸にそって横一線（予告のあと）
-      if (!B.laser && --B.cd.laser <= 0) { B.laser = { y: clamp(Z.y - 6, SEA * T - 170, SEA * T - 14), t: 0 }; R.snd('lock'); }
-      if (B.laser) { var Lz = B.laser; Lz.t++; if (Lz.t === 60) { R.snd('rail'); Z.shake = 8; Z.flash = 0.3; } if (Lz.t > 60 && Lz.t < 90 && Z.state === 'play' && Math.abs(Z.y - 6 - Lz.y) < 9) hurt(22 * dK(), 'laser'); if (Lz.t >= 92) { B.laser = null; B.cd.laser = 230; } }
-      // 吸いこみ: 船のほうへ引っぱられる
-      if (B.pullT > 0) { B.pullT--; var px = B.x - Z.x, py = (SEA * T) - Z.y, pd = Math.hypot(px, py) || 1; if (Z.dashT <= 0) { var nx = Z.x + px / pd * 0.5, ny = Z.y + py / pd * 0.5; if (!blockedP(nx, Z.y)) Z.x = nx; if (!blockedP(Z.x, ny)) Z.y = ny; } if (B.pullT % 12 === 0) Z.motes.push({ x: Z.x + (rng() - 0.5) * 80, y: Z.y + (rng() - 0.5) * 60, t: 0, tx: B.x, ty: B.y - 20, sp: 3 }); }
-      else if (--B.cd.pull <= 0) { B.pullT = 150; B.cd.pull = 460; say('kurenai', '吸いこまれる……！　足をふんばって！', 110, true); R.snd('gust'); }
-      // 芯からの泡の弾
-      if (--B.cd.bub <= 0) { B.cd.bub = 110; var a0 = Math.atan2(Z.y - 8 - core.y, Z.x - core.x); for (var b = -2; b <= 2; b++) { var aa = a0 + b * 0.22; Z.shots.push({ x: core.x, y: core.y - 6, vx: Math.cos(aa) * 1.9, vy: Math.sin(aa) * 1.9, t: 0, dmg: 12 * dK(), r: 5, bub: true }); } sfx('enemy_shot', 8); }
+    if (--B.cd.launch <= 0) { B.cd.launch = ph >= 3 ? 210 : ph === 2 ? 260 : 340; var nk = ph >= 3 ? 9 : 7; for (k = 0; k < nk; k++) spawnAt('kage', B.x + (k - (nk - 1) / 2) * 22, SEA * T - 6, { rise: true }); sfx('roar', 30); }
+    // 上陸艇
+    if (--B.cd.boat <= 0) { B.cd.boat = ph === 1 ? 780 : ph === 2 ? 960 : 840; bossBoat(); }
+    B.boats = B.boats.filter(function (q) {
+      q.t++;
+      if (q.t === q.T) { var nH = ph === 1 ? 3 : 2; for (var h = 0; h < nH; h++) spawnAt('hei', q.tx + (h - (nH - 1) / 2) * 14, SEA * T - 8 - (h % 2) * 6, { rise: true }); if (ph >= 2) spawnAt('tate', q.tx, SEA * T - 20, { rise: true }); sfx('land', 6); spark(q.tx, SEA * T - 2, 10, ['#bfe4ff', '#ffffff'], 1.6); }
+      return q.t < q.T + 60;
+    });
+    // 花火（待合所から）
+    if (--B.cd.fw <= 0) { B.cd.fw = 480; fwVolley(false); }
+    if (ph >= 2 && B.open > 0.9) {
+      // 吸光砲: 岸にそって横一線（予告のあと）。第 3 段は、光の柱と同時（十字）
+      if (!B.laser && --B.cd.laser <= 0) { B.laser = { y: clamp(Z.y - 6, SEA * T - 170, SEA * T - 14), t: 0 }; R.snd('lock'); if (ph >= 3 && !B.cols) startCols(true); }
+      if (B.laser) { var Lz = B.laser; Lz.t++; if (Lz.t === 60) { R.snd('rail'); Z.shake = 8; Z.flash = 0.3; } if (Lz.t > 60 && Lz.t < 90 && Z.state === 'play' && Math.abs(Z.y - 6 - Lz.y) < 9) hurt(22 * dK(), 'laser'); if (Lz.t >= 92) { B.laser = null; B.cd.laser = ph >= 3 ? 210 : 240; } }
+      // 光の柱: 縦一線（予告のあと）
+      if (!B.cols && --B.cd.col <= 0) startCols(false);
+      if (B.cols) {
+        var C = B.cols; C.t++; if (C.t === C.T) { sfx('rail', 4); Z.shake = Math.max(Z.shake, 6); }
+        if (C.t > C.T && C.t < C.T + 26 && Z.state === 'play') for (i = 0; i < C.xs.length; i++) if (Math.abs(Z.x - C.xs[i]) < 9) { hurt(20 * dK(), 'pillar'); break; }
+        if (C.t >= C.T + 28) { B.cols = null; B.cd.col = ph >= 3 ? 270 : 310; }
+      }
+      // 吸いこみ: 船のほうへ引っぱられる（第 3 段は強い）
+      if (B.pullT > 0) { B.pullT--; var px = B.x - Z.x, py = (SEA * T) - Z.y, pd = Math.hypot(px, py) || 1, pk = ph >= 3 ? 0.72 : 0.5; if (Z.dashT <= 0) { var nx = Z.x + px / pd * pk, ny = Z.y + py / pd * pk; if (!blockedP(nx, Z.y)) Z.x = nx; if (!blockedP(Z.x, ny)) Z.y = ny; } if (B.pullT % 12 === 0) Z.motes.push({ x: Z.x + (rng() - 0.5) * 80, y: Z.y + (rng() - 0.5) * 60, t: 0, tx: B.x, ty: B.y - 20, sp: 3 }); }
+      else if (--B.cd.pull <= 0) { B.pullT = 150; B.cd.pull = ph >= 3 ? 400 : 460; say('kurenai', '吸いこまれる……！　足をふんばって！', 110, true); R.snd('gust'); }
+      // 芯からの泡の弾。第 3 段は 7 つの扇、4 回に 1 回は輪
+      if (--B.cd.bub <= 0) {
+        B.cd.bub = ph >= 3 ? 94 : 110; B.bubN++; var a0 = Math.atan2(Z.y - 8 - core.y, Z.x - core.x), nb = ph >= 3 ? 3 : 2, b, aa;
+        if (ph >= 3 && B.bubN % 4 === 0) for (b = 0; b < 14; b++) { aa = b / 14 * PI * 2 + B.t * 0.01; Z.shots.push({ x: core.x, y: core.y - 6, vx: Math.cos(aa) * 1.5, vy: Math.sin(aa) * 1.5, t: 0, dmg: 12 * dK(), r: 5, bub: true, slow: 44 }); }
+        else for (b = -nb; b <= nb; b++) { aa = a0 + b * 0.22; Z.shots.push({ x: core.x, y: core.y - 6, vx: Math.cos(aa) * 1.9, vy: Math.sin(aa) * 1.9, t: 0, dmg: 12 * dK(), r: 5, bub: true, slow: 44 }); }
+        sfx('enemy_shot', 8);
+      }
+      // 砲弾の雨（第 3 段）: 吸った光のかたまりが、まわりに落ちる
+      if (ph >= 3 && --B.cd.rain <= 0) { B.cd.rain = 176; for (j = 0; j < 5; j++) Z.marks.push({ k: 'shell', x: Z.x + (rng() - 0.5) * 170, y: Z.y + (rng() - 0.5) * 110, sx: core.x, sy: core.y - 22, t: -j * 8, T: 60, r: 18, dmg: 16 * dK() }); R.snd('fire'); }
     }
   }
-  function hitPart(p, dmg) {
-    var B = Z.boss; if (p.hp <= 0) return;
-    if (p.id === 'core') dmg *= 1.0;
-    p.hp -= dmg; p.flash = 4; if (rng() < 0.45) pop(p.x + (rng() - 0.5) * 16, p.y - 20, String(Math.round(dmg)), '#ffd0a0');
-    if (p.hp <= 0) {
-      p.hp = 0; R.snd('explosion'); Z.shake = 9; Z.flash = 0.35; spark(p.x, p.y, 30, ['#ff8a3a', '#ffd36a', '#ffffff'], 2.6); ring(p.x, p.y, 40, '#ffb04a', 22);
-      if (p.id !== 'core') { banner(p.id === 'tL' ? '左の砲台を、こわした' : '右の砲台を、こわした', '#ffd36a', 90); for (var i = 0; i < 10; i++) dropGem(p.x + (rng() - 0.5) * 30, SEA * T - 10 - rng() * 20, 4); }
-      else { B.dead = true; B.deadT = 0; B.laser = null; B.pullT = 0; R.snd('boss_die'); Z.flash = 0.7; if (R.GX && R.GX.gainExp) R.GX.gainExp(30); goal(); }
+  function hitPart(p, dmg, help, quiet) {      // help = 花火・灯台・ドラム缶・紅蒼交錯の助け（傷の速さには数えず、歯止めも受けない）。quiet = 歯止めの下ささえ（数字を出さない）
+    var B = Z.boss; if (p.hp <= 0 || B.dead || B.fin || B.trans > 0) return;
+    B.f0 = true;
+    if (!help) {      // 二人の武器: 強さは そのまま測り、通る傷には上限をかける
+      var pool = stagePool(B), room = Math.max(0, B.bk) * pool;
+      B.stD += Math.min(dmg, p.hp); B.hitT = 0; B.lastP = p;
+      if (dmg > room) dmg = room; B.bk -= dmg / pool; B.fd += dmg / pool;
+      if (dmg < 0.5) { p.flash = 2; return; }
     }
+    p.hp -= dmg; if (!quiet) { p.flash = 4; if (rng() < 0.45) pop(p.x + (rng() - 0.5) * 16, p.y - 20, String(Math.round(dmg)), help ? '#ffe8a0' : '#ffd0a0'); }
+    if (p.hp > 0) return;
+    p.hp = 0; R.snd('explosion'); Z.shake = 9; Z.flash = 0.35; spark(p.x, p.y, 30, ['#ff8a3a', '#ffd36a', '#ffffff'], 2.6); ring(p.x, p.y, 40, '#ffb04a', 22);
+    if (p.id !== 'core') {
+      banner(p.id === 'tL' ? '左の砲台を、こわした' : '右の砲台を、こわした', '#ffd36a', 90); for (var i = 0; i < 10; i++) dropGem(p.x + (rng() - 0.5) * 30, SEA * T - 10 - rng() * 20, 4);
+      if (B.parts[0].hp <= 0 && B.parts[1].hp <= 0) bossStage2(); else sayQ('kurenai', 'ひとつ こわした！　のこりの砲台が、あばれてる！', 120);
+    }
+    else if (B.ph === 2) bossStage3();
+    else bossFinish();
   }
   function startBoss() {
+    bossTries++;
     Z.boss = newBoss(); bossParts(); Z.marks = Z.marks.filter(function (m) { return m.k !== 'ink'; });
     banner('潮が、変わった', '#bfe4ff', 140, 'THE TIDE TURNS'); R.snd('mirror');
     if (Z.mid && !Z.mid.dead) { spark(Z.mid.x, Z.mid.y - 20, 30, ['#3a2a6a', '#b08aff', '#ffffff'], 2.2); ring(Z.mid.x, Z.mid.y - 10, 60, '#b08aff', 24); Z.mid = null; Z.midDone = true; }   // しずめきれなかった大ダコは、船が来ると海へ帰る
@@ -33290,6 +33861,7 @@ RB.Shooter = {
   function updPlayer() {
     var p = G.pl, B = R.Surv.debug.auto ? bot() : null, i;
     var inp = B || { mx: (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), my: (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0), dash: I.hit.dash || I.hit.jump, cross: I.hit.special || I.hit.cross, sw: I.hit.switch };
+    var fin = Z.boss && !Z.boss.dead ? Z.boss.fin : null; if (fin && fin.go) inp = { mx: 0, my: 0, dash: false, cross: false, sw: false };      // とどめの間は、動かない
     var mx = inp.mx, my = inp.my, ml = Math.hypot(mx, my);
     if (Z.inv > 0) Z.inv--; if (Z.hurtT > 0) Z.hurtT--; if (Z.dashCd > 0) Z.dashCd--; if (Z.swapT > 0) Z.swapT--; if (Z.crossT > 0) Z.crossT--;
     Z.an.kurenai = Math.max(0, Z.an.kurenai - 1); Z.an.aoi = Math.max(0, Z.an.aoi - 1);
@@ -33299,11 +33871,12 @@ RB.Shooter = {
     // 交代（前に立つほうの武器が少し強い）
     if (inp.sw && Z.swapT <= 0) { p.who = other(p.who); Z.swapT = 20; R.snd('switch'); spark(Z.x, Z.y - 14, 12, [COL[p.who], '#ffffff'], 1.8); circleHit(Z.x, Z.y - 6, 40, 12 * mightK(), 3, {}); ring(Z.x, Z.y - 6, 40, COL[p.who], 16); var fx = Z.fx2, fy = Z.fy2; Z.fx2 = Z.x; Z.fy2 = Z.y; if (!blockedP(fx, fy)) { Z.x = fx; Z.y = fy; } Z.hist = []; }
     // 紅蒼交錯
-    if (inp.cross) { if (Z.cross >= 100 && Z.crossT <= 0) crossArt(); else if (Z.cross < 100) R.snd('deny'); }
+    if (inp.cross) { if (fin) bossFinishGo(); else if (Z.cross >= 100 && Z.crossT <= 0) crossArt(); else if (Z.cross < 100) R.snd('deny'); }
     // ダッシュ
-    if (inp.dash && Z.dashCd <= 0 && Z.dashT <= 0) { Z.dashT = 10; Z.dashCd = dashMax(); Z.dvx = ml > 0 ? mx / ml : Z.ax; Z.dvy = ml > 0 ? my / ml : Z.ay; Z.inv = Math.max(Z.inv, 16); R.snd('dash'); }
-    var spd, vx, vy;
-    if (Z.dashT > 0) { Z.dashT--; vx = Z.dvx * 3.6; vy = Z.dvy * 3.6; spark(Z.x, Z.y - 4, 1, [COL[p.who]], 0.4); }
+    if (inp.dash && Z.dashCd <= 0 && Z.dashT <= 0) { Z.dashT = 10; Z.dashCd = dashMax(); Z.dvx = ml > 0 ? mx / ml : Z.ax; Z.dvy = ml > 0 ? my / ml : Z.ay; Z.inv = Math.max(Z.inv, 16); R.snd('dash'); Z.dsk = skl(p.who) ? p.who : null; Z.dashSet = {}; }
+    var spd, vx, vy, dEnd = false;
+    if (Z.backT > 0) Z.backT--;
+    if (Z.dashT > 0) { Z.dashT--; dEnd = Z.dashT === 0; vx = Z.dvx * 3.6; vy = Z.dvy * 3.6; spark(Z.x, Z.y - 4, 1, [COL[p.who]], 0.4); }
     else { spd = 1.25 * (1 + 0.08 * pl('spd')) * (bl('bWind') ? 1.12 : 1) * (inInk() ? 0.55 : 1); vx = ml > 0 ? mx / ml * spd : 0; vy = ml > 0 ? my / ml * spd : 0; }
     Z.moving = Math.abs(vx) + Math.abs(vy) > 0.01;
     if (Z.moving) {
@@ -33311,12 +33884,28 @@ RB.Shooter = {
       for (i = 0; i < n; i++) { if (!blockedP(Z.x + vx / n, Z.y)) Z.x += vx / n; else nudge(0, vx); if (!blockedP(Z.x, Z.y + vy / n)) Z.y += vy / n; else nudge(1, vy); }
       Z.walkA++;
     }
+    if (Z.dsk && (Z.dashT > 0 || dEnd)) dashSkill(dEnd);
     // ついてくる、もう一人（歩いた道を、少しうしろから）
     var hl = Z.hist[Z.hist.length - 1]; if (!hl || Math.hypot(hl.x - Z.x, hl.y - Z.y) > 2) Z.hist.push({ x: Z.x, y: Z.y }); if (Z.hist.length > 40) Z.hist.shift();
     var tgt = Z.hist.length > 9 ? Z.hist[Z.hist.length - 10] : null, ox = Z.fx2, oy = Z.fy2;
     if (tgt) { Z.fx2 += (tgt.x - Z.fx2) * 0.3; Z.fy2 += (tgt.y - Z.fy2) * 0.3; }
     else if (Math.hypot(Z.x - Z.fx2, Z.y - Z.fy2) > 22) { Z.fx2 += (Z.x - Z.fx2) * 0.08; Z.fy2 += (Z.y - Z.fy2) * 0.08; }
     Z.fmoving = Math.hypot(Z.fx2 - ox, Z.fy2 - oy) > 0.3; if (Math.abs(Z.fx2 - ox) > 0.2) Z.ffa = Z.fx2 > ox ? 1 : -1;
+  }
+  // 特技（2026-12-05 の強化。ユーザーが選んだ「終盤の育てる楽しさ」の「紅と蒼それぞれの特技」。中身と数字は、私の解釈）: 前に立っているほうのダッシュが変わる
+  function dashSkill(end) {
+    var who = Z.dsk, r = skl(who), K = mightK() * (1 + 0.02 * Z.lv);
+    if (who === 'kurenai') {      // 紅の突進: ダッシュの道すじの影を斬りぬける。3 段めは、終わりに ぐるりと なぎはらう
+      var rr = [0, 15, 21, 21][r] * areaK(), n = circleHit(Z.x, Z.y - 6, rr, [0, 34, 46, 46][r] * K, 2.6, Z.dashSet);
+      if (n) sfx('hit', 4);
+      Z.dashFx = { t: 0, a: Math.atan2(Z.dvy, Z.dvx), r: rr };
+      if (end && r >= 3) { Z.sweeps.push({ who: 'kurenai', t: 0, n: 14, r: 46 * areaK(), arcs: [Z.fa, Z.fa + PI * 2 / 3, Z.fa - PI * 2 / 3], dmg: 60 * K, hit: {}, two: false }); Z.an.kurenai = 12; sfx('slash_red1', 4); }
+    } else if (end) {      // 蒼の残月: ダッシュのあと ふりむいて、来た道へ矢を扇に放つ（追ってくる影へ）
+      var n2 = [0, 5, 7, 9][r], back = Math.atan2(-Z.dvy, -Z.dvx), dm = [0, 16, 18, 20][r] * K;
+      for (var i = 0; i < n2; i++) { var a = back + (i - (n2 - 1) / 2) * 0.15; Z.proj.push({ k: 'arrow', x: Z.x, y: Z.y - 8, vx: Math.cos(a) * 5.4, vy: Math.sin(a) * 5.4, r: 4, dmg: dm, pierce: r >= 2 ? 3 : 2, hit: {}, life: 44, t: 0, slow: r >= 3 ? 90 : 0 }); }
+      Z.an.aoi = 12; Z.backT = 12; Z.backF = Math.cos(back) >= 0 ? 1 : -1; ring(Z.x, Z.y - 8, 26, COL.aoi, 12); sfx('slash_blue1', 4);
+    }
+    if (end) Z.dsk = null;
   }
   function nudge(axis, v) {
     var s = v > 0 ? 1 : -1, k;
@@ -33331,7 +33920,7 @@ RB.Shooter = {
     var dmg = (60 + Z.lv * 10) * mightK();
     Z.en.forEach(function (e) { if (e.dead || Math.abs(e.x - Z.camX - W / 2) > W / 2 + 20 || Math.abs(e.y - Z.camY - H / 2) > H / 2 + 20) return; e.stun = Math.max(e.stun, 40); hitEnemy(e, dmg, e.x - Z.x, e.y - Z.y, 3); });
     if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') hitMid(dmg * 2.5);
-    if (Z.boss && Z.boss.st === 'fight') Z.boss.parts.forEach(function (q) { if (q.hp > 0 && (q.id !== 'core' || Z.boss.open > 0.7)) hitPart(q, dmg * 3); });
+    if (Z.boss && Z.boss.st === 'fight') Z.boss.parts.forEach(function (q) { if (q.hp > 0 && (q.id !== 'core' || coreOpen(Z.boss))) hitPart(q, clamp(dmg * 3, q.max * 0.06, q.max * 0.15), true); });      // 船には、その部品の体力の 6〜15%（船の体力は二人の強さで変わるので、割合で。傷の速さには数えない）
     if (Z.hebi && !Z.hebi.dead && Z.hebi.z < 0.5) hitHebi(dmg * 2.5);
     Z.crates.forEach(function (c) { if (!c.br && Math.abs(c.x - Z.camX - W / 2) < W / 2 && Math.abs(c.y - Z.camY - H / 2) < H / 2) breakCrate(c); });
     once('cross', 'kurenai', 'これが、あたしたちの……紅蒼交錯！', 120);
@@ -33348,7 +33937,8 @@ RB.Shooter = {
       return true;
     });
     Z.items = Z.items.filter(function (it) {
-      it.t++; if (Math.hypot(Z.x - it.x, Z.y - it.y) > 14) return true;
+      it.t++; if (it.fall > 0) { if (--it.fall === 0) { sfx('land', 4); spark(it.x, it.y - 4, 8, ['#ffffff', '#9dffb0'], 1.4); } return true; }      // 飛んでくる差し入れ
+      if (Math.hypot(Z.x - it.x, Z.y - it.y) > 14) return true;
       if (it.k === 'sugar') { var hv = Math.round(Z.max * 0.35); Z.hp = Math.min(Z.max, Z.hp + hv); pop(Z.x, Z.y - 44, '黒糖 +' + hv, '#9dffb0', true); R.snd('potion'); once('sugar', 'kurenai', 'あまーい！　ほのかちゃんの、おばあちゃんの黒糖だ！', 130); }
       else if (it.k === 'shell') { Z.vacuum = 120; pop(Z.x, Z.y - 44, 'ほら貝', '#ffe8c0', true); R.snd('checkpoint'); }
       else if (it.k === 'bell') { Z.freeze = 200; pop(Z.x, Z.y - 44, '月の鈴', '#ffe08a', true); R.snd('seal'); ring(Z.x, Z.y - 8, 120, '#ffe08a', 26); }
@@ -33364,10 +33954,11 @@ RB.Shooter = {
     while (Z.exp >= need(Z.lv)) { Z.exp -= need(Z.lv); Z.lv++; Z.lvQ++; Z.maxLv = Math.max(Z.maxLv, Z.lv); }
     if (Z.lvQ > 0 && !Z.menu) openMenu('lv');
   }
-  function options(n) {      // レベルアップで選べるもの（進化は、月の宝箱からだけ）
+  function options(n) {      // レベルアップで選べるもの（進化と合わせ技は、月の宝箱からだけ）。Lv5 の武器は「極み」、Lv6 からは二人の「特技」も出る
     var cand = [];
-    WP.forEach(function (w) { var L = wl(w.id); if (L > 0 && L < 5) cand.push({ t: 'w', id: w.id, wt: 1.5 }); else if (!L && Z.wpO.length < 6) cand.push({ t: 'w', id: w.id, wt: 1 }); });
+    WP.forEach(function (w) { var L = wl(w.id); if (L > 0 && L < 5) cand.push({ t: 'w', id: w.id, wt: 1.5 }); else if (!L && Z.wpO.length < 6) cand.push({ t: 'w', id: w.id, wt: 1 }); else if (L >= 5 && ul(w.id) < 5) cand.push({ t: 'u', id: w.id, wt: 1.2 }); });
     PS.forEach(function (p) { var L = pl(p.id); if (L > 0 && L < 5) cand.push({ t: 'p', id: p.id, wt: 1.1 }); else if (!L && Z.psO.length < 6) cand.push({ t: 'p', id: p.id, wt: 0.8 }); });
+    if (Z.lv >= 6) ['kurenai', 'aoi'].forEach(function (w) { if (skl(w) < 3) cand.push({ t: 'sk', id: w, wt: 0.9 }); });
     var L2 = [];
     while (L2.length < n && cand.length) { var s = 0, j; for (j = 0; j < cand.length; j++) s += cand[j].wt; var r = rng() * s; for (j = 0; j < cand.length; j++) { r -= cand[j].wt; if (r < 0) break; } j = Math.min(j, cand.length - 1); L2.push(cand[j]); cand.splice(j, 1); }
     if (!L2.length) { L2.push({ t: 'heal' }); L2.push({ t: 'cross' }); }
@@ -33386,11 +33977,11 @@ RB.Shooter = {
     return r < 0.06 + lk * 0.5 ? 5 : r < 0.32 + lk ? 3 : 1;
   }
   function evoReady() { for (var i = 0; i < WP.length; i++) { var w = WP[i]; if (wl(w.id) >= 5 && !evo(w.id) && pl(w.ev) > 0) return w.id; } return null; }
-  function chestPick() {      // 進化 → 合わせ技 → 持っている武器・強化の Lv アップ → 回復か交錯
+  function chestPick() {      // 進化 → 合わせ技 → 持っている武器・強化の Lv アップと、Lv5 の武器の極み → 回復か交錯
     var ev = evoReady(); if (ev) return { t: 'ev', id: ev };
-    if (evo('scythe') && evo('arrow') && !Z.uni) return { t: 'uni' };
+    var ur = uniReady(); if (ur) return { t: 'uni', id: ur };
     var c = [];
-    Z.wpO.forEach(function (id) { if (wl(id) < 5) { c.push({ t: 'w', id: id }); c.push({ t: 'w', id: id }); } });      // 武器は 2 倍出やすい
+    Z.wpO.forEach(function (id) { if (wl(id) < 5) { c.push({ t: 'w', id: id }); c.push({ t: 'w', id: id }); } else if (ul(id) < 5) c.push({ t: 'u', id: id }); });      // 武器は 2 倍出やすい
     Z.psO.forEach(function (id) { if (pl(id) < 5) c.push({ t: 'p', id: id }); });
     if (c.length) return c[(rng() * c.length) | 0];
     return rng() < 0.5 ? { t: 'heal' } : { t: 'cross' };
@@ -33405,12 +33996,26 @@ RB.Shooter = {
     if (o.t === 'w') { if (!wl(o.id)) { Z.wpO.push(o.id); Z.cd[o.id] = 20; } Z.wp[o.id] = wl(o.id) + 1; c = WPI[o.id].c; s = WPI[o.id].nm + (Z.wp[o.id] > 1 ? ' Lv' + Z.wp[o.id] : ''); }
     else if (o.t === 'p') { if (!pl(o.id)) Z.psO.push(o.id); Z.ps[o.id] = pl(o.id) + 1; c = PSI[o.id].c; s = PSI[o.id].nm + (Z.ps[o.id] > 1 ? ' Lv' + Z.ps[o.id] : ''); if (o.id === 'vit') { Z.max = maxHp(); Z.hp = Math.min(Z.max, Z.hp + 15); } }
     else if (o.t === 'ev') { Z.evo[o.id] = true; c = WPI[o.id].c; s = '進化！ ' + WPI[o.id].evn; banner(WPI[o.id].evn, c, 110, '― 進化 ―'); Z.flash = 0.4; if (!quiet) R.snd('special_red'); }
-    else if (o.t === 'uni') { Z.uni = true; Z.cd.uni = 90; c = '#ffffff'; s = '合わせ技！ 紅蒼一閃'; banner('紅蒼一閃', '#ffffff', 130, '― 合わせ技 ―'); Z.flash = 0.5; sayQ('kurenai', 'へへっ……あたしと蒼の、合わせ技！', 120); }
+    else if (o.t === 'uni') {
+      var u0 = UNII[o.id] || UNIS[0]; if (u0.id === 'isen') { Z.uni = true; Z.cd.uni = 90; } else { Z.un[u0.id] = 1; Z.cd[u0.id] = 60; }
+      c = u0.c; s = '合わせ技！ ' + u0.nm; banner(u0.nm, u0.c, 130, '― 合わせ技 ―'); Z.flash = 0.5;
+      if (u0.id === 'isen') sayQ('kurenai', 'へへっ……あたしと蒼の、合わせ技！', 120); else onceQ('uni2', 'aoi', '武器と武器が、ひびき合ってる……。ふふっ、きれいね。', 130);
+    }
+    else if (o.t === 'u') {      // 極み
+      Z.ult[o.id] = ul(o.id) + 1; c = '#ffd36a'; s = wName(o.id) + ' 極み ' + Z.ult[o.id];
+      if (Z.ult[o.id] >= 5) { banner(wName(o.id), '#ffd36a', 110, '― 極み ―'); if (!quiet) R.snd('rankup'); }
+      onceQ('ult', 'aoi', '同じ武器を、もっと深く……。これが「極み」ね。', 130);
+    }
+    else if (o.t === 'sk') {      // 二人の特技
+      Z.sk[o.id] = skl(o.id) + 1; c = SKI[o.id].c; s = SKI[o.id].nm + (Z.sk[o.id] > 1 ? ' ' + Z.sk[o.id] + ' 段め' : '');
+      if (o.id === 'kurenai') onceQ('skK', 'kurenai', 'へへっ、あたしが前のとき、ダッシュで斬りぬけるよ！', 140); else onceQ('skA', 'aoi', '私が前のとき、ダッシュのあと ふりむいて射るね。', 140);
+    }
     else if (o.t === 'bl') { Z.bless[o.id] = 1; var b = BLI[o.id]; c = b.c; s = b.nm; banner(b.nm, c, 100, '― 祈り ―'); if (o.id === 'bLife') { Z.max = maxHp(); Z.hp = Z.max; } if (o.id === 'bCross') Z.cross = 100; if (o.id === 'bLuck') Z.rer += 3; }
     else if (o.t === 'heal') { Z.hp = Math.min(Z.max, Z.hp + 40); s = '体力 +40'; c = '#9dffb0'; }
     else if (o.t === 'cross') { Z.cross = 100; s = '交錯ゲージ満タン'; c = '#ffb0e0'; }
     if (!quiet) { spark(Z.x, Z.y - 14, 18, [c, '#ffffff'], 1.8); ring(Z.x, Z.y - 8, 30, c, 20); pop(Z.x, Z.y - 50, s, c, true); }
     if ((o.t === 'w' || o.t === 'p') && evoReady() && !Z.tut.evoHint) onceQ('evoHint', 'aoi', '……この武器、もっと強くなれそう。月の宝箱を開けてみよう。', 150);
+    if (!quiet && o.t === 'w' && uniReady() && !Z.tut.uniHint) onceQ('uniHint', 'kurenai', 'ねえ蒼、この 2 つ、合わせられそう！　月の宝箱を開けよう！', 150);
   }
   function updMenu() {
     var M = Z.menu, B = R.Surv.debug.auto; M.t++;
@@ -33418,7 +34023,7 @@ RB.Shooter = {
     if (M.kind === 'chest') {      // ひとつずつ出てきて、そのたびに受けとる。J・Enter で早送り → 閉じる
       var R0 = 50, RS = 22, end = R0 + M.n * RS;
       if (ok && M.t < end) { M.t = end; ok = false; }
-      for (var i = M.items.length; i < M.n && M.t >= R0 + i * RS; i++) { var o0 = chestPick(); M.items.push(o0); take(o0, true); o0.lv = o0.t === 'w' ? wl(o0.id) : o0.t === 'p' ? pl(o0.id) : 0; R.snd(o0.t === 'ev' ? 'special_red' : o0.t === 'uni' ? 'special_blue' : i === M.n - 1 ? 'rankup' : 'crystal'); if (o0.t === 'ev' || o0.t === 'uni') Z.flash = 0; }
+      for (var i = M.items.length; i < M.n && M.t >= R0 + i * RS; i++) { var o0 = chestPick(); M.items.push(o0); take(o0, true); o0.lv = o0.t === 'w' ? wl(o0.id) : o0.t === 'p' ? pl(o0.id) : o0.t === 'u' ? ul(o0.id) : 0; R.snd(o0.t === 'ev' ? 'special_red' : o0.t === 'uni' ? 'special_blue' : i === M.n - 1 ? 'rankup' : 'crystal'); if (o0.t === 'ev' || o0.t === 'uni') Z.flash = 0; }
       if (M.t >= end + 16 && (ok || (B && M.t >= end + 50))) { Z.menu = null; R.snd('select'); spark(Z.x, Z.y - 14, 18, ['#ffe08a', '#ffffff'], 1.8); ring(Z.x, Z.y - 8, 34, '#ffe08a', 20); if (Z.lvQ > 0) openMenu('lv'); }
       return;
     }
@@ -33453,9 +34058,9 @@ RB.Shooter = {
       if (!Z.boss && Z.time >= LIMIT) { startBoss(); if (Z.state !== 'play') { cam(); return; } }
       if (Z.time === 60 * 60 * 5 - 60 * 8 && !Z.midDone) say('aoi', '……海の中で、なにか大きなものが動いた。', 140, true);
       if (Z.time === LIMIT - 60 * 30) say('kurenai', 'もうすぐ潮が変わる！　あと少し！', 130, true);
-      Z.max = maxHp();
+      Z.max = maxHp(); Z.dps += (Z.dpsAcc * 60 - Z.dps) * 0.0015; Z.dpsAcc = 0;
       updPlayer(); flowUpd(); gridBuild(); spawnTick(); weapons(); updWeapons(); updEnemies(); updMid(); updHebi(); updBoss(); updShots(); updPickups();
-      updTown(); updLanterns(); updShrine(); updEclipse();
+      updTown(); updLanterns(); updShrine(); updEclipse(); updDrums(); updTaiko();
       if (Z.chestQ.length && !Z.menu && --Z.chestT <= 0) { openChest(Z.chestQ.shift()); Z.chestT = 40; }
       if (Z.ckQ > 0 && --Z.ckQ === 0 && Z.ck < Z.ckTo) { snapshot(Z.ckTo); Z.ck = Z.ckTo; if (Z.ckTo === 2) midTalk(); }   // 先の印より古い印で、上書きしない
       Z.inks = Z.inks.filter(function (q) { return ++q.t < q.life; });
@@ -33472,7 +34077,7 @@ RB.Shooter = {
   }
   function updShots() {
     Z.shots = Z.shots.filter(function (s) {
-      s.x += s.vx; s.y += s.vy; s.t++;
+      var sk = s.slow ? 0.3 + 0.7 * Math.min(1, s.t / s.slow) : 1; s.x += s.vx * sk; s.y += s.vy * sk; s.t++;      // 船の泡は、はじめは ゆっくり
       if (s.t > 240 || (!s.bub && colAt(s.x, s.y + 6) === 1)) return false;
       if (Z.state === 'play' && Math.hypot(s.x - Z.x, s.y - (Z.y - 8)) < s.r + 3) { if (hurt(s.dmg, s.bub ? 'bubble' : s.ink ? 'hebiInk' : 'shot')) return false; }
       return true;
@@ -33485,6 +34090,7 @@ RB.Shooter = {
   function cam() {
     var tx = Z.x - W / 2 + Z.ax * 14, ty = Z.y - 10 - H / 2 + Z.ay * 12;
     if (Z.boss && !Z.boss.dead && Z.boss.st !== 'enter') { tx = (Z.x * 3 + Z.boss.x) / 4 - W / 2; ty = clamp((Z.y + Z.boss.y - 30) / 2 - H / 2, Z.y - H + 40, Z.y - 70); }   // 二人と船のあいだ。二人は画面の上下の端に寄せない
+    if (Z.boss && !Z.boss.dead && Z.boss.fin && Z.boss.fin.go) tx = (Z.x + Z.boss.x) / 2 - W / 2;
     if (Z.boss && ((Z.boss.st === 'enter' && Z.ev.ship) || Z.boss.dead) && (Z.state === 'talk' || Z.state === 'goal')) { tx = Z.boss.x - W / 2 + (Z.x - Z.boss.x) * 0.4; ty = (Z.y + Z.boss.y) / 2 - H / 2 - 10; }
     tx = clamp(tx, 0, MW * T - W); ty = clamp(ty, 0, MH * T - H);
     Z.camX += (tx - Z.camX) * 0.12; Z.camY += (ty - Z.camY) * 0.12;
@@ -33494,13 +34100,16 @@ RB.Shooter = {
     Z.pops = Z.pops.filter(function (q) { q.y -= 0.4; return --q.t > 0; });
     Z.rings = Z.rings.filter(function (q) { return ++q.t < q.n; });
     Z.motes = Z.motes.filter(function (m) { m.t++; var dx = m.tx - m.x, dy = m.ty - m.y, dd = Math.hypot(dx, dy) || 1, sp = m.sp || 2; m.x += dx / dd * sp; m.y += dy / dd * sp; return dd > 4 && m.t < 260; });
+    Z.booms = Z.booms.filter(function (b) { return ++b.t < 16; });
+    if (Z.dashFx && ++Z.dashFx.t > 8) Z.dashFx = null;
+    Z.winK += (winTarget() - Z.winK) * 0.03;
   }
 
   // ================================================================ 自動操作（確認用。R.Surv.debug.auto = true）
   var BOT = { wob: 0 }, BOTF = {};
   function botPick(opts) {
     var best = 0, bs = -1, BS = { bMight: 26, bLife: Z.hp < Z.max * 0.5 ? 30 : 22, bWind: 18, bHarv: 16, bCross: 14, bLuck: 12 };
-    opts.forEach(function (o, i) { var s = o.t === 'ev' ? 100 : o.t === 'w' ? (wl(o.id) ? 30 + wl(o.id) : 24) : o.t === 'p' ? (['mig', 'cd', 'area', 'vit'].indexOf(o.id) >= 0 ? 20 : 12) + pl(o.id) : o.t === 'bl' ? BS[o.id] || 10 : 1; if (s > bs) { bs = s; best = i; } });
+    opts.forEach(function (o, i) { var s = o.t === 'ev' ? 100 : o.t === 'w' ? (wl(o.id) ? 30 + wl(o.id) : 24) : o.t === 'u' ? 22 + ul(o.id) : o.t === 'sk' ? 21 + skl(o.id) : o.t === 'p' ? (['mig', 'cd', 'area', 'vit'].indexOf(o.id) >= 0 ? 20 : 12) + pl(o.id) : o.t === 'bl' ? BS[o.id] || 10 : 1; if (s > bs) { bs = s; best = i; } });
     return best;
   }
   function botField(key, gx, gy) {      // 目的地からの歩数（町の形は変わらないので、一度だけ数える）
@@ -33550,12 +34159,25 @@ RB.Shooter = {
     }
     if (Hh && Hh.warn) { var wdx = Z.x - Hh.warn.x, wdy = Z.y - Hh.warn.y, wd2 = Math.hypot(wdx, wdy) || 1; if (wd2 < Hh.warn.r + 24) { vx += wdx / wd2 * 12; vy += wdy / wd2 * 12; } }
     if (Hh && Hh.coil) { var Co = Hh.coil, cdx = Z.x - Co.cx, cdy = Z.y - Co.cy, cd2 = Math.hypot(cdx, cdy) || 1; if (cd2 < Co.r + 10) { vx += cdx / cd2 * 8; vy += cdy / cd2 * 8; if (Co.r - cd2 < 30) dashOut = true; } }
-    var Bs = Z.boss;
+    var Bs = Z.boss, bN = 0, bux = 0, buy = 0, bcx = 0, bcy = 0, bNear = false;
+    Z.shots.forEach(function (s) {      // 船の泡: 向かってくる泡を まとめて見て、扇の外へ（1 つずつ よけると、となりの泡に当たる）
+      if (!s.bub) return; var dx = Z.x - s.x, dy = Z.y - 8 - s.y, d = Math.hypot(dx, dy) || 1, sl = Math.hypot(s.vx, s.vy) || 1;
+      if (d > 120 || dx * s.vx + dy * s.vy < 0) return; bN++; bux += s.vx / sl; buy += s.vy / sl; bcx += s.x; bcy += s.y; if (d < 15) bNear = true;
+    });
+    if (bN >= 3) { var bl2 = Math.hypot(bux, buy) || 1, sd2 = (Z.x - bcx / bN) * (-buy / bl2) + (Z.y - 8 - bcy / bN) * (bux / bl2), sg2 = sd2 >= 0 ? 1 : -1; vx += -buy / bl2 * sg2 * 9; vy += bux / bl2 * sg2 * 9; }
+    if (bNear && Z.dashCd <= 0) o.dash = true;
+    if (Bs && Bs.st === 'fight' && !Bs.dead && Bs.fin) { o.cross = !Bs.fin.go && Bs.fin.t > 50; return o; }      // とどめ
     if (Bs && Bs.st === 'fight' && !Bs.dead) {
-      var tgtP = null; Bs.parts.forEach(function (p) { if (!tgtP && p.hp > 0 && (p.id !== 'core' || Bs.open > 0.7)) tgtP = p; });
-      if (tgtP) { var gx = tgtP.x + Math.sin(Z.t * 0.01) * 24 - Z.x, gy = SEA * T - 26 - Z.y, gl = Math.hypot(gx, gy) || 1; vx += gx / gl * 1.6; vy += gy / gl * 1.6; }
+      var tgtP = null; Bs.parts.forEach(function (p) { if (!tgtP && p.hp > 0 && (p.id !== 'core' || coreOpen(Bs))) tgtP = p; });
+      if (!tgtP && Bs.ph >= 2) tgtP = Bs.parts[2];      // 芯が閉じている間も、芯の前で待つ
+      if (Bs.cols && Bs.cols.t > 8) Bs.cols.xs.forEach(function (x9) { var d9 = Z.x - x9; if (Math.abs(d9) < 19) vx += (d9 >= 0 ? 1 : -1) * 11; });      // 光の柱
+      if (tgtP) {      // 的の前の岸へ。建物のむこうにいたら、道をたどる（まっすぐ行くと、待合所の裏で引っかかる）
+        var gX = tgtP.x + Math.sin(Z.t * 0.01) * 24, gY = SEA * T - 26, dr9 = Math.hypot(gX - Z.x, gY - Z.y) > 60 && colAt(gX, gY) === 0 ? botDir(botField('bs' + Math.floor(gX / T), gX, gY)) : null;
+        var gx = dr9 ? dr9.x : gX - Z.x, gy = dr9 ? dr9.y : gY - Z.y, gl = Math.hypot(gx, gy) || 1, gw = dr9 ? 2.6 : 1.6; vx += gx / gl * gw; vy += gy / gl * gw;
+      }
       if (Bs.laser && Bs.laser.t > 20) { var ldy = Z.y - 6 - Bs.laser.y; if (Math.abs(ldy) < 22) vy += (ldy >= 0 ? 1 : -1) * 10; }
       if (Bs.pullT > 0) vy -= 2.5;
+      if (Z.hp < Z.max * 0.55) { var sg9 = null, sd9 = 240; Z.items.forEach(function (it) { if (it.k !== 'sugar' || it.fall > 0) return; var d = Math.hypot(it.x - Z.x, it.y - Z.y); if (d < sd9) { sd9 = d; sg9 = it; } }); if (sg9) { vx += (sg9.x - Z.x) / (sd9 || 1) * 5; vy += (sg9.y - Z.y) / (sd9 || 1) * 5; } }      // 体力が減ったら、黒糖へ
       var lx = Bs.x + 20, ly = Bs.y - 30, ba = Math.atan2(Z.y - 6 - ly, Z.x - lx) - Bs.beamA; while (ba > PI) ba -= PI * 2; while (ba < -PI) ba += PI * 2; if (Math.abs(ba) < 0.3) vx += (ba > 0 ? 1 : -1) * 5;
     } else {
       var danger = Math.hypot(vx, vy), goal = Hh && !Hh.dead ? null : botGoal();
@@ -33583,7 +34205,7 @@ RB.Shooter = {
     }
     if (close >= 3 && Z.dashCd <= 0) o.dash = true;
     Z.en.forEach(function (e) { if (!e.dead && Math.abs(e.x - Z.camX - W / 2) < W / 2 && Math.abs(e.y - Z.camY - H / 2) < H / 2) onScr++; });
-    if (Z.cross >= 100 && (onScr > 70 || (Bs && Bs.st === 'fight' && Bs.open > 0.7) || (M && !M.dead && M.st !== 'rise') || Z.hp < Z.max * 0.35)) o.cross = true;
+    if (Z.cross >= 100 && (onScr > 70 || (Bs && Bs.st === 'fight' && coreOpen(Bs)) || (M && !M.dead && M.st !== 'rise') || Z.hp < Z.max * 0.35)) o.cross = true;
     return o;
   }
 
@@ -33628,9 +34250,9 @@ RB.Shooter = {
   function drawMid(g, M, cx, cy, t) {
     var P = R.painter(g), x = Math.round(M.x - cx), y = Math.round(M.y - cy), wf = M.flash > 0 && (M.flash >> 1) % 2 === 0, i, up = M.st === 'rise' ? Math.min(1, M.t / 70) : 1;
     if (M.dead) g.globalAlpha = Math.max(0, 1 - M.deadT / 90);
-    var C1 = wf ? '#ffffff' : '#241a56', C2 = wf ? '#ffffff' : '#3a2c80', C3 = wf ? '#ffffff' : '#9a7aff', C0 = wf ? '#ffffff' : '#7a5ae0';
+    var rgM = M.rage, C1 = wf ? '#ffffff' : rgM ? '#3a1444' : '#241a56', C2 = wf ? '#ffffff' : rgM ? '#5c2068' : '#3a2c80', C3 = wf ? '#ffffff' : rgM ? '#ff8ab0' : '#9a7aff', C0 = wf ? '#ffffff' : rgM ? '#b04ad0' : '#7a5ae0';      // 怒ると、赤むらさきに
     g.save(); if (up < 1) { g.globalAlpha *= up; y += Math.round((1 - up) * 18); }
-    var gl = g.createRadialGradient(x, y - 14, 4, x, y - 14, 50); gl.addColorStop(0, 'rgba(150,110,255,0.35)'); gl.addColorStop(1, 'rgba(150,110,255,0)'); g.fillStyle = gl; g.fillRect(x - 50, y - 64, 100, 100);
+    var gl = g.createRadialGradient(x, y - 14, 4, x, y - 14, 50); gl.addColorStop(0, rgM ? 'rgba(255,110,170,0.42)' : 'rgba(150,110,255,0.35)'); gl.addColorStop(1, rgM ? 'rgba(255,110,170,0)' : 'rgba(150,110,255,0)'); g.fillStyle = gl; g.fillRect(x - 50, y - 64, 100, 100);
     shadow(g, x, y + 2, 34);
     for (i = 0; i < 8; i++) { var a0 = (i / 8) * PI * 2 + Math.sin(M.legA + i) * 0.25, L0 = 34 + Math.sin(M.legA * 1.3 + i * 2) * 5; P.line(x + Math.cos(a0) * 18, y - 6 + Math.sin(a0) * 9, x + Math.cos(a0 + 0.3) * L0, y + Math.sin(a0 + 0.3) * L0 * 0.5, 7, C0); }
     P.ell(x, y - 18, 24, 22, C0);
@@ -33649,11 +34271,21 @@ RB.Shooter = {
     P.rect(x - 100, y - 4, 200, 1, 'rgba(255,90,106,0.7)');      // 船べりの赤い灯り
     for (i = -4; i <= 4; i++) P.rect(x + i * 20 - 3, y - 1, 6, 3, '#ffd36a');      // 舷窓
     P.rect(x - 20, y - 30, 40, 18, '#2a2e44'); P.rect(x - 18, y - 28, 36, 4, '#3e4460'); P.rect(x - 14, y - 22, 28, 3, '#ff5a6a');      // 艦橋
-    P.rect(x + 18, y - 48, 4, 22, '#4a5068'); P.disc(x + 20, y - 50, 5, '#bfe4ff'); P.disc(x + 20, y - 50, 3, '#ffffff');      // 探照灯のマスト
+    var bl2 = B.blind > 0 && (t >> 2) % 3 !== 0; P.rect(x + 18, y - 48, 4, 22, '#4a5068'); P.disc(x + 20, y - 50, 5, bl2 ? '#4a5470' : '#bfe4ff'); P.disc(x + 20, y - 50, 3, bl2 ? '#6a7490' : '#ffffff');      // 探照灯のマスト（灯台の光を浴びると、しばらく くらむ）
     // 部品
     B.parts.forEach(function (p) {
       var px = Math.round(p.x - cx), py = Math.round(p.y - cy + B.sink * 30), wf = p.flash > 0 && (p.flash >> 1) % 2 === 0;
-      if (p.id === 'core') { var o = B.open; P.rect(px - 12, py - 6, 24, 10, wf ? '#ffffff' : '#1a1e30'); if (o > 0.05) { var h2 = Math.round(16 * o); P.rect(px - 7, py - 2 - h2, 14, h2, p.hp > 0 ? '#5ac8ff' : '#2a3a4a'); P.rect(px - 4, py - 2 - h2, 4, h2, p.hp > 0 ? '#e0f8ff' : '#3a4a5a'); if (p.hp > 0 && (t >> 2) % 2) { g.fillStyle = 'rgba(90,200,255,0.25)'; g.beginPath(); g.arc(px, py - 10, 18 + o * 6, 0, PI * 2); g.fill(); } } else { P.rect(px - 8, py - 8, 16, 4, '#2a3248'); } return; }
+      if (p.id === 'core') {      // 光を吸う芯（第 3 段は、むらさき）
+        var o = B.open, v3 = B.ph >= 3, live = !B.dead && (p.hp > 0 || !!B.fin), c1 = !live ? '#2a3a4a' : v3 ? '#b07aff' : '#5ac8ff', c2 = !live ? '#3a4a5a' : v3 ? '#f0e0ff' : '#e0f8ff';
+        P.rect(px - 12, py - 6, 24, 10, wf ? '#ffffff' : '#1a1e30');
+        if (o > 0.05) {
+          var h2 = Math.round(16 * o); P.rect(px - 7, py - 2 - h2, 14, h2, c1); P.rect(px - 4, py - 2 - h2, 4, h2, c2);
+          if (live && (t >> 2) % 2) { g.fillStyle = v3 ? 'rgba(190,130,255,0.3)' : 'rgba(90,200,255,0.25)'; g.beginPath(); g.arc(px, py - 10, (v3 ? 24 : 18) + o * 6, 0, PI * 2); g.fill(); }
+          if (B.trans > 0) for (var k3 = 0; k3 < 2; k3++) { var u3 = ((B.trans + k3 * 14) % 28) / 28; g.strokeStyle = 'rgba(210,170,255,' + (0.8 * (1 - u3)).toFixed(2) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(px, py - 10, 8 + u3 * 44, 0, PI * 2); g.stroke(); }      // 月の光を吸いこむ輪（外から内へ）
+          if (B.fin && !B.fin.go && !B.dead) { g.strokeStyle = (t >> 1) % 2 ? '#ffffff' : '#ffe04a'; g.lineWidth = 1; g.beginPath(); g.arc(px, py - 10, 10 + (t % 14), 0, PI * 2); g.stroke(); P.rect(px - 1, py - 2 - h2, 1, h2, '#120a30'); P.rect(px + 2, py - 12, 1, 6, '#120a30'); }      // とどめを待つ: ひびの入った芯
+        } else { P.rect(px - 8, py - 8, 16, 4, '#2a3248'); }
+        return;
+      }
       if (p.hp <= 0) { P.disc(px, py, 9, '#1a1a22'); P.disc(px - 2, py - 2, 4, '#3a2a2a'); if ((t + p.dx) % 12 < 6) { g.fillStyle = 'rgba(120,120,140,0.5)'; g.fillRect(px - 2, py - 14 - (t % 12), 3, 3); } return; }
       P.disc(px, py, 10, wf ? '#ffffff' : '#3a4058'); P.disc(px, py - 1, 7, wf ? '#ffffff' : '#545c7c'); var aa = Math.atan2(Z.y - p.y, Z.x - p.x); P.line(px, py - 2, px + Math.cos(aa) * 14, py - 2 + Math.sin(aa) * 10, 3, '#22263a'); P.px(px - 2, py - 4, '#ff5a6a');
     });
@@ -33720,7 +34352,7 @@ RB.Shooter = {
       F.fillStyle = 'rgba(0,0,0,0.28)'; F.beginPath(); F.ellipse(X, Y, 8, 2.5, 0, 0, PI * 2); F.fill();
       var blink = h.lead && Z.inv > 0 && Z.hurtT <= 0 && Z.dashT <= 0 && Z.crossT <= 0 && (Z.inv >> 2) % 2 && Z.state === 'play';
       if (blink) return;
-      var face = h.lead ? Z.face : (Z.an[h.who] > 0 && h.who === 'aoi' && Z.aoiFa !== undefined ? (Math.cos(Z.aoiFa) >= 0 ? 1 : -1) : Z.ffa);
+      var face = h.lead ? (Z.backT > 0 ? Z.backF : Z.face) : (Z.an[h.who] > 0 && h.who === 'aoi' && Z.aoiFa !== undefined ? (Math.cos(Z.aoiFa) >= 0 ? 1 : -1) : Z.ffa);      // backT = 蒼の残月で、ふりむいている間
       if (h.lead && Z.dashT > 0) { F.globalAlpha = 0.3; R.drawFrame(F, heroFrame(h.who, true), X - Z.dvx * 9, Y - Z.dvy * 9, 0.5, face, COL[h.who]); F.globalAlpha = 1; }
       R.drawFrame(F, heroFrame(h.who, h.lead), X, Y, 0.5, face, Z.swapT > 12 && h.lead ? '#ffffff' : null);
       if (h.lead && Z.state === 'play') { F.fillStyle = COL[h.who]; F.fillRect(Math.round(X) - 1, Math.round(Y) + 4, 3, 1); }
@@ -33754,8 +34386,24 @@ RB.Shooter = {
       for (i = 0; i < 26; i++) { var yy = sy + 6 + i * 10 + ((t * 0.3) % 10); if (yy > H) break; var w = 10 + i * 2.2 + Math.sin(t * 0.03 + i) * 4; g.fillStyle = 'rgba(150,200,255,' + (0.28 - i * 0.008) * mA + ')'; g.fillRect(Math.round(mx - w / 2 + Math.sin(t * 0.02 + i * 1.7) * 6), Math.round(yy), Math.round(w), 1); }
       for (i = 0; i < 40; i++) { var k = hash(i * 31), x = (k * 1777 + t * 0.15 * (k > 0.5 ? 1 : -1)) % (MW * T) - cx, y2 = SEA * T + 12 + hash(i * 7) * (MH - SEA - 1) * T - cy; if (x < 0 || x > W || y2 < 0 || y2 > H) continue; if (((t >> 3) + i) % 7 < 3) { g.fillStyle = 'rgba(200,230,255,0.45)'; g.fillRect(Math.round(x), Math.round(y2), 3, 1); } }
     }
+    // 船との決戦: 上陸艇と おりる所の印・光の柱の予告
+    var B0 = Z.boss;
+    if (B0 && !B0.dead) {
+      B0.boats.forEach(function (q) {
+        var u = Math.min(1, q.t / q.T), e = u * u * (3 - 2 * u), bx = q.x0 + (q.tx - q.x0) * e - cx, by = q.y0 + (q.ty - q.y0) * e - cy, Pb = R.painter(g), dl = Math.hypot(q.tx - q.x0, q.ty - q.y0) || 1, ux = (q.tx - q.x0) / dl, uy = (q.ty - q.y0) / dl;
+        if (q.t < q.T) {
+          var mx0 = q.tx - cx, my0 = SEA * T - 8 - cy; g.fillStyle = 'rgba(255,60,80,' + (0.10 + 0.16 * u).toFixed(2) + ')'; g.beginPath(); g.ellipse(mx0, my0, 22, 8, 0, 0, PI * 2); g.fill(); g.strokeStyle = (t >> 2) % 2 ? 'rgba(255,90,100,0.9)' : 'rgba(255,210,210,0.9)'; g.lineWidth = 1; g.stroke();
+          for (var w = 1; w <= 3; w++) { g.fillStyle = 'rgba(200,230,255,' + (0.5 - w * 0.12).toFixed(2) + ')'; g.fillRect(Math.round(bx - ux * w * 8) - 2, Math.round(by - uy * w * 8) + 2, 5 - w, 1); }      // 航跡
+        }
+        g.globalAlpha = q.t > q.T ? Math.max(0, 1 - (q.t - q.T) / 60) : 1;
+        Pb.ell(bx, by + 2, 13, 5, 'rgba(0,0,0,0.3)'); Pb.ell(bx, by, 12, 5, '#2a3048'); Pb.ell(bx, by - 1, 10, 3.5, '#4a5480'); Pb.rect(bx - 9, by - 1, 18, 1, '#e0b850'); Pb.rect(bx - 3, by - 6, 6, 5, '#3e4460'); Pb.px(bx, by - 7, (t >> 3) % 2 ? '#ff5a6a' : '#ffb0b8');
+        g.globalAlpha = 1;
+      });
+      if (B0.cols && B0.cols.t < B0.cols.T) B0.cols.xs.forEach(function (x9) { var X9 = Math.round(x9 - cx); if (X9 < -12 || X9 > W + 12) return; if ((t >> 2) % 2) { g.fillStyle = 'rgba(255,60,80,0.32)'; g.fillRect(X9 - 9, 0, 18, H); } g.fillStyle = 'rgba(255,60,80,0.7)'; g.fillRect(X9 - 9, 0, 1, H); g.fillRect(X9 + 8, 0, 1, H); });
+    }
     // 月だまり・墨
-    Z.pools.forEach(function (p) { var u = Math.min(1, p.t / 10, (p.life - p.t) / 20); g.fillStyle = 'rgba(140,200,255,' + 0.28 * u + ')'; g.beginPath(); g.ellipse(p.x - cx, p.y - cy, p.r * u, p.r * 0.6 * u, 0, 0, PI * 2); g.fill(); g.strokeStyle = 'rgba(220,240,255,' + 0.6 * u + ')'; g.lineWidth = 1; g.stroke(); if (p.ev) { g.strokeStyle = 'rgba(157,255,176,' + 0.5 * u + ')'; g.beginPath(); g.ellipse(p.x - cx, p.y - cy, p.r * u * 0.6, p.r * 0.36 * u, 0, 0, PI * 2); g.stroke(); } });
+    Z.pools.forEach(function (p) { var u = Math.min(1, p.t / 10, (p.life - p.t) / 20); g.fillStyle = 'rgba(140,200,255,' + 0.28 * u + ')'; g.beginPath(); g.ellipse(p.x - cx, p.y - cy, p.r * u, p.r * 0.6 * u, 0, 0, PI * 2); g.fill(); g.strokeStyle = 'rgba(220,240,255,' + 0.6 * u + ')'; g.lineWidth = 1; g.stroke(); if (p.ev) { g.strokeStyle = 'rgba(157,255,176,' + 0.5 * u + ')'; g.beginPath(); g.ellipse(p.x - cx, p.y - cy, p.r * u * 0.6, p.r * 0.36 * u, 0, 0, PI * 2); g.stroke(); }
+      if (Z.un.uzu) { g.strokeStyle = 'rgba(200,238,255,' + 0.6 * u + ')'; for (var sw = 0; sw < 3; sw++) { var a0 = -t * 0.12 + sw * PI * 2 / 3; g.beginPath(); g.ellipse(p.x - cx, p.y - cy, p.r * u * 0.78, p.r * 0.47 * u, 0, a0, a0 + 1.1); g.stroke(); g.beginPath(); g.ellipse(p.x - cx, p.y - cy, p.r * u * 0.4, p.r * 0.24 * u, 0, a0 + 0.9, a0 + 2.0); g.stroke(); } } });      // 合わせ技「大渦」: 渦のすじ
     Z.inks.forEach(function (q) { var u = Math.min(1, q.t / 8, (q.life - q.t) / 30); g.fillStyle = 'rgba(14,8,30,' + 0.75 * u + ')'; g.beginPath(); g.ellipse(q.x - cx, q.y - cy, q.r, q.r * 0.65, 0, 0, PI * 2); g.fill(); g.fillStyle = 'rgba(80,60,140,' + 0.4 * u + ')'; g.beginPath(); g.ellipse(q.x - cx - 4, q.y - cy - 2, q.r * 0.4, q.r * 0.2, 0, 0, PI * 2); g.fill(); });
     // しるし（砲弾・墨・星の落ちる所）
     Z.marks.forEach(function (m) { if (m.t < 0) return; var u = Math.min(1, m.t / m.T), c = m.k === 'star' ? '255,224,138' : m.k === 'ink' ? '176,138,255' : '255,90,70'; g.strokeStyle = 'rgba(' + c + ',' + (0.4 + 0.5 * u) + ')'; g.lineWidth = 1; g.beginPath(); g.ellipse(m.x - cx, m.y - cy, m.r, m.r * 0.6, 0, 0, PI * 2); g.stroke(); g.fillStyle = 'rgba(' + c + ',' + 0.22 * u + ')'; g.beginPath(); g.ellipse(m.x - cx, m.y - cy, m.r * u, m.r * 0.6 * u, 0, 0, PI * 2); g.fill(); });
@@ -33763,8 +34411,11 @@ RB.Shooter = {
     var S = Z.shr, pu = 0.5 + 0.5 * Math.sin(t * 0.09);
     function spotMark(p, rx, c, a, ch, chN) { var x0 = p.x - cx, y0 = p.y - cy; if (x0 < -40 || x0 > W + 40 || y0 < -20 || y0 > H + 20) return; g.fillStyle = 'rgba(' + c + ',' + (0.12 + 0.1 * pu) * a + ')'; g.beginPath(); g.ellipse(x0, y0, rx, rx * 0.4, 0, 0, PI * 2); g.fill(); g.strokeStyle = 'rgba(' + c + ',' + (0.45 + 0.35 * pu) * a + ')'; g.lineWidth = 1; g.stroke(); if (ch > 0) { g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x0, y0, rx, rx * 0.4, 0, -PI / 2, -PI / 2 + PI * 2 * ch / chN); g.stroke(); } }
     if (S.on > 0) { spotMark(A.shrine, 22, '255,224,138', Math.min(1, S.on / 60), S.ch, 45); for (i = 0; i < 6; i++) { var u0 = ((t * 0.6 + i * 23) % 46) / 46; g.fillStyle = 'rgba(255,232,170,' + (1 - u0) + ')'; g.fillRect(Math.round(A.shrine.x - cx + (hash(i * 7) - 0.5) * 34), Math.round(A.shrine.y - cy - 4 - u0 * 34), 1, 2); } }
-    if (Z.ecl && !Z.light.on) spotMark(A.light, 20, '255,232,160', 1, Z.light.ch, 90);
+    if ((Z.ecl || lightCan()) && !Z.light.on) spotMark(A.light, 20, '255,232,160', 1, Z.light.ch, 90);
     if (Z.town.L.some(function (v) { return v.st === 'follow' || v.st === 'scare'; })) spotMark(A.door, 26, '255,224,176', 1, 0, 1);
+    if (Z.taiko.cd <= 0 && !Z.taiko.bt && Z.state === 'play') spotMark(A.yag.spot, 16, '255,160,130', 0.8, Z.taiko.ch, 50);      // やぐらの太鼓（たたける時だけ）
+    // 屋根の上の猫（ときどき、しっぽをふる）
+    A.cats.forEach(function (c, i) { var x0 = c.x - cx, y0 = c.y - cy; if (x0 < -12 || x0 > W + 12 || y0 < -12 || y0 > H + 12) return; g.save(); g.translate(Math.round(x0), Math.round(y0)); g.scale(c.f, 1); g.drawImage(A.cat[((t + i * 37) % 170) < 16 ? 1 : 0], -5, -8); g.restore(); });
     // 大ウミヘビの波紋・赤い輪・とぐろの輪は、暗さの上に描く（drawDark）
     // 大ダコの足の予告・吸光砲の予告
     var M = Z.mid; if (M && M.lines && M.st === 'slamW' && (t >> 2) % 2) M.lines.forEach(function (Ln) { g.strokeStyle = 'rgba(200,120,255,0.5)'; g.lineWidth = 10; g.beginPath(); g.moveTo(M.x - cx, M.y - 10 - cy); g.lineTo(M.x + Math.cos(Ln.a) * Ln.len - cx, M.y - 10 + Math.sin(Ln.a) * Ln.len - cy); g.stroke(); });
@@ -33772,7 +34423,7 @@ RB.Shooter = {
     Z.rings.forEach(function (q) { var u = q.t / q.n; g.strokeStyle = q.c; g.globalAlpha = (1 - u) * 0.75; g.lineWidth = 1.5; g.beginPath(); g.ellipse(q.x - cx, q.y - cy, q.r * u, q.r * u * 0.72, 0, 0, PI * 2); g.stroke(); g.globalAlpha = 1; });
     // 木箱・落とし物・かけら
     Z.crates.forEach(function (c) { var x = c.x - cx, y = c.y - cy; if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return; if (c.br) g.globalAlpha = Math.max(0, 1 - c.t / 30); shadow(g, x, y + 1, 8); g.drawImage(A.crate[c.br ? 1 : 0], Math.round(x - 8), Math.round(y - 13)); g.globalAlpha = 1; });
-    Z.items.forEach(function (it) { var x = it.x - cx, y = it.y - cy - 4 + Math.sin(t * 0.08 + it.x) * 1.5; shadow(g, x, it.y - cy + 1, 6); g.drawImage(A.item[it.k], Math.round(x - 7), Math.round(y - 12)); });
+    Z.items.forEach(function (it) { var fy = it.fall > 0 ? it.fall * it.fall * 0.09 : 0, x = it.x - cx, y = it.y - cy - 4 + (fy ? -fy : Math.sin(t * 0.08 + it.x) * 1.5); shadow(g, x, it.y - cy + 1, fy ? Math.max(2, 6 - fy * 0.04) : 6); g.drawImage(A.item[it.k], Math.round(x - 7), Math.round(y - 12)); });
     Z.gems.forEach(function (gm) { var x = gm.x - cx, y = gm.y - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) return; var k = gm.v >= 8 ? 2 : gm.v >= 2 ? 1 : 0, im = A.gem[k]; g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2 + Math.sin(t * 0.1 + gm.x) * 1)); });
   }
   function drawOver(h) {      // 木の葉・弾・効果（人や影より上）
@@ -33788,6 +34439,8 @@ RB.Shooter = {
       s.arcs.forEach(function (a0) { h.strokeStyle = s.two ? '#ff3a7a' : COL.kurenai; h.globalAlpha = Math.max(0, 1 - u); h.lineWidth = s.two ? 4 : 3; h.beginPath(); h.arc(X, Y, s.r * (0.7 + u * 0.3), a0 - 1.1 + u * 0.4, a0 + 1.1 * (u * 2 - 0.4 > 1 ? 1 : u * 2 - 0.4)); h.stroke(); h.strokeStyle = '#ffffff'; h.lineWidth = 1; h.stroke(); });
       h.globalAlpha = 1;
     });
+    // 紅の突進（特技）: ダッシュの先に、紅い三日月
+    if (Z.dashFx) { var Df = Z.dashFx, xd = Z.x - cx, yd = Z.y - 8 - cy; h.globalAlpha = Math.max(0, 1 - Df.t / 8); h.strokeStyle = '#ff3a7a'; h.lineWidth = 3; h.beginPath(); h.arc(xd, yd, Df.r + 5, Df.a - 1.0, Df.a + 1.0); h.stroke(); h.strokeStyle = '#ffffff'; h.lineWidth = 1; h.stroke(); h.globalAlpha = 1; }
     // 月の輪
     if (Z.orbs) Z.orbs.forEach(function (o) { var x = o.x - cx, y = o.y - cy; h.fillStyle = evo('orbit') ? '#fff4c0' : '#e0e6ff'; h.beginPath(); h.arc(x, y, 5, o.a + 0.5, o.a + 0.5 + PI * 1.3); h.arc(x + Math.cos(o.a + 1.15) * 2.4, y + Math.sin(o.a + 1.15) * 2.4, 3.8, o.a + 0.5 + PI * 1.3, o.a + 0.5, true); h.fill(); });
     if (Z.orbs && evo('orbit')) { h.strokeStyle = 'rgba(255,244,192,0.25)'; h.lineWidth = 2; h.beginPath(); h.ellipse(Z.x - cx, Z.y - 8 - cy, 54 * areaK(), 54 * areaK() * 0.8, 0, 0, PI * 2); h.stroke(); }
@@ -33806,8 +34459,40 @@ RB.Shooter = {
     Z.shots.forEach(function (s) { var x = Math.round(s.x - cx), y = Math.round(s.y - cy); if (s.ink) { h.fillStyle = '#2a1a5a'; h.beginPath(); h.arc(x, y, s.r, 0, PI * 2); h.fill(); h.strokeStyle = '#b08aff'; h.lineWidth = 1; h.stroke(); h.fillStyle = '#e0d0ff'; h.fillRect(x - 1, y - 2, 2, 1); } else if (s.bub) { h.strokeStyle = 'rgba(191,234,255,0.9)'; h.lineWidth = 1; h.beginPath(); h.arc(x, y, s.r, 0, PI * 2); h.stroke(); h.fillStyle = 'rgba(120,200,255,0.3)'; h.fill(); } else { h.fillStyle = '#ff3048'; h.fillRect(x - 2, y - 2, 4, 4); h.fillStyle = '#ffd0d8'; h.fillRect(x - 1, y - 1, 2, 2); } });
     // カメラの光
     var Ff = Z.flashFx; if (Ff) { var u2 = Ff.t / 14; h.globalAlpha = (1 - u2) * 0.6; h.fillStyle = '#ffffff'; if (Ff.ev) h.fillRect(0, 0, W, H); else { h.beginPath(); h.moveTo(Ff.x - cx, Ff.y - cy); h.arc(Ff.x - cx, Ff.y - cy, Ff.len, Ff.a - Ff.half, Ff.a + Ff.half); h.closePath(); h.fill(); } h.globalAlpha = 1; }
+    // ドラム缶の爆発
+    Z.booms.forEach(function (b) { var u = b.t / 16, x = b.x - cx, y = b.y - cy, r = b.r * (0.35 + 0.65 * u); h.globalAlpha = Math.max(0, 0.85 * (1 - u)); h.fillStyle = u < 0.25 ? '#ffffff' : u < 0.55 ? '#ffd36a' : '#ff8a3a'; h.beginPath(); h.ellipse(x, y, r, r * 0.75, 0, 0, PI * 2); h.fill(); h.globalAlpha = 1; });
     // 吸光砲
     var B = Z.boss; if (B && B.laser && B.laser.t >= 60) { var ly = B.laser.y - cy; h.fillStyle = 'rgba(160,220,255,0.85)'; h.fillRect(0, ly - 6, W, 12); h.fillStyle = '#ffffff'; h.fillRect(0, ly - 2, W, 4); }
+    if (B && B.cols && B.cols.t >= B.cols.T) {      // 光の柱（縦）
+      var Cc = B.cols, ca = Cc.t < Cc.T + 22 ? 1 : Math.max(0, (Cc.T + 28 - Cc.t) / 6);
+      Cc.xs.forEach(function (x9) { var X9 = Math.round(x9 - cx); if (X9 < -12 || X9 > W + 12) return; h.fillStyle = 'rgba(' + (B.ph >= 3 ? '210,170,255' : '160,220,255') + ',' + (0.85 * ca).toFixed(2) + ')'; h.fillRect(X9 - 6, 0, 12, H); h.fillStyle = 'rgba(255,255,255,' + ca.toFixed(2) + ')'; h.fillRect(X9 - 2, 0, 4, H); });
+    }
+    if (B) B.fw.forEach(function (f) {      // 花火（待合所の前から。のぼって、船の上でひらく）
+      if (f.t < 0) return;
+      if (f.t < f.T) {
+        var u = f.t / f.T; h.fillStyle = 'rgba(255,220,150,0.6)'; for (var k = 1; k <= 4; k++) { var u1 = Math.max(0, u - k * 0.03); h.fillRect(Math.round(f.x0 + (f.tx - f.x0) * u1 - cx), Math.round(f.y0 + (f.ty - f.y0) * u1 - Math.sin(u1 * PI) * 46 - cy), 1, 1); }
+        h.fillStyle = '#fff4c0'; h.fillRect(Math.round(f.x0 + (f.tx - f.x0) * u - cx) - 1, Math.round(f.y0 + (f.ty - f.y0) * u - Math.sin(u * PI) * 46 - cy) - 1, 2, 2);
+      } else {
+        var v = (f.t - f.T) / 34, r = 6 + 56 * (1 - (1 - v) * (1 - v)), X = f.tx - cx, Y = f.ty - cy;
+        if (v < 0.18) { h.globalAlpha = 1 - v / 0.18; h.fillStyle = '#ffffff'; h.beginPath(); h.arc(X, Y, 5 + v * 60, 0, PI * 2); h.fill(); }
+        h.globalAlpha = Math.max(0, 1 - v * v);
+        for (var ri = 0; ri < 3; ri++) { var nn = [26, 16, 8][ri], rk = [1, 0.62, 0.3][ri]; for (var j = 0; j < nn; j++) { var a = j / nn * PI * 2 + ri * 0.3, rr = r * rk; h.fillStyle = (j + ri) % 3 === 0 ? '#ffffff' : ri === 1 ? '#fff0b0' : f.c; h.fillRect(Math.round(X + Math.cos(a) * rr) - 1, Math.round(Y + Math.sin(a) * rr * 0.9 + v * v * 9) - 1, ri ? 2 : 3, ri ? 2 : 3); } }
+        if (v > 0.45) for (var k9 = 0; k9 < 10; k9++) { var a9 = k9 * 2.4 + f.T, r9 = r * (0.4 + hash(k9 * 13 + f.T) * 0.7); if (((f.t >> 1) + k9) % 3 === 0) { h.fillStyle = '#ffffff'; h.fillRect(Math.round(X + Math.cos(a9) * r9), Math.round(Y + Math.sin(a9) * r9 * 0.9 + v * v * 12), 1, 1); } }      // ちらちら落ちる火の粉
+        h.globalAlpha = 1;
+      }
+    });
+    if (B && B.fin && B.fin.go) {      // とどめ: 二人が X の字に斬りぬけ、吸われていた光が空へ帰る
+      var Fz = B.fin, cr = B.parts[2], X0 = cr.x - cx, Y0 = cr.y - 8 - cy;
+      if (Fz.t >= 30 && Fz.t < 76 && !B.dead) {
+        var g7 = Math.min(1, (Fz.t - 30) / 8), a7 = Fz.t < 46 ? 1 : Math.max(0, 1 - (Fz.t - 46) / 30);
+        [[-1, COL.kurenai], [1, COL.aoi]].forEach(function (q) { h.globalAlpha = a7; h.strokeStyle = q[1]; h.lineWidth = Math.max(1.5, 8 - (Fz.t - 30) * 0.15); h.beginPath(); h.moveTo(X0 + q[0] * 150, Y0 - 84); h.lineTo(X0 + q[0] * 150 - q[0] * 300 * g7, Y0 - 84 + 168 * g7); h.stroke(); h.strokeStyle = '#ffffff'; h.lineWidth = 2; h.stroke(); });
+        h.globalAlpha = 1;
+      }
+      if (Fz.t >= 100) {
+        var pa = B.dead ? Math.max(0, 1 - B.deadT / 80) : Math.min(1, (Fz.t - 100) / 10), pw = 10 + 26 * Math.min(1, (Fz.t - 100) / 30) + Math.sin(t * 0.4) * 2;
+        if (pa > 0) { var gp = h.createLinearGradient(X0 - pw, 0, X0 + pw, 0); gp.addColorStop(0, 'rgba(150,210,255,0)'); gp.addColorStop(0.35, 'rgba(190,230,255,' + (0.55 * pa).toFixed(2) + ')'); gp.addColorStop(0.5, 'rgba(255,255,255,' + (0.95 * pa).toFixed(2) + ')'); gp.addColorStop(0.65, 'rgba(190,230,255,' + (0.55 * pa).toFixed(2) + ')'); gp.addColorStop(1, 'rgba(150,210,255,0)'); h.fillStyle = gp; h.fillRect(X0 - pw, 0, pw * 2, Math.max(0, Y0 + 6)); }
+      }
+    }
     Z.motes.forEach(function (m) { h.fillStyle = (m.t >> 2) % 2 ? '#bfe4ff' : '#5ac8ff'; h.fillRect(Math.round(m.x - cx), Math.round(m.y - cy), 1, 1); });
     Z.fx.forEach(function (f) { h.fillStyle = f.c; h.fillRect(Math.round(f.x - cx), Math.round(f.y - cy), f.t > 10 ? 2 : 1, f.t > 10 ? 2 : 1); });
     // 紅蒼一閃（合わせ技の X。二人の所から、紅と蒼の線が のびる）
@@ -33820,7 +34505,7 @@ RB.Shooter = {
     if (Z.crossT > 0) { var u3 = 1 - Z.crossT / 54, k3 = Math.min(1, u3 * 4); h.globalAlpha = Math.min(1, Z.crossT / 20); h.lineWidth = 6; h.strokeStyle = COL.kurenai; h.beginPath(); h.moveTo(-20, -20); h.lineTo(-20 + (W + 40) * k3, -20 + (H + 40) * k3); h.stroke(); h.strokeStyle = COL.aoi; h.beginPath(); h.moveTo(W + 20, -20); h.lineTo(W + 20 - (W + 40) * k3, -20 + (H + 40) * k3); h.stroke(); h.lineWidth = 2; h.strokeStyle = '#ffffff'; h.stroke(); h.globalAlpha = 1; }
   }
   function drawDark() {      // 夜の暗さ。二人・街灯・灯台・光る物のまわりだけ明るい
-    var g = gDk, cx = Z.cx, cy = Z.cy, t = Z.t + Z.idleT, md = mood(), Lh = Z.light, ecl = !!Z.ecl, strong = Lh.on && !Z.boss, Hb = Z.hebi, pu = 0.5 + 0.5 * Math.sin(t * 0.09);
+    var g = gDk, cx = Z.cx, cy = Z.cy, t = Z.t + Z.idleT, md = mood(), Lh = Z.light, ecl = !!Z.ecl, strong = Lh.on && !(Z.boss && (Z.boss.dead || Z.boss.st !== 'fight')), LR = Z.boss ? 1100 : 900, Hb = Z.hebi, pu = 0.5 + 0.5 * Math.sin(t * 0.09);
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(' + md.c + ',' + md.a.toFixed(3) + ')'; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'destination-out';
     function hole(x, y, r, s) { var X = x - cx, Y = y - cy; if (X < -r || X > W + r || Y < -r || Y > H + r) return; var gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(0,0,0,' + (s || 1) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
@@ -33835,20 +34520,49 @@ RB.Shooter = {
     if (Hb && !Hb.dead && Hb.z < 0.9) { hole(Hb.x, Hb.y - 10, 50, 0.5 * (1 - Hb.z)); for (var hk = 3; hk < HN; hk += 4) hole(Hb.segs[hk].x, Hb.segs[hk].y - 8, 26, 0.4 * (1 - Hb.z)); }      // 頭と胴のまわりも、少し明るく
     if (Hb && Hb.warn) hole(Hb.warn.x, Hb.warn.y, 46, 0.55);      // 飛び出す所
     var B = Z.boss; if (B && !B.dead) { hole(B.x + 20, B.y - 50, 40, 0.9); hole(B.x - 60, B.y - 10, 80, 0.7); hole(B.x + 60, B.y - 10, 80, 0.7); hole(B.x, B.y - 14, 70, 0.8); }
+    if (B) {      // 花火・上陸艇・とどめの光のまわり。光の柱と吸光砲が光っている間は、その筋だけ明るい
+      B.fw.forEach(function (f) { if (f.t >= f.T) hole(f.tx, f.ty, 100, 0.85 * Math.max(0, 1 - (f.t - f.T) / 34)); else if (f.t >= 0) { var u = f.t / f.T; hole(f.x0 + (f.tx - f.x0) * u, f.y0 + (f.ty - f.y0) * u - Math.sin(u * PI) * 46, 16, 0.6); } });
+      if (!B.dead) B.boats.forEach(function (q) { var u = Math.min(1, q.t / q.T), e = u * u * (3 - 2 * u); hole(q.x0 + (q.tx - q.x0) * e, q.y0 + (q.ty - q.y0) * e - 2, 28, 0.55); if (q.t < q.T) hole(q.tx, SEA * T - 8, 26, 0.4); });
+      if (B.ph >= 3 && !B.dead) hole(B.x, B.y - 20, 110, 0.45);
+      if (B.fin && B.fin.go && B.fin.t >= 100) { var pa = B.dead ? Math.max(0, 1 - B.deadT / 80) : Math.min(1, (B.fin.t - 100) / 10); hole(B.parts[2].x, B.parts[2].y - 60, 170, 0.95 * pa); hole(B.parts[2].x, B.parts[2].y - 170, 150, 0.8 * pa); }
+      if (B.cols && B.cols.t >= B.cols.T && !B.dead) { g.fillStyle = 'rgba(0,0,0,0.7)'; B.cols.xs.forEach(function (x9) { g.fillRect(Math.round(x9 - cx) - 10, 0, 20, H); }); }
+      if (B.laser && B.laser.t >= 60 && !B.dead) { g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, Math.round(B.laser.y - cy) - 9, W, 18); }
+    }
     if (Z.rui && Z.rui.a > 0.05) hole(Z.rui.x, Z.rui.y - 16, 70, Z.rui.a * 0.9);
     if (Z.mid && !Z.mid.dead) hole(Z.mid.x, Z.mid.y - 18, 70, 0.55);
+    // 2026-12-05 の強化（町の灯り）: 自動販売機・店先・やぐら・ドラム缶・爆発のまわりも明るい。月食と、光を吸う船の間は弱くなる（Z.winK）
+    var wk = Z.winK, K9 = Z.taiko;
+    A.vend.forEach(function (v) { hole(v.x, v.y, v.red ? 20 : 30, 0.5 * wk); });
+    A.wins.forEach(function (q) { if (q.shop) hole(q.x + q.w / 2, q.y + q.h + 4, 18 + q.w * 0.4, 0.42 * wk); });
+    hole(A.yag.x, A.yag.y - 6, K9.fest > 0 ? 110 : 54, (K9.fest > 0 ? 0.75 : 0.42) * wk);
+    Z.drums.forEach(function (d) { if (d.st !== 2) hole(d.x, d.y - 8, 13, 0.4); });
+    Z.booms.forEach(function (b) { hole(b.x, b.y, 120, 0.95 * (1 - b.t / 16)); });
     var lx = 90 * T - cx, ly = 72 * T - cy;
-    if (strong) { var gb = g.createRadialGradient(lx, ly, 0, lx, ly, 900); gb.addColorStop(0, 'rgba(0,0,0,0.8)'); gb.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gb; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 900, Lh.a - 0.09, Lh.a + 0.09); g.closePath(); g.fill(); }      // 灯台の光が、暗さを切りひらく
+    if (strong) { var gb = g.createRadialGradient(lx, ly, 0, lx, ly, LR); gb.addColorStop(0, 'rgba(0,0,0,0.8)'); gb.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gb; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, LR, Lh.a - 0.09, Lh.a + 0.09); g.closePath(); g.fill(); }      // 灯台の光が、暗さを切りひらく
     g.globalCompositeOperation = 'source-over';
     // 灯台のまわる光（月食の間は消えている。灯をともすと、強く光って影を焼く）
-    if (strong) { g.fillStyle = 'rgba(255,240,190,0.14)'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 900, Lh.a - 0.09, Lh.a + 0.09); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,248,220,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + Math.cos(Lh.a) * 900, ly + Math.sin(Lh.a) * 900); g.stroke(); }
+    if (strong) { g.fillStyle = 'rgba(255,240,190,0.14)'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, LR, Lh.a - 0.09, Lh.a + 0.09); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,248,220,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + Math.cos(Lh.a) * LR, ly + Math.sin(Lh.a) * LR); g.stroke(); }
     else if (!ecl) { var la = t * 0.02; g.fillStyle = 'rgba(255,240,190,0.08)'; g.beginPath(); g.moveTo(lx, ly); g.arc(lx, ly, 260, la - 0.12, la + 0.12); g.closePath(); g.fill(); }
     else if ((t >> 4) % 2) { g.fillStyle = '#ff5a6a'; g.fillRect(Math.round(lx) - 1, Math.round(ly) - 22, 2, 2); }      // 消えた灯台の、赤い小さな灯り
     // 灯籠の窓・神社の光
     Z.lan.forEach(function (l) { if (l.lit > 0) { g.globalAlpha = 0.5 + 0.2 * pu; g.drawImage(A.glow.moon, Math.round(l.x - cx - 16), Math.round(l.y - cy - 28)); g.globalAlpha = 1; } });
     if (Z.shr.on > 0) { g.globalAlpha = 0.35 + 0.3 * pu; g.drawImage(A.glow.gold, Math.round(A.shrine.x - cx - 12), Math.round(A.shrine.y - cy - 22)); g.globalAlpha = 1; }
-    // 探照灯（光を吸う灯り）
-    if (B && !B.dead && B.st === 'fight') { var bx = B.x + 20 - cx, by = B.y - 50 - cy; g.fillStyle = 'rgba(190,230,255,' + (0.16 + 0.04 * Math.sin(t * 0.2)) + ')'; g.beginPath(); g.moveTo(bx, by); g.arc(bx, by, 330, B.beamA - 0.15, B.beamA + 0.15); g.closePath(); g.fill(); }
+    // 2026-12-05 の強化（町の灯り）: 家の窓・提灯・自動販売機・猫の目。暗さの上に、ひとつずつ光らせる（太鼓をたたくと、提灯がしばらく強く光る）
+    A.wins.forEach(function (q, i) { var x = q.x - cx, y = q.y - cy; if (x < -12 || x > W || y < -8 || y > H) return; var a = wk * (q.shop ? 0.5 : 0.4) * (0.88 + 0.12 * Math.sin(t * 0.03 + i * 2.1)); if (a < 0.02) return; g.fillStyle = 'rgba(255,214,130,' + a.toFixed(3) + ')'; g.fillRect(x, y, q.w, q.h); });
+    var fk = wk * (K9.fest > 0 ? 1 : 0.6);
+    A.fest.forEach(function (q, i) { var x = q.x - cx, y = q.y - cy; if (x < -8 || x > W + 8 || y < -8 || y > H + 8) return; g.globalAlpha = fk * (0.75 + 0.25 * Math.sin(t * (K9.fest > 0 ? 0.3 : 0.07) + i * 1.3)); var im = q.red ? A.glow.fest : A.glow.warm; g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); });
+    A.vend.forEach(function (v) { var x = v.x - cx, y = v.y - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) return; g.globalAlpha = wk * 0.7; g.drawImage(v.red ? A.glow.fest : A.glow.moon, Math.round(x - (v.red ? 6 : 16)), Math.round(y - (v.red ? 6 : 16))); });
+    g.globalAlpha = 1;
+    if (K9.fest > 300) { g.globalAlpha = (K9.fest - 300) / 60; g.drawImage(A.glow.gold, Math.round(A.yag.x - cx - 12), Math.round(A.yag.y - cy - 21)); g.globalAlpha = 1; }      // たたいた太鼓の面
+    A.cats.forEach(function (c, i) { if (((t + i * 50) % 210) < 7) return; var x = Math.round(c.x - cx), y = Math.round(c.y - cy); if (x < 0 || x > W || y < 0 || y > H) return; g.fillStyle = '#b8ff8a'; g.fillRect(x + c.f * 2 - (c.f < 0 ? 1 : 0), y - 5, 1, 1); g.fillRect(x + c.f * 4 - (c.f < 0 ? 1 : 0), y - 5, 1, 1); });
+    // 吸光砲と光の柱の予告は、暗い所でも見えるように ふちを描く
+    if (B && !B.dead) {
+      g.fillStyle = 'rgba(255,90,100,0.55)';
+      if (B.laser && B.laser.t < 60) { var ly9 = Math.round(B.laser.y - cy); g.fillRect(0, ly9 - 9, W, 1); g.fillRect(0, ly9 + 8, W, 1); }
+      if (B.cols && B.cols.t < B.cols.T) B.cols.xs.forEach(function (x9) { var X9 = Math.round(x9 - cx); g.fillRect(X9 - 9, 0, 1, H); g.fillRect(X9 + 8, 0, 1, H); });
+    }
+    // 探照灯（光を吸う灯り）。灯台の光を浴びて くらんでいる間は、消える
+    if (B && !B.dead && B.st === 'fight' && B.blind <= 0 && !B.fin && B.trans <= 0) { var bx = B.x + 20 - cx, by = B.y - 50 - cy; g.fillStyle = 'rgba(190,230,255,' + (0.16 + 0.04 * Math.sin(t * 0.2)) + ')'; g.beginPath(); g.moveTo(bx, by); g.arc(bx, by, 330, B.beamA - 0.15, B.beamA + 0.15); g.closePath(); g.fill(); }
     // 光るもの（暗さの上に描く）: かけら・影の目・矢
     Z.gems.forEach(function (gm) { var x = gm.x - cx, y = gm.y - cy; if (x < -10 || x > W + 10 || y < -10 || y > H + 10) return; var im = gm.v >= 8 ? A.glow.gold : A.glow.blue; g.globalAlpha = 0.55; g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); });
     g.globalAlpha = 1;
@@ -33864,8 +34578,8 @@ RB.Shooter = {
       if (Hb.coil) { g.setLineDash([3, 3]); g.strokeStyle = 'rgba(122,243,255,0.55)'; g.lineWidth = 1; g.beginPath(); g.ellipse(Hb.coil.cx - cx, Hb.coil.cy - cy, Hb.coil.r, Hb.coil.r * 0.8, 0, 0, PI * 2); g.stroke(); g.setLineDash([]); }
     }
     if (Hb && !Hb.dead && Hb.z < 0.6) {      // 大ウミヘビの背の光る点と、赤い目
-      g.globalAlpha = 1 - Hb.z; g.fillStyle = '#7af3ff';
-      for (hk2 = 1; hk2 < HN; hk2 += 3) { var sg = Hb.segs[hk2], rg = hebiR(hk2); g.fillRect(Math.round(sg.x - cx) - 1, Math.round(sg.y - cy - 9 - rg * 0.6) - 1, 2, 2); }
+      g.globalAlpha = 1 - Hb.z; g.fillStyle = Hb.rage ? '#ff7a8a' : '#7af3ff';      // 怒ると、背の光が赤い
+      for (hk2 = 1; hk2 < HN; hk2 += (Hb.rage ? 2 : 3)) { var sg = Hb.segs[hk2], rg = hebiR(hk2); g.fillRect(Math.round(sg.x - cx) - 1, Math.round(sg.y - cy - 9 - rg * 0.6) - 1, 2, 2); }
       var ca = Math.cos(Hb.a), sa = Math.sin(Hb.a), hx = Hb.x - cx + ca * 9, hy = Hb.y - cy - 14 - (Hb.st === 'spit' ? 7 : 0) + sa * 5;
       g.fillStyle = Hb.st === 'spit' || Hb.st === 'coil' ? '#ffffff' : '#ff4a5e';
       g.fillRect(Math.round(hx - sa * 4) - 1, Math.round(hy + ca * 3) - 1, 2, 2); g.fillRect(Math.round(hx + sa * 4) - 1, Math.round(hy - ca * 3) - 1, 2, 2);
@@ -33873,7 +34587,7 @@ RB.Shooter = {
     }
     Z.shots.forEach(function (s) { if (s.ink) { g.fillStyle = '#c8a0ff'; g.fillRect(Math.round(s.x - cx) - 1, Math.round(s.y - cy) - 1, 2, 2); } });
     Z.proj.forEach(function (p) { if (p.k === 'arrow') { g.globalAlpha = 0.5; g.drawImage(A.glow.moon, Math.round(p.x - cx - 16), Math.round(p.y - cy - 16)); g.globalAlpha = 1; } });
-    if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') { var mx = Z.mid.x - cx, my = Z.mid.y - cy; g.fillStyle = '#d8a0ff'; [[-9, -27], [-3, -29], [3, -29], [9, -27]].forEach(function (q) { g.fillRect(Math.round(mx + q[0]), Math.round(my + q[1]), 2, 2); }); }
+    if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') { var mx = Z.mid.x - cx, my = Z.mid.y - cy; g.fillStyle = Z.mid.rage ? '#ff6a8a' : '#d8a0ff'; [[-9, -27], [-3, -29], [3, -29], [9, -27]].forEach(function (q) { g.fillRect(Math.round(mx + q[0]), Math.round(my + q[1]), 2, 2); }); }
   }
   function draw() {
     var g = gLo, h = gHi, i;
@@ -33887,11 +34601,12 @@ RB.Shooter = {
     if (Z.mid) L.push({ by: Z.mid.y, mid: 1 }); if (Z.boss) L.push({ by: Z.boss.y, boss: 1 });
     Z.town.L.forEach(function (v) { L.push({ by: v.y, v: v }); });
     Z.lan.forEach(function (l) { L.push({ by: l.y, lan: l }); });
+    Z.drums.forEach(function (d) { if (d.st !== 2) L.push({ by: d.y, drum: d }); });
     if (Z.hebi) L.push({ by: Z.hebi.z > 0.5 ? -1e9 : Z.hebi.y, hebi: 1 });      // もぐっている間は、地面のすぐ上
     L.sort(function (a, b) { return a.by - b.by; });
     for (i = 0; i < L.length; i++) {
       var q = L[i], dst = q.by <= Z.y ? g : h;
-      if (q.e) drawEnemy(dst, q.e, cx, cy, t); else if (q.v) drawTown(dst, q.v, cx, cy, t); else if (q.lan) drawLantern(dst, q.lan, cx, cy, t);
+      if (q.e) drawEnemy(dst, q.e, cx, cy, t); else if (q.v) drawTown(dst, q.v, cx, cy, t); else if (q.lan) drawLantern(dst, q.lan, cx, cy, t); else if (q.drum) drawDrum(dst, q.drum, cx, cy, t);
       else if (q.hebi) drawHebi(dst, Z.hebi, cx, cy, t); else if (q.mid) drawMid(dst, Z.mid, cx, cy, t); else drawBoss(dst, Z.boss, cx, cy, t);
     }
     drawOver(h);
@@ -33917,11 +34632,12 @@ RB.Shooter = {
     var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
     g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
   }
-  function icon(g2, b, x, y, s, L, ev) {
+  function icon(g2, b, x, y, s, L, ev, mx) {
     g2.fillStyle = 'rgba(10,6,30,0.85)'; g2.beginPath(); g2.arc(x, y, s / 2, 0, PI * 2); g2.fill();
     g2.strokeStyle = ev ? '#ffe04a' : b.c; g2.lineWidth = ev ? 5 : 3; g2.stroke();
     R.UI.T(g2, b.k, x, y + s * 0.2, s * 0.52, b.c, 'center', R.UI.MIN || R.UI.font, '#120a30', 4);
-    if (L) for (var i = 0; i < 5; i++) { g2.fillStyle = i < L ? (ev ? '#ffe04a' : b.c) : 'rgba(255,255,255,0.2)'; g2.fillRect(x - 22 + i * 9, y + s / 2 + 3, 7, 5); }
+    mx = mx || 5; var x0 = mx === 5 ? x - 22 : x - Math.round((mx * 9 - 2) / 2);
+    if (L) for (var i = 0; i < mx; i++) { g2.fillStyle = i < L ? (ev ? '#ffe04a' : b.c) : 'rgba(255,255,255,0.2)'; g2.fillRect(x0 + i * 9, y + s / 2 + 3, 7, 5); }
   }
   function mmss(f) { var s = Math.max(0, Math.floor(f / 60)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function edgeMark(g2, wx, wy, col, label) {      // 画面の外にある目的地へ、画面のふちから矢印
@@ -33930,6 +34646,7 @@ RB.Shooter = {
     g2.save(); g2.translate(ax + Math.cos(an) * bo, ay + Math.sin(an) * bo); g2.rotate(an); g2.fillStyle = col; g2.strokeStyle = '#120a30'; g2.lineWidth = 4; g2.beginPath(); g2.moveTo(26, 0); g2.lineTo(-6, -20); g2.lineTo(-6, 20); g2.closePath(); g2.stroke(); g2.fill(); g2.restore();
     R.UI.T(g2, label, ax - Math.cos(an) * 64, ay - Math.sin(an) * 40 + 8, 22, col, 'center', R.UI.font, '#120a30', 4);
   }
+  function bossGoal() { var B = Z.boss; return B.dead ? '' : B.fin ? 'とどめを させ！' : B.trans > 0 ? '月の光が、吸われていく……' : B.ph >= 3 ? '月が消える前に、芯をこわせ' : B.ph === 2 ? '光を吸う芯を、たたけ' : '両側の砲台を、こわせ'; }      // 船との決戦の、いまの目当て
   var KEYS = [['移動', '← → ↑ ↓'], ['攻撃', '自動'], ['ダッシュ', 'L / Shift'], ['紅蒼交錯（ゲージ満タン）', 'K / F'], ['交代（前に立つほうが強い）', 'Q'], ['選びなおし（レベルの画面）', 'Q'], ['ポーズ', 'Esc']];
   function drawHud(g2) {
     var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2;
@@ -33944,9 +34661,10 @@ RB.Shooter = {
     U.T(g2, 'Lv ' + Z.lv, 112, 116, 34, '#ffe04a', 'left', U.MIN || U.font, '#120a30', 6);
     bar(g2, 230, 102, 470, 12, Z.exp / need(Z.lv), '#7ab8ff', '#e0f4ff'); U.T(g2, '月のかけら', 230, 140, 18, '#bfe4ff', 'left', U.font, '#120a30', 3);
     // 持っている武器・強化
-    var n = 0; Z.wpO.forEach(function (id) { icon(g2, WPI[id], 50 + n * 58, 200, 46, wl(id), evo(id)); n++; });
-    if (Z.uni) icon(g2, UNI, 50 + n * 58, 200, 46, 0, true);      // 合わせ技
+    var n = 0; Z.wpO.forEach(function (id) { icon(g2, WPI[id], 50 + n * 58, 200, 46, wl(id), evo(id)); if (ul(id)) U.T(g2, '+' + ul(id), 50 + n * 58 + 10, 188, 20, '#ffe04a', 'left', U.font, '#120a30', 5); n++; });      // 右上の +n = 極み
+    UNIS.forEach(function (u) { if (un(u.id)) { icon(g2, u, 50 + n * 58, 200, 46, 0, true); n++; } });      // 合わせ技
     n = 0; Z.psO.forEach(function (id) { icon(g2, PSI[id], 50 + n * 58, 272, 40, pl(id), false); n++; });
+    ['kurenai', 'aoi'].forEach(function (w) { if (skl(w)) { icon(g2, SKI[w], 62 + n * 58, 272, 40, skl(w), w === p.who, 3); n++; } });      // 特技（いま前に立っているほうが、金のふち）
     n = 0; BLESS.forEach(function (b) { if (bl(b.id)) { icon(g2, b, 44 + n * 46, 330, 34, 0, false); n++; } });      // 神社の祈り
     // 月（月食で欠けて、赤くなる）
     var md = mood(), eu = Z.ecl ? Math.min(1, Z.ecl.t / 120, (Z.ecl.T - Z.ecl.t) / 120) : 0, mxc = 763, myc = 60;
@@ -33956,17 +34674,23 @@ RB.Shooter = {
     else { g2.fillStyle = 'rgba(120,170,230,0.5)'; g2.beginPath(); g2.arc(mxc - 8, myc - 6, 6, 0, PI * 2); g2.arc(mxc + 9, myc + 8, 4, 0, PI * 2); g2.fill(); }
     g2.strokeStyle = 'rgba(255,255,255,0.6)'; g2.lineWidth = 2; g2.beginPath(); g2.arc(mxc, myc, 28, 0, PI * 2); g2.stroke();
     if (Z.ecl) U.T(g2, '月食', mxc, myc + 58, 22, '#ff9a8a', 'center', U.font, '#120a30', 4);
+    var dk9 = Z.boss && !Z.boss.dead ? Z.boss.dk || 0 : 0;      // 船に月の光を吸われている（第 3 段）
+    if (dk9 > 0.02) {
+      g2.fillStyle = 'rgba(30,8,50,' + (0.6 * dk9).toFixed(2) + ')'; g2.beginPath(); g2.arc(mxc, myc, 28, 0, PI * 2); g2.fill(); g2.strokeStyle = '#c8a0ff'; g2.lineWidth = 2;
+      for (var m9 = 0; m9 < 3; m9++) { var u9 = 1 - ((G.t * 0.015 + m9 / 3) % 1); g2.globalAlpha = (1 - u9) * dk9 * 0.9; g2.beginPath(); g2.arc(mxc, myc, 28 + u9 * 22, 0, PI * 2); g2.stroke(); }
+      g2.globalAlpha = 1; U.T(g2, '吸われる', mxc, myc + 58, 20, '#c8a0ff', 'center', U.font, '#120a30', 4);
+    }
     // 上のまん中: 時間
     var left = LIMIT - Z.time;
     g2.fillStyle = 'rgba(18,10,48,0.6)'; g2.fillRect(810, 10, 300, 100);
     U.T(g2, mmss(Z.time), 960, 66, 54, Z.boss ? '#ff9a8a' : '#ffffff', 'center', U.MIN || U.font, '#120a30', 7);
-    U.T(g2, Z.boss ? (Z.boss.dead ? '' : '帝国の吸光艦をしずめろ') : '潮が変わるまで あと ' + mmss(left), 960, 98, 22, Z.boss ? '#ffd0c0' : left < 60 * 30 && blink ? '#ffe04a' : '#bfe4ff', 'center', U.font, '#120a30', 4);
+    U.T(g2, Z.boss ? bossGoal() : '潮が変わるまで あと ' + mmss(left), 960, 98, 22, Z.boss ? '#ffd0c0' : left < 60 * 30 && blink ? '#ffe04a' : '#bfe4ff', 'center', U.font, '#120a30', 4);
     // 右上: 倒した数
     var tw = Z.town.i > 0, ph = tw ? 136 : 100;
     g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1560, 10, 346, ph); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 2; g2.strokeRect(1560, 10, 346, ph);
     U.T(g2, '倒した影 ' + Z.kills, 1580, 50, 28, '#8fd0ff', 'left', U.font, '#120a30', 5);
     if (tw) U.T(g2, '町の人を送った ' + Z.town.saved + ' / 4', 1580, 88, 24, '#ffe0b0', 'left', U.font, '#120a30', 4);
-    U.T(g2, Z.attempt + ' 回目の挑戦' + (Z.attempt > 1 && Z.from >= 2 ? '（' + ({ 2: '大ダコのあと', 3: 'ウミヘビのあと', 4: '船の前' })[Z.from] + 'から）' : ''), 1580, ph - 10, 20, '#ffe8a0', 'left', U.font, '#120a30', 4);
+    U.T(g2, Z.attempt + ' 回目の挑戦' + (Z.attempt > 1 && Z.fromS ? '（' + Z.fromS + 'から）' : ''), 1580, ph - 10, 20, '#ffe8a0', 'left', U.font, '#120a30', 4);
     // 画面の外の目印（町の人・待合所・神社・灯台）
     if (Z.state === 'play' && !Z.menu && !Z.boss) {
       var wv = null, wd = 1e9, fol = false;
@@ -33976,10 +34700,16 @@ RB.Shooter = {
       if (Z.shr.on > 0) edgeMark(g2, A.shrine.x, A.shrine.y - 10, '#ffe08a', '神社');
       if (Z.ecl && !Z.light.on) edgeMark(g2, A.light.x, A.light.y - 10, '#ffe8a0', '灯台');
     }
+    if (Z.state === 'play' && !Z.menu && lightCan() && !Z.light.on) edgeMark(g2, A.light.x, A.light.y - 10, '#ffe8a0', '灯台');      // 船との戦いのあいだも、灯台をともせる
     // 中ボス・船の体力
-    if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') { g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60); U.T(g2, '影の大ダコ', 480, 1000, 28, '#d8a0ff', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 660, 978, 780, 22, Z.mid.hp / Z.mid.max, '#8a5aff', '#d8a0ff'); }
-    if (Z.hebi && !Z.hebi.dead && Z.hebi.st !== 'rise') { var hy0 = Z.mid && !Z.mid.dead ? 890 : 960; g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, hy0, 1000, 60); U.T(g2, '影の大ウミヘビ', 480, hy0 + 40, 28, '#7af3ff', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 700, hy0 + 18, 740, 22, Z.hebi.hp / Z.hebi.max, '#2a8aff', '#7af3ff'); }
-    if (Z.boss && Z.boss.st === 'fight') { var bh = bossHp(); g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60); U.T(g2, '帝国の吸光艦', 480, 1000, 28, '#ff8a8a', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 680, 978, 760, 22, bh[0] / bh[1], '#ff4a5e', '#ffb04a');
+    if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') { g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60); U.T(g2, '影の大ダコ', 480, 1000, 28, '#d8a0ff', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 660, 978, 780, 22, Z.mid.hp / Z.mid.max, Z.mid.rage ? '#ff5a8a' : '#8a5aff', Z.mid.rage ? '#ffb0d0' : '#d8a0ff'); g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.fillRect(660 + 390 - 1, 972, 2, 34); }      // まん中の印 = ここを切ると怒る
+    if (Z.hebi && !Z.hebi.dead && Z.hebi.st !== 'rise') { var hy0 = Z.mid && !Z.mid.dead ? 890 : 960; g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, hy0, 1000, 60); U.T(g2, '影の大ウミヘビ', 480, hy0 + 40, 28, '#7af3ff', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 700, hy0 + 18, 740, 22, Z.hebi.hp / Z.hebi.max, Z.hebi.rage ? '#ff5a6a' : '#2a8aff', Z.hebi.rage ? '#ffb0b8' : '#7af3ff'); g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.fillRect(700 + 370 - 1, hy0 + 12, 2, 34); }
+    if (Z.boss && Z.boss.st === 'fight') {      // 船の体力: いまの段の帯と、のこりの段（3 つ）
+      var Bh = Z.boss, bph = Bh.ph, bc = bph >= 3 ? ['#b05aff', '#ffb0f0'] : bph === 2 ? ['#3aa0ff', '#bfe4ff'] : ['#ff4a5e', '#ffb04a'];
+      g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60); U.T(g2, '帝国の吸光艦', 480, 1000, 28, '#ff8a8a', 'left', U.MIN || U.font, '#120a30', 5);
+      bar(g2, 680, 978, 520, 22, Bh.dead || Bh.fin ? 0 : bossFrac(), bc[0], bc[1]);
+      for (var bi = 1; bi <= 3; bi++) { g2.fillStyle = bi < bph || Bh.dead || Bh.fin ? 'rgba(255,255,255,0.2)' : bi === bph ? bc[1] : '#ffffff'; g2.fillRect(1216 + bi * 22, 980, 16, 18); g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(1216 + bi * 22, 980, 16, 18); }
+      U.T(g2, Bh.dead ? '' : Bh.fin ? 'とどめ！' : ['', '砲台', '光を吸う芯', '月を吸う芯'][bph], 1446, 1000, 24, Bh.fin && blink ? '#ffe04a' : '#ffe8d8', 'right', U.font, '#120a30', 4);
       var sbx = Z.boss.x - Z.camX, sby = Z.boss.y - Z.camY;
       if (!Z.boss.dead && (sbx + 110 < 0 || sbx - 110 > W || sby - 50 > H)) {   // 船が画面の外に隠れているときの目印
         var ax = clamp(sbx, 40, W - 40) * 4, ay = clamp(sby, 60, H - 46) * 4, an = Math.atan2(sby * 4 - ay, sbx * 4 - ax) || PI / 2, bo = blink ? 6 : 0;
@@ -33987,6 +34717,15 @@ RB.Shooter = {
         U.T(g2, '船はこっち', ax - Math.cos(an) * 60, ay - Math.sin(an) * 60 + 8, 24, '#ffd0c0', 'center', U.font, '#120a30', 4);
       }
     }
+    // 船への とどめ: 合図と、紅蒼交錯のカットイン
+    var Fn = Z.boss && !Z.boss.dead ? Z.boss.fin : null;
+    if (Fn && !Fn.go && !Z.menu) {
+      var fa = Math.min(1, Fn.t / 12), fp = 1 + 0.05 * Math.sin(G.t * 0.3);
+      g2.globalAlpha = fa; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 320, 1920, 170); g2.fillStyle = '#ffe04a'; g2.fillRect(0, 320, 1920, 4); g2.fillRect(0, 486, 1920, 4);
+      U.T(g2, 'とどめ！', 960, 412, Math.round(88 * fp), '#ffe04a', 'center', U.MIN || U.font, '#120a30', 10);
+      U.T(g2, 'K / F　紅蒼交錯で、光を取りもどせ', 960, 466, 32, blink ? '#ffffff' : '#ffd0e8', 'center', U.font, '#120a30', 5); g2.globalAlpha = 1;
+    }
+    if (Fn && Fn.go && U.crossCut) U.crossCut(g2, Fn.t);
     // 題
     if (Z.banner && !Z.menu) {
       var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
@@ -34010,16 +34749,19 @@ RB.Shooter = {
     if (Z.fade > 0) { g2.fillStyle = 'rgba(4,6,14,' + Z.fade + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
   function optInfo(o) {
-    if (o.t === 'w') { var w = WPI[o.id], L = wl(o.id); return { b: w, nm: w.nm, sub: L ? 'Lv' + L + ' → Lv' + (L + 1) : 'あたらしい武器', d: w.d[L], c: w.c, L: L, mx: 5, tag: w.who ? (w.who === 'kurenai' ? '紅' : '蒼') + 'の武器' : '武器' }; }
+    if (o.t === 'w') { var w = WPI[o.id], L = wl(o.id); return { b: w, nm: w.nm, sub: L ? 'Lv' + L + ' → Lv' + (L + 1) : 'あたらしい武器', d: w.d[L], c: w.c, L: L, mx: 5, tag: w.who ? (w.who === 'kurenai' ? '紅' : '蒼') + 'の武器' : '武器', pair: pairsOf(o.id) }; }
+    if (o.t === 'u') { var w3 = WPI[o.id], r3 = ul(o.id); return { b: { k: w3.k, c: '#ffd36a' }, nm: wName(o.id), sub: r3 ? '極み ' + r3 + ' → ' + (r3 + 1) : '極み 1', d: (o.id === 'orbit' ? '威力 +8%・回る速さ +5%' : '威力 +8%・攻撃の間隔 -3%') + (r3 === 2 ? '。さらに、' + ULTP[o.id] : r3 === 4 ? '。さらに、威力 +10%' : ''), c: '#ffd36a', L: r3, mx: 5, tag: '極み（Lv5 の先）', pair: pairsOf(o.id) }; }
+    if (o.t === 'sk') { var s3 = SKI[o.id], r4 = skl(o.id); return { b: s3, nm: s3.nm, sub: r4 ? r4 + ' → ' + (r4 + 1) + ' 段め' : 'あたらしい特技', d: s3.d[r4], c: s3.c, L: r4, mx: 3, tag: (o.id === 'kurenai' ? '紅' : '蒼') + 'の特技（ダッシュ）' }; }
     if (o.t === 'p') { var p = PSI[o.id], L2 = pl(o.id); return { b: p, nm: p.nm, sub: L2 ? 'Lv' + L2 + ' → Lv' + (L2 + 1) : 'あたらしい強化', d: p.d, c: p.c, L: L2, mx: 5, tag: '強化' }; }
     if (o.t === 'ev') { var w2 = WPI[o.id]; return { b: { k: w2.k, c: '#ffe04a' }, nm: w2.evn, sub: '進化', d: w2.evd, c: '#ffe04a', L: 5, mx: 5, tag: w2.nm + ' ＋ ' + PSI[w2.ev].nm }; }
     if (o.t === 'bl') { var b = BLI[o.id]; return { b: b, nm: b.nm, sub: '祈り', d: b.d, c: b.c, L: 0, mx: 0, tag: '島の神さま' }; }
-    if (o.t === 'uni') return { b: UNI, nm: UNI.nm, sub: '合わせ技', d: UNI.d, c: '#ffffff', L: 0, mx: 0, tag: '紅 ＋ 蒼' };
+    if (o.t === 'uni') { var u3 = UNII[o.id] || UNIS[0]; return { b: u3, nm: u3.nm, sub: '合わせ技', d: u3.d, c: u3.c, L: 0, mx: 0, tag: u3.tag }; }
     if (o.t === 'heal') return { b: { k: '糖', c: '#9dffb0' }, nm: '黒糖', sub: '', d: '体力を 40 回復する', c: '#9dffb0', L: 0, mx: 0, tag: '' };
     return { b: { k: '交', c: '#ffb0e0' }, nm: '交錯の光', sub: '', d: '交錯ゲージが満タンになる', c: '#ffb0e0', L: 0, mx: 0, tag: '' };
   }
   function chestInfo(o) {      // 宝箱から出たもの（受けとったあとの Lv で書く）
     if (o.t === 'w' || o.t === 'p') { var b = o.t === 'w' ? WPI[o.id] : PSI[o.id]; return { b: b, nm: b.nm, sub: o.lv > 1 ? 'Lv' + (o.lv - 1) + ' → Lv' + o.lv : o.t === 'w' ? 'あたらしい武器' : 'あたらしい強化', c: b.c, L: o.lv }; }
+    if (o.t === 'u') return { b: { k: WPI[o.id].k, c: '#ffd36a' }, nm: wName(o.id), sub: '極み ' + o.lv, c: '#ffd36a', L: o.lv };
     var q = optInfo(o); return { b: q.b, nm: q.nm, sub: o.t === 'ev' ? '進化！' : o.t === 'uni' ? '合わせ技！' : q.d, c: q.c, L: 0 };
   }
   function drawChest(g2, M) {      // 月の宝箱: ふたが開いて、光の中から 1・3・5 個がひとつずつ出てくる
@@ -34067,7 +34809,8 @@ RB.Shooter = {
       U.T(g2, q.nm, x, y + 248, q.nm.length > 6 ? 38 : 44, q.c, 'center', U.MIN || U.font, '#120a30', 6);
       if (q.sub) U.T(g2, q.sub, x, y + 294, 26, q.L ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
       wrap(g2, q.d, x, y + 350, 28, '#ffffff', cw - 60);
-      if (q.mx) for (var k = 0; k < q.mx; k++) { g2.fillStyle = k < q.L ? q.c : k === q.L ? (((G.t >> 3) % 2) ? q.c : 'rgba(255,255,255,0.5)') : 'rgba(255,255,255,0.18)'; g2.fillRect(x - 100 + k * 42, y + 494, 32, 12); }
+      if (q.pair && q.pair.length) U.T(g2, '＋ ' + q.pair.join('・') + ' で合わせ技', x, y + 474, 20, '#ffe8a0', 'center', U.font, '#120a30', 3);      // Lv5 どうしで、合わせ技になる相手
+      if (q.mx) for (var k = 0; k < q.mx; k++) { g2.fillStyle = k < q.L ? q.c : k === q.L ? (((G.t >> 3) % 2) ? q.c : 'rgba(255,255,255,0.5)') : 'rgba(255,255,255,0.18)'; g2.fillRect(x - (q.mx * 42 - 10) / 2 + k * 42, y + 494, 32, 12); }
     });
     g2.globalAlpha = 1;
   }
@@ -34081,8 +34824,11 @@ RB.Shooter = {
     var U = R.UI; if (!Z) return;
     g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.85)'; g2.fillRect(510, 820, 900, 190); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(510, 820, 900, 190);
     U.T(g2, '生きのびた時間 ' + mmss(Z.time) + '・倒した影 ' + Z.kills + '・Lv ' + Z.lv, 960, 874, 32, '#8fd0ff', 'center', U.font, '#120a30', 5);
-    U.T(g2, CK && CK.ck >= 2 ? CKN[CK.ck] + 'の強さから、やりなおせる' : 'はじめから、やりなおし', 960, 930, 26, '#ffffff', 'center', U.font, '#120a30', 4);
-    U.T(g2, ['木箱の黒糖と、月の宝箱をわすれずに', '町の人を待合所へ送ると、お礼の宝箱がもらえる', '光る灯籠のそばには、影が近よりにくい', '月食のときは、東の防波堤の灯台へ'][(Z.attempt - 1) % 4], 960, 978, 24, '#ffe8a0', 'center', U.font, '#120a30', 4);
+    U.T(g2, ckName(CK) ? ckName(CK) + 'の強さから、やりなおせる' : 'はじめから、やりなおし', 960, 930, 26, '#ffffff', 'center', U.font, '#120a30', 4);
+    var tips = Z.boss      // 船の前で倒れたときは、船との戦いのヒント（2026-12-05 の強化。私の解釈）
+      ? ['赤い印と線の外へ。泡は はじめ ゆっくりなので、扇の外へよける', '船との戦いのあいだも、東の防波堤の灯台を ともせる', '段が変わると、ほのかの黒糖が届く。ドラム缶は、船にも当たる', '船の前から やりなおすたびに、船は少しずつ軽くなる']
+      : ['木箱の黒糖と、月の宝箱をわすれずに', '町の人を待合所へ送ると、お礼の宝箱がもらえる', '光る灯籠のそばには、影が近よりにくい', '月食のときは、東の防波堤の灯台へ'];
+    U.T(g2, tips[((Z.boss ? bossTries : Z.attempt) - 1 + 4) % 4], 960, 978, 24, '#ffe8a0', 'center', U.font, '#120a30', 4);
     g2.globalAlpha = 1;
   }
 
@@ -34100,7 +34846,7 @@ RB.Shooter = {
     if (key === 'koniya_end') {
       if (Z.hon && Z.hon.door) Z.hon = null;      // 戸口で手をふっていた、ほのか（このあと会話で走って来る）
       var B = Z.boss;
-      if (B && B.dead) { B.deadT++; B.sink = Math.min(1, B.deadT / 160); bossParts(); }
+      if (B && B.dead) { B.deadT++; B.sink = Math.min(1, B.deadT / 160); bossParts(); updFw(); }
       if (evDone(tk, 'light') && t % 3 === 0) Z.motes.push({ x: (B ? B.x : Z.x) + (rng() - 0.5) * 200, y: SEA * T + 10 + rng() * 60, t: 0, tx: (B ? B.x : Z.x) + (rng() - 0.5) * 120, ty: Z.camY - 40, sp: 1.6 });
       if (evDone(tk, 'rui') && !Z.rui) { Z.rui = { x: clamp(Z.x + 50, 20 * T, 85 * T), y: SEA * T + 28, a: 0, face: -1 }; R.snd('seal'); }
       if (Z.rui) { if (!evDone(tk, 'vanish')) Z.rui.a = Math.min(1, Z.rui.a + 0.02); else { if (!Z.ev.vanish) { Z.ev.vanish = 1; for (i = 0; i < 30; i++) Z.fx.push({ x: Z.rui.x + (rng() - 0.5) * 16, y: Z.rui.y - rng() * 40, vx: (rng() - 0.5) * 1.6, vy: -0.4 - rng() * 1.2, t: 50, c: ['#ffd0e8', '#ffffff', '#bfe4ff'][i % 3] }); } Z.rui.a = Math.max(0, Z.rui.a - 0.03); } }
@@ -34156,12 +34902,13 @@ RB.Shooter = {
       rng = seedN === null ? Math.random : R.rng(seedN);
       var fromCk = !!fromCheckpoint;
       G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
-      if (!fromCk) { bossTalkSeen = false; midTalkSeen = false; eclTalkSeen = false; ATT = 1; CK = null; }
+      if (!fromCk) { bossTalkSeen = false; midTalkSeen = false; eclTalkSeen = false; ATT = 1; CK = null; bossTries = 0; }
       Z = newZ(); Z.an = { kurenai: 0, aoi: 0 }; Z.eid = 0; Z.attempt = fromCk ? Math.max(2, ATT) : 1; ATT = Z.attempt;
       Z.lan = A.lanterns.map(function (p) { return { x: p.x, y: p.y, lit: 0, ch: 0, cd: 0, pT: 0 }; });
+      Z.drums = A.drums.map(function (p) { return { x: p.x, y: p.y, hx: p.x, hy: p.y, st: 0, t: 0, vx: 0, vy: 0 }; });
       Z.max = maxHp(); Z.hp = Z.max; G.pl.who = 'kurenai';
       if (fromCk && CK) restore(); else CK = null;
-      Z.from = fromCk && CK ? Z.ck : 0;      // どこから やりなおしたか（画面の右上に出す）
+      Z.from = fromCk && CK ? Z.ck : 0; Z.fromS = fromCk && CK ? ckName(CK, true) : '';      // どこから やりなおしたか（画面の右上に出す）
       placeCrates(16, false);
       Z.camX = clamp(Z.x - W / 2, 0, MW * T - W); Z.camY = clamp(Z.y - H / 2 - 10, 0, MH * T - H);
       G.state = 'shoot'; G.stateT = 0;
@@ -34169,7 +34916,7 @@ RB.Shooter = {
         G.state = 'shoot'; Z.state = 'play'; R.bgm('koniya'); Z.ev.moonA = 1;
         Z.en.forEach(function (e) { if (e.talk) { e.stun = 0; e.talk = false; } });
         if (!fromCk) banner('古仁屋', '#bfe4ff', 150, 'STAGE 5  -  KONIYA : TIDE OF SHADOWS');
-        else banner(Z.ck >= 4 ? '潮が変わる前から' : Z.ck >= 3 ? '影の大ウミヘビのあとから' : Z.ck >= 2 ? '影の大ダコのあとから' : '古仁屋', '#bfe4ff', 110);
+        else banner(Z.ck >= 4 ? '潮が変わる前から' : ckName(CK) ? ckName(CK) + 'から' : '古仁屋', '#bfe4ff', 110);
         if (Z.ck >= 4) Z.time = LIMIT;
       };
       if (!fromCk && talkKey && hasTalk(talkKey)) { Z.state = 'ready'; Z.ev.moonA = 0; Z.hon = { x: Z.x + 34, y: Z.y + 2, face: -1, mode: 'idle', t: 0 }; R.bgm('moon'); R.beginTalk(talkKey, { mid: true, onEnd: go }); } else go();
@@ -34204,7 +34951,7 @@ RB.Shooter = {
     drawHud: function (g2) { if (Z) drawHud(g2); },
     grade: function () {
       var kl = Z ? Z.kills : 0, ht = Z ? Z.hits : 0, lv = Z ? Z.maxLv : 1, att = Z ? Z.attempt : 1, sv = Z ? Z.town.saved : 0;
-      var kp = kl >= 2400 ? 3 : kl >= 1800 ? 2 : kl >= 1100 ? 1 : 0, hp = ht <= 12 ? 3 : ht <= 28 ? 2 : ht <= 50 ? 1 : 0, lp = lv >= 36 ? 3 : lv >= 30 ? 2 : lv >= 24 ? 1 : 0, ap = att <= 1 ? 3 : att <= 2 ? 2 : att <= 4 ? 1 : 0, tp = sv >= 4 ? 3 : sv >= 3 ? 2 : sv >= 2 ? 1 : 0;
+      var kp = kl >= 2400 ? 3 : kl >= 1800 ? 2 : kl >= 1100 ? 1 : 0, hp = ht <= 15 ? 3 : ht <= 32 ? 2 : ht <= 55 ? 1 : 0, lp = lv >= 36 ? 3 : lv >= 30 ? 2 : lv >= 24 ? 1 : 0, ap = att <= 1 ? 3 : att <= 2 ? 2 : att <= 4 ? 1 : 0, tp = sv >= 4 ? 3 : sv >= 3 ? 2 : sv >= 2 ? 1 : 0;
       var total = kp + hp + lp + ap + tp;
       return { rows: [['倒した影', kl + ' 体', kp], ['町の人', sv + ' / 4 人', tp], ['被弾', ht + ' 回', hp], ['最高レベル', 'Lv ' + lv, lp], ['挑戦', att + ' 回目', ap]], total: total, rank: total >= 13 ? 'S' : total >= 10 ? 'A' : total >= 6 ? 'B' : total >= 4 ? 'C' : 'D' };
     },
@@ -34213,18 +34960,28 @@ RB.Shooter = {
       var oc = 0; Z.en.forEach(function (e) { if (!e.dead) oc++; });
       return { t: Z.t, time: Math.floor(Z.time / 60), state: Z.state, x: Math.round(Z.x), y: Math.round(Z.y), who: G.pl.who, hp: Math.ceil(Z.hp) + '/' + Z.max, lv: Z.lv, kills: Z.kills, hits: Z.hits, en: oc, gems: Z.gems.length, menu: Z.menu ? Z.menu.kind : '',
         wp: Z.wpO.map(function (id) { return id + wl(id) + (evo(id) ? '*' : ''); }).join(','), ps: Z.psO.map(function (id) { return id + pl(id); }).join(','), cross: Math.round(Z.cross), ck: Z.ck, attempt: Z.attempt,
-        mid: Z.mid ? Z.mid.st + ':' + Math.round(Z.mid.hp) : '', dmg: JSON.stringify(Z.dmgBy).replace(/"/g, ''), boss: Z.boss ? Z.boss.st + ':' + Z.boss.parts.map(function (p) { return Math.round(p.hp); }).join('/') + (Z.boss.dead ? ':dead' : '') : '',
+        mid: Z.mid ? Z.mid.st + ':' + Math.round(Z.mid.hp) : '', dmg: JSON.stringify(Z.dmgBy).replace(/"/g, ''), boss: Z.boss ? Z.boss.st + ':' + Z.boss.parts.map(function (p) { return Math.round(p.hp); }).join('/') + ':ph' + Z.boss.ph + (Z.boss.trans > 0 ? ':trans' : '') + (Z.boss.fin ? (Z.boss.fin.go ? ':go' : ':fin') : '') + (Z.boss.dead ? ':dead' : '') : '', dps: Math.round(Z.dps), bossTries: bossTries,
         town: Z.town.saved + '/' + Z.town.hid + (Z.town.L.length ? ' ' + Z.town.L.map(function (v) { return v.k + ':' + v.st + (v.st === 'wait' ? Math.ceil(v.left / 60) : ''); }).join('|') : ''),
         hebi: Z.hebi ? Z.hebi.st + ':' + Math.round(Z.hebi.hp) + (Z.hebi.dead ? ':dead' : '') : Z.hebiDone ? 'done' : '', ecl: Z.ecl ? Z.ecl.t : Z.eclDone ? 'done' : '', light: Z.light.on ? 'on' : Z.light.ch,
-        uni: Z.uni, bless: Object.keys(Z.bless).join(','), chests: Z.chests, lanN: Z.lanN, shr: Z.shr.n + (Z.shr.on > 0 ? ':on' : ''), squads: Z.squads.length };
+        uni: Z.uni, bless: Object.keys(Z.bless).join(','), chests: Z.chests, lanN: Z.lanN, shr: Z.shr.n + (Z.shr.on > 0 ? ':on' : ''), squads: Z.squads.length,
+        ult: Z.wpO.filter(function (id) { return ul(id) > 0; }).map(function (id) { return id + '+' + ul(id); }).join(','), un: UNIS.filter(function (u) { return un(u.id); }).map(function (u) { return u.id; }).join(','), sk: Z.sk.kurenai + '/' + Z.sk.aoi, drumN: Z.drumN, taiko: Z.taiko.n };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, z: function () { return Z; },
+    debug: { god: false, auto: false, z: function () { return Z; }, col: function (x, y) { return colAt(x, y); },
       time: function (s) { if (Z) { Z.time = Math.round(s * 60); var q = s; Z.evI = 0; while (Z.evI < EVENTS.length && EVENTS[Z.evI][0] <= q) Z.evI++; } },
       give: function (n) { if (Z) gainExp(n); }, wp: function (id, L) { if (!Z) return; if (!wl(id)) { Z.wpO.push(id); Z.cd[id] = 10; } Z.wp[id] = L; }, ps: function (id, L) { if (!Z) return; if (!pl(id)) Z.psO.push(id); Z.ps[id] = L; Z.max = maxHp(); }, evo: function (id) { if (Z) Z.evo[id] = true; },
-      mid: function () { if (Z) { Z.midDone = false; spawnMid(); } }, boss: function () { if (Z) { Z.time = LIMIT; } }, hurt: function (n) { if (Z) hurt(n); }, ck: function () { return CK; },
+      mid: function () { if (Z) { Z.midDone = false; spawnMid(); } }, boss: function () { if (Z) { Z.time = LIMIT; } },
+      bossPh: function (n, dps) {      // 船の段を進める（2 = 芯が開く / 3 = 月を吸う / 4 = とどめを待つ）。dps = 体力を決める「傷の速さ」
+        var B = Z && Z.boss; if (!B || B.st !== 'fight' || B.fin) return; if (dps) { B.stD = dps * 10; B.stF = 600; }
+        if (n >= 2 && B.ph < 2) { B.parts[0].hp = B.parts[1].hp = 0; bossStage2(); B.open = 1; B.saidOpen = 1; if (dps) { B.stD = dps * 10; B.stF = 600; } }
+        if (n >= 3 && B.ph < 3) bossStage3();
+        if (n >= 4) { B.trans = 0; bossFinish(); }
+      },
+      bossInfo: function () { var B = Z && Z.boss; return B ? { ph: B.ph, max: B.parts.map(function (p) { return Math.round(p.max); }), dps: Math.round(bossDps()), stF: B.stF, d1: Math.round(B.dps1), d2: Math.round(B.dps2), bk: +B.bk.toFixed(3), gift: B.gift, tries: bossTries, mercy: bossMercy(), blind: B.blind, boats: B.boats.length, fw: B.fw.length } : null; }, hurt: function (n) { if (Z) hurt(n); }, ck: function () { return CK; },
       town: function () { if (Z) townSpawn(); }, hebi: function () { if (Z) { Z.hebiDone = false; spawnHebi(); } }, ecl: function () { if (Z) eclipseEvent(); }, chest: function (q) { if (Z) openChest(q | 0); },
-      shrine: function () { if (Z) shrineOn(); }, squad: function () { if (Z) squad(); }, ev: function (k) { if (Z) event(k); } }
+      shrine: function () { if (Z) shrineOn(); }, squad: function () { if (Z) squad(); }, ev: function (k) { if (Z) event(k); },
+      ult: function (id, n) { if (Z) Z.ult[id] = n; }, un: function (id) { if (!Z) return; if (id === 'isen') { Z.uni = true; Z.cd.uni = 30; } else { Z.un[id] = 1; Z.cd[id] = 30; } }, sk: function (who, n) { if (Z) Z.sk[who] = n; },
+      opts: function (n) { return Z ? options(n || 3) : null; }, pick: function () { return Z ? chestPick() : null; }, take: function (o) { if (Z) take(o, true); }, info: function (o) { return optInfo(o); } }
   };
 })();
 
