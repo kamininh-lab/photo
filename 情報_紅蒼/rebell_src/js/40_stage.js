@@ -349,6 +349,12 @@
       //   武器と強化・敵の種類・中ボス・船の攻撃・数字・会話（koniya・koniya_boss・koniya_end）は、私の解釈（78_survivor.js の頭に説明）
       id: 'koniya', ch: 3, shooter: 'surv', title: '第5話　古仁屋　青い月と影の港', sub: 'STAGE 5  -  KONIYA : TIDE OF SHADOWS', bgm: 'koniya', len: 480,
       talk: 'koniya', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: 3D 一人称のステルスゲーム。shooter: 'hime' = R.HimeEsc（79_hime_escape.js）が、となりの hime_escape.html を開く。
+      //   2026-12-06 の要望。古仁屋のあと、第4章へ移るときに自動で始まる（gaiden2。62_map.js の R.gaiden2Start）。マップのマスは無い
+      id: 'himeEscape', ch: 3, gaiden2: true, shooter: 'hime', title: '外伝　このみ姫の脱出', sub: 'SIDE STORY  -  THE PRINCESS ESCAPES', bgm: 'moon', len: 480,
+      ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
