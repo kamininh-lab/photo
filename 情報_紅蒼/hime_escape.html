@@ -1227,7 +1227,7 @@ function straightStairs(dir, a, b0, b1, y0, y1, o) {
 // ---------- 家具 ----------
 const NS1 = { ns: 1 };
 let LAMP_H = WH;                              // 照明を付ける天井の高さ（床から）。天井の高い部屋・低い部屋を作る間だけ変える（体育館の 1 階、昇降口）
-function lamp(x0, z0, x1, z1, y) {            // 天井の照明
+function lamp(x0, z0, x1, z1, y) { if (ESC.on) { const lh = LAMP_H; return ESC.later(() => escLampRow(x0, z0, x1, z1, y, lh)); }            // 天井の照明
   const zc = (z0 + z1) / 2, n = Math.max(1, Math.round((x1 - x0) / 4));
   for (let i = 0; i < n; i++) {
     const xc = x0 + (x1 - x0) * (i + 0.5) / n;
@@ -1414,7 +1414,7 @@ function plan(c) {
   for (const s of cors) {
     floorRect(s[0], c0, s[1], c1, y, 'woodf');                    // 写真の廊下は、教室と同じ寄せ木の床
     room('廊下', c.bld, c.fl, s[0], c0, s[1], c1, y, { pass: 1 });
-    for (let x = s[0] + 2; x < s[1]; x += 6) box('lamp', x - 0.5, y + WH - 0.05, mid - 0.1, x + 0.5, y + WH - 0.01, mid + 0.1, { ns: 1, skip: 1 });
+    for (let x = s[0] + 2; x < s[1]; x += 6) if (ESC.on) { const Y = y + WH, Z = mid; ESC.later(() => escChand(x, Y, Z, 0.26, 0.5, false)); } else box('lamp', x - 0.5, y + WH - 0.05, mid - 0.1, x + 0.5, y + WH - 0.01, mid + 0.1, { ns: 1, skip: 1 });
   }
   // --- 南側の部屋 ---
   const sop = [], cop = [];
@@ -1748,11 +1748,11 @@ function lineRect(x0, z0, x1, z1, y, w, c, e) {
   hquad('line', x0, z0, x1, z0 + w, y, o); hquad('line', x0, z1 - w, x1, z1, y, o);
   hquad('line', x0, z0, x0 + w, z1, y, o); hquad('line', x1 - w, z0, x1, z1, y, o);
 }
-function hoop(x, z, y, s) {       // s=+1: 北側の壁に付き南向き
+function hoop(x, z, y, s) { if (ESC.on) return ESC.later(() => escHoop(x, z, y));       // s=+1: 北側の壁に付き南向き
   box('plain', x - 0.9, y + 2.9, z - 0.03, x + 0.9, y + 3.95, z + 0.03, { ns: 1, c: '#f5f5f5' });
   box('plain', x - 0.23, y + 3.05, Math.min(z + s * 0.05, z + s * 0.5), x + 0.23, y + 3.09, Math.max(z + s * 0.05, z + s * 0.5), { ns: 1, c: '#e8672a' });
 }
-function ceilLamps(x0, z0, x1, z1, y, nx, nz) {
+function ceilLamps(x0, z0, x1, z1, y, nx, nz) { if (ESC.on) return ESC.later(() => escCeilLamps(x0, z0, x1, z1, y, nx, nz));
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = x0 + (x1 - x0) * (i + 0.5) / nx, z = z0 + (z1 - z0) * (j + 0.5) / nz;
     box('lamp', x - 0.5, y - 0.08, z - 0.5, x + 0.5, y - 0.01, z + 0.5, { ns: 1, skip: 1 });
@@ -2194,7 +2194,7 @@ function buildSite() {
   const fx0 = F.x0 + 9, fx1 = F.x1 - 9, fz0 = F.z0 + NT * TD + 5, fz1 = F.z1 - 7, fy = F.y + 0.02, fxc = (fx0 + fx1) / 2, fzc = (fz0 + fz1) / 2;
   lineRect(fx0, fz0, fx1, fz1, fy, 0.12, '#ffffff'); hquad('line', fx0, fzc - 0.06, fx1, fzc + 0.06, fy);
   lineRect(fxc - 7, fzc - 7, fxc + 7, fzc + 7, fy, 0.12, '#ffffff');
-  for (const gz of [fz0 + 0.2, fz1 - 0.2]) {                                                // サッカーゴール
+  if (!ESC.on) for (const gz of [fz0 + 0.2, fz1 - 0.2]) {                                                // サッカーゴール
     for (const gx of [fxc - 3.7, fxc + 3.6]) box('plain', gx, F.y, gz - 0.06, gx + 0.1, F.y + 2.44, gz + 0.06, { c: '#fafafa' });
     box('plain', fxc - 3.7, F.y + 2.34, gz - 0.06, fxc + 3.7, F.y + 2.44, gz + 0.06, { c: '#fafafa', ns: 1 });
   }
@@ -2423,7 +2423,7 @@ function buildSite() {
   warp('中庭', 136, 0, -3, -90); warp('第2グラウンド', 17, 0, -96, 0); warp('図書室（本館4階）', HON.x0 + 6.5, FY(4), HON.dz + 1.5, 90);      // 交龍館と東門のワープ先は e4_photo.js
 }
 // とめた車（南北に長い向き）
-function parkedCarZ(x, z, c) {
+function parkedCarZ(x, z, c) { if (ESC.on) return ESC.later(() => escCar(x, z));
   box('plain', x - 0.85, 0.28, z - 2.1, x + 0.85, 0.95, z + 2.1, { c, skip: 2 }); box('plain', x - 0.78, 0.95, z - 1.2, x + 0.78, 1.45, z + 1.3, { c: '#27313a', skip: 2 });
 }
 
@@ -2814,7 +2814,7 @@ function koma(id, title, fx, text, x, y, z, r, o) {
 // ---------- 小物（どれも箱の組み合わせ。b は P3 で作った置き方） ----------
 const C_NAVY = '#27324a', C_WOOD = '#b08a58', C_CARD = '#b98f5a';
 const skey = r => r.bld + '|' + r.fl + '|' + r.name;
-function bike(x, y, z, c, pair) {         // 自転車（前が北）。pair = すぐ東どなりに、もう 1 台（青春のひとコマ「隣どうしの自転車」）
+function bike(x, y, z, c, pair) { if (ESC.on) return ESC.later(() => escBike(x, y, z, pair));         // 自転車（前が北）。pair = すぐ東どなりに、もう 1 台（青春のひとコマ「隣どうしの自転車」）
   const one = (bx, col) => {
     const b = P3(bx, y, z, 0);
     for (const zc of [-0.56, 0.52]) {                                                                                                 // 車輪（箱を 3 つ重ねて、丸に近い形にする）
@@ -2831,20 +2831,20 @@ function bike(x, y, z, c, pair) {         // 自転車（前が北）。pair = �
 }
 function plant(b, lx, ly, lz, s) { s = s || 1; b('plain', lx - 0.09 * s, ly, lz - 0.09 * s, lx + 0.09 * s, ly + 0.16 * s, lz + 0.09 * s, { c: '#9a5a3a' }); b('plain', lx - 0.17 * s, ly + 0.16 * s, lz - 0.17 * s, lx + 0.17 * s, ly + 0.42 * s, lz + 0.17 * s, { c: '#5f9e4c' }); b('plain', lx - 0.1 * s, ly + 0.4 * s, lz - 0.1 * s, lx + 0.1 * s, ly + 0.58 * s, lz + 0.1 * s, { c: '#79b85c' }); }
 function books(b, lx, ly, lz, R, n, red) { const C = red ? ['#b8322c', '#c8483a', '#a82a2a'] : ['#2f6fd0', '#2fa36b', '#e08a1c', '#7a4ea8', '#d8d2c0', '#c8483a']; for (let i = 0; i < n; i++) b('plain', lx - 0.1, ly + i * 0.035, lz - 0.14, lx + 0.1, ly + i * 0.035 + 0.032, lz + 0.14, { c: C[Math.floor(R() * C.length)] }); }
-function bento(b, lx, ly, lz) { b('plain', lx - 0.1, ly, lz - 0.07, lx + 0.1, ly + 0.05, lz + 0.07, { c: '#2a2a30' }); b('plain', lx - 0.09, ly + 0.05, lz - 0.06, lx + 0.0, ly + 0.058, lz + 0.06, { c: '#fbfbf4' }); b('plain', lx + 0.01, ly + 0.05, lz - 0.06, lx + 0.09, ly + 0.062, lz - 0.0, { c: '#f2c84a' }); b('plain', lx + 0.01, ly + 0.05, lz + 0.01, lx + 0.09, ly + 0.062, lz + 0.06, { c: '#7a4a2a' }); }
-function guitar(b, c) { b('plain', -0.18, 0.08, -0.05, 0.18, 0.5, 0.05, { c }); b('plain', -0.09, 0.2, -0.055, 0.09, 0.38, 0.055, { c: '#f4f1e6' }); b('wood', -0.035, 0.5, -0.03, 0.035, 1.1, 0.03, { c: '#3a2a1c' }); b('plain', -0.06, 1.1, -0.03, 0.06, 1.24, 0.03, { c: '#1c1c1c' }); b('metal', -0.2, 0, -0.14, 0.2, 0.08, 0.14, { c: '#333' }); }   // スタンドに立てたギター（幅が局所の x）
+function bento(b, lx, ly, lz) { if (ESC.on) return ESC.later(() => escBento(b, lx, ly, lz)); b('plain', lx - 0.1, ly, lz - 0.07, lx + 0.1, ly + 0.05, lz + 0.07, { c: '#2a2a30' }); b('plain', lx - 0.09, ly + 0.05, lz - 0.06, lx + 0.0, ly + 0.058, lz + 0.06, { c: '#fbfbf4' }); b('plain', lx + 0.01, ly + 0.05, lz - 0.06, lx + 0.09, ly + 0.062, lz - 0.0, { c: '#f2c84a' }); b('plain', lx + 0.01, ly + 0.05, lz + 0.01, lx + 0.09, ly + 0.062, lz + 0.06, { c: '#7a4a2a' }); }
+function guitar(b, c) { if (ESC.on) return ESC.later(() => escGuitar(b)); b('plain', -0.18, 0.08, -0.05, 0.18, 0.5, 0.05, { c }); b('plain', -0.09, 0.2, -0.055, 0.09, 0.38, 0.055, { c: '#f4f1e6' }); b('wood', -0.035, 0.5, -0.03, 0.035, 1.1, 0.03, { c: '#3a2a1c' }); b('plain', -0.06, 1.1, -0.03, 0.06, 1.24, 0.03, { c: '#1c1c1c' }); b('metal', -0.2, 0, -0.14, 0.2, 0.08, 0.14, { c: '#333' }); }   // スタンドに立てたギター（幅が局所の x）
 function ball(b, lx, ly, lz, s, c) { b('plain', lx - s, ly, lz - s, lx + s, ly + 2 * s, lz + s, { c }); }
 function vend(b) {                        // 自販機（正面が局所の +x）
   b('plain', -0.36, 0, -0.5, 0.36, 1.83, 0.5, { c: '#e9edf0', ns: 0 }); b.pic('pVend', 0.365, 0.94, 0, 1.74);
   b('lamp', -0.3, 1.83, -0.46, 0.34, 1.9, 0.46, { c: '#ffffff' });
 }
-function cat(b) {                         // ベンチで丸くなるねこ（顔が局所の +x）
+function cat(b) { if (ESC.on) return ESC.later(() => escCat(b));                         // ベンチで丸くなるねこ（顔が局所の +x）
   b('plain', -0.2, 0, -0.12, 0.16, 0.16, 0.12, { c: '#d9a86a' }); b('plain', 0.1, 0.06, -0.09, 0.28, 0.24, 0.09, { c: '#d9a86a' });
   b('plain', 0.14, 0.24, -0.09, 0.19, 0.3, -0.04, { c: '#b8864a' }); b('plain', 0.14, 0.24, 0.04, 0.19, 0.3, 0.09, { c: '#b8864a' });
   b('plain', -0.3, 0, 0.06, -0.18, 0.06, 0.12, { c: '#b8864a' }); b('plain', -0.12, 0.16, -0.08, 0.06, 0.18, 0.08, { c: '#f4e9d4' });
   b('plain', 0.28, 0.15, -0.065, 0.285, 0.165, -0.025, { c: '#222' }); b('plain', 0.28, 0.15, 0.025, 0.285, 0.165, 0.065, { c: '#222' }); b('plain', 0.28, 0.1, -0.012, 0.288, 0.125, 0.012, { c: '#e88a8a' });   // とじた目と、鼻
 }
-function drums(b) {                       // ドラムセット（たたく人が局所の −x 側に座り、+x を向く）
+function drums(b) { if (ESC.on) return ESC.later(() => escDrums(b));                       // ドラムセット（たたく人が局所の −x 側に座り、+x を向く）
   b('plain', -0.05, 0, -0.3, 0.4, 0.56, 0.3, { c: '#f4f1e6' }); b('plain', 0.4, 0.04, -0.26, 0.42, 0.52, 0.26, { c: '#b8322c' });
   b('plain', -0.5, 0.42, -0.5, -0.14, 0.6, -0.14, { c: '#f4f1e6' }); b('metal', -0.34, 0, -0.34, -0.3, 0.42, -0.3, {});
   b('plain', -0.08, 0.62, -0.42, 0.24, 0.8, -0.1, { c: '#b8322c' }); b('plain', -0.08, 0.62, 0.1, 0.24, 0.8, 0.42, { c: '#b8322c' });
@@ -2853,7 +2853,7 @@ function drums(b) {                       // ドラムセット（たたく人�
   b('plain', -0.86, 0, -0.16, -0.56, 0.46, 0.16, { c: '#222' });                                                                    // いす
   b.solid(-0.6, 0, -0.62, 0.42, 0.8, 0.62);
 }
-function amp(b) { b('plain', -0.2, 0, -0.3, 0.2, 0.6, 0.3, { c: '#1c1c1c', ns: 0 }); b('plain', 0.2, 0.06, -0.26, 0.215, 0.46, 0.26, { c: '#8a8f92' }); b('metal', -0.18, 0.6, -0.2, 0.18, 0.63, 0.2, { c: '#c9a23a' }); }   // アンプ（正面が局所の +x）
+function amp(b) { if (ESC.on) return ESC.later(() => escAmp(b)); b('plain', -0.2, 0, -0.3, 0.2, 0.6, 0.3, { c: '#1c1c1c', ns: 0 }); b('plain', 0.2, 0.06, -0.26, 0.215, 0.46, 0.26, { c: '#8a8f92' }); b('metal', -0.18, 0.6, -0.2, 0.18, 0.63, 0.2, { c: '#c9a23a' }); }   // アンプ（正面が局所の +x）
 function easel(b, key, H) {               // イーゼルと絵（絵が局所の +x を向く）
   b('wood', -0.1, 0, -0.34, -0.06, 1.7, -0.3, { c: '#a8875a' }); b('wood', -0.1, 0, 0.3, -0.06, 1.7, 0.34, { c: '#a8875a' }); b('wood', -0.5, 0, -0.02, -0.46, 1.5, 0.02, { c: '#a8875a' });
   b('wood', -0.08, 0.72, -0.4, 0.02, 0.76, 0.4, { c: '#a8875a' }); b('plain', -0.06, 0.76, -0.38, -0.03, 0.76 + H, 0.38, { c: '#f7f3e8' }); b.pic(key, -0.025, 0.76 + H / 2, 0, H);
@@ -2879,7 +2879,7 @@ function skeleton(b) {                    // 骨格標本（正面が局所の +
   for (const s of [-1, 1]) { b('plain', -0.02, 0.9, s * 0.17 - 0.02, 0.02, 1.44, s * 0.17 + 0.02, W); b('plain', -0.02, 0.1, s * 0.08 - 0.025, 0.02, 0.78, s * 0.08 + 0.025, W); }
 }
 function flasks(b, lx, ly, lz, R, n) { const C = ['#5cc8ff', '#ff8aa0', '#9adf6a', '#ffd24a', '#c8a0f0']; for (let i = 0; i < n; i++) { const x = lx + (R() - 0.5) * 0.9, z = lz + (R() - 0.5) * 0.5, s = 0.035 + R() * 0.03, h = 0.08 + R() * 0.1; b('plain', x - s, ly, z - s, x + s, ly + h, z + s, { c: C[Math.floor(R() * C.length)] }); b('plain', x - s * 0.4, ly + h, z - s * 0.4, x + s * 0.4, ly + h + 0.05, z + s * 0.4, { c: '#eef6f8' }); } }
-function pingpong(b) {                    // 卓球台（長手が局所の z）
+function pingpong(b) { if (ESC.on) return ESC.later(() => escPingpong(b));                    // 卓球台（長手が局所の z）
   b('plain', -0.76, 0.72, -1.37, 0.76, 0.76, 1.37, { c: '#1f6b58' }); b('plain', -0.76, 0.762, -0.012, 0.76, 0.768, 0.012, { c: '#f4f4f4' });
   b('plain', -0.84, 0.76, -0.01, 0.84, 0.91, 0.01, { c: '#f4f4f4' });
   for (const [x, z] of [[-0.6, -1.1], [0.6, -1.1], [-0.6, 1.1], [0.6, 1.1]]) b('metal', x - 0.03, 0, z - 0.03, x + 0.03, 0.72, z + 0.03, {});
@@ -2907,7 +2907,7 @@ function decoClass(r, n) {
   plant(b, x1 - 0.32, 0.95, zc - 1.6 + R() * 0.4); if (R() < 0.6) plant(b, x1 - 0.32, 0.95, zc + 1.3 + R() * 0.5, 0.8);
   if (!o.clearT) { b('plain', x0 + 1.18, 0.95, zc - 0.3, x0 + 1.4, 0.975, zc - 0.02, { c: '#2a5d3a' }); b('plain', x0 + 1.2, 0.95, zc + 0.18, x0 + 1.32, 0.99, zc + 0.34, { c: '#f4f4f0' }); }
   // てるてる坊主（4 部屋に 1 つくらい。南の窓に下げる）
-  if (n % 4 === 1) { const xw = x0 + w * 0.25; b('plain', xw - 0.05, 2.06, z1 - 0.26, xw + 0.05, 2.16, z1 - 0.16, { c: '#fbfbf6' }); b('plain', xw - 0.07, 1.92, z1 - 0.28, xw + 0.07, 2.06, z1 - 0.14, { c: '#fbfbf6' }); b('plain', xw - 0.005, 2.16, z1 - 0.215, xw + 0.005, 2.3, z1 - 0.205, { c: '#888' }); }
+  if (!ESC.on && n % 4 === 1) { const xw = x0 + w * 0.25; b('plain', xw - 0.05, 2.06, z1 - 0.26, xw + 0.05, 2.16, z1 - 0.16, { c: '#fbfbf6' }); b('plain', xw - 0.07, 1.92, z1 - 0.28, xw + 0.07, 2.06, z1 - 0.14, { c: '#fbfbf6' }); b('plain', xw - 0.005, 2.16, z1 - 0.215, xw + 0.005, 2.3, z1 - 0.205, { c: '#888' }); }
   // 机の上の物と、机の横にかけたかばん
   const rows = Math.min(6, Math.floor((w - 3.2) / 0.95)), red = key === '1号館|3|3-5';
   for (let i = 0; i < rows; i++) for (let j = 0; j < 5; j++) {
@@ -3012,7 +3012,7 @@ function buildSeishun() {
     C.forEach((cc, i) => { b('plain', 0.4 + i * 0.17, 0.012, -0.7, 0.52 + i * 0.17, 0.14, -0.58, { c: cc }); });               // 絵の具の缶
     b('wood', 0.5, 0.012, 0.1, 0.9, 0.03, 0.13, { c: '#c9a46c' }); b('plain', 0.9, 0.012, 0.09, 0.98, 0.035, 0.14, { c: '#2f6fd0' });   // はけ
     cardbox(b, 0.9, 1.7, 0.3, 0.42); cardbox(b, 1.4, 2.5, 0.26, 0.34); cardbox(b, 0.75, 2.6, 0.22, 0.26);
-    for (const xx of [r.x0 + 2.4, r.x0 + 4.2]) for (let i = 0; i < 26; i++) {                                                  // 天井の輪かざり
+    if (!ESC.on) for (const xx of [r.x0 + 2.4, r.x0 + 4.2]) for (let i = 0; i < 26; i++) {                                                  // 天井の輪かざり
       const z = r.z0 + 0.5 + i * 0.27, s = (i - 12.5) / 12.5; box('plain', xx - 0.04, y + 2.86 + s * s * 0.28, z, xx + 0.04, y + 2.94 + s * s * 0.28, z + 0.2, { ns: 1, c: C[i % 5] });
     }
     koma('fes', '文化祭の前の日', 'トンテンカン', '作りかけの看板と、絵の具の匂い。本番より、この時間のほうが楽しいのかもしれない。', r.x1 - 1.6, y + 1, c.zc, 1.9, IN(r));
@@ -6790,6 +6790,9 @@ const ESC_NAMES = {
   '化学実験室': '錬成室', '化学準備室': '薬品庫', '生物実験室': '標本室', '生物準備室': '標本庫', '生物講義室': '標本の講堂', '理科準備室': '器具庫', '中学理科室': '見習いの錬成室',
   '視聴覚室': '監視の間', '視聴覚準備室': '監視の控え', '中学会議室': '小軍議の間', '生徒支援室': '尋問室', 'アリーナ': '練兵場', '多目的ホール': '地下の広間',
   '体育教官室': '教練長の部屋', '体育館昇降口（2階テラス）': '練兵場のテラス', 'トレーニング室': '鍛錬の間', '剣道場': '剣の間', '柔道場': '組み手の間',
+  'WC': '厠', 'WC（女子）': '厠', 'WC（男子）': '厠', '更衣室': '着替えの間', '更衣室（女子）': '着替えの間', '更衣室（男子）': '着替えの間', '器具庫': '武具庫',
+  'ラウンジ': '控えの広間', '駐車場': '馬車置き場', 'ポンプ室': '井戸の小屋', '育龍館': '離宮', '食堂': '兵の食堂', '女浴室': '湯殿', '男浴室': '湯殿', '教師控室': '騎士の控え',
+  '和室': '畳の間', '和室（大広間）': '畳の大広間', 'ホール': '広間', '第2グラウンド': '第二閲兵場', '野球場': '騎馬の稽古場', 'テニスコート': '槍の稽古場', 'ソフトテニスコート': '槍の稽古場',
   '正門': '正門', '東門': '東門', '中庭': '中庭', 'グラウンド': '閲兵場', '校訓碑': '帝国の碑', '自転車置場': '馬つなぎ場', '屋内プール': '水牢',
   '調理室': '兵の炊事場', '家庭科準備室': '糧食庫', '礼法室': '儀礼の間', '被服室': '軍衣の間', '生徒会室': '伝令の詰所', '技術室': '武具の修繕場', '技術準備室': '修繕の倉',
   '外国語教室': '暗号の間', '外国語準備室': '暗号の控え', '書道室': '布告の書き場', '書道準備室': '墨の倉', 'パソコン室': '記録の機械室', 'パソコン準備室': '機械の倉',
@@ -7810,6 +7813,353 @@ function escDecoBuild() {
   }
 }
 
+// ---------- 学校の小物を、城の物に置きかえる ----------
+// make_escape.py が、もとのゲームの小物の関数（自転車・車・ドラム・ギター・アンプ・卓球台・お弁当・ねこ・バスケットのゴール）の頭で ESC.later へまわす。
+// 城の色に塗りかえたあと（ESC.build）で作る。そのときの置き方（XF）と日当たり（EXP）を覚えておいて、同じ条件で作る
+const ESC_LATER = [];
+ESC.later = function (fn) { ESC_LATER.push([XF, EXP, fn]); };
+function escLaterBuild() {
+  const sx = XF, se = EXP;
+  for (const [xf, e, fn] of ESC_LATER) { XF = xf; EXP = e; try { fn(); } finally { XF = sx; EXP = se; } }
+}
+const escK = (mat, x0, y0, z0, x1, y1, z1, c, sol) => box(mat, x0, y0, z0, x1, y1, z1, { c, ns: sol ? 0 : 1 });
+const ESC_CLOTH = [100, 12, 24], ESC_WOOD = [56, 38, 30], ESC_BLADE = [140, 136, 146];
+function escFire(x, y, z, s) {
+  s = s || 1;
+  box('lamp', x - 0.05 * s, y, z - 0.05 * s, x + 0.05 * s, y + 0.12 * s, z + 0.05 * s, { c: [255, 120, 40], ns: 1 });
+  box('lamp', x - 0.025 * s, y + 0.12 * s, z - 0.025 * s, x + 0.025 * s, y + 0.2 * s, z + 0.025 * s, { c: [255, 210, 120], ns: 1 });
+}
+function escCandle(x, y, z) { escK('plain', x - 0.025, y, z - 0.025, x + 0.025, y + 0.14, z + 0.025, [190, 172, 150]); escFire(x, y + 0.14, z, 0.4); }
+function escBarrel(x, y, z) {
+  escK('wood', x - 0.28, y, z - 0.2, x + 0.28, y + 0.8, z + 0.2, [64, 42, 30]); escK('wood', x - 0.2, y, z - 0.28, x + 0.2, y + 0.8, z + 0.28, [64, 42, 30]);
+  for (const yy of [0.12, 0.62]) { escK('metal', x - 0.29, y + yy, z - 0.21, x + 0.29, y + yy + 0.05, z + 0.21, ESC_IRON); escK('metal', x - 0.21, y + yy, z - 0.29, x + 0.21, y + yy + 0.05, z + 0.29, ESC_IRON); }
+}
+// 自転車 → 馬をつなぐ杭と横木。たる・干し草・鞍
+function escBike(x, y, z, pair) {
+  const k = Math.abs(Math.round(x * 10)) % 3;
+  escK('wood', x - 0.06, y, z - 0.06, x + 0.06, y + 1.05, z + 0.06, ESC_WOOD);
+  escK('wood', x - 0.72, y + 0.9, z - 0.04, x + 0.72, y + 0.98, z + 0.04, ESC_WOOD);
+  if (k === 0) escBarrel(x, y, z + 0.5);
+  else if (k === 1) escK('plain', x - 0.42, y, z + 0.22, x + 0.42, y + 0.48, z + 0.82, [98, 76, 40]);
+  if (pair) escK('plain', x + 0.15, y + 0.84, z - 0.22, x + 0.55, y + 1.04, z + 0.22, [70, 22, 20]);
+  solid(x - 0.3, y, z - 0.3, x + 0.3, y + 1.0, z + 0.85);
+}
+// 駐車場の車 → ほろ馬車
+function escCar(x, z) {
+  const W = [52, 36, 28], C = [78, 16, 22], K = [36, 26, 22];
+  box('wood', x - 0.75, 0.55, z - 1.6, x + 0.75, 1.05, z + 1.6, { c: W, ns: 1 });
+  box('plain', x - 0.7, 1.05, z - 1.3, x + 0.7, 1.8, z + 1.3, { c: C, ns: 1 }); box('plain', x - 0.5, 1.8, z - 1.3, x + 0.5, 1.95, z + 1.3, { c: C, ns: 1 });
+  for (const s of [-1, 1]) for (const dz of [-1.05, 1.05]) {
+    const wx = x + s * 0.8, wz = z + dz;
+    box('wood', wx - 0.04, 0.05, wz - 0.42, wx + 0.04, 0.89, wz + 0.42, { c: K, ns: 1 }); box('wood', wx - 0.045, 0.26, wz - 0.5, wx + 0.045, 0.68, wz + 0.5, { c: K, ns: 1 });
+    box('metal', wx - 0.06, 0.4, wz - 0.06, wx + 0.06, 0.54, wz + 0.06, { c: ESC_IRON, ns: 1 });
+  }
+  for (const s of [-1, 1]) box('wood', x + s * 0.4 - 0.03, 0.6, z - 3.0, x + s * 0.4 + 0.03, 0.66, z - 1.6, { c: W, ns: 1 });   // ながえ
+}
+// ねこ → 紅い目の黒ねこ（顔が局所の +x）
+function escCat(b) {
+  const K = { c: [18, 14, 16] };
+  b('plain', -0.2, 0, -0.12, 0.16, 0.16, 0.12, K); b('plain', 0.1, 0.06, -0.09, 0.28, 0.24, 0.09, K);
+  b('plain', 0.14, 0.24, -0.09, 0.19, 0.31, -0.04, K); b('plain', 0.14, 0.24, 0.04, 0.19, 0.31, 0.09, K);
+  b('plain', -0.36, 0, 0.06, -0.18, 0.05, 0.11, K); b('plain', -0.38, 0.05, 0.06, -0.33, 0.22, 0.11, K);
+  b('lamp', 0.28, 0.16, -0.065, 0.285, 0.185, -0.03, { c: [255, 40, 30] }); b('lamp', 0.28, 0.16, 0.03, 0.285, 0.185, 0.065, { c: [255, 40, 30] });
+}
+// ドラムセット → 軍楽の大太鼓（たたく人が局所の −x）
+function escDrums(b) {
+  const W = { c: [70, 24, 22] }, H = { c: [150, 128, 104] };
+  b('wood', -0.1, 0, -0.5, 0.1, 0.55, -0.4, { c: ESC_WOOD }); b('wood', -0.1, 0, 0.4, 0.1, 0.55, 0.5, { c: ESC_WOOD });
+  b('wood', -0.42, 0.55, -0.45, 0.42, 1.45, 0.45, W); b('wood', -0.42, 0.5, -0.38, 0.42, 1.52, 0.38, W);
+  b('plain', -0.43, 0.6, -0.36, -0.42, 1.4, 0.36, H); b('plain', 0.42, 0.6, -0.36, 0.43, 1.4, 0.36, H);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, yy = 1.0 + Math.sin(a) * 0.42, zz = Math.cos(a) * 0.42; b('plain', -0.44, yy - 0.025, zz - 0.025, -0.42, yy + 0.025, zz + 0.025, { c: ESC_GOLD }); }
+  b.pic('embHi', 0, 1.0, 0.455, 0.42, 1);
+  b('wood', -0.62, 0.9, -0.2, -0.56, 0.94, 0.25, { c: [90, 60, 40] }); b('wood', -0.62, 0.9, 0.3, -0.56, 0.94, 0.75, { c: [90, 60, 40] });   // ばち
+  b('wood', -0.86, 0, -0.16, -0.56, 0.46, 0.16, { c: ESC_WOOD });
+  b.solid(-0.86, 0, -0.55, 0.45, 1.52, 0.55);
+}
+// アンプ → 鉄の帯の箱
+function escAmp(b) {
+  b('wood', -0.2, 0, -0.3, 0.2, 0.42, 0.3, { c: [62, 38, 26] }); b('wood', -0.21, 0.42, -0.31, 0.21, 0.5, 0.31, { c: [54, 32, 22] });
+  for (const z of [-0.2, 0.2]) b('metal', -0.215, 0, z - 0.03, 0.215, 0.51, z + 0.03, { c: ESC_IRON });
+  b('plain', 0.2, 0.3, -0.05, 0.225, 0.42, 0.05, { c: ESC_GOLD });
+}
+// ギター → 槍と小旗
+function escGuitar(b) {
+  b('metal', -0.2, 0, -0.14, 0.2, 0.06, 0.14, { c: ESC_IRON }); b('wood', -0.02, 0.06, -0.02, 0.02, 1.95, 0.02, { c: [70, 48, 34] });
+  b('metal', -0.035, 1.95, -0.008, 0.035, 2.2, 0.008, { c: ESC_BLADE }); b('plain', -0.01, 1.6, 0.02, 0.01, 1.9, 0.4, { c: ESC_CLOTH });
+}
+// 卓球台 → 軍議の卓（見取り図と、紅と黒のこま）
+function escPingpong(b) {
+  const W = { c: [50, 34, 26] };
+  b('wood', -0.76, 0.72, -1.37, 0.76, 0.78, 1.37, W);
+  for (const [x, z] of [[-0.66, -1.27], [0.66, -1.27], [-0.66, 1.27], [0.66, 1.27]]) b('wood', x - 0.06, 0, z - 0.06, x + 0.06, 0.72, z + 0.06, W);
+  b('plain', -0.6, 0.78, -1.15, 0.6, 0.784, 1.15, { c: [84, 12, 22] });
+  const q = b.p(0, 0); hpic('pMap', q[0], q[1], b.y + 0.786, 'x+', 1.0);
+  const R = mkRnd(Math.round(Math.abs(q[0] * 31 + q[1] * 17)));
+  for (let i = 0; i < 9; i++) { const x = (R() - 0.5) * 0.9, z = (R() - 0.5) * 1.9, red = i % 3 === 0; b('plain', x - 0.03, 0.786, z - 0.03, x + 0.03, 0.786 + (red ? 0.1 : 0.07), z + 0.03, { c: red ? [170, 20, 30] : [20, 16, 20] }); }
+  b.solid(-0.76, 0, -1.37, 0.76, 0.78, 1.37);
+}
+// お弁当 → 黒パンと、鉄の杯
+function escBento(b, lx, ly, lz) {
+  b('plain', lx - 0.09, ly, lz - 0.06, lx + 0.09, ly + 0.012, lz + 0.06, { c: [60, 56, 60] });
+  b('plain', lx - 0.07, ly + 0.012, lz - 0.045, lx + 0.03, ly + 0.07, lz + 0.045, { c: [96, 62, 34] });
+  b('metal', lx + 0.04, ly + 0.012, lz - 0.03, lx + 0.09, ly + 0.09, lz + 0.03, { c: [70, 66, 70] });
+}
+// バスケットボールのゴール → 天井からつり下げた帝国の旗
+function escHoop(x, z, y) {
+  box('metal', x - 0.95, y + 3.95, z - 0.04, x + 0.95, y + 4.02, z + 0.04, { ns: 1, c: ESC_IRON });
+  box('plain', x - 0.8, y + 1.95, z - 0.02, x + 0.8, y + 3.95, z + 0.02, { ns: 1, c: ESC_CLOTH });
+  for (const yy of [1.95, 3.8]) box('plain', x - 0.82, y + yy, z - 0.025, x + 0.82, y + yy + 0.1, z + 0.025, { ns: 1, c: ESC_GOLD });
+  for (let i = 0; i < 4; i++) box('plain', x - 0.7 + i * 0.4, y + 1.72, z - 0.02, x - 0.5 + i * 0.4, y + 1.95, z + 0.02, { ns: 1, c: ESC_CLOTH });
+  for (const f of [-1, 1]) pic('embHi', x, y + 3.0, z + f * 0.03, f > 0 ? 'z+' : 'z-', 0.95);
+}
+
+// ---------- 鍵のある部屋と、はじまりの部屋を作りこむ（中身は私の解釈） ----------
+// 玉座（正面が局所の +x。b は P3 で作る）
+function escThrone(b, sc) {
+  const W = { c: [46, 30, 26] }, G = { c: ESC_GOLD }, Rd = { c: [104, 12, 24] }, T = 2.3 * sc;
+  b('wood', -0.3, 0, -0.42, 0.32, 0.46, 0.42, { c: W.c, ns: 0 });
+  b('plain', -0.26, 0.46, -0.36, 0.3, 0.54, 0.36, Rd);
+  b('wood', -0.36, 0, -0.44, -0.24, T, 0.44, { c: W.c, ns: 0 });
+  b('plain', -0.24, 0.6, -0.32, -0.22, T - 0.2, 0.32, Rd);
+  for (const s of [-1, 1]) {
+    b('wood', -0.3, 0.46, s * 0.42 - 0.06, 0.32, 0.8, s * 0.42 + 0.06, W); b('plain', 0.26, 0.8, s * 0.42 - 0.07, 0.34, 0.86, s * 0.42 + 0.07, G);
+    b('plain', -0.38, T, s * 0.38 - 0.06, -0.22, T + 0.25, s * 0.38 + 0.06, G);
+  }
+  b('plain', -0.38, T, -0.1, -0.22, T + 0.42, 0.1, G);
+  b.pic('embHi', -0.215, T - 0.6, 0, 0.42);
+}
+function escCandelabra(x, y, z, h) {
+  h = h || 1.55;
+  escK('metal', x - 0.16, y, z - 0.16, x + 0.16, y + 0.05, z + 0.16, ESC_IRON); escK('metal', x - 0.025, y, z - 0.025, x + 0.025, y + h, z + 0.025, ESC_IRON);
+  escK('metal', x - 0.22, y + h, z - 0.02, x + 0.22, y + h + 0.03, z + 0.02, ESC_IRON);
+  for (const d of [-0.2, 0, 0.2]) escCandle(x + d, y + h + 0.03 + (d ? 0 : 0.06), z);
+  solid(x - 0.16, y, z - 0.16, x + 0.16, y + h, z + 0.16);
+}
+function escBrazier(x, y, z) {
+  for (const [dx, dz] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) escK('metal', x + dx - 0.03, y, z + dz - 0.03, x + dx + 0.03, y + 0.85, z + dz + 0.03, ESC_IRON);
+  escK('metal', x - 0.34, y + 0.75, z - 0.34, x + 0.34, y + 0.85, z + 0.34, ESC_IRON); escK('metal', x - 0.42, y + 0.85, z - 0.42, x + 0.42, y + 1.0, z + 0.42, ESC_IRON);
+  box('lamp', x - 0.36, y + 1.0, z - 0.36, x + 0.36, y + 1.04, z + 0.36, { c: [200, 50, 20], ns: 1 });
+  const R = mkRnd(Math.round(x * 7 + z * 13));
+  for (let i = 0; i < 7; i++) { const fx = x + (R() - 0.5) * 0.5, fz = z + (R() - 0.5) * 0.5, h = 0.18 + R() * 0.3, s = 0.05 + R() * 0.05; box('lamp', fx - s, y + 1.04, fz - s, fx + s, y + 1.04 + h, fz + s, { c: i % 2 ? [255, 150, 50] : [255, 90, 30], ns: 1 }); }
+  solid(x - 0.42, y, z - 0.42, x + 0.42, y + 1.0, z + 0.42);
+}
+function escDummy(x, y, z, k) {                       // わら人形（練兵場の稽古の的）
+  const S = [118, 90, 50];
+  escK('wood', x - 0.45, y, z - 0.05, x + 0.45, y + 0.1, z + 0.05, ESC_WOOD); escK('wood', x - 0.05, y, z - 0.45, x + 0.05, y + 0.1, z + 0.45, ESC_WOOD);
+  escK('wood', x - 0.05, y, z - 0.05, x + 0.05, y + 1.75, z + 0.05, ESC_WOOD);
+  escK('plain', x - 0.2, y + 0.75, z - 0.24, x + 0.2, y + 1.45, z + 0.24, S);
+  escK('wood', x - 0.04, y + 1.3, z - 0.62, x + 0.04, y + 1.38, z + 0.62, ESC_WOOD);
+  escK('plain', x - 0.14, y + 1.5, z - 0.14, x + 0.14, y + 1.8, z + 0.14, S);
+  escK('plain', x - 0.21, y + 1.05, z - 0.25, x + 0.21, y + 1.12, z + 0.25, [60, 36, 26]);
+  if (k % 3 === 0) escK('plain', x - 0.215, y + 0.95, z - 0.08, x - 0.2, y + 1.3, z + 0.08, ESC_RED);
+  if (k % 4 === 1) escK('metal', x - 0.3, y + 1.2, z - 0.012, x - 0.2, y + 1.23, z + 0.012, ESC_BLADE);     // 刺さったままの矢
+  solid(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3);
+}
+function escRack(x, y, z) {                           // 槍かけ（長手が z）
+  for (const s of [-1, 1]) escK('wood', x - 0.08, y, z + s * 0.9 - 0.05, x + 0.08, y + 1.7, z + s * 0.9 + 0.05, ESC_WOOD);
+  for (const yy of [0.35, 1.35]) escK('wood', x - 0.06, y + yy, z - 0.95, x + 0.06, y + yy + 0.08, z + 0.95, ESC_WOOD);
+  for (let i = 0; i < 6; i++) { const zz = z - 0.7 + i * 0.28; escK('wood', x - 0.015, y + 0.05, zz - 0.015, x + 0.015, y + 2.15, zz + 0.015, [70, 50, 36]); escK('metal', x - 0.03, y + 2.15, zz - 0.012, x + 0.03, y + 2.38, zz + 0.012, ESC_BLADE); }
+  escK('plain', x + 0.12, y + 0.05, z - 0.3, x + 0.18, y + 0.85, z + 0.3, ESC_CLOTH); pic('embHi', x + 0.185, y + 0.45, z, 'x+', 0.4);
+  solid(x - 0.1, y, z - 0.95, x + 0.2, y + 1.7, z + 0.95);
+}
+function escStandFlag(x, y, z) {                      // 立てた旗（布が -x を向く）
+  escK('metal', x - 0.2, y, z - 0.2, x + 0.25, y + 0.12, z + 0.2, ESC_IRON); escK('metal', x + 0.02, y, z - 0.03, x + 0.08, y + 3.1, z + 0.03, ESC_IRON);
+  escK('metal', x - 0.03, y + 2.9, z - 0.45, x + 0.03, y + 2.96, z + 0.45, ESC_IRON);
+  escK('plain', x - 0.015, y + 1.3, z - 0.4, x + 0.015, y + 2.9, z + 0.4, ESC_CLOTH);
+  escK('plain', x - 0.02, y + 1.3, z - 0.41, x + 0.02, y + 1.38, z + 0.41, ESC_GOLD);
+  pic('embHi', x - 0.02, y + 2.3, z, 'x-', 0.55);
+  solid(x - 0.2, y, z - 0.45, x + 0.25, y + 3.0, z + 0.45);
+}
+function escChainV(x, z, yTop, yBot, alongX) {        // たてに下がる鎖
+  for (let k = 0, yy = yTop; yy > yBot; k++, yy -= 0.12) {
+    if ((k % 2 === 0) === !alongX) escK('plain', x - 0.03, yy - 0.1, z - 0.008, x + 0.03, yy, z + 0.008, ESC_IRON);
+    else escK('plain', x - 0.008, yy - 0.1, z - 0.03, x + 0.008, yy, z + 0.03, ESC_IRON);
+  }
+}
+// はじまりの部屋「幽閉の間」（本城 4 階）：天蓋の寝台・じゅうたん・燭台と置き手紙・あいた鉄の扉・窓の鉄格子・鏡台と小さな冠・壁の鎖
+function escCell() {
+  const Y = 10.95, Rd = [96, 12, 24];
+  const bx0 = 102.85, bx1 = 104.85, bz0 = 13.55, bz1 = 15.0;
+  escK('wood', bx0, Y, bz0, bx1, Y + 0.42, bz1, ESC_WOOD, 1);
+  escK('plain', bx0 + 0.05, Y + 0.42, bz0 + 0.05, bx1 - 0.05, Y + 0.56, bz1 - 0.05, [150, 128, 120]);
+  escK('plain', bx0 - 0.02, Y + 0.5, bz0 - 0.02, bx1 - 0.6, Y + 0.6, bz1 + 0.02, Rd);
+  escK('plain', bx0 + 0.2, Y + 0.6, bz1 - 0.5, bx0 + 0.75, Y + 0.64, bz1 + 0.02, [120, 20, 32]);          // めくれたふとん
+  escK('plain', bx1 - 0.48, Y + 0.56, bz0 + 0.2, bx1 - 0.1, Y + 0.68, bz1 - 0.2, [170, 150, 140]);
+  for (const x of [bx0, bx1 - 0.08]) for (const z of [bz0, bz1 - 0.08]) escK('wood', x, Y, z, x + 0.08, Y + 2.35, z + 0.08, ESC_WOOD);
+  escK('wood', bx0, Y + 2.35, bz0, bx1, Y + 2.42, bz1, ESC_WOOD);
+  escK('plain', bx0 - 0.03, Y + 2.42, bz0 - 0.03, bx1, Y + 2.46, bz1 + 0.03, [84, 10, 20]);
+  escK('plain', bx1 - 0.06, Y + 0.6, bz0, bx1 - 0.02, Y + 2.35, bz1, [84, 10, 20]);
+  for (const z of [bz0 - 0.05, bz1 + 0.01]) { escK('plain', bx0 - 0.06, Y + 0.7, z, bx0 + 0.16, Y + 2.35, z + 0.04, [96, 12, 24]); escK('plain', bx0 - 0.07, Y + 1.15, z - 0.005, bx0 + 0.17, Y + 1.22, z + 0.045, ESC_GOLD); }
+  // じゅうたん
+  escK('plain', 99.6, Y, 13.2, 102.6, Y + 0.01, 16.8, ESC_GOLD); escK('plain', 99.7, Y + 0.01, 13.3, 102.5, Y + 0.014, 16.7, [80, 12, 22]);
+  // 机の上：燭台と、置き手紙（黒い封筒に紅い封蝋）
+  escK('metal', 101.22, Y + 0.72, 12.32, 101.38, Y + 0.735, 12.48, ESC_IRON); escCandle(101.3, Y + 0.735, 12.4);
+  hpic('pLetter', 101.95, 12.45, Y + 0.724, 'z-', 0.2);
+  // あいたままの鉄の扉（北の戸口の東のわき）
+  escK('metal', 100.56, Y, 10.62, 100.63, Y + 2.1, 12.02, [46, 40, 44], 1);
+  for (const yy of [0.35, 1.0, 1.7]) escK('metal', 100.55, Y + yy, 10.62, 100.64, Y + yy + 0.07, 12.02, ESC_IRON);
+  escK('metal', 100.63, Y + 1.0, 11.78, 100.68, Y + 1.16, 11.92, [110, 90, 50]);
+  // 窓の鉄格子（南の窓。本棚の上から見える）
+  for (const [wa, wb] of [[99, 101.25], [102.25, 104.5]]) {
+    for (let x = wa + 0.12; x < wb - 0.05; x += 0.2) escK('metal', x - 0.015, Y + 0.9, 18.32, x + 0.015, Y + 2.3, 18.37, ESC_IRON);
+    escK('metal', wa, Y + 2.05, 18.31, wb, Y + 2.1, 18.38, ESC_IRON);
+  }
+  // 鏡台と、置いていった小さな冠
+  escK('wood', 98.6, Y, 12.7, 99.02, Y + 0.75, 13.9, ESC_WOOD, 1);
+  escK('plain', 98.6, Y + 0.95, 12.75, 98.66, Y + 2.15, 13.85, ESC_GOLD); escK('plain', 98.66, Y + 1.02, 12.82, 98.68, Y + 2.08, 13.78, [40, 32, 44]);
+  escK('plain', 98.681, Y + 1.2, 13.1, 98.684, Y + 1.9, 13.13, [120, 110, 130]);                         // 鏡のひび
+  escK('plain', 98.74, Y + 0.75, 13.35, 98.94, Y + 0.79, 13.55, ESC_GOLD);
+  for (const dz of [0.03, 0.1, 0.17]) escK('plain', 98.82, Y + 0.79, 13.35 + dz - 0.012, 98.86, Y + 0.85, 13.35 + dz + 0.012, ESC_GOLD);
+  box('lamp', 98.83, Y + 0.85, 13.44, 98.85, Y + 0.87, 13.46, { c: [255, 40, 40], ns: 1 });
+  escCandle(98.8, Y + 0.75, 13.75);
+  // 西の壁の鎖と、床のかせ
+  escK('plain', 98.6, Y + 1.85, 16.5, 98.66, Y + 1.95, 16.7, ESC_IRON); escChainV(98.68, 16.6, Y + 1.85, Y + 0.12, false);
+  escK('plain', 98.62, Y, 16.4, 98.9, Y + 0.12, 16.8, [48, 40, 42]);
+}
+// 鍵 1「皇帝の執務室」（本城 1 階）：机のうしろの玉座・燭台・じゅうたん・机の上の物・北の壁の盾と槍
+function escOffice() {
+  const Y = 0.15;
+  escK('plain', 117.55, Y, 13.85, 121.85, Y + 0.01, 16.35, ESC_GOLD); escK('plain', 117.65, Y + 0.01, 13.95, 121.75, Y + 0.014, 16.25, [92, 12, 22]);
+  escThrone(P3(119.7, Y, 17.72, 3), 1);
+  escCandelabra(118.35, Y, 17.0); escCandelabra(121.05, Y, 17.0);
+  escK('plain', 118.95, Y + 0.76, 16.6, 119.05, Y + 0.84, 16.7, [20, 16, 20]); escK('plain', 119.0, Y + 0.84, 16.64, 119.012, Y + 1.0, 16.66, [200, 190, 180]);
+  escK('plain', 119.3, Y + 0.76, 16.6, 119.62, Y + 0.8, 16.95, [150, 135, 110]); escK('plain', 120.15, Y + 0.76, 16.65, 120.35, Y + 0.86, 16.85, ESC_RED);
+  escK('plain', 120.38, Y + 1.41, 10.6, 121.22, Y + 2.39, 10.63, ESC_GOLD); escK('plain', 120.42, Y + 1.45, 10.6, 121.18, Y + 2.35, 10.66, ESC_CLOTH);
+  pic('embHi', 120.8, Y + 1.9, 10.67, 'z+', 0.55);
+  for (const s of [-1, 1]) { const x = 120.8 + s * 0.62; escK('wood', x - 0.015, Y + 0.9, 10.62, x + 0.015, Y + 2.9, 10.66, ESC_WOOD); escK('metal', x - 0.035, Y + 2.9, 10.62, x + 0.035, Y + 3.12, 10.66, ESC_BLADE); }
+}
+// 鍵 2「機兵の工房」（研究棟 4 階）：鎖でつった作りかけの機兵・床の脚・台の上の歯車や腕や「視る石」
+function escWorkshop() {
+  const Y = 10.95, A = [44, 42, 52], D = [26, 24, 32], x = 139.75, z = -15.3, y0 = Y + 0.95;
+  escK('plain', x - 0.3, y0 + 0.2, z - 0.42, x + 0.3, y0 + 1.15, z + 0.42, A);
+  escK('plain', x - 0.34, y0 + 1.05, z - 0.52, x + 0.34, y0 + 1.3, z + 0.52, D);
+  escK('plain', x - 0.16, y0 + 1.3, z - 0.17, x + 0.16, y0 + 1.62, z + 0.17, A);
+  box('lamp', x - 0.175, y0 + 1.42, z - 0.11, x - 0.15, y0 + 1.48, z + 0.11, { c: [255, 40, 30], ns: 1 });
+  box('lamp', x - 0.315, y0 + 0.62, z - 0.09, x - 0.3, y0 + 0.8, z + 0.09, { c: [255, 70, 40], ns: 1 });
+  escK('plain', x - 0.14, y0 - 0.1, z + 0.48, x + 0.14, y0 + 1.05, z + 0.66, A); escK('plain', x - 0.12, y0 - 0.34, z + 0.5, x + 0.12, y0 - 0.1, z + 0.64, D);
+  for (let i = 0; i < 3; i++) escK('plain', x - 0.06 + i * 0.05, y0 + 0.35 - i * 0.12, z - 0.5, x - 0.04 + i * 0.05, y0 + 1.05, z - 0.47, [140, 22, 26]);   // ちぎれた腕の線
+  for (let i = 0; i < 4; i++) escK('plain', x - 0.2 + i * 0.13, y0 - 0.35 - (i % 2) * 0.2, z - 0.02, x - 0.18 + i * 0.13, y0 + 0.2, z + 0.0, i % 2 ? [140, 22, 26] : [30, 28, 34]);
+  for (const [dx, dz] of [[-0.2, -0.3], [0.2, -0.3], [-0.2, 0.3], [0.2, 0.3]]) escChainV(x + dx, z + dz, Y + 3.3, y0 + 1.3, true);
+  solid(x - 0.35, Y, z - 0.6, x + 0.35, y0 + 1.62, z + 0.68);
+  escK('plain', 138.9, Y, -14.05, 139.95, Y + 0.28, -13.6, A, 1); escK('plain', 140.05, Y, -14.35, 140.85, Y + 0.3, -13.85, D, 1);
+  // 台の上
+  const T = Y + 0.8;
+  for (const [gx, gz, r] of [[134.6, -19.0, 0.18], [135.3, -18.75, 0.12], [138.4, -15.2, 0.15]]) { rbox('metal', gx, gz, r, r, T, T + 0.035, 0, { c: [70, 64, 70] }); rbox('metal', gx, gz, r, r, T, T + 0.035, 0.785, { c: [70, 64, 70] }); rbox('metal', gx, gz, r * 0.35, r * 0.35, T + 0.035, T + 0.06, 0, { c: [30, 28, 32] }); }
+  escK('plain', 134.3, T, -15.2, 135.6, T + 0.18, -14.95, A); escK('plain', 135.6, T, -15.25, 135.82, T + 0.14, -14.9, D);
+  escK('plain', 137.6, T, -19.3, 138.4, T + 0.005, -18.7, [70, 12, 20]); box('lamp', 137.92, T + 0.005, -19.09, 138.08, T + 0.12, -18.93, { c: [255, 30, 30], ns: 1 });
+  escK('metal', 137.3, T, -18.9, 137.62, T + 0.03, -18.84, [60, 56, 60]); escK('wood', 137.25, T, -18.94, 137.32, T + 0.05, -18.8, ESC_WOOD);
+  hpic('pElem', 138.0, -14.95, T + 0.004, 'x-', 0.6);
+  escK('plain', 137.25, T, -15.45, 137.55, T + 0.28, -15.15, A); box('lamp', 137.23, T + 0.14, -15.36, 137.25, T + 0.18, -15.24, { c: [120, 20, 20], ns: 1 });   // 予備の頭（目は消えている）
+}
+// 鍵 3「練兵場」（第 1 体育館 2 階のアリーナ）：わら人形・槍かけ・かがり火・舞台の旗と座と緞帳の紋章
+function escArena() {
+  const Y = 0.45, S = Y + 1.0;
+  [109.5, 113.5].forEach((x, i) => [51, 55, 61, 65].forEach((z, j) => escDummy(x, Y, z, i * 4 + j)));
+  escRack(121, Y, 50); escRack(121, Y, 66);
+  for (const [x, z] of [[105.5, 49], [105.5, 67], [129.5, 49], [129.5, 67]]) escBrazier(x, Y, z);
+  pic('embHi', 141.7, S + 2.0, 58, 'x-', 1.8);
+  for (const z of [50.5, 65.5]) escStandFlag(140.6, S, z);
+  escThrone(P3(140.9, S, 58, 2), 1.15);
+}
+function escRooms() {
+  const se = EXP; EXP = [0, 0, 0];
+  try { escCell(); escOffice(); escWorkshop(); escArena(); } finally { EXP = se; }
+}
+
+// ---------- 天井の蛍光灯は、鉄の燭台のシャンデリアに（もとの lamp・ceilLamps・廊下の灯りの頭で ESC.later へまわす）----------
+const ESC_WAX = [196, 182, 156], ESC_FLAME = [255, 150, 64];   // ESC_IRON は燭台のところで決めてある
+// x, z: まん中　Y: 天井の高さ　r: 腕の長さ　drop: 吊りの長さ　big: 輪のある大きなもの（ろうそく 8 本）
+function escChand(x, Y, z, r, drop, big) {
+  const yr = Y - drop, n = big ? 8 : 4, o = { c: ESC_IRON, ns: 1 };
+  box('metal', x - 0.022, yr, z - 0.022, x + 0.022, Y, z + 0.022, o);                     // 吊りの棒
+  box('metal', x - 0.08, Y - 0.03, z - 0.08, x + 0.08, Y, z + 0.08, o);                   // 天井の座金
+  box('metal', x - 0.05, yr - 0.08, z - 0.05, x + 0.05, yr + 0.03, z + 0.05, o);          // まん中の玉
+  const P = [];
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) * Math.PI * 2 / n; P.push([x + Math.cos(a) * r, z + Math.sin(a) * r]); }
+  for (let i = 0; i < n / 2; i++) rbox('metal', x, z, r, 0.014, yr - 0.015, yr + 0.015, (i + 0.5) * Math.PI * 2 / n, o);   // 腕
+  if (big) for (let i = 0; i < n; i++) {                                                  // 輪
+    const p = P[i], q = P[(i + 1) % n], dx = q[0] - p[0], dz = q[1] - p[1];
+    rbox('metal', (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.hypot(dx, dz) / 2 + 0.012, 0.013, yr - 0.015, yr + 0.015, Math.atan2(dz, dx), o);
+  }
+  for (const [px, pz] of P) {
+    box('metal', px - 0.045, yr + 0.015, pz - 0.045, px + 0.045, yr + 0.03, pz + 0.045, o);             // 受け皿
+    box('plain', px - 0.026, yr + 0.03, pz - 0.026, px + 0.026, yr + 0.14, pz + 0.026, { c: ESC_WAX, ns: 1 });   // ろうそく
+    box('lamp', px - 0.015, yr + 0.14, pz - 0.015, px + 0.015, yr + 0.21, pz + 0.015, { c: ESC_FLAME, ns: 1 });  // 火
+  }
+}
+// 教室などの灯りの列（もとの lamp と同じ間かくで）
+function escLampRow(x0, z0, x1, z1, y, lh) {
+  const zc = (z0 + z1) / 2, n = Math.max(1, Math.round((x1 - x0) / 4));
+  for (let i = 0; i < n; i++) escChand(x0 + (x1 - x0) * (i + 0.5) / n, y + lh, zc, 0.3, 0.6, false);
+}
+// 体育館・広間の天井の灯り（大きな輪のもの）
+function escCeilLamps(x0, z0, x1, z1, y, nx, nz) {
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) escChand(x0 + (x1 - x0) * (i + 0.5) / nx, y, z0 + (z1 - z0) * (j + 0.5) / nz, 0.5, 0.75, true);
+}
+
+// ---------- 窓・本・ロッカー・板の絵を、城のものに描きなおす（絵は build のあとで GPU へ送られるので、ここで描けば間に合う）----------
+function escRepaint() {
+  const R = (n) => { let v = n; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
+  const re = (name, fn) => { const M = MAT[name]; if (!M || !M.cv || M.px) return; const s = M.cv.width, g = M.cv.getContext('2d'); g.clearRect(0, 0, s, s); fn(g, s); };
+  const rgb = (c, a) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a === undefined ? 1 : a) + ')';
+  // 窓：ひし形の鉛の格子に、暗い紅・琥珀・すみれ色のガラス。枠は黒い鉄（枠の位置はもとの窓と同じ）
+  re('glass', (g, s) => {
+    const d = s / 8, h = d / 2;
+    for (let j = -1; j <= 16; j++) for (let i = -1; i <= 8; i++) {
+      const cx = i * d + (j & 1 ? h : 0), cy = j * h, ii = ((i % 8) + 8) % 8, jj = ((j % 16) + 16) % 16;   // 端で切れたひし形も、反対の端と同じ色に（つなぎ目が出ない）
+      const r = (k) => hash2(ii, jj, 701 + k), t = r(0);
+      const c = t < 0.62 ? [120 + r(1) * 60, 12 + r(2) * 16, 22 + r(3) * 16] : t < 0.84 ? [150 + r(1) * 40, 80 + r(2) * 30, 20] : t < 0.94 ? [60 + r(1) * 20, 20, 70 + r(2) * 30] : [40, 36, 44];
+      g.fillStyle = rgb(c, (0.20 + r(4) * 0.16).toFixed(2));
+      g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx + h, cy); g.lineTo(cx, cy + h); g.lineTo(cx - h, cy); g.closePath(); g.fill();
+    }
+    g.strokeStyle = 'rgba(22,16,18,.95)'; g.lineWidth = 1.6;
+    for (let k = -s + h; k <= 2 * s; k += d) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + s, s); g.stroke(); g.beginPath(); g.moveTo(k, 0); g.lineTo(k - s, s); g.stroke(); }
+    g.fillStyle = 'rgba(255,190,150,.07)'; g.beginPath(); g.moveTo(10, s); g.lineTo(60, 0); g.lineTo(84, 0); g.lineTo(34, s); g.fill();
+    g.fillStyle = '#211719'; g.fillRect(0, 0, s, 7); g.fillRect(0, s - 7, s, 7); g.fillRect(0, 0, 5, s); g.fillRect(s - 5, 0, 5, s); g.fillRect(0, 38, s, 4);
+    g.fillStyle = 'rgba(150,110,50,.7)'; for (const [x, y] of [[2, 3], [s - 3, 3], [2, s - 4], [s - 3, s - 4], [2, 40], [s - 3, 40]]) g.fillRect(x - 1, y - 1, 3, 3);   // 鋲
+  });
+  // 本：革の背（暗い紅・こげ茶・黒・すみれ）に、金の帯
+  re('books', (g, s) => {
+    const r = R(11);
+    g.fillStyle = '#1c120e'; g.fillRect(0, 0, s, s);
+    for (let row = 0; row < 4; row++) {
+      let x = 3;
+      while (x < s - 3) {
+        const w = 6 + r() * 10, h = 40 + r() * 17, t = r(), top = row * 64 + 60 - h;
+        const c = t < 0.45 ? [90 + r() * 50, 18 + r() * 14, 20 + r() * 14] : t < 0.75 ? [62 + r() * 30, 40 + r() * 18, 26 + r() * 12] : t < 0.9 ? [28 + r() * 14, 24 + r() * 10, 28 + r() * 12] : [44 + r() * 16, 26, 54 + r() * 26];
+        g.fillStyle = rgb(c); g.fillRect(x, top, w, h);
+        g.fillStyle = 'rgba(255,230,200,.10)'; g.fillRect(x, top, 1.5, h);
+        g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x + w - 1.5, top, 1.5, h);
+        g.fillStyle = 'rgba(196,150,70,.8)'; g.fillRect(x + 1, top + 4, w - 2, 1.6); g.fillRect(x + 1, top + h - 6, w - 2, 1.6);
+        if (r() < 0.4) g.fillRect(x + w / 2 - 1.5, top + h * 0.35, 3, 5);
+        x += w + 0.8;
+      }
+      g.fillStyle = '#120a08'; g.fillRect(0, row * 64 + 60, s, 4);
+    }
+  });
+  // ロッカー：黒ずんだ木の戸棚に、鉄の帯・鋲・輪の取っ手
+  re('locker', (g, s) => {
+    const r = R(23);
+    g.fillStyle = '#3a271b'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 260; i++) { g.fillStyle = (r() < 0.5 ? 'rgba(20,12,8,' : 'rgba(96,66,42,') + (0.10 + r() * 0.2).toFixed(2) + ')'; g.fillRect(r() * s, 0, 1 + r() * 2, s); }
+    g.fillStyle = 'rgba(16,12,12,.92)'; for (let i = 0; i <= 4; i++) { g.fillRect(i * 32 - 2, 0, 4, s); g.fillRect(0, i * 32 - 2, s, 4); }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const x = i * 32, y = j * 32;
+      g.fillStyle = 'rgba(130,100,60,.85)'; for (const [a, b] of [[5, 5], [27, 5], [5, 27], [27, 27]]) g.fillRect(x + a - 1, y + b - 1, 2, 2);
+      g.fillStyle = 'rgba(20,16,14,.9)'; g.fillRect(x + 23, y + 13, 3, 6);
+      g.strokeStyle = 'rgba(160,126,72,.85)'; g.lineWidth = 1; g.beginPath(); g.arc(x + 24.5, y + 21.5, 2.6, 0, 7); g.stroke();
+    }
+  });
+  // 板（緑の黒板）は、黒い石板に
+  re('board', (g, s) => {
+    const r = R(31), im = g.createImageData(s, s), D = im.data;
+    for (let i = 0; i < s * s; i++) { const k = 24 + r() * 9; D[i * 4] = k + 4; D[i * 4 + 1] = k; D[i * 4 + 2] = k + 3; D[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    g.strokeStyle = 'rgba(220,200,190,.05)'; g.lineWidth = 10;
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(r() * s, r() * s); g.lineTo(r() * s, r() * s); g.stroke(); }
+  });
+}
+
 // ---------- 表紙の本は使わない：読みこみ → そのまま脱出がはじまる。Esc で、小さな一時停止の画面 ----------
 // もとのゲームの showMenu（本をひらく）は、make_escape.py が ESC.pause へまわす
 ESC.pause = function (on) {
@@ -7845,7 +8195,8 @@ function escRecolor() {
   const T = { _: [0.55, 0.50, 0.40, 0.44], plain: [0.45, 0.58, 0.44, 0.46], wall: [0.6, 0.46, 0.37, 0.41], ext: [0.7, 0.36, 0.29, 0.35], conc: [0.7, 0.36, 0.29, 0.35], ceil: [0.6, 0.38, 0.31, 0.35],
     corr: [0.5, 0.50, 0.35, 0.36], woodf: [0.5, 0.50, 0.35, 0.34], gymf: [0.5, 0.50, 0.35, 0.34], tile: [0.5, 0.46, 0.36, 0.38], tatami: [0.6, 0.46, 0.36, 0.34],
     dirt: [0.6, 0.42, 0.32, 0.33], asph: [0.6, 0.42, 0.34, 0.36], grass: [0.85, 0.36, 0.29, 0.28], roof: [0.8, 0.28, 0.21, 0.26], roofb: [0.8, 0.28, 0.21, 0.26], roofw: [0.8, 0.30, 0.23, 0.28],
-    forest: [0.75, 0.30, 0.19, 0.23], tuft: [0.7, 0.50, 0.28, 0.28], meadow: [0.7, 0.46, 0.27, 0.27], water: [0, 1, 1, 1], line: [0.3, 0.6, 0.3, 0.3] };
+    forest: [0.75, 0.30, 0.19, 0.23], tuft: [0.7, 0.50, 0.28, 0.28], meadow: [0.7, 0.46, 0.27, 0.27], water: [0, 1, 1, 1], line: [0.3, 0.6, 0.3, 0.3],
+    books: [1, 0.95, 0.9, 0.88], locker: [1, 0.95, 0.9, 0.88], board: [1, 0.95, 0.92, 0.92] };
   for (const k in MAT) {
     const B = MAT[k].batch; if (!B || !B.nv || k === 'sign' || k === 'glass' || k === 'fx' || k === 'art' || k === 'bb' || k === 'ph') continue;   // 絵は ESC.art で描きかえる
     if (k === 'lamp' || k === 'winlit') {         // 蛍光灯と、灯りのついた窓は、ろうそくの色に
@@ -7912,7 +8263,7 @@ function escSigil(x, y, z, r, n) {
   for (let i = 0; i < n; i++) { const a = i / n * 6.2832, w = r * 3.1416 / n * 0.72; rbox('lamp', x + Math.cos(a) * r, z + Math.sin(a) * r, 0.06, w, y + 0.02, y + 0.05, a, { c: [200, 20, 30], skip: 2 }); }
 }
 ESC.build = function () {
-  escRecolor(); escDecoBuild();
+  escRepaint(); escRecolor(); escDecoBuild(); escLaterBuild(); escRooms();
   // --- 屋根のふち：狭間と、帝国の垂れ幕（高さの地図から、屋根の端をさがす）---
   const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   for (let z = -78; z < 128; z++) for (let x = -6; x < 172; x++) {

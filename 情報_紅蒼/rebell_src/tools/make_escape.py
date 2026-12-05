@@ -85,6 +85,24 @@ rep("g.clip(); def.d(g, w, h);", "g.clip(); (ESC.art(key) || def.d)(g, w, h);")
 rep("CL[skey(r)] = decoClass(r, n++);", "{ CL[skey(r)] = decoClass(r, n++); ESC.deco(r, 3.6, true); }")
 rep("pic(key, r.x0 + 0.165, r.y + 1.45, zc, 'x+', len / 3); pic('pClock', r.x0 + 0.115, r.y + 2.5, zc, 'x+', 0.36);",
     "pic(key, r.x0 + 0.165, r.y + 1.45, zc, 'x+', len / 3); pic('pClock', r.x0 + 0.115, r.y + 2.5, zc, 'x+', 0.36); ESC.deco(r, len, false);")
+# --- 学校の小物を、城の物に（もとの関数の頭で ESC.later へまわし、城の色に塗ったあとで作る）。サッカーゴール・てるてる坊主・輪かざりは出さない ---
+rep("function bike(x, y, z, c, pair) {", "function bike(x, y, z, c, pair) { if (ESC.on) return ESC.later(() => escBike(x, y, z, pair));")
+rep("function bento(b, lx, ly, lz) {", "function bento(b, lx, ly, lz) { if (ESC.on) return ESC.later(() => escBento(b, lx, ly, lz));")
+rep("function guitar(b, c) {", "function guitar(b, c) { if (ESC.on) return ESC.later(() => escGuitar(b));")
+rep("function cat(b) {", "function cat(b) { if (ESC.on) return ESC.later(() => escCat(b));")
+rep("function drums(b) {", "function drums(b) { if (ESC.on) return ESC.later(() => escDrums(b));")
+rep("function amp(b) {", "function amp(b) { if (ESC.on) return ESC.later(() => escAmp(b));")
+rep("function pingpong(b) {", "function pingpong(b) { if (ESC.on) return ESC.later(() => escPingpong(b));")
+rep("function parkedCarZ(x, z, c) {", "function parkedCarZ(x, z, c) { if (ESC.on) return ESC.later(() => escCar(x, z));")
+rep("function hoop(x, z, y, s) {", "function hoop(x, z, y, s) { if (ESC.on) return ESC.later(() => escHoop(x, z, y));")
+rep("for (const gz of [fz0 + 0.2, fz1 - 0.2]) {", "if (!ESC.on) for (const gz of [fz0 + 0.2, fz1 - 0.2]) {")
+rep("if (n % 4 === 1) { const xw", "if (!ESC.on && n % 4 === 1) { const xw")
+rep("for (const xx of [r.x0 + 2.4, r.x0 + 4.2]) for (let i = 0; i < 26; i++) {", "if (!ESC.on) for (const xx of [r.x0 + 2.4, r.x0 + 4.2]) for (let i = 0; i < 26; i++) {")
+# --- 天井の蛍光灯は、鉄の燭台のシャンデリアに（天井の高さ LAMP_H は呼ばれたときの値をとっておく）---
+rep("function lamp(x0, z0, x1, z1, y) {", "function lamp(x0, z0, x1, z1, y) { if (ESC.on) { const lh = LAMP_H; return ESC.later(() => escLampRow(x0, z0, x1, z1, y, lh)); }")
+rep("function ceilLamps(x0, z0, x1, z1, y, nx, nz) {", "function ceilLamps(x0, z0, x1, z1, y, nx, nz) { if (ESC.on) return ESC.later(() => escCeilLamps(x0, z0, x1, z1, y, nx, nz));")
+rep("for (let x = s[0] + 2; x < s[1]; x += 6) box('lamp', x - 0.5, y + WH - 0.05, mid - 0.1, x + 0.5, y + WH - 0.01, mid + 0.1, { ns: 1, skip: 1 });",
+    "for (let x = s[0] + 2; x < s[1]; x += 6) if (ESC.on) { const Y = y + WH, Z = mid; ESC.later(() => escChand(x, Y, Z, 0.26, 0.5, false)); } else box('lamp', x - 0.5, y + WH - 0.05, mid - 0.1, x + 0.5, y + WH - 0.01, mid + 0.1, { ns: 1, skip: 1 });")
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading">城を建てています…</div>')
