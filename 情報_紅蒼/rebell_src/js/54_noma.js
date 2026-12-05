@@ -371,12 +371,11 @@
     // 工房の立ち聞き
     if (tk && tk.key === 'gaiden_forge') {
       i0 = lineIdx(tk, 'imp', 'in'); i1 = lineIdx(tk, 'imp', 'out');
-      if (!forge || forge.tk !== tk) forge = { tk: tk, x: p.x + 150, t0: -1, t1: -1 };
-      if (i0 >= 0 && tk.i >= i0 && forge.t0 < 0) forge.t0 = tk.T;
-      if (i1 >= 0 && tk.i >= i1 && forge.t1 < 0) forge.t1 = tk.T;
-      if (forge.t0 >= 0) {
-        a = Math.min(1, (tk.T - forge.t0) / 24) * (forge.t1 >= 0 ? Math.max(0, 1 - (tk.T - forge.t1) / 30) : 1);
-        var wk = forge.t1 >= 0, off = wk ? (tk.T - forge.t1) * 0.8 : 0;
+      if (!forge || forge.tk !== tk) forge = { tk: tk, x: p.x + 150 };
+      // 出る・去るの具合は、会話の進み（何行目か・その行の経過 tk.t）で決める（描いた回数には頼らない）
+      if (i0 >= 0 && tk.i >= i0 && !(i1 >= 0 && tk.i > i1)) {
+        var wk = i1 >= 0 && tk.i === i1, off = wk ? tk.t * 0.8 : 0;
+        a = (tk.i > i0 ? 1 : Math.min(1, tk.t / 24)) * (wk ? Math.max(0, 1 - Math.max(0, tk.t - 24) / 50) : 1);      // 去るときは、少し歩いてから薄れる
         stand(g, 'kado', forge.x + off, cam, 1, a, tk.T, wk);
         stand(g, 'noma', forge.x + 44 + off, cam, wk ? 1 : -1, a, tk.T + 20, wk);
       }
@@ -389,9 +388,8 @@
       if (tk && tk.key === 'gaiden_noma_end') {
         i0 = lineIdx(tk, 'kado', 'in');
         if (i0 >= 0 && tk.i >= i0) {
-          if (e.q.kT === 0) { e.q.kT = 1; R.snd('switch'); X.burst(e.q.kx, GY - 24, 14, ['#c98bff', '#ffd0ff', '#ffffff'], 2.4, 24); }
-          e.q.kT++;
-          stand(g, 'kado', e.q.kx, cam, -1, Math.min(1, e.q.kT / 20), tk.T, false);
+          if (e.q.kT === 0) { e.q.kT = 1; R.snd('switch'); X.burst(e.q.kx, GY - 24, 14, ['#c98bff', '#ffd0ff', '#ffffff'], 2.4, 24); }      // 現れた印（1 回だけ）
+          stand(g, 'kado', e.q.kx, cam, -1, tk.i > i0 ? 1 : Math.min(1, tk.t / 20), tk.T, false);
         }
       } else if (e.q.leaveT != null && e.q.kT > 0) {
         u = e.q.leaveT; a = Math.max(0, 1 - u / 36);
