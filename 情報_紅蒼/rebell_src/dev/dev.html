@@ -2889,6 +2889,10 @@ talk: 'mangrove', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpo
 {
 id: 'koniya', ch: 3, shooter: 'surv', title: '第5話　古仁屋　青い月と影の港', sub: 'STAGE 5  -  KONIYA : TIDE OF SHADOWS', bgm: 'koniya', len: 480,
 talk: 'koniya', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+},
+{
+id: 'himeEscape', ch: 3, gaiden2: true, shooter: 'hime', title: '外伝　このみ姫の脱出', sub: 'SIDE STORY  -  THE PRINCESS ESCAPES', bgm: 'moon', len: 480,
+ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
 }
 ];
 function bricks(P, r, x, y, w, h, bright) {
@@ -5499,7 +5503,7 @@ R.Mako.ensure(); G.mako.x = p.x + 104; G.mako.face = -1;
 R.beginTalk(talk, { onEnd: function () { if (G.mako) G.mako.on = false; } });
 } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
 };
-R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : R.Shooter) || null; };
+R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : R.Shooter) || null; };
 R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
 var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 540 };
 R.stageGrade = function () {
@@ -11392,6 +11396,7 @@ R.openMapCh = function (ch, k, cleared) {
 var C = CH[ch]; if (!C) return false;
 if (!G.ranks) G.ranks = {};
 if (ch === 2 && k < 0 && R.gaidenStart && R.gaidenStart()) return true;
+if (ch === 3 && k < 0 && R.gaiden2Start && R.gaiden2Start()) return true;
 if (ch === 2 && k < 0 && !G.pro3Seen && R.drawPrologue3) { G.pro3Seen = true; G.state = 'prologue3'; G.stateT = 0; R.bgm('title'); return true; }
 var u = unl(C, ch); if (!G.mapSeen) G.mapSeen = {};
 if (k > u) k = u;
@@ -11406,6 +11411,10 @@ R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.
 R.gaidenStart = function () {
 var i = R.gaidenIdx(); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl) return false;
 R.snd('start'); R.startStage(i, false, R.STAGES[i].talk); return true;
+};
+R.gaiden2Start = function () {
+var i = R.STAGES.findIndex(function (S) { return !!S.gaiden2; }); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl || !R.HimeEsc) return false;
+R.snd('start'); R.startStage(i, false); return true;
 };
 function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.stages.length - 1]; return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
 R.mapNextOpen = nextOpen;
@@ -30492,6 +30501,78 @@ opts: function (n) { return Z ? options(n || 3) : null; }, pick: function () { r
 })();
 </script>
 <script>
+// ==== 79_hime_escape.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, I = R.input;
+var W = 480, H = 270, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+var Z = null, box = null, res = null;
+function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; try { window.focus(); } catch (e) { } }
+function open() {
+close();
+box = document.createElement('div');
+box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0a0306;';
+var f = document.createElement('iframe');
+f.src = 'hime_escape.html'; f.allow = 'fullscreen; pointer-lock'; f.setAttribute('allowfullscreen', '');
+f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0306;';
+box.appendChild(f);
+var b = document.createElement('button');
+b.type = 'button'; b.textContent = '× REBELL へもどる';
+b.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:2;font:12px ' + FONT + ';padding:4px 10px;color:#ffd9cf;background:rgba(40,8,14,.8);border:1px solid #7a2a30;border-radius:4px;cursor:pointer;opacity:.7;';
+b.onclick = function () { quit(); };
+box.appendChild(b);
+document.body.appendChild(box);
+try { f.focus(); } catch (e) { }
+}
+function quit() {
+if (!Z) return;
+close(); Z = null;
+if (!(R.openMapCh && R.openMapCh(2, 4))) { G.state = 'title'; G.stateT = 0; }
+}
+function onMsg(e) {
+var d = e && e.data; if (!d || d.type !== 'rebell-escape' || !Z) return;
+if (d.event === 'clear') { res = { time: d.time || 0, caught: d.caught || 0 }; close(); Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm('clear'); }
+else if (d.event === 'quit') quit();
+}
+window.addEventListener('message', onMsg);
+R.HimeEsc = {
+ckText: 'ENTER で、もう一度',
+on: function () { return !!Z && !!G.S && G.S.shooter === 'hime'; },
+start: function () {
+Z = { t: 0, done: false }; res = null;
+G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+G.state = 'shoot'; G.stateT = 0; R.bgm(null);
+open();
+},
+stop: function () { close(); Z = null; },
+update: function () { G.t++; if (Z) Z.t++; },
+idle: function () { if (Z) Z.t++; },
+draw: function (F, SCALE) {
+F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+var gr = F.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#16040a'); gr.addColorStop(1, '#3a0a14');
+F.fillStyle = gr; F.fillRect(0, 0, W, H);
+F.fillStyle = '#c8202c'; F.beginPath(); F.arc(W * 0.72, H * 0.3, 34, 0, Math.PI * 2); F.fill();
+F.fillStyle = 'rgba(22,4,10,.55)'; F.beginPath(); F.arc(W * 0.72 + 9, H * 0.3 - 5, 31, 0, Math.PI * 2); F.fill();
+F.fillStyle = '#0c0206';
+F.fillRect(0, H * 0.72, W, H * 0.28);
+[[30, 60, 44], [96, 40, 30], [150, 84, 60], [236, 52, 36], [300, 70, 52], [380, 46, 34], [430, 90, 50]].forEach(function (b) { F.fillRect(b[0], H * 0.72 - b[1], b[2], b[1] + 2); F.fillRect(b[0] + b[2] / 2 - 3, H * 0.72 - b[1] - 12, 6, 12); });
+F.textAlign = 'center'; F.textBaseline = 'middle';
+F.fillStyle = '#ff9a8a'; F.font = '9px ' + FONT; F.fillText('SIDE STORY  -  THE PRINCESS ESCAPES', W / 2, 96);
+F.fillStyle = '#ffe9dc'; F.font = 'bold 20px ' + FONT; F.fillText('外伝　このみ姫の脱出', W / 2, 118);
+F.setTransform(1, 0, 0, 1, 0, 0);
+},
+drawHud: function () { },
+grade: function () {
+var t = res ? res.time : 0, n = res ? res.caught : 0, mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+var tp = t <= 600 ? 3 : t <= 900 ? 2 : t <= 1500 ? 1 : 0, cp = n === 0 ? 3 : n <= 2 ? 2 : n <= 5 ? 1 : 0, total = tp + cp;
+return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['つかまった回数', n + ' 回', cp]], total: total, rank: total >= 6 ? 'S' : total >= 4 ? 'A' : total >= 3 ? 'B' : total >= 1 ? 'C' : 'D' };
+},
+state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res } : null; },
+debugClear: function (time, caught) { onMsg({ data: { type: 'rebell-escape', event: 'clear', time: time || 0, caught: caught || 0 } }); }
+};
+})();
+</script>
+<script>
 // ==== 90_main.js ====
 (function () {
 'use strict';
@@ -30699,6 +30780,7 @@ R.snd('select');
 var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
 var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
 if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }
+else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);
 else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }
 else if (CS.ch && CS.ch !== 1 && R.openMapCh) {
 var nd = R.mapNode(CS.ch - 1, G.stageIdx);

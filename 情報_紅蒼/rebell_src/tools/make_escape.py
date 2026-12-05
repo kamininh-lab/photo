@@ -80,6 +80,14 @@ rep("    initInput(); applyEnv(); showMenu(true, true);", "    initInput(); ESC.
 rep("  if (!ST.started) {                       // タイトル画面", "  if (!ST.started) { ESC.pre();            // タイトル画面")
 rep("    ST.t += dt; update(dt);", "    ST.t += dt; update(dt); ESC.tick(dt);")
 rep("    if (!ST.menu && !ST.map) checkKoma(); else drawCompass();", "    if (!ST.menu && !ST.map) ESC.slow(); else drawCompass();")
+# --- 絵（黒板・貼り紙・書・旗）を、帝国のものに描きかえる。教室には燭台や垂れ幕を足す ---
+rep("g.clip(); def.d(g, w, h);", "g.clip(); (ESC.art(key) || def.d)(g, w, h);")
+rep("CL[skey(r)] = decoClass(r, n++);", "{ CL[skey(r)] = decoClass(r, n++); ESC.deco(r, 3.6, true); }")
+rep("pic(key, r.x0 + 0.165, r.y + 1.45, zc, 'x+', len / 3); pic('pClock', r.x0 + 0.115, r.y + 2.5, zc, 'x+', 0.36);",
+    "pic(key, r.x0 + 0.165, r.y + 1.45, zc, 'x+', len / 3); pic('pClock', r.x0 + 0.115, r.y + 2.5, zc, 'x+', 0.36); ESC.deco(r, len, false);")
+# --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
+rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
+rep('<div id="loading">校舎を建設中…</div>', '<div id="loading">城を建てています…</div>')
 # --- 差しこむ ---
 rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + "</style>\n</head>")

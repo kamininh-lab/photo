@@ -45,3 +45,32 @@
   #escOver em { font-style: normal; font-size: 14px; color: #ffd98a; letter-spacing: .1em; }
   #escOver button { pointer-events: auto; font: inherit; font-size: 17px; padding: 10px 34px; cursor: pointer; letter-spacing: .2em; }
   body.esc #locI { display: none; }
+  /* 表紙の本は出さない。読みこみの画面と、一時停止の画面 */
+  #loading { background: radial-gradient(ellipse at center, #2a0610, #0a0306 70%) !important; color: #ffd9cf !important; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; letter-spacing: .3em !important; }
+  body.esc #menu { display: none !important; }
+  #escIntro { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(42,6,16,.9), rgba(10,3,6,.99) 70%); color: #ffe9dc; text-align: center;
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; transition: opacity 2.4s ease 2.2s; }
+  #escIntro small { letter-spacing: .5em; color: #ff9a8a; font-size: 14px; }
+  #escIntro b { font-size: clamp(30px, 5vw, 56px); letter-spacing: .24em; font-weight: 600; text-shadow: 0 0 28px rgba(255,60,60,.8); }
+  #escIntro i { font-style: normal; font-size: 11px; letter-spacing: .4em; color: #c8806e; }
+  #escIntro span { margin-top: 28px; font-size: 14px; letter-spacing: .24em; color: #e8c4b4; min-height: 1.4em; }
+  #escIntro.go { opacity: 0; }
+  #escClick { position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%); display: none; padding: 6px 16px; border-radius: 4px; white-space: nowrap;
+    background: rgba(30,6,12,.72); border: 1px solid rgba(255,120,110,.45); color: #ffe9dc; font-size: 13px; letter-spacing: .08em; }
+  #escClick.on { display: block; animation: escBlink 2.6s ease-in-out infinite; }
+  @keyframes escBlink { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  #escPause { position: fixed; inset: 0; z-index: 28; display: none; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(40,6,12,.55), rgba(8,2,6,.9)); }
+  #escPause.on { display: flex; }
+  #escPause .pp { width: min(620px, 94vw); max-height: 92vh; overflow: auto; padding: 20px 26px; border-radius: 6px; background: linear-gradient(180deg, #241016, #14070b);
+    border: 1px solid #7a2a30; color: #f0dccc; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #escPause small { letter-spacing: .3em; color: #ff9a8a; font-size: 12px; }
+  #escPause h1 { margin: 4px 0 6px; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; font-size: 26px; letter-spacing: .2em; font-weight: 600; color: #ffe9dc; }
+  #escPS { margin: 0 0 6px; font-size: 13px; color: #ffd98a; letter-spacing: .06em; }
+  #escOpt { margin: 8px 0; padding-top: 6px; border-top: 1px solid rgba(160,58,64,.5); }
+  #escOpt table.k { margin: 4px 0 8px; font-size: 13px; }
+  #escOpt table.k td { color: #f0dccc; } #escOpt table.k td:first-child { color: #ff9a8a !important; }
+  #escOpt .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+  #escOpt .opts span { color: #ff9a8a; font-size: 13px; margin-left: 6px; }
+  #escOpt .opts button { padding: 4px 10px; font-size: 13px; }
+  #escOpt .opts em { color: #f0dccc; }
