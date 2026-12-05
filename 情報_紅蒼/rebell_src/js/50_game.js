@@ -1626,6 +1626,7 @@
     G.fans = (S.fans || []).map(function (q) { return { x: q[0], y: q[1], w: q[2], h: q[3] }; });
     G.lasers = (S.lasers || []).map(function (q) { return { x: q[0], y: q[1], w: q[2], per: q[3], off: q[4] || 0, on: false, warn: false }; });
     G.plats = S.platRects.concat(G.movers, G.crumbles);
+    if (R.Sakurajima) R.Sakurajima.start(S, fromCheckpoint);      // 桜島の噴火（動物園だけ）: こわれた木のデッキを元にもどし、噴火の段取りを始めから（56_zoo_volcano.js）
     G.springs = (S.springs || []).map(function (q) { if (typeof q !== 'number') return { x: q[0], y: q[1], t: 0 }; var y = floorAt(q); return { x: q, y: y === null ? GY : y, t: 0 }; });
     var sx = S.startX || 70, sy = S.startY === undefined ? GY : S.startY;
     if (fromCheckpoint && G.respawn && G.respawn.stage === idx) {
@@ -1832,6 +1833,7 @@
     if (G.cross) updCross(); else if (!(G.slow > 0) || G.t % 3 === 0) { updEnemies(); updShots(); }
     if (!G.cross) updTouch();
     updItems(); updFx(); updBossTrigger(); updStageEvents(); updSpikes();
+    if (G.S.volcano && R.Sakurajima) R.Sakurajima.update(R.GX);      // 桜島の噴火と隕石（動物園の道中だけ。56_zoo_volcano.js）
     if (G.S.stealth && R.Stealth) R.Stealth.update(R.GX);      // 潜入: 監視カメラ・警報の残り時間・増援
     // カメラ
     if (G.S.sky) { skyScroll(); return; }      // 空のステージ: 主人公には合わせず、決まった道のりを進む
