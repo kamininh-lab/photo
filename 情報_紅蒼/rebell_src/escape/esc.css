@@ -1,4 +1,4 @@
-  /* ---------- REBELL 外伝「このみ姫の脱出」：帝国の城の色 ---------- */
+  /* ---------- REBELL 外伝（帝国の城からの脱出）：帝国の城の色 ---------- */
   body.esc { background: #0a0306; }
   body.esc #stamp { font-size: 0; }
   body.esc #stamp > * { display: none; }
@@ -9,6 +9,10 @@
   #escCv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #escGoal { position: absolute; left: 50%; top: 94px; transform: translateX(-50%); color: #ffe9c4; font-size: 14px; letter-spacing: .06em; white-space: nowrap;
     padding: 5px 16px; border-radius: 4px; background: linear-gradient(180deg, rgba(60,10,18,.72), rgba(30,6,12,.78)); border: 1px solid rgba(255,120,110,.45); text-shadow: 0 1px 3px #000; }
+  /* 幅のせまい画面（900px 以下）：元の校内探索は方位の帯を 92px へ下げるので、「目標」の札（94px）と重なっていた。
+     持ち物の列の右へ寄せる。700px より細いと持ち物の列に当たるので、帯は出さない（向きは小地図で分かる） */
+  @media (max-width: 900px) { body.esc #compass { top: 56px; left: auto; right: 12px; transform: none; padding: 0 6px; } }
+  @media (max-width: 700px) { body.esc #compass { display: none; } }
   body.esc #mission { top: 132px; background: linear-gradient(180deg, rgba(150,20,28,.9), rgba(96,10,18,.92)); border: 1px solid rgba(255,170,150,.7); border-radius: 4px; padding: 5px 16px; letter-spacing: .08em; }
   body.esc #mission:empty { display: none; }
   body.esc.escAlert #mission { animation: escPulse .6s infinite alternate; }
@@ -48,13 +52,10 @@
   /* 表紙の本は出さない。読みこみの画面と、一時停止の画面 */
   #loading { background: radial-gradient(ellipse at center, #2a0610, #0a0306 70%) !important; color: #ffd9cf !important; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; letter-spacing: .3em !important; }
   body.esc #menu { display: none !important; }
-  #escIntro { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none;
-    background: radial-gradient(ellipse at center, rgba(42,6,16,.9), rgba(10,3,6,.99) 70%); color: #ffe9dc; text-align: center;
-    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; transition: opacity 2.4s ease 2.2s; }
-  #escIntro small { letter-spacing: .5em; color: #ff9a8a; font-size: 14px; }
-  #escIntro b { font-size: clamp(30px, 5vw, 56px); letter-spacing: .24em; font-weight: 600; text-shadow: 0 0 28px rgba(255,60,60,.8); }
-  #escIntro i { font-style: normal; font-size: 11px; letter-spacing: .4em; color: #c8806e; }
-  #escIntro span { margin-top: 28px; font-size: 14px; letter-spacing: .24em; color: #e8c4b4; min-height: 1.4em; }
+  /* 読みこみのあいだは、暗い幕と細い線だけ（題も文も出さない）。終わったら、0.7 秒で開く */
+  #escIntro { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; pointer-events: none; background: #070103; transition: opacity .7s ease; }
+  #escIntro u { display: block; width: min(220px, 40vw); height: 2px; background: rgba(255,120,110,.16); text-decoration: none; overflow: hidden; }
+  #escIntro i { display: block; width: 0; height: 100%; background: #b03038; box-shadow: 0 0 8px rgba(255,60,60,.7); transition: width .2s linear; }
   #escIntro.go { opacity: 0; }
   #escClick { position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%); display: none; padding: 6px 16px; border-radius: 4px; white-space: nowrap;
     background: rgba(30,6,12,.72); border: 1px solid rgba(255,120,110,.45); color: #ffe9dc; font-size: 13px; letter-spacing: .08em; }
@@ -67,7 +68,10 @@
   #escPause small { letter-spacing: .3em; color: #ff9a8a; font-size: 12px; }
   #escPause h1 { margin: 4px 0 6px; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; font-size: 26px; letter-spacing: .2em; font-weight: 600; color: #ffe9dc; }
   #escPS { margin: 0 0 6px; font-size: 13px; color: #ffd98a; letter-spacing: .06em; }
-  #escOpt { margin: 8px 0; padding-top: 6px; border-top: 1px solid rgba(160,58,64,.5); }
+  #escOptD { margin: 10px 0 4px; border-top: 1px solid rgba(160,58,64,.5); }
+  #escOptD summary { padding: 8px 0 4px; cursor: pointer; color: #ff9a8a; font-size: 13px; letter-spacing: .14em; outline: none; user-select: none; }
+  #escOptD summary:hover { color: #ffc4b4; }
+  #escOpt { margin: 4px 0 8px; }
   #escOpt table.k { margin: 4px 0 8px; font-size: 13px; }
   #escOpt table.k td { color: #f0dccc; } #escOpt table.k td:first-child { color: #ff9a8a !important; }
   #escOpt .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
@@ -94,5 +98,33 @@
     background: rgba(24,6,10,.74); border: 1px solid rgba(255,200,140,.6); color: #ffe9c4; font-size: 14px; letter-spacing: .1em; text-shadow: 0 1px 2px #000; }
   #escAct.on { display: block; }
   body.esc #fade { background: #070103; }
+  /* 会話（城で働く人たち・玉座の声・調べられる物）。主人公の札は「？？？」 */
+  #escTalk { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 26; width: min(760px, 92vw); min-height: 96px; box-sizing: border-box; display: none;
+    padding: 18px 26px 24px; border-radius: 5px; background: linear-gradient(180deg, rgba(30,8,14,.93), rgba(12,4,7,.96)); border: 1px solid rgba(255,120,110,.5);
+    box-shadow: 0 10px 34px rgba(0,0,0,.6); color: #f6e6dc; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; cursor: pointer; }
+  #escTalk.on { display: block; }
+  #escTalk .tn { position: absolute; left: 18px; top: -15px; padding: 3px 16px; border-radius: 3px; font-size: 14px; font-weight: 600; letter-spacing: .2em; white-space: nowrap;
+    background: linear-gradient(180deg, #7a1a24, #4a0c14); border: 1px solid rgba(255,160,150,.6); color: #fff0e6; }
+  #escTalk .tt { margin: 0; font-size: clamp(15px, 1.9vw, 19px); line-height: 1.85; letter-spacing: .08em; min-height: 3.7em; text-shadow: 0 1px 2px #000; }
+  #escTalk .th { position: absolute; right: 16px; bottom: 6px; font-style: normal; font-family: sans-serif; font-size: 11px; letter-spacing: .1em; color: #c8806e; opacity: 0; transition: opacity .25s; }
+  #escTalk .th.on { opacity: 1; animation: escBlink 1.6s ease-in-out infinite; }
+  #escTalk.me .tn { background: linear-gradient(180deg, #3a3350, #201a30); border-color: rgba(200,190,255,.6); }
+  #escTalk.me .tt { color: #f2ecff; }
+  #escTalk.voice { border-color: rgba(255,60,50,.8); background: linear-gradient(180deg, rgba(22,2,4,.95), rgba(4,0,1,.98)); box-shadow: 0 0 34px rgba(160,0,10,.45); }
+  #escTalk.voice .tn { background: #050102; border-color: rgba(255,60,50,.85); color: #ff8a7a; letter-spacing: .5em; }
+  #escTalk.voice .tt { color: #ffd0c6; letter-spacing: .14em; }
+  #escTalk.nar .tn { display: none; }
+  #escTalk.nar .tt { color: #cdb9ae; font-size: clamp(14px, 1.7vw, 17px); }
+  body.escTalking #memo, body.escTalking #escAct, body.escTalking #escClick, body.escTalking #escDread { display: none !important; }
+  body.escGate #area { display: none !important; }      /* 落とし格子の山場：場所の名前を出さない */
+  body.escTalking #mini { visibility: hidden; }      /* 会話のあいだは、丸い地図をかくす（会話の枠と重なる） */
+  body.escTalking #toast { bottom: max(17vh, 200px) !important; }      /* 鍵の知らせが、会話の枠にかからないように */
+  /* 気配の字幕（数える声・遠くの音）。画面の下のほうに、うすく */
+  #escDread { position: fixed; left: 50%; bottom: 29%; transform: translateX(-50%); z-index: 12; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .9s;
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; font-size: 15px; letter-spacing: .3em; color: #b9c6dc; text-shadow: 0 0 10px rgba(0,0,0,.95), 0 1px 3px #000; }
+  #escDread.on { opacity: .82; transition: opacity .35s; }
+  #escDread.s1 { font-size: 19px; letter-spacing: .5em; color: #d6e2f6; }
+  #escDread.s2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: .6em; color: #f2f6ff; text-shadow: 0 0 18px rgba(150,190,255,.6), 0 2px 4px #000; }
+  #escDread.on.s1, #escDread.on.s2 { opacity: 1; }
   #escOver em.rk { font-size: 24px; letter-spacing: .3em; color: #ffe39a; text-shadow: 0 0 16px rgba(255,200,90,.6); }
   #escOver em.rk small { display: block; margin-top: 4px; font-size: 13px; letter-spacing: .2em; color: #e8c4b4; }
