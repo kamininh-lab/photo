@@ -1,5 +1,5 @@
-# REBELL 外伝「このみ姫の脱出」を作る。
-#   art/参照ゲーム/校内探索.html（3D 一人称で校舎を歩くゲーム）に、rebell_src/escape/esc_game.js と esc.css を差しこみ、
+# REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
+#   art/参照ゲーム/校内探索.html（3D 一人称で校舎を歩くゲーム）に、rebell_src/escape/ の esc_game.js・esc_talk.js・esc_dread.js と esc.css を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 import io, os, re, sys
@@ -9,6 +9,8 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(ROOT, 'art', '参照ゲーム', '校内探索.html')
 OUT = os.path.join(ROOT, 'hime_escape.html')
 ESC_JS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_game.js')
+ESC_TALK = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_talk.js')      # 城で働く人たちとの会話・玉座の声・調べられる物
+ESC_DREAD = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_dread.js')    # 灯り・気配・さまよう「何か」・落とし格子
 ESC_CSS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc.css')
 
 def read(p):
@@ -25,7 +27,7 @@ def rep(old, new, count=1):
     html = html.replace(old, new)
 
 # --- 見出し・読みこみ中の文字 ---
-html, n = re.subn(r'<title>[^<]*</title>', '<title>REBELL 外伝 ― このみ姫の脱出</title>', html)
+html, n = re.subn(r'<title>[^<]*</title>', '<title>REBELL 外伝</title>', html)      # 題も、主人公の名前も、出さない
 assert n == 1
 # --- 表札：城としての名前に。色は、黒い鉄の板に、くすんだ金の字 ---
 rep("const S = MAT.sign, key = (style || 0) + '|' + text;", "text = ESC.name(text); const S = MAT.sign, key = (style || 0) + '|' + text;")
@@ -117,9 +119,9 @@ rep("for (const x of [xg - 2.2, xg + 1.2]) box('lamp', x, 2.86, zc - 0.1, x + 1.
 rep("function shelf(x0, z0, x1, z1, y, h, mat) { box(", "function shelf(x0, z0, x1, z1, y, h, mat) { if (ESC.on && mat === 'locker' && (h || 1.8) >= 1.6) ESC.cab(x0, z0, x1, z1, y, h || 1.8); box(")
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
-rep('<div id="loading">校舎を建設中…</div>', '<div id="loading">城を建てています…</div>')
-# --- 差しこむ ---
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep('<div id="loading">校舎を建設中…</div>', '<div id="loading"></div>')      # 読みこみ中も、文字は出さない
+# --- 差しこむ（3 つとも、同じ script の中。あとの 2 つは、esc_game.js から呼ばれる）---
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:
