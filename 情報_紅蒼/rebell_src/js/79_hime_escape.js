@@ -59,9 +59,7 @@
       F.fillStyle = '#0c0206';      // 城の影
       F.fillRect(0, H * 0.72, W, H * 0.28);
       [[30, 60, 44], [96, 40, 30], [150, 84, 60], [236, 52, 36], [300, 70, 52], [380, 46, 34], [430, 90, 50]].forEach(function (b) { F.fillRect(b[0], H * 0.72 - b[1], b[2], b[1] + 2); F.fillRect(b[0] + b[2] / 2 - 3, H * 0.72 - b[1] - 12, 6, 12); });
-      F.textAlign = 'center'; F.textBaseline = 'middle';
-      F.fillStyle = '#ff9a8a'; F.font = '9px ' + FONT; F.fillText('SIDE STORY  -  THE PRINCESS ESCAPES', W / 2, 96);
-      F.fillStyle = '#ffe9dc'; F.font = 'bold 20px ' + FONT; F.fillText('外伝　このみ姫の脱出', W / 2, 118);
+      // 題の字は出さない（2026-12-06 の要望:「外伝マップのタイトルと設定は不要」「名前を明かさずに、？？？に」。月と城の影だけ）
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },

@@ -353,7 +353,7 @@
     {
       // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: 3D 一人称のステルスゲーム。shooter: 'hime' = R.HimeEsc（79_hime_escape.js）が、となりの hime_escape.html を開く。
       //   2026-12-06 の要望。古仁屋のあと、第4章へ移るときに自動で始まる（gaiden2。62_map.js の R.gaiden2Start）。マップのマスは無い
-      id: 'himeEscape', ch: 3, gaiden2: true, shooter: 'hime', title: '外伝　このみ姫の脱出', sub: 'SIDE STORY  -  THE PRINCESS ESCAPES', bgm: 'moon', len: 480,
+      id: 'himeEscape', ch: 3, gaiden2: true, shooter: 'hime', title: '外伝　？？？の脱出', sub: 'SIDE STORY  -  THE ESCAPE', bgm: 'moon', len: 480,
       ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
