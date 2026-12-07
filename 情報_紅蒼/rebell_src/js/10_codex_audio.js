@@ -879,6 +879,19 @@
         n(0.6, 0.08, 1200, 0.06, 'lowpass', 300); break;
       case 'rail':         // 大型機兵の砲のため: のぼっていく、うなり
         p(80, 900, 1.2, 0.12, 'sawtooth', 0, 1800); p(160, 1800, 1.2, 0.05, 'triangle'); break;
+      // 金作原の強化（2026-12-07）: 急所・キルカメラ・スコープ・ジャスト・貫通
+      case 'headshot':     // 急所に当たった: 高く澄んだ「キン」と、短い手ごたえ
+        p(2400, 2400, 0.06, 0.1, 'square', 0, 6000); p(1800, 900, 0.12, 0.12, 'triangle'); n(0.05, 0.14, 6000); break;
+      case 'killcam':      // キルカメラ: 時間がのびる、低いうなりと風
+        n(0.5, 0.12, 400, 0, 'bandpass', 1800); p(300, 80, 0.6, 0.1, 'sine'); break;
+      case 'scope_in':     // スコープをのぞく: 小さな「カチ」
+        n(0.03, 0.1, 4000); p(600, 900, 0.08, 0.05, 'triangle'); break;
+      case 'scope_out':
+        p(900, 600, 0.06, 0.04, 'triangle'); break;
+      case 'just':         // ジャスト: きらりと上がる 3 音
+        run([93, 100, 105], 0.03, 0.18, 'triangle', 0.12); n(0.15, 0.05, 8000); break;
+      case 'pierce':       // 1 本でまとめて倒した: 風を切る音と、上がる 3 音
+        n(0.25, 0.15, 1200, 0, 'bandpass', 6000); run([84, 91, 96], 0.04, 0.2, 'triangle', 0.1); break;
       // 第3章 第5話（古仁屋）の町の仕掛けと、船との決戦（2026-12-05 の強化）
       case 'taiko':        // やぐらの大太鼓: 腹にひびく「ドン」と、ばちの当たる音
         p(96, 44, 0.42, 0.42, 'sine'); p(150, 60, 0.16, 0.2, 'triangle');
@@ -906,6 +919,7 @@
     'levelup', 'checkpoint', 'roar', 'fire', 'boss_die', 'deny', 'whoosh', 'gust',
     'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal',
     'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail',
+    'headshot', 'killcam', 'scope_in', 'scope_out', 'just', 'pierce',
     'taiko', 'drum_kick', 'firework_up', 'firework', 'drain'
   ]);
 

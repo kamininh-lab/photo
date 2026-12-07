@@ -109,6 +109,17 @@
     faceFrame(g, who, exprOf(who), x, y, w, h, who === 'kurenai' ? (solo() ? GOLD : PINK) : CYAN, active, down ? 'rgba(40,0,10,.62)' : (active ? null : 'rgba(10,8,40,.42)'));
     if (down) T(g, 'DOWN', x + w / 2, y + h / 2 + 12, 34, '#ff5a6a', 'center', UI, '#1a0a20');
   }
+  // 外伝「？？？の脱出」（79_hime_escape.js）のクリア画面: 主人公は名前も顔も伏せるので、紅と蒼の顔ではなく「？」の枠（2026-12-07）
+  function unknownFrame(g, x, y, w, h) {
+    g.save();
+    g.shadowColor = GOLD; g.shadowBlur = 26; cham(g, x + 2, y + 2, w - 4, h - 4, 16); g.fillStyle = GOLD; g.fill(); g.shadowBlur = 0;
+    var gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#3a0a14'); gr.addColorStop(1, '#0c0206');
+    cham(g, x, y, w, h, 16); g.fillStyle = gr; g.fill();
+    T(g, '？', x + w / 2, y + h / 2 + 46, 132, GOLD, 'center', MIN, '#120a30', 10);
+    g.lineJoin = 'miter'; cham(g, x, y, w, h, 16); g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.stroke();
+    cham(g, x + 5, y + 5, w - 10, h - 10, 12); g.lineWidth = 2; g.strokeStyle = GOLD; g.stroke();
+    g.restore();
+  }
   // 武器の絵（表情一覧に描かれている大鎌と刀）
   function icon(g, key, x, y, w, h) {
     var im = R.IMG[key]; if (!im || !im.complete || !im.naturalWidth) return;
@@ -1622,7 +1633,8 @@
   }
   R.drawClear = function (g) {
     var a = Math.min(1, G.stateT / 30); dim(g, 0.6 * a); g.globalAlpha = a;
-    if (solo()) portrait(g, 'kurenai', 810, 96, 300, 204, true, false);      // 外伝: 黒瀬ひとり
+    if (G.S && G.S.gaiden2) unknownFrame(g, 810, 96, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
+    else if (solo()) portrait(g, 'kurenai', 810, 96, 300, 204, true, false);      // 外伝: 黒瀬ひとり
     else ['kurenai', 'aoi'].forEach(function (who, i) {      // 戦闘不能のままクリアした子は、笑顔にしない（HP は次のステージへ持ち越す）
       var down = G.pl.chars[who].down;
       portrait(g, who, 636 + i * 348, 96, 300, 204, !down, down);

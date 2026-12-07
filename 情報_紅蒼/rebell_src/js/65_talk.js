@@ -951,7 +951,7 @@
       { who: 'kurenai', face: 'joy', text: ['やったぁ！　これで、', '迷路も もとどおりだね！'] },
       { who: 'honoka', face: 'happy', ev: 'honoka', text: ['おふたりとも～！', 'ぶじで よかったです！'] },
       { who: 'honoka', face: 'realize', text: ['見てください、水路が まっすぐです。', '……あれ？　もとから、まっすぐでしたっけ？'] },
-      { who: 'kurenai', face: 'wry', text: ['ほのかさん、それは', 'わたしたちに聞かれても……。'] },
+      { who: 'kurenai', face: 'wry', text: ['ほのかちゃん、それは', 'あたしたちに聞かれても……。'] },
       { who: 'aoi', face: 'smile', text: ['ふふっ。でも、水の音が', 'やさしくなった気がする。'] },
       { who: 'honoka', face: 'normal', text: ['預かってた「月のしずく」も、', '水路に かえしておきますね。'] },
       { who: 'honoka', face: 'talk', text: ['おばあちゃんが言ってました。', '月の光は、さいごは海へ帰るんだって。'] },
