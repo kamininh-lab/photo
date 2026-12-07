@@ -388,6 +388,61 @@
   #escDread.on.s1, #escDread.on.s2 { opacity: 1; }
   #escOver em.rk { font-size: 24px; letter-spacing: .3em; color: #ffe39a; text-shadow: 0 0 16px rgba(255,200,90,.6); }
   #escOver em.rk small { display: block; margin-top: 4px; font-size: 13px; letter-spacing: .2em; color: #e8c4b4; }
+  /* 指で遊ぶとき（esc_touch.js。2026-12-07）：左がわ＝さわった所に出るスティック、右がわ＝なぞって見まわす、右下と右上＝ボタン。
+     会話・一時停止・地図・クリアの画面より下（z-index 20）。ボタンの小さな字は、キーボードのキー */
+  body.esc #gl { touch-action: none; }
+  #escTouch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body.escTouch #escTouch.on { display: block; }
+  #escTouch.talk > * { display: none !important; }
+  body.esc #escTouch button { position: absolute; width: 15vmin; height: 15vmin; padding: 0; margin: 0; border-radius: 50%; touch-action: none; cursor: default; white-space: nowrap;
+    border: 2px solid rgba(255,160,140,.6) !important; background: rgba(36,6,12,.44) !important; color: #ffe9dc !important; box-shadow: 0 2px 12px rgba(0,0,0,.35);
+    font: 600 2.9vmin/1.15 "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif; letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
+  body.esc #escTouch button span { display: block; }
+  body.esc #escTouch button kbd { display: block; margin-top: .3vmin; font: 600 1.75vmin/1 sans-serif; letter-spacing: 0; opacity: .6; }
+  body.esc #escTouch button.on { background: rgba(190,36,48,.66) !important; border-color: #ffd2c4 !important; }
+  body.esc #escTouch button.off { opacity: .45; }
+  body.esc #escTouch button.big { width: 19vmin; height: 19vmin; font-size: 3.5vmin; border-color: rgba(255,214,140,.85) !important; }
+  body.esc #escTouch button.sm { width: 11.5vmin; height: 11.5vmin; font-size: 2.3vmin; }
+  body.esc #escTouch button.tp { width: min(10.5vmin, 48px); height: min(10.5vmin, 48px); border-radius: 24%; font-size: min(2.5vmin, 12px); }
+  /* 地図のボタン＝右上の小さな地図そのもの（さわると大きな地図がひらく）。下のふちに「地図」の札だけ出す */
+  body.esc #escTouch button.mp { width: min(24vmin, 150px); height: min(24vmin, 150px); background: transparent !important; border: 0 !important; box-shadow: none; }
+  body.esc #escTouch button.mp span { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 45%); padding: 1px 9px; border-radius: 9px; font-size: min(2.2vmin, 12px);
+    background: rgba(36,6,12,.82); border: 1px solid rgba(255,160,140,.6); }
+  body.esc #escTouch button.mp kbd { display: none; }
+  body.esc #escTouch button.mp.on { background: rgba(190,36,48,.35) !important; }
+  /* 右下の並び：調べるを中心に、跳ぶ・しゃがむ、その外に石・煙玉・外套。いちばん下の 56px はあける（REBELL の「× REBELL へもどる」がある） */
+  #escTouch [data-k="KeyE"] { right: 3vmin; bottom: 56px; }
+  #escTouch [data-k="Space"] { right: 23vmin; bottom: calc(56px + 2vmin); }
+  #escTouch [data-k="KeyC"] { right: 14vmin; bottom: calc(56px + 17.6vmin); }
+  #escTouch [data-k="KeyF"] { right: 38.5vmin; bottom: calc(56px + 8.2vmin); }
+  #escTouch [data-k="KeyG"] { right: 31.3vmin; bottom: calc(56px + 24.4vmin); }
+  #escTouch [data-k="KeyV"] { right: 16.7vmin; bottom: calc(56px + 34.2vmin); }
+  /* 右上：小さな地図（＝地図のボタン）と、その左に一時停止。一時停止は「目標」の札（94px）より上に収まる大きさ */
+  #escTouch [data-k="Escape"] { right: calc(26px + min(24vmin, 150px)); top: 40px; }
+  #escTouch [data-k="KeyM"] { right: 12px; top: 40px; }
+  /* スティック（さわっていないときは、左下にうすく出しておく） */
+  #escTouch .stk { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  #escTouch .stk i { position: absolute; display: block; border-radius: 50%; box-sizing: border-box; }
+  #escTouch .stk .r1 { border: 2px solid rgba(255,200,180,.5); background: rgba(30,6,12,.26); }
+  #escTouch .stk .r2 { border: 2px dashed rgba(255,120,100,.35); }
+  #escTouch .stk .kn { background: radial-gradient(circle at 40% 35%, rgba(255,226,210,.9), rgba(200,70,70,.75)); box-shadow: 0 0 10px rgba(255,90,80,.5); }
+  #escTouch .stk em { position: absolute; left: 0; transform: translate(-50%, -100%); font: 600 13px "Yu Gothic UI", "Meiryo", sans-serif; font-style: normal; color: #ffd0c4; letter-spacing: .2em; text-shadow: 0 1px 2px #000; opacity: 0; white-space: nowrap; }
+  #escTouch .stk.run em { opacity: 1; }
+  #escTouch .stk.run .r2 { border: 2px solid rgba(255,90,70,.85); }
+  #escTouch .stk.idle { opacity: .45; }
+  #escTouch .stk.idle .kn { opacity: .5; }
+  /* 指の形のときの、ほかの表示：小さな地図は右上へ。キーの一覧と「クリックすると…」は出さない。知らせと字幕は、ボタンにかからない幅に */
+  body.escTouch #mini { top: 40px; right: 12px; bottom: auto; width: min(24vmin, 150px); height: min(24vmin, 150px); }
+  body.escTouch #keys, body.escTouch #escClick { display: none !important; }
+  @media (max-width: 900px) { body.escTouch #compass { display: none; } }
+  /* 「目標」の札と知らせの帯は、右上の小さな地図・右がわのボタンにかからない幅で折り返す（知らせは、目標が 2 行になっても重ならない高さへ下げる） */
+  body.escTouch #escGoal { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 2 * (20px + min(24vmin, 150px))); box-sizing: border-box; }
+  body.escTouch #mission { top: 148px; white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 2 * (max(min(24vmin, 150px) + 12px, 28.2vmin) + 10px)); box-sizing: border-box; }
+  @media (max-width: 800px) { body.escTouch #escGoal { font-size: 12.5px; padding: 4px 12px; } }
+  body.escTouch #toast { max-width: min(56vw, 560px); }
+  body.escTouch #memo { max-width: min(54vw, 620px); }
+  body.escTouch #mapcv { touch-action: none; }
+  body.escTouch #mapside { width: min(300px, 32vw); }
 </style>
 </head>
 <body>
@@ -6461,8 +6516,8 @@ function update(dt) {
   if (keys.ArrowLeft) P.yaw -= ls; if (keys.ArrowRight) P.yaw += ls;
   if (keys.ArrowUp) P.pitch += ls * 0.7; if (keys.ArrowDown) P.pitch -= ls * 0.7;
   P.pitch = clamp(P.pitch, -1.5, 1.5);
-  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  const run = keys.ShiftLeft || keys.ShiftRight, S = CF_SP[CF.sp], sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);
+  const f = clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + ESC.ax.f, -1, 1), s = clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + ESC.ax.s, -1, 1);
+  const run = keys.ShiftLeft || keys.ShiftRight || ESC.ax.run, S = CF_SP[CF.sp], sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);
   const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
   const fb = P.fly || f > 0 ? f : f * 0.7, sd = P.fly ? s : s * 0.7;   // 横歩きと後ろ歩きは、前へ歩く速さの 7 割（景色が横や手前へ流れる動きは、酔いやすい）
   let wx = sy * fb + cy * sd, wz = -cy * fb + sy * sd; const l = Math.hypot(wx, wz); if (l > 1) { wx /= l; wz /= l; }
@@ -6829,7 +6884,8 @@ function boot() {
 //  ・三つの鍵（執務室・機兵の工房・練兵場）を集めると、正門の結界が解ける
 //  ・題も前置きも出さずに、読みこんだらすぐ始まる。主人公の名前は、まだ明かさない（札は「？？？」。2026-12-06 の要望）
 //  ・城で働く名もない人たちと話せる（x_escape_talk.js）。亥の刻の鐘のあとは、正体の分からない「何か」がさまよう（x_escape_dread.js）
-//  tools/make_escape.py が、校内探索.html にこのファイルと x_escape_talk.js・x_escape_dread.js を差しこんで hime_escape.html を作る
+//  ・指（スマホ・タブレット）とゲームパッドでも遊べる（esc_touch.js。2026-12-07）
+//  tools/make_escape.py が、校内探索.html にこのファイルと x_escape_talk.js・x_escape_dread.js・esc_touch.js を差しこんで hime_escape.html を作る
 // ============================================================
 const ESC_ME = '？？？';                       // 主人公の札。名前も身分も、この外伝の中では文字にしない
 const ESC = {
@@ -8372,7 +8428,7 @@ ESC.slow = function () {
   b.classList.toggle('escAlert', !!ESC.alert); b.classList.toggle('escCrouch', !!ESC.crouch);
   // 門の落とし格子と「何か」の知らせは、追われているときも出す（escDreadSlow が、そのときに要るものだけ返す）
   const m = $('mission'), dr = ESC.talk ? '' : escDreadSlow(!!ESC.alert), s = ESC.talk ? '' : dr ? dr : ESC.alert ? '追われている！　視界の外へ逃げて、身をかくせ' : ESC.hidden ? (ESC.hidden.barrel ? '大だるの中に隠れている（E で出る）' : '戸棚の中に隠れている（E で出る）') : ESC.carry ? '見張りを引きずっている（E で下ろす。戸棚の前なら隠せる）' : ESC.crouch ? 'しゃがんでいる（C で立つ）'
-    : ESC.phase === 0 && ESC.t - (ESC.t0 || 0) < 16 ? 'WASD 移動　マウス 視点　C しゃがむ　E 調べる・話す　Esc 一時停止' : '';      // 前置きのかわりに、はじめの 16 秒だけ操作を出す
+    : ESC.phase === 0 && ESC.t - (ESC.t0 || 0) < 16 ? escCtlHint() : '';      // 前置きのかわりに、はじめの 16 秒だけ操作を出す（指・パッドのときは、その操作。esc_touch.js）
   if (m.textContent !== s) m.textContent = s;
   escHudSlow();
   if (document.pointerLockElement || ST.drag) ESC.looked = true;
@@ -9173,7 +9229,7 @@ ESC.pause = function (on) {
   const p = $('escPause'); if (p) p.classList.toggle('on', on);
   if (on) { ESC.pauseText(); if (document.pointerLockElement) document.exitPointerLock(); }
 };
-ESC.resume = function () { ESC.pause(false); lock(); auStart(); };
+ESC.resume = function () { ESC.pause(false); if (!ESCT.on) lock(); auStart(); };      // 指で遊んでいるときは、マウスをつかまない（esc_touch.js）
 ESC.pauseText = function () { const e = $('escPS'); if (e) e.textContent = '鍵 ' + ESC.phase + ' / 3　　文書 ' + escDocCount() + ' / ' + ESC.docN + '　　隠し通路 ' + escPassFound() + ' / ' + ESC.pass.length * 2 + '　　話した相手 ' + escNpcCount() + ' / ' + ESC_NPC.length + '　　時間 ' + fmt(ST.t) + '　　見つかった回数 ' + ESC.stat.al + '　　つかまった回数 ' + ESC.caughtN; };
 // 見張りの配置が終わったら、すぐ始める（ボタンも、題も、前置きもなし。暗い幕が 0.7 秒で開くだけ）
 ESC.autoStart = function () {
@@ -9524,6 +9580,7 @@ ESC.init = function () {
   it.innerHTML = '<u><i id="escIntroP"></i></u>';      // 題も文も出さない。細い線が伸びるだけ
   document.body.appendChild(it);
   escTalkInit(); escDreadUi();                     // 会話の枠（x_escape_talk.js）・寒気の字幕（x_escape_dread.js）
+  escTouchInit();                                  // 指とゲームパッドの操作（esc_touch.js。2026-12-07）
   const ck2 = document.createElement('div'); ck2.id = 'escClick'; ck2.textContent = '画面をクリックすると、マウスで見まわせます（Esc で一時停止）'; hud.appendChild(ck2);
   for (const ev of ['mousedown', 'touchstart']) $('gl').addEventListener(ev, () => { if (ST.started) { ESC.looked = true; ck2.classList.remove('on'); } }, { passive: true });
   const pz = document.createElement('div'); pz.id = 'escPause';
@@ -10502,6 +10559,294 @@ function escDreadBuild() {
   escB('metal', 73.55, y + 2.75, 118.2, 73.61, y + 2.81, 118.3, I); escB('metal', 73.5, y + 2.5, 118.14, 73.66, y + 2.52, 118.3, I);
   box('lamp', 73.52, y + 2.52, 118.16, 73.64, y + 2.72, 118.28, { c: [255, 130, 50], ns: 1 });
   solid(72.5, y, 117.45, 73.5, y + 1.25, 117.95);
+}
+
+// ===== esc_touch.js =====
+
+// ============================================================
+//  esc_touch.js : 指（スマホ・タブレット）と、ゲームパッドでも遊べるように（2026-12-07 追加）
+//  もとの「校内探索」は、キーボードとマウスだけで動かすゲームだった。
+//  ・指：画面の左がわをさわると、その場所にスティックが出る（外の点線の輪まで倒すと走る。少し倒すと、ゆっくり歩く）。
+//        右がわをなぞると、見まわす。会話のあいだは、どこをさわっても次へ。地図は、指でずらし、2 本の指で広げる。
+//        ボタン（調べる・跳ぶ・しゃがむ・石・煙玉・外套・Ⅱ と、右上の小さな地図＝地図のボタン）は、キーを押したことにして（KeyboardEvent）、キーボードと同じ道すじを通す。
+//        ゲームの中の案内は「E で…」「C で…」と書いているので、ボタンにはキーの字も小さく出す。
+//  ・パッド（標準の並び）：左スティック・十字 移動／右スティック 視点／A 跳ぶ／B しゃがむ／X 調べる・話す（巻き上げ機は押しつづける）／
+//        Y・BACK 地図／LB 石／RB 煙玉／LT 外套／RT（押しているあいだ）・L3（押すたびに切りかえ）走る／START 一時停止。
+//        一時停止とクリアの画面では A で決定（B・START でも、つづける）。会話は A・B・X で次へ。
+//        地図では、左スティックでずらし、右スティックの上下で拡大、LB・RB で階を切りかえる。
+//        走ると足音で気づかれるので、スティックを倒しきっただけでは走らない（指のほうは、外の輪まで倒したときだけ走る）。
+//  ・歩く向きと速さは ESC.ax（make_escape.py が、もとの update() の WASD に足す）
+//  ボタンの並び・走り方・パッドの割り当ては、作り手の解釈
+// ============================================================
+ESC.ax = { f: 0, s: 0, run: false };
+const ESCT = {
+  on: false, st: '', el: null, stk: null, kn: null, em: null, btn: {}, R: 40, ix: 80, iy: 300,
+  stick: null, look: null, held: {},                 // 指：スティックの指・見まわす指・押しているボタン（pointerId → { code, b }）
+  tf: 0, ts: 0, trun: false,                         // 指のスティックの量
+  pf: 0, ps: 0, prun: false, l3: false, pb: [], ph: {}, padUsed: false,   // パッド
+  last: 0, itemT: 0
+};
+// キーを押したことにする（もとのゲームと esc_game.js の keydown・keyup が、そのまま受ける）
+function escKey(code, down) {
+  try { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: code, bubbles: true, cancelable: true })); } catch (e) { /* 古いブラウザでは、何もしない */ }
+}
+function escAxSum() {
+  ESC.ax.f = clamp(ESCT.tf + ESCT.pf, -1, 1); ESC.ax.s = clamp(ESCT.ts + ESCT.ps, -1, 1); ESC.ax.run = ESCT.trun || ESCT.prun;
+}
+// 音は、さわったとき（指では、はなしたとき）から鳴らせる
+function escTouchAudio() { if (ST.started && !auLive()) auStart(); }
+// はじめの 16 秒に出す操作の案内（ESC.slow）
+function escCtlHint() {
+  if (ESCT.on) return '左がわ 移動（外の輪まで倒すと走る）　右がわをなぞる 視点　Ⅱ 一時停止';
+  if (ESCT.padUsed) return '左スティック 移動　右スティック 視点　B しゃがむ　X 調べる・話す　RT 走る　START 一時停止';
+  return 'WASD 移動　マウス 視点　C しゃがむ　E 調べる・話す　Esc 一時停止';
+}
+
+// ---------- 指 ----------
+function escTouchMode(on) {
+  on = !!on;
+  if (ESCT.on === on) return;
+  ESCT.on = on; document.body.classList.toggle('escTouch', on);
+  if (ESC_TKP.hint) ESC_TKP.hint.textContent = on ? 'さわる：つぎへ' : 'E ／ クリック：つぎへ';      // 会話の枠の右下の案内
+  if (!on) escTouchRelease();
+  ESCT.st = '';                                      // 次のコマで、見せ方を決めなおす
+}
+function escTouchState() {
+  if (!ESCT.on || !ST.started || !ESC.ready || ST.menu || ST.map || ESC.won) return 'off';
+  return ESC.talk ? 'talk' : 'play';
+}
+// 指をはなしたことにする（画面が切りかわったとき・ほかのアプリへ移ったとき）
+function escTouchRelease() {
+  for (const id in ESCT.held) { const h = ESCT.held[id]; h.b.classList.remove('on'); escKey(h.code, false); }
+  ESCT.held = {};
+  ESCT.stick = ESCT.look = null;
+  escStickSet();
+}
+function escTouchSize() {
+  const m = Math.min(innerWidth, innerHeight), R = ESCT.R = clamp(m * 0.11, 34, 84), k = ESCT.stk;
+  if (!k) return;
+  const set = (c, r) => { const e = k.querySelector(c); e.style.width = e.style.height = (2 * r).toFixed(1) + 'px'; e.style.left = e.style.top = (-r).toFixed(1) + 'px'; };
+  set('.r1', R); set('.r2', R * 1.5); set('.kn', R * 0.46);
+  ESCT.em.style.top = (-R * 1.5 - 8).toFixed(1) + 'px';
+  ESCT.ix = Math.max(R * 1.9, innerWidth * 0.14); ESCT.iy = innerHeight - Math.max(R * 1.9 + 30, innerHeight * 0.3);      // さわっていないときに、うすく出しておく場所
+  escStickDraw();
+}
+// スティックの量：まんなかの少しはデッドゾーン、内の輪（R）で歩く速さいっぱい、外の輪（1.5R）より外で走る
+function escStickSet() {
+  const s = ESCT.stick, R = ESCT.R;
+  if (s) {
+    let dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy);
+    const F = R * 2.1;
+    if (d > F) { const k = (d - F) / d; s.ox += dx * k; s.oy += dy * k; dx = s.x - s.ox; dy = s.y - s.oy; d = F; }      // 指が遠くへ行ったら、輪もついていく
+    if (d < R * 0.14) { ESCT.tf = ESCT.ts = 0; ESCT.trun = false; }
+    else { const m = Math.min(1, (d - R * 0.14) / (R * 0.86)); ESCT.tf = -dy / d * m; ESCT.ts = dx / d * m; ESCT.trun = d > R * 1.5; }
+  } else { ESCT.tf = ESCT.ts = 0; ESCT.trun = false; }
+  escAxSum(); escStickDraw();
+}
+function escStickDraw() {
+  const k = ESCT.stk; if (!k) return;
+  const s = ESCT.stick, R = ESCT.R;
+  let ox = ESCT.ix, oy = ESCT.iy, dx = 0, dy = 0;
+  if (s) { ox = s.ox; oy = s.oy; dx = s.x - ox; dy = s.y - oy; const d = Math.hypot(dx, dy), M = R * 1.6; if (d > M) { dx *= M / d; dy *= M / d; } }
+  k.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px)';
+  k.classList.toggle('idle', !s); k.classList.toggle('run', !!s && ESCT.trun);
+  ESCT.kn.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+}
+function escTouchDown(e) {
+  if (!e.isTrusted) return;
+  if (e.pointerType === 'mouse') { if (ESCT.on) escTouchMode(false); return; }      // マウスにもどったら、ボタンを消す
+  if (!ESCT.on) escTouchMode(true);
+  const t = e.target;
+  if (t && t.closest && t.closest('#escTouch button')) return;                        // ボタンは、ボタンのほうで受ける
+  if (t !== ESCT.el && t !== $('gl')) return;                                         // 会話の枠・一時停止の画面・地図などは、そのまま
+  const st = escTouchState();
+  if (st === 'off') return;
+  e.preventDefault();                                                                 // まねのマウスのイベント（マウスをつかむ）を出さない
+  escTouchAudio(); ESC.looked = true;
+  if (st === 'talk') { escTalkNext(); return; }
+  const x = e.clientX, y = e.clientY;
+  if (x < innerWidth * 0.45) { if (!ESCT.stick) { ESCT.stick = { id: e.pointerId, ox: x, oy: y, x: x, y: y }; escStickSet(); } }
+  else if (!ESCT.look) ESCT.look = { id: e.pointerId, x: x, y: y };
+}
+function escTouchMove(e) {
+  const s = ESCT.stick, l = ESCT.look;
+  if (s && e.pointerId === s.id) { s.x = e.clientX; s.y = e.clientY; escStickSet(); e.preventDefault(); }
+  else if (l && e.pointerId === l.id) {
+    const dx = clamp(e.clientX - l.x, -120, 120), dy = clamp(e.clientY - l.y, -120, 120); l.x = e.clientX; l.y = e.clientY;
+    if (escTouchState() === 'play' && !finBusy()) {                                   // 画面の幅の半分ほどなぞると、100 度ほど回る
+      const k = 3.6 / Math.max(innerWidth, 600) * sensK();
+      P.yaw += dx * k; P.pitch = clamp(P.pitch - dy * k * 0.8, -1.5, 1.5);
+    }
+    e.preventDefault();
+  }
+}
+function escTouchUp(e) {
+  if (ESCT.stick && e.pointerId === ESCT.stick.id) { ESCT.stick = null; escStickSet(); }
+  else if (ESCT.look && e.pointerId === ESCT.look.id) ESCT.look = null;
+  if (e.isTrusted && e.pointerType !== 'mouse' && e.type === 'pointerup') escTouchAudio();
+}
+function escTouchBtn(b) {
+  const code = b.dataset.k;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    if (ESCT.held[e.pointerId]) return;
+    ESC.looked = true; escTouchAudio();
+    if (code === 'Escape' && document.pointerLockElement) { document.exitPointerLock(); return; }      // マウスをつかんでいるときは Esc のキーでは開かないので、放す（放すと一時停止の画面になる）
+    try { b.setPointerCapture(e.pointerId); } catch (x) { /* なくても動く */ }
+    ESCT.held[e.pointerId] = { code: code, b: b }; b.classList.add('on');
+    escKey(code, true);
+  });
+  const up = e => { const h = ESCT.held[e.pointerId]; if (!h) return; delete ESCT.held[e.pointerId]; h.b.classList.remove('on'); escKey(h.code, false); };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
+}
+// 持ち物のボタンに、数と使えるかどうかを出す
+function escTouchItems() {
+  const lab = (k, t, off) => { const b = ESCT.btn[k]; if (!b) return; const s = b.firstChild; if (s.textContent !== t) s.textContent = t; b.classList.toggle('off', !!off); };
+  lab('KeyF', '石', (ESC.stoneT || 0) > 0);
+  lab('KeyG', '煙玉 ' + ESC.bag.s, !ESC.bag.s);
+  lab('KeyV', ESC.cloakT > 0 ? 'まとう ' + Math.ceil(ESC.cloakT) : '外套 ' + ESC.bag.c, !ESC.bag.c && !(ESC.cloakT > 0));
+}
+// 地図：指でずらす・2 本の指で広げる（もとのゲームは、マウスのドラッグとホイール）
+function escMapTouch() {
+  const cv = $('mapcv'); if (!cv) return;
+  const pts = new Map(); let pin = null;
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* なくても動く */ }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) { MAPV.drag = { x: e.clientX, y: e.clientY, cx: MAPV.cx, cz: MAPV.cz }; MAPV.moved = false; pin = null; }
+    else if (pts.size === 2) { const [a, b] = [...pts.values()]; pin = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: MAPV.zoom }; MAPV.drag = null; MAPV.moved = true; }
+  });
+  cv.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pin && pts.size >= 2) { const [a, b] = [...pts.values()]; MAPV.zoom = clamp(pin.z * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pin.d, 1, 7); drawMap(); return; }
+    const d = MAPV.drag; if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) MAPV.moved = true;
+    if (MAPV.moved) { MAPV.cx = d.cx - dx / MAPV.sc; MAPV.cz = d.cz - dy / MAPV.sc; drawMap(); }
+  });
+  const end = e => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pts.size === 1) { const [a] = [...pts.values()]; MAPV.drag = { x: a.x, y: a.y, cx: MAPV.cx, cz: MAPV.cz }; pin = null; }
+    else if (!pts.size) { MAPV.drag = null; pin = null; }
+  };
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, end);
+}
+
+// ---------- ゲームパッド ----------
+function escPadRelease() {
+  for (const i in ESCT.ph) escKey(ESCT.ph[i], false);
+  ESCT.ph = {}; ESCT.pb = []; ESCT.pf = ESCT.ps = 0; ESCT.prun = false; ESCT.l3 = false;
+  escAxSum();
+}
+function escPadFloor(d) {                            // 地図の階を切りかえる（地図の横の「1階」〜「4階」のボタンを押す）
+  const bs = [...document.querySelectorAll('#floors button')]; if (!bs.length) return;
+  const i = bs.findIndex(b => b.classList.contains('sel'));
+  bs[clamp((i < 0 ? 0 : i) + d, 0, bs.length - 1)].click();
+}
+// ボタン i を押したとき、どのキーを押したことにするか（画面によって変わる）
+function escPadCode(i) {
+  if (!ST.started) return null;
+  if (ESC.won) return i === 0 || i === 9 ? 'Enter' : null;                           // クリアの画面：物語へもどる
+  if (ST.menu) return i === 0 || i === 1 || i === 9 ? 'Enter' : null;                // 一時停止：つづける
+  if (ST.map) {
+    if (i === 4 || i === 5) { escPadFloor(i === 5 ? 1 : -1); return null; }
+    return i === 1 || i === 3 || i === 8 || i === 9 ? 'Escape' : null;              // 地図を閉じる
+  }
+  if (ESC.talk) return i === 0 || i === 1 || i === 2 ? 'Enter' : i === 9 ? 'Escape' : null;
+  if (i === 9 && document.pointerLockElement) { document.exitPointerLock(); return null; }   // マウスをつかんでいるときは、放すと一時停止の画面になる
+  return { 0: 'Space', 1: 'KeyC', 2: 'KeyE', 3: 'KeyM', 4: 'KeyF', 5: 'KeyG', 6: 'KeyV', 8: 'KeyM', 9: 'Escape' }[i] || null;
+}
+function escPad(dt) {
+  let gp = null;
+  try { const L = navigator.getGamepads ? navigator.getGamepads() : null; if (L) for (const g of L) if (g && g.connected) { if (g.mapping === 'standard') { gp = g; break; } if (!gp) gp = g; } } catch (e) { gp = null; }
+  if (!gp) { if (ESCT.pb.length || ESCT.pf || ESCT.ps || ESCT.prun) escPadRelease(); return; }
+  const bt = i => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+  const ax = i => { const v = gp.axes[i]; return typeof v === 'number' && isFinite(v) ? v : 0; };
+  const std = gp.mapping === 'standard';
+  let any = false;
+  for (let i = 0; i < gp.buttons.length && i < 17; i++) if (bt(i)) { any = true; break; }
+  if (!any) for (let i = 0; i < (std ? 4 : 2); i++) if (Math.abs(ax(i)) > 0.5) { any = true; break; }
+  if (any) {
+    if (ESCT.on) escTouchMode(false);                                                 // パッドを使いはじめたら、指のボタンを消す
+    if (ST.started) ESC.looked = true;
+    if (!ESCT.padUsed && ST.started && ESC.ready) { ESCT.padUsed = true; toast('ゲームパッドで動かせます', '左スティック 移動　右スティック 視点　A 跳ぶ　B しゃがむ　X 調べる　Y 地図　LB 石　RB 煙玉　LT 外套　RT 走る　START 一時停止'); }
+  }
+  // ボタン：押した瞬間と、はなした瞬間（RT は、押しているあいだ走る）
+  for (let i = 0; i <= 10; i++) {
+    if (i === 7) continue;
+    const on = bt(i), was = !!ESCT.pb[i]; ESCT.pb[i] = on;
+    if (on && !was) {
+      if (i === 10) { ESCT.l3 = !ESCT.l3; continue; }
+      const c = escPadCode(i); if (c) { ESCT.ph[i] = c; escKey(c, true); }
+    } else if (!on && was && ESCT.ph[i]) { escKey(ESCT.ph[i], false); delete ESCT.ph[i]; }
+  }
+  // 左スティック・十字
+  let lx = ax(0), ly = ax(1);
+  if (bt(14)) lx = -1; if (bt(15)) lx = 1; if (bt(12)) ly = -1; if (bt(13)) ly = 1;
+  const m = Math.hypot(lx, ly), DZ = 0.2;
+  if (ST.map) {                                      // 地図：左スティックでずらす、右スティックの上下で拡大
+    ESCT.pf = ESCT.ps = 0;
+    let ch = false;
+    if (m > DZ) { const v = 420 * dt / (MAPV.sc || 3); MAPV.cx += lx * v; MAPV.cz += ly * v; ch = true; }
+    const zy = std ? ax(3) : 0; if (Math.abs(zy) > 0.25) { MAPV.zoom = clamp(MAPV.zoom * Math.exp(-zy * 1.6 * dt), 1, 7); ch = true; }
+    if (ch) drawMap();
+  } else if (m < DZ) { ESCT.pf = ESCT.ps = 0; ESCT.l3 = false; }                   // スティックをはなすと、L3 の走りも終わる
+  else { const k = Math.min(1, (m - DZ) / (0.9 - DZ)) / m; ESCT.pf = -ly * k; ESCT.ps = lx * k; }
+  ESCT.prun = bt(7) || ESCT.l3;
+  escAxSum();
+  // 右スティック：見まわす（まんなかの 15% は遊び。倒し方の 2 乗で、ゆっくりから速くへ）
+  if (std && ST.started && !ST.menu && !ST.map && !ESC.won && !finBusy()) {
+    const rx = ax(2), ry = ax(3), rm = Math.hypot(rx, ry), RDZ = 0.15;
+    if (rm > RDZ) { const k = Math.pow(Math.min(1, (rm - RDZ) / (1 - RDZ)), 2) / rm * sensK() * dt; P.yaw += rx * 2.6 * k; P.pitch = clamp(P.pitch - ry * 1.7 * k, -1.5, 1.5); }
+  }
+}
+
+// ---------- 毎コマ ----------
+function escTouchFrame(now) {
+  requestAnimationFrame(escTouchFrame);
+  const dt = ESCT.last ? Math.min(0.05, Math.max(0, (now - ESCT.last) / 1000)) : 0; ESCT.last = now;
+  escPad(dt);
+  const st = escTouchState();
+  if (st !== ESCT.st) {
+    if (st !== 'play') escTouchRelease();
+    ESCT.st = st;
+    ESCT.el.classList.toggle('on', st !== 'off'); ESCT.el.classList.toggle('talk', st === 'talk');
+  }
+  if (st === 'play') { ESC.looked = true; ESCT.itemT -= dt; if (ESCT.itemT <= 0) { ESCT.itemT = 0.25; escTouchItems(); } }
+}
+// ESC.init から呼ばれる
+function escTouchInit() {
+  const el = document.createElement('div'); el.id = 'escTouch';
+  el.innerHTML = '<div class="stk"><i class="r2"></i><i class="r1"></i><i class="kn"></i><em>走る</em></div>' +
+    [['KeyE', 'big', '調べる', 'E'], ['Space', '', '跳ぶ', 'Space'], ['KeyC', '', 'しゃがむ', 'C'],
+     ['KeyF', 'sm', '石', 'F'], ['KeyG', 'sm', '煙玉', 'G'], ['KeyV', 'sm', '外套', 'V'],
+     ['Escape', 'tp', 'Ⅱ', 'Esc'], ['KeyM', 'mp', '地図', 'M']]       // 地図のボタンは、右上の小さな地図に重ねる（esc.css の button.mp）
+      .map(b => '<button type="button" data-k="' + b[0] + '" class="' + b[1] + '"><span>' + b[2] + '</span><kbd>' + b[3] + '</kbd></button>').join('');
+  document.body.appendChild(el);
+  el.addEventListener('contextmenu', e => e.preventDefault());                       // 長押しで、メニューを出さない
+  ESCT.el = el; ESCT.stk = el.querySelector('.stk'); ESCT.kn = el.querySelector('.kn'); ESCT.em = el.querySelector('.stk em');
+  for (const b of el.querySelectorAll('button')) { ESCT.btn[b.dataset.k] = b; escTouchBtn(b); }
+  addEventListener('pointerdown', escTouchDown, true);
+  addEventListener('pointermove', escTouchMove, true);
+  addEventListener('pointerup', escTouchUp, true);
+  addEventListener('pointercancel', escTouchUp, true);
+  addEventListener('keydown', e => { if (e.isTrusted && ESCT.on && !/^(Shift|Control|Alt|Meta)/.test(e.code)) escTouchMode(false); }, true);      // キーボードにもどったら、ボタンを消す
+  addEventListener('blur', () => { escTouchRelease(); escPadRelease(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { escTouchRelease(); escPadRelease(); } });
+  addEventListener('resize', escTouchSize);
+  escTouchSize();
+  escMapTouch();
+  // 一時停止の画面の「操作と設定」に、指とパッドの行を足す
+  const kt = document.querySelector('table.k');
+  if (kt) kt.insertAdjacentHTML('beforeend',
+    '<tr><td>指で遊ぶとき</td><td>左がわをさわると出るスティックで歩く（外の点線の輪まで倒すと走る）。右がわをなぞって見まわす。ボタンの小さな字は、キーボードのキー（案内の「E で…」は「調べる」、「C で…」は「しゃがむ」）。会話は、どこをさわっても次へ。右上の小さな地図をさわると大きな地図がひらき、指でずらし、2 本の指で広げる</td></tr>' +
+    '<tr><td>ゲームパッド</td><td>左スティック・十字 移動（RT を押しているあいだ・L3 で走る）／右スティック 視点／A 跳ぶ／B しゃがむ／X 調べる・話す（巻き上げ機は押しつづける）／Y・BACK 地図（左スティックでずらす・LB・RB で階）／LB 石／RB 煙玉／LT 外套／START 一時停止（A でつづける）</td></tr>');
+  // はじめから指の形にするのは：指の画面（マウスがない）か、REBELL から指で来たとき（79_hime_escape.js が #touch を付ける）
+  if (/(^|[#&])touch\b/.test(location.hash) || (window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches)) escTouchMode(true);
+  requestAnimationFrame(escTouchFrame);
 }
 
 addEventListener('load', () => setTimeout(boot, 30));

@@ -368,7 +368,7 @@
     var play = Z.state === 'play', target = VCRUISE, steer = 0, P, seg0 = segAt(pz());
     if (Z.inv > 0) Z.inv--;
     if (play && Z.crashT <= 0) {
-      if (I.down.up) target = VMAX; else if (I.down.down) target = VSLOW;
+      if (I.down.up || (I.touchOn && !I.down.down)) target = VMAX; else if (I.down.down) target = VSLOW;      // タッチでは、いつも加速（▼ で減速。指 2 本でハンドルと加速を同時に押さなくてよいように。2026-12-07）
       if (I.down.left) steer = -1; else if (I.down.right) steer = 1;
       if (I.down.dash && Z.bat > 0 && !Z.air) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.24); Z.turbo = true; }
       else { Z.turbo = false; if (Z.spd > VMAX * 0.8 && Z.bat < 100) Z.bat = Math.min(100, Z.bat + 0.03); }      // 速く走っているあいだ、電池が少しずつたまる
@@ -952,16 +952,18 @@
     if (Z.state === 'count') { var n = 3 - Math.floor(Z.cdT / 50); U.T(g2, n > 0 ? String(n) : 'GO!', 960, 560, 160, n > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
     if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused) {
       g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(20, 250, 520, 330); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 250, 520, 330);
-      [['加速 / 減速', '↑ / ↓'], ['ハンドル', '← →'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ', 'Shift'], ['紅蒼交錯', 'F'], ['回復薬', '1']].forEach(function (k, i) {
+      (I.touchOn ? [['加速', 'いつも（自動）'], ['減速', '減速'], ['ハンドル', '◀ ▶'], ['ジャンプ', '跳ぶ'], ['蒼の刀', '斬る'], ['ターボ', 'ターボ'], ['紅蒼交錯', '交錯']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
+        : [['加速 / 減速', '↑ / ↓'], ['ハンドル', '← →'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ', 'Shift'], ['紅蒼交錯', 'F'], ['回復薬', '1']]).forEach(function (k, i) {
         U.T(g2, k[0], 40, 296 + i * 42, 26, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 300, 296 + i * 42, 26, '#7af3ff', 'left', U.font, '#120a30', 4);
       });
     }
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
+    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, I.touchOn ? 'Ⅱ か、画面をさわると再開' : 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 
   // ================================================================ 入口
   R.Race = {
+    pad: 'race',      // タッチでは、◀▶ ハンドル・▼ 減速（加速はいつも）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.race。2026-12-07）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'race'; },
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();

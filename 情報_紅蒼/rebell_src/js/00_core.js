@@ -135,7 +135,7 @@
     Escape: 'pause', KeyP: 'pause', Enter: 'ok', KeyM: 'mute', KeyB: 'bloom'
   };
   var ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'shot', 'special', 'dash', 'switch', 'cross', 'potion', 'crystal', 'pause', 'ok', 'mute', 'bloom'];
-  var I = R.input = { down: {}, hit: {}, any: false, pad: false };
+  var I = R.input = { down: {}, hit: {}, any: false, pad: false, touchOn: false };
   var kdown = {}, latch = {}, touch = {}, sim = {}, padPrev = {}, anyLatch = false;
   ACTIONS.forEach(function (a) { I.down[a] = false; I.hit[a] = false; });
   function typing(e) { var t = e.target; return !!(t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')); }      // 文字を打つ欄（協力プレイのコード）では、ゲームの操作にしない
@@ -149,7 +149,8 @@
   window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) { kdown[e.code] = false; } });
   window.addEventListener('blur', function () { kdown = {}; touch = {}; });
   // タッチ操作ボタンは、実際に画面をタッチしたときだけ出す（キーボードを押したら隠す）
-  function showTouch(on) { var box = document.getElementById('touch'); if (box) box.classList.toggle('on', on); }
+  //   I.touchOn = いまタッチのボタンを出している（＝タッチで遊んでいる）。レースと逃走は、このあいだ自動で加速する（72_race.js・73_chase.js。2026-12-07）
+  function showTouch(on) { I.touchOn = !!on; var box = document.getElementById('touch'); if (box) box.classList.toggle('on', on); }
   window.addEventListener('pointerdown', function (e) {
     anyLatch = true;
     if (e.pointerType === 'touch') showTouch(true);
@@ -181,7 +182,7 @@
     I.any = anyLatch; anyLatch = false; I.pad = false;
     for (var i = 0; i < ACTIONS.length; i++) {
       var a = ACTIONS[i], p = !!pad[a];
-      if (p) { I.pad = true; I.usePad = true; }
+      if (p) { I.pad = true; I.usePad = true; if (I.touchOn) showTouch(false); }      // パッドを使いはじめたら、タッチのボタンはしまう（キーボードと同じ。2026-12-07）
       I.down[a] = !!(k[a] || p || touch[a] || sim[a]);
       I.hit[a] = !!(latch[a] || (p && !padPrev[a]));
       if (I.hit[a]) I.any = true;

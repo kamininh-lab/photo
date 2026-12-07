@@ -53,6 +53,19 @@
   #touch.surv button[data-act="special"], #touch.surv button[data-act="attack"] { font-size: 0; }
   #touch.surv button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
   #touch.surv button[data-act="attack"]::after { content: "決定"; font-size: 2.2vmin; }
+  /* 開聞岳のバイクレース（72_race.js）と池田湖への逃走（73_chase.js）の間（2026-12-07）: タッチでは自動で加速する（00_core.js の I.touchOn）。
+     「攻撃」は斬る、「跳ぶ」、「ダッシュ」はターボ、「特技」は紅蒼交錯、薬。遠距離・晶・交代・交錯（小）は使わない（90_main.js が race / chase を付ける）。
+     レース: ◀▶ ハンドル。減速（▼）は、ハンドルの間で押してしまわないよう、上へ離す。逃走: ▲▼ で道を移る、◀ 減速（宙では ◀▶ で前を上げ下げ） */
+  #touch.race button[data-act="shot"], #touch.race button[data-act="crystal"], #touch.race button[data-act="switch"], #touch.race button[data-act="cross"],
+  #touch.chase button[data-act="shot"], #touch.chase button[data-act="crystal"], #touch.chase button[data-act="switch"], #touch.chase button[data-act="cross"] { display: none; }
+  #touch.chase button[data-act="up"] { display: block; }
+  #touch.race button[data-act="attack"], #touch.race button[data-act="dash"], #touch.race button[data-act="special"], #touch.race button[data-act="down"],
+  #touch.chase button[data-act="attack"], #touch.chase button[data-act="dash"], #touch.chase button[data-act="special"] { font-size: 0; border-color: rgba(255,200,120,.9); }
+  #touch.race button[data-act="attack"]::after, #touch.chase button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
+  #touch.race button[data-act="dash"]::after, #touch.chase button[data-act="dash"]::after { content: "ターボ"; font-size: 2.2vmin; }
+  #touch.race button[data-act="special"]::after, #touch.chase button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
+  #touch.race button[data-act="down"] { bottom: 22% !important; border-color: rgba(255,255,255,.55); }
+  #touch.race button[data-act="down"]::after { content: "減速"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
@@ -223,7 +236,7 @@ window.addEventListener('error', function (e) {
     Escape: 'pause', KeyP: 'pause', Enter: 'ok', KeyM: 'mute', KeyB: 'bloom'
   };
   var ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'shot', 'special', 'dash', 'switch', 'cross', 'potion', 'crystal', 'pause', 'ok', 'mute', 'bloom'];
-  var I = R.input = { down: {}, hit: {}, any: false, pad: false };
+  var I = R.input = { down: {}, hit: {}, any: false, pad: false, touchOn: false };
   var kdown = {}, latch = {}, touch = {}, sim = {}, padPrev = {}, anyLatch = false;
   ACTIONS.forEach(function (a) { I.down[a] = false; I.hit[a] = false; });
   function typing(e) { var t = e.target; return !!(t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')); }      // 文字を打つ欄（協力プレイのコード）では、ゲームの操作にしない
@@ -237,7 +250,8 @@ window.addEventListener('error', function (e) {
   window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) { kdown[e.code] = false; } });
   window.addEventListener('blur', function () { kdown = {}; touch = {}; });
   // タッチ操作ボタンは、実際に画面をタッチしたときだけ出す（キーボードを押したら隠す）
-  function showTouch(on) { var box = document.getElementById('touch'); if (box) box.classList.toggle('on', on); }
+  //   I.touchOn = いまタッチのボタンを出している（＝タッチで遊んでいる）。レースと逃走は、このあいだ自動で加速する（72_race.js・73_chase.js。2026-12-07）
+  function showTouch(on) { I.touchOn = !!on; var box = document.getElementById('touch'); if (box) box.classList.toggle('on', on); }
   window.addEventListener('pointerdown', function (e) {
     anyLatch = true;
     if (e.pointerType === 'touch') showTouch(true);
@@ -269,7 +283,7 @@ window.addEventListener('error', function (e) {
     I.any = anyLatch; anyLatch = false; I.pad = false;
     for (var i = 0; i < ACTIONS.length; i++) {
       var a = ACTIONS[i], p = !!pad[a];
-      if (p) { I.pad = true; I.usePad = true; }
+      if (p) { I.pad = true; I.usePad = true; if (I.touchOn) showTouch(false); }      // パッドを使いはじめたら、タッチのボタンはしまう（キーボードと同じ。2026-12-07）
       I.down[a] = !!(k[a] || p || touch[a] || sim[a]);
       I.hit[a] = !!(latch[a] || (p && !padPrev[a]));
       if (I.hit[a]) I.any = true;
@@ -24459,11 +24473,11 @@ RB.Shooter = {
   function updPlayer() {
     var s = I.down.dash ? 1.1 : 2.2, mx = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), my = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0), x0 = Z.x;
     if (mx && my) { mx *= 0.7071; my *= 0.7071; }
-    var dg = I.drag; if (dg && (dg.dx || dg.dy)) { Z.x += dg.dx / 4; Z.y += dg.dy / 4; dg.dx = 0; dg.dy = 0; }
+    var dg = I.drag; if (dg && (dg.dx || dg.dy)) { Z.x += dg.dx * 1.5; Z.y += dg.dy * 1.5; dg.dx = 0; dg.dy = 0; }      // 指でなぞった量（320x180 のドット）→ この画面（480x270）のドット。2026-12-07: 前は / 4 で、指の 6 分の 1 しか動かなかった
     Z.x = clamp(Z.x + mx * s, 14, FW - 14); Z.y = clamp(Z.y + my * s, 20, FH - 16);
     Z.bank += (clamp((Z.x - x0) / 2.2, -1, 1) - Z.bank) * 0.18;      // 横へ動くと、少し傾く（-1 = 左、1 = 右）
     if (Z.cd > 0) Z.cd--; if (Z.inv > 0) Z.inv--; if (Z.swapCd > 0) Z.swapCd--; if (Z.swapT > 0) Z.swapT--;
-    if (I.down.attack || I.down.jump || I.down.shot || Z.auto) fire();
+    if (I.down.attack || I.down.jump || I.down.shot || Z.auto || (dg && dg.on)) fire();      // タッチでは、画面にさわっているあいだ撃ちつづける（喜入と同じ。2026-12-07）
   }
   function hurtPlayer() {
     if (Z.inv > 0 || Z.crossT > 0 || (R.VShooter.debug && R.VShooter.debug.god)) return;
@@ -24676,7 +24690,8 @@ RB.Shooter = {
       U.T(g, here, 256, 732, 36, '#7af3ff', 'center', U.MIN, '#120a30', 6);
       // 操作の案内（左下）
       card(g, 16, 770, 480, 286, '#7af3ff');
-      [['移動', '←→↑↓ / WASD'], ['ショット', 'J / Z（押したまま）'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']].forEach(function (k, n) {
+      (I.touchOn ? [['移動', '画面をなぞる'], ['ショット', 'さわっている間'], ['切りかえ', '交代'], ['紅蒼交錯', '交錯'], ['回復薬', '薬'], ['ポーズ', 'Ⅱ']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
+        : [['移動', '←→↑↓ / WASD'], ['ショット', 'J / Z（押したまま）'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']]).forEach(function (k, n) {
         U.T(g, k[0], 30, 818 + n * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g, k[1], 180, 818 + n * 42, 24, '#7af3ff', 'left', U.font, '#120a30', 4);
       });
       // 右: 得点・連鎖・咲・たまりん・道のりの地図
@@ -24745,10 +24760,11 @@ RB.Shooter = {
     if (Z.paused) {
       g.fillStyle = 'rgba(6,3,22,0.66)'; g.fillRect(0, 0, 1920, 1080);
       U.T(g, 'PAUSE', 960, 300, 96, '#ffffff', 'center', U.SERIF, '#ff4fb0', 10);
-      [['←→↑↓ / W A S D', '移動'], ['J / Z / Space', 'ショット（押したまま）'], ['Q / E', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['F / V（K / X でも）', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['1 / R', '回復薬'], ['Shift / L / C', 'ゆっくり動く（当たる所が見える）'], ['Esc / P', 'ポーズ']].forEach(function (k, n2) {
+      (I.touchOn ? [['画面をなぞる', '移動（指の動きに合わせて動く）'], ['さわっている間', 'ショット'], ['交代', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['交錯', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['薬', '回復薬'], ['Ⅱ', 'ポーズ（画面をさわると、つづける）']]
+        : [['←→↑↓ / W A S D', '移動'], ['J / Z / Space', 'ショット（押したまま）'], ['Q / E', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['F / V（K / X でも）', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['1 / R', '回復薬'], ['Shift / L / C', 'ゆっくり動く（当たる所が見える）'], ['Esc / P', 'ポーズ']]).forEach(function (k, n2) {
         U.T(g, k[0], 880, 400 + n2 * 46, 28, '#7af3ff', 'right', U.font, '#120a30', 6); U.T(g, k[1], 910, 400 + n2 * 46, 28, '#ffffff', 'left', U.font, '#120a30', 6);
       });
-      U.T(g, 'オート連射: ' + (Z.auto ? 'ON' : 'OFF') + '（J / Z で切りかえ）', 960, 780, 30, Z.auto ? '#7cd8a8' : '#ffffff', 'center', U.font, '#120a30', 6);
+      if (!I.touchOn) U.T(g, 'オート連射: ' + (Z.auto ? 'ON' : 'OFF') + '（J / Z で切りかえ）', 960, 780, 30, Z.auto ? '#7cd8a8' : '#ffffff', 'center', U.font, '#120a30', 6);
       U.T(g, '当たるのは、マンタのまん中の小さな点だけ', 960, 840, 26, '#c8c0f0', 'center', U.font, '#120a30', 5);
     }
     fade(g);
@@ -25239,7 +25255,7 @@ RB.Shooter = {
     var play = Z.state === 'play', target = VCRUISE, steer = 0, P, seg0 = segAt(pz());
     if (Z.inv > 0) Z.inv--;
     if (play && Z.crashT <= 0) {
-      if (I.down.up) target = VMAX; else if (I.down.down) target = VSLOW;
+      if (I.down.up || (I.touchOn && !I.down.down)) target = VMAX; else if (I.down.down) target = VSLOW;      // タッチでは、いつも加速（▼ で減速。指 2 本でハンドルと加速を同時に押さなくてよいように。2026-12-07）
       if (I.down.left) steer = -1; else if (I.down.right) steer = 1;
       if (I.down.dash && Z.bat > 0 && !Z.air) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.24); Z.turbo = true; }
       else { Z.turbo = false; if (Z.spd > VMAX * 0.8 && Z.bat < 100) Z.bat = Math.min(100, Z.bat + 0.03); }      // 速く走っているあいだ、電池が少しずつたまる
@@ -25823,16 +25839,18 @@ RB.Shooter = {
     if (Z.state === 'count') { var n = 3 - Math.floor(Z.cdT / 50); U.T(g2, n > 0 ? String(n) : 'GO!', 960, 560, 160, n > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
     if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused) {
       g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(20, 250, 520, 330); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 250, 520, 330);
-      [['加速 / 減速', '↑ / ↓'], ['ハンドル', '← →'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ', 'Shift'], ['紅蒼交錯', 'F'], ['回復薬', '1']].forEach(function (k, i) {
+      (I.touchOn ? [['加速', 'いつも（自動）'], ['減速', '減速'], ['ハンドル', '◀ ▶'], ['ジャンプ', '跳ぶ'], ['蒼の刀', '斬る'], ['ターボ', 'ターボ'], ['紅蒼交錯', '交錯']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
+        : [['加速 / 減速', '↑ / ↓'], ['ハンドル', '← →'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ', 'Shift'], ['紅蒼交錯', 'F'], ['回復薬', '1']]).forEach(function (k, i) {
         U.T(g2, k[0], 40, 296 + i * 42, 26, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 300, 296 + i * 42, 26, '#7af3ff', 'left', U.font, '#120a30', 4);
       });
     }
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
+    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, I.touchOn ? 'Ⅱ か、画面をさわると再開' : 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 
   // ================================================================ 入口
   R.Race = {
+    pad: 'race',      // タッチでは、◀▶ ハンドル・▼ 減速（加速はいつも）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.race。2026-12-07）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'race'; },
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
@@ -26284,7 +26302,7 @@ RB.Shooter = {
     if (play && b.crashT <= 0) {
       if (I.hit.up) b.laneT = Math.max(0, b.laneT - 1);
       if (I.hit.down) b.laneT = Math.min(2, b.laneT + 1);
-      if (!b.air) { if (I.down.right) target = VMAX; else if (I.down.left) target = VSLOW; }
+      if (!b.air) { if (I.down.right || (I.touchOn && !I.down.left)) target = VMAX; else if (I.down.left) target = VSLOW; }      // タッチでは、いつも加速（◀ で減速。2026-12-07）
       else target = b.spd;
       if (I.down.dash && !b.air && Z.ovT <= 0) { target = VTURBO; Z.turbo = true; Z.heat = Math.min(100, Z.heat + 0.5); if (Z.t % 3 === 0) Z.fx.push({ k: 'spark', x: b.x - 14, alt: 6, lane: b.lane, vx: -1.8, va: 0.3, t: 0, T: 14, c: '#7af3ff' }); }
       if (I.hit.jump && !b.air) { b.vy = 3.4 + Math.max(0, sl) * b.spd; b.air = true; b.airT = 0; R.snd('jump'); }
@@ -26870,16 +26888,18 @@ RB.Shooter = {
     if (Z.state === 'count') { var n2 = 3 - Math.floor(Z.cdT / 50); U.T(g2, n2 > 0 ? String(n2) : 'GO!', 960, 560, 160, n2 > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
     if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused) {
       g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(20, 250, 520, 372); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 250, 520, 372);
-      [['加速 / 減速', '→ / ←'], ['レーン', '↑ ↓'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ（熱くなる）', 'Shift'], ['紅蒼交錯', 'F'], ['宙で かたむき', '← →'], ['回復薬', '1']].forEach(function (k, i) {
+      (I.touchOn ? [['加速', 'いつも（自動）'], ['減速', '◀'], ['レーン', '▲ ▼'], ['ジャンプ', '跳ぶ'], ['蒼の刀', '斬る'], ['ターボ（熱くなる）', 'ターボ'], ['紅蒼交錯', '交錯'], ['宙で かたむき', '◀ ▶']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
+        : [['加速 / 減速', '→ / ←'], ['レーン', '↑ ↓'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ（熱くなる）', 'Shift'], ['紅蒼交錯', 'F'], ['宙で かたむき', '← →'], ['回復薬', '1']]).forEach(function (k, i) {
         U.T(g2, k[0], 40, 296 + i * 42, 26, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 330, 296 + i * 42, 26, '#7af3ff', 'left', U.font, '#120a30', 4);
       });
     }
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
+    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, I.touchOn ? 'Ⅱ か、画面をさわると再開' : 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 
   // ================================================================ 入口
   R.Chase = {
+    pad: 'chase',      // タッチでは、▲▼ 道を移る・◀ 減速（加速はいつも。宙では ◀▶ で前を上げ下げ）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.chase。2026-12-07）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'chase'; },
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
@@ -35969,7 +35989,8 @@ RB.Shooter = {
     box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0a0306;';
     var f = document.createElement('iframe');
-    f.src = 'hime_escape.html'; f.allow = 'fullscreen; pointer-lock'; f.setAttribute('allowfullscreen', '');
+    // 指で遊んでいたら、外伝もはじめから指のボタンを出す（#touch。esc_touch.js）。ゲームパッドも、外伝の中で読めるように（2026-12-07）
+    f.src = 'hime_escape.html' + (I.touchOn ? '#touch' : ''); f.allow = 'fullscreen; pointer-lock; gamepad'; f.setAttribute('allowfullscreen', '');
     f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0306;';
     box.appendChild(f);
     var b = document.createElement('button');      // 外伝のページが読めなかったときにも、もどれるように
@@ -36150,7 +36171,7 @@ RB.Shooter = {
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
-    var tkd = stg ? (sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
+    var tkd = stg ? (sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
