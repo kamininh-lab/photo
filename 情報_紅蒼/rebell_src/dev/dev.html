@@ -11306,7 +11306,6 @@ PLACES: [
 ['鹿児島中央駅', 470, 920, 22, '#d8d0ff'],
 ['鹿児島駅', 1000, 420, 22, '#d8d0ff']
 ],
-GAI: { path: [[520, 140], [556, 150]], stage: null, info: { name: '外伝', dx: 0, dy: 76, title: '外伝', sub: 'SIDE STORY', desc: 'この章の外伝は、まだ準備中。' } },
 box: [36, 30, 560], hint: [64, 190, 'left'], info: [620, 884, 1260, 172], grad: [20, 1060, 960, 100], newAt: [960, 580]
 },
 {
@@ -11423,7 +11422,7 @@ return [P[P.length - 1][0] * 2, P[P.length - 1][1] * 2];
 }
 function unl(C, ci) {
 if (C.free) return C.NODE.length - 1;
-if (!ci) { var u0 = G.unlocked || 0; return C.GI != null && u0 >= C.LAST && G.ranks && G.ranks[C.stages[C.LAST]] ? C.GI : u0; }
+if (!ci) return G.unlocked || 0;
 var k = 0; while (k < C.NODE.length - 1 && G.ranks && G.ranks[C.stages[k]]) k++;
 return k;
 }

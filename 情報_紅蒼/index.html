@@ -14108,7 +14108,8 @@ window.REBELL_TAMARIN = {
         ['鹿児島中央駅', 470, 920, 22, '#d8d0ff'],
         ['鹿児島駅', 1000, 420, 22, '#d8d0ff']
       ],
-      GAI: { path: [[520, 140], [556, 150]], stage: null, info: { name: '外伝', dx: 0, dy: 76, title: '外伝', sub: 'SIDE STORY', desc: 'この章の外伝は、まだ準備中。' } },      // 学園の先の外伝のマス（準備中）
+      // 外伝のマスは置かない（2026-12-07「第1章は外伝がないので、マスは削除してかまわない」）。
+      //   第2章から第1章へは行き来できない（同日「帝国から追われているため」。updateMap の ← は第3章から先だけ）
       box: [36, 30, 560], hint: [64, 190, 'left'], info: [620, 884, 1260, 172], grad: [20, 1060, 960, 100], newAt: [960, 580]
     },
     {
@@ -14245,7 +14246,7 @@ window.REBELL_TAMARIN = {
   // その章で、どのマスまで開いているか。第1章は G.unlocked、第2章からはクリアの記録（G.ranks。セーブに残る）から数える: 最初のマスから、クリアずみが続く次のマスまで
   function unl(C, ci) {
     if (C.free) return C.NODE.length - 1;
-    if (!ci) { var u0 = G.unlocked || 0; return C.GI != null && u0 >= C.LAST && G.ranks && G.ranks[C.stages[C.LAST]] ? C.GI : u0; }      // 第1章: 学園をクリアしたら、外伝のマスまで（G.unlocked は 3 のまま。セーブの prog を変えない）
+    if (!ci) return G.unlocked || 0;      // 第1章（外伝のマスは無い）
     var k = 0; while (k < C.NODE.length - 1 && G.ranks && G.ranks[C.stages[k]]) k++;
     return k;
   }
@@ -14328,7 +14329,7 @@ window.REBELL_TAMARIN = {
       var k = m.at + dir, ci = m.ch || 0;
       if (k >= 0 && k <= max && k < C.NODE.length) m.to = k;
       else if (k >= C.NODE.length && nextOpen(ci)) { R.snd('select'); R.openMapCh(ci + 1, -1); }      // 章の最後のマスから先へ: 次の章のマップ
-      else if (k < 0 && ci >= 2) { R.snd('select'); m.to = -1; }      // 第3章・第4章の最初のマスから前へ: 道の入口（画面の外）まで歩いて、前の章のマップへ（着いたら上の m.to < 0。2026-12-07 までは、すぐに切りかえていた）
+      else if (k < 0 && ci >= 2) { R.snd('select'); m.to = -1; }      // 第2章から第1章へは戻れない（帝国から追われているため。ユーザーの設定）      // 第3章・第4章の最初のマスから前へ: 道の入口（画面の外）まで歩いて、前の章のマップへ（着いたら上の m.to < 0。2026-12-07 までは、すぐに切りかえていた）
       else R.snd('deny');
     }
     else if (ok && m.t > 24) {
