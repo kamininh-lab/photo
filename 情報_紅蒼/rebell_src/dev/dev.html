@@ -11679,7 +11679,7 @@ for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++
 return s.match(/.{1,4}/g).join('-');
 }
 function decode(code) {
-var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '').replace(/^RB/, '');
+var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '');
 if (s.length !== 14 && s.length !== 16 && s.length !== 20) return { err: 'コードは 20 文字です（いま ' + s.length + ' 文字）。' };
 var bits = [], k, j;
 for (k = 0; k < s.length; k++) {
@@ -11722,7 +11722,7 @@ if (d.ch4 && R.openMapCh && R.openMapCh(3, d.at)) { }
 else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));
 else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));
 else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
-lastCode = encode(d); store(lastCode);
+lastCode = ''; autosave();
 }
 function has() { return !!stored() && !decode(stored()).err; }
 function cont() { var r = decode(stored()); if (r.err) return false; R.onGesture(); R.snd('start'); apply(r.d); return true; }
