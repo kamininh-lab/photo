@@ -31,7 +31,8 @@
   function quit() {      // 途中でやめる: 第3章のマップ（古仁屋）へ戻る。進み具合は外伝のページが覚えている
     if (!Z) return;
     close(); Z = null;
-    if (!(R.openMapCh && R.openMapCh(2, 4))) { G.state = 'title'; G.stateT = 0; }
+    var gf = G.gaiFrom; G.gaiFrom = null;      // 外伝のマス（62_map.js）から始めたときは、そのマスへ戻る（2026-12-07）
+    if (!(R.openMapCh && R.openMapCh(gf != null ? gf : 2, gf != null ? R.mapGai(gf) : 4))) { G.state = 'title'; G.stateT = 0; }
   }
   function onMsg(e) {
     var d = e && e.data; if (!d || d.type !== 'rebell-escape' || !Z) return;

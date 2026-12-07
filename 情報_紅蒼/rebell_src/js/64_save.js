@@ -100,8 +100,8 @@
     var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (k !== 11 && d['r' + k]) c3 = true;      // 11 = 外伝（第3章の前。クリアしていても、第3章に来たとは限らない）
     if (c3) { G.pro3Seen = true; G.honokaMet = true; }      // 第3章まで来ていたら、プロローグとほのかとの出会いは見たことにする
     if (d.ch4 && R.openMapCh && R.openMapCh(3, d.at)) { }      // 第4章のマップ（いたマスが開いていなければ、openMapCh が開いているマスまで戻す）
-    else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));      // 第3章のマップ（マスは 5 つ）
-    else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));      // 第2章のマスは 6 つ（2026-12-02 から）
+    else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 5));      // 第3章のマップ（マスは 5 つ＋外伝のマス。2026-12-07）
+    else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 6));      // 第2章のマスは 6 つ（2026-12-02 から）＋外伝のマス
     else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
     lastCode = ''; autosave();      // 2026-12-07: 前は encode(d) を保存していたが、読んだ数字 d には prog が無いので、こわれたコードになっていた（次のコマの自動セーブで直ってはいた）。いまの状態から作る
   }
