@@ -13,6 +13,7 @@ ESC_TALK = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_talk.js')      # 城�
 ESC_DREAD = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_dread.js')    # 灯り・気配・さまよう「何か」・落とし格子
 ESC_TOUCH = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_touch.js')    # 指（スマホ・タブレット）とゲームパッドの操作（2026-12-07）
 ESC_CSS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc.css')
+ESC_FACES = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_faces.js')    # 主人公が話すときの顔（tools/make_hime_faces.py が作る。2026-12-07）
 
 def read(p):
     with io.open(p, 'r', encoding='utf-8', newline='') as f:
@@ -126,7 +127,7 @@ rep("function shelf(x0, z0, x1, z1, y, h, mat) { box(", "function shelf(x0, z0, 
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading"></div>')      # 読みこみ中も、文字は出さない
 # --- 差しこむ（4 つとも、同じ script の中。あとの 3 つは、esc_game.js から呼ばれる）---
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:

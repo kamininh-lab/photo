@@ -9,12 +9,12 @@
 // ============================================================
 
 // ---------- 会話の枠 ----------
-const ESC_TKP = { el: null, name: null, text: null, hint: null };
+const ESC_TKP = { el: null, name: null, text: null, hint: null, face: null };
 function escTalkInit() {
   const d = document.createElement('div'); d.id = 'escTalk';
-  d.innerHTML = '<b class="tn"></b><p class="tt"></p><i class="th">E ／ クリック：つぎへ</i>';
+  d.innerHTML = '<img class="tf" alt=""><b class="tn"></b><p class="tt"></p><i class="th">E ／ クリック：つぎへ</i>';
   document.body.appendChild(d);
-  ESC_TKP.el = d; ESC_TKP.name = d.querySelector('.tn'); ESC_TKP.text = d.querySelector('.tt'); ESC_TKP.hint = d.querySelector('.th');
+  ESC_TKP.el = d; ESC_TKP.name = d.querySelector('.tn'); ESC_TKP.text = d.querySelector('.tt'); ESC_TKP.hint = d.querySelector('.th'); ESC_TKP.face = d.querySelector('.tf');
   document.addEventListener('mousedown', e => { if (ESC.talk && !ST.menu && !ST.map && e.button === 0) escTalkNext(); }, true);
   d.addEventListener('touchstart', e => { if (ESC.talk) { e.preventDefault(); escTalkNext(); } }, { passive: false });
 }
@@ -27,6 +27,12 @@ function escTalkSfx(cls) {
 }
 // o = { who: 相手の札, lines: [[だれ, 文, そのとき起きること], …], at: [x, y, z]（顔を向ける先）, done: 終わったときにすること }
 // だれ … 'me' = 主人公（？？？）　'n' = 相手　'v' = 声　'k' = 帝王　'' = 地の文　そのほか = その名前
+//   主人公が話すときは、顔を出す（名前は「？？？」のまま。2026-12-07 の要望）。'me@worry' のように @ のあとで顔を選べる（esc_faces.js の名前）。
+//   書いていなければ、文から決める: 「！」があれば驚き、「？」があれば心配、どちらも無ければ通常
+function escFaceOf(fx, text) {
+  if (fx && ESC_FACES[fx]) return fx;
+  return /！/.test(text) ? 'surprise' : /？/.test(text) ? 'worry' : 'normal';
+}
 function escTalkStart(o) {
   if (ESC.talk || ESC.busy || !ST.started) return false;
   ESC.busy = true; P.vx = P.vz = 0;
@@ -38,9 +44,10 @@ function escTalkStart(o) {
 function escTalkLine() {
   const T = ESC.talk; T.i++;
   if (T.i >= T.lines.length) return escTalkEnd();
-  const L = T.lines[T.i], w = L[0];
+  const L = T.lines[T.i], wf = String(L[0]).split('@'), w = wf[0];
   const cls = w === 'me' ? 'me' : w === '' ? 'nar' : (w === 'v' || w === 'k') ? 'voice' : 'npc';
   ESC_TKP.el.className = 'on ' + cls;
+  if (w === 'me' && typeof ESC_FACES === 'object') { const fs = ESC_FACES[escFaceOf(wf[1], L[1])]; if (ESC_TKP.face.getAttribute('src') !== fs) ESC_TKP.face.src = fs; }
   ESC_TKP.name.textContent = w === 'me' ? ESC_ME : w === 'n' ? T.o.who : w === 'v' ? '声' : w === 'k' ? '帝王' : w;
   ESC_TKP.text.textContent = ''; ESC_TKP.hint.classList.remove('on');
   T.full = L[1]; T.n = 0; T.lt = 0;
