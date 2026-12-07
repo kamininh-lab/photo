@@ -1737,6 +1737,7 @@
     if (Z.state === 'over' || Z.state === 'lost') return R.frame(who, 'down', Math.min(2, Z.overA >> 3));
     if (lead && Z.hurtT > 0) return R.frame(who, 'hurt', 0);
     if (Z.crossT > 0) return R.frame(who, who === 'kurenai' ? (S.spin ? 'spin' : 'atk') : (S.flash ? 'flash' : 'atk'), (t >> 2) % 3);
+    if (Z.an[who] > 0 && who === 'aoi') return R.frame(who, 'atk', [1, 4, 3][Math.min(2, ((12 - Z.an[who]) / 12 * 3) | 0)]);      // 2026-12-07: 蒼の atk の 2 コマめは鎌の絵なので、剣の 1・4・3 コマだけを使う
     if (Z.an[who] > 0) { var L = S.atk.length; return R.frame(who, 'atk', Math.min(L - 1, ((12 - Z.an[who]) / 12 * L) | 0)); }
     if (lead && Z.dashT > 0) return R.frame(who, 'dash', (t >> 2) % 3);
     if (mv && Z.state === 'play') return R.frame(who, 'run', ((Z.walkA / 5) | 0) % 4);

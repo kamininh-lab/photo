@@ -889,6 +889,7 @@
     if (Z.state === 'over' || Z.state === 'lost') return R.frame(who, 'down', Math.min(2, Z.overA >> 3));
     if (Z.hurtT > 0) return R.frame(who, 'hurt', 0);
     if (Z.moonT > 8 && S.stance) return R.frame(who, 'stance', Math.min(2, (26 - Z.moonT) >> 2));
+    if (Z.atk > 0 && who === 'aoi' && (Z.ground || Z.wet)) return R.frame(who, 'atk', [1, 4, 3][Math.min(2, (1 - Z.atk / Z.atkLen) * 3 | 0)]);      // 2026-12-07: 蒼の atk の 2 コマめは鎌の絵なので、剣の 1・4・3 コマだけを使う
     if (Z.atk > 0) { u = 1 - Z.atk / Z.atkLen; L = Z.ground || Z.wet ? S.atk.length : S.airatk.length; return R.frame(who, Z.ground || Z.wet ? 'atk' : 'airatk', Math.min(L - 1, u * L | 0)); }
     if (Z.dashT > 0) return R.frame(who, 'dash', (t >> 2) % 3);
     if (Z.state === 'play' && !Z.ground && !Z.wet) return R.frame(who, 'jump', Z.vy < -3 ? 0 : Z.vy < -1 ? 1 : Z.vy < 1 ? 2 : Z.vy < 3 ? 3 : 4);
