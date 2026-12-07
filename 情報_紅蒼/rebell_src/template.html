@@ -53,6 +53,19 @@
   #touch.surv button[data-act="special"], #touch.surv button[data-act="attack"] { font-size: 0; }
   #touch.surv button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
   #touch.surv button[data-act="attack"]::after { content: "決定"; font-size: 2.2vmin; }
+  /* 開聞岳のバイクレース（72_race.js）と池田湖への逃走（73_chase.js）の間（2026-12-07）: タッチでは自動で加速する（00_core.js の I.touchOn）。
+     「攻撃」は斬る、「跳ぶ」、「ダッシュ」はターボ、「特技」は紅蒼交錯、薬。遠距離・晶・交代・交錯（小）は使わない（90_main.js が race / chase を付ける）。
+     レース: ◀▶ ハンドル。減速（▼）は、ハンドルの間で押してしまわないよう、上へ離す。逃走: ▲▼ で道を移る、◀ 減速（宙では ◀▶ で前を上げ下げ） */
+  #touch.race button[data-act="shot"], #touch.race button[data-act="crystal"], #touch.race button[data-act="switch"], #touch.race button[data-act="cross"],
+  #touch.chase button[data-act="shot"], #touch.chase button[data-act="crystal"], #touch.chase button[data-act="switch"], #touch.chase button[data-act="cross"] { display: none; }
+  #touch.chase button[data-act="up"] { display: block; }
+  #touch.race button[data-act="attack"], #touch.race button[data-act="dash"], #touch.race button[data-act="special"], #touch.race button[data-act="down"],
+  #touch.chase button[data-act="attack"], #touch.chase button[data-act="dash"], #touch.chase button[data-act="special"] { font-size: 0; border-color: rgba(255,200,120,.9); }
+  #touch.race button[data-act="attack"]::after, #touch.chase button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
+  #touch.race button[data-act="dash"]::after, #touch.chase button[data-act="dash"]::after { content: "ターボ"; font-size: 2.2vmin; }
+  #touch.race button[data-act="special"]::after, #touch.chase button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
+  #touch.race button[data-act="down"] { bottom: 22% !important; border-color: rgba(255,255,255,.55); }
+  #touch.race button[data-act="down"]::after { content: "減速"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

@@ -16,7 +16,8 @@
     box = document.createElement('div');
     box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0a0306;';
     var f = document.createElement('iframe');
-    f.src = 'hime_escape.html'; f.allow = 'fullscreen; pointer-lock'; f.setAttribute('allowfullscreen', '');
+    // 指で遊んでいたら、外伝もはじめから指のボタンを出す（#touch。esc_touch.js）。ゲームパッドも、外伝の中で読めるように（2026-12-07）
+    f.src = 'hime_escape.html' + (I.touchOn ? '#touch' : ''); f.allow = 'fullscreen; pointer-lock; gamepad'; f.setAttribute('allowfullscreen', '');
     f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0306;';
     box.appendChild(f);
     var b = document.createElement('button');      // 外伝のページが読めなかったときにも、もどれるように

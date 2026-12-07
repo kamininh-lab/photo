@@ -7,7 +7,8 @@
 //  ・三つの鍵（執務室・機兵の工房・練兵場）を集めると、正門の結界が解ける
 //  ・題も前置きも出さずに、読みこんだらすぐ始まる。主人公の名前は、まだ明かさない（札は「？？？」。2026-12-06 の要望）
 //  ・城で働く名もない人たちと話せる（x_escape_talk.js）。亥の刻の鐘のあとは、正体の分からない「何か」がさまよう（x_escape_dread.js）
-//  tools/make_escape.py が、校内探索.html にこのファイルと x_escape_talk.js・x_escape_dread.js を差しこんで hime_escape.html を作る
+//  ・指（スマホ・タブレット）とゲームパッドでも遊べる（esc_touch.js。2026-12-07）
+//  tools/make_escape.py が、校内探索.html にこのファイルと x_escape_talk.js・x_escape_dread.js・esc_touch.js を差しこんで hime_escape.html を作る
 // ============================================================
 const ESC_ME = '？？？';                       // 主人公の札。名前も身分も、この外伝の中では文字にしない
 const ESC = {
@@ -1550,7 +1551,7 @@ ESC.slow = function () {
   b.classList.toggle('escAlert', !!ESC.alert); b.classList.toggle('escCrouch', !!ESC.crouch);
   // 門の落とし格子と「何か」の知らせは、追われているときも出す（escDreadSlow が、そのときに要るものだけ返す）
   const m = $('mission'), dr = ESC.talk ? '' : escDreadSlow(!!ESC.alert), s = ESC.talk ? '' : dr ? dr : ESC.alert ? '追われている！　視界の外へ逃げて、身をかくせ' : ESC.hidden ? (ESC.hidden.barrel ? '大だるの中に隠れている（E で出る）' : '戸棚の中に隠れている（E で出る）') : ESC.carry ? '見張りを引きずっている（E で下ろす。戸棚の前なら隠せる）' : ESC.crouch ? 'しゃがんでいる（C で立つ）'
-    : ESC.phase === 0 && ESC.t - (ESC.t0 || 0) < 16 ? 'WASD 移動　マウス 視点　C しゃがむ　E 調べる・話す　Esc 一時停止' : '';      // 前置きのかわりに、はじめの 16 秒だけ操作を出す
+    : ESC.phase === 0 && ESC.t - (ESC.t0 || 0) < 16 ? escCtlHint() : '';      // 前置きのかわりに、はじめの 16 秒だけ操作を出す（指・パッドのときは、その操作。esc_touch.js）
   if (m.textContent !== s) m.textContent = s;
   escHudSlow();
   if (document.pointerLockElement || ST.drag) ESC.looked = true;
@@ -2351,7 +2352,7 @@ ESC.pause = function (on) {
   const p = $('escPause'); if (p) p.classList.toggle('on', on);
   if (on) { ESC.pauseText(); if (document.pointerLockElement) document.exitPointerLock(); }
 };
-ESC.resume = function () { ESC.pause(false); lock(); auStart(); };
+ESC.resume = function () { ESC.pause(false); if (!ESCT.on) lock(); auStart(); };      // 指で遊んでいるときは、マウスをつかまない（esc_touch.js）
 ESC.pauseText = function () { const e = $('escPS'); if (e) e.textContent = '鍵 ' + ESC.phase + ' / 3　　文書 ' + escDocCount() + ' / ' + ESC.docN + '　　隠し通路 ' + escPassFound() + ' / ' + ESC.pass.length * 2 + '　　話した相手 ' + escNpcCount() + ' / ' + ESC_NPC.length + '　　時間 ' + fmt(ST.t) + '　　見つかった回数 ' + ESC.stat.al + '　　つかまった回数 ' + ESC.caughtN; };
 // 見張りの配置が終わったら、すぐ始める（ボタンも、題も、前置きもなし。暗い幕が 0.7 秒で開くだけ）
 ESC.autoStart = function () {
@@ -2702,6 +2703,7 @@ ESC.init = function () {
   it.innerHTML = '<u><i id="escIntroP"></i></u>';      // 題も文も出さない。細い線が伸びるだけ
   document.body.appendChild(it);
   escTalkInit(); escDreadUi();                     // 会話の枠（x_escape_talk.js）・寒気の字幕（x_escape_dread.js）
+  escTouchInit();                                  // 指とゲームパッドの操作（esc_touch.js。2026-12-07）
   const ck2 = document.createElement('div'); ck2.id = 'escClick'; ck2.textContent = '画面をクリックすると、マウスで見まわせます（Esc で一時停止）'; hud.appendChild(ck2);
   for (const ev of ['mousedown', 'touchstart']) $('gl').addEventListener(ev, () => { if (ST.started) { ESC.looked = true; ck2.classList.remove('on'); } }, { passive: true });
   const pz = document.createElement('div'); pz.id = 'escPause';
