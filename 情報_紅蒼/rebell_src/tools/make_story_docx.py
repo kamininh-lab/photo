@@ -62,9 +62,9 @@ def note(text):      # 場面の説明（ト書き）
     p.paragraph_format.left_indent = Mm(4)
     return p
 
-def line(who, texts, tag=None):      # 台詞 1 つ: 話し手の名前 + 「台詞」（ゲームの 2 行は改行で）
+def line(who, texts, tag=None, ind=None):      # 台詞 1 つ: 話し手の名前 + 「台詞」（ゲームの 2 行は改行で）
     p = doc.add_paragraph()
-    ind = 20 if len(NAME.get(who, who)) > 3 else 16      # 名前が 4 文字（たまりん）のときは、字下げを広げる
+    if ind is None: ind = 20 if len(NAME.get(who, who)) > 3 else 16      # 名前が 4 文字（たまりん）のときは、字下げを広げる
     p.paragraph_format.left_indent = Mm(ind); p.paragraph_format.first_line_indent = Mm(-ind)
     r = p.add_run(NAME.get(who, who)); r.bold = True; set_font(r, JPG, JPG)
     if who in COL: r.font.color.rgb = COL[who]
@@ -100,7 +100,8 @@ doc.add_heading('登場人物', level=1)
 CHARS = [
     ('紅（くれない）', '大鎌を振るう少女。明るく元気で、荒々しく踏み込む。蒼とともに姫を取り戻しに向かう。のちに帝国から「反逆者（REBELL）」と呼ばれる。'),
     ('蒼（あおい）', '刀を閃かせる少女。落ち着いていて、静かな微笑みのまま流れを読む。紅とは性格も戦い方も正反対。'),
-    ('このみ姫', '玉龍の姫。正式な名前は「このみ姫」。紅と蒼は「姫さま」と呼ぶ（同じ人）。紅い月の夜、《龍》にさらわれたと伝えられ、二人が助けに向かう。――じつは龍は姫を守る番人で、龍が倒れたいまも、姫は四角の結界の中にいる。姿は、まだ出てこない。'),
+    ('このみ姫', '玉龍の姫。正式な名前は「このみ姫」。紅と蒼は「姫さま」と呼ぶ（同じ人）。紅い月の夜、《龍》にさらわれたと伝えられ、二人が助けに向かう。――じつは龍は姫を守る番人で、龍が倒れたいまも、姫は四角の結界の中にいる。本編には、まだ姿を見せない。'
+     '第3章のあとの外伝「？？？の脱出」では、名前を伏せたまま（札は「？？？」）主人公として、帝国の城の幽閉の間から抜け出す夜が描かれる（話すときは顔が出る）。'),
     ('四角 明宏（よすみ あきひろ）', '二人の大鎌と刀を作ったメカニック。通信で二人を支え、道案内と解析を受け持つ。――その正体は、龍とこのみ姫を学園に封じる結界を張った本人。二人には「《龍》の結界」と偽って教え、龍を倒させるために導いて、最後に裏切る。'),
     ('大森 茉子（おおもり まこ）', '玉龍学園のサポート／ヒーラー。結界が張られる前から学園にいて、取り残された人たちを逃がしてから二人のもとへ駆けつける。紅と蒼のお姉さん役で、紅からは「茉子ねえ」、蒼からは「茉子さん」と呼ばれる。龍との戦いの途中で駆けつける。「無理はしないで。――ちゃんと、私が支えるから。」'),
     ('大倉 咲（おおくら さき）', 'やさしく穏やかな少女。海のいきものや動物と心を通わせ、その力を借りて仲間を支える。平川動物公園で、いきものたちの世話をしていた。第2章の第2話で二人と出会う。第3話では、マンタとイルカたちの力を借りて、海から二人を援護する。第4話では、大きなマンタを操り、背に紅と蒼を乗せて指宿の海を進む。第2章の終わりからは本土に残り、たまりんを守りながら三ノ宮先生を手伝う。第4章の第1話で、三ノ宮先生の知らせを持ってマンタで二人を追いかけてきて、大きなカモメを呼んで二人を乗せ、自分はマンタで並んで与論港まで行く。「まかせてください！」'),
@@ -126,6 +127,7 @@ for s in ['序章　あらすじ',
           '第2章　IBUSUKI・TANIYAMA（全 6 話）　第1話 谷山 ／ 第2話 平川動物公園 ／ 第3話 喜入 ／ 第4話 指宿 ／ 第5話 開聞岳 ／ 第6話 池田湖',
           '外伝　黒き騎士の離反（第2章 第6話のあとに、自動で始まる。玉龍帝国の正式な成立より前の話）',
           '第3章　AMAMI OSHIMA（全 5 話）　第1話 名瀬 ／ 第2話 大浜海岸 ／ 第3話 金作原 ／ 第4話 住用のマングローブ ／ 第5話 古仁屋（第3章の終わり）',
+          '外伝　？？？の脱出（第3章 第5話のあと、第4章のマップを開くときに自動で始まる。3D の一人称で、帝国の城から抜け出す）',
           '第4章　YORON ISLAND（与論島）　第1話 与論港（2026-12-07）／ 第2話から先は、まだ準備中']:
     para('・' + s, after=2)
 note('時間の流れ: 紅い月の夜（第1章。龍が倒れ、その夜に玉龍帝国が正式に成立）→ 1 日後 谷山（昼）・平川動物公園（夕方）→ 2 日後 喜入（夕方から夜）'
@@ -723,6 +725,99 @@ note('会話が終わると、ステージクリア。評価の画面のあと�
 note('この話で分かること: 少女の名前は「月詠 ルイ」、青い月に仕える「青月の使徒」。帝国は、島のあちこちで光を吸い集めていた（マングローブの装置と、古仁屋の吸光艦）。'
      '集めた光がどこへ運ばれたのかは、ルイにも、まだ見えない。紅い月と青い月のことは、「次の月が満ちるころに」話すと言う。ほのかは、ルイをおばあちゃんの話の「月のお使いさん」かもしれないと思っている。'
      '島には、月がかくれる夜は海に近づくな、灯台に灯をともせば海から来るものを照らせる、という言い伝えがある（ほのかの話）。')
+
+# ---- 外伝　？？？の脱出 ----（2026-12-06。第3章と第4章のあいだ。別ページ hime_escape.html）
+#   会話は rebell_src\escape の esc_game.js（はじまりのひとりごと・鍵のひとりごと・結末）と esc_talk.js（城の人・玉座の声・調べられる物）から取り出す。
+#   主人公の札は「？？？」。2026-12-07 から、主人公が話すときは顔が出る（'me@表情'。書いていなければ ！ で驚き・？ で心配・ほかは通常）
+ESC_G = io.open(SRC + r'\escape\esc_game.js', encoding='utf-8').read()
+ESC_T = io.open(SRC + r'\escape\esc_talk.js', encoding='utf-8').read()
+ESC_D = io.open(SRC + r'\escape\esc_dread.js', encoding='utf-8').read()
+NAME['hime'] = '？？？'; COL['hime'] = RGBColor(0x8A, 0x4C, 0xB8)
+FACE_JP = {'normal': '通常', 'worry': '心配', 'surprise': '驚き', 'sad': '悲しみ', 'lonely': '孤独', 'resolve': '決意', 'dark': '闇の微笑', 'thanks': '感謝'}
+ESC_COND = {'(ESC.ev & 1)': ('亥の刻の鐘が鳴ったあと', '鐘が鳴る前'), 'ESC.phase >= 3': ('鍵が三つそろったあと', 'それまで')}
+ESC_ITEM = re.compile(r"\[\s*'([^']*)',\s*(?:escPassKind\(\d+,\s*|near \? )?'([^']*)'")
+def esc_face(f, t): return f if f in FACE_JP else 'surprise' if '！' in t else 'worry' if '？' in t else 'normal'
+def esc_out(src, who=''):       # 会話の行を書く（'me' = 主人公・'n' = 相手・'v' = 声・'k' = 帝王・'' = 地の文）。字下げは、その会話でいちばん長い名前にそろえる
+    rows = []
+    for m in ESC_ITEM.finditer(src):
+        w, f = (m.group(1).split('@') + [''])[:2]
+        rows.append((w, f, m.group(2), '？？？' if w == 'me' else {'n': who, 'v': '声', 'k': '帝王'}.get(w, w)))
+    ind = max([16] + [len(r[3]) * 3.9 + 5 for r in rows if r[0]])
+    for w, f, t, nm in rows:
+        if w == 'me': line('hime', [t], '（顔: ' + FACE_JP[esc_face(f, t)] + '）', ind=ind)
+        elif w == '': note(t)
+        else: line(nm, [t], ind=ind)
+def esc_var(src, who=''):       # 「(ESC.ev & 1) ? [...] : [...]」のような 2 通りの台詞は、両方を書く
+    m = re.search(r"(\(ESC\.ev & 1\)|ESC\.phase >= 3)\s*\?(.*?\]\])\s*:(.*)", src, re.S)
+    if not m: esc_out(src, who); return
+    a, b = ESC_COND[m.group(1)]
+    note('（' + a + '）'); esc_out(m.group(2), who)
+    note('（' + b + '）'); esc_out(m.group(3), who)
+def esc_cut(s, a, b): i = s.index(a); return s[i:s.index(b, i)]
+
+doc.add_heading('外伝　？？？の脱出', level=1)
+note('第3章 第5話（古仁屋）のあと、第4章のマップを開くときに、自動で始まる（第3章のマップの最後の「外」のマスからも遊べる）。REBELL の画面の中に別のページ（hime_escape.html）が開き、'
+     '3D の一人称で、紅い月の夜の帝国の城を歩くステルスゲームになる。主人公は このみ姫 だが、外伝のあいだは名前を出さない（会話の札は「？？？」。台詞の中でも、名前や身分では呼ばれない）。'
+     '2026-12-07 から、主人公が話すときは、会話の枠の左に顔が出る（名前は伏せたまま。顔は、ふちが透明にぼける）。歩きながらのひとりごとにも、同じ顔が出る。')
+note('遊び方: 幽閉の間（本城 4 階）から始まり、門の結界を解く鍵を 3 つ集めて、南の正門から外へ出る。鍵は 帝王の執務室（帝国の印章）→ 機兵の工房 → 練兵場 の順。'
+     '見張りの兵・ドローン・監視の眼に見つかると追われる（振り切れば元にもどり、つかまると中継地点からやり直し）。しゃがむ・うしろから眠らせる・戸棚に隠れる・石・煙玉・闇の外套・隠し通路で切り抜ける。'
+     '城では名もない人たち 8 人と話せ（話すと物や手がかりをくれる）、調べられる物が 6 つ、帝国の文書が 7 枚ある。'
+     'ひとつめの鍵を取ると、だれもいない玉座から帝王の声がして、亥の刻の鐘で城じゅうの灯りが消える。そのあとは、暗い廊下を正体の分からない「何か」がさまよう。'
+     '鍵が三つそろうと閲兵場の機兵が目をさまし、正門の落とし格子が降りはじめる。（城の人・台詞・「何か」の決まりは、作り手の解釈。扉の鍵を開けた「誰か」の正体は、決めていない）')
+
+doc.add_heading('幽閉の間　はじまり', level=3)
+note('はじめから遊ぶと、目をあけたら、もう幽閉の間。だれかが扉の錠を外していった（「つづきから」のときは、このひとりごとは出ない）。')
+esc_out(esc_cut(ESC_G, 'function escOpening', 'setTimeout(go, 700)'))
+note('会話が終わると、自由に歩ける。机の上の置き手紙は、E で読める（下の「調べられる物」）。')
+
+doc.add_heading('城で働く人たち', level=3)
+note('城のあちこちに、名前のない人たちがいる（頭の上に「…」が出る）。近づいて E で話す。はじめて話し終えると、物や手がかりをもらえる。二度めに話すと、短いひとことだけ。'
+     '隠し通路を教わる台詞は、通路の入口が垂れ幕か床の格子かで、言葉が少し変わる（ここには垂れ幕のほうを書いた）。')
+ESC_REWARD = {'老いた書記': '隠し通路の場所（禁書庫 ⇄ 懺悔室）を教わる', '格子の向こうの声': '煙玉をひとつもらう', '傷ついた兵': '闇の外套を一枚もらう',
+              '料理番': '体力がもどる。隠し通路の場所（閲兵場の西 ⇄ 正門の西）を教わる', '見習いの錬成師': '煙玉をひとつもらう。隠し通路の場所（工房の倉 ⇄ 標本庫）を教わる',
+              '老いた教練長': '体力がもどる。正門の落とし格子と巻き上げ機のことを教わる', '水牢の囚人': '水牢の中には「何か」が入ってこないと分かる',
+              '檻の男': '鍵が三つそろうと、閲兵場の機兵が目をさますと分かる'}
+npc_src = esc_cut(ESC_T, 'const ESC_NPC = [', '\n];')
+for blk in re.split(r"\n  (?=\{ who: ')", npc_src)[1:]:
+    who = re.match(r"\{ who: '([^']*)'", blk).group(1)
+    para('◆ ' + who, bold=True, size=10, color=RGBColor(0x55, 0x2A, 0x90), after=2)
+    esc_out(esc_cut(blk, 'lines:', '\n    again:'), who)
+    if who in ESC_REWARD: note('話し終えると: ' + ESC_REWARD[who])
+    note('二度めに話すと:'); esc_var(esc_cut(blk, 'again:', '\n    reward:'), who)
+
+doc.add_heading('玉座の声', level=3)
+note('ひとつめの鍵（帝国の印章）を取ると、少しして、だれもいない玉座のほうから声がする（玉座から離れていれば「どこからともなく」）。帝王は、声だけで姿を見せない。')
+esc_out(esc_cut(ESC_T, 'function escVoiceTick', '], done:'))
+
+doc.add_heading('歩きながらのひとりごと', level=3)
+note('会話の枠ではなく、画面の下に出る短いひとりごと（札は「？？？」、左に顔）。右の小さな字は、そのときの手がかり。')
+ESC_SAY = re.compile(r"ESC\.say\(ESC_ME, '([^']*)', '([^']*)'\)")
+says = {m.group(1): m.group(2) for src in (ESC_T, ESC_G, ESC_D) for m in ESC_SAY.finditer(src)}
+ESC_SAY_ORDER = ['灯りが', '工房の鍵', '鐘……', '騎士団の鍵', '……なに、この足音', '……これが、帝国']
+for t in sorted(says, key=lambda t: next((i for i, k in enumerate(ESC_SAY_ORDER) if t.startswith(k)), 99)):
+    line('hime', [t], '（顔: ' + FACE_JP[esc_face('', t)] + '）' + says[t])
+
+doc.add_heading('調べられる物', level=3)
+note('光るしるしのある物の前で E を押すと、短い場面が出る（読まなくても先へ進める）。')
+look_src = esc_cut(ESC_T, 'const ESC_LOOK = [', '\n];')
+for blk in re.split(r"\n  (?=\{ x:)", look_src)[1:]:
+    para('◆ ' + re.search(r"label: '([^']*)'", blk).group(1), bold=True, size=10, color=RGBColor(0x55, 0x2A, 0x90), after=2)
+    body = blk[blk.index('lines:'):]
+    esc_var(body[:body.index('after:')] if 'after:' in body else body)
+
+doc.add_heading('帝国の文書', level=3)
+note('城の部屋に置かれた文書。拾うと、画面の下に出る（集めなくても脱出できる）。7 枚ぜんぶ読むと、主人公が「……これが、帝国のしようとしていること。外へ、伝えなくちゃ。」とつぶやく。')
+esc_docs = re.findall(r"\{ room: '[^']*', title: '([^']*)', text: '([^']*)' \}", ESC_G)
+for ti, tx in esc_docs: line(ti, [tx], ind=max(len(d[0]) for d in esc_docs) * 3.9 + 5)
+
+doc.add_heading('城の外へ', level=3)
+note('鍵が三つそろうと結界がほどけ、正門の落とし格子が降りはじめる（降りきる前なら、しゃがんでくぐれる。降りたら、門の西の巻き上げ機を回す）。門をくぐりぬけると、クリア。')
+wm = re.search(r"<b>(城の外へ[^<]*)</b>' \+\s*'<span>(.*?)</span>", ESC_G, re.S)
+para(wm.group(1), bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
+for s in wm.group(2).split('<br>'): para(s, align=WD_ALIGN_PARAGRAPH.CENTER, italic=True, after=2)
+note('クリアの評価（見つかった回数と、つかまった回数で付く）: ' + '　／　'.join(
+    m.group(1) + '「' + m.group(2) + '」' for m in re.finditer(r"return \['(満月|半月|三日月|新月)', '([^']*)'\]", ESC_G)))
+note('「物語へもどる」で REBELL にもどり、クリアの画面（紅と蒼の顔の代わりに、金の枠の「？」）のあと、第4章のマップ（与論島）へ進む。')
 
 # ---- 第4章 ----（2026-12-05 に全体マップ。舞台が与論島なのはユーザーの指定。マスの場所と順番は私の案をユーザーが了承）
 #   2026-12-07 に第1話（与論港。80_gull.js）。ユーザーの指定と答え（80_gull.js の頭）にない中身は、私の解釈
