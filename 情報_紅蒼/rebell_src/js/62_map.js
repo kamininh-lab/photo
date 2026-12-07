@@ -51,6 +51,7 @@
       no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: false,      // 2026-12-02「第2章は、順番にステージが解放されるような方式に」→ クリアした次のマスまで開く（unl）
       PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
         [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
+      EXIT: [[262, 452], [258, 500], [252, 560]],      // 池田湖から先、画面の下の外へ（第3章から戻ってくるとき、ここを歩いて池田湖に着く）
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
         { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
@@ -82,6 +83,7 @@
       no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: false,      // 2026-12-02「第3章も順番に開く方式にして」→ 第2章と同じ（unl）。名瀬をクリアすると、大浜海岸まで開く
       PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
         [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
+      EXIT: [[320, 428], [302, 478], [288, 560]],      // 古仁屋から先、画面の下の外へ（第4章から戻ってくるとき、ここを歩いて古仁屋に着く。マスの点は打たない）
       NODE: [4, 6, 8, 11, 16], stages: [10, 12, 13, 14, 15],      // 第1話 = 名瀬（40_stage.js の naze。2026-12-02）、第2話 = 大浜海岸（ohama。2026-12-04）、第3話 = 金作原（kinsaku。2026-12-05）、第4話 = 住用のマングローブ（mangrove。2026-12-05）、第5話 = 古仁屋（koniya。2026-12-05、見下ろしのサバイバル）
       INFO: [
         { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '本土からの船が、夜の海を渡って朝に着く。'] },
@@ -153,7 +155,12 @@
     C.ND = C.NODE.map(function (q) { return C.LEN[q]; });
     C.DOTS = [];      // 小さなマス（ステージのマスの間を、同じ間隔で刻む）
     for (k = 0; k < C.ND.length; k++) { n = Math.max(1, Math.round((C.ND[k] - a) / STEP)); for (j = (k ? 1 : 0); j < n; j++) C.DOTS.push(a + (C.ND[k] - a) * j / n); a = C.ND[k]; }
+    // 2026-12-07「与論ステージから、奄美ステージに戻るときにも歩いて戻る演出」: 最後のマスの先へ、画面の外までの道（EXIT）をつなぐ。
+    //   マス・小さなマスは上で数え終わっているので、ここで足した道には点が出ない（歩くときだけ使う）
+    if (C.EXIT) C.EXIT.forEach(function (q) { var e = P[P.length - 1]; P.push(q); C.LEN.push(C.LEN[C.LEN.length - 1] + Math.sqrt(Math.pow(q[0] - e[0], 2) + Math.pow(q[1] - e[1], 2))); });
   });
+  // 走っていく先（道のりの上の距離）。m.to = -1 は、前の章へ戻るために、最初のマスから道の入口（画面の外）へ歩いていくとき
+  function goalD(C, m) { return m.to < 0 ? 0 : C.ND[m.to]; }
   // 道のりの上の、入口から d だけ進んだ点（仮想座標）
   function at(C, d) {
     var P = C.PATH, L = C.LEN;
@@ -184,7 +191,7 @@
     G.state = 'map'; G.stateT = 0; R.bgm('title');
   };
   // 第2章からのマップを開く。k = いるマス（-1 = 道の入口から、最初のマスへ走ってくる。プロローグのあと）
-  R.openMapCh = function (ch, k, cleared) {      // cleared = そのマスのステージをクリアして戻ってきた（次のマスが新しく開いたら、そこへ走る）
+  R.openMapCh = function (ch, k, cleared, back) {      // cleared = そのマスのステージをクリアして戻ってきた（次のマスが新しく開いたら、そこへ走る）。back = 次の章から歩いて戻ってきた（EXIT の画面の外から、最後のマスへ歩く）
     var C = CH[ch]; if (!C) return false;
     if (!G.ranks) G.ranks = {};
     if (ch === 2 && k < 0 && R.gaidenStart && R.gaidenStart()) return true;
@@ -194,6 +201,7 @@
     if (k > u) k = u;      // まだ開いていないマスにはいない（前の、どこでも行けた版のセーブから来たとき）
     var m = G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
     if (cleared && k >= 0 && G.mapSeen[ch] != null && u > G.mapSeen[ch] && u === k + 1) { m.to = k + 1; m.wait = 70; m.newT = 200; }      // 次のマスへの道が開く
+    if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
     G.mapSeen[ch] = u;
     G.state = 'map'; G.stateT = 0; R.bgm('title');
     return true;
@@ -225,11 +233,12 @@
     m.t++; if (m.newT > 0) m.newT--;
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
     if (m.to !== null) {      // 道のりに沿って走る
-      var goal = C.ND[m.to], p0 = at(C, m.d);
+      var goal = goalD(C, m), p0 = at(C, m.d);
       m.d += clamp(goal - m.d, -SPEED, SPEED); m.moveT++;
       var p1 = at(C, m.d); if (Math.abs(p1[0] - p0[0]) > 0.5) m.face = p1[0] > p0[0] ? 1 : -1;
       if (m.moveT % 14 === 0) R.snd('select');
       if (Math.abs(goal - m.d) < 0.01) {
+        if (m.to < 0) { var pc = (m.ch || 0) - 1; R.openMapCh(pc, CH[pc].NODE.length - 1, false, true); return; }      // 道の入口（画面の外）に着いた: 前の章のマップへ。そこでは画面の外から最後のマスへ歩いてくる
         m.at = m.to; m.to = null; m.moveT = 0; m.face = 1; R.snd('checkpoint');
         if ((m.ch || 0) === 2 && m.at === 0 && !G.honokaMet && R.Honoka && R.TALKS && R.TALKS.honoka_meet) {      // 第3章: 名瀬に初めて着いたら、梨之迫 ほのかと出会う（会話は 65_talk.js。地図の上で話す）
           G.honokaMet = true;
@@ -244,7 +253,7 @@
       var k = m.at + dir, ci = m.ch || 0;
       if (k >= 0 && k <= max && k < C.NODE.length) m.to = k;
       else if (k >= C.NODE.length && nextOpen(ci)) { R.snd('select'); R.openMapCh(ci + 1, -1); }      // 章の最後のマスから先へ: 次の章のマップ
-      else if (k < 0 && ci >= 2) { R.snd('select'); R.openMapCh(ci - 1, CH[ci - 1].NODE.length - 1); }      // 第3章・第4章の最初のマスから前へ: 前の章のマップ（最後のマス）
+      else if (k < 0 && ci >= 2) { R.snd('select'); m.to = -1; }      // 第3章・第4章の最初のマスから前へ: 道の入口（画面の外）まで歩いて、前の章のマップへ（着いたら上の m.to < 0。2026-12-07 までは、すぐに切りかえていた）
       else R.snd('deny');
     }
     else if (ok && m.t > 24) {
@@ -324,7 +333,7 @@
     g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1;
     hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t);
     hero(g, 'kurenai', pk[0], pk[1] - 30, moving ? m.face : 1, moving, m.moveT, t);
-    if (R.Honoka) R.Honoka.drawMap(g, m.ch || 0, pk, at(C, m.d + 34 * (m.to !== null && C.ND[m.to] < m.d ? -1 : 1)), moving, moving ? m.face : 1, t);      // 第3章の案内役（39_honoka.js）。歩くときは二人の少し前
+    if (R.Honoka) R.Honoka.drawMap(g, m.ch || 0, pk, at(C, m.d + 34 * (m.to !== null && goalD(C, m) < m.d ? -1 : 1)), moving, moving ? m.face : 1, t);      // 第3章の案内役（39_honoka.js）。歩くときは二人の少し前
     if (G.state === 'maptalk') { g.restore(); return; }      // 地図の上の会話（ほのかとの出会い）: 題や説明の枠は出さない
     if (!moving && m.wait <= 0) {      // いまいるマスの上で、はずむ矢印
       var ay = pk[1] - 150 + Math.sin(t * 0.16) * 8;
@@ -343,7 +352,7 @@
     if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
     else if (!moving && m.at === 0 && ci >= 2) T(g, '← ： ' + CH[ci - 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
     // 下: いまいる（向かっている）ステージ
-    var s = moving ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
+    var s = moving && m.to >= 0 ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
     var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(INFO[s].desc);
     panel(g, ix, iy, iw, ih, 18, 'rgba(14,8,40,.88)', rk ? GOLD : rd ? PINK : '#7af3ff', 5);
     // 題: 右はしの NEW ! / CLEAR・RANK / 準備中 にかからない幅に収める（長い題は字を小さく。第5話「開聞岳　薩摩富士を駆けのぼれ」が NEW ! と重なっていた）

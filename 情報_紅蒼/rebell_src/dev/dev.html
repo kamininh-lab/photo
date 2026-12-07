@@ -11312,6 +11312,7 @@ box: [36, 30, 560], hint: [64, 190, 'left'], info: [620, 884, 1260, 172], grad: 
 no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: false,
 PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
 [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
+EXIT: [[262, 452], [258, 500], [252, 560]],
 NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],
 INFO: [
 { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
@@ -11340,6 +11341,7 @@ box: [1324, 30, 560], hint: [1856, 190, 'right'], info: [960, 838, 920, 218], gr
 no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: false,
 PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
 [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
+EXIT: [[320, 428], [302, 478], [288, 560]],
 NODE: [4, 6, 8, 11, 16], stages: [10, 12, 13, 14, 15],
 INFO: [
 { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '本土からの船が、夜の海を渡って朝に着く。'] },
@@ -11404,7 +11406,9 @@ for (i = 1; i < P.length; i++) C.LEN.push(C.LEN[i - 1] + Math.sqrt(Math.pow(P[i]
 C.ND = C.NODE.map(function (q) { return C.LEN[q]; });
 C.DOTS = [];
 for (k = 0; k < C.ND.length; k++) { n = Math.max(1, Math.round((C.ND[k] - a) / STEP)); for (j = (k ? 1 : 0); j < n; j++) C.DOTS.push(a + (C.ND[k] - a) * j / n); a = C.ND[k]; }
+if (C.EXIT) C.EXIT.forEach(function (q) { var e = P[P.length - 1]; P.push(q); C.LEN.push(C.LEN[C.LEN.length - 1] + Math.sqrt(Math.pow(q[0] - e[0], 2) + Math.pow(q[1] - e[1], 2))); });
 });
+function goalD(C, m) { return m.to < 0 ? 0 : C.ND[m.to]; }
 function at(C, d) {
 var P = C.PATH, L = C.LEN;
 d = clamp(d, 0, L[L.length - 1]);
@@ -11428,7 +11432,7 @@ if (k < 0) m.to = 0;
 if (cleared && k + 1 < C.NODE.length && G.unlocked < k + 1) { G.unlocked = k + 1; m.to = k + 1; m.wait = 70; m.newT = 200; }
 G.state = 'map'; G.stateT = 0; R.bgm('title');
 };
-R.openMapCh = function (ch, k, cleared) {
+R.openMapCh = function (ch, k, cleared, back) {
 var C = CH[ch]; if (!C) return false;
 if (!G.ranks) G.ranks = {};
 if (ch === 2 && k < 0 && R.gaidenStart && R.gaidenStart()) return true;
@@ -11438,6 +11442,7 @@ var u = unl(C, ch); if (!G.mapSeen) G.mapSeen = {};
 if (k > u) k = u;
 var m = G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
 if (cleared && k >= 0 && G.mapSeen[ch] != null && u > G.mapSeen[ch] && u === k + 1) { m.to = k + 1; m.wait = 70; m.newT = 200; }
+if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
 G.mapSeen[ch] = u;
 G.state = 'map'; G.stateT = 0; R.bgm('title');
 return true;
@@ -11464,11 +11469,12 @@ if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null) { R.snd('select'); G.map =
 m.t++; if (m.newT > 0) m.newT--;
 if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
 if (m.to !== null) {
-var goal = C.ND[m.to], p0 = at(C, m.d);
+var goal = goalD(C, m), p0 = at(C, m.d);
 m.d += clamp(goal - m.d, -SPEED, SPEED); m.moveT++;
 var p1 = at(C, m.d); if (Math.abs(p1[0] - p0[0]) > 0.5) m.face = p1[0] > p0[0] ? 1 : -1;
 if (m.moveT % 14 === 0) R.snd('select');
 if (Math.abs(goal - m.d) < 0.01) {
+if (m.to < 0) { var pc = (m.ch || 0) - 1; R.openMapCh(pc, CH[pc].NODE.length - 1, false, true); return; }
 m.at = m.to; m.to = null; m.moveT = 0; m.face = 1; R.snd('checkpoint');
 if ((m.ch || 0) === 2 && m.at === 0 && !G.honokaMet && R.Honoka && R.TALKS && R.TALKS.honoka_meet) {
 G.honokaMet = true;
@@ -11483,7 +11489,7 @@ if (dir) {
 var k = m.at + dir, ci = m.ch || 0;
 if (k >= 0 && k <= max && k < C.NODE.length) m.to = k;
 else if (k >= C.NODE.length && nextOpen(ci)) { R.snd('select'); R.openMapCh(ci + 1, -1); }
-else if (k < 0 && ci >= 2) { R.snd('select'); R.openMapCh(ci - 1, CH[ci - 1].NODE.length - 1); }
+else if (k < 0 && ci >= 2) { R.snd('select'); m.to = -1; }
 else R.snd('deny');
 }
 else if (ok && m.t > 24) {
@@ -11556,7 +11562,7 @@ if (!moving) pa = [pk[0] - 46, pk[1] + 6];
 g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1;
 hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t);
 hero(g, 'kurenai', pk[0], pk[1] - 30, moving ? m.face : 1, moving, m.moveT, t);
-if (R.Honoka) R.Honoka.drawMap(g, m.ch || 0, pk, at(C, m.d + 34 * (m.to !== null && C.ND[m.to] < m.d ? -1 : 1)), moving, moving ? m.face : 1, t);
+if (R.Honoka) R.Honoka.drawMap(g, m.ch || 0, pk, at(C, m.d + 34 * (m.to !== null && goalD(C, m) < m.d ? -1 : 1)), moving, moving ? m.face : 1, t);
 if (G.state === 'maptalk') { g.restore(); return; }
 if (!moving && m.wait <= 0) {
 var ay = pk[1] - 150 + Math.sin(t * 0.16) * 8;
@@ -11573,7 +11579,7 @@ if ((m.ch || 0) >= 1) T(g, 'Esc ： タイトルへ', C.hint[0], C.hint[1] + 40,
 var ci = m.ch || 0;
 if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
 else if (!moving && m.at === 0 && ci >= 2) T(g, '← ： ' + CH[ci - 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
-var s = moving ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
+var s = moving && m.to >= 0 ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
 var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(INFO[s].desc);
 panel(g, ix, iy, iw, ih, 18, 'rgba(14,8,40,.88)', rk ? GOLD : rd ? PINK : '#7af3ff', 5);
 var tsz = 46, tmax = rx - 200 - (ix + 40); g.font = tsz + 'px ' + U.font; var tw = g.measureText(S.title).width;
