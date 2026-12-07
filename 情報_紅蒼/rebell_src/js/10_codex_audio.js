@@ -143,9 +143,23 @@
         '74 - - 77 - - 81 -|82 - - - 81 - 77 -|79 - - - 77 - 74 -|77 - - - 74 - - -|' +
         '75 - - - 79 - 82 -|81 - - - 77 - 74 -|74 - 70 - 67 - 70 -|73 - - - - - - -')
     },
+    // 与論港（第4章 第1話、80_gull.js）。カモメに乗って嵐の海を越える、軽くて前へ進む B マイナー → D メジャー（私の解釈）。
+    // 浮かぶような三角波の分散和音・はねるベース・風の音。後半（9 小節目から）は明るく高くなる。編曲は arrange() の 'gull' の枝
+    gull: {
+      bpm: 132, loop: true,
+      harmony: chords('35,38,42|43,47,50|38,42,45|45,49,52|35,38,42|43,47,50|40,43,47|42,46,49|' +
+        '38,42,45|45,49,52|35,38,42|43,47,50|38,42,45|45,49,52|43,47,50|45,49,52'),
+      melody: rows('78 - 76 74 - 71 74 -|79 - 78 76 - 74 71 -|74 - 76 78 - 81 78 -|76 - - - 73 - 76 -|' +
+        '78 - 76 74 - 71 74 -|79 - 81 83 - 79 76 -|76 - 74 71 - 67 71 -|73 - - 70 - 73 78 -|' +
+        '81 - 78 - 81 - 86 -|85 - 81 - 76 - 81 -|83 - 81 78 - 74 78 -|79 - - - 83 - 86 -|' +
+        '86 - 85 83 - 81 78 -|81 - 83 85 - 88 85 -|86 - 83 79 - 83 86 -|85 - - - 81 - 76 -')
+    },
     clear: { bpm: 120, loop: false, seconds: 4.35 },
     gameover: { bpm: 120, loop: false, seconds: 4.4 }
   };
+  // 与論港の嵐（第4章 第1話の始まりから、ジズを落とすまで。80_gull.js。朝になると gull へもどる）。
+  //   2026-12-07 の要望「嵐の騒然としたステージにして」。gull と同じ和音と旋律を、速く・低く・荒く（私の解釈）。編曲は arrange() の 'gull_storm' の枝
+  scores.gull_storm = { bpm: 144, loop: true, harmony: scores.gull.harmony, melody: scores.gull.melody };
   // 録音から作った曲（09_bgm_*.js。file = { src: mp3 の data URL, loopStart, loopEnd }）。
   // 音はその録音を流す。harmony / melody は、スタイルランクが高いときに重なる音（overdrive）だけに使う
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
@@ -522,6 +536,43 @@
       if (beat % 2 === 1) drum(g, t, 'hat', 0.5);
       if (bar % 4 === 3 && beat >= 12) drum(g, t, 'snare', 0.3 + (beat - 12) * 0.12);
       if (b && beat === 0 && bar % 2 === 0) hiss(g, t, 0.14, 0.03, 6000);
+      return;
+    }
+    if (name === 'gull') {      // 与論港（80_gull.js）: 浮かぶ分散和音・はねるベース・軽い打ち物と、ときどき風
+      const bass = root >= 40 ? root - 12 : root;
+      if (beat % 2 === 0) {
+        const k = beat / 2;
+        note(g, t, chord[[0, 1, 2, 1, 2, 1, 0, 2][k]] + (b ? 36 : 24), eighth * 0.6, b ? 0.05 : 0.055, 'triangle', 6000);
+        note(g, t, melody[k], eighth * 0.92, 0.1, 'square', b ? 5600 : 4200);
+        if (b) note(g, t, melody[k] === null ? null : melody[k] + 12, eighth * 0.8, 0.03, 'triangle', 8000);
+      }
+      if ([0, 3, 6, 8, 11, 14].includes(beat)) note(g, t, bass + (beat === 11 ? 7 : beat === 14 ? 12 : 0), eighth * 0.55, 0.2, 'sawtooth', 1000);
+      if (beat === 0 || beat === 6 || beat === 8) drum(g, t, 'kick', beat === 6 ? 0.6 : 0.85);
+      if (beat === 4 || beat === 12) drum(g, t, 'snare', 0.6);
+      if (beat % 2 === 1) drum(g, t, 'hat', 0.35);
+      if (b && beat === 14) drum(g, t, 'open', 0.5);
+      if (bar % 4 === 3 && beat >= 12) drum(g, t, 'snare', 0.25 + (beat - 12) * 0.1);
+      if (bar % 2 === 0 && beat === 2) hiss(g, t, 1.3, 0.018, 700, 'bandpass', 2600);      // 風
+      return;
+    }
+    if (name === 'gull_storm') {      // 与論港の嵐（80_gull.js）: 旋律は前半を 1 オクターブ低く。8 分で刻む低音・強い打ち物・休まない雨・うなる風・遠い雷鳴
+      const bass = root >= 40 ? root - 24 : root - 12;
+      if (beat % 2 === 0) {
+        const k = beat / 2, m = melody[k];
+        note(g, t, m === null ? null : m - (b ? 0 : 12), eighth * 0.9, 0.09, 'square', b ? 4800 : 3200);
+        if (b) note(g, t, m === null ? null : m - 12, eighth * 0.9, 0.04, 'sawtooth', 2600);
+        note(g, t, chord[[0, 2, 1, 2, 0, 2, 1, 2][k]] + 12, eighth * 0.5, 0.04, 'triangle', 3000);
+        note(g, t, bass + (beat % 8 === 6 ? 12 : 0), eighth * 0.8, 0.18, 'sawtooth', 800);
+      }
+      if (beat % 4 === 0) drum(g, t, 'kick', 0.95);
+      if (beat === 14) drum(g, t, 'kick', 0.55);
+      if (beat === 4 || beat === 12) drum(g, t, 'snare', 0.75);
+      if (beat % 2 === 1) drum(g, t, 'hat', 0.4); else if (b) drum(g, t, 'hat', 0.2);
+      if (beat === 0 && bar % 2 === 0) drum(g, t, 'open', 0.6);
+      if (bar % 4 === 3 && beat >= 8) drum(g, t, 'snare', 0.2 + (beat - 8) * 0.07);
+      if (beat === 0) hiss(g, t, barTime, 0.016, 2600, 'bandpass', 3400);      // 休まない雨
+      if (bar % 2 === 1 && beat === 4) hiss(g, t, 1.6, 0.03, 380, 'bandpass', 1500);      // うなる風
+      if (bar % 4 === 2 && beat === 8) { hiss(g, t, 1.8, 0.07, 320, 'lowpass', 70); tone(g, t, 1.4, 64, 0.1, 'triangle', 30, 500); }      // 遠い雷鳴
       return;
     }
     if (name === 'eclipse') {
@@ -907,6 +958,28 @@
       case 'drain':        // 吸光艦が光を吸う: 下がっていく、うなり
         p(900, 70, 1.1, 0.1, 'sawtooth', 0, 1600); p(450, 35, 1.1, 0.08, 'triangle');
         n(1.0, 0.06, 4000, 0, 'bandpass', 300); break;
+      // 第4章 第1話（与論港。80_gull.js）: カモメと嵐の海
+      case 'flap':         // カモメの羽ばたき: やわらかく空気を打つ音
+        n(0.11, 0.09, 700, 0, 'bandpass', 2200); p(260, 150, 0.06, 0.04, 'triangle'); break;
+      case 'splash':       // 海にさわる・大波が立つ: 水がはじける音
+        n(0.42, 0.22, 2600, 0, 'lowpass', 450); n(0.22, 0.1, 6000, 0.03); p(190, 60, 0.2, 0.12, 'triangle'); break;
+      case 'thunder':      // 雷: 裂ける音と、長い地鳴り
+        n(0.07, 0.34, 6000); n(1.6, 0.3, 1300, 0.04, 'lowpass', 90); p(72, 28, 1.2, 0.24, 'triangle', 0.05); break;
+      case 'spout':        // クジラの潮ふき: 下からふき上がる、しゅうっという音
+        n(0.6, 0.18, 600, 0, 'bandpass', 3800); p(160, 420, 0.35, 0.05, 'sine'); break;
+      case 'graze':        // かすり: 小さく、きらっ
+        p(2600, 3400, 0.05, 0.06, 'triangle'); n(0.04, 0.05, 8000); break;
+      case 'zap':          // 網・雷雲のしびれ: ビリッ
+        p(880, 440, 0.18, 0.09, 'sawtooth', 0, 4000); p(1320, 660, 0.15, 0.05, 'square', 0.02, 5000); n(0.12, 0.1, 5000); break;
+      // 嵐の作りこみ（2026-12-07）: 探照灯の警報・漂流物や岩がくだける・遠い雷鳴・海の竜巻
+      case 'siren':        // 帝国の警報: 上がって下がる 2 つの音を、くり返す
+        p(620, 940, 0.32, 0.08, 'square', 0, 2600); p(940, 620, 0.32, 0.08, 'square', 0.34, 2600); p(620, 940, 0.32, 0.06, 'square', 0.68, 2600); break;
+      case 'crash':        // 木切れ・岩がくだける: にぶい破裂と、ばらばらの音
+        n(0.25, 0.26, 1800, 0, 'lowpass', 400); p(180, 60, 0.18, 0.2, 'triangle'); n(0.08, 0.14, 3000, 0.02, 'bandpass', 1200); break;
+      case 'rumble':       // 遠い雷鳴: 低く、長く、ごろごろ
+        n(2.0, 0.2, 500, 0, 'lowpass', 60); p(55, 30, 1.6, 0.14, 'triangle', 0.05); break;
+      case 'twister':      // 海の竜巻: うなる風と、巻き上がる水の音
+        n(1.4, 0.16, 300, 0, 'bandpass', 1400); n(1.2, 0.08, 2400, 0.2, 'bandpass', 800); p(110, 140, 1.2, 0.05, 'sawtooth', 0, 600); break;
     }
   }
 
@@ -920,7 +993,8 @@
     'moon_new', 'moon_half', 'moon_full', 'mirror', 'crystal', 'seal',
     'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail',
     'headshot', 'killcam', 'scope_in', 'scope_out', 'just', 'pierce',
-    'taiko', 'drum_kick', 'firework_up', 'firework', 'drain'
+    'taiko', 'drum_kick', 'firework_up', 'firework', 'drain',
+    'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。

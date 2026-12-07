@@ -1037,6 +1037,63 @@
       { who: 'honoka', face: 'realize', text: ['それって……おばあちゃんの話の、', '「月のお使いさん」かもしれません！'] },
       { who: 'kurenai', face: 'cheer', text: ['へへっ。また会えるって、言ってたし。', 'そのとき、ぜんぶ聞いちゃおう！'] },
       { who: 'aoi', face: 'normal', text: ['うん。紅い月と、青い月……。', 'この先に、きっと答えがある。'] }
+    ],
+    // 第4章 第1話（与論港。80_gull.js の R.Gull）の前の会話。2026-12-07 の要望「第4章の第一ステージは、久しぶりに大倉咲が登場する。三宮先生とたまりんは本土に残っている。」
+    //   ユーザーの答え: 与論へのフェリーが帝国の封鎖で止まる → 三ノ宮先生の知らせを持って、咲がマンタで追ってくる → 咲がカモメを呼んで二人を乗せ、自分はマンタで並んで行く /
+    //   2P（たまりんのドローン）は嵐で来られない（会話でふれる）。台詞の中身は私の解釈（先生が知らせを咲に託したわけ = 嵐で通信がとどかない、など）。
+    //   ev（80_gull.js の talkEvents が読む）: manta = 咲のマンタが、フェリーの船首のそばに浮かぶ / gulls = 大きなカモメが二羽、飛んでくる / ride = 二人がカモメに乗る
+    yoron: [
+      { who: 'kurenai', face: 'surprise', text: ['えーっ、船が止まっちゃった！？', '与論島は、もうすぐそこなのに！'] },
+      { who: 'aoi', face: 'normal', text: ['前の海に、帝国の船が並んでる……。', '封鎖、だね。'] },
+      { who: 'kurenai', face: 'wonder', text: ['どうしよう。', '泳いでいく？'] },
+      { who: 'aoi', face: 'puzzled', text: ['……この嵐の海を？', 'それは、だめ。'] },
+      { who: 'saki', face: 'normal', ev: 'manta', text: ['紅さーん！　蒼さーん！'] },
+      { who: 'kurenai', face: 'surprise', text: ['咲ちゃん！？', 'どうして、ここに！？'] },
+      { who: 'saki', face: 'smile', text: ['三ノ宮先生から、知らせを預かってきました。', 'マンタさんと、夜の海を追いかけて。'] },
+      { who: 'saki', face: 'serious', text: ['帝国が、与論島のまわりの海を封鎖したそうです。', '船は、港に入れません。'] },
+      { who: 'aoi', face: 'normal', text: ['先生と、たまりんは？'] },
+      { who: 'saki', face: 'normal', text: ['お二人とも、本土に残っています。', 'たまりんには、先生がついていてくれます。'] },
+      { who: 'saki', face: 'trouble', text: ['でも、この嵐で、通信がとどかなくなって……。', 'それで、私が知らせを届けに来たんです。'] },
+      { who: 'aoi', face: 'normal', text: ['たまりんのドローンも、', 'この嵐では、来られないね。'] },
+      { who: 'kurenai', face: 'resolve', text: ['そっか……。', 'じゃあ今日は、あたしたちで行こう！'] },
+      { who: 'aoi', face: 'normal', text: ['咲さん。', 'マンタに、乗せてもらえる？'] },
+      { who: 'saki', face: 'trouble', text: ['この嵐では、波が高すぎます。', 'マンタさんの背中だと、さらわれてしまいます。'] },
+      { who: 'saki', face: 'resolve', ev: 'gulls', text: ['だから、空から行きましょう。', '――カモメさんたち、来てください！'] },
+      { who: 'kurenai', face: 'wonder', text: ['うわぁ、おっきいカモメ！', '乗せてくれるの！？'] },
+      { who: 'saki', face: 'smile', ev: 'ride', text: ['一人に一羽ずつです。', '羽ばたくと、ふわっと浮かびます。'] },
+      { who: 'kurenai', face: 'grin', text: ['あたしの子は、力持ちだ！', '一回の羽ばたきで、ぐーんと上がる！'] },
+      { who: 'aoi', face: 'cool', text: ['ふふっ。私の子は、軽いね。', '少しの羽ばたきで、すっと動ける。'] },
+      { who: 'saki', face: 'normal', text: ['私はマンタさんと、すぐそばを行きます。', 'つかれたら、背中で休んでくださいね。'] },
+      { who: 'kurenai', face: 'cheer', text: ['よーし！', '与論港まで、ひとっ飛び！'] },
+      { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] }
+    ],
+    // 与論港の終わり、帝国の大きな飛空艇（帝国飛空艦 ジズ。名前は私の解釈）が追ってくる（80_gull.js の startBoss）。雷雲の下へ誘いこむのは、ユーザーの答え
+    yoron_boss: [
+      { who: 'aoi', face: 'fluster', text: ['うしろ……！', '大きな飛空艇が来る。'] },
+      { who: 'kurenai', face: 'surprise', text: ['でっかーい！', '大砲が、こっちを向いてる！'] },
+      { who: 'saki', face: 'surprise', text: ['あの雲……！', '雷を、たくさんためています。'] },
+      { who: 'saki', face: 'resolve', text: ['光っている雷雲の下へ、飛空艇を連れていってください！', '雷が落ちれば、きっと……！'] },
+      { who: 'aoi', face: 'normal', text: ['カモメに乗ったままじゃ、武器はふるえない。', '……だから、雷に落としてもらおう。'] },
+      { who: 'kurenai', face: 'grin', text: ['よーし、鬼ごっこだ！', 'こっちだよー、でっかいの！'] }
+    ],
+    // 与論港に着いた（80_gull.js）。need: 海にさわったかどうかで変わる（80_gull.js の R.talkNeed。gull_seaK = 紅がさわった / gull_seaA = 蒼だけがさわった / gull_dry = 二人ともさわらなかった）。
+    //   港の帝国の旗と、このあと町へ向かうことは、私の解釈（第4章の話の中身は、まだ決めていない）。
+    //   ev: bye = 岸壁で羽を休めていたカモメ二羽が、空へ帰っていく（80_gull.js の talkEvents）
+    yoron_end: [
+      { who: 'kurenai', face: 'cheer', text: ['とうちゃーく！', '与論港だー！'] },
+      { who: 'aoi', face: 'relief', text: ['嵐が、うそみたい。', '……海が、すきとおってる。'] },
+      { who: 'saki', face: 'relief', text: ['カモメさん、マンタさん、', 'ありがとうございました。'] },
+      { who: 'kurenai', face: 'joy', ev: 'bye', text: ['ふわふわで、楽しかったー！', 'カモメさんたち、またねー！'] },
+      { who: 'aoi', face: 'tease', need: 'gull_seaK', text: ['ふふっ。紅、途中で何回か', '海にさわってたね。'] },
+      { who: 'kurenai', face: 'tehe', need: 'gull_seaK', text: ['あ、あれは……', '波が、あいさつしてきたの！'] },
+      { who: 'kurenai', face: 'grin', need: 'gull_seaA', text: ['へへっ。蒼も、海にさわってたよね！'] },
+      { who: 'aoi', face: 'fluster', need: 'gull_seaA', text: ['……あれは、波のほうから来たの。'] },
+      { who: 'kurenai', face: 'cheer', need: 'gull_dry', text: ['見て見て！', '一回も、海にさわらなかったよ！'] },
+      { who: 'aoi', face: 'cool', need: 'gull_dry', text: ['ふふっ。カモメさんたちの、おかげだね。'] },
+      { who: 'saki', face: 'trouble', text: ['でも……港のあちこちに、帝国の旗が。', '島の人たち、だいじょうぶでしょうか。'] },
+      { who: 'aoi', face: 'normal', text: ['うん。', 'まずは、町で話を聞いてみよう。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし！', '咲ちゃんも、いっしょに行こう！'] },
+      { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
