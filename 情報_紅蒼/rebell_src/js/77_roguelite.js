@@ -1009,12 +1009,15 @@
     if (b.lift > 0) { g.restore(); g.fillStyle = 'rgba(191,234,255,0.5)'; g.fillRect(x - 40, y + 1, 80, 1); }
     g.globalAlpha = 1;
   }
+  var AOI_ATK = [1, 4, 3];      // 蒼の剣の攻撃のコマ（atk の 2 コマめは鎌なので使わない）
   function heroFrame(who) {
     var S = R.SPR[who], t = Z.t + Z.idleT, u, grp, L;
     if (Z.state === 'over' || Z.state === 'lost') return R.frame(who, 'down', Math.min(2, Z.overA >> 3));
     if (Z.hurtT > 0) return R.frame(who, 'hurt', 0);
     if (Z.spT > 0) { u = 1 - Z.spT / Z.spN; return who === 'kurenai' ? R.frame(who, S.spin ? 'spin' : 'atk', (u * 9 | 0) % 3) : R.frame(who, S.flash ? 'flash' : 'atk', Math.min(2, u * 3 | 0)); }
-    if (Z.atk > 0) { u = 1 - Z.atk / Z.atkLen; grp = Z.atkN === 2 && S.combo ? 'combo' : 'atk'; L = S[grp].length; return R.frame(who, grp, Math.min(L - 1, u * L | 0)); }
+    if (Z.atk > 0) { u = 1 - Z.atk / Z.atkLen; grp = Z.atkN === 2 && S.combo ? 'combo' : 'atk';
+      if (who === 'aoi' && grp === 'atk') return R.frame(who, 'atk', AOI_ATK[Math.min(2, u * 3 | 0)]);      // 2026-12-07「蒼の武器が鎌になっている」: 蒼の atk の 2 コマめは鎌の絵。本編の 1 段目と同じ、剣の 1・4・3 コマだけを使う
+      L = S[grp].length; return R.frame(who, grp, Math.min(L - 1, u * L | 0)); }
     if (Z.dashT > 0) return R.frame(who, 'dash', (t >> 2) % 3);
     if (Z.moving) return R.frame(who, 'run', ((Z.walkA / 5) | 0) % 4);
     return R.frame(who, 'idle', (t >> 4) % 4);
