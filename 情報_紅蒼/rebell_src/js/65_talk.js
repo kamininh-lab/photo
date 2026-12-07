@@ -779,7 +779,7 @@
       { who: 'kurenai', face: 'serious', text: ['じゃあ、ずっと前から準備してたってこと？'] },
       { who: 'kurenai', face: 'resolve', text: ['よーし！　だったら、', '帝国の機兵を、まとめて追いはらって……！'] },
       { who: 'aoi', face: 'normal', text: ['待って、紅。港で大さわぎになったら、', '島の人たちが巻きこまれちゃう。'] },
-      { who: 'aoi', face: 'normal', text: ['見張りの目をくぐって、そっと抜けよう。', '……背中からなら、気づかれずに倒せるはず。'] },
+      { who: 'aoi', face: 'normal', text: ['ひとりにでも見つかったら、そこでおしまい。', '見張りの目をくぐって、そっと抜けよう。'] },
       { who: 'kurenai', face: 'wry', text: ['うぅ……こっそりは、', 'ちょっと苦手かも……。'] },
       { who: 'honoka', face: 'guide', text: ['それなら、町を抜けて、大浜海岸へ。', 'わたし、近道を知ってるので、先に行って待ってますね！'] },
       { who: 'aoi', face: 'puzzled', text: ['……ひとりで、だいじょうぶ？'] },

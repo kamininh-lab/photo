@@ -27,9 +27,11 @@
   #touch button[data-act="up"] { display: none; }
   #touch.top button[data-act="up"] { display: block; }
   #touch.top button[data-act="cross"] { display: none; }
-  #touch.top button[data-act="jump"], #touch.top button[data-act="shot"] { font-size: 0; }
+  #touch.top button[data-act="jump"], #touch.top button[data-act="shot"], #touch.top button[data-act="potion"], #touch.top button[data-act="crystal"] { font-size: 0; }
   #touch.top button[data-act="jump"]::after { content: "忍び足"; font-size: 2.2vmin; }
   #touch.top button[data-act="shot"]::after { content: "小石"; font-size: 2.2vmin; }
+  #touch.top button[data-act="potion"]::after { content: "煙"; font-size: 2.2vmin; }      /* 2026-12-08: 名瀬では 1 = 煙玉、2 = 空き缶 */
+  #touch.top button[data-act="crystal"]::after { content: "缶"; font-size: 2.2vmin; }
   /* 月と潮のステージ（第3章 第2話 大浜海岸。75_tide.js）の間: ▲ = 月を満たす、▼ = 月を欠けさせる。交錯・遠距離・特技・晶は使わない（90_main.js が moon を付ける） */
   #touch.moon button[data-act="up"] { display: block; }
   #touch.moon button[data-act="cross"], #touch.moon button[data-act="shot"], #touch.moon button[data-act="special"], #touch.moon button[data-act="crystal"] { display: none; }
