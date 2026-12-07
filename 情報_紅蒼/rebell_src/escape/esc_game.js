@@ -1381,6 +1381,9 @@ ESC._sayNext = function () {
   const s = ESC.sayQ.shift();
   if (!s) { ESC.sayT = 0; return; }
   ESC.speaker = s[0]; memoNext = ''; speak(s[1], s[2]);
+  if (s[0] === ESC_ME && typeof ESC_FACES === 'object') {        // 主人公のひとりごとには、顔も（名前は「？？？」のまま。speak が中身を作り直すと消える）
+    const im = document.createElement('img'); im.className = 'mf'; im.alt = ''; im.src = ESC_FACES[escFaceOf('', s[1])]; $('memo').appendChild(im);
+  }
   ESC.sayT = setTimeout(ESC._sayNext, 5200 + s[1].length * 95);
 };
 ESC.save = function () { try { localStorage.setItem(ESC_SAVE, JSON.stringify({ p: ESC.phase, n: ESC.caughtN, t: Math.round(ST.t), won: ESC.won ? 1 : 0, d: ESC.docs, b: [ESC.bag.s, ESC.bag.c], g: ESC.got, f: ESC.pf, s: ESC.stat, k: ESC.tk, e: ESC.ev })); } catch (e) { /* 保存できなくても遊べる */ } };

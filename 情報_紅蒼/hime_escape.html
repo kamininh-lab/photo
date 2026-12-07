@@ -370,12 +370,19 @@
   #escTalk .th.on { opacity: 1; animation: escBlink 1.6s ease-in-out infinite; }
   #escTalk.me .tn { background: linear-gradient(180deg, #3a3350, #201a30); border-color: rgba(200,190,255,.6); }
   #escTalk.me .tt { color: #f2ecff; }
-  /* 主人公が話すときの顔（名前は「？？？」のまま。2026-12-07）。枠の左に、少し上へはみ出して */
+  /* 主人公が話すときの顔（名前は「？？？」のまま。2026-12-07）。枠の左に、少し上へはみ出して。
+     縁は線も影もつけず、まわりへ溶けるように透明に（2026-12-07 の要望「顔グラフィックの淵はフェードのように透明にして」） */
   #escTalk .tf { display: none; }
   #escTalk.me { padding-left: clamp(118px, 19vw, 158px); }
-  #escTalk.me .tf { display: block; position: absolute; left: 12px; bottom: 10px; width: clamp(96px, 16vw, 136px); height: auto; border-radius: 4px;
-    border: 1px solid rgba(200,190,255,.7); box-shadow: 0 4px 16px rgba(0,0,0,.6), 0 0 14px rgba(150,120,255,.25); background: #140c22; }
+  #escTalk.me .tf { display: block; position: absolute; left: 10px; bottom: 6px; width: clamp(100px, 16.5vw, 142px); height: auto; pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 52%, rgba(0,0,0,.6) 74%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 52%, rgba(0,0,0,.6) 74%, transparent 100%); }
   #escTalk.me .tn { left: 12px; z-index: 1; }
+  /* 歩きながらのひとりごと（画面の下の #memo）にも、同じ顔を左に */
+  #memo:has(.mf) { padding-left: 128px; }
+  #memo .mf { display: block; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 104px; height: auto; pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 52%, rgba(0,0,0,.6) 74%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 52%, rgba(0,0,0,.6) 74%, transparent 100%); }
   #escTalk.voice { border-color: rgba(255,60,50,.8); background: linear-gradient(180deg, rgba(22,2,4,.95), rgba(4,0,1,.98)); box-shadow: 0 0 34px rgba(160,0,10,.45); }
   #escTalk.voice .tn { background: #050102; border-color: rgba(255,60,50,.85); color: #ff8a7a; letter-spacing: .5em; }
   #escTalk.voice .tt { color: #ffd0c6; letter-spacing: .14em; }
@@ -8277,6 +8284,9 @@ ESC._sayNext = function () {
   const s = ESC.sayQ.shift();
   if (!s) { ESC.sayT = 0; return; }
   ESC.speaker = s[0]; memoNext = ''; speak(s[1], s[2]);
+  if (s[0] === ESC_ME && typeof ESC_FACES === 'object') {        // 主人公のひとりごとには、顔も（名前は「？？？」のまま。speak が中身を作り直すと消える）
+    const im = document.createElement('img'); im.className = 'mf'; im.alt = ''; im.src = ESC_FACES[escFaceOf('', s[1])]; $('memo').appendChild(im);
+  }
   ESC.sayT = setTimeout(ESC._sayNext, 5200 + s[1].length * 95);
 };
 ESC.save = function () { try { localStorage.setItem(ESC_SAVE, JSON.stringify({ p: ESC.phase, n: ESC.caughtN, t: Math.round(ST.t), won: ESC.won ? 1 : 0, d: ESC.docs, b: [ESC.bag.s, ESC.bag.c], g: ESC.got, f: ESC.pf, s: ESC.stat, k: ESC.tk, e: ESC.ev })); } catch (e) { /* 保存できなくても遊べる */ } };
