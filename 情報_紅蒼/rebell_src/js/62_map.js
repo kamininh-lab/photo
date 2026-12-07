@@ -42,6 +42,7 @@
         ['鹿児島中央駅', 470, 920, 22, '#d8d0ff'],
         ['鹿児島駅', 1000, 420, 22, '#d8d0ff']
       ],
+      GAI: { path: [[520, 140], [556, 150]], stage: null, info: { name: '外伝', dx: 0, dy: 76, title: '外伝', sub: 'SIDE STORY', desc: 'この章の外伝は、まだ準備中。' } },      // 学園の先の外伝のマス（準備中）
       box: [36, 30, 560], hint: [64, 190, 'left'], info: [620, 884, 1260, 172], grad: [20, 1060, 960, 100], newAt: [960, 580]
     },
     {
@@ -51,7 +52,8 @@
       no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: false,      // 2026-12-02「第2章は、順番にステージが解放されるような方式に」→ クリアした次のマスまで開く（unl）
       PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
         [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
-      EXIT: [[262, 452], [258, 500], [252, 560]],      // 池田湖から先、画面の下の外へ（第3章から戻ってくるとき、ここを歩いて池田湖に着く）
+      GAI: { path: [[214, 410], [172, 400]], stage: 11, info: { name: '外伝', dx: -96, dy: 14, title: '外伝', sub: 'SIDE STORY', desc: ['ある夜、帝国の城で起きた、もうひとつの物語。', 'クリアした外伝は、ここから何度でも遊べる。'] } },      // 池田湖の先の外伝のマス（STAGES[11] 黒き騎士の離反）
+      EXIT: [[150, 440], [132, 500], [122, 560]],      // 外伝のマスから先、画面の下の外へ（第3章から戻ってくるとき、ここを歩いて外伝のマスに着く）
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
         { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
@@ -83,7 +85,8 @@
       no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: false,      // 2026-12-02「第3章も順番に開く方式にして」→ 第2章と同じ（unl）。名瀬をクリアすると、大浜海岸まで開く
       PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
         [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
-      EXIT: [[320, 428], [302, 478], [288, 560]],      // 古仁屋から先、画面の下の外へ（第4章から戻ってくるとき、ここを歩いて古仁屋に着く。マスの点は打たない）
+      GAI: { path: [[366, 414], [414, 438]], stage: 16, info: { name: '外伝', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY', desc: ['帝国の城の奥で、だれかが逃げ道をさがしている。', 'クリアした外伝は、ここから何度でも遊べる。'] } },      // 古仁屋の先の外伝のマス（STAGES[16] このみ姫の脱出）
+      EXIT: [[400, 480], [384, 520], [376, 560]],      // 外伝のマスから先、画面の下の外へ（第4章から戻ってくるとき、ここを歩いて外伝のマスに着く。マスの点は打たない）
       NODE: [4, 6, 8, 11, 16], stages: [10, 12, 13, 14, 15],      // 第1話 = 名瀬（40_stage.js の naze。2026-12-02）、第2話 = 大浜海岸（ohama。2026-12-04）、第3話 = 金作原（kinsaku。2026-12-05）、第4話 = 住用のマングローブ（mangrove。2026-12-05）、第5話 = 古仁屋（koniya。2026-12-05、見下ろしのサバイバル）
       INFO: [
         { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '本土からの船が、夜の海を渡って朝に着く。'] },
@@ -144,11 +147,16 @@
         ['赤崎', 1736, 892, 20, '#fff0c8'],
         ['チヂ崎', 1500, 1010, 20, '#fff0c8']
       ],
+      GAI: { path: [[876, 350], [900, 400]], stage: null, info: { name: '外伝', dx: -96, dy: 14, title: '外伝', sub: 'SIDE STORY', desc: ['この章の外伝は、まだ準備中。'] } },      // 百合ヶ浜の先の外伝のマス（準備中）
       box: [36, 30, 560], hint: [64, 190, 'left'], info: [40, 838, 820, 218], grad: [600, 100, 1800, 700], newAt: [960, 580]
     }
   ];
   CH.forEach(function (C) {
     var i, a = 0, k, j, n, P = C.PATH;
+    // 2026-12-07「外伝マップができるように各章のステージの最後に、外伝を追加して」: 最後のマスの先に、外伝のマス（GAI）を 1 つつなぐ。
+    //   LAST = 物語の最後のマス（次の章へ進めるかは、ここのクリアで決まる）、GI = 外伝のマス（いちばん最後）
+    C.LAST = C.NODE.length - 1;
+    if (C.GAI) { C.GAI.path.forEach(function (q) { P.push(q); }); C.NODE.push(P.length - 1); C.stages.push(C.GAI.stage); C.INFO.push(C.GAI.info); C.GI = C.NODE.length - 1; }
     C.img = null; if (window[C.art]) { C.img = new Image(); C.img.src = window[C.art]; }
     C.LEN = [0];
     for (i = 1; i < P.length; i++) C.LEN.push(C.LEN[i - 1] + Math.sqrt(Math.pow(P[i][0] - P[i - 1][0], 2) + Math.pow(P[i][1] - P[i - 1][1], 2)));
@@ -171,7 +179,7 @@
   // その章で、どのマスまで開いているか。第1章は G.unlocked、第2章からはクリアの記録（G.ranks。セーブに残る）から数える: 最初のマスから、クリアずみが続く次のマスまで
   function unl(C, ci) {
     if (C.free) return C.NODE.length - 1;
-    if (!ci) return G.unlocked || 0;
+    if (!ci) { var u0 = G.unlocked || 0; return C.GI != null && u0 >= C.LAST && G.ranks && G.ranks[C.stages[C.LAST]] ? C.GI : u0; }      // 第1章: 学園をクリアしたら、外伝のマスまで（G.unlocked は 3 のまま。セーブの prog を変えない）
     var k = 0; while (k < C.NODE.length - 1 && G.ranks && G.ranks[C.stages[k]]) k++;
     return k;
   }
@@ -187,7 +195,7 @@
     if (!G.ranks) G.ranks = {};
     var m = G.map = { ch: 0, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
     if (k < 0) m.to = 0;
-    if (cleared && k + 1 < C.NODE.length && G.unlocked < k + 1) { G.unlocked = k + 1; m.to = k + 1; m.wait = 70; m.newT = 200; }      // 次のマスへの道が開く
+    if (cleared && k + 1 <= C.LAST && G.unlocked < k + 1) { G.unlocked = k + 1; m.to = k + 1; m.wait = 70; m.newT = 200; }      // 次のマスへの道が開く
     G.state = 'map'; G.stateT = 0; R.bgm('title');
   };
   // 第2章からのマップを開く。k = いるマス（-1 = 道の入口から、最初のマスへ走ってくる。プロローグのあと）
@@ -211,17 +219,18 @@
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
     var i = R.gaidenIdx(); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl) return false;
-    R.snd('start'); R.startStage(i, false, R.STAGES[i].talk); return true;      // G.map は第2章の池田湖のまま（外伝の途中でセーブしても、池田湖から続く）
+    G.gaiFrom = null; R.snd('start'); R.startStage(i, false, R.STAGES[i].talk); return true;      // G.map は第2章の池田湖のまま（外伝の途中でセーブしても、池田湖から続く）
   };
   // 二つめの外伝（S.gaiden2。このみ姫の脱出）を始める。もうクリアしていれば false（そのまま第4章へ）
   R.gaiden2Start = function () {
     var i = R.STAGES.findIndex(function (S) { return !!S.gaiden2; }); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl || !R.HimeEsc) return false;
-    R.snd('start'); R.startStage(i, false); return true;      // G.map は第3章の古仁屋のまま（途中でやめても、古仁屋から続く）
+    G.gaiFrom = null; R.snd('start'); R.startStage(i, false); return true;      // G.map は第3章の古仁屋のまま（途中でやめても、古仁屋から続く）
   };
   // 次の章のマップへ進めるか（第2章からあと。いまの章の最後のマスのステージをクリアしていること）
-  function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.stages.length - 1]; return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
+  function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.LAST]; /* 物語の最後のマス（外伝のマスではない） */ return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
   R.mapNextOpen = nextOpen;
-  R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].NODE.length - 1); };
+  R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].LAST); };      // 物語の最後のマスか（外伝のマスの手前）
+  R.mapGai = function (ch) { return CH[ch] ? CH[ch].GI : null; };      // 外伝のマスの番号
   R.mapNode = function (ch, idx) { var C = CH[ch]; return C ? Math.max(0, C.stages.indexOf(idx)) : 0; };      // そのステージは、章のマップの何番目のマスか
   // クリアの評価を覚える（よいほうを残す）
   R.mapRecord = function (idx, rank) { if (!G.ranks) G.ranks = {}; if (rank && better(rank, G.ranks[idx])) G.ranks[idx] = rank; };
@@ -260,7 +269,7 @@
       var st = stageAt(C, m.at);
       if (st === null) R.snd('deny');      // 準備中のマス
       else if (st === 0 && !G.introSeen && R.drawIntro) { R.snd('start'); G.introAfter = 0; G.state = 'intro'; G.stateT = 0; }      // つづきから来て、まだ序章を見ていないとき: ステージ1の前に序章（2026-12-02「プロローグがでない」）
-      else { R.snd('start'); R.startStage(st, false, R.STAGES[st].talk); }
+      else { R.snd('start'); G.gaiFrom = m.at === C.GI ? (m.ch || 0) : null; R.startStage(st, false, R.STAGES[st].talk); }      // gaiFrom = 外伝のマスから始めた（終わったら、そのマスへ戻る。90_main.js・79_hime_escape.js）
     }
   };
 
@@ -317,7 +326,7 @@
       if (open) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = here ? 0.5 + 0.2 * Math.sin(t * 0.14) : 0.25; diamond(g, p[0], p[1], r + 18); g.fillStyle = col; g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       diamond(g, p[0], p[1], r); g.fillStyle = open ? '#1c0f44' : '#141030'; g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.stroke();
       diamond(g, p[0], p[1], r - 9); g.lineWidth = 2; g.strokeStyle = open ? '#ffffff' : '#3a3460'; g.stroke();
-      T(g, String(k + 1), p[0], p[1] + 14, 40, open ? '#ffffff' : '#6a6290', 'center', U.font, '#120a30', 6);
+      T(g, k === C.GI ? '外' : String(k + 1), p[0], p[1] + 14, 40, open ? '#ffffff' : '#6a6290', 'center', U.font, '#120a30', 6);
       if (rank) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(p[0] + 34, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, rank, p[0] + 34, p[1] - 21, 28, GOLD, 'center', U.font); }
       T(g, open ? I2.name : '？？？', p[0] + I2.dx, p[1] + I2.dy, 30, open ? '#ffffff' : '#8a82b0', 'center', U.font, '#120a30', 7);
     }

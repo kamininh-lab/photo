@@ -5549,7 +5549,7 @@ total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : to
 R.newGame = function () {
 G.pl = newPlayer(); G.time = 0; G.kills = 0; G.maxCombo = 0; G.helpT = 60 * 14; G.respawn = null;
 G.unlocked = 0; G.ranks = {}; G.S = R.STAGES[0];
-G.ch2Open = false; G.pro3Seen = false; G.honokaMet = false; G.mapSeen = null;
+G.gaiFrom = null; G.ch2Open = false; G.pro3Seen = false; G.honokaMet = false; G.mapSeen = null;
 if (R.openMap) R.openMap(-1, false);
 else R.startStage(0, false, 'stage1');
 };
@@ -11306,13 +11306,15 @@ PLACES: [
 ['鹿児島中央駅', 470, 920, 22, '#d8d0ff'],
 ['鹿児島駅', 1000, 420, 22, '#d8d0ff']
 ],
+GAI: { path: [[520, 140], [556, 150]], stage: null, info: { name: '外伝', dx: 0, dy: 76, title: '外伝', sub: 'SIDE STORY', desc: 'この章の外伝は、まだ準備中。' } },
 box: [36, 30, 560], hint: [64, 190, 'left'], info: [620, 884, 1260, 172], grad: [20, 1060, 960, 100], newAt: [960, 580]
 },
 {
 no: '第2章', name: 'IBUSUKI・TANIYAMA', art: 'REBELL_MAP2', free: false,
 PATH: [[262, -8], [258, 40], [236, 100], [196, 122], [168, 146], [140, 166], [166, 186], [192, 210], [216, 234], [232, 256], [252, 284], [284, 322], [322, 358],
 [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
-EXIT: [[262, 452], [258, 500], [252, 560]],
+GAI: { path: [[214, 410], [172, 400]], stage: 11, info: { name: '外伝', dx: -96, dy: 14, title: '外伝', sub: 'SIDE STORY', desc: ['ある夜、帝国の城で起きた、もうひとつの物語。', 'クリアした外伝は、ここから何度でも遊べる。'] } },
+EXIT: [[150, 440], [132, 500], [122, 560]],
 NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],
 INFO: [
 { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
@@ -11341,7 +11343,8 @@ box: [1324, 30, 560], hint: [1856, 190, 'right'], info: [960, 838, 920, 218], gr
 no: '第3章', name: 'AMAMI OSHIMA', art: 'REBELL_MAP3', free: false,
 PATH: [[606, -8], [596, 60], [580, 118], [573, 150], [570, 177], [546, 170], [518, 153], [504, 180], [506, 214], [492, 246], [472, 270], [463, 293],
 [440, 318], [410, 344], [376, 370], [350, 386], [333, 395]],
-EXIT: [[320, 428], [302, 478], [288, 560]],
+GAI: { path: [[366, 414], [414, 438]], stage: 16, info: { name: '外伝', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY', desc: ['帝国の城の奥で、だれかが逃げ道をさがしている。', 'クリアした外伝は、ここから何度でも遊べる。'] } },
+EXIT: [[400, 480], [384, 520], [376, 560]],
 NODE: [4, 6, 8, 11, 16], stages: [10, 12, 13, 14, 15],
 INFO: [
 { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '本土からの船が、夜の海を渡って朝に着く。'] },
@@ -11395,11 +11398,14 @@ PLACES: [
 ['赤崎', 1736, 892, 20, '#fff0c8'],
 ['チヂ崎', 1500, 1010, 20, '#fff0c8']
 ],
+GAI: { path: [[876, 350], [900, 400]], stage: null, info: { name: '外伝', dx: -96, dy: 14, title: '外伝', sub: 'SIDE STORY', desc: ['この章の外伝は、まだ準備中。'] } },
 box: [36, 30, 560], hint: [64, 190, 'left'], info: [40, 838, 820, 218], grad: [600, 100, 1800, 700], newAt: [960, 580]
 }
 ];
 CH.forEach(function (C) {
 var i, a = 0, k, j, n, P = C.PATH;
+C.LAST = C.NODE.length - 1;
+if (C.GAI) { C.GAI.path.forEach(function (q) { P.push(q); }); C.NODE.push(P.length - 1); C.stages.push(C.GAI.stage); C.INFO.push(C.GAI.info); C.GI = C.NODE.length - 1; }
 C.img = null; if (window[C.art]) { C.img = new Image(); C.img.src = window[C.art]; }
 C.LEN = [0];
 for (i = 1; i < P.length; i++) C.LEN.push(C.LEN[i - 1] + Math.sqrt(Math.pow(P[i][0] - P[i - 1][0], 2) + Math.pow(P[i][1] - P[i - 1][1], 2)));
@@ -11417,7 +11423,7 @@ return [P[P.length - 1][0] * 2, P[P.length - 1][1] * 2];
 }
 function unl(C, ci) {
 if (C.free) return C.NODE.length - 1;
-if (!ci) return G.unlocked || 0;
+if (!ci) { var u0 = G.unlocked || 0; return C.GI != null && u0 >= C.LAST && G.ranks && G.ranks[C.stages[C.LAST]] ? C.GI : u0; }
 var k = 0; while (k < C.NODE.length - 1 && G.ranks && G.ranks[C.stages[k]]) k++;
 return k;
 }
@@ -11429,7 +11435,7 @@ if (G.unlocked == null) G.unlocked = 0;
 if (!G.ranks) G.ranks = {};
 var m = G.map = { ch: 0, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
 if (k < 0) m.to = 0;
-if (cleared && k + 1 < C.NODE.length && G.unlocked < k + 1) { G.unlocked = k + 1; m.to = k + 1; m.wait = 70; m.newT = 200; }
+if (cleared && k + 1 <= C.LAST && G.unlocked < k + 1) { G.unlocked = k + 1; m.to = k + 1; m.wait = 70; m.newT = 200; }
 G.state = 'map'; G.stateT = 0; R.bgm('title');
 };
 R.openMapCh = function (ch, k, cleared, back) {
@@ -11451,15 +11457,16 @@ R.openMapPreview = function (ch) { return R.openMapCh(ch, -1); };
 R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
 R.gaidenStart = function () {
 var i = R.gaidenIdx(); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl) return false;
-R.snd('start'); R.startStage(i, false, R.STAGES[i].talk); return true;
+G.gaiFrom = null; R.snd('start'); R.startStage(i, false, R.STAGES[i].talk); return true;
 };
 R.gaiden2Start = function () {
 var i = R.STAGES.findIndex(function (S) { return !!S.gaiden2; }); if (i < 0 || (G.ranks && G.ranks[i]) || !G.pl || !R.HimeEsc) return false;
-R.snd('start'); R.startStage(i, false); return true;
+G.gaiFrom = null; R.snd('start'); R.startStage(i, false); return true;
 };
-function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.stages.length - 1]; return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
+function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.LAST]; /* 物語の最後のマス（外伝のマスではない） */ return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
 R.mapNextOpen = nextOpen;
-R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].NODE.length - 1); };
+R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].LAST); };
+R.mapGai = function (ch) { return CH[ch] ? CH[ch].GI : null; };
 R.mapNode = function (ch, idx) { var C = CH[ch]; return C ? Math.max(0, C.stages.indexOf(idx)) : 0; };
 R.mapRecord = function (idx, rank) { if (!G.ranks) G.ranks = {}; if (rank && better(rank, G.ranks[idx])) G.ranks[idx] = rank; };
 R.updateMap = function (ok) {
@@ -11496,7 +11503,7 @@ else if (ok && m.t > 24) {
 var st = stageAt(C, m.at);
 if (st === null) R.snd('deny');
 else if (st === 0 && !G.introSeen && R.drawIntro) { R.snd('start'); G.introAfter = 0; G.state = 'intro'; G.stateT = 0; }
-else { R.snd('start'); R.startStage(st, false, R.STAGES[st].talk); }
+else { R.snd('start'); G.gaiFrom = m.at === C.GI ? (m.ch || 0) : null; R.startStage(st, false, R.STAGES[st].talk); }
 }
 };
 function diamond(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }
@@ -11548,7 +11555,7 @@ var col = !open ? '#5a5280' : rank ? GOLD : ready(k) ? PINK : '#7af3ff', r = 34 
 if (open) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = here ? 0.5 + 0.2 * Math.sin(t * 0.14) : 0.25; diamond(g, p[0], p[1], r + 18); g.fillStyle = col; g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 diamond(g, p[0], p[1], r); g.fillStyle = open ? '#1c0f44' : '#141030'; g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.stroke();
 diamond(g, p[0], p[1], r - 9); g.lineWidth = 2; g.strokeStyle = open ? '#ffffff' : '#3a3460'; g.stroke();
-T(g, String(k + 1), p[0], p[1] + 14, 40, open ? '#ffffff' : '#6a6290', 'center', U.font, '#120a30', 6);
+T(g, k === C.GI ? '外' : String(k + 1), p[0], p[1] + 14, 40, open ? '#ffffff' : '#6a6290', 'center', U.font, '#120a30', 6);
 if (rank) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(p[0] + 34, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, rank, p[0] + 34, p[1] - 21, 28, GOLD, 'center', U.font); }
 T(g, open ? I2.name : '？？？', p[0] + I2.dx, p[1] + I2.dy, 30, open ? '#ffffff' : '#8a82b0', 'center', U.font, '#120a30', 7);
 }
@@ -11748,8 +11755,8 @@ G.ch2Open = !!d.ch2; G.helpT = 0;
 var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (k !== 11 && d['r' + k]) c3 = true;
 if (c3) { G.pro3Seen = true; G.honokaMet = true; }
 if (d.ch4 && R.openMapCh && R.openMapCh(3, d.at)) { }
-else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 4));
-else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 5));
+else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 5));
+else if (d.ch2 && R.openMapCh) R.openMapCh(1, Math.min(d.at, 6));
 else if (R.openMap) R.openMap(Math.min(d.at, d.unl), false);
 lastCode = ''; autosave();
 }
@@ -30948,7 +30955,8 @@ try { f.focus(); } catch (e) { }
 function quit() {
 if (!Z) return;
 close(); Z = null;
-if (!(R.openMapCh && R.openMapCh(2, 4))) { G.state = 'title'; G.stateT = 0; }
+var gf = G.gaiFrom; G.gaiFrom = null;
+if (!(R.openMapCh && R.openMapCh(gf != null ? gf : 2, gf != null ? R.mapGai(gf) : 4))) { G.state = 'title'; G.stateT = 0; }
 }
 function onMsg(e) {
 var d = e && e.data; if (!d || d.type !== 'rebell-escape' || !Z) return;
@@ -32817,6 +32825,7 @@ R.snd('select');
 var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
 var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
 if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }
+else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }
 else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);
 else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }
 else if (CS.ch && CS.ch !== 1 && R.openMapCh) {
