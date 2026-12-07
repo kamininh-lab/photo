@@ -1678,7 +1678,7 @@
   R.newGame = function () {
     G.pl = newPlayer(); G.time = 0; G.kills = 0; G.maxCombo = 0; G.helpT = 60 * 14; G.respawn = null;
     G.unlocked = 0; G.ranks = {}; G.S = R.STAGES[0];
-    G.ch2Open = false; G.pro3Seen = false; G.honokaMet = false; G.mapSeen = null;      // つづきコードを読んだあとに「はじめから」を選んでも、前の進み具合が残らないように（64_save.js の apply は、このあとで上書きする）
+    G.gaiFrom = null; G.ch2Open = false; G.pro3Seen = false; G.honokaMet = false; G.mapSeen = null;      // つづきコードを読んだあとに「はじめから」を選んでも、前の進み具合が残らないように（64_save.js の apply は、このあとで上書きする）
     if (R.openMap) R.openMap(-1, false);      // 全体マップへ（62_map.js）。第1話のマスで決定を押すと、紅と蒼の会話からステージが始まる
     else R.startStage(0, false, 'stage1');
   };
