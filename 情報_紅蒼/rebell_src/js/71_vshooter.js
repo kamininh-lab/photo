@@ -341,11 +341,11 @@
   function updPlayer() {
     var s = I.down.dash ? 1.1 : 2.2, mx = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), my = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0), x0 = Z.x;
     if (mx && my) { mx *= 0.7071; my *= 0.7071; }
-    var dg = I.drag; if (dg && (dg.dx || dg.dy)) { Z.x += dg.dx / 4; Z.y += dg.dy / 4; dg.dx = 0; dg.dy = 0; }
+    var dg = I.drag; if (dg && (dg.dx || dg.dy)) { Z.x += dg.dx * 1.5; Z.y += dg.dy * 1.5; dg.dx = 0; dg.dy = 0; }      // 指でなぞった量（320x180 のドット）→ この画面（480x270）のドット。2026-12-07: 前は / 4 で、指の 6 分の 1 しか動かなかった
     Z.x = clamp(Z.x + mx * s, 14, FW - 14); Z.y = clamp(Z.y + my * s, 20, FH - 16);
     Z.bank += (clamp((Z.x - x0) / 2.2, -1, 1) - Z.bank) * 0.18;      // 横へ動くと、少し傾く（-1 = 左、1 = 右）
     if (Z.cd > 0) Z.cd--; if (Z.inv > 0) Z.inv--; if (Z.swapCd > 0) Z.swapCd--; if (Z.swapT > 0) Z.swapT--;
-    if (I.down.attack || I.down.jump || I.down.shot || Z.auto) fire();
+    if (I.down.attack || I.down.jump || I.down.shot || Z.auto || (dg && dg.on)) fire();      // タッチでは、画面にさわっているあいだ撃ちつづける（喜入と同じ。2026-12-07）
   }
   function hurtPlayer() {
     if (Z.inv > 0 || Z.crossT > 0 || (R.VShooter.debug && R.VShooter.debug.god)) return;
@@ -558,7 +558,8 @@
       U.T(g, here, 256, 732, 36, '#7af3ff', 'center', U.MIN, '#120a30', 6);
       // 操作の案内（左下）
       card(g, 16, 770, 480, 286, '#7af3ff');
-      [['移動', '←→↑↓ / WASD'], ['ショット', 'J / Z（押したまま）'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']].forEach(function (k, n) {
+      (I.touchOn ? [['移動', '画面をなぞる'], ['ショット', 'さわっている間'], ['切りかえ', '交代'], ['紅蒼交錯', '交錯'], ['回復薬', '薬'], ['ポーズ', 'Ⅱ']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
+        : [['移動', '←→↑↓ / WASD'], ['ショット', 'J / Z（押したまま）'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']]).forEach(function (k, n) {
         U.T(g, k[0], 30, 818 + n * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g, k[1], 180, 818 + n * 42, 24, '#7af3ff', 'left', U.font, '#120a30', 4);
       });
       // 右: 得点・連鎖・咲・たまりん・道のりの地図
@@ -627,10 +628,11 @@
     if (Z.paused) {
       g.fillStyle = 'rgba(6,3,22,0.66)'; g.fillRect(0, 0, 1920, 1080);
       U.T(g, 'PAUSE', 960, 300, 96, '#ffffff', 'center', U.SERIF, '#ff4fb0', 10);
-      [['←→↑↓ / W A S D', '移動'], ['J / Z / Space', 'ショット（押したまま）'], ['Q / E', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['F / V（K / X でも）', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['1 / R', '回復薬'], ['Shift / L / C', 'ゆっくり動く（当たる所が見える）'], ['Esc / P', 'ポーズ']].forEach(function (k, n2) {
+      (I.touchOn ? [['画面をなぞる', '移動（指の動きに合わせて動く）'], ['さわっている間', 'ショット'], ['交代', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['交錯', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['薬', '回復薬'], ['Ⅱ', 'ポーズ（画面をさわると、つづける）']]
+        : [['←→↑↓ / W A S D', '移動'], ['J / Z / Space', 'ショット（押したまま）'], ['Q / E', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['F / V（K / X でも）', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['1 / R', '回復薬'], ['Shift / L / C', 'ゆっくり動く（当たる所が見える）'], ['Esc / P', 'ポーズ']]).forEach(function (k, n2) {
         U.T(g, k[0], 880, 400 + n2 * 46, 28, '#7af3ff', 'right', U.font, '#120a30', 6); U.T(g, k[1], 910, 400 + n2 * 46, 28, '#ffffff', 'left', U.font, '#120a30', 6);
       });
-      U.T(g, 'オート連射: ' + (Z.auto ? 'ON' : 'OFF') + '（J / Z で切りかえ）', 960, 780, 30, Z.auto ? '#7cd8a8' : '#ffffff', 'center', U.font, '#120a30', 6);
+      if (!I.touchOn) U.T(g, 'オート連射: ' + (Z.auto ? 'ON' : 'OFF') + '（J / Z で切りかえ）', 960, 780, 30, Z.auto ? '#7cd8a8' : '#ffffff', 'center', U.font, '#120a30', 6);
       U.T(g, '当たるのは、マンタのまん中の小さな点だけ', 960, 840, 26, '#c8c0f0', 'center', U.font, '#120a30', 5);
     }
     fade(g);

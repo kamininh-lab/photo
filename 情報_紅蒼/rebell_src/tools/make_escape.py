@@ -1,5 +1,5 @@
 # REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
-#   art/参照ゲーム/校内探索.html（3D 一人称で校舎を歩くゲーム）に、rebell_src/escape/ の esc_game.js・esc_talk.js・esc_dread.js と esc.css を差しこみ、
+#   art/参照ゲーム/校内探索.html（3D 一人称で校舎を歩くゲーム）に、rebell_src/escape/ の esc_game.js・esc_talk.js・esc_dread.js・esc_touch.js と esc.css を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 import io, os, re, sys
@@ -11,6 +11,7 @@ OUT = os.path.join(ROOT, 'hime_escape.html')
 ESC_JS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_game.js')
 ESC_TALK = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_talk.js')      # 城で働く人たちとの会話・玉座の声・調べられる物
 ESC_DREAD = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_dread.js')    # 灯り・気配・さまよう「何か」・落とし格子
+ESC_TOUCH = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_touch.js')    # 指（スマホ・タブレット）とゲームパッドの操作（2026-12-07）
 ESC_CSS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc.css')
 
 def read(p):
@@ -48,6 +49,10 @@ rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G);")
 rep("  pass('blend');\n", "  pass('blend'); ESC.fx(vp, eye, E, time);\n")
 # --- 歩く：速さ・目の高さ・落ちたとき ---
 rep("sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : (run ? S[1] : S[0]);", "sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);")
+# 指のスティック・パッドの左スティック（esc_touch.js の ESC.ax）を、WASD に足す。倒し方が小さいと、ゆっくり歩く（もとの式は、長さが 1 をこえたときだけ 1 にそろえる）
+rep("const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);",
+    "const f = clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + ESC.ax.f, -1, 1), s = clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + ESC.ax.s, -1, 1);")
+rep("const run = keys.ShiftLeft || keys.ShiftRight, S = CF_SP[CF.sp],", "const run = keys.ShiftLeft || keys.ShiftRight || ESC.ax.run, S = CF_SP[CF.sp],")
 rep("  let ty = P.y + 1.6;", "  let ty = P.y + ESC.eyeH();")
 rep("if (P.y < -40) { tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw); return; }", "if (P.y < -40) { ESC.respawn(); return; }")
 rep("if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded) {", "if ((ST.jumpQ || (keys.Space && !P.jumped)) && P.grounded && !ESC.crouch && !ESC.busy && !ESC.hidden && !ESC.carry) {")
@@ -120,8 +125,8 @@ rep("function shelf(x0, z0, x1, z1, y, h, mat) { box(", "function shelf(x0, z0, 
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading"></div>')      # 読みこみ中も、文字は出さない
-# --- 差しこむ（3 つとも、同じ script の中。あとの 2 つは、esc_game.js から呼ばれる）---
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\naddEventListener('load', () => setTimeout(boot, 30));")
+# --- 差しこむ（4 つとも、同じ script の中。あとの 3 つは、esc_game.js から呼ばれる）---
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:
