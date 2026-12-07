@@ -240,7 +240,7 @@
     var m = G.map, I = R.input; if (!m) { R.openMap(0, false); return; }
     var C = CH[m.ch || 0], free = !!C.free, max = unl(C, m.ch || 0);
     if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
-    m.t++; if (m.newT > 0) m.newT--;
+    m.t++; if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
     if (m.to !== null) {      // 道のりに沿って走る
       var goal = goalD(C, m), p0 = at(C, m.d);
@@ -264,6 +264,7 @@
       if (k >= 0 && k <= max && k < C.NODE.length) m.to = k;
       else if (k >= C.NODE.length && nextOpen(ci)) { R.snd('select'); R.openMapCh(ci + 1, -1); }      // 章の最後のマスから先へ: 次の章のマップ
       else if (k < 0 && ci >= 2) { R.snd('select'); m.to = -1; }      // 第2章から第1章へは戻れない（帝国から追われているため。ユーザーの設定）      // 第3章・第4章の最初のマスから前へ: 道の入口（画面の外）まで歩いて、前の章のマップへ（着いたら上の m.to < 0。2026-12-07 までは、すぐに切りかえていた）
+      else if (k < 0 && ci === 1) { R.snd('deny'); m.noBackT = 150; }      // 2026-12-07「第2から第1章に戻ろうとすると、メッセージ付きで戻れなくして」（帝国から追われているため）
       else R.snd('deny');
     }
     else if (ok && m.t > 24) {
@@ -375,6 +376,13 @@
     else if (rk) { T(g, 'CLEAR', rx, iy + 42, 26, GOLD, 'right', U.font, '#120a30', 5); T(g, 'RANK ' + rk, rx, iy + 86, 44, GOLD, 'right', U.font, '#120a30', 6); }
     else if ((t >> 4) % 2) T(g, 'NEW !', rx, iy + 66, 40, PINK, 'right', U.font, '#120a30', 6);
     if (!moving && m.wait <= 0 && rd && (t >> 5) % 2 === 0) T(g, 'Enter / Space ： 出発', rx, iy + ih - 16, 28, '#ffffff', 'right', U.font, '#120a30', 5);
+    if (m.noBackT > 0) {      // 第2章の最初のマスで ←: 第1章へは戻れない（帝国から追われている）
+      var na = Math.min(1, m.noBackT / 20, (150 - m.noBackT) / 8);
+      g.globalAlpha = na; panel(g, 460, 430, 1000, 170, 18, 'rgba(14,8,40,.92)', '#ff6a8a', 5);
+      T(g, '帝国の追っ手が、鹿児島市を見張っている。', 960, 500, 40, '#ffffff', 'center', U.font, '#120a30', 6);
+      T(g, 'いまは、第1章へは戻れない。', 960, 562, 36, '#ff9ab8', 'center', U.font, '#120a30', 6);
+      g.globalAlpha = 1;
+    }
     if (m.newT > 0 && m.wait <= 0 && m.newT > 60) T(g, '新しい道が開いた！', C.newAt[0], C.newAt[1], 54, (t >> 3) % 2 ? '#ffffff' : GOLD, 'center', U.font, '#120a30', 9);
     if (t < 24) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 24) + ')'; g.fillRect(0, 0, 1920, 1080); }      // 暗い画面から現れる
     g.restore();
