@@ -66,6 +66,12 @@
   #touch.race button[data-act="special"]::after, #touch.chase button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
   #touch.race button[data-act="down"] { bottom: 22% !important; border-color: rgba(255,255,255,.55); }
   #touch.race button[data-act="down"]::after { content: "減速"; font-size: 2.2vmin; }
+  /* カモメに乗って嵐の海を越える（第4章 第1話 与論港。80_gull.js）の間（2026-12-07）: 攻撃はなし。「跳ぶ」は羽ばたく（押しっぱなしで続けて羽ばたく）、◀ ▶ 前後、▼ 急降下、
+     「特技」は紅蒼交錯（風の結界）、交代・薬・Ⅱ。攻撃・遠距離・ダッシュ・晶・交錯（小）は使わない（90_main.js が gull を付ける） */
+  #touch.gull button[data-act="attack"], #touch.gull button[data-act="shot"], #touch.gull button[data-act="dash"], #touch.gull button[data-act="crystal"], #touch.gull button[data-act="cross"] { display: none; }
+  #touch.gull button[data-act="jump"], #touch.gull button[data-act="special"] { font-size: 0; border-color: rgba(191,246,255,.9); }
+  #touch.gull button[data-act="jump"]::after { content: "羽ばたく"; font-size: 2.0vmin; }
+  #touch.gull button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

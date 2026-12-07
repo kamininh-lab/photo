@@ -355,6 +355,16 @@
       //   2026-12-06 の要望。古仁屋のあと、第4章へ移るときに自動で始まる（gaiden2。62_map.js の R.gaiden2Start）。マップのマスは無い
       id: 'himeEscape', ch: 3, gaiden2: true, shooter: 'hime', title: '外伝　？？？の脱出', sub: 'SIDE STORY  -  THE ESCAPE', bgm: 'moon', len: 480,
       ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
+    },
+    {
+      // 第4章 第1話（与論港）: カモメに乗って、夜明けの嵐の海を越える横スクロール。shooter: 'gull' = R.Gull（80_gull.js）が受けもつ。
+      //   2026-12-07 の要望「ステージ1はバルーンファイトのようなカモメにふわふわ乗って、障害物をよけていく横スクロールアクションにしたい。」（似せるのは、羽ばたいて浮く動きだけ）
+      //   ユーザーが選んだこと: 咲がマンタで並んで飛ぶ（カモメを呼ぶ・道案内と回復）/ 与論へのフェリーが帝国の封鎖で止まる → 与論港でゴール / 障害物は 嵐・帝国の空の部隊・岩と船・海の生き物 /
+      //   攻撃なし / 終わりに帝国の大きな飛空艇を雷雲の下へ誘いこむ / 一羽ずつ乗る（紅は力強く、蒼は軽い）/ 夜明けの嵐 → 朝の与論 / 2P は嵐で来られない。
+      //   数字・区間・飛空艦の名前・会話（yoron・yoron_boss・yoron_end）は、私の解釈（80_gull.js の頭に説明）。
+      //   曲は嵐の gull_storm（2026-12-07 のつづきの要望「嵐の騒然としたステージにして」）。ジズを落として朝になると、80_gull.js が gull へ切りかえる
+      id: 'yoron', ch: 4, shooter: 'gull', title: '第1話　与論港　嵐の海をカモメで', sub: 'STAGE 1  -  STORM CROSSING TO YORON PORT', bgm: 'gull_storm', len: 480,
+      talk: 'yoron', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
   ];
 
