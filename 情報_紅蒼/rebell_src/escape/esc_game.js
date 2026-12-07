@@ -1396,13 +1396,32 @@ ESC.begin = function () {
   const c = ESC.cp(); tp(c.x, c.y, c.z, c.yaw === undefined ? 0 : c.yaw); ST.t = ESC.savedT || 0;
   for (const g of ESC.guards) escResetGuard(g);
   escStealthReset();
-  // 題も、前置きの語りも、置き手紙の読み上げも出さない。目をあけたら、もう幽閉の間（手紙は、机の上で読める。x_escape_talk.js の ESC_LOOK）
+  // 題も、置き手紙の読み上げも出さない。目をあけたら、もう幽閉の間（手紙は、机の上で読める。x_escape_talk.js の ESC_LOOK）。
+  //   2026-12-07 から、幽閉の間から始めるときは、主人公のひとりごと（escOpening）から
   ESC.p3T = 0; ESC.voiceT = 0; ESC.rushT = 0; ESC.t0 = ESC.t;
   if (ESC.phase >= 1) ESC.ev |= 1;               // 鍵をひとつでも持っているなら、亥の刻の鐘は、もう鳴ったあと
   escDreadReset(true);
   ESC.orbs(); ESC.objText();
   if (ESC.phase > 0) toast('つづきから', '鍵 ' + ESC.phase + ' / 3　' + ESC.objLine());
+  else escOpening();
 };
+// はじまりの、主人公のひとりごと（2026-12-07 の要望「第3章の外伝は、このみ姫のセリフからスタートして」）。
+//   鍵をまだ 1 つも持っていないとき（幽閉の間から始めるとき）だけ。名前は「？？？」のまま、顔は出す。台詞は作り手の解釈
+function escOpening() {
+  let n = 0;
+  const go = () => {
+    if (ESC.won || ESC.phase > 0) return;
+    if (!escTalkStart({ who: '', lines: [
+      ['', '（かちり、と錠の外れる音。重い扉が、細く開いた）'],
+      ['me@surprise', '……え？　扉が……開いている……？'],
+      ['me@worry', 'だれが、開けてくれたの……？　見張りの足音は、聞こえなかったのに。'],
+      ['me@lonely', 'この部屋の窓から、ずっと月を見ていました。……外で見る月は、どんな色なのでしょう。'],
+      ['me@resolve', '――ううん。考えるのは、あと。門の結界をこえれば、城の外へ出られる。'],
+      ['me@resolve', '今夜しか、ない。……わたしは、ここから出ます。'],
+    ] }) && n++ < 50) setTimeout(go, 200);      // まだ始められない（読みこみ中など）ときは、少し待って、もう一度
+  };
+  setTimeout(go, 700);
+}
 ESC.respawn = function () {
   const c = ESC.cp(); tp(c.x, c.y, c.z, c.yaw === undefined ? 0 : c.yaw); ST.room = undefined; ESC.crouch = false;
   for (const g of ESC.guards) escResetGuard(g);
