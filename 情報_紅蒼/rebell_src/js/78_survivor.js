@@ -199,6 +199,7 @@
     Z.en.forEach(function (e) { if (e.dead) return; var gx = clamp(Math.floor(e.x / GC), 0, GW - 1), gy = clamp(Math.floor(e.y / GC), 0, GH - 1); GRID[gy * GW + gx].push(e); });
   }
   function near(x, y, r, fn) {
+    if (!GRID) gridBuild();      // ページを開いてはじめての 1 コマ目は、gridBuild より先に updPlayer（交代の衝撃など）がここへ来る。前は GRID が null で例外になり、画面の左下に赤い字が出ていた（2026-12-08）
     var x0 = clamp(Math.floor((x - r - 16) / GC), 0, GW - 1), x1 = clamp(Math.floor((x + r + 16) / GC), 0, GW - 1), y0 = clamp(Math.floor((y - r - 16) / GC), 0, GH - 1), y1 = clamp(Math.floor((y + r + 16) / GC), 0, GH - 1);
     for (var gy = y0; gy <= y1; gy++) for (var gx = x0; gx <= x1; gx++) { var L = GRID[gy * GW + gx]; for (var i = 0; i < L.length; i++) if (!L[i].dead) fn(L[i]); }
   }
