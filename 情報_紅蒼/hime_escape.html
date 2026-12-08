@@ -8151,9 +8151,10 @@ function escHudDrones(g, cx, cy, R) {
 }
 // ---------- お守りの短刀を描く（画面の右下。2026-12-08）----------
 // 形: 鞘を払った合口（つばのない短刀）。刃は平造りで、刃文がゆらぐ。はばきと縁は金、柄は白い鮫皮に紅の糸の菱巻き、柄頭は金。
-//     縁（柄の口の金）に結んだ紅い紐で、白い錦のお守り（金の蓮）と、紅い房がさがる（衣の紅い房に、そろえた）。手は、白い袖から出ている（衣の白と金）
+//     柄頭の環（かん）に通した紅い紐で、白い錦のお守り（金の蓮）と、紅い房がさがる（衣の紅い房に、そろえた）
+//     手と腕は描かない。短刀だけが、画面の右下にうかぶ（2026-12-08 の要望「短刀の腕が不自然なので、腕は表現せず、短刀のみ表示させて」）
 //     歩くとゆれ、見まわすと少しおくれてついてくる。会話・戸棚の中・見張りを引きずるあいだは、下ろす
-//     パソコンでは、右下の丸い地図（約 230px）にかからないよう、その左に持つ。袖は手首から肩のほうへ、決まった長さでのびる（手が動いても、のび縮みしない）
+//     パソコンでは、右下の丸い地図（約 230px）にかからないよう、その左に置く
 // 動き（ESC_BL.k）: take = 振りあげて、柄頭で打ちおろす（打つところは、まん中の知らせの枠より上）　parry = 右から左へ払って、受け流す（火花）　swing = 空を切る
 //   [時刻, 横, たて（1000 分の 1 画面）, 回り（ラジアン）, 大きさ]
 const ESC_BLK = {
@@ -8190,12 +8191,12 @@ function escHudBlade(g, W, H) {
   B.amC = null; B.midC = null;
   if (B.low > 0.985 && !B.k) { B.am = null; return; }                         // 下ろしている（見えない）
   const u = Math.min(W, H) / 1000, touch = typeof ESCT === 'object' && ESCT.on;
-  // もとの位置（手のまん中）・向き・大きさ。歩くと上下にゆれ、見まわすと少しおくれる
+  // もとの位置（柄のまん中）・向き・大きさ。歩くと上下にゆれ、見まわすと少しおくれる
   const wk = Math.min(1, sp / 4.5), run = sp > 5 ? 1 : 0, ck = ESC.crouchK || 0;
-  const bx = touch ? W * 0.62 : Math.min(W - Math.max(300 * u, W * 0.2), W - 236 - 160 * u), by = H - 205 * u;      // パソコンは、丸い地図（右下 214px）の左
+  const bx = touch ? W * 0.62 : Math.min(W - Math.max(300 * u, W * 0.2), W - 236 - 110 * u), by = H - 205 * u;      // パソコンは、丸い地図（右下 214px）の左
   const x0 = bx - clamp(B.yv * 26, -60, 60) * u + Math.sin(B.ph) * 7 * wk * u;
   const y0 = by + Math.abs(Math.cos(B.ph)) * 11 * wk * (1 + run * 0.6) * u + Math.sin(ESC.t * 1.7) * 2.5 * u + ck * 26 * u + clamp(P.pitch, -1, 1) * 22 * u + B.low * 560 * u;
-  const r0 = -0.5 - clamp(B.yv * 0.035, -0.18, 0.18) + ck * 0.08 + B.low * 0.35, k0 = 0.78 * u * (touch ? 0.86 : 1);
+  const r0 = -0.5 - clamp(B.yv * 0.035, -0.18, 0.18) + ck * 0.08 + B.low * 0.35, k0 = 0.9 * u * (touch ? 0.86 : 1);
   const pose = t => { const q = B.k ? escBladeKey(B.k, t) : [0, 0, 0, 1]; return { x: x0 + q[0] * u, y: y0 + q[1] * u, r: r0 + q[2], s: k0 * q[3] }; };
   const ps = pose(B.t), cs = Math.cos(ps.r), sn = Math.sin(ps.r);
   const X = (lx, ly) => ps.x + (lx * cs - ly * sn) * ps.s, Y = (lx, ly) => ps.y + (lx * sn + ly * cs) * ps.s;
@@ -8217,7 +8218,7 @@ function escHudBlade(g, W, H) {
       g.fillStyle = 'rgba(255,238,220,' + (a0 * Math.pow(i / N, 1.6)).toFixed(3) + ')'; g.fill();
     }
   }
-  // ---- 短刀（手のまん中が原点。刃は上＝−y、柄頭は下＝＋y。刃は左がわ、棟は右がわ）----
+  // ---- 短刀（柄のまん中が原点。刃は上＝−y、柄頭は下＝＋y。刃は左がわ、棟は右がわ）----
   g.save(); g.translate(ps.x, ps.y); g.rotate(ps.r); g.scale(ps.s, ps.s);
   g.beginPath();
   g.moveTo(-12, -70); g.lineTo(-10.5, -250); g.quadraticCurveTo(-9, -292, 3, -303); g.quadraticCurveTo(10, -283, 11.5, -262); g.lineTo(12.5, -70); g.closePath();
@@ -8244,8 +8245,6 @@ function escHudBlade(g, W, H) {
   g.strokeStyle = c(66, 40, 10, 0.9); g.lineWidth = 1; g.stroke();
   g.strokeStyle = c(255, 242, 196, 0.45); for (let i = -9; i <= 9; i += 6) { g.beginPath(); g.moveTo(i - 3, -55); g.lineTo(i + 3, -69); g.stroke(); }
   g.fillStyle = gold(); g.fillRect(-16, -52, 32, 9); g.strokeStyle = c(66, 40, 10, 0.9); g.strokeRect(-16, -52, 32, 9);
-  g.strokeStyle = c(176, 22, 44); g.lineWidth = 2.8; g.lineCap = 'butt';                                  // お守りの紐を、縁に二重に結ぶ
-  g.beginPath(); g.moveTo(-16.5, -50.5); g.lineTo(16.5, -47.5); g.moveTo(-16.5, -46.5); g.lineTo(16.5, -43.5); g.stroke(); g.lineCap = 'round';
   // 柄：白い鮫皮に、紅の糸の菱巻き
   g.beginPath(); g.moveTo(-15, -43); g.quadraticCurveTo(-13, 12, -15.5, 70); g.lineTo(15.5, 70); g.quadraticCurveTo(13, 12, 15, -43); g.closePath();
   g.fillStyle = c(232, 224, 210); g.fill();
@@ -8261,48 +8260,10 @@ function escHudBlade(g, W, H) {
   g.fillStyle = gold(); g.fill(); g.strokeStyle = c(66, 40, 10, 0.9); g.lineWidth = 1; g.stroke();
   g.beginPath(); g.arc(0, 78, 4.2, 0, 7); g.strokeStyle = c(110, 66, 14); g.lineWidth = 1.2; g.stroke();
   g.beginPath(); g.arc(0.8, 77.4, 1.8, 0.5, 5.2); g.stroke();
+  g.beginPath(); g.arc(0, 95, 4.4, 0, 7); g.strokeStyle = c(196, 146, 52); g.lineWidth = 2.4; g.stroke();      // 柄頭の環（お守りの紐を通す）
   g.restore();
-  // ---- 袖（白い衣に金の縁。手首から、画面の外の右下の肩のほうへ。長さは決まっていて、手といっしょに動く）----
-  const wx = X(30, 50), wy = Y(30, 50), shx = bx + 520 * u, shy = by + 1100 * u;
-  let fdx = shx - wx, fdy = shy - wy; { const fl = Math.hypot(fdx, fdy) || 1; fdx /= fl; fdy /= fl; }
-  const ax = wx + fdx * 760 * u, ay = wy + fdy * 760 * u;                                                  // ひじのほう（いつも画面の外）
-  const fnx = -fdy, fny = fdx, cxx = wx + fdx * 20 * ps.s, cyy = wy + fdy * 20 * ps.s, hw = 46 * ps.s, fw = 82 * u;
-  g.beginPath();
-  g.moveTo(cxx + fnx * hw, cyy + fny * hw);
-  g.quadraticCurveTo((cxx + ax) / 2 + fnx * (hw + fw) * 0.62, (cyy + ay) / 2 + fny * (hw + fw) * 0.62, ax + fnx * fw, ay + fny * fw);
-  g.lineTo(ax - fnx * fw, ay - fny * fw);
-  g.quadraticCurveTo((cxx + ax) / 2 - fnx * (hw + fw) * 0.5, (cyy + ay) / 2 - fny * (hw + fw) * 0.5, cxx - fnx * hw, cyy - fny * hw);
-  g.closePath();
-  { const up = fny < 0 ? 1 : -1, sg = g.createLinearGradient(cxx + fnx * hw * up, cyy + fny * hw * up, cxx - fnx * hw * up, cyy - fny * hw * up);
-    sg.addColorStop(0, c(240, 236, 246)); sg.addColorStop(0.6, c(198, 190, 210)); sg.addColorStop(1, c(128, 118, 146)); g.fillStyle = sg; g.fill(); }
-  g.strokeStyle = c(150, 140, 168, 0.55); g.lineWidth = 2 * u;                                            // しわ
-  for (const k of [-0.35, 0.25]) { g.beginPath(); g.moveTo(cxx + fdx * 30 * ps.s + fnx * hw * k, cyy + fdy * 30 * ps.s + fny * hw * k); g.quadraticCurveTo((cxx + ax) / 2 + fnx * fw * k * 1.3, (cyy + ay) / 2 + fny * fw * k * 1.3, ax + fnx * fw * k, ay + fny * fw * k); g.stroke(); }
-  { const ex = cxx + fdx * 16 * ps.s, ey = cyy + fdy * 16 * ps.s, e2 = 1.08;                             // 金の縁取り（袖口の少し奥）
-    g.strokeStyle = c(214, 164, 64); g.lineWidth = 7 * ps.s; g.lineCap = 'butt';
-    g.beginPath(); g.moveTo(ex + fnx * hw * e2, ey + fny * hw * e2); g.lineTo(ex - fnx * hw * e2, ey - fny * hw * e2); g.stroke();
-    g.strokeStyle = c(120, 76, 20, 0.8); g.lineWidth = 1.2 * ps.s; g.beginPath(); g.moveTo(ex + fnx * hw * e2 + fdx * 4 * ps.s, ey + fny * hw * e2 + fdy * 4 * ps.s); g.lineTo(ex - fnx * hw * e2 + fdx * 4 * ps.s, ey - fny * hw * e2 + fdy * 4 * ps.s); g.stroke(); g.lineCap = 'round'; }
-  g.fillStyle = c(46, 34, 56); g.beginPath(); g.ellipse(cxx, cyy, hw, 11 * ps.s, Math.atan2(fny, fnx), 0, 7); g.fill();      // 袖口の内がわ（暗い）
-  // ---- 手（柄をにぎる。手の甲は右、指は柄の前をまわる）----
-  g.save(); g.translate(ps.x, ps.y); g.rotate(ps.r); g.scale(ps.s, ps.s);
-  const sk = g.createLinearGradient(-20, -44, 52, 56); sk.addColorStop(0, c(250, 220, 206)); sk.addColorStop(0.55, c(226, 182, 164)); sk.addColorStop(1, c(164, 112, 100));
-  const ln = c(138, 88, 78, 0.85);
-  { const lx = ((cxx - ps.x) * cs + (cyy - ps.y) * sn) / ps.s, ly = (-(cxx - ps.x) * sn + (cyy - ps.y) * cs) / ps.s;      // 手首（袖口の中まで）
-    g.strokeStyle = sk; g.lineWidth = 36; g.beginPath(); g.moveTo(26, 28); g.lineTo(lx, ly); g.stroke(); }
-  g.fillStyle = sk; g.beginPath();                                                                         // 手の甲
-  g.moveTo(8, -42); g.quadraticCurveTo(38, -47, 46, -18); g.quadraticCurveTo(51, 20, 40, 46); g.quadraticCurveTo(26, 58, 10, 50); g.closePath(); g.fill();
-  g.strokeStyle = ln; g.lineWidth = 1.3; g.stroke();
-  for (let i = 0; i < 4; i++) {                                                                            // 指（4 本。柄の前をまわって、先が左で丸まる）
-    const yt = -40 + i * 21.5, h = 20 - i * 1.2;
-    g.beginPath(); g.moveTo(16, yt); g.lineTo(-12, yt + 1); g.quadraticCurveTo(-21.5, yt + h / 2, -12, yt + h - 1); g.lineTo(16, yt + h); g.closePath();
-    g.fillStyle = sk; g.fill(); g.strokeStyle = ln; g.lineWidth = 1.3; g.stroke();
-    g.strokeStyle = c(255, 236, 226, 0.45); g.lineWidth = 2; g.beginPath(); g.moveTo(11, yt + 4.5); g.lineTo(-9, yt + 5); g.stroke();
-  }
-  g.beginPath(); g.moveTo(36, -28); g.quadraticCurveTo(14, -50, -6, -43); g.quadraticCurveTo(-13, -37, -5, -32); g.quadraticCurveTo(14, -30, 30, -16); g.closePath();      // 親指
-  g.fillStyle = sk; g.fill(); g.strokeStyle = ln; g.lineWidth = 1.3; g.stroke();
-  g.fillStyle = c(252, 232, 226, 0.9); g.beginPath(); g.ellipse(-4.5, -38.5, 4.2, 2.6, -0.35, 0, 7); g.fill();      // 爪
-  g.restore();
-  // ---- お守り（縁の左に結んだ紐でさがり、手の前でゆれる。柄頭は袖口のかげになるので、見えるところに結んだ）----
-  const pmx = X(-16, -47), pmy = Y(-16, -47), L1 = 30 * ps.s, L2 = 34 * ps.s, G = 2400 * u, d2 = dt * dt;
+  // ---- お守り（柄頭の環から紐でさがる。ゆれる）----
+  const pmx = X(0, 99), pmy = Y(0, 99), L1 = 30 * ps.s, L2 = 34 * ps.s, G = 2400 * u, d2 = dt * dt;
   if (!B.am) B.am = { x: pmx, y: pmy + L1, px: pmx, py: pmy + L1, x2: pmx, y2: pmy + L1 + 36 * ps.s + L2, px2: pmx, py2: pmy + L1 + 36 * ps.s + L2 };
   const A = B.am;
   { const vx = (A.x - A.px) * 0.95, vy = (A.y - A.py) * 0.95; A.px = A.x; A.py = A.y; A.x += vx; A.y += vy + G * d2; }
