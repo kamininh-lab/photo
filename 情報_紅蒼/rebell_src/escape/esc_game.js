@@ -15,7 +15,7 @@ const ESC = {
   on: true, speaker: ESC_ME, phase: 0, docs: 0, docN: 0, busy: false, crouch: false, alert: 0, ready: false, won: false,
   guards: [], t: 0, noiseT: 0, caughtN: 0, sayQ: [], beatT: 0, embedded: false,
   lv: 0, lvT: 0, hp: 3, ifr: 0, hitK: 0, kb: null, hidden: null, carry: null, bag: { s: 0, c: 0 }, cloakT: 0, clouds: [], bomb: null, got: [], pf: 0,
-  stat: { al: 0, dn: 0, sm: 0, ck: 0, ps: 0, wr: 0 }, drones: [], spots: [], items: [], pass: [], lastSeen: null,
+  stat: { al: 0, dn: 0, sm: 0, ck: 0, ps: 0, wr: 0, pr: 0 }, drones: [], spots: [], items: [], pass: [], lastSeen: null,      // pr = 短刀で受け流した回数（2026-12-08）
   tk: 0, ev: 0, talk: null, p3T: 0, rushT: 0,      // tk = 話した相手（ビット）　ev = 起きた出来事（1 = 亥の刻の鐘）　p3T = 鍵が三つそろってからの秒数　rushT = 工房へ駆けつけてくるまでの知らせ
 };
 const ESC_SAVE = 'rebell_hime_escape_v1';
@@ -247,7 +247,7 @@ function escResetGuard(g) {
   g.yaw = g.post ? (g.d.look ? g.d.look[0] * Math.PI / 180 : 0) : 0;
   if (g.path && g.path.length > 1) g.yaw = Math.atan2(NV.x[g.path[1]] - g.x, -(NV.z[g.path[1]] - g.z));
   g.downT = 0; g.stash = null; g.found = null; g.body = null; g.daze = 0; g.wind = 0; g.cd = 0; g.knowHide = null; g.sweep = 0; g.check = null; g.spK = 1; g.inv = 0; g.back = 0; g.peeked = 0;
-  g.woke = 0; g.rush = 0; g.hy = 0;
+  g.woke = 0; g.rush = 0; g.hy = 0; g.stag = 0;
 }
 const angD = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const _gp = { x: 0, y: 0, z: 0 }, _go = { floor: 0, ceil: 0 };
@@ -287,6 +287,7 @@ function escResume(g) {                       // もとの巡回へ戻る
 }
 function escGuardTick(g, dt, PS) {
   if (g.st === 'down' || g.st === 'carried') return escDownTick(g, dt);
+  if (g.stag > 0) { g.stag -= dt; g.sp = 0; g.seen = false; if (g.daze > 0) g.daze -= dt; return; }      // 短刀で受け流されて、よろめいている（目も見えない。escParry）
   const dx = P.x - g.x, dz = P.z - g.z, dy = P.y - g.y, dist = Math.hypot(dx, dz), chase = g.st === 'chase';
   // 煙の中では、むせて目が見えず、足も鈍る
   const sm = ESC.clouds.length > 0 && escInSmoke(g.x, g.y, g.z);
@@ -439,7 +440,16 @@ function escSfx(kind, v) {
   else if (kind === 'wake') { auTone(t, 1.8, 36, 70, 0.3, 0.3, d, 'sawtooth'); auNoise(t, 1.6, 'lowpass', 400, 1, 0.14, 0.4, d); auTone(t + 1.5, 0.7, 880, 220, 0.07, 0.01, d, 'square'); }
   else if (kind === 'swing') { auNoise(t, 0.22, 'bandpass', 1400, 1.5, 0.07, 0.12, d); auTone(t + 0.1, 0.12, 300, 180, 0.03, 0.01, d, 'triangle'); }
   else if (kind === 'hit') { auTone(t, 0.25, 160, 50, 0.3, 0.004, d, 'square'); auNoise(t, 0.2, 'lowpass', 900, 1, 0.2, 0.004, d); auTone(t + 0.02, 0.35, 900, 300, 0.04, 0.01, d, 'sawtooth'); }
-  else if (kind === 'takedown') { auNoise(t, 0.5, 'bandpass', 600, 2, 0.06, 0.08, d); auTone(t, 0.6, 520, 260, 0.04, 0.05, d, 'sine'); auTone(t + 0.3, 0.3, 70, 40, 0.25, 0.01, d); }
+  else if (kind === 'takedown') {               // 短刀の柄で打つ：振りおろす風の音 → にぶい音と、金具の小さな音 → 倒れる音（2026-12-08。それまでは眠りの香の音）
+    auNoise(t, 0.16, 'bandpass', 2000, 1.2, 0.05, 0.012, d);
+    auTone(t + 0.2, 0.16, 120, 55, 0.32, 0.003, d); auNoise(t + 0.2, 0.08, 'lowpass', 700, 1, 0.14, 0.002, d); auBell(100, t + 0.2, 0.012, 0.25, d);
+    auTone(t + 0.6, 0.3, 70, 40, 0.25, 0.01, d);
+  }
+  else if (kind === 'slash') { auNoise(t, 0.16, 'bandpass', 2400, 1.4, 0.07, 0.015, d); auNoise(t + 0.03, 0.1, 'highpass', 4200, 0.8, 0.03, 0.01, d); }      // 短刀を振る（空を切る）
+  else if (kind === 'parry') {                  // 短刀で受け流す：刃と刃の当たる音
+    auNoise(t, 0.05, 'highpass', 3000, 0.7, 0.2, 0.001, d); auBell(98, t, 0.08, 0.9, d); auBell(105, t + 0.005, 0.045, 0.6, d);
+    auTone(t, 0.12, 180, 90, 0.14, 0.002, d, 'triangle'); auNoise(t + 0.02, 0.35, 'bandpass', 5200, 6, 0.03, 0.01, d);
+  }
   else if (kind === 'drag') { auNoise(t, 0.35, 'lowpass', 400, 1, 0.08, 0.05, d); }
   else if (kind === 'open') { auNoise(t, 0.12, 'bandpass', 1200, 4, 0.06, 0.005, d); auTone(t, 0.2, 240, 200, 0.03, 0.01, d, 'triangle'); auNoise(t + 0.12, 0.08, 'lowpass', 500, 1, 0.06, 0.005, d); }
   else if (kind === 'dalarm') { const k = v || 0.5; for (let i = 0; i < 4; i++) { const f = i & 1 ? 1180 : 880; auTone(t + i * 0.24, 0.2, f, f, 0.05 * k + 0.001, 0.01, d, 'square'); } }
@@ -550,7 +560,8 @@ function escDocTick() {
 //  ステルスアクションの仕組み（2026-12-06 追加）
 //  ・城の警戒の段階：平常 → 発見（見張りかドローンに見つかる）→ 見失わせて 10 秒で 捜索（見失ったあたりを探しまわる）
 //    → 22 秒で 警戒（持ち場へ戻るが、目が鋭い）→ 35 秒で 平常
-//  ・E：見張りの背後で眠らせる（眠りの香）／眠った見張りを引きずる・戸棚に隠す／戸棚や大だるに隠れる／隠し通路をくぐる
+//  ・E：見張りの背後で眠らせる（お守りの短刀の柄で打つ。2026-12-08 までは眠りの香）／眠った見張りを引きずる・戸棚に隠す／戸棚や大だるに隠れる／隠し通路をくぐる
+//  ・R（クリック）：お守りの短刀。背後からなら E と同じ。振りかぶった槍・機兵の腕は、受け流す（2026-12-08 追加。下の「お守りの短刀」）
 //  ・体力 3：見張りの槍で 1、機兵の腕で 2 へる。なくなると、つかまる（鍵を取ると、もとにもどる）
 //  ・監視ドローン：前の床を光の輪で照らす。見つけると警報で見張りを呼ぶ（ドローン自身は、つかまえない）
 //  ・煙玉（G）・闇の外套（V）：城のあちこちに落ちている
@@ -627,7 +638,8 @@ function escHit(g, dmg, dir) {
   ESC.kb = { vx: Math.sin(a) * 5.5, vz: -Math.cos(a) * 5.5, t: 0.22 };
   escSfx('hit');
   if (ESC.hp <= 0) return escCaught(g);
-  toast(g.hunter ? '機兵の腕に、はじき飛ばされた！' : '槍で打たれた！', '体力 ' + ESC.hp + ' / 3　つかまる前に、逃げて');
+  const tch = typeof ESCT === 'object' && ESCT.on, pad = typeof ESCT === 'object' && ESCT.padUsed;      // 受け流しの案内は、指・パッド・キーで言いかえる
+  toast(g.hunter ? '機兵の腕に、はじき飛ばされた！' : '槍で打たれた！', '体力 ' + ESC.hp + ' / 3　' + (ESC.stat.pr || !ESC_BL.got ? 'つかまる前に、逃げて' : tch ? '振りかぶった瞬間に「短刀」をおすと、受け流せる' : '振りかぶった瞬間に ' + (pad ? 'R3' : 'R') + '（短刀）で、受け流せる'));
 }
 
 // ---------- 背後から眠らせる・引きずる ----------
@@ -644,10 +656,10 @@ function escTakeTarget() {
 }
 function escTakedown(g) {
   if (g.body) { g.body.found = null; g.body = null; }
-  g.st = 'down'; g.downT = 80; g.sp = 0; g.susp = 0; g.seen = false; g.path = null; g.wind = 0; g.check = null; g.knowHide = null; g.daze = 0;
+  g.st = 'down'; g.downT = 80; g.sp = 0; g.susp = 0; g.seen = false; g.path = null; g.wind = 0; g.check = null; g.knowHide = null; g.daze = 0; g.stag = 0;
   g.yaw = P.yaw;                                                                 // 前へ倒れる
-  ESC.stat.dn++; ESC.save(); escSfx('takedown');
-  if (!ESC.tdSaid) { ESC.tdSaid = 1; toast('見張りを眠らせた', '眠りの香で、しばらく目をさまさない。E で引きずって、戸棚に隠せる'); }
+  ESC.stat.dn++; ESC.save(); escSfx('takedown'); escBladeAnim('take', 0.5);      // お守りの短刀の柄で打つ（刃は向けない）
+  if (!ESC.tdSaid) { ESC.tdSaid = 1; setTimeout(() => toast('見張りを眠らせた', 'お守りの短刀の柄で打った。しばらく目をさまさない。E で引きずって、戸棚に隠せる'), 520); }      // 柄で打ってから
 }
 function escDownTick(g, dt) {
   g.sp = 0; g.seen = false; g.susp = 0;
@@ -777,7 +789,7 @@ function escActFind() {
   if (!ESC.ready || !ST.started || ESC.busy) return null;
   if (ESC.hidden) return { k: 'out', t: 'E：外へ出る' };
   if (ESC.carry) { const s = escSpotNear(1.4, true); return s ? { k: 'stash', t: 'E：' + (s.barrel ? '大だる' : '戸棚') + 'に隠す', o: s } : { k: 'drop', t: 'E：下ろす' }; }
-  const g = escTakeTarget(); if (g) return { k: 'take', t: 'E：眠らせる', o: g };
+  const g = escTakeTarget(); if (g) return { k: 'take', t: 'E：短刀の柄で眠らせる', o: g };
   const w = escWinchNear(); if (w) return { k: 'winch', t: w };                                  // 正門の巻き上げ機（押しつづける。x_escape_dread.js）
   const n = escNpcNear(); if (n) return { k: 'talk', t: 'E：話す（' + n.who + '）', o: n };       // 城で働く人（x_escape_talk.js）
   const p = escPassNear(); if (p) return { k: 'pass', t: 'E：隠し通路をくぐる', o: p };
@@ -848,6 +860,61 @@ function escCloak() {
   if (!ESC.bag.c) { toast('闇の外套を持っていない', '城のあちこちに落ちている（小地図のすみれ色の点）'); return; }
   ESC.bag.c--; ESC.stat.ck++; ESC.cloakT = 20; ESC.save(); escSfx('cloak');
   toast('闇の外套をまとった', '20 秒のあいだ、見張りの目にもドローンの光にも、かかりにくい。足音も小さくなる');
+}
+
+// ---------- お守りの短刀（R ／ マウスをつかんでいるときのクリック。指は「短刀」のボタン、パッドは R3）----------
+// 2026-12-08 の要望「第3章の外伝マップで、このみ姫が武器を持っていないので、お守りの短刀を武器にしてください」。
+//   ・はじまりの会話で、扉のすきまに返されていた「お守りの短刀」（取り上げられていた守り刀）を手にする。そのあとは、画面の右下にいつも見えている
+//   ・見張りの背後で E か R：柄（つか）で打って、眠らせる（それまでの「眠りの香」のかわり。置き手紙の「刃でなく、柄で」）
+//   ・見張りが槍を（機兵が腕を）振りかぶったところへ R：受け流す。打たれずにすみ、見張りはよろめいて、少しのあいだ目が見えない
+//     少し早めに押しても、0.25 秒のうちに振りかぶってくれば受け流せる。機兵の腕は重いので、こちらが少しはじかれる（打たれはしない）
+//   ・刃で人を傷つけることはしない。正面から切りかかって倒すこともできない（見つかったら、逃げて隠れるのが本筋）
+//   ・柄頭に結んだお守りは、「何か」が近づくと、かすかに光る（光るだけ。追いはらう力はない）
+//   短刀の形・受け流し・お守りの光は、作り手の解釈
+const ESC_BL = { k: '', t: 0, dur: 0, cd: 0, buf: 0, got: 1, peek: 0, low: 1, lt: 0, ph: 0, yv: 0, yaw: null, am: null, fx: [], glow: 0, glowSaid: 0, hitAt: 0 };
+// 前（左右 60 度ほど）の、手のとどくところで、槍（機兵の腕）を振りかぶっている相手
+function escParryTarget() {
+  let best = null, bd = 9;
+  for (const g of ESC.guards) {
+    if (escOff(g) || !(g.wind > 0) || g.st === 'down' || g.st === 'carried' || g.stash) continue;
+    const dx = g.x - P.x, dz = g.z - P.z, d = Math.hypot(dx, dz);
+    if (d > (g.hunter ? 2.7 : 2.4) || Math.abs(g.y - P.y) > 1.3) continue;
+    if (Math.abs(angD(Math.atan2(dx, -dz), P.yaw)) > 1.05) continue;
+    if (d < bd) { bd = d; best = g; }
+  }
+  return best;
+}
+function escBlade() {
+  if (!ESC.ready || !ST.started || ESC.busy || ESC.hidden || ESC.carry || !ESC_BL.got) return;
+  const g = escParryTarget(); if (g) return escParry(g);
+  const t = escTakeTarget(); if (t) return escTakedown(t);
+  ESC_BL.buf = 0.25;                                       // すぐあとに振りかぶってきたら、受け流す（escBladeTick）
+  if (ESC_BL.cd > 0 || ESC_BL.k) return;
+  escBladeAnim('swing', 0.34); ESC_BL.cd = 0.4; escSfx('slash');
+}
+function escParry(g) {
+  const H = g.hunter, a = Math.atan2(g.x - P.x, -(g.z - P.z));
+  g.wind = 0; g.cd = H ? 1.6 : 1.25; g.stag = H ? 0.5 : 1.3; g.daze = Math.max(g.daze || 0, g.stag); g.sp = 0;
+  if (!H) {                                                // 見張りは、半歩うしろへ下がる
+    _gp.x = g.x + Math.sin(a) * 0.45; _gp.y = g.y; _gp.z = g.z - Math.cos(a) * 0.45; collide(_gp, _go);
+    if (Math.abs(_go.floor - g.y) < 0.4) { g.x = _gp.x; g.z = _gp.z; }
+  } else ESC.kb = { vx: -Math.sin(a) * 4.2, vz: Math.cos(a) * 4.2, t: 0.2 };      // 機兵の腕は重い。こちらが、はじかれる
+  ESC.ifr = Math.max(ESC.ifr, 0.4); ESC_BL.buf = 0; ESC_BL.cd = 0.35;
+  escBladeAnim('parry', 0.42);
+  ESC.stat.pr = (ESC.stat.pr || 0) + 1; ESC.save(); escSfx('parry');
+  if (!ESC.prSaid) { ESC.prSaid = 1; setTimeout(() => toast(H ? '機兵の腕を、短刀でそらした' : '短刀で、槍を受け流した', H ? '機兵は、すぐにまた来る。足を止めないで' : '見張りがよろめいているすきに。視界の外へ逃げて、身をかくせ'), 520); }      // 知らせは、火花のあとに（まん中の枠で、火花がかくれないよう）
+}
+function escBladeAnim(k, dur) { const B = ESC_BL; B.k = k; B.t = 0; B.dur = dur; B.hitAt = 0; }
+function escBladeTick(dt) {
+  const B = ESC_BL;
+  if (B.cd > 0) B.cd -= dt;
+  if (B.buf > 0) { B.buf -= dt; if (!ESC.hidden && !ESC.carry) { const g = escParryTarget(); if (g) escParry(g); } }
+}
+// 柄頭のお守りが光る強さ（「何か」が近いほど。x_escape_dread.js の ESC_WR）
+function escAmuletK() {
+  const W = typeof ESC_WR === 'object' ? ESC_WR : null;
+  if (!W || W.st === 'away' || !(W.fade > 0.05) || W.dy > 3) return 0;
+  return clamp(1 - (W.d - 3) / 13, 0, 1) * (W.st === 'hunt' ? 1 : 0.65);
 }
 
 // ---------- 落ちている物（煙玉・闇の外套）----------
@@ -1139,7 +1206,7 @@ function escWinStats() {
   const S = ESC.stat, [rk, rs] = escRank();
   return '<em class="rk">評価　' + rk + '<small>' + rs + '</small></em>' +
     '<em>かかった時間 ' + fmt(ST.t) + '　／　見つかった回数 ' + S.al + '　／　つかまった回数 ' + ESC.caughtN + '</em>' +
-    '<em>眠らせた見張り ' + S.dn + '　／　煙玉 ' + S.sm + '　／　闇の外套 ' + S.ck + '　／　隠し通路 ' + S.ps + (ESC.docN ? '　／　文書 ' + escDocCount() + ' / ' + ESC.docN : '') + '</em>' +
+    '<em>眠らせた見張り ' + S.dn + '　／　受け流した槍 ' + (S.pr || 0) + '　／　煙玉 ' + S.sm + '　／　闇の外套 ' + S.ck + '　／　隠し通路 ' + S.ps + (ESC.docN ? '　／　文書 ' + escDocCount() + ' / ' + ESC.docN : '') + '</em>' +
     '<em>話した相手 ' + escNpcCount() + ' / ' + ESC_NPC.length + '　／　闇に触れられた回数 ' + S.wr + '</em>';
 }
 // 画面の重ね表示（見張りの弧より下）：ふちの暗がり・追われているときの紅・外套のすみれ色・打たれたときの赤・しゃがみの帯・戸棚のすきま
@@ -1175,6 +1242,232 @@ function escHudDrones(g, cx, cy, R) {
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, RR, a - 0.42, a + 0.42); g.stroke();
     g.strokeStyle = tr ? '#ff2a2a' : 'rgb(' + Math.round(150 + 105 * k) + ',' + Math.round(220 - 120 * k) + ',255)'; g.lineWidth = 4;
     g.beginPath(); g.arc(cx, cy, RR, a - w, a + w); g.stroke();
+  }
+}
+// ---------- お守りの短刀を描く（画面の右下。2026-12-08）----------
+// 形: 鞘を払った合口（つばのない短刀）。刃は平造りで、刃文がゆらぐ。はばきと縁は金、柄は白い鮫皮に紅の糸の菱巻き、柄頭は金。
+//     縁（柄の口の金）に結んだ紅い紐で、白い錦のお守り（金の蓮）と、紅い房がさがる（衣の紅い房に、そろえた）。手は、白い袖から出ている（衣の白と金）
+//     歩くとゆれ、見まわすと少しおくれてついてくる。会話・戸棚の中・見張りを引きずるあいだは、下ろす
+//     パソコンでは、右下の丸い地図（約 230px）にかからないよう、その左に持つ。袖は手首から肩のほうへ、決まった長さでのびる（手が動いても、のび縮みしない）
+// 動き（ESC_BL.k）: take = 振りあげて、柄頭で打ちおろす（打つところは、まん中の知らせの枠より上）　parry = 右から左へ払って、受け流す（火花）　swing = 空を切る
+//   [時刻, 横, たて（1000 分の 1 画面）, 回り（ラジアン）, 大きさ]
+const ESC_BLK = {
+  take: [[0, 0, 0, 0, 1], [0.3, -120, -400, 0.27, 0.95], [0.46, -200, -195, 0.37, 0.8], [0.6, -192, -186, 0.34, 0.81], [1, 0, 0, 0, 1]],
+  parry: [[0, 0, 0, 0, 1], [0.24, -300, -200, -0.93, 0.9], [0.42, -335, -214, -1.03, 0.9], [1, 0, 0, 0, 1]],
+  swing: [[0, 0, 0, 0, 1], [0.28, 40, -170, 0.9, 1.0], [0.6, -360, 70, -1.5, 0.92], [1, 0, 0, 0, 1]],
+};
+function escBladeKey(k, t) {
+  const KF = ESC_BLK[k]; if (!KF) return [0, 0, 0, 1];
+  let i = 0; while (i < KF.length - 2 && t > KF[i + 1][0]) i++;
+  const a = KF[i], b = KF[i + 1], f = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), e = f * f * (3 - 2 * f);
+  return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, a[3] + (b[3] - a[3]) * e, a[4] + (b[4] - a[4]) * e];
+}
+// ふちの暗がり・紅・すみれ色より下に描く（暗がりが、短刀にもかかる）。火花・お守りの光・案内は escHudBladeTop で上に
+function escHudBlade(g, W, H) {
+  const B = ESC_BL, dt = clamp(ESC.t - (B.lt || ESC.t), 0, 0.05); B.lt = ESC.t;
+  if (!B.got && ESC.t - (ESC.t0 || 0) > 25 && !ESC.talk) B.got = 1;            // はじまりの会話が出なかったときの、念のため
+  if (!ESC.talk) B.peek = 0;
+  const down = !B.got || !!ESC.hidden || !!ESC.carry || ESC.won || (!!ESC.talk && !B.peek);
+  B.low += ((down ? 1 : 0) - B.low) * Math.min(1, dt * (down ? 8 : 5));
+  if (B.k) {
+    const was = B.t; B.t += dt / B.dur;
+    if (B.k === 'parry' && was < 0.24 && B.t >= 0.24) B.hitAt = 1;               // 刃が当たった（火花の場所は、下で決める）
+    if (B.k === 'take' && was < 0.46 && B.t >= 0.46) B.hitAt = 2;
+    if (B.t >= 1) { B.k = ''; B.t = 0; }
+  }
+  for (const f of B.fx) f.t += dt;
+  if (B.fx.length) B.fx = B.fx.filter(f => f.t < 0.45);
+  if (B.yaw === null) B.yaw = P.yaw;
+  const dyw = angD(P.yaw, B.yaw); B.yaw = P.yaw;
+  B.yv += (clamp(dt > 0 ? dyw / dt : 0, -8, 8) - B.yv) * Math.min(1, dt * 8);
+  const sp = Math.hypot(P.vx, P.vz); B.ph += dt * Math.min(sp, 7) * 1.8;
+  B.glow += (escAmuletK() - B.glow) * Math.min(1, dt * 2.5);
+  B.amC = null; B.midC = null;
+  if (B.low > 0.985 && !B.k) { B.am = null; return; }                         // 下ろしている（見えない）
+  const u = Math.min(W, H) / 1000, touch = typeof ESCT === 'object' && ESCT.on;
+  // もとの位置（手のまん中）・向き・大きさ。歩くと上下にゆれ、見まわすと少しおくれる
+  const wk = Math.min(1, sp / 4.5), run = sp > 5 ? 1 : 0, ck = ESC.crouchK || 0;
+  const bx = touch ? W * 0.62 : Math.min(W - Math.max(300 * u, W * 0.2), W - 236 - 160 * u), by = H - 205 * u;      // パソコンは、丸い地図（右下 214px）の左
+  const x0 = bx - clamp(B.yv * 26, -60, 60) * u + Math.sin(B.ph) * 7 * wk * u;
+  const y0 = by + Math.abs(Math.cos(B.ph)) * 11 * wk * (1 + run * 0.6) * u + Math.sin(ESC.t * 1.7) * 2.5 * u + ck * 26 * u + clamp(P.pitch, -1, 1) * 22 * u + B.low * 560 * u;
+  const r0 = -0.5 - clamp(B.yv * 0.035, -0.18, 0.18) + ck * 0.08 + B.low * 0.35, k0 = 0.78 * u * (touch ? 0.86 : 1);
+  const pose = t => { const q = B.k ? escBladeKey(B.k, t) : [0, 0, 0, 1]; return { x: x0 + q[0] * u, y: y0 + q[1] * u, r: r0 + q[2], s: k0 * q[3] }; };
+  const ps = pose(B.t), cs = Math.cos(ps.r), sn = Math.sin(ps.r);
+  const X = (lx, ly) => ps.x + (lx * cs - ly * sn) * ps.s, Y = (lx, ly) => ps.y + (lx * sn + ly * cs) * ps.s;
+  // 明るさ：亥の刻の鐘のあと・灯りが消えたら、暗く
+  const L = (1 - 0.36 * (typeof ESC_DK === 'object' ? ESC_DK.k : 0)) * (ESC.cloakT > 0 ? 0.82 : 1);
+  const c = (r, gg, b, a) => 'rgba(' + Math.round(r * L) + ',' + Math.round(gg * L) + ',' + Math.round(b * L) + ',' + (a === undefined ? 1 : a) + ')';
+  B.midC = { x: X(0, -170), y: Y(0, -170) };
+  if (B.hitAt === 1) { B.hitAt = 0; B.fx.push({ k: 'spark', x: X(0, -190), y: Y(0, -190), t: 0, sd: ESC.t * 7.3 }); }
+  if (B.hitAt === 2) { B.hitAt = 0; B.fx.push({ k: 'thud', x: X(0, 86), y: Y(0, 86), t: 0, sd: 0 }); }
+  g.save();
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  // 空を切る：刃先の通ったあとに、細い弧（古いところほど、うすく消える）
+  if (B.k === 'swing' && B.t > 0.22 && B.t < 0.78) {
+    const pts = [], N = 9, a0 = Math.sin((B.t - 0.22) / 0.56 * Math.PI) * 0.22;
+    for (let i = 0; i <= N; i++) { const p = pose(Math.max(0, B.t - 0.2 * (1 - i / N))), c2 = Math.cos(p.r), s2 = Math.sin(p.r); pts.push([p.x + 302 * s2 * p.s, p.y - 302 * c2 * p.s, p.x + 200 * s2 * p.s, p.y - 200 * c2 * p.s]); }
+    for (let i = 1; i <= N; i++) {
+      const q0 = pts[i - 1], q1 = pts[i];
+      g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q1[2], q1[3]); g.lineTo(q0[2], q0[3]); g.closePath();
+      g.fillStyle = 'rgba(255,238,220,' + (a0 * Math.pow(i / N, 1.6)).toFixed(3) + ')'; g.fill();
+    }
+  }
+  // ---- 短刀（手のまん中が原点。刃は上＝−y、柄頭は下＝＋y。刃は左がわ、棟は右がわ）----
+  g.save(); g.translate(ps.x, ps.y); g.rotate(ps.r); g.scale(ps.s, ps.s);
+  g.beginPath();
+  g.moveTo(-12, -70); g.lineTo(-10.5, -250); g.quadraticCurveTo(-9, -292, 3, -303); g.quadraticCurveTo(10, -283, 11.5, -262); g.lineTo(12.5, -70); g.closePath();
+  { const bg = g.createLinearGradient(-12, 0, 12.5, 0);
+    bg.addColorStop(0, c(238, 244, 252)); bg.addColorStop(0.2, c(212, 220, 232)); bg.addColorStop(0.34, c(150, 160, 178)); bg.addColorStop(0.72, c(116, 126, 144)); bg.addColorStop(1, c(66, 72, 88));
+    g.fillStyle = bg; g.fill(); }
+  g.save(); g.clip();
+  { // 刃文（白くかすむ、ゆるい波）と、灯りの照り返し（見まわすと、すべる）
+    g.beginPath(); g.moveTo(-5.5, -72);
+    for (let y = -84; y >= -258; y -= 12) g.lineTo(-5.2 + 1.9 * Math.sin(y * 0.11), y);
+    g.quadraticCurveTo(-3, -284, 2, -294);
+    g.strokeStyle = 'rgba(255,255,255,' + (0.42 * L).toFixed(3) + ')'; g.lineWidth = 4.5; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,' + (0.6 * L).toFixed(3) + ')'; g.lineWidth = 1.2; g.stroke();
+    const hx = 3 + 5 * Math.sin(P.yaw * 3 + P.pitch * 2), gl = (0.25 + Math.min(0.5, Math.abs(B.yv) * 0.22)) * L;
+    const hg = g.createLinearGradient(0, -90, 0, -290);
+    hg.addColorStop(0, 'rgba(255,214,170,0)'); hg.addColorStop(0.5, 'rgba(255,226,192,' + gl.toFixed(3) + ')'); hg.addColorStop(1, 'rgba(255,214,170,0)');
+    g.fillStyle = hg; g.fillRect(hx - 1.8, -290, 3.6, 200);
+  }
+  g.restore();
+  g.strokeStyle = c(36, 40, 52, 0.9); g.lineWidth = 1.3; g.stroke();
+  const gold = () => { const gg = g.createLinearGradient(-16, 0, 16, 0); gg.addColorStop(0, c(255, 230, 150)); gg.addColorStop(0.45, c(214, 160, 60)); gg.addColorStop(1, c(112, 74, 24)); return gg; };
+  // はばき（刃のつけ根の金）と、縁（柄の口の金）
+  g.fillStyle = gold(); g.beginPath(); g.moveTo(-14, -52); g.lineTo(-13, -72); g.lineTo(13.5, -72); g.lineTo(14.5, -52); g.closePath(); g.fill();
+  g.strokeStyle = c(66, 40, 10, 0.9); g.lineWidth = 1; g.stroke();
+  g.strokeStyle = c(255, 242, 196, 0.45); for (let i = -9; i <= 9; i += 6) { g.beginPath(); g.moveTo(i - 3, -55); g.lineTo(i + 3, -69); g.stroke(); }
+  g.fillStyle = gold(); g.fillRect(-16, -52, 32, 9); g.strokeStyle = c(66, 40, 10, 0.9); g.strokeRect(-16, -52, 32, 9);
+  g.strokeStyle = c(176, 22, 44); g.lineWidth = 2.8; g.lineCap = 'butt';                                  // お守りの紐を、縁に二重に結ぶ
+  g.beginPath(); g.moveTo(-16.5, -50.5); g.lineTo(16.5, -47.5); g.moveTo(-16.5, -46.5); g.lineTo(16.5, -43.5); g.stroke(); g.lineCap = 'round';
+  // 柄：白い鮫皮に、紅の糸の菱巻き
+  g.beginPath(); g.moveTo(-15, -43); g.quadraticCurveTo(-13, 12, -15.5, 70); g.lineTo(15.5, 70); g.quadraticCurveTo(13, 12, 15, -43); g.closePath();
+  g.fillStyle = c(232, 224, 210); g.fill();
+  g.save(); g.clip();
+  g.strokeStyle = c(170, 24, 44); g.lineWidth = 6.5; g.lineCap = 'butt';
+  for (let y = -50; y < 72; y += 17) { g.beginPath(); g.moveTo(-17, y); g.lineTo(17, y + 15); g.moveTo(17, y); g.lineTo(-17, y + 15); g.stroke(); }
+  g.strokeStyle = c(255, 120, 130, 0.35); g.lineWidth = 1.4;
+  for (let y = -50; y < 72; y += 17) { g.beginPath(); g.moveTo(-17, y - 2.2); g.lineTo(17, y + 12.8); g.stroke(); }
+  g.restore();
+  g.strokeStyle = c(60, 30, 30, 0.8); g.lineWidth = 1.2; g.stroke();
+  // 柄頭（金。龍の紋を、ちいさな丸で）
+  g.beginPath(); g.moveTo(-15.5, 68); g.lineTo(-15.5, 78); g.quadraticCurveTo(0, 92, 15.5, 78); g.lineTo(15.5, 68); g.closePath();
+  g.fillStyle = gold(); g.fill(); g.strokeStyle = c(66, 40, 10, 0.9); g.lineWidth = 1; g.stroke();
+  g.beginPath(); g.arc(0, 78, 4.2, 0, 7); g.strokeStyle = c(110, 66, 14); g.lineWidth = 1.2; g.stroke();
+  g.beginPath(); g.arc(0.8, 77.4, 1.8, 0.5, 5.2); g.stroke();
+  g.restore();
+  // ---- 袖（白い衣に金の縁。手首から、画面の外の右下の肩のほうへ。長さは決まっていて、手といっしょに動く）----
+  const wx = X(30, 50), wy = Y(30, 50), shx = bx + 520 * u, shy = by + 1100 * u;
+  let fdx = shx - wx, fdy = shy - wy; { const fl = Math.hypot(fdx, fdy) || 1; fdx /= fl; fdy /= fl; }
+  const ax = wx + fdx * 760 * u, ay = wy + fdy * 760 * u;                                                  // ひじのほう（いつも画面の外）
+  const fnx = -fdy, fny = fdx, cxx = wx + fdx * 20 * ps.s, cyy = wy + fdy * 20 * ps.s, hw = 46 * ps.s, fw = 82 * u;
+  g.beginPath();
+  g.moveTo(cxx + fnx * hw, cyy + fny * hw);
+  g.quadraticCurveTo((cxx + ax) / 2 + fnx * (hw + fw) * 0.62, (cyy + ay) / 2 + fny * (hw + fw) * 0.62, ax + fnx * fw, ay + fny * fw);
+  g.lineTo(ax - fnx * fw, ay - fny * fw);
+  g.quadraticCurveTo((cxx + ax) / 2 - fnx * (hw + fw) * 0.5, (cyy + ay) / 2 - fny * (hw + fw) * 0.5, cxx - fnx * hw, cyy - fny * hw);
+  g.closePath();
+  { const up = fny < 0 ? 1 : -1, sg = g.createLinearGradient(cxx + fnx * hw * up, cyy + fny * hw * up, cxx - fnx * hw * up, cyy - fny * hw * up);
+    sg.addColorStop(0, c(240, 236, 246)); sg.addColorStop(0.6, c(198, 190, 210)); sg.addColorStop(1, c(128, 118, 146)); g.fillStyle = sg; g.fill(); }
+  g.strokeStyle = c(150, 140, 168, 0.55); g.lineWidth = 2 * u;                                            // しわ
+  for (const k of [-0.35, 0.25]) { g.beginPath(); g.moveTo(cxx + fdx * 30 * ps.s + fnx * hw * k, cyy + fdy * 30 * ps.s + fny * hw * k); g.quadraticCurveTo((cxx + ax) / 2 + fnx * fw * k * 1.3, (cyy + ay) / 2 + fny * fw * k * 1.3, ax + fnx * fw * k, ay + fny * fw * k); g.stroke(); }
+  { const ex = cxx + fdx * 16 * ps.s, ey = cyy + fdy * 16 * ps.s, e2 = 1.08;                             // 金の縁取り（袖口の少し奥）
+    g.strokeStyle = c(214, 164, 64); g.lineWidth = 7 * ps.s; g.lineCap = 'butt';
+    g.beginPath(); g.moveTo(ex + fnx * hw * e2, ey + fny * hw * e2); g.lineTo(ex - fnx * hw * e2, ey - fny * hw * e2); g.stroke();
+    g.strokeStyle = c(120, 76, 20, 0.8); g.lineWidth = 1.2 * ps.s; g.beginPath(); g.moveTo(ex + fnx * hw * e2 + fdx * 4 * ps.s, ey + fny * hw * e2 + fdy * 4 * ps.s); g.lineTo(ex - fnx * hw * e2 + fdx * 4 * ps.s, ey - fny * hw * e2 + fdy * 4 * ps.s); g.stroke(); g.lineCap = 'round'; }
+  g.fillStyle = c(46, 34, 56); g.beginPath(); g.ellipse(cxx, cyy, hw, 11 * ps.s, Math.atan2(fny, fnx), 0, 7); g.fill();      // 袖口の内がわ（暗い）
+  // ---- 手（柄をにぎる。手の甲は右、指は柄の前をまわる）----
+  g.save(); g.translate(ps.x, ps.y); g.rotate(ps.r); g.scale(ps.s, ps.s);
+  const sk = g.createLinearGradient(-20, -44, 52, 56); sk.addColorStop(0, c(250, 220, 206)); sk.addColorStop(0.55, c(226, 182, 164)); sk.addColorStop(1, c(164, 112, 100));
+  const ln = c(138, 88, 78, 0.85);
+  { const lx = ((cxx - ps.x) * cs + (cyy - ps.y) * sn) / ps.s, ly = (-(cxx - ps.x) * sn + (cyy - ps.y) * cs) / ps.s;      // 手首（袖口の中まで）
+    g.strokeStyle = sk; g.lineWidth = 36; g.beginPath(); g.moveTo(26, 28); g.lineTo(lx, ly); g.stroke(); }
+  g.fillStyle = sk; g.beginPath();                                                                         // 手の甲
+  g.moveTo(8, -42); g.quadraticCurveTo(38, -47, 46, -18); g.quadraticCurveTo(51, 20, 40, 46); g.quadraticCurveTo(26, 58, 10, 50); g.closePath(); g.fill();
+  g.strokeStyle = ln; g.lineWidth = 1.3; g.stroke();
+  for (let i = 0; i < 4; i++) {                                                                            // 指（4 本。柄の前をまわって、先が左で丸まる）
+    const yt = -40 + i * 21.5, h = 20 - i * 1.2;
+    g.beginPath(); g.moveTo(16, yt); g.lineTo(-12, yt + 1); g.quadraticCurveTo(-21.5, yt + h / 2, -12, yt + h - 1); g.lineTo(16, yt + h); g.closePath();
+    g.fillStyle = sk; g.fill(); g.strokeStyle = ln; g.lineWidth = 1.3; g.stroke();
+    g.strokeStyle = c(255, 236, 226, 0.45); g.lineWidth = 2; g.beginPath(); g.moveTo(11, yt + 4.5); g.lineTo(-9, yt + 5); g.stroke();
+  }
+  g.beginPath(); g.moveTo(36, -28); g.quadraticCurveTo(14, -50, -6, -43); g.quadraticCurveTo(-13, -37, -5, -32); g.quadraticCurveTo(14, -30, 30, -16); g.closePath();      // 親指
+  g.fillStyle = sk; g.fill(); g.strokeStyle = ln; g.lineWidth = 1.3; g.stroke();
+  g.fillStyle = c(252, 232, 226, 0.9); g.beginPath(); g.ellipse(-4.5, -38.5, 4.2, 2.6, -0.35, 0, 7); g.fill();      // 爪
+  g.restore();
+  // ---- お守り（縁の左に結んだ紐でさがり、手の前でゆれる。柄頭は袖口のかげになるので、見えるところに結んだ）----
+  const pmx = X(-16, -47), pmy = Y(-16, -47), L1 = 30 * ps.s, L2 = 34 * ps.s, G = 2400 * u, d2 = dt * dt;
+  if (!B.am) B.am = { x: pmx, y: pmy + L1, px: pmx, py: pmy + L1, x2: pmx, y2: pmy + L1 + 36 * ps.s + L2, px2: pmx, py2: pmy + L1 + 36 * ps.s + L2 };
+  const A = B.am;
+  { const vx = (A.x - A.px) * 0.95, vy = (A.y - A.py) * 0.95; A.px = A.x; A.py = A.y; A.x += vx; A.y += vy + G * d2; }
+  { const vx = (A.x2 - A.px2) * 0.93, vy = (A.y2 - A.py2) * 0.93; A.px2 = A.x2; A.py2 = A.y2; A.x2 += vx; A.y2 += vy + G * d2; }
+  { const dx = A.x - pmx, dy = A.y - pmy, d = Math.hypot(dx, dy) || 1; A.x = pmx + dx / d * L1; A.y = pmy + dy / d * L1; }
+  const ang = Math.atan2(A.x - pmx, A.y - pmy), ux = Math.sin(ang), uy = Math.cos(ang), qbx = A.x + ux * 36 * ps.s, qby = A.y + uy * 36 * ps.s;
+  { const dx = A.x2 - qbx, dy = A.y2 - qby, d = Math.hypot(dx, dy) || 1; A.x2 = qbx + dx / d * L2; A.y2 = qby + dy / d * L2; }
+  g.strokeStyle = c(168, 22, 42); g.lineWidth = 2.4 * ps.s; g.beginPath(); g.moveTo(pmx, pmy); g.lineTo(A.x, A.y); g.stroke();
+  { // 房（紅い糸の束）
+    const tx = A.x2 - qbx, ty = A.y2 - qby, nx = -ty / L2, ny = tx / L2;
+    g.lineWidth = 1.6 * ps.s;
+    for (let i = -3; i <= 3; i++) { g.strokeStyle = c(i & 1 ? 150 : 190, 20, i & 1 ? 36 : 44); g.beginPath(); g.moveTo(qbx + nx * i * 1.2 * ps.s, qby + ny * i * 1.2 * ps.s); g.lineTo(A.x2 + nx * i * 3.6 * ps.s, A.y2 + ny * i * 3.6 * ps.s); g.stroke(); }
+    g.fillStyle = c(196, 156, 60); g.beginPath(); g.ellipse(qbx + tx * 0.12, qby + ty * 0.12, 5 * ps.s, 3.4 * ps.s, Math.atan2(ty, tx), 0, 7); g.fill();
+  }
+  g.save(); g.translate(A.x, A.y); g.rotate(-ang); g.scale(ps.s, ps.s);
+  g.fillStyle = c(190, 28, 48); g.beginPath(); g.ellipse(-4.5, 2, 4.6, 3.2, 0.5, 0, 7); g.ellipse(4.5, 2, 4.6, 3.2, -0.5, 0, 7); g.fill();      // 飾り結び
+  g.beginPath(); g.moveTo(-9, 5); g.lineTo(9, 5); g.lineTo(11, 34); g.quadraticCurveTo(0, 38, -11, 34); g.closePath();
+  { const pg = g.createLinearGradient(-11, 0, 11, 0); pg.addColorStop(0, c(252, 248, 238)); pg.addColorStop(1, c(194, 184, 172)); g.fillStyle = pg; g.fill(); }
+  g.strokeStyle = c(214, 168, 66); g.lineWidth = 1.4; g.stroke();
+  g.strokeStyle = c(222, 172, 60); g.lineWidth = 1.3; g.beginPath();                                       // 金の蓮
+  g.moveTo(0, 27); g.quadraticCurveTo(-4.5, 20, 0, 12.5); g.quadraticCurveTo(4.5, 20, 0, 27);
+  g.moveTo(0, 27); g.quadraticCurveTo(-8.5, 25, -8.5, 17.5); g.quadraticCurveTo(-3, 19.5, 0, 27);
+  g.moveTo(0, 27); g.quadraticCurveTo(8.5, 25, 8.5, 17.5); g.quadraticCurveTo(3, 19.5, 0, 27); g.stroke();
+  g.restore();
+  B.amC = { x: A.x + ux * 20 * ps.s, y: A.y + uy * 20 * ps.s, s: ps.s, a: ang };
+  g.restore();
+}
+// 上に重ねるもの：受け流した火花・柄頭で打った衝撃・お守りの光・「受け流す」の案内
+function escHudBladeTop(g, W, H) {
+  const B = ESC_BL, u = Math.min(W, H) / 1000;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const f of B.fx) {
+    const a = Math.max(0, 1 - f.t / 0.45);
+    if (f.k === 'spark') {
+      const R = 120 * u * (0.5 + f.t * 2), rg = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
+      rg.addColorStop(0, 'rgba(255,250,232,' + (0.85 * a).toFixed(3) + ')'); rg.addColorStop(0.3, 'rgba(255,190,110,' + (0.35 * a).toFixed(3) + ')'); rg.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(f.x, f.y, R, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,226,164,' + a.toFixed(3) + ')'; g.lineWidth = 2.4 * u + 0.6;
+      for (let i = 0; i < 12; i++) {
+        const an = f.sd + i * 0.52 + Math.sin(i * 7.3) * 0.3, r1 = (18 + 280 * f.t) * u * (0.55 + 0.45 * Math.sin(i * 3.1) ** 2), r2 = r1 + 30 * u * a;
+        g.beginPath(); g.moveTo(f.x + Math.cos(an) * r1, f.y + Math.sin(an) * r1); g.lineTo(f.x + Math.cos(an) * r2, f.y + Math.sin(an) * r2); g.stroke();
+      }
+      if (f.t < 0.12) { g.fillStyle = 'rgba(255,240,222,' + (0.16 * (1 - f.t / 0.12)).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
+    } else {
+      g.strokeStyle = 'rgba(255,236,210,' + (0.55 * a).toFixed(3) + ')'; g.lineWidth = 3 * u + 0.5;
+      g.beginPath(); g.arc(f.x, f.y, (14 + 150 * f.t) * u, 0, 7); g.stroke();
+    }
+  }
+  const m = B.amC;
+  if (m && B.glow > 0.02) {                                         // お守りの光（「何か」が近い）
+    const k = B.glow * (0.78 + 0.22 * Math.sin(ESC.t * 3.2)), R = 70 * m.s * (1 + 0.6 * B.glow);
+    const rg = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, R);
+    rg.addColorStop(0, 'rgba(255,236,190,' + (0.55 * k).toFixed(3) + ')'); rg.addColorStop(0.4, 'rgba(255,200,130,' + (0.22 * k).toFixed(3) + ')'); rg.addColorStop(1, 'rgba(255,160,90,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(m.x, m.y, R, 0, 7); g.fill();
+  }
+  g.restore();
+  if (m && B.glow > 0.45 && !B.glowSaid && !ESC.talk && !ESC.busy) { B.glowSaid = 1; ESC.say(ESC_ME, 'お守りが……ほのかに、あたたかい。', '「何か」が近づくと、短刀のお守りが光る。そのときは、動かないで'); }
+  if (B.low < 0.3 && !B.k && !ESC.talk && !ESC.busy && B.midC) {     // 槍を振りかぶっている相手が前にいる：受け流せる
+    const t = escParryTarget();
+    if (t) {
+      const px = B.midC.x - 90 * u, py = B.midC.y, pul = 0.55 + 0.45 * Math.sin(ESC.t * 20);
+      const lab = typeof ESCT === 'object' && ESCT.on ? '短刀' : typeof ESCT === 'object' && ESCT.padUsed ? 'R3' : 'R';
+      g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.strokeStyle = 'rgba(255,214,130,' + pul.toFixed(3) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 30 * u + 14, 0, 7); g.stroke();
+      g.font = '700 ' + Math.round(20 * u + 9) + 'px "Yu Gothic UI", "Meiryo", sans-serif';
+      g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(lab, px, py); g.fillStyle = '#ffe08a'; g.fillText(lab, px, py);
+      g.font = '700 ' + Math.round(14 * u + 8) + 'px "Yu Gothic UI", "Meiryo", sans-serif';
+      g.strokeText('受け流す', px, py + 30 * u + 30); g.fillText('受け流す', px, py + 30 * u + 30);
+      g.restore();
+    }
   }
 }
 // 眠った見張り（うつぶせ。頭が前）。引きずられているときは、槍を落としている
@@ -1402,6 +1695,7 @@ ESC.begin = function () {
   // 題も、置き手紙の読み上げも出さない。目をあけたら、もう幽閉の間（手紙は、机の上で読める。x_escape_talk.js の ESC_LOOK）。
   //   2026-12-07 から、幽閉の間から始めるときは、主人公のひとりごと（escOpening）から
   ESC.p3T = 0; ESC.voiceT = 0; ESC.rushT = 0; ESC.t0 = ESC.t;
+  ESC_BL.got = ESC.phase > 0 ? 1 : 0;            // お守りの短刀：幽閉の間から始めるときは、はじまりの会話の中で手にする
   if (ESC.phase >= 1) ESC.ev |= 1;               // 鍵をひとつでも持っているなら、亥の刻の鐘は、もう鳴ったあと
   escDreadReset(true);
   ESC.orbs(); ESC.objText();
@@ -1418,10 +1712,14 @@ function escOpening() {
       ['', '（かちり、と錠の外れる音。重い扉が、細く開いた）'],
       ['me@surprise', '……え？　扉が……開いている……？'],
       ['me@worry', 'だれが、開けてくれたの……？　見張りの足音は、聞こえなかったのに。'],
+      // 2026-12-08：お守りの短刀を手にする（取り上げられていた守り刀を、扉を開けた「誰か」が返していった。作り手の解釈）。この行から、画面の右下に短刀が出る
+      ['', '（扉のすきまに、布の包みがはさまっている。ほどくと、紅い房の結ばれた短刀が出てきた）', () => { ESC_BL.got = 1; ESC_BL.peek = 1; }],
+      ['me@surprise', 'これ……わたしの、お守りの短刀！　取り上げられたはずなのに……。'],
       ['me@lonely', 'この部屋の窓から、ずっと月を見ていました。……外で見る月は、どんな色なのでしょう。'],
       ['me@resolve', '――ううん。考えるのは、あと。門の結界をこえれば、城の外へ出られる。'],
+      ['me@resolve', '刃は、だれにも向けません。……でも、道をひらくためになら。'],
       ['me@resolve', '今夜しか、ない。……わたしは、ここから出ます。'],
-    ] }) && n++ < 50) setTimeout(go, 200);      // まだ始められない（読みこみ中など）ときは、少し待って、もう一度
+    ], done: () => { ESC_BL.got = 1; } }) && n++ < 50) setTimeout(go, 200);      // まだ始められない（読みこみ中など）ときは、少し待って、もう一度
   };
   setTimeout(go, 700);
 }
@@ -1492,7 +1790,8 @@ ESC.key = function (code) {
   if (code === 'KeyE') { if (play) escAct(); return true; }
   if (code === 'KeyG') { if (play) escBombThrow(); return true; }
   if (code === 'KeyV') { if (play) escCloak(); return true; }
-  return code === 'KeyR' || code === 'KeyY';
+  if (code === 'KeyR') { if (play) escBlade(); return true; }      // お守りの短刀（もとのゲームの R は、正門へもどる。2026-12-08 まで、何もしないキーだった）
+  return code === 'KeyY';
 };
 // 表紙の画面のあいだ：歩ける場所の網を、少しずつ作る
 ESC.pre = function () {
@@ -1550,7 +1849,7 @@ ESC.tick = function (dt) {
   }
   for (const r of ESC.drones) { if (r.from > ESC.phase) continue; escDroneTick(r, dt, PS); if (ESC.busy) return; if (r.st === 'track') al = 1; if (r.k > ms) ms = r.k; }
   ESC.alert = al; ESC.maxS = ms;
-  escEyes(dt, PS); escStoneTick(dt); escBombTick(dt); escDocTick(); escItemTick(); escPassTick(); escLvTick(dt); escHumTick(dt);
+  escEyes(dt, PS); escStoneTick(dt); escBombTick(dt); escBladeTick(dt); escDocTick(); escItemTick(); escPassTick(); escLvTick(dt); escHumTick(dt);
   if (ESC.busy) return;
   escNpcTick(dt); escVoiceTick(dt); escDreadTick(dt, PS, sp);      // 城の人たち・玉座の声・灯りと気配と「何か」
   if (ESC.busy) return;
@@ -1589,6 +1888,7 @@ ESC.hud = function () {
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.17;
+  escHudBlade(g, W, H);                          // お守りの短刀（右下。ふちの暗がりより下に描く。2026-12-08）
   escHudUnder(g, W, H, cx, cy);
   escDreadHud(g, W, H, cx, cy, R);               // 冷たいふち・「何か」のいる向き・落とし格子の残り
   for (const q of ESC.guards) {
@@ -1603,6 +1903,7 @@ ESC.hud = function () {
     if (ch) { g.fillStyle = '#ff2a2a'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('！', cx + Math.cos(a) * (R + 20), cy + Math.sin(a) * (R + 20)); }
   }
   escHudDrones(g, cx, cy, R);
+  escHudBladeTop(g, W, H);                       // 火花・お守りの光・「受け流す」の案内
 };
 // 小地図に、近くの見張りと目標を描く
 ESC.mini = function (cv) {
@@ -2696,7 +2997,7 @@ ESC.init = function () {
   for (const id of ['escPhase', 'escInv', 'escAct']) { const e = document.createElement('div'); e.id = id; hud.appendChild(e); }
   const ov = document.createElement('div'); ov.id = 'escOver'; document.body.appendChild(ov);
   $('keys').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>Shift</kbd> 走る（足音）　<kbd>C</kbd> しゃがむ　<kbd>E</kbd> 話す・調べる・眠らせる・隠れる・隠し通路<br>' +
-    '<kbd>F</kbd> 石　<kbd>G</kbd> 煙玉　<kbd>V</kbd> 闇の外套　<kbd>M</kbd> 地図　<kbd>N</kbd> 音　<kbd>Esc</kbd> 一時停止　<kbd>H</kbd> 表示を消す';
+    '<kbd>R</kbd>・クリック 短刀（受け流す）　<kbd>F</kbd> 石　<kbd>G</kbd> 煙玉　<kbd>V</kbd> 闇の外套　<kbd>M</kbd> 地図　<kbd>N</kbd> 音　<kbd>Esc</kbd> 一時停止　<kbd>H</kbd> 表示を消す';
   $('loading').textContent = '';
   // 表紙と本は出さない（もとの本の文は、画面に出ないが、題や前置きが残らないように空にしておく）
   const q = s => document.querySelector(s);
@@ -2707,8 +3008,8 @@ ESC.init = function () {
   q('.cb .mn .desc').innerHTML = '';
   for (const id of ['btnMission', 'btnMap', 'who', 'kmBook', 'best']) $(id).style.display = 'none';
   for (const b of document.querySelectorAll('[data-sty],[data-wi]')) { const p = b.parentNode; if (p && p.classList.contains('opts')) { for (const c of [...p.children]) if (c.dataset.sty !== undefined || c.dataset.wi !== undefined || /画風|天気/.test(c.textContent)) c.style.display = 'none'; } }
-  const k2 = q('.keys2'); if (k2) k2.textContent = 'そのほか：Esc 一時停止／Shift 走る（足音がする）／C しゃがむ／E 眠らせる・隠れる・引きずる／F 石／G 煙玉／V 闇の外套／Space ジャンプ／N 音・Q 画質';
-  const kt = q('table.k'); if (kt) kt.innerHTML = '<tr><td>W A S D</td><td>移動（Shift で走る。走ると足音で気づかれる）</td></tr><tr><td>マウス ／ 矢印キー</td><td>視点を動かす（画面をクリックして操作）</td></tr><tr><td>C</td><td>しゃがむ（見つかりにくく、足音もしない。降りかけの落とし格子も、しゃがめばくぐれる）</td></tr><tr><td>E</td><td>城の人：話す／手紙・鏡など：調べる／見張りの背後で：眠らせる／眠った見張り：引きずる・戸棚に隠す／戸棚・大だる：隠れる／垂れ幕・床の格子：隠し通路をくぐる／巻き上げ機：押しつづけて回す</td></tr><tr><td>灯りが消えたら</td><td>廊下を何かが通る。近くに来たら、動かない（戸棚の中なら、なおいい）</td></tr><tr><td>F ／ G ／ V</td><td>石を投げる（音で気をそらす）／煙玉（煙の中は見えない）／闇の外套（20 秒、見つかりにくい）</td></tr><tr><td>M</td><td>城の地図（見張りは赤い点、ドローンはひし形と光の輪）</td></tr>';
+  const k2 = q('.keys2'); if (k2) k2.textContent = 'そのほか：Esc 一時停止／Shift 走る（足音がする）／C しゃがむ／E 眠らせる・隠れる・引きずる／R 短刀（受け流す）／F 石／G 煙玉／V 闇の外套／Space ジャンプ／N 音・Q 画質';
+  const kt = q('table.k'); if (kt) kt.innerHTML = '<tr><td>W A S D</td><td>移動（Shift で走る。走ると足音で気づかれる）</td></tr><tr><td>マウス ／ 矢印キー</td><td>視点を動かす（画面をクリックして操作）</td></tr><tr><td>C</td><td>しゃがむ（見つかりにくく、足音もしない。降りかけの落とし格子も、しゃがめばくぐれる）</td></tr><tr><td>E</td><td>城の人：話す／手紙・鏡など：調べる／見張りの背後で：短刀の柄で眠らせる／眠った見張り：引きずる・戸棚に隠す／戸棚・大だる：隠れる／垂れ幕・床の格子：隠し通路をくぐる／巻き上げ機：押しつづけて回す</td></tr><tr><td>R ／ クリック</td><td>お守りの短刀（マウスで見まわしているときは、クリックでも）。見張りの背後で：柄で打って眠らせる／槍（機兵の腕）を振りかぶられた瞬間に：受け流す（打たれず、見張りはよろめく）。刃で切りかかることはしない</td></tr><tr><td>灯りが消えたら</td><td>廊下を何かが通る。近くに来たら、動かない（戸棚の中なら、なおいい）</td></tr><tr><td>F ／ G ／ V</td><td>石を投げる（音で気をそらす）／煙玉（煙の中は見えない）／闇の外套（20 秒、見つかりにくい）</td></tr><tr><td>M</td><td>城の地図（見張りは赤い点、ドローンはひし形と光の輪）</td></tr>';
   const notes = document.querySelectorAll('.pgR .mn p.note'); if (notes.length) notes[notes.length - 1].innerHTML = '※ 城の建物は「玉龍 校内探索」の校舎をもとにしています。<br>※ 音楽と音は、その場で合成しています。';
   $('btnReset').onclick = () => { ESC.reset(); location.reload(); };
   if (ESC.embedded) {
@@ -2726,6 +3027,8 @@ ESC.init = function () {
   document.body.appendChild(it);
   escTalkInit(); escDreadUi();                     // 会話の枠（x_escape_talk.js）・寒気の字幕（x_escape_dread.js）
   escTouchInit();                                  // 指とゲームパッドの操作（esc_touch.js。2026-12-07）
+  // マウスをつかんで見まわしているときの左クリック＝お守りの短刀（つかむためのクリック・会話を進めるクリックでは振らない。window で先に受ける）
+  addEventListener('mousedown', e => { if (e.button === 0 && document.pointerLockElement && !ESC.talk && !ST.menu && !ST.map) escBlade(); }, true);
   const ck2 = document.createElement('div'); ck2.id = 'escClick'; ck2.textContent = '画面をクリックすると、マウスで見まわせます（Esc で一時停止）'; hud.appendChild(ck2);
   for (const ev of ['mousedown', 'touchstart']) $('gl').addEventListener(ev, () => { if (ST.started) { ESC.looked = true; ck2.classList.remove('on'); } }, { passive: true });
   const pz = document.createElement('div'); pz.id = 'escPause';
@@ -2739,5 +3042,6 @@ ESC.init = function () {
   $('escRst').onclick = () => { if (confirm('鍵も文書も、はじめからやり直しますか？')) { ESC.reset(); location.reload(); } };
   if (ESC.embedded) { const b = document.createElement('button'); b.className = 'sm'; b.textContent = 'REBELL へもどる'; b.onclick = () => { try { parent.postMessage({ type: 'rebell-escape', event: 'quit' }, '*'); } catch (e) { /* 何もしない */ } }; $('escPB').appendChild(b); }
   ESC.objText();
-  window.ESC = ESC; window.ESCD = { NV, nvNear, nvPath, escLos, OBJ: ESC_OBJ, START: ESC_START, DYN, escGuardTick, escResetGuard, CF_SP, EYES: ESC_EYES, DOCS: ESC_DOCS, escThrow, CABS: ESC_CABS, PASS: ESC_PASS, escAct, escActFind, escTakedown, escHide, escPassUse, escCloud, escBombThrow, escCloak, escAlarm, escDroneAlarm, escSolidAt };
+  window.ESC = ESC; window.ESCD = { NV, nvNear, nvPath, escLos, OBJ: ESC_OBJ, START: ESC_START, DYN, escGuardTick, escResetGuard, CF_SP, EYES: ESC_EYES, DOCS: ESC_DOCS, escThrow, CABS: ESC_CABS, PASS: ESC_PASS, escAct, escActFind, escTakedown, escHide, escPassUse, escCloud, escBombThrow, escCloak, escAlarm, escDroneAlarm, escSolidAt,
+    BL: ESC_BL, escBlade, escParry, escParryTarget, escTakeTarget };
 };

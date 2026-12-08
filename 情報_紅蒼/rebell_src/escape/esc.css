@@ -156,6 +156,7 @@
   body.esc #escTouch button.off { opacity: .45; }
   body.esc #escTouch button.big { width: 19vmin; height: 19vmin; font-size: 3.5vmin; border-color: rgba(255,214,140,.85) !important; }
   body.esc #escTouch button.sm { width: 11.5vmin; height: 11.5vmin; font-size: 2.3vmin; }
+  body.esc #escTouch button.kn { width: 13vmin; height: 13vmin; font-size: 2.7vmin; border-color: rgba(255,196,150,.85) !important; }      /* お守りの短刀（2026-12-08） */
   body.esc #escTouch button.tp { width: min(10.5vmin, 48px); height: min(10.5vmin, 48px); border-radius: 24%; font-size: min(2.5vmin, 12px); }
   /* 地図のボタン＝右上の小さな地図そのもの（さわると大きな地図がひらく）。下のふちに「地図」の札だけ出す */
   body.esc #escTouch button.mp { width: min(24vmin, 150px); height: min(24vmin, 150px); background: transparent !important; border: 0 !important; box-shadow: none; }
@@ -163,8 +164,9 @@
     background: rgba(36,6,12,.82); border: 1px solid rgba(255,160,140,.6); }
   body.esc #escTouch button.mp kbd { display: none; }
   body.esc #escTouch button.mp.on { background: rgba(190,36,48,.35) !important; }
-  /* 右下の並び：調べるを中心に、跳ぶ・しゃがむ、その外に石・煙玉・外套。いちばん下の 56px はあける（REBELL の「× REBELL へもどる」がある） */
+  /* 右下の並び：調べるを中心に、短刀・跳ぶ・しゃがむ、その外に石・煙玉・外套。いちばん下の 56px はあける（REBELL の「× REBELL へもどる」がある） */
   #escTouch [data-k="KeyE"] { right: 3vmin; bottom: 56px; }
+  #escTouch [data-k="KeyR"] { right: 1vmin; bottom: calc(56px + 22vmin); }      /* 短刀：調べるの上（しゃがむの右） */
   #escTouch [data-k="Space"] { right: 23vmin; bottom: calc(56px + 2vmin); }
   #escTouch [data-k="KeyC"] { right: 14vmin; bottom: calc(56px + 17.6vmin); }
   #escTouch [data-k="KeyF"] { right: 38.5vmin; bottom: calc(56px + 8.2vmin); }

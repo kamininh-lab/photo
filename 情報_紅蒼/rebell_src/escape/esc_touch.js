@@ -5,10 +5,11 @@
 //  もとの「校内探索」は、キーボードとマウスだけで動かすゲームだった。
 //  ・指：画面の左がわをさわると、その場所にスティックが出る（外の点線の輪まで倒すと走る。少し倒すと、ゆっくり歩く）。
 //        右がわをなぞると、見まわす。会話のあいだは、どこをさわっても次へ。地図は、指でずらし、2 本の指で広げる。
-//        ボタン（調べる・跳ぶ・しゃがむ・石・煙玉・外套・Ⅱ と、右上の小さな地図＝地図のボタン）は、キーを押したことにして（KeyboardEvent）、キーボードと同じ道すじを通す。
+//        ボタン（調べる・短刀・跳ぶ・しゃがむ・石・煙玉・外套・Ⅱ と、右上の小さな地図＝地図のボタン）は、キーを押したことにして（KeyboardEvent）、キーボードと同じ道すじを通す。
 //        ゲームの中の案内は「E で…」「C で…」と書いているので、ボタンにはキーの字も小さく出す。
 //  ・パッド（標準の並び）：左スティック・十字 移動／右スティック 視点／A 跳ぶ／B しゃがむ／X 調べる・話す（巻き上げ機は押しつづける）／
-//        Y・BACK 地図／LB 石／RB 煙玉／LT 外套／RT（押しているあいだ）・L3（押すたびに切りかえ）走る／START 一時停止。
+//        Y・BACK 地図／LB 石／RB 煙玉／LT 外套／RT（押しているあいだ）・L3（押すたびに切りかえ）走る／R3（右スティックを押しこむ）短刀／START 一時停止。
+//        （お守りの短刀は 2026-12-08 に追加。指は「短刀」のボタン＝R のキー）
 //        一時停止とクリアの画面では A で決定（B・START でも、つづける）。会話は A・B・X で次へ。
 //        地図では、左スティックでずらし、右スティックの上下で拡大、LB・RB で階を切りかえる。
 //        走ると足音で気づかれるので、スティックを倒しきっただけでは走らない（指のほうは、外の輪まで倒したときだけ走る）。
@@ -35,8 +36,8 @@ function escTouchAudio() { if (ST.started && !auLive()) auStart(); }
 // はじめの 16 秒に出す操作の案内（ESC.slow）
 function escCtlHint() {
   if (ESCT.on) return '左がわ 移動（外の輪まで倒すと走る）　右がわをなぞる 視点　Ⅱ 一時停止';
-  if (ESCT.padUsed) return '左スティック 移動　右スティック 視点　B しゃがむ　X 調べる・話す　RT 走る　START 一時停止';
-  return 'WASD 移動　マウス 視点　C しゃがむ　E 調べる・話す　Esc 一時停止';
+  if (ESCT.padUsed) return '左スティック 移動　右スティック 視点　B しゃがむ　X 調べる・話す　R3 短刀　RT 走る　START 一時停止';
+  return 'WASD 移動　マウス 視点　C しゃがむ　E 調べる・話す　R 短刀　Esc 一時停止';
 }
 
 // ---------- 指 ----------
@@ -139,6 +140,7 @@ function escTouchBtn(b) {
 // 持ち物のボタンに、数と使えるかどうかを出す
 function escTouchItems() {
   const lab = (k, t, off) => { const b = ESCT.btn[k]; if (!b) return; const s = b.firstChild; if (s.textContent !== t) s.textContent = t; b.classList.toggle('off', !!off); };
+  lab('KeyR', '短刀', !ESC_BL.got || !!ESC.carry || !!ESC.hidden);
   lab('KeyF', '石', (ESC.stoneT || 0) > 0);
   lab('KeyG', '煙玉 ' + ESC.bag.s, !ESC.bag.s);
   lab('KeyV', ESC.cloakT > 0 ? 'まとう ' + Math.ceil(ESC.cloakT) : '外套 ' + ESC.bag.c, !ESC.bag.c && !(ESC.cloakT > 0));
@@ -194,7 +196,7 @@ function escPadCode(i) {
   }
   if (ESC.talk) return i === 0 || i === 1 || i === 2 ? 'Enter' : i === 9 ? 'Escape' : null;
   if (i === 9 && document.pointerLockElement) { document.exitPointerLock(); return null; }   // マウスをつかんでいるときは、放すと一時停止の画面になる
-  return { 0: 'Space', 1: 'KeyC', 2: 'KeyE', 3: 'KeyM', 4: 'KeyF', 5: 'KeyG', 6: 'KeyV', 8: 'KeyM', 9: 'Escape' }[i] || null;
+  return { 0: 'Space', 1: 'KeyC', 2: 'KeyE', 3: 'KeyM', 4: 'KeyF', 5: 'KeyG', 6: 'KeyV', 8: 'KeyM', 9: 'Escape', 11: 'KeyR' }[i] || null;
 }
 function escPad(dt) {
   let gp = null;
@@ -209,10 +211,10 @@ function escPad(dt) {
   if (any) {
     if (ESCT.on) escTouchMode(false);                                                 // パッドを使いはじめたら、指のボタンを消す
     if (ST.started) ESC.looked = true;
-    if (!ESCT.padUsed && ST.started && ESC.ready) { ESCT.padUsed = true; toast('ゲームパッドで動かせます', '左スティック 移動　右スティック 視点　A 跳ぶ　B しゃがむ　X 調べる　Y 地図　LB 石　RB 煙玉　LT 外套　RT 走る　START 一時停止'); }
+    if (!ESCT.padUsed && ST.started && ESC.ready) { ESCT.padUsed = true; toast('ゲームパッドで動かせます', '左スティック 移動　右スティック 視点　A 跳ぶ　B しゃがむ　X 調べる　R3 短刀　Y 地図　LB 石　RB 煙玉　LT 外套　RT 走る　START 一時停止'); }
   }
-  // ボタン：押した瞬間と、はなした瞬間（RT は、押しているあいだ走る）
-  for (let i = 0; i <= 10; i++) {
+  // ボタン：押した瞬間と、はなした瞬間（RT は、押しているあいだ走る。R3 は短刀）
+  for (let i = 0; i <= 11; i++) {
     if (i === 7) continue;
     const on = bt(i), was = !!ESCT.pb[i]; ESCT.pb[i] = on;
     if (on && !was) {
@@ -258,7 +260,7 @@ function escTouchFrame(now) {
 function escTouchInit() {
   const el = document.createElement('div'); el.id = 'escTouch';
   el.innerHTML = '<div class="stk"><i class="r2"></i><i class="r1"></i><i class="kn"></i><em>走る</em></div>' +
-    [['KeyE', 'big', '調べる', 'E'], ['Space', '', '跳ぶ', 'Space'], ['KeyC', '', 'しゃがむ', 'C'],
+    [['KeyE', 'big', '調べる', 'E'], ['KeyR', 'kn', '短刀', 'R'], ['Space', '', '跳ぶ', 'Space'], ['KeyC', '', 'しゃがむ', 'C'],
      ['KeyF', 'sm', '石', 'F'], ['KeyG', 'sm', '煙玉', 'G'], ['KeyV', 'sm', '外套', 'V'],
      ['Escape', 'tp', 'Ⅱ', 'Esc'], ['KeyM', 'mp', '地図', 'M']]       // 地図のボタンは、右上の小さな地図に重ねる（esc.css の button.mp）
       .map(b => '<button type="button" data-k="' + b[0] + '" class="' + b[1] + '"><span>' + b[2] + '</span><kbd>' + b[3] + '</kbd></button>').join('');
@@ -279,8 +281,8 @@ function escTouchInit() {
   // 一時停止の画面の「操作と設定」に、指とパッドの行を足す
   const kt = document.querySelector('table.k');
   if (kt) kt.insertAdjacentHTML('beforeend',
-    '<tr><td>指で遊ぶとき</td><td>左がわをさわると出るスティックで歩く（外の点線の輪まで倒すと走る）。右がわをなぞって見まわす。ボタンの小さな字は、キーボードのキー（案内の「E で…」は「調べる」、「C で…」は「しゃがむ」）。会話は、どこをさわっても次へ。右上の小さな地図をさわると大きな地図がひらき、指でずらし、2 本の指で広げる</td></tr>' +
-    '<tr><td>ゲームパッド</td><td>左スティック・十字 移動（RT を押しているあいだ・L3 で走る）／右スティック 視点／A 跳ぶ／B しゃがむ／X 調べる・話す（巻き上げ機は押しつづける）／Y・BACK 地図（左スティックでずらす・LB・RB で階）／LB 石／RB 煙玉／LT 外套／START 一時停止（A でつづける）</td></tr>');
+    '<tr><td>指で遊ぶとき</td><td>左がわをさわると出るスティックで歩く（外の点線の輪まで倒すと走る）。右がわをなぞって見まわす。ボタンの小さな字は、キーボードのキー（案内の「E で…」は「調べる」、「R で…」は「短刀」、「C で…」は「しゃがむ」）。会話は、どこをさわっても次へ。右上の小さな地図をさわると大きな地図がひらき、指でずらし、2 本の指で広げる</td></tr>' +
+    '<tr><td>ゲームパッド</td><td>左スティック・十字 移動（RT を押しているあいだ・L3 で走る）／右スティック 視点（押しこむ＝R3 で短刀）／A 跳ぶ／B しゃがむ／X 調べる・話す（巻き上げ機は押しつづける）／Y・BACK 地図（左スティックでずらす・LB・RB で階）／LB 石／RB 煙玉／LT 外套／START 一時停止（A でつづける）</td></tr>');
   // はじめから指の形にするのは：指の画面（マウスがない）か、REBELL から指で来たとき（79_hime_escape.js が #touch を付ける）
   if (/(^|[#&])touch\b/.test(location.hash) || (window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches)) escTouchMode(true);
   requestAnimationFrame(escTouchFrame);
