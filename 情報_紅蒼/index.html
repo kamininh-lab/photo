@@ -33032,7 +33032,7 @@ RB.Shooter = {
       if (e.ty === 'crab' && e.st === 'tel' && (t >> 2) % 2) { g.fillStyle = 'rgba(255,60,80,0.5)'; if (e.cdir[0]) g.fillRect(Math.min(e.x, e.x + e.cdir[0] * 160) - cx, e.y - 2 - cy, 160, 2); else g.fillRect(e.x - 1 - cx, Math.min(e.y, e.y + e.cdir[1] * 160) - cy, 2, 160); }
       if (e.ty === 'hvy' && e.st === 'wind') { var u = e.t / 40; g.strokeStyle = 'rgba(255,176,74,0.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(e.x - cx, e.y - cy, 54 * u, 54 * u * 0.6, 0, 0, PI * 2); g.stroke(); }
       if (e.elite && e.sp <= 0) { g.strokeStyle = 'rgba(200,120,255,' + (0.4 + 0.3 * Math.sin(t * 0.2)) + ')'; g.beginPath(); g.ellipse(e.x - cx, e.y - cy, e.r + 4, (e.r + 4) * 0.4, 0, 0, PI * 2); g.stroke(); }
-      if (e.sp > 0) { var u2 = 1 - e.sp / 40; g.strokeStyle = 'rgba(191,234,255,' + (1 - u2) + ')'; g.beginPath(); g.ellipse(e.x - cx, e.y - cy, 4 + u2 * 14, (4 + u2 * 14) * 0.45, 0, 0, PI * 2); g.stroke(); }
+      if (e.sp > 0) { var u2 = Math.max(0, 1 - e.sp / 40); g.strokeStyle = 'rgba(191,234,255,' + (1 - u2) + ')'; g.beginPath(); g.ellipse(e.x - cx, e.y - cy, 4 + u2 * 14, (4 + u2 * 14) * 0.45, 0, 0, PI * 2); g.stroke(); }      // 出てくる前の輪。sp は 34 + 6 × 波の中の番号で 40 をこえることがあるので、u2 は 0 で止める（4 体目からは半径がマイナスになり、ellipse の例外で画面の左下に赤い字が出ていた。2026-12-08）
     });
     if (Z.boss && !Z.boss.dead && Z.boss.st === 'chgW' && (t >> 2) % 2) { var b = Z.boss; g.strokeStyle = 'rgba(255,60,80,0.6)'; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x - cx, b.y - cy); g.lineTo(b.cx0 - cx, b.cy0 - cy); g.stroke(); }
     if (Z.boss && Z.boss.st === 'clawW') { var b2 = Z.boss; g.fillStyle = 'rgba(255,60,80,' + (0.15 + 0.1 * ((t >> 2) % 2)) + ')'; g.beginPath(); g.moveTo(b2.x - cx, b2.y - cy); g.arc(b2.x - cx, b2.y - cy, 84, b2.aa - 1.1, b2.aa + 1.1); g.closePath(); g.fill(); }
@@ -34198,6 +34198,7 @@ RB.Shooter = {
     Z.en.forEach(function (e) { if (e.dead) return; var gx = clamp(Math.floor(e.x / GC), 0, GW - 1), gy = clamp(Math.floor(e.y / GC), 0, GH - 1); GRID[gy * GW + gx].push(e); });
   }
   function near(x, y, r, fn) {
+    if (!GRID) gridBuild();      // ページを開いてはじめての 1 コマ目は、gridBuild より先に updPlayer（交代の衝撃など）がここへ来る。前は GRID が null で例外になり、画面の左下に赤い字が出ていた（2026-12-08）
     var x0 = clamp(Math.floor((x - r - 16) / GC), 0, GW - 1), x1 = clamp(Math.floor((x + r + 16) / GC), 0, GW - 1), y0 = clamp(Math.floor((y - r - 16) / GC), 0, GH - 1), y1 = clamp(Math.floor((y + r + 16) / GC), 0, GH - 1);
     for (var gy = y0; gy <= y1; gy++) for (var gx = x0; gx <= x1; gx++) { var L = GRID[gy * GW + gx]; for (var i = 0; i < L.length; i++) if (!L[i].dead) fn(L[i]); }
   }
