@@ -24,6 +24,7 @@
     kiire: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },      // 第2章 第3話（シューティング。世界の絵を出すことがあっても、雨もネオンも出さない）
     ibusuki: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },
     naze: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },      // 第3章 第1話（昼の名瀬）      // 第2章 第4話（縦のシューティング）
+    chabana: { beam: '#ffffff', beams: 0, rain: 0, slant: 0, rainCol: [], fog: null, cars: 0, blimp: false },      // 第4章 第2話（昼の茶花。82_chabana.js）
     school: { beam: '#ff3a5a', beams: 3, rain: 40, slant: 0.12, rainCol: ['#ffb0c8', '#c8c0ff'], fog: ['255,40,90', '160,60,255'], cars: 3, blimp: false }
   };
   function theme(S) { return THEME[S.id] || THEME.city; }

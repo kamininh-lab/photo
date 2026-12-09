@@ -560,6 +560,7 @@
     if (G.S.vertical || G.S.day || G.S.solo) towerGimmicks(fg);      // 外伝（solo）の城にも、レーザー柵・崩れる足場・上昇気流がある      // 崩れる足場・レーザー柵は、昼のステージ（谷山）にもある
     if (G.S.day || G.S.solo) dayEvents(fg);      // 待ち伏せの柵・追ってくる重装車（外伝の夜の城でも）
     if (G.S.dun && R.Dungeon) R.Dungeon.draw(fg, cam);      // 外伝の城の中: 扉・レバー・鍵・跳ね橋（57_dungeon.js）
+    if (G.S.id === 'chabana' && R.Chabana) R.Chabana.draw(fg, cam);      // 茶花: 入り江のきらめき（82_chabana.js）
     if (G.S.stealth && R.Stealth) R.Stealth.drawWorld(fg);      // 潜入: 見張りの視界・サーチライト・監視カメラ・物陰（57_stealth.js）
     // 縦のステージのてっぺん: 航空灯が明滅する
     if (G.S.vertical && (G.t >> 5) % 2 === 0) { var gl = G.S.goal; fg.globalAlpha = 0.5; fg.fillStyle = '#ff2e48'; fg.fillRect(gl[0] + gl[2] / 2 - 9 - cam, gl[1] - 162, 18, 18); fg.globalAlpha = 1; }
@@ -617,7 +618,8 @@
     var p = G.pl, X = G.cross, i, e, f;
     g.save(); g.setTransform(S, 0, 0, S, 0, oy * S);
     g.imageSmoothingEnabled = (S === 3); if (S === 3) g.imageSmoothingQuality = 'high';      // 1.5 倍だけは、にじませたほうがドットがそろって見える
-    if (R.Idachi && G.boss) R.Idachi.drawHi(g, cam);      // ステージ 2 のボス「井立」は、主人公と同じ細かい層・同じ大きさで描く（53_idachi.js）
+    if (R.Idachi && G.boss) R.Idachi.drawHi(g, cam);
+    if (R.Hibi && G.S && G.S.id === 'chabana') R.Hibi.drawHi(g, cam);      // 第4章 第2話の茶花の子も、同じ細かい層に（82_chabana_boss.js）。会話のあいだも、ここで描く      // ステージ 2 のボス「井立」は、主人公と同じ細かい層・同じ大きさで描く（53_idachi.js）
     if (G.state === 'talk') { if (R.Mako) R.Mako.draw(g, cam); if (R.Saki) R.Saki.draw(g, cam); if (R.Honoka && R.Honoka.draw) R.Honoka.draw(g, cam); if (R.Tamarin) R.Tamarin.draw(g, cam); if (R.Karate && R.Karate.talkStand) R.Karate.talkStand(g, cam); R.talkChars(g, cam, charDraw); if (R.Tamarin) R.Tamarin.drawOver(g, cam); g.restore(); return; }          // 会話シーンでは、二人の立ち姿を並べる（65_talk.js）
     // 残像（交代で跳び去る相棒は、元の色のまま薄れていく）
     for (i = 0; i < G.ghosts.length; i++) {
