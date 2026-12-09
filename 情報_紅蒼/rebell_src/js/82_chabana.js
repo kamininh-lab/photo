@@ -12,11 +12,15 @@
 //     入り江（地面の切れ目）に落ちても、やり直しにはしない: 波にさらわれて、少し体力が減り、岸へ戻る（update）。入り江には、岩か漁船がある。
 //     あちこちで、あの子が先に立っている（S.story の会話のあと、走って逃げる。NPCS）。追いかける話なので、行き先がいつも見える。
 //     待ち伏せ 3 回（町の広場・森の広場・岬の手前）。敵は、機兵とドローンだけ（新しい敵は入れていない）。
-//   地形の絵は build（40_stage.js の R.buildStages から）。高い所も描くので、絵の上端は世界の y = -84（S.top）。遠景と中景は R.BG.yoronFar / yoronMid（40_stage.js の R.drawDay から）。
+//   2026-12-09 の要望「木のつるとかをたどっていく…木を登っていくステージにして。アクション要素を存分増やして。」で、つるの仕掛け（82_chabana_vine.js）と大ガジュマル（TREE）を足した:
+//     森の地面はイバラ（とげ）にして、ゆれるつるからつるへ渡る道に。森の奥の大ガジュマルは、幹が壁になっていて、つると枝をたどって登らないと越えられない（てっぺんは世界の y = -108、こずえのつるは -276）。
+//     ほかに、町の壁のつた・屋根からすべるつる・広場のつる・入り江の上のつる。置き場所と数字は、私の解釈。
+//   地形の絵は build（40_stage.js の R.buildStages から）。高い所も描くので、絵の上端は世界の y = -340（S.top）。遠景と中景は R.BG.yoronFar / yoronMid（40_stage.js の R.drawDay から）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, rand = R.rand;
-  var TOP = -84, LEN = 12000, WY = GY + 16;      // WY = 入り江の水面
+  var TOP = -340, LEN = 12000, TREE = [8470, 90, 300],      // TREE = 大ガジュマルの幹 [x, 幅, 高さ]（越えるには、登るしかない。2026-12-09）
+      WY = GY + 16;      // WY = 入り江の水面
   // 上の道の板 [x, y, 幅, 種類]（roof = 赤がわらの屋根 / cliff = 崖の上）。厚さは 14
   var SLABS = [
     [1460, 116, 270, 'roof'], [1800, 116, 260, 'roof'], [2130, 116, 300, 'roof'], [3230, 116, 240, 'roof'], [3540, 92, 200, 'roof'], [3810, 116, 300, 'roof'],
@@ -31,10 +35,12 @@
     row(420, 700, 150, 70); row(1500, 1700, 92); row(1840, 2020, 92); row(2170, 2400, 92); row(1560, 1760, 160, 100); row(2620, 2980, 150, 90);
     row(3270, 3440, 92); row(3570, 3710, 68, 70); row(3850, 4080, 92); row(3300, 3800, 160, 125);
     row(4450, 4840, 84, 65); row(5000, 5480, 84, 60); row(5700, 6100, 52, 80); row(6360, 6660, 108, 75); row(4560, 5360, 160, 160); row(5600, 6150, 160, 110);
-    row(7290, 7330, 60, 40); row(7430, 7460, 60, 30); row(7670, 7720, 56, 50); row(8500, 8550, 60, 50); row(8750, 8800, 52, 50); row(7200, 9100, 160, 190);
+    row(7290, 7420, 118, 65); row(7690, 7810, 114, 60); row(7545, 7595, 86, 50); row(7920, 8400, 160, 120); row(8620, 9100, 160, 120);
+    for (i = 0; i < 3; i++) L.push(['crystal', 8330, 160 - i * 22], ['crystal', 8432, 30 - i * 24], ['crystal', 8285, -100 - i * 22]);      // 大ガジュマル: 登るつるに沿って
+    row(8378, 8622, -186, 61); L.push(['crystal', 8880, -110], ['crystal', 8960, -26], ['crystal', 9040, 58]);      // てっぺんのつると、すべるつるに沿って
     row(9680, 9900, 88, 55); row(10040, 10220, 64, 60); row(9860, 9980, 160, 60); row(11000, 11160, 150, 80);
-    L.push(['potion', 2470, GY - 16], ['potion', 4215, GY - 16], ['potion', 7030, GY - 16], ['potion', 9260, GY - 16], ['potion', 11110, GY - 16]);
-    L.push(['chest', 3640, 44], ['chest', 5960, 76], ['chest', 8770, 76], ['chest', 10180, 88]);
+    L.push(['potion', 2470, GY - 16], ['potion', 4215, GY - 16], ['potion', 7030, GY - 16], ['potion', 8540, -124], ['potion', 9260, GY - 16], ['potion', 11110, GY - 16]);
+    L.push(['chest', 3640, 44], ['chest', 5960, 76], ['chest', 8760, -180], ['chest', 10180, 88]);
     return L;
   })();
 
@@ -42,24 +48,24 @@
     id: 'chabana', ch: 4, day: true, top: TOP, title: '第2話　茶花　ハイビスカスの子を追って', sub: 'STAGE 2  -  CHABANA  /  CHASE THE ISLAND GIRL', bgm: 'gull', len: LEN,
     talk: 'chabana', withSaki: true,      // withSaki = 咲も一緒に来ている（会話のあいだ、蒼の右に立つ。37_saki.js）
     ground: [[0, 4700], [4800, 5400], [5520, 6200], [6320, 9700], [9800, 10020], [10130, LEN]],
-    blocks: [[520, 60, 30], [900, 80, 44], [1340, 40, 36], [1380, 40, 72], [4260, 50, 40], [4310, 50, 80], [7150, 50, 24], [7600, 60, 30], [8600, 60, 30], [8900, 50, 40],
+    blocks: [[520, 60, 30], [900, 80, 44], [1340, 40, 36], [1380, 40, 72], [4260, 50, 40], [4310, 50, 80], [7150, 50, 24], TREE,
       [9400, 70, 40], [9500, 50, 36], [9550, 50, 72]],
     dunSolids: SLABS.map(function (s) { return [s[0], s[1], s[2], 14]; }),
-    spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7460, 36], [10190, 36]],
+    spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7230, 300], [7620, 230], [10190, 36]],
     springs: [3190, 4920, 7040],
     movers: [[5406, GY, 44, 64, 0, 170, 'boat'], [6206, GY, 44, 64, 0, 150, 'boat'], [9704, GY, 40, 52, 0, 150, 'boat']],
     crumbles: [[1740, 116, 44], [2072, 116, 44], [3752, 104, 40], [4886, 108, 32], [4924, 108, 32]],
     lasers: [[2240, 181, 40, 150, 0], [3440, 181, 40, 150, 60], [3900, 181, 40, 150, 0], [5330, 181, 40, 150, 30], [6600, 181, 40, 150, 0], [9890, 181, 40, 150, 0]],
     plats: [[3486, 104, 40], [3610, 44, 60], [4732, 184, 36], [5545, 96, 36], [5598, 84, 36], [6176, 100, 40], [6246, 124, 40],
-      [7080, 140, 50], [7160, 104, 60], [7260, 84, 90], [7400, 84, 80], [7530, 100, 60], [7640, 80, 100], [7790, 84, 70], [7920, 120, 80], [8040, 108, 70], [8150, 96, 110],
-      [8320, 120, 80], [8420, 104, 50], [8480, 84, 90], [8620, 100, 60], [8720, 76, 100], [8870, 84, 80], [9000, 108, 60], [9080, 136, 50],
+      [7080, 140, 50], [7160, 120, 60], [7530, 110, 80], [7880, 116, 70], [8040, 108, 70], [8150, 96, 110],      // 森: イバラの上は、つるからつるへ（82_chabana_vine.js）
+      [8290, 100, 80], [8400, 56, 66], [8390, -40, 76], [8270, -76, 80], [8245, -170, 100], [8590, -150, 60], [8710, -180, 100],      // 大ガジュマルの枝（下から順に）
       [9950, 100, 36], [10056, 184, 30]],
     enemies: [['robot', 640], ['drone', 1010, 120], ['robot', 1150],
       ['robot', 1620], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
       ['drone', 1580, 84], ['drone', 1930, 84], ['robot', 2280, 116], ['drone', 3340, 84], ['drone', 3640, 64], ['robot', 3960, 116], ['drone', 4080, 84],
       ['robot', 4620], ['robot', 5020], ['robot', 5260], ['drone', 5460, 150], ['robot', 5760], ['robot', 6060], ['robot', 6520],
       ['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5100, 74], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
-      ['robot', 7320], ['drone', 7360, 56], ['robot', 7720], ['drone', 7700, 50], ['drone', 8520, 56], ['robot', 8700], ['drone', 8790, 46], ['robot', 9020], ['drone', 9060, 80],
+      ['drone', 7500, 70], ['drone', 7760, 60], ['drone', 8350, 10], ['drone', 8340, -120], ['robot', 8515, -108], ['drone', 8580, -230], ['drone', 8900, -70], ['drone', 8990, 10], ['robot', 8700], ['robot', 9020], ['drone', 9060, 80],
       ['robot', 9900], ['drone', 9760, 150], ['drone', 9820, 80], ['robot', 9780, 112], ['drone', 10120, 56], ['robot', 10230]],
     ambushes: [
       { trigger: 2640, arena: [2500, 3100], msg: '広場に、帝国の機兵が！ ― 倒しきるまで、先へ進めない', waves: [[['robot', 2560], ['robot', 3040], ['drone', 2800, 132]], [['robot', 2550], ['robot', 3050], ['drone', 2700, 132], ['drone', 2900, 132]]] },
@@ -68,8 +74,8 @@
     ],
     story: [{ x: 800, key: 'chabana_see' }, { x: 4225, key: 'chabana_beach' }, { x: 9240, key: 'chabana_cape' }],
     items: ITEMS,
-    checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8470, 9250, 10270, 11090],
-    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6880, 'ガジュマルの森', 'BANYAN  FOREST  →'], [9150, '岬', 'CAPE  →']],
+    checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8215, [8515, -108], 9250, 10270, 11090],
+    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6880, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
     boss: { type: 'hibi', x: 11660, arena: [11180, 11840], trigger: 11300, name: '？？？', sub: 'GUARDIAN  OF  YORON  (SELF-STYLED)', banner: '手合わせ ― 気持ちを、力で伝えろ！' }
   });
 
@@ -198,6 +204,31 @@
     for (i = -3; i <= 3; i++) P.line(x + i * 6, GY - 16, x + i * 15, GY, 3, '#5a4430');      // 根
     for (i = 0; i < 5; i++) { var ax = x - 50 + r() * 100; P.rect(ax, top - 6, 1, 30 + r() * (GY - top - 60), '#6a5238'); }      // 気根
   }
+  function thorns(P, r, x, w) {      // イバラ（森のとげ）
+    var i, h;
+    for (i = x + 2; i < x + w - 2; i += 5) { h = 6 + (r() * 9 | 0); P.line(i, GY, i + (r() * 10 - 5), GY - h, 2, r() < 0.5 ? '#4a2e44' : '#5e3a52'); }
+    for (i = x + 3; i < x + w - 2; i += 6) { h = 5 + (r() * 9 | 0); var tx = i + (r() * 6 - 3); P.poly([[i - 2, GY], [i + 2, GY], [tx, GY - h - 3]], r() < 0.5 ? '#7a4a68' : '#8a5878'); P.px(tx, GY - h - 3, '#f4e0ec'); }
+    for (i = x + 6; i < x + w - 6; i += 17 + (r() * 9 | 0)) { P.disc(i, GY - 5 - (r() * 6 | 0), 2, '#c8284a'); }      // 赤い実
+    P.rect(x, GY - 1, w, 1, '#3a2434');
+  }
+  // 大ガジュマル（TREE）: 奥の葉むら・幹・太い枝。幹は当たりのある壁（S.blocks）、枝は S.plats、つるは 82_chabana_vine.js
+  function bigTree(P, r) {
+    var x0 = TREE[0], w = TREE[1], top = GY - TREE[2], cx = x0 + w / 2, y, i, x, c = P.ctx, LV = ['#1c5230', '#246236', '#2a6e3c', '#1f5a34'];
+    for (y = TOP; y < 150; y++) { c.fillStyle = 'rgba(22,66,40,' + (y < 20 ? 1 : Math.max(0, 1 - (y - 20) / 130)).toFixed(3) + ')'; c.fillRect(8070, y, 1130, 1); }      // 木の中の暗がり（高い所で、遠くの浜が見えないように）
+    for (i = 0; i < 90; i++) { y = TOP + r() * 330; P.ell(r() < 0.5 ? 8070 + r() * 30 : 9170 + r() * 30, y, 30 + r() * 26, 14 + r() * 10, LV[i % 4]); }      // 左右のふち
+    for (i = 0; i < 520; i++) { x = 8100 + r() * 1080; y = TOP + r() * (TOP * -1 + 10) * (0.55 + 0.45 * Math.sin((x - 8100) / 1080 * Math.PI)); P.ell(x, y, 26 + r() * 30, 12 + r() * 12, LV[i % 4]); }      // 奥の葉むら（空をかくす）
+    for (i = 0; i < 60; i++) { x = 8130 + r() * 1020; y = TOP + 20 + r() * 300; c.fillStyle = 'rgba(255,255,200,.10)'; c.fillRect(x, y, 2 + r() * 3, 30 + r() * 60); }      // こもれび
+    [[-1, -60, 190, 30], [1, -90, 230, 40], [-1, -150, 240, 36], [1, -170, 260, 30], [-1, 30, 150, 22], [1, 10, 120, 18]].forEach(function (b) {      // 奥の太い枝（絵だけ）
+      for (i = 0; i < b[2]; i++) { var u = i / b[2], th = Math.max(3, 15 * (1 - u)); P.rect(cx + b[0] * (w / 2 - 4 + i), b[1] - u * b[3] - Math.sin(u * 3) * 6, 1, th, '#4a3826'); P.rect(cx + b[0] * (w / 2 - 4 + i), b[1] - u * b[3] - Math.sin(u * 3) * 6, 1, 2, '#6a5238'); }
+    });
+    for (y = top; y < GY; y++) { var k = (y - top) / (GY - top), ww = w + 26 * Math.pow(k, 6); P.rect(cx - ww / 2, y, ww, 1, '#5a4430'); P.rect(cx - ww / 2, y, 6, 1, '#7a6046'); P.rect(cx + ww / 2 - 9, y, 9, 1, '#3e2e20'); }      // 幹
+    for (i = 0; i < 16; i++) { x = x0 + 8 + r() * (w - 18); y = top + r() * 60; P.rect(x, y, 1 + (r() < 0.3 ? 1 : 0), GY - y - 10 - r() * 80, r() < 0.5 ? '#3e2e20' : '#6e563c'); }      // 縦のすじ（からみあった気根）
+    for (i = 0; i < 9; i++) { x = x0 + 10 + r() * (w - 24); y = top + 30 + r() * (TREE[2] - 70); P.ell(x, y, 5 + r() * 4, 7 + r() * 5, '#3e2e20'); P.ell(x - 1, y - 1, 3 + r() * 2, 4 + r() * 3, '#4a3826'); }      // うろ
+    for (i = -4; i <= 4; i++) P.line(cx + i * 9, GY - 22, cx + i * 22, GY, 4, i % 2 ? '#5a4430' : '#4a3826');      // 板根
+    P.rect(x0 - 5, top, w + 10, 5, '#7a6046'); P.rect(x0 - 5, top, w + 10, 2, GRASS[0]); P.rect(x0 - 5, top, w + 10, 1, GRASS[1]);      // 幹のてっぺん（こけ）
+    for (i = x0 - 4; i < x0 + w + 4; i += 4) if (r() < 0.6) P.rect(i, top - 1 - (r() * 2 | 0), 1, 2, GRASS[1]);
+    for (i = 0; i < 26; i++) { x = x0 - 30 + r() * (w + 60); y = top + 8 + r() * (TREE[2] - 30); if (x < x0 + 4 || x > x0 + w - 6) P.ell(x, y, 6 + r() * 5, 3 + r() * 3, r() < 0.5 ? GRASS[2] : GRASS[0]); }      // 幹にからむ葉
+  }
   function flag(P, x, base) {      // 帝国の旗（立てた棒）
     P.rect(x, base - 52, 2, 52, '#5a5e6a'); P.rect(x + 2, base - 52, 18, 12, '#a00a1e'); P.rect(x + 2, base - 52, 18, 1, '#e0405a'); P.rect(x + 9, base - 49, 4, 6, '#1a0a12'); P.rect(x + 7, base - 47, 8, 2, '#1a0a12');
     P.rect(x - 2, base - 2, 6, 2, '#3a3e4c');
@@ -265,7 +296,8 @@
     for (x = 6720; x < 6990; x += 90) adan(P, r, x + (r() * 30 | 0), GY);
     flag(P, 5560, GY); barricade(P, 6780);
     // ガジュマルの森（奥の幹と、こもれび）
-    for (x = 7060; x < 9180; x += 150 + (r() * 60 | 0)) gajumaru(P, r, x, -20 + (r() * 40 | 0));
+    bigTree(P, r);
+    for (x = 7060; x < 9180; x += 150 + (r() * 60 | 0)) { k = -20 + (r() * 40 | 0); if (x < 8380 || x > 8650) gajumaru(P, r, x, k); }
     for (i = 0; i < 150; i++) { x = 7000 + r() * 2200; P.ell(x, -70 + r() * 110, 22 + r() * 22, 10 + r() * 9, ['#2a6a3a', '#3a8a48', '#327a40'][i % 3]); }
     for (i = 0; i < 16; i++) { x = 7040 + i * 136 + (r() * 50 | 0); var gr = c.createLinearGradient(x, 20, x + 40, GY); gr.addColorStop(0, 'rgba(255,255,200,.22)'); gr.addColorStop(1, 'rgba(255,255,200,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 14, 10); c.lineTo(x + 60, GY); c.lineTo(x + 26, GY); c.closePath(); c.fill(); }
     for (x = 7020; x < 9180; x += 34 + (r() * 40 | 0)) { for (k = 0; k < 5; k++) { var an = -Math.PI / 2 + (k - 2) * 0.5; P.line(x, GY, x + Math.cos(an) * 10, GY + Math.sin(an) * 12, 1, k % 2 ? GRASS[0] : GRASS[2]); } }      // シダ
@@ -310,10 +342,10 @@
       if (a > 0) { P.rect(a, GY, 5, R.H - GY, ROCK[3]); P.rect(a, GY, 5, 2, ROCK[2]); for (q = GY + 4; q < R.H; q += 8) P.rect(a + 1, q, 3, 2, ROCK[4]); }
     });
     // ---- 段・板・足場・とげ・立て札 ----
-    S.blocks.forEach(function (b) { if (zone(b[0]) === 'town') crate(P, b[0], GY - b[2], b[1], b[2]); else if (zone(b[0]) === 'forest') { stone(P, r, b[0], GY - b[2], b[1], b[2]); P.rect(b[0], GY - b[2], b[1], 3, GRASS[0]); P.rect(b[0], GY - b[2], b[1], 1, GRASS[1]); } else stone(P, r, b[0], GY - b[2], b[1], b[2]); });
+    S.blocks.forEach(function (b) { if (b === TREE) return; if (zone(b[0]) === 'town') crate(P, b[0], GY - b[2], b[1], b[2]); else if (zone(b[0]) === 'forest') { stone(P, r, b[0], GY - b[2], b[1], b[2]); P.rect(b[0], GY - b[2], b[1], 3, GRASS[0]); P.rect(b[0], GY - b[2], b[1], 1, GRASS[1]); } else stone(P, r, b[0], GY - b[2], b[1], b[2]); });
     SLABS.forEach(function (s) { if (s[3] === 'roof') roof(P, r, s); else cliff(P, r, s); });
     S.plats.forEach(function (p) { z = zone(p[0]); if (z === 'forest') branch(P, r, p[0], p[1], p[2]); else ledge(P, r, p[0], p[1], p[2], z); });
-    S.spikes.forEach(function (q) { urchin(P, r, q[0], q[1]); });
+    S.spikes.forEach(function (q) { if (zone(q[0]) === 'forest') thorns(P, r, q[0], q[1]); else urchin(P, r, q[0], q[1]); });
     S.signs.forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0] + 55, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0], GY - 72, 62, 30, '#5a4028'); P.rect(q[0] + 2, GY - 70, 58, 26, '#fbf4e0'); P.rect(q[0] + 2, GY - 70, 58, 2, '#e8283c'); P.disc(q[0] + 56, GY - 72, 3, '#e8283c'); P.px(q[0] + 56, GY - 72, '#ffd36a'); });
     return cv;
   }
@@ -331,12 +363,13 @@
   function update(X) {
     var Z = st(), p = G.pl, i;
     if (G.state !== 'play') return;
+    if (R.ChabVine) R.ChabVine.update(X);      // つるの仕掛け（82_chabana_vine.js）
     // 入り江に落ちた: 波にさらわれて、岸へ戻る（やり直しにはしない）
     if (p.y > WY + 14 && overWater(p.x) && !G.bossDefeated) {
       var c = p.chars[p.who];
       X.burst(p.x, WY + 2, 18, ['#a8f4ec', '#ffffff', '#5fe0d0'], 3.2, 26, 0.12);
       c.hp = Math.max(1, c.hp - 10); p.hurtFlash = 8; p.hurtFaceT = 50; if (G.stg) { G.stg.dmg += 10; G.stg.hurts++; }
-      p.x = p.safeX; p.y = GY; p.vx = 0; p.vy = 0; p.ground = true; p.inv = 90; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; if (!G.cross) p.st = 'free';
+      p.x = p.safeX; p.y = GY; p.vx = 0; p.vy = 0; p.ground = true; p.inv = 90; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; if (!G.cross) p.st = 'free'; if (Z.v) Z.v.on = null;
       X.text(p.x, p.y - 40, '-10', '#7ad8ff'); X.toast('波にさらわれた…… 岸へ戻った', '#7ad8ff'); R.snd('hurt'); X.shake(3);
       X.fx({ type: 'ring', x: p.x, y: p.y - 14, life: 20, r: 30, col: '#a8f4ec' });
     }
@@ -345,7 +378,6 @@
     // 道の案内（はじめの 1 回だけ）
     if (p.x > 1330 && p.x < 1500) hint('town', '上の屋根づたいでも、下の通りでも進める ― 好きな道で、あの子を追え');
     if (p.x > 4250 && p.x < 4400) hint('beach', '崖の上と、崖の下の浜 ― 入り江に落ちると、波にさらわれる');
-    if (p.x > 7040 && p.x < 7200) hint('forest', 'ガジュマルの枝は、下からすり抜けて乗れる（↓＋跳ぶで、下りる）');
   }
   // あの子の、いまの立ち位置（82_chabana_boss.js の drawHi が描く）。いなければ null
   function npc() {
@@ -364,6 +396,7 @@
   // 入り江のきらめき（55_render.js の renderMid から。地形の絵の上に、少しだけ動くものを足す）
   function draw(fg, cam) {
     var g = G.S.ground, i, k, x0, x1, x;
+    if (R.ChabVine) R.ChabVine.draw(fg, cam);      // つる・木の実（82_chabana_vine.js）
     for (i = 0; i + 1 < g.length; i++) {
       x0 = g[i][1]; x1 = g[i + 1][0]; if (x1 < cam - 10 || x0 > cam + R.W + 10) continue;
       fg.fillStyle = 'rgba(255,255,255,.75)';
