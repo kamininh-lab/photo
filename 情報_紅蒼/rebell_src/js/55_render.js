@@ -461,7 +461,7 @@
   // 待ち伏せの壁（紅い光の柵）と、追ってくる帝国の重装ローラー車
   // 外伝（S.oldFilm）: 足もとを流れる黒紫の霧・立ちのぼる紅い火の粉・舞い落ちる黒い羽（2026-12-03「もっとまがまがしく」。中身は私の解釈）
   // 城の中か（外伝の前半。S.inner = [回廊の終わり, 工房の終わり, 城の中の終わり] の x）。画面のまん中が中にあるあいだは、雨と羽を出さない
-  function indoors() { var q = G.S && G.S.inner; return !!(q && cam + R.W * 0.5 < q[2]); }
+  function indoors() { var q = G.S && G.S.inner; return !!(q && cam + R.W * 0.5 < q[2]) || !!(G.S && G.S.dun && R.Dungeon && R.Dungeon.inside()); }
   function omen(fg) {
     var GYv = R.GY, t = G.t, i, x, y, u;
     for (i = 0; i < 9; i++) {      // 霧: 横に長いかたまりが、ゆっくり流れる
@@ -490,14 +490,15 @@
   }
   function dayEvents(fg) {
     var GYv = R.GY, t = G.t, k, x, c = G.chase;
-    if (G.S.oldFilm) omen(fg);
+    if (G.S.oldFilm && !(G.S.dun && R.Dungeon && R.Dungeon.inside())) omen(fg);
     if (G.amb && G.arena) {
       [G.arena[0], G.arena[1]].forEach(function (ax) {
         x = Math.round(ax - cam); if (x < -8 || x > R.W + 8) return;
-        fg.globalAlpha = 0.28 + 0.12 * Math.sin(t * 0.2); fg.fillStyle = '#ff2e48'; fg.fillRect(x - 4, -100, 8, GYv + 100);
-        fg.globalAlpha = 1; fg.fillStyle = '#ff7a8a'; fg.fillRect(x - 1, -100, 2, GYv + 100);
-        fg.fillStyle = '#ffffff'; for (k = (t * 3) % 16 - 100; k < GYv; k += 16) fg.fillRect(x - 1, k, 2, 5);
-        fg.fillStyle = '#2a2e3a'; fg.fillRect(x - 6, GYv - 8, 12, 8); fg.fillStyle = '#ff2e48'; fg.fillRect(x - 3, GYv - 6, 6, 2);
+        var ay = G.arenaY != null ? G.arenaY : GYv, top = G.arenaY != null ? ay - 124 : -100;      // 城の中の待ち伏せ（G.arenaY）は、その階の床から天井まで
+        fg.globalAlpha = 0.28 + 0.12 * Math.sin(t * 0.2); fg.fillStyle = '#ff2e48'; fg.fillRect(x - 4, top, 8, ay - top);
+        fg.globalAlpha = 1; fg.fillStyle = '#ff7a8a'; fg.fillRect(x - 1, top, 2, ay - top);
+        fg.fillStyle = '#ffffff'; for (k = (t * 3) % 16 + top; k < ay; k += 16) fg.fillRect(x - 1, k, 2, 5);
+        fg.fillStyle = '#2a2e3a'; fg.fillRect(x - 6, ay - 8, 12, 8); fg.fillStyle = '#ff2e48'; fg.fillRect(x - 3, ay - 6, 6, 2);
       });
     }
     if (c) {
@@ -528,7 +529,7 @@
     cam = Math.round(clamp(G.cam.x + (sh > 0.4 ? rand(-1, 1) * sh : 0), 0, S.len - R.W)); oy = (sh > 0.4 ? Math.round(rand(-1, 1) * sh * 0.5) : 0) + Math.round(G.cam.y || 0);      // 画面ゆれ + 高い所でのカメラの上向き
     R.viewCam = cam; R.viewOy = oy;
     R.drawBackdrop(bg, S, cam, G.t, G.rage, oy);
-    if (S.vertical) {      // 縦のステージ: 地形の絵は縦に長い。画面の上端に映る世界の y は -oy
+    if (S.vertical || S.top != null) {      // 縦のステージ: 地形の絵は縦に長い。画面の上端に映る世界の y は -oy（外伝の城も、上下の階のぶん縦に長い。S.top = 絵の上端の世界の y）
       bg.drawImage(S.layer, cam, clamp(-oy - S.top, 0, S.layer.height - R.H), R.W, R.H, 0, 0, R.W, R.H);
     } else bg.drawImage(S.layer, cam, 0, R.W, R.H, 0, oy, R.W, R.H);
     if (S.volcano && R.Sakurajima) R.Sakurajima.drawBack(bg, cam, oy);      // 動物園の木のデッキ（隕石でこわれるので、地形の絵には入れていない。56_zoo_volcano.js）
@@ -537,7 +538,7 @@
       bg.globalCompositeOperation = 'multiply'; bg.fillStyle = dg; bg.fillRect(0, 0, R.W, R.H); bg.globalCompositeOperation = 'source-over';
     }
     if (S.volcano && R.Sakurajima) R.Sakurajima.drawGlow(bg, cam, oy);      // 噴火の光（夕焼けの色で沈まないよう、かぶせた後に足す）
-    if (R.Cyber && !S.day) R.Cyber.near(bg, S, cam, G.t, oy);      // ネオンの霧・蒸気・雲（14_cyber.js）
+    if (R.Cyber && !S.day && !(S.dun && R.Dungeon && R.Dungeon.inside())) R.Cyber.near(bg, S, cam, G.t, oy);      // ネオンの霧・蒸気・雲（14_cyber.js）
     if (G.slow > 0) { bg.fillStyle = 'rgba(40,70,220,' + (0.24 * Math.min(1, G.slow / 12)) + ')'; bg.fillRect(0, 0, R.W, R.H); }      // ジャスト回避のスロー中は青く沈む
     var X = G.cross;
     if (X) {
@@ -556,8 +557,9 @@
     if (G.S.sky) skyWorld(fg);      // 空のステージの足場と乗り物（端末より奥）
     // 端末
     for (i = 0; i < G.terminals.length; i++) { var tm = G.terminals[i], ty = tm.y; fg.drawImage(I.terminal[tm.on ? ((G.t >> 4) % 2) : 0], Math.round(tm.x - cam - 17), ty - 56); if (!tm.on && (G.t >> 4) % 2) { fg.fillStyle = '#7af3ff'; fg.fillRect(Math.round(tm.x - cam) - 1, ty - 66, 2, 5); fg.fillRect(Math.round(tm.x - cam) - 3, ty - 62, 6, 1); } }
-    if (G.S.vertical || G.S.day) towerGimmicks(fg);      // 崩れる足場・レーザー柵は、昼のステージ（谷山）にもある
+    if (G.S.vertical || G.S.day || G.S.solo) towerGimmicks(fg);      // 外伝（solo）の城にも、レーザー柵・崩れる足場・上昇気流がある      // 崩れる足場・レーザー柵は、昼のステージ（谷山）にもある
     if (G.S.day || G.S.solo) dayEvents(fg);      // 待ち伏せの柵・追ってくる重装車（外伝の夜の城でも）
+    if (G.S.dun && R.Dungeon) R.Dungeon.draw(fg, cam);      // 外伝の城の中: 扉・レバー・鍵・跳ね橋（57_dungeon.js）
     if (G.S.stealth && R.Stealth) R.Stealth.drawWorld(fg);      // 潜入: 見張りの視界・サーチライト・監視カメラ・物陰（57_stealth.js）
     // 縦のステージのてっぺん: 航空灯が明滅する
     if (G.S.vertical && (G.t >> 5) % 2 === 0) { var gl = G.S.goal; fg.globalAlpha = 0.5; fg.fillStyle = '#ff2e48'; fg.fillRect(gl[0] + gl[2] / 2 - 9 - cam, gl[1] - 162, 18, 18); fg.globalAlpha = 1; }
