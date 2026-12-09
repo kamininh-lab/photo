@@ -1107,6 +1107,84 @@
       { who: 'aoi', face: 'normal', text: ['うん。', 'まずは、町で話を聞いてみよう。'] },
       { who: 'kurenai', face: 'resolve', text: ['よーし！', '咲ちゃんも、いっしょに行こう！'] },
       { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] }
+    ],
+    // 第4章 第2話（茶花。82_chabana.js・82_chabana_boss.js）。2026-12-09 の要望「第4章ステージ２を作成してほしい。…横スクロールアクション…結構広大なマップ」。
+    //   ユーザーの答え: 港で見かけたハイビスカスの子を追って、茶花の町から浜・崖へ。帝国の部隊ともぶつかる。最後にその子と向きあう（二人をよそ者とまちがえて挑んでくる。戦ったあと誤解がとける）。
+    //   新キャラは名前を明かさない（話し手 hibi = 札は「？？？」）。咲は、与論港からそのまま一緒に来ている（withSaki）。
+    //   台詞の中身は私の解釈。岬の「そこまでよ！…」「与論島をナメないでよ！…」の 2 つは、設定シートの台詞。次の行き先を与論城跡にしたのは、第4章マップの 3 マス目に合わせた私の解釈。
+    //   hibi の face（09_hibi_art.js）: cheer 元気 / laugh 大笑い / smile にっこり / surprise 驚き / anger 怒り / grin にやり / fluster あせり / cry 泣き / pout ふくれっ面 / panic 照れてあわてる / yawn あくび / wink ウインク
+    chabana: [
+      { who: 'kurenai', face: 'joy', text: ['わぁ……！', '海が、ラムネみたいな色！'] },
+      { who: 'aoi', face: 'relief', text: ['この先が、茶花。', '島でいちばん大きな町、だね。'] },
+      { who: 'saki', face: 'trouble', text: ['でも……お店が、みんな閉まっています。', '通りにも、帝国の機兵が。'] },
+      { who: 'aoi', face: 'normal', text: ['島の人に、話を聞きたいけれど……。'] },
+      { who: 'kurenai', face: 'surprise', text: ['あっ！　あそこ、石垣の上！', 'ハイビスカスをつけた子が、こっちを見てる！'] },
+      { who: 'aoi', face: 'puzzled', text: ['……あ。', '行っちゃった。'] },
+      { who: 'saki', face: 'normal', text: ['島の子でしょうか。', 'あの子なら、町のことを知っているかもしれません。'] },
+      { who: 'kurenai', face: 'cheer', text: ['よーし、追いかけよう！', 'おーい、待ってー！'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。紅、大きな声を出すと、', 'よけいに逃げられるよ。'] },
+      { who: 'saki', face: 'joy', text: ['私も、ついていきます！'] }
+    ],
+    // 町の入口: 石垣の上に、あの子が立っている（82_chabana.js の NPCS[0]）。話のあと、屋根の上を走って逃げる
+    chabana_see: [
+      { who: 'hibi', face: 'anger', text: ['……ついてくるなっ！'] },
+      { who: 'kurenai', face: 'surprise', text: ['わっ、しゃべった！', 'ねえ、ちょっと話を――'] },
+      { who: 'hibi', face: 'pout', text: ['よそ者と、話すことなんてない！'] },
+      { who: 'aoi', face: 'puzzled', text: ['……行っちゃった。', '屋根の上を、あんなに速く。'] },
+      { who: 'saki', face: 'normal', text: ['町は、上の屋根づたいでも、下の通りでも進めそうです。', 'お好きな道で、追いかけましょう。'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ、どっちも楽しそう！'] }
+    ],
+    // 浜の入口: 崖の上に立っている（NPCS[1]）
+    chabana_beach: [
+      { who: 'hibi', face: 'anger', text: ['まだ来る……！', 'アンタたち、帝国の仲間でしょ！'] },
+      { who: 'kurenai', face: 'surprise', text: ['ちがうよー！', 'あたしたち、その帝国と戦ってるの！'] },
+      { who: 'hibi', face: 'pout', text: ['口では、なんとでも言える！'] },
+      { who: 'aoi', face: 'normal', text: ['……崖の上へ行った。', '下の浜からも、回れそうだね。'] },
+      { who: 'saki', face: 'serious', text: ['浜の入り江には、波が来ます。', '落ちると、さらわれてしまうので……気をつけて。'] }
+    ],
+    // 森の出口: 岩の上で、息を切らしている（NPCS[2]）
+    chabana_cape: [
+      { who: 'hibi', face: 'fluster', text: ['はぁ、はぁ……。', 'な、なんで、ついてこられるの！？'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ。', '走るのは、得意なんだ！'] },
+      { who: 'aoi', face: 'cool', text: ['森の機兵も、片づけておいたよ。'] },
+      { who: 'hibi', face: 'surprise', text: ['……機兵を？'] },
+      { who: 'hibi', face: 'anger', text: ['だ、だまされないから！', '岬で待ってる。逃げないでよ！'] },
+      { who: 'kurenai', face: 'wonder', text: ['逃げてたの、あっちだよね？'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。', '……行こう、紅。'] }
+    ],
+    // 岬の白い浜: 手合わせの前（82_chabana_boss.js の stIntro）
+    chabana_boss: [
+      { who: 'hibi', face: 'anger', text: ['そこまでよ！', 'この島に何の用だ！'] },
+      { who: 'hibi', face: 'anger', text: ['……アンタたち、まさか', '島を荒らしに来た敵か！？'] },
+      { who: 'kurenai', face: 'surprise', text: ['だから、ちがうってばー！'] },
+      { who: 'aoi', face: 'normal', text: ['私たちは、帝国を止めに来たの。', '話を、聞いてほしい。'] },
+      { who: 'hibi', face: 'pout', text: ['帝国だって、最初は', '「島を守りに来た」って言った！'] },
+      { who: 'hibi', face: 'cheer', text: ['与論島をナメないでよ！', 'この島は、あたしが守るんだからっ！！'] },
+      { who: 'saki', face: 'trouble', text: ['紅さん、蒼さん……！'] },
+      { who: 'kurenai', face: 'resolve', text: ['……うん、わかった。', '言葉でだめなら、手合わせで伝える！'] },
+      { who: 'aoi', face: 'normal', text: ['けがは、させないようにね。', '――行くよ。'] }
+    ],
+    // 手合わせのあと（stDie）。誤解がとける。名前は、まだ明かさない
+    chabana_end: [
+      { who: 'hibi', face: 'fluster', text: ['う、うそ……。', 'あたしが、負けた……？'] },
+      { who: 'kurenai', face: 'joy', text: ['強かったー！', 'あの回る蹴り、すっごいね！'] },
+      { who: 'hibi', face: 'surprise', text: ['……とどめを、ささないの？'] },
+      { who: 'aoi', face: 'normal', text: ['ささないよ。', 'あなたは、島を守ろうとしただけ。'] },
+      { who: 'saki', face: 'normal', text: ['あの……これ、三ノ宮先生からの知らせです。', '帝国の封鎖のことが、書いてあります。'] },
+      { who: 'hibi', face: 'surprise', text: ['……ほんとだ。', '帝国の船の数まで、調べてある……。'] },
+      { who: 'hibi', face: 'panic', text: ['じゃ、じゃあ、アンタたち、ほんとに味方！？', 'あたし、石垣の上から、えらそうに……！'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ。屋根の上も、崖の上も、', '楽しかったよ！'] },
+      { who: 'hibi', face: 'laugh', text: ['……あははっ！', '変な人たち！'] },
+      { who: 'hibi', face: 'smile', text: ['ごめん。それと……ありがと。', '町の機兵まで、追い払ってくれて。'] },
+      { who: 'aoi', face: 'normal', text: ['帝国は、この島で何をしているの？'] },
+      { who: 'hibi', face: 'anger', text: ['城跡よ。島でいちばん高い、与論城跡。', 'あいつら、あそこに何か運びこんでる。'] },
+      { who: 'aoi', face: 'normal', text: ['城跡……。', '次は、そこだね。'] },
+      { who: 'kurenai', face: 'cheer', text: ['よーし！', '案内、お願いしていい？'] },
+      { who: 'hibi', face: 'wink', text: ['まかせて！', '島の道なら、あたしがいちばん！'] },
+      { who: 'kurenai', face: 'wonder', text: ['あっ、そうだ。', '名前、まだ聞いてない！'] },
+      { who: 'hibi', face: 'grin', text: ['ふふん。', '城跡まで、ついてこられたら教えてあげる！'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。', 'また、追いかけっこだね。'] },
+      { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -1155,6 +1233,9 @@
   // 名を明かしたあとの月詠 ルイ（koniya_end の後半。2026-12-05、ユーザー指定「ルイが現れ、名前を明かす」）。見た目と絵は rui と同じで、札だけ名前に。肩書き「青月の使徒」もユーザー指定
   WHO.ruiN = {}; for (wk in WHO.rui) WHO.ruiN[wk] = WHO.rui[wk];
   WHO.ruiN.name = '月詠'; WHO.ruiN.kana = 'つくよみ'; WHO.ruiN.en = 'TSUKUYOMI RUI  -  BLUE MOON';
+  // 第4章（与論島）の新キャラの子（金髪・ハイビスカスの髪飾り）。名前はまだ決まっていないので、札は「？？？」（2026-12-09 ユーザーの答え「出す（名前は「？？？」）」）。
+  //   pics（09_hibi_art.js。make_hibi.py）: cheer / laugh / smile / surprise / anger / grin / fluster / cry / pout / panic / yawn / wink
+  WHO.hibi = { side: 1, col: '#ffb24a', dark: '#2a0c08', lite: '#b8482a', mid: '#6e2416', plate: '#5a1c12', name: '？？？', kana: '', en: '???  -  YORON', icon: null, pics: true };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
@@ -1185,6 +1266,8 @@
     var Ru = (window.REBELL_RUI && window.REBELL_RUI.pics) || {};      // 月詠 ルイの絵
     for (k in Ru) { im = new Image(); im.src = Ru[k]; PICS['rui_' + k] = im; }
     for (k in Ru) PICS['ruiN_' + k] = PICS['rui_' + k];      // 名を明かしたあとも、同じ絵
+    var Hb = (window.REBELL_HIBI && window.REBELL_HIBI.pics) || {};      // 与論島の新キャラの子の絵
+    for (k in Hb) { im = new Image(); im.src = Hb[k]; PICS['hibi_' + k] = im; }
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();
