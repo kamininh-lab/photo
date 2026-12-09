@@ -5761,7 +5761,7 @@ var cy = Math.max(p.ground ? towerCam(p.y) : 0, towerCam(p.y + 95));
 if (cy > G.cam.y) G.cam.y = Math.min(cy, G.cam.y + Math.min(6, (cy - G.cam.y) * 0.08 + 0.3));
 } else if (G.S.dun && R.Dungeon && R.Dungeon.cam(p)) {
 } else
-G.cam.y =(G.cam.y || 0) + (clamp(104 - p.y, 0, 84) - (G.cam.y || 0)) * 0.1;
+G.cam.y =(G.cam.y || 0) + (clamp(104 - p.y, 0, G.S.id === 'chabana' ? -G.S.top : 84) - (G.cam.y || 0)) * (G.S.id === 'chabana' ? 0.14 : 0.1);
 };
 function updStageEvents() {
 var S = G.S, p = G.pl, A = S.ambushes, C = S.chase, i, a, m, c;
@@ -33620,7 +33620,8 @@ consts: { BOSS_X: BOSS_X, GOALX: GOALX, CKS: CKS, SPD: SPD, FEATHERS: FEATHERS }
 (function () {
 'use strict';
 var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, rand = R.rand;
-var TOP = -84, LEN = 12000, WY = GY + 16;
+var TOP = -340, LEN = 12000, TREE = [8470, 90, 300],
+WY = GY + 16;
 var SLABS = [
 [1460, 116, 270, 'roof'], [1800, 116, 260, 'roof'], [2130, 116, 300, 'roof'], [3230, 116, 240, 'roof'], [3540, 92, 200, 'roof'], [3810, 116, 300, 'roof'],
 [4400, 108, 480, 'cliff'], [4960, 108, 560, 'cliff'], [5650, 76, 500, 'cliff'], [6320, 132, 380, 'cliff'],
@@ -33633,34 +33634,36 @@ function row(x0, x1, y, step) { for (x = x0; x <= x1; x += step || 56) L.push(['
 row(420, 700, 150, 70); row(1500, 1700, 92); row(1840, 2020, 92); row(2170, 2400, 92); row(1560, 1760, 160, 100); row(2620, 2980, 150, 90);
 row(3270, 3440, 92); row(3570, 3710, 68, 70); row(3850, 4080, 92); row(3300, 3800, 160, 125);
 row(4450, 4840, 84, 65); row(5000, 5480, 84, 60); row(5700, 6100, 52, 80); row(6360, 6660, 108, 75); row(4560, 5360, 160, 160); row(5600, 6150, 160, 110);
-row(7290, 7330, 60, 40); row(7430, 7460, 60, 30); row(7670, 7720, 56, 50); row(8500, 8550, 60, 50); row(8750, 8800, 52, 50); row(7200, 9100, 160, 190);
+row(7290, 7420, 118, 65); row(7690, 7810, 114, 60); row(7545, 7595, 86, 50); row(7920, 8400, 160, 120); row(8620, 9100, 160, 120);
+for (i = 0; i < 3; i++) L.push(['crystal', 8330, 160 - i * 22], ['crystal', 8432, 30 - i * 24], ['crystal', 8285, -100 - i * 22]);
+row(8378, 8622, -186, 61); L.push(['crystal', 8880, -110], ['crystal', 8960, -26], ['crystal', 9040, 58]);
 row(9680, 9900, 88, 55); row(10040, 10220, 64, 60); row(9860, 9980, 160, 60); row(11000, 11160, 150, 80);
-L.push(['potion', 2470, GY - 16], ['potion', 4215, GY - 16], ['potion', 7030, GY - 16], ['potion', 9260, GY - 16], ['potion', 11110, GY - 16]);
-L.push(['chest', 3640, 44], ['chest', 5960, 76], ['chest', 8770, 76], ['chest', 10180, 88]);
+L.push(['potion', 2470, GY - 16], ['potion', 4215, GY - 16], ['potion', 7030, GY - 16], ['potion', 8540, -124], ['potion', 9260, GY - 16], ['potion', 11110, GY - 16]);
+L.push(['chest', 3640, 44], ['chest', 5960, 76], ['chest', 8760, -180], ['chest', 10180, 88]);
 return L;
 })();
 R.STAGES.push({
 id: 'chabana', ch: 4, day: true, top: TOP, title: '第2話　茶花　ハイビスカスの子を追って', sub: 'STAGE 2  -  CHABANA  /  CHASE THE ISLAND GIRL', bgm: 'gull', len: LEN,
 talk: 'chabana', withSaki: true,
 ground: [[0, 4700], [4800, 5400], [5520, 6200], [6320, 9700], [9800, 10020], [10130, LEN]],
-blocks: [[520, 60, 30], [900, 80, 44], [1340, 40, 36], [1380, 40, 72], [4260, 50, 40], [4310, 50, 80], [7150, 50, 24], [7600, 60, 30], [8600, 60, 30], [8900, 50, 40],
+blocks: [[520, 60, 30], [900, 80, 44], [1340, 40, 36], [1380, 40, 72], [4260, 50, 40], [4310, 50, 80], [7150, 50, 24], TREE,
 [9400, 70, 40], [9500, 50, 36], [9550, 50, 72]],
 dunSolids: SLABS.map(function (s) { return [s[0], s[1], s[2], 14]; }),
-spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7460, 36], [10190, 36]],
+spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7230, 300], [7620, 230], [10190, 36]],
 springs: [3190, 4920, 7040],
 movers: [[5406, GY, 44, 64, 0, 170, 'boat'], [6206, GY, 44, 64, 0, 150, 'boat'], [9704, GY, 40, 52, 0, 150, 'boat']],
 crumbles: [[1740, 116, 44], [2072, 116, 44], [3752, 104, 40], [4886, 108, 32], [4924, 108, 32]],
 lasers: [[2240, 181, 40, 150, 0], [3440, 181, 40, 150, 60], [3900, 181, 40, 150, 0], [5330, 181, 40, 150, 30], [6600, 181, 40, 150, 0], [9890, 181, 40, 150, 0]],
 plats: [[3486, 104, 40], [3610, 44, 60], [4732, 184, 36], [5545, 96, 36], [5598, 84, 36], [6176, 100, 40], [6246, 124, 40],
-[7080, 140, 50], [7160, 104, 60], [7260, 84, 90], [7400, 84, 80], [7530, 100, 60], [7640, 80, 100], [7790, 84, 70], [7920, 120, 80], [8040, 108, 70], [8150, 96, 110],
-[8320, 120, 80], [8420, 104, 50], [8480, 84, 90], [8620, 100, 60], [8720, 76, 100], [8870, 84, 80], [9000, 108, 60], [9080, 136, 50],
+[7080, 140, 50], [7160, 120, 60], [7530, 110, 80], [7880, 116, 70], [8040, 108, 70], [8150, 96, 110],
+[8290, 100, 80], [8400, 56, 66], [8390, -40, 76], [8270, -76, 80], [8245, -170, 100], [8590, -150, 60], [8710, -180, 100],
 [9950, 100, 36], [10056, 184, 30]],
 enemies: [['robot', 640], ['drone', 1010, 120], ['robot', 1150],
 ['robot', 1620], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
 ['drone', 1580, 84], ['drone', 1930, 84], ['robot', 2280, 116], ['drone', 3340, 84], ['drone', 3640, 64], ['robot', 3960, 116], ['drone', 4080, 84],
 ['robot', 4620], ['robot', 5020], ['robot', 5260], ['drone', 5460, 150], ['robot', 5760], ['robot', 6060], ['robot', 6520],
 ['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5100, 74], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
-['robot', 7320], ['drone', 7360, 56], ['robot', 7720], ['drone', 7700, 50], ['drone', 8520, 56], ['robot', 8700], ['drone', 8790, 46], ['robot', 9020], ['drone', 9060, 80],
+['drone', 7500, 70], ['drone', 7760, 60], ['drone', 8350, 10], ['drone', 8340, -120], ['robot', 8515, -108], ['drone', 8580, -230], ['drone', 8900, -70], ['drone', 8990, 10], ['robot', 8700], ['robot', 9020], ['drone', 9060, 80],
 ['robot', 9900], ['drone', 9760, 150], ['drone', 9820, 80], ['robot', 9780, 112], ['drone', 10120, 56], ['robot', 10230]],
 ambushes: [
 { trigger: 2640, arena: [2500, 3100], msg: '広場に、帝国の機兵が！ ― 倒しきるまで、先へ進めない', waves: [[['robot', 2560], ['robot', 3040], ['drone', 2800, 132]], [['robot', 2550], ['robot', 3050], ['drone', 2700, 132], ['drone', 2900, 132]]] },
@@ -33669,8 +33672,8 @@ ambushes: [
 ],
 story: [{ x: 800, key: 'chabana_see' }, { x: 4225, key: 'chabana_beach' }, { x: 9240, key: 'chabana_cape' }],
 items: ITEMS,
-checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8470, 9250, 10270, 11090],
-signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6880, 'ガジュマルの森', 'BANYAN  FOREST  →'], [9150, '岬', 'CAPE  →']],
+checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8215, [8515, -108], 9250, 10270, 11090],
+signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6880, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
 boss: { type: 'hibi', x: 11660, arena: [11180, 11840], trigger: 11300, name: '？？？', sub: 'GUARDIAN  OF  YORON  (SELF-STYLED)', banner: '手合わせ ― 気持ちを、力で伝えろ！' }
 });
 var SAND = ['#f6ecc8', '#e8d8a4', '#fffbe8', '#d8c488'], ROCK = ['#d8d0bc', '#b8ae98', '#f0ead8', '#8a8270', '#6a6456'], GRASS = ['#5cb85a', '#8ad86a', '#3a8a48', '#2a6a3a'];
@@ -33797,6 +33800,30 @@ for (i = 0; i < 7; i++) { var bx = x - w / 2 + r() * w; P.rect(bx, top + r() * 3
 for (i = -3; i <= 3; i++) P.line(x + i * 6, GY - 16, x + i * 15, GY, 3, '#5a4430');
 for (i = 0; i < 5; i++) { var ax = x - 50 + r() * 100; P.rect(ax, top - 6, 1, 30 + r() * (GY - top - 60), '#6a5238'); }
 }
+function thorns(P, r, x, w) {
+var i, h;
+for (i = x + 2; i < x + w - 2; i += 5) { h = 6 + (r() * 9 | 0); P.line(i, GY, i + (r() * 10 - 5), GY - h, 2, r() < 0.5 ? '#4a2e44' : '#5e3a52'); }
+for (i = x + 3; i < x + w - 2; i += 6) { h = 5 + (r() * 9 | 0); var tx = i + (r() * 6 - 3); P.poly([[i - 2, GY], [i + 2, GY], [tx, GY - h - 3]], r() < 0.5 ? '#7a4a68' : '#8a5878'); P.px(tx, GY - h - 3, '#f4e0ec'); }
+for (i = x + 6; i < x + w - 6; i += 17 + (r() * 9 | 0)) { P.disc(i, GY - 5 - (r() * 6 | 0), 2, '#c8284a'); }
+P.rect(x, GY - 1, w, 1, '#3a2434');
+}
+function bigTree(P, r) {
+var x0 = TREE[0], w = TREE[1], top = GY - TREE[2], cx = x0 + w / 2, y, i, x, c = P.ctx, LV = ['#1c5230', '#246236', '#2a6e3c', '#1f5a34'];
+for (y = TOP; y < 150; y++) { c.fillStyle = 'rgba(22,66,40,' + (y < 20 ? 1 : Math.max(0, 1 - (y - 20) / 130)).toFixed(3) + ')'; c.fillRect(8070, y, 1130, 1); }
+for (i = 0; i < 90; i++) { y = TOP + r() * 330; P.ell(r() < 0.5 ? 8070 + r() * 30 : 9170 + r() * 30, y, 30 + r() * 26, 14 + r() * 10, LV[i % 4]); }
+for (i = 0; i < 520; i++) { x = 8100 + r() * 1080; y = TOP + r() * (TOP * -1 + 10) * (0.55 + 0.45 * Math.sin((x - 8100) / 1080 * Math.PI)); P.ell(x, y, 26 + r() * 30, 12 + r() * 12, LV[i % 4]); }
+for (i = 0; i < 60; i++) { x = 8130 + r() * 1020; y = TOP + 20 + r() * 300; c.fillStyle = 'rgba(255,255,200,.10)'; c.fillRect(x, y, 2 + r() * 3, 30 + r() * 60); }
+[[-1, -60, 190, 30], [1, -90, 230, 40], [-1, -150, 240, 36], [1, -170, 260, 30], [-1, 30, 150, 22], [1, 10, 120, 18]].forEach(function (b) {
+for (i = 0; i < b[2]; i++) { var u = i / b[2], th = Math.max(3, 15 * (1 - u)); P.rect(cx + b[0] * (w / 2 - 4 + i), b[1] - u * b[3] - Math.sin(u * 3) * 6, 1, th, '#4a3826'); P.rect(cx + b[0] * (w / 2 - 4 + i), b[1] - u * b[3] - Math.sin(u * 3) * 6, 1, 2, '#6a5238'); }
+});
+for (y = top; y < GY; y++) { var k = (y - top) / (GY - top), ww = w + 26 * Math.pow(k, 6); P.rect(cx - ww / 2, y, ww, 1, '#5a4430'); P.rect(cx - ww / 2, y, 6, 1, '#7a6046'); P.rect(cx + ww / 2 - 9, y, 9, 1, '#3e2e20'); }
+for (i = 0; i < 16; i++) { x = x0 + 8 + r() * (w - 18); y = top + r() * 60; P.rect(x, y, 1 + (r() < 0.3 ? 1 : 0), GY - y - 10 - r() * 80, r() < 0.5 ? '#3e2e20' : '#6e563c'); }
+for (i = 0; i < 9; i++) { x = x0 + 10 + r() * (w - 24); y = top + 30 + r() * (TREE[2] - 70); P.ell(x, y, 5 + r() * 4, 7 + r() * 5, '#3e2e20'); P.ell(x - 1, y - 1, 3 + r() * 2, 4 + r() * 3, '#4a3826'); }
+for (i = -4; i <= 4; i++) P.line(cx + i * 9, GY - 22, cx + i * 22, GY, 4, i % 2 ? '#5a4430' : '#4a3826');
+P.rect(x0 - 5, top, w + 10, 5, '#7a6046'); P.rect(x0 - 5, top, w + 10, 2, GRASS[0]); P.rect(x0 - 5, top, w + 10, 1, GRASS[1]);
+for (i = x0 - 4; i < x0 + w + 4; i += 4) if (r() < 0.6) P.rect(i, top - 1 - (r() * 2 | 0), 1, 2, GRASS[1]);
+for (i = 0; i < 26; i++) { x = x0 - 30 + r() * (w + 60); y = top + 8 + r() * (TREE[2] - 30); if (x < x0 + 4 || x > x0 + w - 6) P.ell(x, y, 6 + r() * 5, 3 + r() * 3, r() < 0.5 ? GRASS[2] : GRASS[0]); }
+}
 function flag(P, x, base) {
 P.rect(x, base - 52, 2, 52, '#5a5e6a'); P.rect(x + 2, base - 52, 18, 12, '#a00a1e'); P.rect(x + 2, base - 52, 18, 1, '#e0405a'); P.rect(x + 9, base - 49, 4, 6, '#1a0a12'); P.rect(x + 7, base - 47, 8, 2, '#1a0a12');
 P.rect(x - 2, base - 2, 6, 2, '#3a3e4c');
@@ -33855,7 +33882,8 @@ SLABS.forEach(function (s) { if (s[3] === 'cliff') cave(P, r, s); });
 for (x = 4210; x < 7000; x += 210) { z = x + (r() * 80 | 0); if (S.ground.some(function (g) { return z > g[0] + 20 && z < g[1] - 20; }) && !SLABS.some(function (s) { return z > s[0] - 30 && z < s[0] + s[2] + 30; })) palm(P, r, z, GY, 80 + (r() * 30 | 0)); }
 for (x = 6720; x < 6990; x += 90) adan(P, r, x + (r() * 30 | 0), GY);
 flag(P, 5560, GY); barricade(P, 6780);
-for (x = 7060; x < 9180; x += 150 + (r() * 60 | 0)) gajumaru(P, r, x, -20 + (r() * 40 | 0));
+bigTree(P, r);
+for (x = 7060; x < 9180; x += 150 + (r() * 60 | 0)) { k = -20 + (r() * 40 | 0); if (x < 8380 || x > 8650) gajumaru(P, r, x, k); }
 for (i = 0; i < 150; i++) { x = 7000 + r() * 2200; P.ell(x, -70 + r() * 110, 22 + r() * 22, 10 + r() * 9, ['#2a6a3a', '#3a8a48', '#327a40'][i % 3]); }
 for (i = 0; i < 16; i++) { x = 7040 + i * 136 + (r() * 50 | 0); var gr = c.createLinearGradient(x, 20, x + 40, GY); gr.addColorStop(0, 'rgba(255,255,200,.22)'); gr.addColorStop(1, 'rgba(255,255,200,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 14, 10); c.lineTo(x + 60, GY); c.lineTo(x + 26, GY); c.closePath(); c.fill(); }
 for (x = 7020; x < 9180; x += 34 + (r() * 40 | 0)) { for (k = 0; k < 5; k++) { var an = -Math.PI / 2 + (k - 2) * 0.5; P.line(x, GY, x + Math.cos(an) * 10, GY + Math.sin(an) * 12, 1, k % 2 ? GRASS[0] : GRASS[2]); } }
@@ -33895,10 +33923,10 @@ if (r() < 0.12) { q = xx + (r() * 12 | 0); P.rect(q, GY + 3, 3, 2, '#ffd0d8'); P
 if (b < S.len) { P.rect(b - 5, GY, 5, R.H - GY, ROCK[3]); P.rect(b - 5, GY, 5, 2, ROCK[2]); for (q = GY + 6; q < R.H; q += 8) P.rect(b - 4, q, 3, 2, ROCK[4]); }
 if (a > 0) { P.rect(a, GY, 5, R.H - GY, ROCK[3]); P.rect(a, GY, 5, 2, ROCK[2]); for (q = GY + 4; q < R.H; q += 8) P.rect(a + 1, q, 3, 2, ROCK[4]); }
 });
-S.blocks.forEach(function (b) { if (zone(b[0]) === 'town') crate(P, b[0], GY - b[2], b[1], b[2]); else if (zone(b[0]) === 'forest') { stone(P, r, b[0], GY - b[2], b[1], b[2]); P.rect(b[0], GY - b[2], b[1], 3, GRASS[0]); P.rect(b[0], GY - b[2], b[1], 1, GRASS[1]); } else stone(P, r, b[0], GY - b[2], b[1], b[2]); });
+S.blocks.forEach(function (b) { if (b === TREE) return; if (zone(b[0]) === 'town') crate(P, b[0], GY - b[2], b[1], b[2]); else if (zone(b[0]) === 'forest') { stone(P, r, b[0], GY - b[2], b[1], b[2]); P.rect(b[0], GY - b[2], b[1], 3, GRASS[0]); P.rect(b[0], GY - b[2], b[1], 1, GRASS[1]); } else stone(P, r, b[0], GY - b[2], b[1], b[2]); });
 SLABS.forEach(function (s) { if (s[3] === 'roof') roof(P, r, s); else cliff(P, r, s); });
 S.plats.forEach(function (p) { z = zone(p[0]); if (z === 'forest') branch(P, r, p[0], p[1], p[2]); else ledge(P, r, p[0], p[1], p[2], z); });
-S.spikes.forEach(function (q) { urchin(P, r, q[0], q[1]); });
+S.spikes.forEach(function (q) { if (zone(q[0]) === 'forest') thorns(P, r, q[0], q[1]); else urchin(P, r, q[0], q[1]); });
 S.signs.forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0] + 55, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0], GY - 72, 62, 30, '#5a4028'); P.rect(q[0] + 2, GY - 70, 58, 26, '#fbf4e0'); P.rect(q[0] + 2, GY - 70, 58, 2, '#e8283c'); P.disc(q[0] + 56, GY - 72, 3, '#e8283c'); P.px(q[0] + 56, GY - 72, '#ffd36a'); });
 return cv;
 }
@@ -33914,18 +33942,18 @@ function overWater(x) { var g = G.S.ground; for (var i = 0; i < g.length; i++) i
 function update(X) {
 var Z = st(), p = G.pl, i;
 if (G.state !== 'play') return;
+if (R.ChabVine) R.ChabVine.update(X);
 if (p.y > WY + 14 && overWater(p.x) && !G.bossDefeated) {
 var c = p.chars[p.who];
 X.burst(p.x, WY + 2, 18, ['#a8f4ec', '#ffffff', '#5fe0d0'], 3.2, 26, 0.12);
 c.hp = Math.max(1, c.hp - 10); p.hurtFlash = 8; p.hurtFaceT = 50; if (G.stg) { G.stg.dmg += 10; G.stg.hurts++; }
-p.x = p.safeX; p.y = GY; p.vx = 0; p.vy = 0; p.ground = true; p.inv = 90; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; if (!G.cross) p.st = 'free';
+p.x = p.safeX; p.y = GY; p.vx = 0; p.vy = 0; p.ground = true; p.inv = 90; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; if (!G.cross) p.st = 'free'; if (Z.v) Z.v.on = null;
 X.text(p.x, p.y - 40, '-10', '#7ad8ff'); X.toast('波にさらわれた…… 岸へ戻った', '#7ad8ff'); R.snd('hurt'); X.shake(3);
 X.fx({ type: 'ring', x: p.x, y: p.y - 14, life: 20, r: 30, col: '#a8f4ec' });
 }
 for (i = 0; i < NPCS.length; i++) if (G.storyDone[i] && Z.flee[i] < 999) { if (Z.flee[i] === 0) R.snd('dash'); Z.flee[i]++; if (Z.flee[i] > 90) Z.flee[i] = 999; }
 if (p.x > 1330 && p.x < 1500) hint('town', '上の屋根づたいでも、下の通りでも進める ― 好きな道で、あの子を追え');
 if (p.x > 4250 && p.x < 4400) hint('beach', '崖の上と、崖の下の浜 ― 入り江に落ちると、波にさらわれる');
-if (p.x > 7040 && p.x < 7200) hint('forest', 'ガジュマルの枝は、下からすり抜けて乗れる（↓＋跳ぶで、下りる）');
 }
 function npc() {
 var Z = st(), i, q, u, tk = G.talk;
@@ -33942,6 +33970,7 @@ return null;
 }
 function draw(fg, cam) {
 var g = G.S.ground, i, k, x0, x1, x;
+if (R.ChabVine) R.ChabVine.draw(fg, cam);
 for (i = 0; i + 1 < g.length; i++) {
 x0 = g[i][1]; x1 = g[i + 1][0]; if (x1 < cam - 10 || x0 > cam + R.W + 10) continue;
 fg.fillStyle = 'rgba(255,255,255,.75)';
@@ -34269,6 +34298,161 @@ g.fillStyle = '#ff3048'; g.fillRect(x - 1, hy, 2.5, 6); g.fillRect(x - 1, hy + 7
 }
 }
 R.Hibi = { init: init, enter: enter, drawHi: drawHi, MV: MV, ok: function () { return !!SP; } };
+})();
+</script>
+<script>
+// ==== 82_chabana_vine.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, I = R.input;
+var HANG = 22;
+var SWING = [
+[2700, 26, 84, 0.8, 114, 0], [2880, 26, 84, 0.8, 114, 57],
+[4750, 122, 34, 0.9, 104, 0], [5460, 122, 34, 0.9, 104, 40], [6235, -8, 72, 0.8, 116, 0],
+[7290, 20, 78, 0.8, 112, 0], [7420, 20, 78, 0.8, 112, 56], [7690, 10, 84, 0.8, 118, 0], [7810, 10, 84, 0.8, 118, 59],
+[8378, -276, 84, 0.8, 116, 0], [8500, -276, 84, 0.8, 116, 58], [8622, -276, 84, 0.8, 116, 0],
+[9750, 126, 34, 0.9, 104, 0], [10075, 102, 52, 0.85, 110, 30]
+];
+var CLIMB = [
+[1452, 116, 184, 1], [3222, 116, 184, 1],
+[4392, 108, 150, 1], [9992, 88, 170, 1],
+[8330, 100, 180, 0], [8432, -40, 50, 0], [8285, -170, -80, 0]
+];
+var ZIP = [[3664, 20, 3900, 92], [8804, -204, 9120, 128]];
+var NUTS = [[7355, 14, GY, 190, 0], [7750, 6, GY, 190, 90], [8432, -64, 56, 170, 0], [8318, -196, -76, 170, 80], [8760, -262, -180, 200, 40]];
+function vs() { var Z = R.Chabana.st(); return Z.v || (Z.v = { on: null, cd: 0, last: -1, lastT: 0, kickT: 0, chain: 0, nuts: NUTS.map(function () { return { st: 0, y: 0, vy: 0 }; }) }); }
+function tip(q, t) {
+var w = Math.PI * 2 / q[4], ph = w * (t + q[5]), th = q[3] * Math.sin(ph), dth = q[3] * w * Math.cos(ph);
+return { x: q[0] + q[2] * Math.sin(th), y: q[1] + q[2] * Math.cos(th), vx: q[2] * dth * Math.cos(th), vy: -q[2] * dth * Math.sin(th), th: th };
+}
+function zipAt(q, s) { var dx = q[2] - q[0], dy = q[3] - q[1], L = Math.sqrt(dx * dx + dy * dy), u = clamp(s / L, 0, 1); return { x: q[0] + dx * u, y: q[1] + dy * u + Math.sin(u * Math.PI) * 6, ux: dx / L, uy: dy / L, L: L }; }
+function hold(p) { p.vx = 0; p.vy = 0; p.ground = false; p.jumps = 2; p.coyote = 0; p.flipT = 0; p.landT = 0; p.wallT = 0; }
+function letGo(V, p, vx, vy, cd) { V.on = null; V.cd = cd || 8; p.vx = vx; p.vy = vy; p.jumps = 1; p.rose = true; p.kickT = 12; p.wallDir = 0; p.stretchT = 6; p.airDashed = 0; p.airAtk = 0; }
+function grabFx(X, p) { R.snd('land'); X.burst(p.x, p.y - HANG, 5, ['#8ad86a', '#ffffff', '#3a8a48'], 1.6, 14); }
+function kick(X, p, dmg) {
+var E = G.enemies, i, e, d = p.vx >= 0 ? 1 : -1, hit = false;
+for (i = 0; i < E.length; i++) {
+e = E[i]; if (e.dead || e.dying || e.gone || e === G.boss || (e.vkT && G.t - e.vkT < 30)) continue;
+if (Math.abs(e.x - p.x) < 18 && Math.abs((e.y - (e.h || 30) / 2) - (p.y - 14)) < 24 && X.damageEnemy(e, dmg, d, 5)) { e.vkT = G.t; hit = true; }
+}
+if (hit) { X.styleAdd(8, 'VINE KICK'); X.shake(3); }
+return hit;
+}
+function update(X) {
+var V = vs(), p = G.pl, K = p.who === 'kurenai', dir = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), o = V.on, i, q, T, z;
+if (V.cd > 0) V.cd--; if (V.lastT > 0) V.lastT--; if (V.kickT > 0) { V.kickT--; if (p.ground) V.kickT = 0; else kick(X, p, 12); }
+if (p.ground && !o) V.chain = 0;
+var free = p.st === 'free' || (p.st === 'attack' && p.atk && !p.atk.dive && !p.atk.kusari);
+if (o && (!free || G.cross || G.bossDefeated)) { V.on = o = null; V.cd = 20; p.jumps = 1; }
+if (o && o.type === 's') {
+q = SWING[o.i]; T = tip(q, G.t);
+if (p.ground && T.y + HANG >= p.y - 1) { V.on = null; V.cd = 10; }
+else {
+o.k = Math.min(1, (o.k || 0) + 0.2); p.x = o.x0 + (T.x - o.x0) * o.k; p.y = o.y0 + (T.y + HANG - o.y0) * o.k; hold(p); if (Math.abs(T.vx) > 0.6) p.face = T.vx > 0 ? 1 : -1;
+if (I.hit.jump) { letGo(V, p, T.vx * 1.15 + dir * 1.2, Math.min(T.vy, 0) - 6.0, 6); V.last = o.i; V.lastT = 36; V.kickT = 26; V.chain++; R.snd('jump'); if (V.chain >= 2) X.styleAdd(5, V.chain >= 4 ? 'JUNGLE!' : 'SWING'); }
+else if (I.hit.down) { letGo(V, p, T.vx * 0.6, 0, 12); V.last = o.i; V.lastT = 36; }
+}
+} else if (o && o.type === 'c') {
+q = CLIMB[o.i];
+var sp = K ? 1.7 : 2.1, mv = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0);
+if (p.ground && mv > 0) { V.on = null; V.cd = 12; }
+else {
+o.y += mv * sp; if (mv) o.ph += 0.2;
+if (o.y <= q[1]) {
+p.x = q[0]; p.y = q[1] - 1; hold(p); letGo(V, p, (q[3] || dir) * 1.9, -3.6, 18); p.kickT = 8;
+} else if (o.y > q[2] + 26) { V.on = null; V.cd = 12; p.jumps = 1; }
+else {
+p.x += (q[0] - p.x) * 0.5; p.y = o.y; hold(p); if (dir) p.face = dir;
+if (I.hit.jump) { letGo(V, p, dir * 3.0, -6.8, 14); R.snd('jump'); }
+}
+}
+} else if (o && o.type === 'z') {
+q = ZIP[o.i]; o.sp = Math.min(5.4, o.sp + 0.14); o.s += o.sp; z = zipAt(q, o.s);
+if (o.s >= z.L) { letGo(V, p, z.ux * o.sp * 0.9, z.uy * o.sp * 0.5, 20); V.kickT = 14; }
+else if (p.ground && z.y + HANG >= p.y - 1 && o.s > 20) { V.on = null; V.cd = 20; }
+else {
+p.x = z.x; p.y = z.y + HANG; hold(p); p.face = 1; p.vx = 0.01; kick(X, p, 14);
+if (G.t % 3 === 0) X.part(p.x - 4, z.y, -1 - Math.random(), -0.4, 12, '#c8f0a0', 1, 0.02);
+if (I.hit.jump) { letGo(V, p, z.ux * o.sp, -5.6, 20); V.kickT = 20; R.snd('jump'); }
+else if (I.hit.down) { letGo(V, p, z.ux * o.sp * 0.6, 0, 24); }
+}
+} else if (free && V.cd <= 0 && G.state === 'play' && !G.cross) {
+var hx = p.x, hy = p.y - HANG;
+for (i = 0; i < SWING.length && !V.on; i++) {
+q = SWING[i]; if (Math.abs(q[0] - p.x) > q[2] + 30 || (i === V.last && V.lastT > 0)) continue;
+T = tip(q, G.t);
+var got = false, u, mx, my;
+if (p.ground) got = Math.abs(hx - T.x) < 10 && Math.abs(hy - T.y) < 14 && p.y < GY - 40;
+else for (u = 1; u > 0.55 && !got; u -= 0.2) { mx = q[0] + (T.x - q[0]) * u; my = q[1] + (T.y - q[1]) * u; got = Math.abs(hx - mx) < 13 && (Math.abs(hy - my) < 15 || Math.abs(p.y - 12 - my) < 12); }
+if (got) { V.on = { type: 's', i: i, k: 0, x0: p.x, y0: p.y }; grabFx(X, p); R.Chabana.hint('swing', 'つるにつかまった！ ― ゆれに合わせて Space で跳び移る（↓ で手をはなす）'); }
+}
+if (!V.on && I.down.up) for (i = 0; i < CLIMB.length && !V.on; i++) {
+q = CLIMB[i];
+if (Math.abs(q[0] - p.x) < 10 && p.y - 10 > q[1] && p.y - 10 < q[2] + 24) { V.on = { type: 'c', i: i, y: Math.min(p.y - 2, q[2] + 22), ph: 0 }; grabFx(X, p); R.Chabana.hint('climb', 'つるを登る ― ↑↓ で登り下り、Space で跳び下りる'); }
+}
+if (!V.on && !p.ground) for (i = 0; i < ZIP.length && !V.on; i++) {
+q = ZIP[i]; if (p.x < q[0] - 8 || p.x > q[2] - 30) continue;
+var s0 = (p.x - q[0]) / ((q[2] - q[0]) / zipAt(q, 0).L); z = zipAt(q, Math.max(0, s0));
+if (Math.abs(hy - z.y) < 12) { V.on = { type: 'z', i: i, s: Math.max(0, s0), sp: 2 }; grabFx(X, p); R.snd('dash'); R.Chabana.hint('zip', 'つるのロープですべり下りる！ ― 当たった敵は、けり飛ばす（Space で途中下車）'); }
+}
+if (V.on) { hold(p); V.kickT = 0; }
+}
+for (i = 0; i < NUTS.length; i++) {
+q = NUTS[i]; var n = V.nuts[i];
+if (Math.abs(q[0] - p.x) > 420) { n.st = 0; continue; }
+var ph = (G.t + q[4]) % q[3];
+if (n.st === 0) { if (ph === q[3] - 46) n.st = 1; }
+else if (n.st === 1) { if (ph === 0) { n.st = 2; n.y = q[1]; n.vy = 0; } }
+else {
+n.vy = Math.min(5.5, n.vy + 0.22); n.y += n.vy;
+if (Math.abs(q[0] - p.x) < 10 && n.y > p.y - 34 && n.y < p.y - 2 && X.hurtPlayer(8, p.x < q[0] ? -1 : 1, false)) { X.burst(q[0], n.y, 8, ['#8a6a44', '#ffe9a8', '#5a4028'], 2.4, 16, 0.1); n.st = 0; }
+else if (n.y >= q[2]) { X.burst(q[0], q[2] - 2, 6, ['#8a6a44', '#c8a878', '#5a4028'], 2, 14, 0.1); if (Math.abs(q[0] - p.x) < 260) R.snd('land'); n.st = 0; }
+}
+}
+if (p.x > 7120 && p.x < 7240) R.Chabana.hint('vines', 'イバラの上は、つるからつるへ！ ― 跳んでふれると、つかまる');
+if (p.x > 8240 && p.x < 8400 && p.y > 150) R.Chabana.hint('tree', '大ガジュマルを登れ！ ― つる（↑）と枝をたどって、幹のてっぺんを越える');
+}
+function leaf(g, x, y, f) { g.fillStyle = f ? '#8ad86a' : '#3a8a48'; g.fillRect(Math.round(x) - 2, Math.round(y), 4, 2); g.fillStyle = '#2a6a3a'; g.fillRect(Math.round(x) - 1, Math.round(y) + 2, 2, 1); }
+function rope(g, x0, y0, x1, y1, bend, col) {
+var n = Math.max(2, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), k, u;
+g.fillStyle = col;
+for (k = 0; k <= n; k++) { u = k / n; g.fillRect(Math.round(x0 + (x1 - x0) * u + Math.sin(u * Math.PI) * bend), Math.round(y0 + (y1 - y0) * u), 2, 2); }
+}
+function draw(fg, cam) {
+var V = vs(), i, q, T, k, x, y, on = V.on;
+for (i = 0; i < SWING.length; i++) {
+q = SWING[i]; if (q[0] < cam - 120 || q[0] > cam + R.W + 120) continue;
+T = tip(q, G.t); x = q[0] - cam;
+fg.fillStyle = '#5a4028'; fg.fillRect(Math.round(x) - 9, q[1] - 4, 18, 4); fg.fillStyle = '#8a6a44'; fg.fillRect(Math.round(x) - 9, q[1] - 4, 18, 1);
+leaf(fg, x - 10, q[1] - 7, 1); leaf(fg, x + 9, q[1] - 6, 0); leaf(fg, x - 2, q[1] - 8, 0);
+rope(fg, x + 1, q[1] + 1, T.x - cam + 1, T.y + 1, -T.vx * 1.2, '#1e4a28'); rope(fg, x, q[1], T.x - cam, T.y, -T.vx * 1.2, '#b8d078');
+for (k = 1; k < 5; k++) leaf(fg, x + (T.x - q[0]) * k / 5 + (k % 2 ? 2 : -3), q[1] + (T.y - q[1]) * k / 5, k % 2);
+fg.fillStyle = '#6a4a2c'; fg.fillRect(Math.round(T.x - cam) - 3, Math.round(T.y) - 1, 7, 4); fg.fillStyle = '#c8a060'; fg.fillRect(Math.round(T.x - cam) - 3, Math.round(T.y) - 1, 7, 1);
+if (!(on && on.type === 's' && on.i === i) && (G.t >> 4) % 2) { fg.fillStyle = 'rgba(255,255,220,.8)'; fg.fillRect(Math.round(T.x - cam) - 1, Math.round(T.y) + 5, 3, 1); }
+}
+for (i = 0; i < CLIMB.length; i++) {
+q = CLIMB[i]; if (q[0] < cam - 20 || q[0] > cam + R.W + 20) continue;
+x = q[0] - cam;
+for (y = q[1] - 6; y < q[2] + 10; y += 2) { k = Math.round(x + Math.sin(y * 0.11 + i) * 1.6) - 1; fg.fillStyle = '#1e4a28'; fg.fillRect(k + 1, y, 2, 2); fg.fillStyle = (y >> 1) % 5 ? '#a8c870' : '#7aa850'; fg.fillRect(k, y, 2, 2); }
+for (y = q[1]; y < q[2] + 6; y += 11) leaf(fg, x + ((y / 11 | 0) % 2 ? 4 : -4) + Math.sin(y * 0.11 + i) * 1.6, y, (y / 11 | 0) % 3 === 0);
+if ((G.t >> 4) % 2 && !(on && on.type === 'c' && on.i === i)) { fg.fillStyle = '#ffe9a8'; fg.fillRect(Math.round(x) - 1, q[2] + 14, 3, 1); fg.fillRect(Math.round(x), q[2] + 12, 1, 5); }
+}
+for (i = 0; i < ZIP.length; i++) {
+q = ZIP[i]; if (q[2] < cam - 20 || q[0] > cam + R.W + 20) continue;
+for (k = 0; k <= 80; k++) { var z = zipAt(q, zipAt(q, 0).L * k / 80); fg.fillStyle = '#1e4a28'; fg.fillRect(Math.round(z.x - cam), Math.round(z.y) + 1, 5, 2); fg.fillStyle = '#b8d078'; fg.fillRect(Math.round(z.x - cam), Math.round(z.y), 5, 2); if (k % 8 === 4) leaf(fg, z.x - cam, z.y + 2, (k >> 3) % 2); }
+fg.fillStyle = '#5a4028'; fg.fillRect(q[0] - cam - 3, q[1] - 6, 5, 12); fg.fillRect(q[2] - cam, q[3] - 6, 5, 14);
+if (on && on.type === 'z' && on.i === i) { fg.fillStyle = '#c8a060'; fg.fillRect(Math.round(G.pl.x - cam) - 3, Math.round(G.pl.y - HANG) - 2, 7, 4); }
+}
+for (i = 0; i < NUTS.length; i++) {
+q = NUTS[i]; if (q[0] < cam - 20 || q[0] > cam + R.W + 20) continue;
+var n = V.nuts[i]; x = Math.round(q[0] - cam); y = Math.round(n.st === 2 ? n.y : q[1]);
+if (n.st === 1) x += (G.t >> 1) % 2 ? 1 : -1;
+leaf(fg, x - 5, q[1] - 6, 1); leaf(fg, x + 5, q[1] - 5, 0);
+fg.fillStyle = '#6a4a28'; fg.fillRect(x - 4, y - 4, 8, 8); fg.fillRect(x - 3, y - 5, 6, 10); fg.fillStyle = '#a8845c'; fg.fillRect(x - 3, y - 4, 3, 2); fg.fillStyle = '#3a2814'; fg.fillRect(x - 1, y + 3, 3, 1);
+if (n.st === 1) { fg.fillStyle = '#ffe04a'; fg.fillRect(x - 1, y - 14, 2, 5); fg.fillRect(x - 1, y - 8, 2, 2); }
+}
+}
+R.ChabVine = { update: update, draw: draw, tip: tip, zipAt: zipAt, st: vs, SWING: SWING, CLIMB: CLIMB, ZIP: ZIP, NUTS: NUTS, HANG: HANG };
 })();
 </script>
 <script>
