@@ -270,48 +270,51 @@
       //   城の場所・中身の並び・ボスの技は私の解釈。moonK = 紅い月の大きさ（0〜1。15_moon.js）
       //   2026-12-03 の作りこみ（要望「外伝ステージである帝国騎士のパートをより、ストーリー、ゲーム性を作りこんでください」）。ユーザーの答え:
       //     決め手 =「管理」の計画と機兵 / 足す遊び = 城内の潜入パート＋追っ手の騎士 / 隊長とは同期の相棒 / 1 つのステージのまま長く。
-      //     前半（x 0〜3000）= 城の中の潜入（stealth・stealthTo。57_stealth.js）: 回廊 → 機兵の工房 → 作戦室（inner = それぞれの終わりの x）。
-      //       enemies の 4・5 番目 = 巡回の区間、cams = 監視の目 [x, y, 向き]、hides = 物陰 [x0, x1]。作戦室で計画書を撮ると（会話 gaiden_plan）、城じゅうに知られて後半へ。
-      //     後半（x 3000〜）= もとの城壁の逃走（座標を 3000 送った）。機兵のうち 3 体と、包囲の群れの一部を、追っ手の騎士（ksol。54_kcaptain.js）に替えた。
       //     story = 途中の会話（50_game.js の updStageEvents）。部屋の並び・見張りの置き方・会話は私の解釈
-      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.97, oldFilm: true, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 8300,
+      //   2026-12-09 の作りこみ（要望「第2章の外伝ステージが単調なので、もっとアクション要素と足場ギミック、そしてダンジョンの複雑さを作りこんでください」）。ユーザーの答え:
+      //     潜入は短くして残す / 上下の階を行き来する城 / 長さは 1.5 倍・少し手ごわく / 新しい敵（盾・弩・重装の騎士）・閉じこめられる戦い・黒瀬の新しい技（フラッシュと騎士の構え）。
+      //     前半（x 0〜1950）= 城の中の潜入（stealth・stealthTo。57_stealth.js）: 回廊 → 機兵の工房 → 作戦室（inner = それぞれの終わりの x）。
+      //       enemies の 4・5 番目 = 巡回の区間、cams = 監視の目 [x, y, 向き]、hides = 物陰 [x0, x1]。作戦室で計画書を撮ると（会話 gaiden_plan）、城じゅうに知られる。
+      //     中ほど（x 1950〜6310）= 城の奥（dun）: 大広間・地下牢・兵舎・回廊・塔・塔の屋上・東の広間。上下の階を、穴・昇降機・落とし格子・鍵の扉・巻き上げ機でつなぐ。
+      //       地形・仕掛け・敵・宝は 57_dungeon.js が、このステージの表に足す（ここには、潜入と城壁のぶんだけ書いてある）。top = 絵の上端の世界の y（上下の階のぶん、絵が縦に長い）
+      //     後半（x 6310〜）= 城壁の逃走（2026-12-03 の城壁を、そのまま 3310 送った）。
+      //   城の奥の部屋の並び・仕掛け・会話は私の解釈
+      id: 'escape', ch: 2, gaiden: true, solo: 'kknight', moonK: 0.97, oldFilm: true, title: '外伝　黒き騎士の離反', sub: 'SIDE STORY  -  THE BLACK KNIGHT DEFECTS', bgm: 'stage1', len: 11610, top: -300, dun: true,
       talk: 'gaiden',
-      stealth: true, stealthTo: 3000, stealthBgm: 'title', stealthMsg: '潜入 ― 見張りに見つからずに、城の奥の作戦室へ', inner: [900, 2000, 3000],
-      story: [{ x: 1104, key: 'gaiden_forge' }, { x: 2850, key: 'gaiden_plan', force: true, end: 'escape', msg: '城じゅうに知られた！ ― 城壁を抜けて、城門へ走れ！', col: '#ff8a96' }, { x: 4420, key: 'gaiden_wall' }],
-      ground: [[0, 4240], [4340, 5500], [5600, 6400], [6500, 8300]],
-      blocks: [[400, 56, 30], [456, 56, 58], [1340, 60, 32], [1400, 60, 62], [2460, 56, 34], [3420, 56, 30], [3476, 56, 58], [3900, 60, 34],
-      [4500, 60, 32], [4560, 60, 62], [6700, 60, 30], [7000, 56, 34], [7300, 60, 30]],
-      spikes: [[3700, 120], [5440, 40], [6200, 40]],
-      springs: [4100],
-      movers: [[4236, 150, 50, 56, 0, 170], [6400, 150, 50, 52, 0, 170]],
-      lasers: [[1990, 181, 40, 150, 0], [5380, 181, 40, 150, 0]],
-      plats: [[560, 120, 70], [680, 126, 64], [1220, 112, 70], [1500, 104, 64], [1640, 122, 70], [1780, 100, 60], [2180, 118, 64], [2320, 100, 64],
-      [2620, 116, 70], [3560, 120, 70], [4000, 110, 60], [4180, 92, 60], [4700, 118, 70], [5000, 100, 64], [5300, 118, 60], [5560, 108, 60],
-      [5900, 96, 70], [6100, 120, 60], [6340, 100, 64]],
-      enemies: [['robot', 300, null, 262, 372], ['drone', 600, 70, 520, 700], ['robot', 800, null, 760, 880], ['robot', 1180, null, 1120, 1290], ['drone', 1480, 60, 1420, 1600], ['robot', 1680, null, 1610, 1790],
-      ['robot', 1900, null, 1870, 1950], ['robot', 2250, null, 2180, 2400], ['drone', 2560, 56, 2480, 2650], ['robot', 2700, null, 2670, 2790], ['robot', 3620], ['drone', 3800, 60],
-      ['ksol', 4050], ['drone', 4300, 70], ['robot', 4650], ['drone', 5420, 60], ['drone', 6300, 60]],
-      cams: [[944, 128, 1], [1790, 48, -1], [2060, 128, 1]],
-      hides: [[196, 256], [690, 750], [1040, 1100], [1510, 1570], [1810, 1866], [2110, 2170], [2580, 2636]],
+      stealth: true, stealthTo: 1950, stealthBgm: 'title', stealthMsg: '潜入 ― 見張りに見つからずに、城の奥の作戦室へ', inner: [620, 1300, 1950],
+      story: [{ x: 800, key: 'gaiden_forge' }, { x: 1800, key: 'gaiden_plan', force: true, end: 'escape', msg: '城じゅうに知られた！ ― 落とし格子が下りた。城の奥から、抜け道をさがせ！', col: '#ff8a96' }, { x: 7730, key: 'gaiden_wall' }],
+      ground: [[0, 1950], [6310, 7550], [7650, 8810], [8910, 9710], [9810, 11610]],
+      blocks: [[400, 56, 30], [456, 56, 58], [900, 60, 32], [960, 60, 62],
+      [6730, 56, 30], [6786, 56, 58], [7210, 60, 34], [7810, 60, 32], [7870, 60, 62], [10010, 60, 30], [10310, 56, 34], [10610, 60, 30]],
+      spikes: [[7010, 120], [8750, 40], [9510, 40]],
+      springs: [7410],
+      movers: [[7546, 150, 50, 56, 0, 170], [9710, 150, 50, 52, 0, 170]],
+      lasers: [[1270, 181, 28, 150, 0], [8690, 181, 40, 150, 0]],
+      plats: [[520, 118, 64], [740, 112, 64], [1060, 104, 64], [1420, 118, 64], [1560, 100, 64],
+      [6870, 120, 70], [7310, 110, 60], [7490, 92, 60], [8010, 118, 70], [8310, 100, 64], [8610, 118, 60], [8870, 108, 60], [9210, 96, 70], [9410, 120, 60], [9650, 100, 64]],
+      enemies: [['robot', 300, null, 262, 372], ['drone', 560, 70, 500, 640], ['robot', 800, null, 760, 880], ['drone', 1000, 60, 930, 1080], ['robot', 1220, null, 1180, 1290],
+      ['robot', 1450, null, 1400, 1560], ['drone', 1640, 56, 1580, 1720],
+      ['robot', 6930], ['drone', 7110, 60], ['ksol', 7360], ['drone', 7610, 70], ['robot', 7960], ['drone', 8730, 60], ['drone', 9610, 60]],
+      cams: [[660, 128, 1], [1180, 48, -1], [1330, 128, 1]],
+      hides: [[196, 256], [570, 616], [700, 756], [1240, 1290], [1350, 1406], [1690, 1740]],
       ambushes: [
-        { trigger: 4920, arena: [4760, 5280], waves: [[['ksol', 4800], ['robot', 5240], ['drone', 5000, 132]], [['ksol', 4790], ['robot', 5020], ['ksol', 5250], ['drone', 5020, 132]]],
+        { trigger: 8230, arena: [8070, 8590], waves: [[['ksol', 8110], ['robot', 8550], ['drone', 8310, 132]], [['ksol', 8100], ['robot', 8330], ['ksol', 8560], ['drone', 8330, 132]]],
           msg: '包囲された！ ― 倒しきるまで、先へ進めない' }
       ],
-      chase: { trigger: 6580, to: 7520, speed: 1.5, msg: '追っ手の重装車だ！ ― 追いつかれる前に、城門へ走れ！', done: '振り切った！ ― 城門は、もうすぐだ' },
+      chase: { trigger: 9890, to: 10830, speed: 1.5, msg: '追っ手の重装車だ！ ― 追いつかれる前に、城門へ走れ！', done: '振り切った！ ― 城門は、もうすぐだ' },
       // 2026-12-05 の要望「新しい帝国キャラを追加したので、外伝マップである帝国騎士に二人のキャラを追加してほしい」。ユーザーの答え: 二人とも会話に出る /
       //   野間舌卿（のまぜつきょう。白衣の研究員の姿のまま）と城壁で戦う / 角崎卿（かどさききょう）は戦わない。
       //   mid = 城壁の後半（もと機兵と追っ手の騎士がいた所。石の段と敵をのけた）で戦う中ボス（54_noma.js）。工房の立ち聞き（gaiden_forge）にも二人が出る。
       //   戦う場所・技・会話の中身は私の解釈
-      mid: { type: 'noma', x: 6150, arena: [5600, 6180], trigger: 5700, name: '野間舌卿', sub: 'MID BOSS  -  NOMAZETSU-KYO', bgm: 'midboss', banner: 'MID BOSS　―　白衣の騎士' },      // 外伝は帝国の成立より前なので「帝国」と書かない
-      boss: { type: 'kcap', x: 8060, arena: [7640, 8200], trigger: 7720, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  KNIGHT', banner: '追っ手を退けろ！' },
-      gateX: 8210,
-      items: [['crystal', 428, 150], ['crystal', 484, 122], ['crystal', 595, 100], ['crystal', 712, 106], ['potion', 906, 176], ['crystal', 1255, 92], ['crystal', 1370, 148],
-      ['crystal', 1430, 118], ['crystal', 1532, 84], ['crystal', 1675, 102], ['chest', 1830, 172], ['crystal', 2212, 98], ['crystal', 2352, 80], ['crystal', 2488, 146],
-      ['crystal', 2655, 96], ['potion', 2950, 176], ['crystal', 3450, 140], ['crystal', 3506, 112], ['crystal', 3595, 100], ['crystal', 3930, 140], ['crystal', 4030, 90],
-      ['crystal', 4210, 72], ['chest', 4440, 152], ['crystal', 4530, 140], ['crystal', 4590, 108], ['potion', 4730, 96], ['crystal', 5030, 80], ['crystal', 5330, 96],
-      ['crystal', 5590, 88], ['crystal', 5930, 76], ['chest', 6130, 98], ['crystal', 6370, 80], ['potion', 6540, 176],
-      ['crystal', 6730, 140], ['crystal', 7030, 136], ['crystal', 7330, 140], ['potion', 7600, 176]],
-      checkpoints: [150, 916, 2046, 3150, 4380, 5640, 6540, 7580]
+      mid: { type: 'noma', x: 9460, arena: [8910, 9490], trigger: 9010, name: '野間舌卿', sub: 'MID BOSS  -  NOMAZETSU-KYO', bgm: 'midboss', banner: 'MID BOSS　―　白衣の騎士' },      // 外伝は帝国の成立より前なので「帝国」と書かない
+      boss: { type: 'kcap', x: 11370, arena: [10950, 11510], trigger: 11030, name: '追っ手の隊長', sub: 'PURSUIT CAPTAIN  -  KNIGHT', banner: '追っ手を退けろ！' },
+      gateX: 11520,
+      items: [['crystal', 428, 150], ['crystal', 484, 122], ['crystal', 552, 98], ['crystal', 772, 92], ['crystal', 930, 150], ['crystal', 990, 118], ['crystal', 1092, 84],
+      ['potion', 1150, 176], ['crystal', 1452, 98], ['crystal', 1592, 80], ['crystal', 1700, 176],
+      ['crystal', 6760, 140], ['crystal', 6816, 112], ['crystal', 6905, 100], ['crystal', 7240, 140], ['crystal', 7340, 90], ['crystal', 7520, 72], ['chest', 7750, 152], ['crystal', 7840, 140],
+      ['crystal', 7900, 108], ['potion', 8040, 96], ['crystal', 8340, 80], ['crystal', 8640, 96], ['crystal', 8900, 88], ['crystal', 9240, 76], ['chest', 9440, 98], ['crystal', 9680, 80],
+      ['potion', 9850, 176], ['crystal', 10040, 140], ['crystal', 10340, 136], ['crystal', 10640, 140], ['potion', 10910, 176]],
+      checkpoints: [150, 700, 1330, 6460, 7690, 8950, 9850, 10890]
     },
     {
       // 第3章 第2話（大浜海岸）: 月の満ち欠けで潮を動かして進む、パズルアクション。shooter: 'tide' = R.Tide（75_tide.js）が受けもつ。
@@ -402,9 +405,9 @@
   }
   // 石の段（地面から積み上がった、乗れる壁）
   function block(P, r, x, h, w, S) {
-    var y = GY - h, deep = !S.ground.some(function (g) { return x + w / 2 >= g[0] && x + w / 2 <= g[1]; });      // 穴の中の柱は、底まで続く
-    bricks(P, r, x, y, w, deep ? R.H - y : h, true);
-    P.rect(x, y, 2, deep ? R.H - y : h, ST[5]); P.rect(x + w - 2, y, 2, deep ? R.H - y : h, ST[1]);
+    var y = GY - h, deep = !S.ground.some(function (g) { return x + w / 2 >= g[0] && x + w / 2 <= g[1]; }), BH = S.top != null ? 420 : R.H;      // 穴の中の柱は、底まで続く
+    bricks(P, r, x, y, w, deep ? BH - y : h, true);
+    P.rect(x, y, 2, deep ? BH - y : h, ST[5]); P.rect(x + w - 2, y, 2, deep ? BH - y : h, ST[1]);
     P.rect(x, y, w, 1, '#ffe2ff'); P.rect(x, y + 1, w, 1, '#c79ae8'); P.rect(x, y + 2, w, 1, ST[4]);
     moss(P, r, x, x + w, y + 3);
   }
@@ -419,11 +422,13 @@
   // 穴: 奥の景色が床に見えないよう、底なしの暗がりにする（下ほど濃く、底に赤い光）
   function pits(P, S) {
     var c = P.ctx, i, x0, x1, y, gr;
+    var BH = S.top != null ? 420 : R.H;
     for (i = 0; i + 1 < S.ground.length; i++) {
       x0 = S.ground[i][1]; x1 = S.ground[i + 1][0]; y = GY - 28;
-      gr = c.createLinearGradient(0, y, 0, R.H);
+      if (S.dun && R.Dungeon) x0 = Math.max(x0, R.Dungeon.MOAT[0]);      // 外伝: 城の奥（上下の階）は 57_dungeon.js が描く。ここでは堀だけ
+      gr = c.createLinearGradient(0, y, 0, BH);
       gr.addColorStop(0, 'rgba(8,4,26,0)'); gr.addColorStop(0.2, 'rgba(8,4,26,.84)'); gr.addColorStop(0.8, 'rgba(8,4,26,.97)'); gr.addColorStop(1, 'rgba(120,10,50,.95)');
-      c.fillStyle = gr; c.fillRect(x0, y, x1 - x0, R.H - y);
+      c.fillStyle = gr; c.fillRect(x0, y, x1 - x0, BH - y);
     }
   }
   function terrain(P, r, S) {
@@ -1412,7 +1417,8 @@
     });
   }
   function buildCastle(S, BG) {
-    var cv = R.mk(S.len, R.H), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(8817), x, i;
+    var LH = S.top != null ? 420 : R.H, cv = R.mk(S.len, LH - (S.top || 0)), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(8817), x, i;
+    if (S.top != null) c.translate(0, -S.top);      // 2026-12-09: 城の奥に上下の階があるので、絵を縦に長くした（世界の y = S.top が絵の上端）
     S.ground.forEach(function (g) {
       var x0 = g[0], x1 = g[1], w = x1 - x0;
       // 後ろの胸壁（凹凸のある石の壁）
@@ -1428,7 +1434,7 @@
         P.rect(x - 1, GY - 30, 4, 6, '#ff7a2a'); P.rect(x, GY - 33, 2, 4, '#ffd36a'); P.px(x, GY - 34, '#fff3b0');
       }
       // 城壁の通路（足場）と、その下の壁
-      bricks(P, r, x0, GY, w, R.H - GY, true);
+      bricks(P, r, x0, GY, w, LH - GY, true);
       P.rect(x0, GY, w, 1, '#e8d8ff'); P.rect(x0, GY + 1, w, 1, '#a88ad8'); P.rect(x0, GY + 2, w, 1, ST[4]);
       for (x = x0; x < x1; x += 5) if (r() < 0.25) P.rect(x, GY, 2 + (r() * 4 | 0), 1, '#c8a8ff');
       for (x = x0 + 30; x < x1 - 20; x += 120) { P.rect(x, GY + 20, 8, 12, '#120c26'); P.rect(x + 2, GY + 22, 4, 8, '#3a0a1a'); var dn = 5 + (r() * 14 | 0); for (i = 0; i < dn; i++) P.px(x + 3 + (i % 2), GY + 32 + i, '#5a0a1a'); }      // 矢狭間と、そこから垂れる紅い筋
@@ -1446,6 +1452,7 @@
       moss(P, r, x0, x1, GY + 3);
     });
     if (S.inner) castleInside(P, c, r, S);      // 前半: 城の中（回廊・機兵の工房・作戦室）
+    if (S.dun && R.Dungeon) R.Dungeon.paint(P, c, r, S, { bricks: bricks, sconce: sconce, flag: flag, moss: moss, cage: cage, gargoyle: gargoyle, dimSprite: dimSprite, wallMap: wallMap, ST: ST });      // 中ほど: 城の奥（上下の階。57_dungeon.js）
     terrain(P, r, S);
     S.plats.forEach(function (q) { platform(P, q[0], q[1], q[2], false); });
     // 城門（ボスの先）: 大きなアーチと、上げかけの落とし格子
@@ -1485,6 +1492,7 @@
       S.blockRects = (S.blocks || []).map(function (b) { return { x: b[0], y: GY - b[2], w: b[1], h: b[2] + 60 }; });      // 石の段も、ぶつかる地形に入れる
       S.solids = S.solids.concat(S.blockRects);
       S.solids = S.solids.concat((S.walls || []).map(function (w) { return { x: w[0], y: w[1], w: w[2], h: w[3] }; }));      // 宙に浮いた壁（下から頭をぶつける）
+      S.solids = S.solids.concat((S.dunSolids || []).map(function (w) { return { x: w[0], y: w[1], w: w[2], h: w[3] }; }));      // 外伝の城の奥の床・壁・天井（57_dungeon.js）
       S.platRects = S.plats.map(function (p) { return { x: p[0], y: p[1], w: p[2] }; });
     });
   };

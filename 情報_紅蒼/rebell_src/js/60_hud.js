@@ -183,6 +183,7 @@
     for (i = 1; i < 5; i++) { g.beginPath(); g.moveTo(x, y + i * 29); g.lineTo(x + w, y + i * 29); g.stroke(); }
     if (S.vertical) { altimeter(g, S, x, y, w, h); g.restore(); return; }
     if (S.sky) { skyRoute(g, S, x, y, w, h); g.restore(); return; }
+    if (S.dun && R.Dungeon && R.Dungeon.inside()) { R.Dungeon.minimap(g, x, y, w, h, T); g.restore(); return; }      // 外伝の城の中: 部屋の地図（57_dungeon.js）
     var sx = (w - 30) / S.len, bx = x + 15, by = y + 96;
     g.fillStyle = '#8a70e0';
     S.ground.forEach(function (q) { g.fillRect(bx + q[0] * sx, by, (q[1] - q[0]) * sx, 22); });
@@ -234,7 +235,7 @@
   }
   function keyHints(g, a) {
     var list = [['←→', '移動'], ['Space', 'ジャンプ'], ['J', '攻撃'], ['U', '遠距離'], ['↓+J', '斬り上げ'], ['L', 'ダッシュ'], ['K', '特技'], ['F', '交錯']], x = solo() ? 22 : 648, i;
-    if (solo()) list.pop();
+    if (solo()) { list.pop(); if (G.S && G.S.dun) list.push(['Q', 'フラッシュ'], ['F', '構え']); }      // 外伝の城: 黒瀬の新しい技（57_dungeon.js）
     g.save(); g.globalAlpha = a;
     for (i = 0; i < list.length; i++) {
       g.font = '24px ' + UI; var kw = Math.max(42, g.measureText(list[i][0]).width + 18);
@@ -413,6 +414,7 @@
     if (cw > 1) { var cg = g.createLinearGradient(772, 0, 1004, 0); cg.addColorStop(0, '#ff4fb0'); cg.addColorStop(0.5, '#ffffff'); cg.addColorStop(1, '#37e6ff'); g.fillStyle = cg; g.fillRect(772, 166, cw, 18); }
     if (full && !p.chars.kurenai.down && !p.chars.aoi.down) T(g, '[F] 紅蒼交錯！', 766, 222, 24, (G.t >> 3) % 2 ? '#ffffff' : '#ffe04a', 'left', UI, '#120a30', 6);
     }
+    if (solo() && G.S.dun && R.Dungeon) R.Dungeon.hud(g, T, panel);      // 外伝の城: フラッシュのたまり具合・鍵・宝（57_dungeon.js）
     logo(g, 1296, 100, 0.86);
     minimap(g);
     droneHud(g);
@@ -1609,8 +1611,8 @@
       ['L / C / Shift', 'ダッシュ（空中は紅 1 回・蒼 2 回）　ぎりぎりでかわすとスロー'], ['ダッシュ中に攻撃', 'ダッシュ斬り'], ['攻撃が当たった後', 'ジャンプ・ダッシュで動きを打ち切れる'], ['Q / E', 'キャラチェンジ（斬り込みながら交代）'], ['攻撃を当てた直後に交代', 'チェイン: 登場攻撃が強くなる'], ['K / X', '特技（SP 30）　紅: 紅蓮砕　蒼: 蒼刃閃'], ['→ / ↑ / ↓ と K','紅: 紅蓮旋舞・昇月鎌・血華葬　蒼: 瞬影斬・天翔刃・蒼雨'], ['F / V', '合体技「紅蒼交錯」（ゲージ満タン）'], ['1 / 2　　M / B', '薬 / 結晶　　音 / 光のにじみ'], ['テンキー（2P）', '四角のドローン　8462: 移動　0: 電撃弾　5: 修理　+: シールド']];
     if (solo()) {      // 外伝: 交代・交錯・ドローンの行を外し、技の名前を黒瀬のものに
       var SOLO = { '攻撃を長押し': 'チャージ攻撃　離すと 黒月旋（光ったら最大）', 'U / G': '遠距離: 鎖を投げて敵を引き寄せる', '空中で U / G': '打ち込んで叩きつける',
-        'L / C / Shift': 'ダッシュ（空中は 1 回）　ぎりぎりでかわすとスロー', 'K / X': '特技（SP 30）　黒牙砕', '→ / ↑ / ↓ と K': '黒風旋舞・昇月斬・闇華葬', 'つながる瞬間に押す': 'BEAT: 続くほど SP がたまりやすい（連打は MISS）' };
-      rows = rows.filter(function (r) { return !/^(Q \/ E|攻撃を当てた直後に交代|F \/ V|テンキー)/.test(r[0]); }).map(function (r) { return SOLO[r[0]] ? [r[0], SOLO[r[0]]] : r; });
+        'L / C / Shift': 'ダッシュ（空中は 1 回）　ぎりぎりでかわすとスロー', 'Q / E': 'カメラのフラッシュ: 前の敵の目をくらませ、盾を崩す', 'F / V': '騎士の構え: 受け流して斬り返す・矢を撃ち返す', 'K / X': '特技（SP 30）　黒牙砕', '→ / ↑ / ↓ と K': '黒風旋舞・昇月斬・闇華葬', 'つながる瞬間に押す': 'BEAT: 続くほど SP がたまりやすい（連打は MISS）' };
+      rows = rows.filter(function (r) { return !/^(攻撃を当てた直後に交代|テンキー)/.test(r[0]) && (G.S.dun || !/^(Q \/ E|F \/ V)/.test(r[0])); }).map(function (r) { return SOLO[r[0]] ? [r[0], SOLO[r[0]]] : r; });
     }
     for (var i = 0; i < rows.length; i++) { T(g, rows[i][0], 900, 312 + i * 34, 27, i === rows.length - 1 ? '#ffc84a' : i ? '#7af3ff' : '#ffe04a', 'right', UI, '#120a30', 6); T(g, rows[i][1], 928, 312 + i * 34, 27, '#ffffff', 'left', UI, '#120a30', 6); }      // 左下の操作パネルに重ならないよう、右寄せ
     blinkText(g, 'Esc / P で再開', 1560, 1010, 32);
