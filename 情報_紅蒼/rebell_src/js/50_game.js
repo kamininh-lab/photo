@@ -151,7 +151,7 @@
   // 画面に入っているか（y を渡すと、縦のステージでは高さも見る）
   function onScreen(x, m, y) {
     m = m || 40;
-    if (y !== undefined && G.S && (G.S.vertical || G.S.sky) && (y + G.cam.y < -m || y + G.cam.y > R.H + m)) return false;
+    if (y !== undefined && G.S && (G.S.vertical || G.S.sky || G.S.dun) && (y + G.cam.y < -m || y + G.cam.y > R.H + m)) return false;      // dun = 外伝の城の中（上下の階がある。57_dungeon.js）
     return x > G.cam.x - m && x < G.cam.x + R.W + m;
   }
   // その場所に、立てる床があるか（足場・動く足場・地形の上面。縦のステージの機兵が、足場から落ちないように）
@@ -164,11 +164,22 @@
   function groundAt(x) { var g = G.S.ground; for (var i = 0; i < g.length; i++) if (x >= g[i][0] && x <= g[i][1]) return true; return false; }
   function inBlock(x, y) { var B = G.S.blockRects || [], i; for (i = 0; i < B.length; i++) if (x >= B[i].x && x <= B[i].x + B[i].w && y >= B[i].y) return true; return false; }
   // その x で立てる高さ（地面か、石の段のいちばん上）。穴の上なら null
-  function floorAt(x) {
+  //   y を渡すと（外伝の城の中 S.dun だけ）: その高さより下で、いちばん近い床の上面（地形・足場）。上下に階が重なっているため
+  function floorAt(x, y0) {
+    if (y0 != null && G.S.dun) {
+      var Sd = G.S.solids, Pd = G.plats || G.S.platRects, best = null, j;
+      for (j = 0; j < Sd.length; j++) if (x >= Sd[j].x && x <= Sd[j].x + Sd[j].w && Sd[j].y >= y0 - 6 && (best === null || Sd[j].y < best)) best = Sd[j].y;
+      for (j = 0; j < Pd.length; j++) if (!Pd[j].gone && x >= Pd[j].x && x <= Pd[j].x + Pd[j].w && Pd[j].y >= y0 - 6 && (best === null || Pd[j].y < best)) best = Pd[j].y;
+      return best;
+    }
     var y = groundAt(x) ? GY : null, B = G.S.blockRects || [], i;
     for (i = 0; i < B.length; i++) if (x >= B[i].x && x <= B[i].x + B[i].w && (y === null || B[i].y < y)) y = B[i].y;
     return y;
   }
+  // 外伝の城の中（S.dun。57_dungeon.js）のための部品: 点が地形の中か / 足もとの先に立てるか / 落ちたら終わりになる高さ
+  function inSolid(x, y) { var S = G.S.solids, i; for (i = 0; i < S.length; i++) if (x >= S[i].x && x <= S[i].x + S[i].w && y >= S[i].y && y <= S[i].y + S[i].h) return true; return false; }
+  function edgeOK(x, y) { return G.S.dun ? standAt(x, y) : groundAt(x); }
+  function deathY(x) { return G.S.dun && R.Dungeon ? R.Dungeon.deathY(x) : R.H + 60; }
   function flipRot(p) { return p.flipT > 0 ? p.face * (1 - p.flipT / FLIP) * PI * 2 : 0; }
   R.flipRot = flipRot;
   // 残像を 1 枚置く
@@ -391,6 +402,7 @@
   function killEnemy(e, dir) {
     if (e.dead) return;
     e.dead = true; e.hp = 0;
+    if (G.S.dun && R.Dungeon) R.Dungeon.onKill(e);      // 城の中: 倒した敵を覚える（端末からやり直しても出ない）・牢番は鍵を落とす
     if (e.type !== 'photo') finishFx(e, e === G.boss);      // とどめの演出（中ボスの写し身には付けない）
     if (e.onKill) { e.onKill(e, dir); return; }      // 中ボスと、その写し身は、倒れ方を自分で決める
     G.kills++;
@@ -436,6 +448,7 @@
       it = G.items[i];
       if (it.type === 'chest' && !it.open && R.overlap(hb, { x: it.x - 12, y: it.y - 20, w: 24, h: 20 })) {
         it.open = true; p.joyT = 60; p.joyAll = false; R.snd('pickup'); fx({ type: 'spark', x: it.x, y: it.y - 10, life: 10, size: 14, col: 'gold' });
+        if (it.relic && R.Dungeon) R.Dungeon.relic(it);      // 城の中の宝（57_dungeon.js）
         dropItem('potion', it.x, it.y - 16); dropItem('crystal', it.x - 8, it.y - 16); dropItem('crystal', it.x + 8, it.y - 16); dropItem('crystal', it.x, it.y - 22);
       }
     }
@@ -462,6 +475,7 @@
   function hurtPlayer(dmg, dir, big) {
     var p = G.pl, c = p.chars[p.who];
     if (G.state !== 'play' || G.cross || G.bossDefeated) return false;
+    if (G.S.solo && R.Dungeon && R.Dungeon.parryHit(dmg, dir, big)) return false;      // 外伝: 黒瀬の「騎士の構え」で受け流した（57_dungeon.js）
     if (p.st === 'dash' && !p.justDone) { p.justDone = true; justDodge(p); }
     if (p.inv > 0 || p.st === 'dash' || p.st === 'special' || p.st === 'cross') return false;
     if (R.Drone && R.Drone.block(R.GX)) return false;      // 2P のドローンのシールドが、1 回だけ防ぐ
@@ -493,7 +507,7 @@
   // 攻撃を当てた直後に替わると「チェイン」になり、登場攻撃が強くなる。
   function doSwitch() {
     var p = G.pl, o = p.who === 'kurenai' ? 'aoi' : 'kurenai', blue = o === 'aoi', T = ATK[o];
-    if (G.S.solo) return;      // 外伝（黒瀬ひとり）: 交代する相手はいない
+    if (G.S.solo) { if (R.Dungeon) R.Dungeon.flash(); return; }      // 外伝（黒瀬ひとり）: 交代する相手はいない → 代わりに、カメラのフラッシュ（57_dungeon.js）
     if (p.switchCd > 0) return;
     if (p.chars[o].down) { R.snd('deny'); toast(R.NAMES[o] + ' は戦闘不能（端末か薬で復帰）', '#ff9db8'); p.switchCd = 20; mood('sad', p.who, 60); return; }
     var chain = p.st === 'attack' && p.hitSet.length > 0, col = blue ? '#37e6ff' : '#ff4fb0';
@@ -697,6 +711,7 @@
   }
   function startCross() {
     var p = G.pl;
+    if (G.S.solo && !G.bossDefeated && R.Dungeon) { R.Dungeon.parry(); return; }      // 外伝（ひとり）: 交錯の代わりに、騎士の構え（受け流し。57_dungeon.js）
     if (G.bossDefeated || G.S.solo) return;      // ボスを倒した後・ゴールの後は出さない（クリアの画面に幕が残る）。外伝（ひとり）にも無い
     if (p.cross < 100) { R.snd('deny'); toast('交錯ゲージが足りない', '#ffb8e6'); mood('silly', p.who, 70); return; }
     if (p.chars.kurenai.down || p.chars.aoi.down) { R.snd('deny'); toast('二人そろっていないと使えない', '#ffb8e6'); return; }
@@ -939,7 +954,7 @@
     if (!G.tHint) G.tHint = {};
     [['wall', G.S.walls && G.S.walls.map(function (w) { return { x: w[0], y: w[1] + w[3] - 20 }; }), '縦穴 ― 壁に寄って、ジャンプで壁キック！'],
       ['crumble', G.crumbles, '崩れる足場 ― 乗ったら、すぐ次へ！'], ['fan', G.fans, '上昇気流 ― 入ると体が浮く。出口へ寄せて降りよう'],
-      ['ring', G.rings, '鎖の楔 ― 紅の鎖鎌（遠距離）で引っかけて、たぐり寄せる'], ['laser', G.lasers, 'レーザー柵 ― 点滅したら、まもなく点く']].forEach(function (h) {
+      ['ring', G.rings, G.S.solo ? '鎖の楔 ― 遠距離の鎖で引っかけて、たぐり寄せる' : '鎖の楔 ― 紅の鎖鎌（遠距離）で引っかけて、たぐり寄せる'], ['laser', G.lasers, 'レーザー柵 ― 点滅したら、まもなく点く']].forEach(function (h) {
       if (G.tHint[h[0]] || !h[1]) return;
       if (h[1].some(function (o) { return onScreen(o.x, -20, o.y) && o.y + G.cam.y > 20; })) { G.tHint[h[0]] = true; toast(h[2], '#ffe04a'); }
     });
@@ -1044,7 +1059,7 @@
     openChests(hb);
     if (air) {
       // 地面か敵に刺さったら、たぐり寄せに移る
-      var top = floorAt(h[0]), onGround = top !== null && h[1] >= top - 3;
+      var top = floorAt(h[0], G.S.dun ? h[1] - 10 : undefined), onGround = top !== null && h[1] >= top - 3;
       if (q.st === 'out' && (struck || onGround)) {
         q.st = 'reel'; q.t = 0; q.ax = h[0]; q.ay = Math.min(h[1] + 4, top === null ? GY : top);
         R.snd('hit_red'); shake(3); fx({ type: 'spark', x: q.ax, y: q.ay - 4, life: 10, size: 16, col: 'gold' });
@@ -1256,11 +1271,12 @@
       }
       p.jumps = 0; p.coyote = 6; p.airAtk = 0; p.airDashed = 0; p.airShot = 0; p.rose = false;
       if (groundAt(p.x - 10) && groundAt(p.x + 10)) p.safeX = p.x;
+      if (G.S.dun && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
     }
     else if (p.coyote > 0) p.coyote--;
     if (p.flipT > 0 && p.flipT % 4 === 0) ghost(p, 9);
     // ステージから落ちたら、その場でゲームオーバー（つづきは、最後に記録した端末から）。縦のステージでは、画面の下へ消えたら
-    if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > R.H + 60) && G.state === 'play' && !G.bossDefeated && !(G.S.sky && skyRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
+    if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > deathY(p.x)) && G.state === 'play' && !G.bossDefeated && !(G.S.sky && skyRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
       p.vx = 0; p.vy = 0; p.st = 'free'; p.flipT = 0; G.combo = 0; G.cross = null;
       toast('落下…', '#ff9db8'); R.snd('hurt');
       G.state = 'gameover'; G.stateT = 0; R.bgm('gameover');
@@ -1300,6 +1316,7 @@
     else if (type === 'idachi') { if (R.Idachi) R.Idachi.init(e); }      // ステージ 2 のボス「井立 快晴」。中身は 53_idachi.js
     else if (type === 'kcap') { if (R.KCap) R.KCap.init(e); }      // 外伝のボス「追っ手の隊長」（帝国騎士）。中身は 54_kcaptain.js
     else if (type === 'ksol') { if (R.KCap) R.KCap.initSoldier(e); }      // 外伝の「追っ手の騎士」（騎士団の兵。隊長の動きを軽くしたもの。54_kcaptain.js）
+    else if (type === 'kshield' || type === 'kbow' || type === 'kheavy') { if (R.KCap) R.KCap.initKnight(e, type); }      // 外伝の城の中の騎士: 盾・弩・重装（2026-12-09。54_kcaptain.js）
     else if (type === 'monkey' || type === 'bird' || type === 'rhino') { if (R.ZooBeast) R.ZooBeast.init(e); }      // 第2章 第2話の機獣（ザル・フラミンゴ・サイ）。中身は 56_zoo_beasts.js
     else if (type === 'noma') { if (R.Noma) R.Noma.init(e); }      // 外伝の中ボス「野間舌卿」（帝国騎士・白衣の研究員）。中身は 54_noma.js
     else if (R.Karate) R.Karate.init(e);      // 中ボス「黒瀬 龍士」（karate）と、その写し身（photo）。中身は 52_karate.js
@@ -1327,7 +1344,7 @@
         if (ad < 42 && e.cd <= 0) { e.st = 'attack'; e.stT = 0; }
         else if (ad > 34) {
           var ahead = e.x + e.face * 14;
-          e.vx = (G.S.vertical || G.S.sky ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
+          e.vx = (G.S.vertical || G.S.sky || G.S.dun ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
         } else { e.vx *= 0.8; e.st = 'idle'; }
       } else { e.vx *= 0.8; e.st = 'idle'; }
     }
@@ -1340,7 +1357,7 @@
       if (!e.dead) { e.vx = -pvx * 0.35; e.vy = -2.4; }
     }
     if (e.st !== 'hurt') e.walled = false;
-    if (e.y > R.H + 80) { e.dead = true; }
+    if (e.y > deathY(e.x) + 20) { e.dead = true; }
   }
   // 吹き飛んでいる敵が、ほかの敵にぶつかる（巻き込み）: 両方にダメージ。ぶつけられた方も軽く浮く
   function wreck(e) {
@@ -1432,6 +1449,11 @@
       var e = G.enemies[i];
       if (e.dead) continue;
       if (e.flash > 0) e.flash--;
+      if (e.stun > 0 && !e.dying) {      // 外伝: 黒瀬のフラッシュで目がくらんでいる（57_dungeon.js）。その場で動けない
+        e.stun--; e.vx *= 0.8;
+        if (e.type !== 'drone') { e.vy = Math.min(9, e.vy + 0.45); moveBody(e); if (e.y > deathY(e.x) + 20) e.dead = true; }
+        continue;
+      }
       if (e.type === 'robot') updRobot(e); else if (e.type === 'drone') updDrone(e); else if (e.type === 'guard') updGuard(e);
       else if (e.upd) e.upd(e);      // 龍（35_dragon.js）、中ボスと写し身（52_karate.js）
     }
@@ -1446,7 +1468,7 @@
     pb = box(p);
     for (i = 0; i < G.enemies.length; i++) {
       e = G.enemies[i];
-      if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.st === 'dizzy' || e.noTouch || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
+      if (e.dead || e.dying || e.gone || !TOUCH[e.type] || e.flash > 0 || e.stun > 0 || e.st === 'hurt' || e.st === 'stagger' || e.st === 'intro' || e.st === 'dizzy' || e.noTouch || e.invul > 0 || e.hide || (G.S.stealth && R.Stealth && R.Stealth.calm(e))) continue;
       parts = hurtboxes(e);
       for (j = 0; j < parts.length; j++) {
         b = parts[j];
@@ -1468,17 +1490,17 @@
           if (R.overlap({ x: s.x - 24, y: fty - 36, w: 48, h: 40 }, pb)) hurtPlayer(s.dmg, R.sign(p.x - s.x), false);
         }
         if (s.type === 'fireball' && s.t % 2 === 0) part(s.x, s.y, rand(-0.4, 0.4), rand(-0.4, 0.4), 14, s.t % 4 ? '#ff8a3a' : '#ffd36a', 2, 0, true);
-        if (s.type === 'bullet' && ((s.y > GY && groundAt(s.x)) || inBlock(s.x, s.y))) { s.dead = true; hit = false; }      // 地面と石の段で消える
+        if (s.type === 'bullet' && ((s.y > GY && groundAt(s.x)) || inBlock(s.x, s.y) || (G.S.dun && inSolid(s.x, s.y)))) { s.dead = true; hit = false; }      // 地面と石の段で消える（城の中では、床と壁でも）
       } else if (s.type === 'shock') {
         hit = R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
-        if (!groundAt(s.x)) s.dead = true;
+        if (!edgeOK(s.x, s.y)) s.dead = true;
         if (s.t % 2 === 0) part(s.x + rand(-6, 6), s.y - rand(0, s.h), -s.vx * 0.2, rand(-1.5, -0.4), 14, s.t % 4 ? '#ff7ad1' : '#ffffff', 2, 0, true);
       } else if (s.type === 'pillar') {
         if (s.t === s.warn) { R.snd('fire'); shake(4); }
         hit = s.t > s.warn && s.t < s.life - 12 && R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
       } else if (s.upd) hit = s.upd(s, p, pb);      // 中ボスの技（衝撃波・地裂）は、動きを自分で決める
       if (hit) { if (hurtPlayer(s.dmg, R.sign(s.vx || (p.x - s.x)), s.type === 'shock' || !!s.big)) { if (s.type === 'bullet') s.dead = true; } }
-      if (s.t > s.life || s.x < G.cam.x - 80 || s.x > G.cam.x + R.W + 80 || ((G.S.vertical || G.S.sky) && !onScreen(s.x, 80, s.y))) s.dead = true;
+      if (s.t > s.life || s.x < G.cam.x - 80 || s.x > G.cam.x + R.W + 80 || ((G.S.vertical || G.S.sky || G.S.dun) && !onScreen(s.x, 80, s.y))) s.dead = true;
     }
     G.shots = G.shots.filter(function (s) { return !s.dead; });
   }
@@ -1488,15 +1510,16 @@
       it = G.items[i]; it.t++;
       if (it.loose) {
         it.vy += 0.25; it.x += it.vx; it.y += it.vy;
-        var fy = floorAt(it.x), PL = G.plats || G.S.platRects, pi, on = null;      // 石の段の上にも、足場の上にも、動く足場（乗り物）の上にも乗る
+        var fy = floorAt(it.x, G.S.dun ? it.y - it.vy + 12 : undefined), PL = G.plats || G.S.platRects, pi, on = null;      // 石の段の上にも、足場の上にも、動く足場（乗り物）の上にも乗る
         for (pi = 0; pi < PL.length; pi++) if (!PL[pi].gone && it.vy >= 0 && it.x > PL[pi].x && it.x < PL[pi].x + PL[pi].w && it.y - it.vy + 12 <= PL[pi].y + 0.01 && it.y + 12 >= PL[pi].y && (fy === null || PL[pi].y < fy)) { fy = PL[pi].y; on = PL[pi]; }
         if (fy !== null && it.vy >= 0 && it.y >= fy - 12) { it.y = fy - 12; it.vy = 0; it.vx = 0; it.loose = false; it.on = on && on.per ? on : null; }
-        if (it.y > R.H + 30 - (G.cam.y || 0)) it.dead = true;      // 画面の下へ落ちたら消える（縦・空のステージは、カメラの高さに合わせる）
+        if (G.S.dun ? it.y > deathY(it.x) : it.y > R.H + 30 - (G.cam.y || 0)) it.dead = true;      // 画面の下へ落ちたら消える（縦・空のステージは、カメラの高さに合わせる）
       } else if (it.on) { it.x += it.on.dxl || 0; it.y = it.on.y - 12; }      // 乗り物の上の落とし物は、一緒に運ばれる
       if (it.type === 'chest') continue;
       if (it.t > 12 && R.overlap({ x: it.x - 9, y: it.y - 12, w: 18, h: 24 }, pb)) {
         it.dead = true; R.snd('pickup'); p.joyT = 45; p.joyAll = false;
-        if (it.type === 'crystal') { p.crystals = Math.min(99, p.crystals + 1); ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k]; c.sp = Math.min(c.maxsp, c.sp + 8); }); burst(it.x, it.y, 10, ['#37e6ff', '#ffffff', '#7af3ff'], 2.6, 22); text(it.x, it.y - 12, '+1', '#7af3ff'); }
+        if (it.type !== 'crystal' && it.type !== 'potion') { if (R.Dungeon) R.Dungeon.pickup(it); }      // 城の中の鍵（57_dungeon.js）
+        else if (it.type === 'crystal') { p.crystals = Math.min(99, p.crystals + 1); ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k]; c.sp = Math.min(c.maxsp, c.sp + 8); }); burst(it.x, it.y, 10, ['#37e6ff', '#ffffff', '#7af3ff'], 2.6, 22); text(it.x, it.y - 12, '+1', '#7af3ff'); }
         else { p.potions = Math.min(9, p.potions + 1); burst(it.x, it.y, 10, ['#ff5a7a', '#ffffff'], 2.6, 22); text(it.x, it.y - 12, 'POTION', '#ff9db8'); }
       }
     }
@@ -1603,7 +1626,7 @@
     var S = R.STAGES[idx], p = G.pl;
     G.stageIdx = idx; G.S = S; G.enemies = []; G.shots = []; G.pshots = []; G.items = []; G.fx = []; G.parts = []; G.texts = []; G.ghosts = [];
     G.sakuraOn = false; G.sakuraK = 0; G.sakura = []; G.sakuraCam = undefined;
-    G.boss = null; G.arena = null; G.cross = null; G.bossCut = null; G.bossDefeated = false; G.rage = false; G.combo = 0; G.hitstop = 0; G.slow = 0;
+    G.boss = null; G.arena = null; G.arenaY = null; G.cross = null; G.bossCut = null; G.bossDefeated = false; G.rage = false; G.combo = 0; G.hitstop = 0; G.slow = 0;
     G.dazzle = 0; G.bossIntro = 0; G.invert = 0; G.invertCd = 0;
     G.style = newStyle(); if (p) p.counterT = 0;
     if (p) soloSetup(p, S);
@@ -1617,8 +1640,8 @@
     if (!fromCheckpoint || !G.storyDone) G.storyDone = {};      // 途中の会話（S.story）。見たものは、やり直しても覚えておく
     G.amb = null; G.chase = null; G.chaseDone = false;
     G.dragonEnd = false;      // 中ボスを倒したか・もう会ったか（やり直しても覚えておく。ステージを最初から始めるときだけ戻す）
-    S.enemies.forEach(function (q) { var e = spawn(q[0], q[1], q[2]); if (q[3] != null) e.pat = [q[3], q[4]]; G.enemies.push(e); });      // q[3], q[4] = 潜入のステージの巡回の区間
-    S.items.forEach(function (q) { G.items.push({ type: q[0], x: q[1], y: q[2], t: 0, open: false }); });
+    S.enemies.forEach(function (q, n) { var e = spawn(q[0], q[1], q[2]); if (q[3] != null) e.pat = [q[3], q[4]]; if (q[5]) for (var k in q[5]) e[k] = q[5][k]; e.qi = n; G.enemies.push(e); });      // q[3], q[4] = 潜入のステージの巡回の区間。q[5] = そのほかの印（城の中の牢番の鍵など）
+    S.items.forEach(function (q) { G.items.push({ type: q[0], x: q[1], y: q[2], t: 0, open: false, relic: q[3] || null }); });      // q[3] = 城の中の宝の番号
     // 端末・バネは、x だけ（地面の上）か、[x, y]（縦のステージの足場の上）
     G.terminals = S.checkpoints.map(function (q) { return typeof q === 'number' ? { x: q, y: GY, on: false } : { x: q[0], y: q[1], on: false }; });
     G.movers = (S.movers || []).map(function (q, n) { return { x0: q[0], y0: q[1], x: q[0], y: q[1], w: q[2], dx: q[3], dy: q[4], per: q[5], ph: n * 37, kind: q[6] || null }; });      // kind = 空のステージの乗り物の見た目（ship / car）
@@ -1644,6 +1667,7 @@
     G.cam.x = clamp(sx - 180, 0, S.len - R.W); G.cam.y = S.vertical ? towerCam(sy) : 0;
     if (S.sky) { G.cam.x = clamp(sx - 110, 0, S.path[S.path.length - 1][0]); G.cam.y = skyY(G.cam.x); G.skyWait = 100; }      // 空のステージ: 始めてしばらくは、画面を止めておく
     G.goalT = 0;
+    if (S.dun && R.Dungeon) R.Dungeon.start(fromCheckpoint, sx, sy);      // 外伝の城の中: 扉・鍵・宝・倒した敵を、やり直しても覚えておく（57_dungeon.js）
     if (S.stealth && R.Stealth) R.Stealth.start(S); else G.sth = null;      // 潜入のステージ（57_stealth.js）
     G.card = null; G.talk = null;
     G.state = 'play'; G.stateT = 0; G.fade = 1; G.fadeDir = -1;
@@ -1659,7 +1683,7 @@
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
   //   PAR = ステージごとの目安の秒数。縦と空のステージは敵が少ないので、コンボの目安を低くしてある。やり直した回数だけ、ダメージの点が下がる
-  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 540 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540。hirakawa: 2026-12-05 に難しくした（機獣・ゴンドラ・待ち伏せ）ぶん、260 → 330
+  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 780 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540。hirakawa: 2026-12-05 に難しくした（機獣・ゴンドラ・待ち伏せ）ぶん、260 → 330
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
     var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
@@ -1835,6 +1859,7 @@
     if (G.cross) updCross(); else if (!(G.slow > 0) || G.t % 3 === 0) { updEnemies(); updShots(); }
     if (!G.cross) updTouch();
     updItems(); updFx(); updBossTrigger(); updStageEvents(); updSpikes();
+    if (G.S.dun && R.Dungeon) R.Dungeon.update();      // 外伝の城の中: レバー・扉・罠・鍵（57_dungeon.js）
     if (G.S.volcano && R.Sakurajima) R.Sakurajima.update(R.GX);      // 桜島の噴火と隕石（動物園の道中だけ。56_zoo_volcano.js）
     if (G.S.stealth && R.Stealth) R.Stealth.update(R.GX);      // 潜入: 監視カメラ・警報の残り時間・増援
     // カメラ
@@ -1848,9 +1873,10 @@
       //   跳んで画面の上端に近づいたときも、少し先に上げる
       var cy = Math.max(p.ground ? towerCam(p.y) : 0, towerCam(p.y + 95));      // 足もとが画面の上から 70 ドットより上に来たら
       if (cy > G.cam.y) G.cam.y = Math.min(cy, G.cam.y + Math.min(6, (cy - G.cam.y) * 0.08 + 0.3));
+    } else if (G.S.dun && R.Dungeon && R.Dungeon.cam(p)) {      // 外伝の城の中: 上下の階に合わせて、カメラが上下に動く（57_dungeon.js）
     } else
     // 高い所に上がると、カメラが少し上を向く（塔の上から跳んでも、自分が画面の外へ消えない）
-    G.cam.y = (G.cam.y || 0) + (clamp(104 - p.y, 0, 84) - (G.cam.y || 0)) * 0.1;
+    G.cam.y =(G.cam.y || 0) + (clamp(104 - p.y, 0, 84) - (G.cam.y || 0)) * 0.1;
   };
   // ステージごとの出来事（第2章 第1話 谷山）: 敵の待ち伏せ（S.ambushes）と、追われる区間（S.chase）
   //   待ち伏せ: trigger を越えると、arena の中に閉じこめられる（カメラも止まる）。waves の敵を順に全部倒すと、先へ進める
@@ -1866,9 +1892,10 @@
       for (i = 0; i < S.story.length; i++) {
         a = S.story[i];
         if (G.storyDone[i] || p.x <= a.x) continue;
+        if (a.y != null && Math.abs(p.y - a.y) > 6) continue;      // y つき（城の中）: その階に立ったときだけ
         if (!(R.TALKS && R.TALKS[a.key])) { G.storyDone[i] = true; continue; }
         var hot = !!(G.sth && !G.sth.done && G.sth.alert === 2);
-        if (!a.force && (hot || p.x > a.x + 260)) { if (p.x > a.x + 260) G.storyDone[i] = true; continue; }
+        if (!a.force && (hot || (a.y == null && p.x > a.x + 260))) { if (a.y == null && p.x > a.x + 260) G.storyDone[i] = true; continue; }
         if (!p.ground || p.st !== 'free') continue;
         G.storyDone[i] = true; G.shots = []; p.vx = 0;
         R.beginTalk(a.key, { mid: true, onEnd: (function (q) { return function () {
@@ -1887,8 +1914,9 @@
       if (!m) {
         for (i = 0; i < A.length; i++) {
           a = A[i];
-          if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < a.arena[1] - 40) {
-            G.amb = m = { i: i, wave: -1, list: [], wait: 40, t: 0 }; G.arena = a.arena.slice();
+          if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < (a.zoneTo || a.arena[1] - 40) && (a.y == null || (p.ground && Math.abs(p.y - a.y) < 4))) {      // y つき（城の中）: その階の床に立ったとき
+            G.amb = m = { i: i, wave: -1, list: [], wait: 40, t: 0 }; G.arena = a.arena.slice(); G.arenaY = a.y == null ? null : a.y;
+            if (a.seal && R.Dungeon) R.Dungeon.seal(a.seal, true);      // 上の階への穴をふさぐ
             toast(a.msg || '待ち伏せだ！ ― 倒しきるまで、先へ進めない', '#ff4a5e'); R.snd('deny'); shake(6); G.flash = 0.3;
             break;
           }
@@ -1907,9 +1935,10 @@
             R.snd('switch'); m.wait = 50;
             if (m.wave > 0) toast('まだ来る！ ― 第 ' + (m.wave + 1) + ' 波', '#ff4a5e');
           } else {      // 倒しきった
-            G.ambDone[m.i] = true; G.amb = null; G.arena = null;
-            toast('突破！ ― 道が開いた', '#ffe04a'); R.snd('levelup'); p.joyT = 70; p.joyAll = true;
-            G.items.push({ type: 'potion', x: clamp(p.x + 40, a.arena[0] + 30, a.arena[1] - 30), y: GY - 16, t: 0, open: false });
+            G.ambDone[m.i] = true; G.amb = null; G.arena = null; G.arenaY = null;
+            if (a.seal && R.Dungeon) R.Dungeon.seal(a.seal, false);
+            toast(a.done || '突破！ ― 道が開いた', '#ffe04a'); R.snd('levelup'); p.joyT = 70; p.joyAll = true;
+            G.items.push({ type: 'potion', x: clamp(p.x + 40, a.arena[0] + 30, a.arena[1] - 30), y: (a.y == null ? GY : a.y) - 16, t: 0, open: false });
           }
         }
       }
@@ -1950,7 +1979,8 @@
   R.GX = {
     fx: fx, part: part, burst: burst, text: text, toast: toast, shake: shake, dust: dust, box: box, onScreen: onScreen, groundAt: groundAt,
     moveBody: moveBody, hurtPlayer: hurtPlayer, shoot: shoot, dropItem: dropItem, gainExp: gainExp, spawn: spawn, MID: MID,
-    damageEnemy: damageEnemy, hurtboxes: hurtboxes, openChests: openChests, styleAdd: styleAdd, floorAt: floorAt      // 四角のドローン（58_drone.js）の弾
+    damageEnemy: damageEnemy, hurtboxes: hurtboxes, openChests: openChests, styleAdd: styleAdd, floorAt: floorAt,      // 四角のドローン（58_drone.js）の弾
+    standAt: standAt, edgeOK: edgeOK, deathY: deathY, inSolid: inSolid, startAttack: startAttack, ghost: ghost, killEnemy: killEnemy      // 外伝の城の中（57_dungeon.js）と、城の騎士（54_kcaptain.js）
   };
   R.G = G;
 })();
