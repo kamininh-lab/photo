@@ -1318,6 +1318,7 @@
     else if (type === 'ksol') { if (R.KCap) R.KCap.initSoldier(e); }      // 外伝の「追っ手の騎士」（騎士団の兵。隊長の動きを軽くしたもの。54_kcaptain.js）
     else if (type === 'kshield' || type === 'kbow' || type === 'kheavy') { if (R.KCap) R.KCap.initKnight(e, type); }      // 外伝の城の中の騎士: 盾・弩・重装（2026-12-09。54_kcaptain.js）
     else if (type === 'monkey' || type === 'bird' || type === 'rhino') { if (R.ZooBeast) R.ZooBeast.init(e); }      // 第2章 第2話の機獣（ザル・フラミンゴ・サイ）。中身は 56_zoo_beasts.js
+    else if (type === 'hibi') { if (R.Hibi) R.Hibi.init(e); }      // 第4章 第2話（茶花）のボス: 与論島の子との手合わせ。中身は 82_chabana_boss.js
     else if (type === 'noma') { if (R.Noma) R.Noma.init(e); }      // 外伝の中ボス「野間舌卿」（帝国騎士・白衣の研究員）。中身は 54_noma.js
     else if (R.Karate) R.Karate.init(e);      // 中ボス「黒瀬 龍士」（karate）と、その写し身（photo）。中身は 52_karate.js
     return e;
@@ -1668,6 +1669,7 @@
     if (S.sky) { G.cam.x = clamp(sx - 110, 0, S.path[S.path.length - 1][0]); G.cam.y = skyY(G.cam.x); G.skyWait = 100; }      // 空のステージ: 始めてしばらくは、画面を止めておく
     G.goalT = 0;
     if (S.dun && R.Dungeon) R.Dungeon.start(fromCheckpoint, sx, sy);      // 外伝の城の中: 扉・鍵・宝・倒した敵を、やり直しても覚えておく（57_dungeon.js）
+    if (S.id === 'chabana' && R.Chabana) R.Chabana.start(fromCheckpoint);      // 第4章 第2話 茶花（82_chabana.js）
     if (S.stealth && R.Stealth) R.Stealth.start(S); else G.sth = null;      // 潜入のステージ（57_stealth.js）
     G.card = null; G.talk = null;
     G.state = 'play'; G.stateT = 0; G.fade = 1; G.fadeDir = -1;
@@ -1683,7 +1685,7 @@
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
   //   PAR = ステージごとの目安の秒数。縦と空のステージは敵が少ないので、コンボの目安を低くしてある。やり直した回数だけ、ダメージの点が下がる
-  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 780 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540。hirakawa: 2026-12-05 に難しくした（機獣・ゴンドラ・待ち伏せ）ぶん、260 → 330
+  var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 780, chabana: 600 };      // escape（外伝）: 2026-12-03 に前半の潜入を足して長くなったぶん、300 → 540。hirakawa: 2026-12-05 に難しくした（機獣・ゴンドラ・待ち伏せ）ぶん、260 → 330
   R.stageGrade = function () {
     var s = G.stg, S = G.S; if (!s || !S) return null;
     var SHg = R.shooterOf(S); if (SHg && SHg.grade) return SHg.grade();      // シューティングのステージは、自分の評価（TIME / SCORE / MAX CHAIN / 被弾）を返す
@@ -1778,7 +1780,8 @@
       if (b.skin) G.boss.skin = b.skin; if (b.hp) G.boss.hp = G.boss.max = b.hp;      // 見た目と体力を変えたボス（第2章 第2話の機獣）
       if (b.type === 'dragon') G.sakuraOn = true;      // 龍との戦いが始まると、桜吹雪
       G.bossIntro = 110; R.bgm('boss'); R.snd(b.type === 'dragon' ? 'roar' : 'explosion'); shake(8);
-      if (b.type === 'kcap' && R.KCap) R.KCap.enter(G.boss, b);      // 外伝の隊長: 歩いてきて、会話のあとに WARNING の帯と曲（54_kcaptain.js）
+      if (b.type === 'kcap' && R.KCap) R.KCap.enter(G.boss, b);
+      if (b.type === 'hibi' && R.Hibi) R.Hibi.enter(G.boss, b);      // 茶花の子: 岬の先から走ってきて、会話のあとに帯と曲（82_chabana_boss.js）      // 外伝の隊長: 歩いてきて、会話のあとに WARNING の帯と曲（54_kcaptain.js）
       G.enemies = G.enemies.filter(function (e) { return e === G.boss || (e.x > b.arena[0] - 40 && e.x < b.arena[1]); });
       // 重機兵: 画面に入ってくるまでは攻撃せずに歩いてくる。入ってきたら紅・蒼・四角の会話。WARNING の帯は、会話のあとに出す
       if (b.type === 'guard' && !G.guardMet && R.TALKS && R.TALKS[b.talk || 'guard']) { G.guardWait = 0; G.boss.cd = 9999; G.bossIntro = 0; }      // b.talk / b.endTalk = このボスの前後の会話（なければ、第1章の重機兵のもの）
@@ -1860,6 +1863,7 @@
     if (!G.cross) updTouch();
     updItems(); updFx(); updBossTrigger(); updStageEvents(); updSpikes();
     if (G.S.dun && R.Dungeon) R.Dungeon.update();      // 外伝の城の中: レバー・扉・罠・鍵（57_dungeon.js）
+    if (G.S.id === 'chabana' && R.Chabana) R.Chabana.update(R.GX);      // 茶花: 入り江に落ちたら岸へ戻す・先に立っているあの子（82_chabana.js）
     if (G.S.volcano && R.Sakurajima) R.Sakurajima.update(R.GX);      // 桜島の噴火と隕石（動物園の道中だけ。56_zoo_volcano.js）
     if (G.S.stealth && R.Stealth) R.Stealth.update(R.GX);      // 潜入: 監視カメラ・警報の残り時間・増援
     // カメラ

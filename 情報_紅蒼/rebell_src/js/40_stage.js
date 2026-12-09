@@ -369,6 +369,7 @@
       id: 'yoron', ch: 4, shooter: 'gull', title: '第1話　与論港　嵐の海をカモメで', sub: 'STAGE 1  -  STORM CROSSING TO YORON PORT', bgm: 'gull_storm', len: 480,
       talk: 'yoron', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
+    // STAGES[18] = 第4章 第2話「茶花」（横スクロールアクション。上下に分かれ道のある、長さ 12000 のステージ）は、82_chabana.js が R.STAGES.push で足す（地形の絵も同じファイル）
   ];
 
   // 石積みの壁
@@ -1471,7 +1472,7 @@
   }
   R.drawDay = function (g, S, camX, t) {      // 昼の遠景（drawBackdrop から）
     var BG = R.BG, x;
-    var mid = S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : S.id === 'naze' ? BG.nazeMid : BG.dayMid, far = S.id === 'naze' ? BG.nazeFar : BG.dayFar;      // 名瀬は、桜島の代わりに奄美の山なみ
+    var mid = S.id === 'chabana' ? BG.yoronMid : S.id === 'kiire' ? BG.kiireMid : S.id === 'hirakawa' ? BG.zooMid : S.id === 'naze' ? BG.nazeMid : BG.dayMid, far = S.id === 'chabana' ? BG.yoronFar : S.id === 'naze' ? BG.nazeFar : BG.dayFar;      // 第4章 第2話の茶花は、与論のエメラルドの海と低い丘（82_chabana.js）。      // 名瀬は、桜島の代わりに奄美の山なみ
     g.drawImage(S.dusk ? BG.duskSky : BG.daySky, 0, 0);
     x = -Math.round(camX * 0.02 + t * 0.05) % 960; g.drawImage(BG.dayCloud, x, 0); g.drawImage(BG.dayCloud, x + 960, 0);
     x = -Math.round(camX * 0.04) % 960; g.drawImage(far, x - 60, 0); g.drawImage(far, x + 900, 0);
@@ -1487,7 +1488,7 @@
     BG.castleFar = buildCastleFar(); BG.castleMid = buildCastleMid(); BG.castleCloud = buildCastleCloud();      // 外伝の夜の城
     BG.cloudFar = buildClouds(6101, ['#231d55', '#3a2f7a', '#6a4a9a'], 0.8); BG.cloudNear = buildClouds(6202, ['#2a2062', '#4a3a8c', '#c86aa8'], 1.25);
     R.STAGES.forEach(function (S) {
-      S.layer = S.id === 'escape' ? buildCastle(S, BG) : S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.id === 'naze' ? buildPort(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く。シューティングのステージ（shooter）は、地形の絵を作らない
+      S.layer = S.id === 'chabana' && R.Chabana ? R.Chabana.build(S, BG) : S.id === 'escape' ? buildCastle(S, BG) : S.id === 'kiire' ? buildKiire(S, BG) : S.shooter ? R.mk(4, 4) : S.id === 'city' ? buildCity(S, BG) : S.id === 'hirakawa' ? buildZoo(S, BG) : S.id === 'naze' ? buildPort(S, BG) : S.day ? buildTown(S, BG) : S.vertical ? buildTower(S) : S.sky ? R.mk(4, 4) : buildSchool(S, BG);      // 空のステージの足場と乗り物は、55_render.js が毎フレーム描く。シューティングのステージ（shooter）は、地形の絵を作らない
       S.solids = S.ground.map(function (g) { return { x: g[0], y: GY, w: g[1] - g[0], h: 120 }; });
       S.blockRects = (S.blocks || []).map(function (b) { return { x: b[0], y: GY - b[2], w: b[1], h: b[2] + 60 }; });      // 石の段も、ぶつかる地形に入れる
       S.solids = S.solids.concat(S.blockRects);
