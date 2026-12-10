@@ -15,6 +15,8 @@
 //   2026-12-09 の要望「木のつるとかをたどっていく…木を登っていくステージにして。アクション要素を存分増やして。」で、つるの仕掛け（82_chabana_vine.js）と大ガジュマル（TREE）を足した:
 //     森の地面はイバラ（とげ）にして、ゆれるつるからつるへ渡る道に。森の奥の大ガジュマルは、幹が壁になっていて、つると枝をたどって登らないと越えられない（てっぺんは世界の y = -108、こずえのつるは -276）。
 //     ほかに、町の壁のつた・屋根からすべるつる・広場のつる・入り江の上のつる。置き場所と数字は、私の解釈。
+//   2026-12-10 の要望「第4章ステージ２をよりトリッキーなステージにしてほしい」で、だましの足場・びっくり箱・切れるつる・突風・スイッチの謎解き・島の門・あの子のいたずら・回る足場を足した（82_chabana_trick.js）:
+//     森の入口（6905）は「島の門」がふさぐ（灯りの順に石を踏む）。最後の入り江は広げて、太鼓のスイッチで出る足場で渡る。崖の切れ目の足場は、ゆれる岩と回る足場に。
 //   地形の絵は build（40_stage.js の R.buildStages から）。高い所も描くので、絵の上端は世界の y = -340（S.top）。遠景と中景は R.BG.yoronFar / yoronMid（40_stage.js の R.drawDay から）。
 (function () {
   'use strict';
@@ -41,22 +43,24 @@
     row(9680, 9900, 88, 55); row(10040, 10220, 64, 60); row(9860, 9980, 160, 60); row(11000, 11160, 150, 80);
     L.push(['potion', 2470, GY - 16], ['potion', 4215, GY - 16], ['potion', 7030, GY - 16], ['potion', 8540, -124], ['potion', 9260, GY - 16], ['potion', 11110, GY - 16]);
     L.push(['chest', 3640, 44], ['chest', 5960, 76], ['chest', 8760, -180], ['chest', 10180, 88]);
+    L.push(['chest', 2580, 22], ['chest', 5288, -20]);      // 2026-12-10: 見えない足場の上・鐘のスイッチの上（82_chabana_trick.js）
+    L.push(['crystal', 2467, 62], ['crystal', 2517, 30], ['crystal', 3576, 38], ['crystal', 7642, 92], ['crystal', 8219, -54], ['crystal', 5110, 54], ['crystal', 5158, 24], ['crystal', 5208, -8]);      // 見えない足場の目じるし・にせの足場のえさ・赤と青の足場
     return L;
   })();
 
   R.STAGES.push({
     id: 'chabana', ch: 4, day: true, top: TOP, title: '第2話　茶花　ハイビスカスの子を追って', sub: 'STAGE 2  -  CHABANA  /  CHASE THE ISLAND GIRL', bgm: 'gull', len: LEN,
     talk: 'chabana', withSaki: true,      // withSaki = 咲も一緒に来ている（会話のあいだ、蒼の右に立つ。37_saki.js）
-    ground: [[0, 4700], [4800, 5400], [5520, 6200], [6320, 9700], [9800, 10020], [10130, LEN]],
+    ground: [[0, 4700], [4800, 5400], [5520, 6200], [6320, 9700], [9800, 10020], [10250, LEN]],      // 最後の入り江は、2026-12-10 に広げた（太鼓のスイッチの足場で渡る。82_chabana_trick.js）
     blocks: [[520, 60, 30], [900, 80, 44], [1340, 40, 36], [1380, 40, 72], [4260, 50, 40], [4310, 50, 80], [7150, 50, 24], TREE,
       [9400, 70, 40], [9500, 50, 36], [9550, 50, 72]],
     dunSolids: SLABS.map(function (s) { return [s[0], s[1], s[2], 14]; }),
-    spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7230, 300], [7620, 230], [10190, 36]],
+    spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7230, 300], [7620, 230]],
     springs: [3190, 4920, 7040],
     movers: [[5406, GY, 44, 64, 0, 170, 'boat'], [6206, GY, 44, 64, 0, 150, 'boat'], [9704, GY, 40, 52, 0, 150, 'boat']],
     crumbles: [[1740, 116, 44], [2072, 116, 44], [3752, 104, 40], [4886, 108, 32], [4924, 108, 32]],
     lasers: [[2240, 181, 40, 150, 0], [3440, 181, 40, 150, 60], [3900, 181, 40, 150, 0], [5330, 181, 40, 150, 30], [6600, 181, 40, 150, 0], [9890, 181, 40, 150, 0]],
-    plats: [[3486, 104, 40], [3610, 44, 60], [4732, 184, 36], [5545, 96, 36], [5598, 84, 36], [6176, 100, 40], [6246, 124, 40],
+    plats: [[3486, 104, 40], [3610, 44, 60], [4732, 184, 36],      // 崖の切れ目の岩（5545・5598）と足場（6176・6246）は、ゆれる岩・回る足場に（82_chabana_trick.js）
       [7080, 140, 50], [7160, 120, 60], [7530, 110, 80], [7880, 116, 70], [8040, 108, 70], [8150, 96, 110],      // 森: イバラの上は、つるからつるへ（82_chabana_vine.js）
       [8290, 100, 80], [8400, 56, 66], [8390, -40, 76], [8270, -76, 80], [8245, -170, 100], [8590, -150, 60], [8710, -180, 100],      // 大ガジュマルの枝（下から順に）
       [9950, 100, 36], [10056, 184, 30]],
@@ -64,9 +68,9 @@
       ['robot', 1620], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
       ['drone', 1580, 84], ['drone', 1930, 84], ['robot', 2280, 116], ['drone', 3340, 84], ['drone', 3640, 64], ['robot', 3960, 116], ['drone', 4080, 84],
       ['robot', 4620], ['robot', 5020], ['robot', 5260], ['drone', 5460, 150], ['robot', 5760], ['robot', 6060], ['robot', 6520],
-      ['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5100, 74], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
+      ['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5010, 60], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
       ['drone', 7500, 70], ['drone', 7760, 60], ['drone', 8350, 10], ['drone', 8340, -120], ['robot', 8515, -108], ['drone', 8580, -230], ['drone', 8900, -70], ['drone', 8990, 10], ['robot', 8700], ['robot', 9020], ['drone', 9060, 80],
-      ['robot', 9900], ['drone', 9760, 150], ['drone', 9820, 80], ['robot', 9780, 112], ['drone', 10120, 56], ['robot', 10230]],
+      ['robot', 9900], ['drone', 9760, 150], ['drone', 9820, 80], ['robot', 9780, 112], ['drone', 10120, 56]],
     ambushes: [
       { trigger: 2640, arena: [2500, 3100], msg: '広場に、帝国の機兵が！ ― 倒しきるまで、先へ進めない', waves: [[['robot', 2560], ['robot', 3040], ['drone', 2800, 132]], [['robot', 2550], ['robot', 3050], ['drone', 2700, 132], ['drone', 2900, 132]]] },
       { trigger: 8060, arena: [7900, 8440], msg: '森の中で、囲まれた！ ― 倒しきるまで、先へ進めない', waves: [[['robot', 7950], ['robot', 8390], ['drone', 8170, 132]], [['robot', 7940], ['robot', 8400], ['drone', 8060, 132], ['drone', 8280, 132]]] },
@@ -75,7 +79,7 @@
     story: [{ x: 800, key: 'chabana_see' }, { x: 4225, key: 'chabana_beach' }, { x: 9240, key: 'chabana_cape' }],
     items: ITEMS,
     checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8215, [8515, -108], 9250, 10270, 11090],
-    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6880, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
+    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6960, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
     boss: { type: 'hibi', x: 11660, arena: [11180, 11840], trigger: 11300, name: '？？？', sub: 'GUARDIAN  OF  YORON  (SELF-STYLED)', banner: '手合わせ ― 気持ちを、力で伝えろ！' }
   });
 
@@ -294,7 +298,7 @@
     SLABS.forEach(function (s) { if (s[3] === 'cliff') cave(P, r, s); });
     for (x = 4210; x < 7000; x += 210) { z = x + (r() * 80 | 0); if (S.ground.some(function (g) { return z > g[0] + 20 && z < g[1] - 20; }) && !SLABS.some(function (s) { return z > s[0] - 30 && z < s[0] + s[2] + 30; })) palm(P, r, z, GY, 80 + (r() * 30 | 0)); }
     for (x = 6720; x < 6990; x += 90) adan(P, r, x + (r() * 30 | 0), GY);
-    flag(P, 5560, GY); barricade(P, 6780);
+    flag(P, 5560, GY);
     // ガジュマルの森（奥の幹と、こもれび）
     bigTree(P, r);
     for (x = 7060; x < 9180; x += 150 + (r() * 60 | 0)) { k = -20 + (r() * 40 | 0); if (x < 8380 || x > 8650) gajumaru(P, r, x, k); }
@@ -353,8 +357,9 @@
   // ================= 進行 =================
   function st() { return G.chb || (G.chb = { flee: [], hint: {}, friend: null, splash: 0 }); }
   function start(fromCheckpoint) {
-    var keep = fromCheckpoint && G.chb ? G.chb.hint : {};
+    var keep = fromCheckpoint && G.chb ? G.chb.hint : {}, oldK = G.chb ? G.chb.k : null;
     G.chb = { flee: [], hint: keep, friend: null, splash: 0 };
+    if (R.ChabTrick) R.ChabTrick.start(fromCheckpoint, oldK);      // トリッキーな仕掛け（82_chabana_trick.js）
     for (var i = 0; i < NPCS.length; i++) G.chb.flee[i] = G.storyDone && G.storyDone[i] ? 999 : 0;      // もう会った所には、立っていない
     if (!fromCheckpoint) { G.hibiMet = false; G.hibiHint = null; }
   }
@@ -364,6 +369,7 @@
     var Z = st(), p = G.pl, i;
     if (G.state !== 'play') return;
     if (R.ChabVine) R.ChabVine.update(X);      // つるの仕掛け（82_chabana_vine.js）
+    if (R.ChabTrick) R.ChabTrick.update(X);      // トリッキーな仕掛け（82_chabana_trick.js）
     // 入り江に落ちた: 波にさらわれて、岸へ戻る（やり直しにはしない）
     if (p.y > WY + 14 && overWater(p.x) && !G.bossDefeated) {
       var c = p.chars[p.who];
@@ -383,6 +389,7 @@
   function npc() {
     var Z = st(), i, q, u, tk = G.talk;
     if (Z.friend) return { x: Z.friend.x, y: Z.friend.y, face: Z.friend.face, st: 'friend', t: G.t };
+    var pr = R.ChabTrick ? R.ChabTrick.npc() : null; if (pr) return pr;      // いたずら中（82_chabana_trick.js）
     for (i = 0; i < NPCS.length; i++) {
       q = NPCS[i]; u = Z.flee[i];
       if (u >= 999) continue;
@@ -396,6 +403,7 @@
   // 入り江のきらめき（55_render.js の renderMid から。地形の絵の上に、少しだけ動くものを足す）
   function draw(fg, cam) {
     var g = G.S.ground, i, k, x0, x1, x;
+    if (R.ChabTrick) R.ChabTrick.draw(fg, cam);      // トリッキーな仕掛け（82_chabana_trick.js）
     if (R.ChabVine) R.ChabVine.draw(fg, cam);      // つる・木の実（82_chabana_vine.js）
     for (i = 0; i + 1 < g.length; i++) {
       x0 = g[i][1]; x1 = g[i + 1][0]; if (x1 < cam - 10 || x0 > cam + R.W + 10) continue;

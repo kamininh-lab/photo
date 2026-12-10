@@ -444,6 +444,7 @@
   // 宝箱も叩ける（斬撃でも、飛び道具でも、鎖鎌でも）
   function openChests(hb) {
     var p = G.pl, i, it;
+    if (G.S.id === 'chabana' && R.ChabTrick) R.ChabTrick.hit(hb);      // 茶花: 太鼓・鐘のスイッチと、びっくり箱も叩ける（82_chabana_trick.js）
     for (i = 0; i < G.items.length; i++) {
       it = G.items[i];
       if (it.type === 'chest' && !it.open && R.overlap(hb, { x: it.x - 12, y: it.y - 20, w: 24, h: 20 })) {

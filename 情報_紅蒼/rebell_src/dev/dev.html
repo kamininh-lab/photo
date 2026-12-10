@@ -4417,6 +4417,7 @@ return any;
 }
 function openChests(hb) {
 var p = G.pl, i, it;
+if (G.S.id === 'chabana' && R.ChabTrick) R.ChabTrick.hit(hb);
 for (i = 0; i < G.items.length; i++) {
 it = G.items[i];
 if (it.type === 'chest' && !it.open && R.overlap(hb, { x: it.x - 12, y: it.y - 20, w: 24, h: 20 })) {
@@ -33640,21 +33641,23 @@ row(8378, 8622, -186, 61); L.push(['crystal', 8880, -110], ['crystal', 8960, -26
 row(9680, 9900, 88, 55); row(10040, 10220, 64, 60); row(9860, 9980, 160, 60); row(11000, 11160, 150, 80);
 L.push(['potion', 2470, GY - 16], ['potion', 4215, GY - 16], ['potion', 7030, GY - 16], ['potion', 8540, -124], ['potion', 9260, GY - 16], ['potion', 11110, GY - 16]);
 L.push(['chest', 3640, 44], ['chest', 5960, 76], ['chest', 8760, -180], ['chest', 10180, 88]);
+L.push(['chest', 2580, 22], ['chest', 5288, -20]);
+L.push(['crystal', 2467, 62], ['crystal', 2517, 30], ['crystal', 3576, 38], ['crystal', 7642, 92], ['crystal', 8219, -54], ['crystal', 5110, 54], ['crystal', 5158, 24], ['crystal', 5208, -8]);
 return L;
 })();
 R.STAGES.push({
 id: 'chabana', ch: 4, day: true, top: TOP, title: '第2話　茶花　ハイビスカスの子を追って', sub: 'STAGE 2  -  CHABANA  /  CHASE THE ISLAND GIRL', bgm: 'gull', len: LEN,
 talk: 'chabana', withSaki: true,
-ground: [[0, 4700], [4800, 5400], [5520, 6200], [6320, 9700], [9800, 10020], [10130, LEN]],
+ground: [[0, 4700], [4800, 5400], [5520, 6200], [6320, 9700], [9800, 10020], [10250, LEN]],
 blocks: [[520, 60, 30], [900, 80, 44], [1340, 40, 36], [1380, 40, 72], [4260, 50, 40], [4310, 50, 80], [7150, 50, 24], TREE,
 [9400, 70, 40], [9500, 50, 36], [9550, 50, 72]],
 dunSolids: SLABS.map(function (s) { return [s[0], s[1], s[2], 14]; }),
-spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7230, 300], [7620, 230], [10190, 36]],
+spikes: [[1880, 40], [3560, 40], [4520, 36], [5120, 36], [5920, 48], [7230, 300], [7620, 230]],
 springs: [3190, 4920, 7040],
 movers: [[5406, GY, 44, 64, 0, 170, 'boat'], [6206, GY, 44, 64, 0, 150, 'boat'], [9704, GY, 40, 52, 0, 150, 'boat']],
 crumbles: [[1740, 116, 44], [2072, 116, 44], [3752, 104, 40], [4886, 108, 32], [4924, 108, 32]],
 lasers: [[2240, 181, 40, 150, 0], [3440, 181, 40, 150, 60], [3900, 181, 40, 150, 0], [5330, 181, 40, 150, 30], [6600, 181, 40, 150, 0], [9890, 181, 40, 150, 0]],
-plats: [[3486, 104, 40], [3610, 44, 60], [4732, 184, 36], [5545, 96, 36], [5598, 84, 36], [6176, 100, 40], [6246, 124, 40],
+plats: [[3486, 104, 40], [3610, 44, 60], [4732, 184, 36],
 [7080, 140, 50], [7160, 120, 60], [7530, 110, 80], [7880, 116, 70], [8040, 108, 70], [8150, 96, 110],
 [8290, 100, 80], [8400, 56, 66], [8390, -40, 76], [8270, -76, 80], [8245, -170, 100], [8590, -150, 60], [8710, -180, 100],
 [9950, 100, 36], [10056, 184, 30]],
@@ -33662,9 +33665,9 @@ enemies: [['robot', 640], ['drone', 1010, 120], ['robot', 1150],
 ['robot', 1620], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
 ['drone', 1580, 84], ['drone', 1930, 84], ['robot', 2280, 116], ['drone', 3340, 84], ['drone', 3640, 64], ['robot', 3960, 116], ['drone', 4080, 84],
 ['robot', 4620], ['robot', 5020], ['robot', 5260], ['drone', 5460, 150], ['robot', 5760], ['robot', 6060], ['robot', 6520],
-['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5100, 74], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
+['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5010, 60], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
 ['drone', 7500, 70], ['drone', 7760, 60], ['drone', 8350, 10], ['drone', 8340, -120], ['robot', 8515, -108], ['drone', 8580, -230], ['drone', 8900, -70], ['drone', 8990, 10], ['robot', 8700], ['robot', 9020], ['drone', 9060, 80],
-['robot', 9900], ['drone', 9760, 150], ['drone', 9820, 80], ['robot', 9780, 112], ['drone', 10120, 56], ['robot', 10230]],
+['robot', 9900], ['drone', 9760, 150], ['drone', 9820, 80], ['robot', 9780, 112], ['drone', 10120, 56]],
 ambushes: [
 { trigger: 2640, arena: [2500, 3100], msg: '広場に、帝国の機兵が！ ― 倒しきるまで、先へ進めない', waves: [[['robot', 2560], ['robot', 3040], ['drone', 2800, 132]], [['robot', 2550], ['robot', 3050], ['drone', 2700, 132], ['drone', 2900, 132]]] },
 { trigger: 8060, arena: [7900, 8440], msg: '森の中で、囲まれた！ ― 倒しきるまで、先へ進めない', waves: [[['robot', 7950], ['robot', 8390], ['drone', 8170, 132]], [['robot', 7940], ['robot', 8400], ['drone', 8060, 132], ['drone', 8280, 132]]] },
@@ -33673,7 +33676,7 @@ ambushes: [
 story: [{ x: 800, key: 'chabana_see' }, { x: 4225, key: 'chabana_beach' }, { x: 9240, key: 'chabana_cape' }],
 items: ITEMS,
 checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8215, [8515, -108], 9250, 10270, 11090],
-signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6880, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
+signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6960, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
 boss: { type: 'hibi', x: 11660, arena: [11180, 11840], trigger: 11300, name: '？？？', sub: 'GUARDIAN  OF  YORON  (SELF-STYLED)', banner: '手合わせ ― 気持ちを、力で伝えろ！' }
 });
 var SAND = ['#f6ecc8', '#e8d8a4', '#fffbe8', '#d8c488'], ROCK = ['#d8d0bc', '#b8ae98', '#f0ead8', '#8a8270', '#6a6456'], GRASS = ['#5cb85a', '#8ad86a', '#3a8a48', '#2a6a3a'];
@@ -33881,7 +33884,7 @@ flag(P, 2520, GY); flag(P, 3070, GY); barricade(P, 2930); barricade(P, 2460);
 SLABS.forEach(function (s) { if (s[3] === 'cliff') cave(P, r, s); });
 for (x = 4210; x < 7000; x += 210) { z = x + (r() * 80 | 0); if (S.ground.some(function (g) { return z > g[0] + 20 && z < g[1] - 20; }) && !SLABS.some(function (s) { return z > s[0] - 30 && z < s[0] + s[2] + 30; })) palm(P, r, z, GY, 80 + (r() * 30 | 0)); }
 for (x = 6720; x < 6990; x += 90) adan(P, r, x + (r() * 30 | 0), GY);
-flag(P, 5560, GY); barricade(P, 6780);
+flag(P, 5560, GY);
 bigTree(P, r);
 for (x = 7060; x < 9180; x += 150 + (r() * 60 | 0)) { k = -20 + (r() * 40 | 0); if (x < 8380 || x > 8650) gajumaru(P, r, x, k); }
 for (i = 0; i < 150; i++) { x = 7000 + r() * 2200; P.ell(x, -70 + r() * 110, 22 + r() * 22, 10 + r() * 9, ['#2a6a3a', '#3a8a48', '#327a40'][i % 3]); }
@@ -33932,8 +33935,9 @@ return cv;
 }
 function st() { return G.chb || (G.chb = { flee: [], hint: {}, friend: null, splash: 0 }); }
 function start(fromCheckpoint) {
-var keep = fromCheckpoint && G.chb ? G.chb.hint : {};
+var keep = fromCheckpoint && G.chb ? G.chb.hint : {}, oldK = G.chb ? G.chb.k : null;
 G.chb = { flee: [], hint: keep, friend: null, splash: 0 };
+if (R.ChabTrick) R.ChabTrick.start(fromCheckpoint, oldK);
 for (var i = 0; i < NPCS.length; i++) G.chb.flee[i] = G.storyDone && G.storyDone[i] ? 999 : 0;
 if (!fromCheckpoint) { G.hibiMet = false; G.hibiHint = null; }
 }
@@ -33943,6 +33947,7 @@ function update(X) {
 var Z = st(), p = G.pl, i;
 if (G.state !== 'play') return;
 if (R.ChabVine) R.ChabVine.update(X);
+if (R.ChabTrick) R.ChabTrick.update(X);
 if (p.y > WY + 14 && overWater(p.x) && !G.bossDefeated) {
 var c = p.chars[p.who];
 X.burst(p.x, WY + 2, 18, ['#a8f4ec', '#ffffff', '#5fe0d0'], 3.2, 26, 0.12);
@@ -33958,6 +33963,7 @@ if (p.x > 4250 && p.x < 4400) hint('beach', '崖の上と、崖の下の浜 ― 
 function npc() {
 var Z = st(), i, q, u, tk = G.talk;
 if (Z.friend) return { x: Z.friend.x, y: Z.friend.y, face: Z.friend.face, st: 'friend', t: G.t };
+var pr = R.ChabTrick ? R.ChabTrick.npc() : null; if (pr) return pr;
 for (i = 0; i < NPCS.length; i++) {
 q = NPCS[i]; u = Z.flee[i];
 if (u >= 999) continue;
@@ -33970,6 +33976,7 @@ return null;
 }
 function draw(fg, cam) {
 var g = G.S.ground, i, k, x0, x1, x;
+if (R.ChabTrick) R.ChabTrick.draw(fg, cam);
 if (R.ChabVine) R.ChabVine.draw(fg, cam);
 for (i = 0; i + 1 < g.length; i++) {
 x0 = g[i][1]; x1 = g[i + 1][0]; if (x1 < cam - 10 || x0 > cam + R.W + 10) continue;
@@ -34301,6 +34308,290 @@ R.Hibi = { init: init, enter: enter, drawHi: drawHi, MV: MV, ok: function () { r
 })();
 </script>
 <script>
+// ==== 82_chabana_trick.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, I = R.input, PI = Math.PI;
+var GATE = { x: 6905, stones: [6800, 6832, 6864], n: 4 };
+var TIMED = { sw: [9996, GY - 24], time: 240, plats: [[10106, 176, 30], [10156, 170, 30], [10206, 176, 30]] };
+var COLOR = { bells: [[5124, 44], [5174, 2], [5226, -40]], red: [[5092, 74, 36], [5190, 12, 36]], blue: [[5140, 44, 36], [5244, -20, 62]] };
+var GHOST = [[2452, 84, 30], [2502, 52, 30], [2556, 22, 44]];
+var FAKE = [[3556, 58, 40, 'town'], [7622, 112, 40, 'branch'], [8196, -34, 46, 'branch']];
+var BOB = [[5545, 96, 36, 16, 140, 0], [5598, 84, 36, 16, 140, 70]];
+var WHEEL = { cx: 6235, cy: 106, r: 40, n: 3, w: 30, per: 240 };
+var WIND = { x0: 5660, x1: 6140, y: 80, per: 260, warn: 40, blow: 150 };
+var SNARE = [4640, 5830, 9650];
+var MIMIC = [[2372, 116], [3700, 92], [5340, GY]];
+var FRAY = { 6: 1, 8: 1, 10: 1, 12: 1 }, SNAP = 160, FRAY_WARN = 100;
+var ROOF3 = [2130, 2430, 116];
+var PERCH = [8622, -150];
+function ks() { return R.Chabana.st().k; }
+function start(fromCheckpoint, old) {
+var Z = R.Chabana.st(), keep = fromCheckpoint && old ? old : null, rx = fromCheckpoint && G.respawn ? G.respawn.x : 0, i, K, seq = [];
+for (i = 0; i < GATE.n; i++) { var s; do { s = Math.random() * 3 | 0; } while (i && s === seq[i - 1]); seq.push(s); }
+K = Z.k = {
+gate: { seq: keep ? keep.gate.seq : seq, k: 0, open: (keep && keep.gate.open) || rx > GATE.x ? 60 : 0, bad: 0, lit: -1, litT: 0 },
+timed: 0, col: 0, colCd: 0, bellT: [0, 0, 0], swT: 0,
+snare: SNARE.map(function (x, n) { return keep ? keep.snare[n] : 0; }), mimic: MIMIC.map(function (q, n) { return keep ? keep.mimic[n] : 0; }),
+fray: {}, cut: {}, rollers: [], nuts: [],
+pA: keep ? keep.pA : 0, pD: keep ? keep.pD : 0, hi: null, windT: 0,
+plats: {}
+};
+function add(list, tag, extra) { K.plats[tag] = list.map(function (q) { var o = { x: q[0], y: q[1], w: q[2], py: q[1], gone: false, trick: tag, t: 0, kind: q[3] }; if (extra) extra(o, q); G.plats.push(o); return o; }); }
+add(GHOST, 'ghost'); add(FAKE, 'fake');
+add(BOB, 'bob', function (o, q) { o.y0 = q[1]; o.amp = q[3]; o.per = q[4]; o.ph = q[5]; });
+add([0, 1, 2].slice(0, WHEEL.n).map(function () { return [WHEEL.cx, WHEEL.cy, WHEEL.w]; }), 'wheel');
+add(TIMED.plats, 'timed', function (o) { o.gone = true; });
+add(COLOR.red, 'red'); add(COLOR.blue, 'blue', function (o) { o.gone = true; });
+if (K.pA === 1) K.pA = 0; if (K.pD === 1) K.pD = 0;
+moveDyn(K, null);
+}
+function say(x, y, str) { R.GX.text(x, y, str, '#ff9ab0', true); }
+function onTop(p, o) { return p.ground && !(p.drop > 0) && Math.abs(p.y - o.y) < 1.6 && p.x + p.w / 2 > o.x && p.x - p.w / 2 < o.x + o.w; }
+function moveDyn(K, p) {
+var i, o, nx, ny, a;
+function put(o, nx, ny) { var ox = o.x, oy = o.y, ride = p && onTop(p, o); o.py = oy; o.x = nx; o.y = ny; if (ride) { p.x += nx - ox; p.y = ny; } }
+for (i = 0; i < K.plats.bob.length; i++) { o = K.plats.bob[i]; put(o, o.x, o.y0 + o.amp * Math.sin((G.time + o.ph) / o.per * PI * 2)); }
+for (i = 0; i < K.plats.wheel.length; i++) { o = K.plats.wheel[i]; a = G.time / WHEEL.per * PI * 2 + i * PI * 2 / WHEEL.n; put(o, WHEEL.cx + Math.cos(a) * WHEEL.r - WHEEL.w / 2, WHEEL.cy + Math.sin(a) * WHEEL.r); }
+}
+function windPhase() { return G.time % WIND.per; }
+function blowing() { var ph = windPhase(); return ph >= WIND.warn && ph < WIND.blow; }
+function hit(hb) {
+var K = ks(), i, q, X = R.GX; if (!K || G.state !== 'play') return;
+if (K.swT <= 0 && R.overlap(hb, { x: TIMED.sw[0] - 10, y: TIMED.sw[1] - 12, w: 20, h: 24 })) {
+K.swT = 20; K.timed = TIMED.time; K.plats.timed.forEach(function (o) { o.gone = false; });
+R.snd('switch'); X.fx({ type: 'ring', x: TIMED.sw[0], y: TIMED.sw[1], life: 16, r: 26, col: '#7af3ff' }); X.shake(2);
+R.Chabana.hint('timed', '太鼓が鳴った！ ― 音が止むまでだけ、入り江に足場が出る。急げ！', '#7af3ff');
+}
+if (K.colCd <= 0) for (i = 0; i < COLOR.bells.length; i++) {
+q = COLOR.bells[i];
+if (R.overlap(hb, { x: q[0] - 9, y: q[1] - 10, w: 18, h: 20 })) {
+K.colCd = 26; K.col = 1 - K.col; K.bellT[i] = 16;
+K.plats.red.forEach(function (o) { o.gone = K.col === 1; }); K.plats.blue.forEach(function (o) { o.gone = K.col === 0; });
+R.snd('select'); X.fx({ type: 'ring', x: q[0], y: q[1], life: 14, r: 22, col: K.col ? '#7ab8ff' : '#ff7a8a' });
+R.Chabana.hint('color', '鐘を叩くと、赤い足場と青い足場が入れかわる ― 跳んでから叩け', '#ffd0d6');
+break;
+}
+}
+for (i = 0; i < MIMIC.length; i++) if (!K.mimic[i]) {
+q = MIMIC[i];
+if (R.overlap(hb, { x: q[0] - 12, y: q[1] - 20, w: 24, h: 20 })) {
+K.mimic[i] = 2; R.snd('hit'); X.burst(q[0], q[1] - 10, 10, ['#e8283c', '#ffd36a', '#ffffff'], 2.4, 18, 0.1);
+X.dropItem('crystal', q[0] - 8, q[1] - 16); X.dropItem('crystal', q[0] + 8, q[1] - 16); X.dropItem('crystal', q[0], q[1] - 22);
+X.styleAdd(6, 'SEEN THROUGH'); X.toast('びっくり箱を、見破った！', '#ffe9a8');
+}
+}
+}
+function update(X) {
+var K = ks(), p = G.pl, V = R.ChabVine ? R.ChabVine.st() : null, i, q, o, c;
+if (!K) return;
+moveDyn(K, p);
+if (K.swT > 0) K.swT--; if (K.colCd > 0) K.colCd--; for (i = 0; i < 3; i++) if (K.bellT[i] > 0) K.bellT[i]--;
+for (i = 0; i < K.plats.fake.length; i++) {
+o = K.plats.fake[i];
+if (o.gone) { if (--o.t <= 0) { o.gone = false; o.t = 0; } continue; }
+if (onTop(p, o)) { if (++o.t > 4) { o.gone = true; o.t = 170; R.snd('land'); X.burst(o.x + o.w / 2, o.y + 2, 12, ['#d8c860', '#8a6a44', '#b8a040'], 2.2, 20, 0.12); R.Chabana.hint('fake', 'にせの足場だ！ ― 葉の黄色い枝・色のあせた板は、乗ると抜ける', '#ffe9a8'); } }
+else o.t = 0;
+}
+if (K.timed > 0) {
+K.timed--;
+if (K.timed % (K.timed < 70 ? 8 : 20) === 0 && Math.abs(p.x - 10130) < 320) R.snd('select');
+if (K.timed === 0) { K.plats.timed.forEach(function (o) { o.gone = true; X.burst(o.x + o.w / 2, o.y, 6, ['#7af3ff', '#ffffff'], 1.6, 14); }); R.snd('deny'); }
+}
+var Gt = K.gate;
+if (Gt.open) { if (Gt.open < 60) Gt.open++; }
+else {
+if (p.x > GATE.x - 8) { p.x = GATE.x - 8; if (p.vx > 0) p.vx = 0; }
+if (p.x > 6730 && p.x < 6790) R.Chabana.hint('gate', '島の門 ― 門の灯りがともる順に、石の上で ↓ を押せ', '#ffe9a8');
+if (Gt.bad > 0) Gt.bad--;
+if (Gt.litT > 0) Gt.litT--;
+if (I.hit.down && p.ground && p.y >= GY - 1 && p.st === 'free' && !Gt.bad) for (i = 0; i < 3; i++) if (Math.abs(p.x - GATE.stones[i]) < 12) {
+Gt.lit = i; Gt.litT = 16;
+if (i === Gt.seq[Gt.k]) {
+Gt.k++; R.snd('select'); X.fx({ type: 'ring', x: GATE.stones[i], y: GY - 2, life: 12, r: 16, col: '#ffe04a', flat: true });
+if (Gt.k >= GATE.n) { Gt.open = 1; R.snd('checkpoint'); X.shake(4); X.burst(GATE.x, GY - 40, 26, ['#8ad86a', '#ffe9a8', '#3a8a48'], 3, 30, 0.1); X.toast('島の門が、開いた！', '#a8ffb0'); X.styleAdd(10, 'GATE OPEN'); }
+} else {
+Gt.k = 0; Gt.bad = 50; R.snd('deny'); X.toast('順番がちがう…… 木の実が落ちてきた！', '#ff9ab0');
+K.nuts.push({ x: p.x, y: p.y - 150, vx: 0, vy: 1, drop: true });
+}
+break;
+}
+}
+var inWind = p.x > WIND.x0 && p.x < WIND.x1 && p.y < WIND.y, ph = windPhase();
+if (ph === 0 && Math.abs(p.x - (WIND.x0 + WIND.x1) / 2) < 420) R.snd('gust');
+if (inWind) {
+R.Chabana.hint('wind', '崖の上は、海からの突風 ― 草がゆれたら、ふんばれ（宙にいると流される。ダッシュは流されない）', '#bfeaf4');
+if (blowing() && p.st !== 'dash' && !(V && V.on) && G.state === 'play' && !G.cross) { p.x -= p.ground ? 0.7 : 1.5; if (!p.ground && G.t % 4 === 0) X.part(p.x + 8, p.y - 16, -3, 0, 10, '#ffffff', 1); }
+}
+for (i = 0; i < SNARE.length; i++) {
+if (K.snare[i]) { if (K.snare[i] < 40) K.snare[i]++; continue; }
+if (p.ground && p.y >= GY - 1 && Math.abs(p.x - SNARE[i]) < 8 && (p.st === 'free' || p.st === 'attack') && !G.amb) {
+K.snare[i] = 1; p.st = 'free'; p.atk = null; p.y -= 2; p.vy = -9.2; p.vx = -3.4; p.ground = false; p.coyote = 0; p.jumps = 1; p.rose = true; p.kickT = 30; p.wallDir = 0; p.flipT = 20; p.hurtFaceT = 40;
+R.snd('whoosh'); X.burst(SNARE[i], GY - 4, 10, ['#8ad86a', '#3a8a48', '#ffffff'], 2.4, 18, 0.1); X.shake(3);
+say(SNARE[i] + 30, GY - 60, 'ひっかかった！'); R.Chabana.hint('snare', 'つるの輪の罠だ！ ― はね上げられた。地面の輪と、赤い花びらに気をつけろ', '#ff9ab0');
+}
+}
+for (i = 0; i < MIMIC.length; i++) {
+q = MIMIC[i]; if (K.mimic[i] === 1 || K.mimic[i] === 2) { continue; }
+if (Math.abs(p.x - q[0]) < 11 && Math.abs(p.y - q[1]) < 22 && G.state === 'play') {
+K.mimic[i] = 1; c = p.x < q[0] ? -1 : 1; R.snd('hit_heavy'); X.shake(4);
+X.burst(q[0], q[1] - 12, 12, ['#e8283c', '#ffd36a', '#ffffff'], 2.6, 18, 0.1);
+if (!X.hurtPlayer(6, c, false)) { p.vx = c * 4; p.vy = -4; p.ground = false; p.kickT = 14; }
+say(q[0], q[1] - 44, 'べーっ！'); R.Chabana.hint('mimic', 'びっくり箱だ！ ― 錠が赤い花の箱は、にせもの。先に叩けば見破れる', '#ff9ab0');
+}
+}
+if (V) {
+for (i in K.cut) if (K.cut[i] > 0) K.cut[i]--;
+o = V.on;
+if (o && o.type === 's' && FRAY[o.i]) {
+K.fray[o.i] = (K.fray[o.i] || 0) + 1;
+if (K.fray[o.i] === FRAY_WARN) { R.snd('lock'); R.Chabana.hint('fray', 'つるが、きしんでいる！ ― 切れ目の入ったつるは、長くはもたない', '#ff9ab0'); }
+if (K.fray[o.i] >= SNAP) {
+q = R.ChabVine.SWING[o.i]; K.cut[o.i] = 280; K.fray[o.i] = 0; V.on = null; V.cd = 30; V.last = o.i; V.lastT = 60; p.vy = 0.5; p.jumps = 1;
+R.snd('hit'); X.burst(p.x, p.y - 30, 10, ['#8ad86a', '#6a4a2c', '#ffffff'], 2.2, 18, 0.1); X.toast('つるが切れた！ ― あの子が、切れ目を入れていた', '#ff9ab0');
+}
+} else for (i in K.fray) if (K.fray[i] > 0) K.fray[i] = Math.max(0, K.fray[i] - 2);
+}
+if (!K.pA && p.x > 2230 && p.x < 2400 && G.state === 'play') { var up = p.y < 150; K.pA = 1; K.hi = { x: up ? 2424 : 2466, y: up ? 116 : GY, t: 0, kind: 'A', n: 0, up: up }; R.snd('dash'); say(K.hi.x, K.hi.y - 46, 'これでも、くらえっ！'); }
+if (K.hi && K.hi.kind === 'A') {
+var H = K.hi; H.t++;
+if (H.flee) { if (H.flee++ > 90) { K.hi = null; K.pA = 2; } }
+else {
+if (H.n < 5 && H.t % 52 === 30) { H.n++; var lane = p.y < 150; K.rollers.push({ x: H.x - 14, y: lane ? (H.up ? 116 : 60) : (H.up ? 116 : GY), vx: -2.7, vy: lane && !H.up ? -3 : 0, roof: lane, t: 0 }); R.snd('land'); }
+if ((H.n >= 5 && H.t % 52 === 20) || p.x > H.x - 30) { H.flee = 1; R.snd('dash'); say(H.x, H.y - 46, p.x > H.x - 30 ? 'わわっ、来た！' : 'べーっ！'); }
+}
+}
+for (i = K.rollers.length - 1; i >= 0; i--) {
+q = K.rollers[i]; q.t++; q.vy += 0.3; q.x += q.vx; q.y += q.vy;
+var fl = q.roof && q.x > ROOF3[0] && q.x < ROOF3[1] + 6 && q.y <= ROOF3[2] + 8 ? ROOF3[2] : GY;
+if (q.y >= fl) { if (q.vy > 2.4) { q.vy = -q.vy * 0.4; if (Math.abs(q.x - p.x) < 260) R.snd('land'); } else q.vy = 0; q.y = fl; }
+if (Math.abs(q.x - p.x) < 11 && q.y - 5 > p.y - 30 && q.y - 5 < p.y + 2 && X.hurtPlayer(8, -1, false)) { X.burst(q.x, q.y - 5, 8, ['#8a6a44', '#ffe9a8', '#5a4028'], 2.4, 16, 0.1); K.rollers.splice(i, 1); continue; }
+if (q.x < 1840 || q.t > 400) { X.burst(q.x, q.y - 5, 6, ['#8a6a44', '#c8a878'], 2, 14, 0.1); K.rollers.splice(i, 1); }
+}
+if (!K.pD && p.x > 8250 && p.x < 8470 && p.y < 150 && G.state === 'play' && !G.amb) { K.pD = 1; K.hi = { x: PERCH[0], y: PERCH[1], t: 0, kind: 'D' }; say(p.x + 60, p.y - 70, '登ってこられるもんなら、来てみなよ！'); }
+if (K.hi && K.hi.kind === 'D') {
+H = K.hi; H.t++;
+if (H.flee) { if (H.flee++ > 90) { K.hi = null; K.pD = 2; } }
+else if ((p.y <= -168 && p.ground) || p.x > 8560) { H.flee = 1; R.snd('dash'); say(H.x, H.y - 46, 'うそっ、もう来た！？'); }
+else if (H.t % 84 === 40 && p.y > -150 && p.x < 8480) {
+var T = 56, gv = 0.16; K.nuts.push({ x: H.x - 8, y: H.y - 30, vx: (p.x - (H.x - 8)) / T, vy: ((p.y - 16) - (H.y - 30) - 0.5 * gv * T * T) / T, g: gv, t: 0 }); R.snd('whoosh');
+}
+}
+for (i = K.nuts.length - 1; i >= 0; i--) {
+q = K.nuts[i]; q.vy += q.g || 0.22; if (q.drop) q.vy = Math.min(q.vy, 5.5); q.x += q.vx; q.y += q.vy; q.t = (q.t || 0) + 1;
+if (Math.abs(q.x - p.x) < 10 && q.y > p.y - 34 && q.y < p.y - 2 && X.hurtPlayer(q.drop ? 5 : 7, q.vx < 0 ? -1 : 1, false)) { X.burst(q.x, q.y, 8, ['#8a6a44', '#ffe9a8', '#5a4028'], 2.4, 16, 0.1); K.nuts.splice(i, 1); continue; }
+if (q.y > GY || q.t > 260) { if (q.y > GY) X.burst(q.x, GY - 2, 6, ['#8a6a44', '#c8a878'], 2, 14, 0.1); K.nuts.splice(i, 1); }
+}
+}
+function cut(i) { var K = ks(); return !!(K && K.cut[i] > 0); }
+function frayed(i) { var K = ks(); return FRAY[i] ? (K ? Math.max(0.001, (K.fray[i] || 0) / SNAP) : 0.001) : 0; }
+function npc() {
+var K = ks(), H = K && K.hi; if (!H) return null;
+if (H.flee) return { x: H.x + H.flee * 3.6, y: H.y - Math.abs(Math.sin(H.flee * 0.16)) * 30 - H.flee * 0.5, face: 1, st: 'run', t: H.flee };
+return { x: H.x, y: H.y, face: G.pl.x < H.x ? -1 : 1, st: H.kind === 'A' ? (H.t % 52 > 22 && H.t % 52 < 40 ? 'speak' : 'tease') : (H.t % 84 > 30 && H.t % 84 < 50 ? 'speak' : 'tease'), t: G.t };
+}
+function rc(g, x, y, w, h, col) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }
+function nut(g, x, y) { x = Math.round(x); y = Math.round(y); rc(g, x - 4, y - 4, 8, 8, '#6a4a28'); rc(g, x - 3, y - 5, 6, 10, '#6a4a28'); rc(g, x - 3, y - 4, 3, 2, '#a8845c'); rc(g, x - 1, y + 3, 3, 1, '#3a2814'); }
+function rock(g, x, y, w) { rc(g, x, y, w, 8, '#d8d0bc'); rc(g, x, y, w, 2, '#5cb85a'); rc(g, x, y, w, 1, '#8ad86a'); rc(g, x, y + 6, w, 2, '#8a8270'); rc(g, x + 4, y + 8, w - 8, 4, '#8a8270'); rc(g, x + 9, y + 12, w - 18, 3, '#6a6456'); }
+function draw(fg, cam) {
+var K = ks(), p = G.pl, i, q, o, x, y, k, t = G.t;
+if (!K) return;
+function vis(x0, m) { return x0 > cam - (m || 60) && x0 < cam + R.W + (m || 60); }
+for (i = 0; i < K.plats.bob.length; i++) { o = K.plats.bob[i]; if (vis(o.x)) rock(fg, o.x - cam, o.y, o.w); }
+if (vis(WHEEL.cx, 120)) {
+x = WHEEL.cx - cam; rc(fg, x - 5, WHEEL.cy - 5, 10, 10, '#5a4028'); rc(fg, x - 3, WHEEL.cy - 3, 6, 6, '#c8a060');
+for (i = 0; i < K.plats.wheel.length; i++) {
+o = K.plats.wheel[i]; var px = o.x + o.w / 2 - cam, n = 10;
+for (k = 1; k < n; k++) rc(fg, x + (px - x) * k / n - 1, WHEEL.cy + (o.y - WHEEL.cy) * k / n - 1, 2, 2, k % 2 ? '#8a6a44' : '#6a4a2c');
+rc(fg, o.x - cam, o.y, o.w, 6, '#9a7a50'); rc(fg, o.x - cam, o.y, o.w, 1, '#e0c088'); rc(fg, o.x - cam, o.y + 5, o.w, 1, '#5a4028'); for (k = 4; k < o.w - 2; k += 7) rc(fg, o.x - cam + k, o.y + 1, 1, 4, '#7a5a38');
+}
+}
+for (i = 0; i < K.plats.fake.length; i++) {
+o = K.plats.fake[i]; if (o.gone || !vis(o.x)) continue; x = o.x - cam + ((t + i * 40) % 130 < 6 ? ((t >> 1) % 2 ? 1 : -1) : 0); y = o.y + (o.t > 0 ? 1 : 0);
+if (o.kind === 'town') { rc(fg, x, y, o.w, 5, '#a89468'); rc(fg, x, y, o.w, 1, '#d8c8a0'); rc(fg, x, y + 4, o.w, 1, '#6a5a40'); for (k = 3; k < o.w - 2; k += 7) rc(fg, x + k, y + 1, 1, 3, '#8a7650'); rc(fg, x + 2, y + 5, 2, 5, '#8a7650'); }
+else { rc(fg, x, y, o.w, 6, '#7a5a34'); rc(fg, x, y, o.w, 1, '#a89060'); rc(fg, x, y + 5, o.w, 1, '#3a2814'); for (k = -4; k < o.w + 2; k += 9) { rc(fg, x + k, y - 5 - (k % 2 ? 2 : 0), 9, 4, k % 18 ? '#a8a040' : '#c8b850'); rc(fg, x + k + 2, y - 7 - (k % 2 ? 2 : 0), 5, 2, '#d8c860'); } }
+}
+for (i = 0; i < K.plats.ghost.length; i++) {
+o = K.plats.ghost[i]; if (!vis(o.x)) continue; x = o.x - cam; var d = Math.abs(p.x - (o.x + o.w / 2)) + Math.abs(p.y - o.y) * 0.6, near = d < 90, on = onTop(p, o);
+if (on || near) { fg.globalAlpha = on ? 0.9 : 0.25 + 0.35 * (1 - d / 90); rc(fg, x, o.y, o.w, 1, '#ffffff'); rc(fg, x, o.y + 4, o.w, 1, '#bfeaf4'); rc(fg, x, o.y, 1, 5, '#ffffff'); rc(fg, x + o.w - 1, o.y, 1, 5, '#ffffff'); fg.globalAlpha = 1; }
+k = (t + i * 23) % 70; if (k < 8) { var sx = x + ((t / 70 | 0) * 13 + i * 7) % o.w; rc(fg, sx, o.y - 1, 1, 3, '#ffffff'); rc(fg, sx - 1, o.y, 3, 1, '#ffffff'); }
+}
+if (vis(TIMED.sw[0], 300)) {
+x = TIMED.sw[0] - cam; y = TIMED.sw[1] + (K.swT > 10 ? 1 : 0);
+rc(fg, x - 2, y + 10, 4, GY - y - 10, '#7a5a38'); rc(fg, x - 9, y - 11, 18, 22, '#a8323c'); rc(fg, x - 9, y - 11, 18, 2, '#f4e8c8'); rc(fg, x - 9, y + 9, 18, 2, '#f4e8c8'); rc(fg, x - 7, y - 7, 14, 14, '#f4e8c8'); rc(fg, x - 3, y - 3, 6, 6, K.timed > 0 ? '#7af3ff' : '#e8283c');
+if (!K.timed && (t >> 4) % 2) { rc(fg, x - 1, y - 24, 2, 6, '#ffe9a8'); rc(fg, x - 1, y - 16, 2, 2, '#ffe9a8'); }
+for (i = 0; i < K.plats.timed.length; i++) {
+o = K.plats.timed[i]; x = o.x - cam;
+if (o.gone) { fg.globalAlpha = 0.35; for (k = 0; k < o.w; k += 4) rc(fg, x + k, o.y, 2, 1, '#7af3ff'); fg.globalAlpha = 1; }
+else if (K.timed > 60 || (t >> 2) % 2) { rc(fg, x, o.y, o.w, 6, '#3aa8c8'); rc(fg, x, o.y, o.w, 2, '#bff8ff'); rc(fg, x, o.y + 5, o.w, 1, '#1a6a8a'); }
+}
+if (K.timed > 0) { rc(fg, TIMED.sw[0] - cam - 16, TIMED.sw[1] - 20, 32, 3, '#1a2a3a'); rc(fg, TIMED.sw[0] - cam - 15, TIMED.sw[1] - 19, Math.round(30 * K.timed / TIMED.time), 1, K.timed < 70 ? '#ff7a8a' : '#7af3ff'); }
+}
+if (vis(5170, 300)) {
+for (i = 0; i < K.plats.red.length; i++) cplat(fg, K.plats.red[i], cam, '#e04858', '#ffb0b8', '#8a1a2a');
+for (i = 0; i < K.plats.blue.length; i++) cplat(fg, K.plats.blue[i], cam, '#4878e0', '#b0d0ff', '#1a2a8a');
+for (i = 0; i < COLOR.bells.length; i++) {
+q = COLOR.bells[i]; x = q[0] - cam + (K.bellT[i] > 0 ? ((t >> 1) % 2 ? 2 : -2) : 0); y = q[1];
+rc(fg, q[0] - cam, y - 22, 1, 12, '#3a8a48'); rc(fg, x - 5, y - 10, 10, 3, '#c8a040'); rc(fg, x - 7, y - 7, 14, 12, '#e8c050'); rc(fg, x - 7, y - 7, 3, 12, '#fff0a0'); rc(fg, x - 8, y + 5, 16, 3, '#a88028'); rc(fg, x - 1, y + 8, 3, 3, K.col ? '#4878e0' : '#e04858');
+}
+}
+if (vis(GATE.x, 260)) {
+var Gt = K.gate, SYM = ['#e8283c', '#f4f0e4', '#ffd36a'], op = Gt.open / 60;
+x = GATE.x - cam;
+rc(fg, x - 16, -340, 6, GY + 340, '#5a4430'); rc(fg, x + 12, -340, 6, GY + 340, '#5a4430'); rc(fg, x - 16, -340, 2, GY + 340, '#7a6046');
+if (op < 1) { fg.save(); fg.beginPath(); fg.rect(x - 10, -340, 22, (GY + 340) * (1 - op)); fg.clip(); for (y = -340; y < GY; y += 10) { rc(fg, x - 10, y, 22, 10, (y / 10 | 0) % 2 ? '#3a2434' : '#4a2e44'); rc(fg, x - 10 + ((y / 10 | 0) % 2 ? 2 : 10), y + 2, 8, 2, '#7a4a68'); rc(fg, x - 4 + ((y / 10 | 0) % 3) * 4, y + 6, 2, 3, '#f4e0ec'); rc(fg, x - 10, y + 9, 22, 1, '#2a6a3a'); } fg.restore(); }
+rc(fg, x - 38, GY - 96, 60, 20, '#5a4028'); rc(fg, x - 36, GY - 94, 56, 16, '#2a2018');
+var cyc = GATE.n * 30 + 70, u = t % cyc, li = u < GATE.n * 30 && u % 30 < 21 ? Gt.seq[u / 30 | 0] : -1; if (Gt.open) li = (t >> 3) % 3; if (Gt.bad) li = -1;
+for (i = 0; i < 3; i++) { sym(fg, x - 26 + i * 18, GY - 86, i, li === i ? SYM[i] : '#5a5048'); if (li === i) { fg.globalAlpha = 0.3; rc(fg, x - 33 + i * 18, GY - 93, 14, 14, SYM[i]); fg.globalAlpha = 1; } }
+if (!Gt.open) for (i = 0; i < GATE.n; i++) rc(fg, x - 30 + i * 12, GY - 74, 8, 2, i < Gt.k ? '#ffe04a' : '#3a3028');
+for (i = 0; i < 3; i++) {
+var sx2 = GATE.stones[i] - cam, lit = Gt.lit === i && Gt.litT > 0;
+rc(fg, sx2 - 11, GY - 4 + (lit ? 1 : 0), 22, 4, '#b8ae98'); rc(fg, sx2 - 11, GY - 4 + (lit ? 1 : 0), 22, 1, '#f0ead8'); rc(fg, sx2 - 9, GY - 5 + (lit ? 1 : 0), 18, 1, '#d8d0bc');
+sym(fg, sx2, GY - 16 + Math.round(Math.sin(t * 0.08 + i) * 1.5), i, Gt.bad ? '#8a8270' : SYM[i]);
+if (!Gt.open && Math.abs(p.x - GATE.stones[i]) < 12 && p.ground && (t >> 3) % 2) { rc(fg, sx2 - 1, GY - 34, 2, 6, '#ffffff'); rc(fg, sx2 - 3, GY - 30, 6, 2, '#ffffff'); }
+}
+}
+if (vis((WIND.x0 + WIND.x1) / 2, 330)) {
+var ph = windPhase(), bl = blowing(), wn = ph < WIND.warn;
+for (x = WIND.x0; x < WIND.x1; x += 22) { k = bl ? -3 : wn ? ((t >> 2) % 2 ? -1 : 1) : 0; rc(fg, x - cam + k, 72, 1, 4, '#8ad86a'); rc(fg, x - cam + 6 + k * 1.5, 71, 1, 5, '#5cb85a'); }
+if (bl || wn) { fg.globalAlpha = bl ? 0.7 : 0.3; for (i = 0; i < (bl ? 16 : 5); i++) { var wx = WIND.x1 - ((t * (bl ? 7 : 3) + i * 97) % (WIND.x1 - WIND.x0)), wy = -40 + (i * 37) % 110; rc(fg, wx - cam, wy, 14 + (i % 3) * 6, 1, '#ffffff'); if (i % 4 === 0) rc(fg, wx - cam + 20, wy + 3, 3, 2, '#8ad86a'); } fg.globalAlpha = 1; }
+}
+for (i = 0; i < SNARE.length; i++) {
+if (!vis(SNARE[i])) continue; x = SNARE[i] - cam;
+if (!K.snare[i]) { rc(fg, x - 7, GY - 2, 14, 1, '#7aa850'); rc(fg, x - 8, GY - 1, 2, 1, '#3a8a48'); rc(fg, x + 6, GY - 1, 2, 1, '#3a8a48'); rc(fg, x - 3, GY - 3, 6, 1, '#a8c870'); rc(fg, x + 9, GY - 2, 2, 2, '#e8283c'); rc(fg, x - 12, GY - 1, 2, 1, '#ff6a7a'); }
+else { k = Math.min(1, K.snare[i] / 12); rc(fg, x + 16, GY - 46 * k, 2, 46 * k, '#6a4a2c'); for (y = 0; y < 30 * k; y += 2) rc(fg, x + 16 - y * 0.4, GY - 46 * k + y, 2, 2, '#a8c870'); rc(fg, x + 2, GY - 46 * k + 28 * k, 6, 5, '#7aa850'); }
+}
+var CH = R.SPR && R.SPR.items && R.SPR.items.chest;
+for (i = 0; i < MIMIC.length; i++) {
+q = MIMIC[i]; if (!vis(q[0])) continue; x = Math.round(q[0] - cam); y = q[1];
+if (!K.mimic[i]) {
+k = (t + i * 50) % 160 < 8 ? ((t >> 1) % 2 ? 1 : -1) : 0;
+if (CH && CH[0]) fg.drawImage(CH[0], x - 13 + k, y - 22); else { rc(fg, x - 12 + k, y - 16, 24, 16, '#8a5a2a'); rc(fg, x - 12 + k, y - 16, 24, 3, '#e8c050'); }
+rc(fg, x - 2 + k, y - 12, 5, 5, '#e8283c'); rc(fg, x + k, y - 10, 1, 1, '#ffd36a'); rc(fg, x - 3 + k, y - 10, 1, 1, '#ff6a7a'); rc(fg, x + 3 + k, y - 10, 1, 1, '#ff6a7a');
+} else {
+if (CH && CH[1]) fg.drawImage(CH[1], x - 13, y - 22); else rc(fg, x - 12, y - 10, 24, 10, '#8a5a2a');
+if (K.mimic[i] === 1) { for (k = 0; k < 14; k += 3) rc(fg, x - 2 + (k % 2 ? 2 : -1), y - 14 - k, 4, 2, '#c8c8d0'); rc(fg, x - 6, y - 38, 12, 10, '#e8283c'); rc(fg, x - 6, y - 38, 12, 2, '#ff7a8a'); rc(fg, x - 8, y - 34, 3, 5, '#e8283c'); }
+}
+}
+for (i = 0; i < K.rollers.length; i++) { q = K.rollers[i]; if (vis(q.x)) { nut(fg, q.x - cam, q.y - 5); rc(fg, q.x - cam + ((q.t >> 2) % 2 ? -3 : 1), q.y - 8 + ((q.t >> 2) % 4 > 1 ? 4 : 0), 2, 2, '#3a2814'); } }
+for (i = 0; i < K.nuts.length; i++) { q = K.nuts[i]; if (vis(q.x)) nut(fg, q.x - cam, q.y); }
+}
+function cplat(g, o, cam, c0, c1, c2) {
+var x = o.x - cam, k;
+if (o.gone) { g.globalAlpha = 0.45; for (k = 0; k < o.w; k += 4) { rc(g, x + k, o.y, 2, 1, c0); rc(g, x + k, o.y + 5, 2, 1, c0); } rc(g, x, o.y, 1, 6, c0); rc(g, x + o.w - 1, o.y, 1, 6, c0); g.globalAlpha = 1; }
+else { rc(g, x, o.y, o.w, 6, c0); rc(g, x, o.y, o.w, 2, c1); rc(g, x, o.y + 5, o.w, 1, c2); }
+}
+function sym(g, x, y, i, col) {
+x = Math.round(x); y = Math.round(y);
+if (i === 0) { rc(g, x - 1, y - 4, 3, 9, col); rc(g, x - 4, y - 1, 9, 3, col); rc(g, x - 3, y - 3, 7, 7, col); rc(g, x, y, 1, 1, '#2a2018'); }
+else if (i === 1) { rc(g, x - 4, y - 2, 9, 5, col); rc(g, x - 3, y - 4, 7, 2, col); rc(g, x - 2, y + 3, 5, 2, col); rc(g, x - 2, y - 3, 1, 6, '#2a2018'); rc(g, x + 2, y - 3, 1, 6, '#2a2018'); }
+else { rc(g, x, y - 5, 1, 11, col); rc(g, x - 5, y, 11, 1, col); rc(g, x - 1, y - 2, 3, 5, col); rc(g, x - 2, y - 1, 5, 3, col); rc(g, x - 3, y - 3, 1, 1, col); rc(g, x + 3, y - 3, 1, 1, col); rc(g, x - 3, y + 3, 1, 1, col); rc(g, x + 3, y + 3, 1, 1, col); }
+}
+R.ChabTrick = { start: start, update: update, draw: draw, hit: hit, npc: npc, cut: cut, frayed: frayed, st: ks,
+GATE: GATE, TIMED: TIMED, COLOR: COLOR, GHOST: GHOST, FAKE: FAKE, WHEEL: WHEEL, WIND: WIND, SNARE: SNARE, MIMIC: MIMIC, FRAY: FRAY, blowing: blowing };
+})();
+</script>
+<script>
 // ==== 82_chabana_vine.js ====
 (function () {
 'use strict';
@@ -34311,7 +34602,7 @@ var SWING = [
 [4750, 122, 34, 0.9, 104, 0], [5460, 122, 34, 0.9, 104, 40], [6235, -8, 72, 0.8, 116, 0],
 [7290, 20, 78, 0.8, 112, 0], [7420, 20, 78, 0.8, 112, 56], [7690, 10, 84, 0.8, 118, 0], [7810, 10, 84, 0.8, 118, 59],
 [8378, -276, 84, 0.8, 116, 0], [8500, -276, 84, 0.8, 116, 58], [8622, -276, 84, 0.8, 116, 0],
-[9750, 126, 34, 0.9, 104, 0], [10075, 102, 52, 0.85, 110, 30]
+[9750, 126, 34, 0.9, 104, 0]
 ];
 var CLIMB = [
 [1452, 116, 184, 1], [3222, 116, 184, 1],
@@ -34379,7 +34670,7 @@ else if (I.hit.down) { letGo(V, p, z.ux * o.sp * 0.6, 0, 24); }
 } else if (free && V.cd <= 0 && G.state === 'play' && !G.cross) {
 var hx = p.x, hy = p.y - HANG;
 for (i = 0; i < SWING.length && !V.on; i++) {
-q = SWING[i]; if (Math.abs(q[0] - p.x) > q[2] + 30 || (i === V.last && V.lastT > 0)) continue;
+q = SWING[i]; if (Math.abs(q[0] - p.x) > q[2] + 30 || (i === V.last && V.lastT > 0) || (R.ChabTrick && R.ChabTrick.cut(i))) continue;
 T = tip(q, G.t);
 var got = false, u, mx, my;
 if (p.ground) got = Math.abs(hx - T.x) < 10 && Math.abs(hy - T.y) < 14 && p.y < GY - 40;
@@ -34425,7 +34716,11 @@ q = SWING[i]; if (q[0] < cam - 120 || q[0] > cam + R.W + 120) continue;
 T = tip(q, G.t); x = q[0] - cam;
 fg.fillStyle = '#5a4028'; fg.fillRect(Math.round(x) - 9, q[1] - 4, 18, 4); fg.fillStyle = '#8a6a44'; fg.fillRect(Math.round(x) - 9, q[1] - 4, 18, 1);
 leaf(fg, x - 10, q[1] - 7, 1); leaf(fg, x + 9, q[1] - 6, 0); leaf(fg, x - 2, q[1] - 8, 0);
-rope(fg, x + 1, q[1] + 1, T.x - cam + 1, T.y + 1, -T.vx * 1.2, '#1e4a28'); rope(fg, x, q[1], T.x - cam, T.y, -T.vx * 1.2, '#b8d078');
+var fr = R.ChabTrick ? R.ChabTrick.frayed(i) : 0;
+if (R.ChabTrick && R.ChabTrick.cut(i)) { rope(fg, x, q[1], x + Math.sin(G.t * 0.1) * 2, q[1] + 16, 0, '#8a7a50'); continue; }
+if (fr > 0.6) T = { x: T.x + ((G.t >> 1) % 2 ? 1 : -1), y: T.y, vx: T.vx };
+rope(fg, x + 1, q[1] + 1, T.x - cam + 1, T.y + 1, -T.vx * 1.2, '#1e4a28'); rope(fg, x, q[1], T.x - cam, T.y, -T.vx * 1.2, fr ? '#c8b070' : '#b8d078');
+if (fr) { var nx = x + (T.x - cam - x) * 0.3, ny = q[1] + (T.y - q[1]) * 0.3; fg.fillStyle = '#5a3a1c'; fg.fillRect(Math.round(nx) - 1, Math.round(ny), 4, 2); fg.fillStyle = fr > 0.6 && (G.t >> 2) % 2 ? '#ff5a6a' : '#f4e0c0'; fg.fillRect(Math.round(nx) + 2, Math.round(ny) - 1, 2, 1); }
 for (k = 1; k < 5; k++) leaf(fg, x + (T.x - q[0]) * k / 5 + (k % 2 ? 2 : -3), q[1] + (T.y - q[1]) * k / 5, k % 2);
 fg.fillStyle = '#6a4a2c'; fg.fillRect(Math.round(T.x - cam) - 3, Math.round(T.y) - 1, 7, 4); fg.fillStyle = '#c8a060'; fg.fillRect(Math.round(T.x - cam) - 3, Math.round(T.y) - 1, 7, 1);
 if (!(on && on.type === 's' && on.i === i) && (G.t >> 4) % 2) { fg.fillStyle = 'rgba(255,255,220,.8)'; fg.fillRect(Math.round(T.x - cam) - 1, Math.round(T.y) + 5, 3, 1); }
