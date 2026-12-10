@@ -16,7 +16,7 @@
     [4750, 122, 34, 0.9, 104, 0], [5460, 122, 34, 0.9, 104, 40], [6235, -8, 72, 0.8, 116, 0],                       // 崖の下の入り江の上・崖の切れ目
     [7290, 20, 78, 0.8, 112, 0], [7420, 20, 78, 0.8, 112, 56], [7690, 10, 84, 0.8, 118, 0], [7810, 10, 84, 0.8, 118, 59],      // 森: イバラの上
     [8378, -276, 84, 0.8, 116, 0], [8500, -276, 84, 0.8, 116, 58], [8622, -276, 84, 0.8, 116, 0],                      // 大ガジュマルのてっぺん
-    [9750, 126, 34, 0.9, 104, 0], [10075, 102, 52, 0.85, 110, 30]                                                      // 岬の入り江の上
+    [9750, 126, 34, 0.9, 104, 0]      // 岬の入り江の上（2 つ目の入り江のつるは、2026-12-10 に外した: 太鼓のスイッチの足場で渡る。82_chabana_trick.js）
   ];
   // 登るつる [x, 上の端の y（足もとがここまで来たら、上へ出る）, 下の端の y, てっぺんで出る向き（1 = 右、-1 = 左、0 = 押している向き）]
   var CLIMB = [
@@ -92,7 +92,7 @@
       // ---- つかまる ----
       var hx = p.x, hy = p.y - HANG;
       for (i = 0; i < SWING.length && !V.on; i++) {      // 足場に立っていても、つるの先が手もとへ来れば つかまる（大ガジュマルのてっぺん）
-        q = SWING[i]; if (Math.abs(q[0] - p.x) > q[2] + 30 || (i === V.last && V.lastT > 0)) continue;
+        q = SWING[i]; if (Math.abs(q[0] - p.x) > q[2] + 30 || (i === V.last && V.lastT > 0) || (R.ChabTrick && R.ChabTrick.cut(i))) continue;      // 切れたつるは、しばらく生えてこない（82_chabana_trick.js）
         T = tip(q, G.t);
         var got = false, u, mx, my;
         if (p.ground) got = Math.abs(hx - T.x) < 10 && Math.abs(hy - T.y) < 14 && p.y < GY - 40;
@@ -142,7 +142,11 @@
       T = tip(q, G.t); x = q[0] - cam;
       fg.fillStyle = '#5a4028'; fg.fillRect(Math.round(x) - 9, q[1] - 4, 18, 4); fg.fillStyle = '#8a6a44'; fg.fillRect(Math.round(x) - 9, q[1] - 4, 18, 1);      // つけ根の枝
       leaf(fg, x - 10, q[1] - 7, 1); leaf(fg, x + 9, q[1] - 6, 0); leaf(fg, x - 2, q[1] - 8, 0);
-      rope(fg, x + 1, q[1] + 1, T.x - cam + 1, T.y + 1, -T.vx * 1.2, '#1e4a28'); rope(fg, x, q[1], T.x - cam, T.y, -T.vx * 1.2, '#b8d078');
+      var fr = R.ChabTrick ? R.ChabTrick.frayed(i) : 0;      // 切れ目の入ったつる（82_chabana_trick.js）: 色がくすんでいて、切れ目が見える。長くつかまると、ふるえて切れる
+      if (R.ChabTrick && R.ChabTrick.cut(i)) { rope(fg, x, q[1], x + Math.sin(G.t * 0.1) * 2, q[1] + 16, 0, '#8a7a50'); continue; }
+      if (fr > 0.6) T = { x: T.x + ((G.t >> 1) % 2 ? 1 : -1), y: T.y, vx: T.vx };
+      rope(fg, x + 1, q[1] + 1, T.x - cam + 1, T.y + 1, -T.vx * 1.2, '#1e4a28'); rope(fg, x, q[1], T.x - cam, T.y, -T.vx * 1.2, fr ? '#c8b070' : '#b8d078');
+      if (fr) { var nx = x + (T.x - cam - x) * 0.3, ny = q[1] + (T.y - q[1]) * 0.3; fg.fillStyle = '#5a3a1c'; fg.fillRect(Math.round(nx) - 1, Math.round(ny), 4, 2); fg.fillStyle = fr > 0.6 && (G.t >> 2) % 2 ? '#ff5a6a' : '#f4e0c0'; fg.fillRect(Math.round(nx) + 2, Math.round(ny) - 1, 2, 1); }
       for (k = 1; k < 5; k++) leaf(fg, x + (T.x - q[0]) * k / 5 + (k % 2 ? 2 : -3), q[1] + (T.y - q[1]) * k / 5, k % 2);
       fg.fillStyle = '#6a4a2c'; fg.fillRect(Math.round(T.x - cam) - 3, Math.round(T.y) - 1, 7, 4); fg.fillStyle = '#c8a060'; fg.fillRect(Math.round(T.x - cam) - 3, Math.round(T.y) - 1, 7, 1);      // にぎる所
       if (!(on && on.type === 's' && on.i === i) && (G.t >> 4) % 2) { fg.fillStyle = 'rgba(255,255,220,.8)'; fg.fillRect(Math.round(T.x - cam) - 1, Math.round(T.y) + 5, 3, 1); }
