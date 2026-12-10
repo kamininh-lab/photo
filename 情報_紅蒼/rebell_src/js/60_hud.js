@@ -184,6 +184,7 @@
     if (S.vertical) { altimeter(g, S, x, y, w, h); g.restore(); return; }
     if (S.sky) { skyRoute(g, S, x, y, w, h); g.restore(); return; }
     if (S.dun && R.Dungeon && R.Dungeon.inside()) { R.Dungeon.minimap(g, x, y, w, h, T); g.restore(); return; }      // 外伝の城の中: 部屋の地図（57_dungeon.js）
+    if (S.id === 'chabana' && R.ChabMaze) { R.ChabMaze.minimap(g, x, y, w, h, T); g.restore(); return; }      // 茶花: 通った所だけ見える迷路の地図（82_chabana_maze.js）
     var sx = (w - 30) / S.len, bx = x + 15, by = y + 96;
     g.fillStyle = '#8a70e0';
     S.ground.forEach(function (q) { g.fillRect(bx + q[0] * sx, by, (q[1] - q[0]) * sx, 22); });

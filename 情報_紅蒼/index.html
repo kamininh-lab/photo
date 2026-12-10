@@ -6125,7 +6125,7 @@ window.REBELL_TAMARIN = {
   // 画面に入っているか（y を渡すと、縦のステージでは高さも見る）
   function onScreen(x, m, y) {
     m = m || 40;
-    if (y !== undefined && G.S && (G.S.vertical || G.S.sky || G.S.dun) && (y + G.cam.y < -m || y + G.cam.y > R.H + m)) return false;      // dun = 外伝の城の中（上下の階がある。57_dungeon.js）
+    if (y !== undefined && G.S && (G.S.vertical || G.S.sky || G.S.dun || G.S.deep) && (y + G.cam.y < -m || y + G.cam.y > R.H + m)) return false;      // dun = 外伝の城の中（上下の階がある。57_dungeon.js）
     return x > G.cam.x - m && x < G.cam.x + R.W + m;
   }
   // その場所に、立てる床があるか（足場・動く足場・地形の上面。縦のステージの機兵が、足場から落ちないように）
@@ -6140,7 +6140,7 @@ window.REBELL_TAMARIN = {
   // その x で立てる高さ（地面か、石の段のいちばん上）。穴の上なら null
   //   y を渡すと（外伝の城の中 S.dun だけ）: その高さより下で、いちばん近い床の上面（地形・足場）。上下に階が重なっているため
   function floorAt(x, y0) {
-    if (y0 != null && G.S.dun) {
+    if (y0 != null && (G.S.dun || G.S.deep)) {      // deep = 地下のあるステージ（茶花の洞くつ。82_chabana_maze.js）も
       var Sd = G.S.solids, Pd = G.plats || G.S.platRects, best = null, j;
       for (j = 0; j < Sd.length; j++) if (x >= Sd[j].x && x <= Sd[j].x + Sd[j].w && Sd[j].y >= y0 - 6 && (best === null || Sd[j].y < best)) best = Sd[j].y;
       for (j = 0; j < Pd.length; j++) if (!Pd[j].gone && x >= Pd[j].x && x <= Pd[j].x + Pd[j].w && Pd[j].y >= y0 - 6 && (best === null || Pd[j].y < best)) best = Pd[j].y;
@@ -6152,8 +6152,8 @@ window.REBELL_TAMARIN = {
   }
   // 外伝の城の中（S.dun。57_dungeon.js）のための部品: 点が地形の中か / 足もとの先に立てるか / 落ちたら終わりになる高さ
   function inSolid(x, y) { var S = G.S.solids, i; for (i = 0; i < S.length; i++) if (x >= S[i].x && x <= S[i].x + S[i].w && y >= S[i].y && y <= S[i].y + S[i].h) return true; return false; }
-  function edgeOK(x, y) { return G.S.dun ? standAt(x, y) : groundAt(x); }
-  function deathY(x) { return G.S.dun && R.Dungeon ? R.Dungeon.deathY(x) : R.H + 60; }
+  function edgeOK(x, y) { return G.S.dun || G.S.deep ? standAt(x, y) : groundAt(x); }
+  function deathY(x) { return G.S.dun && R.Dungeon ? R.Dungeon.deathY(x) : G.S.deep ? G.S.deep : R.H + 60; }
   function flipRot(p) { return p.flipT > 0 ? p.face * (1 - p.flipT / FLIP) * PI * 2 : 0; }
   R.flipRot = flipRot;
   // 残像を 1 枚置く
@@ -6899,7 +6899,7 @@ window.REBELL_TAMARIN = {
       // 地面・壁に当たるか、飛びきったら消える
       var wall = false, S = G.S.solids;
       for (j = 0; j < S.length; j++) if (R.overlap({ x: s.x - 2, y: s.y - 2, w: 4, h: 4 }, S[j])) wall = true;
-      if (wall || (s.y >= GY - 1 && groundAt(s.x))) { s.dead = true; burst(s.x, Math.min(s.y, GY - 2), 5, ['#7af3ff', '#ffffff'], 2, 12, 0.05); }
+      if (wall || (G.S.deep ? inSolid(s.x, s.y) : s.y >= GY - 1 && groundAt(s.x))) { s.dead = true; burst(s.x, Math.min(s.y, GY - 2), 5, ['#7af3ff', '#ffffff'], 2, 12, 0.05); }
       if (s.t >= s.life || s.x < G.cam.x - 60 || s.x > G.cam.x + R.W + 60) s.dead = true;
       if (!s.dead && s.t % 2 === 0) part(s.x - s.vx * 1.5 + rand(-2, 2), s.y + rand(-s.r * 0.6, s.r * 0.6), -s.vx * 0.08, rand(-0.2, 0.2), 9, s.t % 4 ? '#6ae8ff' : '#ffffff', 1, 0, true);
     }
@@ -7034,7 +7034,7 @@ window.REBELL_TAMARIN = {
     openChests(hb);
     if (air) {
       // 地面か敵に刺さったら、たぐり寄せに移る
-      var top = floorAt(h[0], G.S.dun ? h[1] - 10 : undefined), onGround = top !== null && h[1] >= top - 3;
+      var top = floorAt(h[0], G.S.dun || G.S.deep ? h[1] - 10 : undefined), onGround = top !== null && h[1] >= top - 3;
       if (q.st === 'out' && (struck || onGround)) {
         q.st = 'reel'; q.t = 0; q.ax = h[0]; q.ay = Math.min(h[1] + 4, top === null ? GY : top);
         R.snd('hit_red'); shake(3); fx({ type: 'spark', x: q.ax, y: q.ay - 4, life: 10, size: 16, col: 'gold' });
@@ -7245,8 +7245,8 @@ window.REBELL_TAMARIN = {
         p.flipT = 0;
       }
       p.jumps = 0; p.coyote = 6; p.airAtk = 0; p.airDashed = 0; p.airShot = 0; p.rose = false;
-      if (groundAt(p.x - 10) && groundAt(p.x + 10)) p.safeX = p.x;
-      if (G.S.dun && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
+      if (groundAt(p.x - 10) && groundAt(p.x + 10) && p.y < GY + 2) p.safeX = p.x;
+      if ((G.S.dun || G.S.deep) && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
     }
     else if (p.coyote > 0) p.coyote--;
     if (p.flipT > 0 && p.flipT % 4 === 0) ghost(p, 9);
@@ -7320,7 +7320,7 @@ window.REBELL_TAMARIN = {
         if (ad < 42 && e.cd <= 0) { e.st = 'attack'; e.stT = 0; }
         else if (ad > 34) {
           var ahead = e.x + e.face * 14;
-          e.vx = (G.S.vertical || G.S.sky || G.S.dun ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
+          e.vx = (G.S.vertical || G.S.sky || G.S.dun || G.S.deep ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
         } else { e.vx *= 0.8; e.st = 'idle'; }
       } else { e.vx *= 0.8; e.st = 'idle'; }
     }
@@ -7466,7 +7466,7 @@ window.REBELL_TAMARIN = {
           if (R.overlap({ x: s.x - 24, y: fty - 36, w: 48, h: 40 }, pb)) hurtPlayer(s.dmg, R.sign(p.x - s.x), false);
         }
         if (s.type === 'fireball' && s.t % 2 === 0) part(s.x, s.y, rand(-0.4, 0.4), rand(-0.4, 0.4), 14, s.t % 4 ? '#ff8a3a' : '#ffd36a', 2, 0, true);
-        if (s.type === 'bullet' && ((s.y > GY && groundAt(s.x)) || inBlock(s.x, s.y) || (G.S.dun && inSolid(s.x, s.y)))) { s.dead = true; hit = false; }      // 地面と石の段で消える（城の中では、床と壁でも）
+        if (s.type === 'bullet' && ((!G.S.deep && s.y > GY && groundAt(s.x)) || inBlock(s.x, s.y) || ((G.S.dun || G.S.deep) && inSolid(s.x, s.y)))) { s.dead = true; hit = false; }      // 地面と石の段で消える（城の中では、床と壁でも）
       } else if (s.type === 'shock') {
         hit = R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
         if (!edgeOK(s.x, s.y)) s.dead = true;
@@ -7476,7 +7476,7 @@ window.REBELL_TAMARIN = {
         hit = s.t > s.warn && s.t < s.life - 12 && R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
       } else if (s.upd) hit = s.upd(s, p, pb);      // 中ボスの技（衝撃波・地裂）は、動きを自分で決める
       if (hit) { if (hurtPlayer(s.dmg, R.sign(s.vx || (p.x - s.x)), s.type === 'shock' || !!s.big)) { if (s.type === 'bullet') s.dead = true; } }
-      if (s.t > s.life || s.x < G.cam.x - 80 || s.x > G.cam.x + R.W + 80 || ((G.S.vertical || G.S.sky || G.S.dun) && !onScreen(s.x, 80, s.y))) s.dead = true;
+      if (s.t > s.life || s.x < G.cam.x - 80 || s.x > G.cam.x + R.W + 80 || ((G.S.vertical || G.S.sky || G.S.dun || G.S.deep) && !onScreen(s.x, 80, s.y))) s.dead = true;
     }
     G.shots = G.shots.filter(function (s) { return !s.dead; });
   }
@@ -7486,10 +7486,10 @@ window.REBELL_TAMARIN = {
       it = G.items[i]; it.t++;
       if (it.loose) {
         it.vy += 0.25; it.x += it.vx; it.y += it.vy;
-        var fy = floorAt(it.x, G.S.dun ? it.y - it.vy + 12 : undefined), PL = G.plats || G.S.platRects, pi, on = null;      // 石の段の上にも、足場の上にも、動く足場（乗り物）の上にも乗る
+        var fy = floorAt(it.x, G.S.dun || G.S.deep ? it.y - it.vy + 12 : undefined), PL = G.plats || G.S.platRects, pi, on = null;      // 石の段の上にも、足場の上にも、動く足場（乗り物）の上にも乗る
         for (pi = 0; pi < PL.length; pi++) if (!PL[pi].gone && it.vy >= 0 && it.x > PL[pi].x && it.x < PL[pi].x + PL[pi].w && it.y - it.vy + 12 <= PL[pi].y + 0.01 && it.y + 12 >= PL[pi].y && (fy === null || PL[pi].y < fy)) { fy = PL[pi].y; on = PL[pi]; }
         if (fy !== null && it.vy >= 0 && it.y >= fy - 12) { it.y = fy - 12; it.vy = 0; it.vx = 0; it.loose = false; it.on = on && on.per ? on : null; }
-        if (G.S.dun ? it.y > deathY(it.x) : it.y > R.H + 30 - (G.cam.y || 0)) it.dead = true;      // 画面の下へ落ちたら消える（縦・空のステージは、カメラの高さに合わせる）
+        if (G.S.dun || G.S.deep ? it.y > deathY(it.x) : it.y > R.H + 30 - (G.cam.y || 0)) it.dead = true;      // 画面の下へ落ちたら消える（縦・空のステージは、カメラの高さに合わせる）
       } else if (it.on) { it.x += it.on.dxl || 0; it.y = it.on.y - 12; }      // 乗り物の上の落とし物は、一緒に運ばれる
       if (it.type === 'chest') continue;
       if (it.t > 12 && R.overlap({ x: it.x - 9, y: it.y - 12, w: 18, h: 24 }, pb)) {
@@ -7805,7 +7805,7 @@ window.REBELL_TAMARIN = {
   // トゲ: 地面に立っていると刺さる（跳び越えるか、ダッシュで駆け抜ける）
   function updSpikes() {
     var p = G.pl, K = G.S.spikes || [], i;
-    if (!p.ground || p.y < GY - 1 || p.inv > 0 || p.st === 'dash' || p.st === 'special' || p.st === 'cross') return;
+    if (!p.ground || p.y < GY - 1 || p.y > GY + 2 || p.inv > 0 || p.st === 'dash' || p.st === 'special' || p.st === 'cross') return;
     for (i = 0; i < K.length; i++) if (p.x > K[i][0] + 1 && p.x < K[i][0] + K[i][1] - 1) { if (hurtPlayer(12, -p.face, false)) { p.vy = -5; } return; }
   }
   R.updatePlay = function () {
@@ -7855,7 +7855,7 @@ window.REBELL_TAMARIN = {
     } else if (G.S.dun && R.Dungeon && R.Dungeon.cam(p)) {      // 外伝の城の中: 上下の階に合わせて、カメラが上下に動く（57_dungeon.js）
     } else
     // 高い所に上がると、カメラが少し上を向く（塔の上から跳んでも、自分が画面の外へ消えない）
-    G.cam.y =(G.cam.y || 0) + (clamp(104 - p.y, 0, G.S.id === 'chabana' ? -G.S.top : 84) - (G.cam.y || 0)) * (G.S.id === 'chabana' ? 0.14 : 0.1);      // 茶花は、大ガジュマルのてっぺん（世界の y = -300 あたり）まで、カメラが上がる
+    G.cam.y =(G.cam.y || 0) + ((G.S.id === 'chabana' && R.ChabMaze ? R.ChabMaze.camT(p) : clamp(104 - p.y, 0, 84)) - (G.cam.y || 0)) * (G.S.id === 'chabana' ? 0.14 : 0.1);      // 茶花は、大ガジュマルのてっぺん（世界の y = -300 あたり）まで、カメラが上がる
   };
   // ステージごとの出来事（第2章 第1話 谷山）: 敵の待ち伏せ（S.ambushes）と、追われる区間（S.chase）
   //   待ち伏せ: trigger を越えると、arena の中に閉じこめられる（カメラも止まる）。waves の敵を順に全部倒すと、先へ進める
@@ -7893,7 +7893,7 @@ window.REBELL_TAMARIN = {
       if (!m) {
         for (i = 0; i < A.length; i++) {
           a = A[i];
-          if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < (a.zoneTo || a.arena[1] - 40) && (a.y == null || (p.ground && Math.abs(p.y - a.y) < 4))) {      // y つき（城の中）: その階の床に立ったとき
+          if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < (a.zoneTo || a.arena[1] - 40) && (!G.S.deep || p.y < GY + 4) && (a.y == null || (p.ground && Math.abs(p.y - a.y) < 4))) {      // y つき（城の中）: その階の床に立ったとき
             G.amb = m = { i: i, wave: -1, list: [], wait: 40, t: 0 }; G.arena = a.arena.slice(); G.arenaY = a.y == null ? null : a.y;
             if (a.seal && R.Dungeon) R.Dungeon.seal(a.seal, true);      // 上の階への穴をふさぐ
             toast(a.msg || '待ち伏せだ！ ― 倒しきるまで、先へ進めない', '#ff4a5e'); R.snd('deny'); shake(6); G.flash = 0.3;
@@ -13351,6 +13351,7 @@ window.REBELL_TAMARIN = {
     if (S.vertical) { altimeter(g, S, x, y, w, h); g.restore(); return; }
     if (S.sky) { skyRoute(g, S, x, y, w, h); g.restore(); return; }
     if (S.dun && R.Dungeon && R.Dungeon.inside()) { R.Dungeon.minimap(g, x, y, w, h, T); g.restore(); return; }      // 外伝の城の中: 部屋の地図（57_dungeon.js）
+    if (S.id === 'chabana' && R.ChabMaze) { R.ChabMaze.minimap(g, x, y, w, h, T); g.restore(); return; }      // 茶花: 通った所だけ見える迷路の地図（82_chabana_maze.js）
     var sx = (w - 30) / S.len, bx = x + 15, by = y + 96;
     g.fillStyle = '#8a70e0';
     S.ground.forEach(function (q) { g.fillRect(bx + q[0] * sx, by, (q[1] - q[0]) * sx, 22); });
@@ -16683,6 +16684,14 @@ window.REBELL_TAMARIN = {
       { who: 'aoi', face: 'puzzled', text: ['……行っちゃった。', '屋根の上を、あんなに速く。'] },
       { who: 'saki', face: 'normal', text: ['町は、上の屋根づたいでも、下の通りでも進めそうです。', 'お好きな道で、追いかけましょう。'] },
       { who: 'kurenai', face: 'grin', text: ['へへっ、どっちも楽しそう！'] }
+    ],
+    // 町の入口の石碑（2026-12-10、迷路にしたとき。82_chabana_maze.js。文は私の解釈）
+    chabana_keys: [
+      { who: 'kurenai', face: 'surprise', text: ['あれ？　石碑がある。', '花と、貝と、星の印……？'] },
+      { who: 'saki', face: 'normal', text: ['読んでみますね。', '「岬の大門は、島の鍵 三つで開く。', '　花は町の下に、貝は森の下に、星は大きなガジュマルの上に」'] },
+      { who: 'aoi', face: 'puzzled', text: ['岬へ抜けるには、鍵が三つ要るんだね。', '町の下……どこかに、入口があるのかな。'] },
+      { who: 'aoi', face: 'normal', text: ['……見て。赤い花びらが落ちてる。', 'あの子が通った跡かも。'] },
+      { who: 'kurenai', face: 'grin', text: ['よーし、鍵さがしだ！', '花びらをたどって、あの子も追いかけちゃお！'] }
     ],
     // 浜の入口: 崖の上に立っている（NPCS[1]）
     chabana_beach: [
@@ -39203,7 +39212,7 @@ RB.Shooter = {
       [8290, 100, 80], [8400, 56, 66], [8390, -40, 76], [8270, -76, 80], [8245, -170, 100], [8590, -150, 60], [8710, -180, 100],      // 大ガジュマルの枝（下から順に）
       [9950, 100, 36], [10056, 184, 30]],
     enemies: [['robot', 640], ['drone', 1010, 120], ['robot', 1150],
-      ['robot', 1620], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
+      ['robot', 1640], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
       ['drone', 1580, 84], ['drone', 1930, 84], ['robot', 2280, 116], ['drone', 3340, 84], ['drone', 3640, 64], ['robot', 3960, 116], ['drone', 4080, 84],
       ['robot', 4620], ['robot', 5020], ['robot', 5260], ['drone', 5460, 150], ['robot', 5760], ['robot', 6060], ['robot', 6520],
       ['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5010, 60], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
@@ -39216,8 +39225,8 @@ RB.Shooter = {
     ],
     story: [{ x: 800, key: 'chabana_see' }, { x: 4225, key: 'chabana_beach' }, { x: 9240, key: 'chabana_cape' }],
     items: ITEMS,
-    checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8215, [8515, -108], 9250, 10270, 11090],
-    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6960, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
+    checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7925, 8215, [8515, -108], 9250, 10270, 11090],
+    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4050, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6960, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9090, '岬', 'CAPE  →']],
     boss: { type: 'hibi', x: 11660, arena: [11180, 11840], trigger: 11300, name: '？？？', sub: 'GUARDIAN  OF  YORON  (SELF-STYLED)', banner: '手合わせ ― 気持ちを、力で伝えろ！' }
   });
 
@@ -39416,7 +39425,7 @@ RB.Shooter = {
 
   function build(S, BG) {
     if (!BG.yoronFar) { BG.yoronFar = buildFar(); BG.yoronMid = buildMid(); }
-    var cv = R.mk(S.len, R.H - TOP), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(4182), x, i, k, z;
+    var cv = R.mk(S.len, (R.ChabMaze ? R.ChabMaze.BOT : R.H) - TOP), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(4182), x, i, k, z;
     c.translate(0, -TOP);      // ここから先は、世界の座標でそのまま描ける
     // ---- 奥の飾り ----
     for (x = 60; x < 1280; x += 170) { if (r() < 0.6) palm(P, r, x + (r() * 40 | 0), GY, 70 + (r() * 30 | 0)); adan(P, r, x + 80 + (r() * 30 | 0), GY); }
@@ -39424,8 +39433,8 @@ RB.Shooter = {
     flag(P, 700, GY); flag(P, 1190, GY);
     // 茶花の町
     SLABS.forEach(function (s, n) { if (s[3] === 'roof') house(P, r, s, n); });
-    [[1300, 30], [1745, 40], [2075, 40], [3150, 60], [3478, 50], [3748, 50], [4120, 70]].forEach(function (q) { hibiscus(P, r, q[0], GY, q[1]); });
-    palm(P, r, 2090, GY, 96); palm(P, r, 3500, GY, 104); palm(P, r, 4150, GY, 90);
+    [[1300, 30], [1788, 10], [2075, 40], [3150, 60], [3478, 50], [3748, 50], [4185, 24]].forEach(function (q) { hibiscus(P, r, q[0], GY, q[1]); });
+    palm(P, r, 2090, GY, 96); palm(P, r, 3500, GY, 104); palm(P, r, 4212, GY, 90);
     // 広場: 大きなガジュマルと、井戸、帝国の旗と柵
     gajumaru(P, r, 2790, 60);
     for (i = 0; i < 26; i++) P.ell(2790 - 90 + r() * 180, 30 + r() * 50, 16 + r() * 14, 9 + r() * 6, i % 3 ? GRASS[2] : GRASS[0]);
@@ -39443,7 +39452,7 @@ RB.Shooter = {
     for (i = 0; i < 150; i++) { x = 7000 + r() * 2200; P.ell(x, -70 + r() * 110, 22 + r() * 22, 10 + r() * 9, ['#2a6a3a', '#3a8a48', '#327a40'][i % 3]); }
     for (i = 0; i < 16; i++) { x = 7040 + i * 136 + (r() * 50 | 0); var gr = c.createLinearGradient(x, 20, x + 40, GY); gr.addColorStop(0, 'rgba(255,255,200,.22)'); gr.addColorStop(1, 'rgba(255,255,200,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 14, 10); c.lineTo(x + 60, GY); c.lineTo(x + 26, GY); c.closePath(); c.fill(); }
     for (x = 7020; x < 9180; x += 34 + (r() * 40 | 0)) { for (k = 0; k < 5; k++) { var an = -Math.PI / 2 + (k - 2) * 0.5; P.line(x, GY, x + Math.cos(an) * 10, GY + Math.sin(an) * 12, 1, k % 2 ? GRASS[0] : GRASS[2]); } }      // シダ
-    flag(P, 7890, GY); flag(P, 8450, GY);
+    flag(P, 7940, GY); flag(P, 8450, GY);
     // 岬
     for (x = 9220; x < 11000; x += 130) { z = x + (r() * 60 | 0); if (S.ground.some(function (g) { return z > g[0] + 20 && z < g[1] - 20; })) { if (r() < 0.5) adan(P, r, z, GY); else hibiscus(P, r, z, GY, 30); } }
     flag(P, 10300, GY); flag(P, 10840, GY); barricade(P, 10600);
@@ -39483,10 +39492,11 @@ RB.Shooter = {
       if (b < S.len) { P.rect(b - 5, GY, 5, R.H - GY, ROCK[3]); P.rect(b - 5, GY, 5, 2, ROCK[2]); for (q = GY + 6; q < R.H; q += 8) P.rect(b - 4, q, 3, 2, ROCK[4]); }      // 入り江のふちの岩
       if (a > 0) { P.rect(a, GY, 5, R.H - GY, ROCK[3]); P.rect(a, GY, 5, 2, ROCK[2]); for (q = GY + 4; q < R.H; q += 8) P.rect(a + 1, q, 3, 2, ROCK[4]); }
     });
+    if (R.ChabMaze) R.ChabMaze.paint(P, c, R.rng(4190), S);      // 地下の洞くつ・道の穴・地底の川・石碑（82_chabana_maze.js）
     // ---- 段・板・足場・とげ・立て札 ----
     S.blocks.forEach(function (b) { if (b === TREE) return; if (zone(b[0]) === 'town') crate(P, b[0], GY - b[2], b[1], b[2]); else if (zone(b[0]) === 'forest') { stone(P, r, b[0], GY - b[2], b[1], b[2]); P.rect(b[0], GY - b[2], b[1], 3, GRASS[0]); P.rect(b[0], GY - b[2], b[1], 1, GRASS[1]); } else stone(P, r, b[0], GY - b[2], b[1], b[2]); });
     SLABS.forEach(function (s) { if (s[3] === 'roof') roof(P, r, s); else cliff(P, r, s); });
-    S.plats.forEach(function (p) { z = zone(p[0]); if (z === 'forest') branch(P, r, p[0], p[1], p[2]); else ledge(P, r, p[0], p[1], p[2], z); });
+    S.plats.forEach(function (p) { z = zone(p[0]); if (p[1] > GY && R.ChabMaze) R.ChabMaze.ledge(P, r, p); else if (z === 'forest') branch(P, r, p[0], p[1], p[2]); else ledge(P, r, p[0], p[1], p[2], z); });
     S.spikes.forEach(function (q) { if (zone(q[0]) === 'forest') thorns(P, r, q[0], q[1]); else urchin(P, r, q[0], q[1]); });
     S.signs.forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0] + 55, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0], GY - 72, 62, 30, '#5a4028'); P.rect(q[0] + 2, GY - 70, 58, 26, '#fbf4e0'); P.rect(q[0] + 2, GY - 70, 58, 2, '#e8283c'); P.disc(q[0] + 56, GY - 72, 3, '#e8283c'); P.px(q[0] + 56, GY - 72, '#ffd36a'); });
     return cv;
@@ -39495,8 +39505,9 @@ RB.Shooter = {
   // ================= 進行 =================
   function st() { return G.chb || (G.chb = { flee: [], hint: {}, friend: null, splash: 0 }); }
   function start(fromCheckpoint) {
-    var keep = fromCheckpoint && G.chb ? G.chb.hint : {}, oldK = G.chb ? G.chb.k : null;
+    var keep = fromCheckpoint && G.chb ? G.chb.hint : {}, oldK = G.chb ? G.chb.k : null, oldM = G.chb ? G.chb.m : null;
     G.chb = { flee: [], hint: keep, friend: null, splash: 0 };
+    if (R.ChabMaze) { R.ChabMaze.init(G.S); R.ChabMaze.start(fromCheckpoint, oldM); }      // 迷路: 地下の洞くつ・鍵と大門・抜け道（82_chabana_maze.js）
     if (R.ChabTrick) R.ChabTrick.start(fromCheckpoint, oldK);      // トリッキーな仕掛け（82_chabana_trick.js）
     for (var i = 0; i < NPCS.length; i++) G.chb.flee[i] = G.storyDone && G.storyDone[i] ? 999 : 0;      // もう会った所には、立っていない
     if (!fromCheckpoint) { G.hibiMet = false; G.hibiHint = null; }
@@ -39508,6 +39519,7 @@ RB.Shooter = {
     if (G.state !== 'play') return;
     if (R.ChabVine) R.ChabVine.update(X);      // つるの仕掛け（82_chabana_vine.js）
     if (R.ChabTrick) R.ChabTrick.update(X);      // トリッキーな仕掛け（82_chabana_trick.js）
+    if (R.ChabMaze) R.ChabMaze.update(X);      // 迷路（82_chabana_maze.js）
     // 入り江に落ちた: 波にさらわれて、岸へ戻る（やり直しにはしない）
     if (p.y > WY + 14 && overWater(p.x) && !G.bossDefeated) {
       var c = p.chars[p.who];
@@ -39541,6 +39553,7 @@ RB.Shooter = {
   // 入り江のきらめき（55_render.js の renderMid から。地形の絵の上に、少しだけ動くものを足す）
   function draw(fg, cam) {
     var g = G.S.ground, i, k, x0, x1, x;
+    if (R.ChabMaze) R.ChabMaze.draw(fg, cam);      // 迷路: 花びら・鍵・抜け道・大門（82_chabana_maze.js）
     if (R.ChabTrick) R.ChabTrick.draw(fg, cam);      // トリッキーな仕掛け（82_chabana_trick.js）
     if (R.ChabVine) R.ChabVine.draw(fg, cam);      // つる・木の実（82_chabana_vine.js）
     for (i = 0; i + 1 < g.length; i++) {
@@ -39573,7 +39586,7 @@ RB.Shooter = {
   'use strict';
   var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, rand = R.rand, sign = R.sign, PI = Math.PI;
   var D = window.REBELL_HIBI, SP = null, X = null, icons = null;
-  var HP = 1000, STAGGER = 60, K = 0.7;
+  var HP = 1000, STAGGER = 60, K = 0.58, RS = K / 0.7;      // K = 絵の倍率（2026-12-10「一回り小さく」で 0.7 → 0.58）。RS = 技の当たりの箱も、同じ割合で縮める
   var WIND = ['#37c8e6', '#a8f4ff', '#ffffff'];
   if (D) {
     var im0 = new Image();
@@ -39590,7 +39603,7 @@ RB.Shooter = {
   function rage(e) { return e.phase >= 2; }
   function go(e, st) { e.st = st; e.stT = 0; e.mv = null; e.mvName = ''; e.q = {}; }
   function faceTo(e, p) { e.face = p.x >= e.x ? 1 : -1; }
-  function hbox(e, b) { return { x: e.face > 0 ? e.x + b[0] : e.x - b[0] - b[2], y: e.y + b[1], w: b[2], h: b[3] }; }
+  function hbox(e, b) { var x0 = b[0] * RS, w = b[2] * RS; return { x: e.face > 0 ? e.x + x0 : e.x - x0 - w, y: e.y + b[1] * RS, w: w, h: b[3] * RS }; }
   function strike(e, b, dmg, big) { return R.overlap(hbox(e, b), X.box(G.pl)) && X.hurtPlayer(dmg, e.face, !!big); }
   function ghost(e, life) { if (e.fr) e.trail.push({ f: e.fr, x: e.x, y: e.y, face: e.face, t: 0, life: life || 12 }); }
   function breeze(e, n) { for (var i = 0; i < n; i++) X.part(e.x + rand(-12, 12), e.y - rand(0, 34), rand(-1.4, 1.4), rand(-1.2, -0.2), rand(12, 22), i % 2 ? WIND[1] : WIND[0], 2, 0, true); }
@@ -39666,7 +39679,7 @@ RB.Shooter = {
           if (e.x <= A[0] + 16 && q.dir < 0) { q.dir = 1; X.shake(3); R.snd('land'); }
           else if (e.x >= A[1] - 16 && q.dir > 0) { q.dir = -1; X.shake(3); R.snd('land'); }
           if (t % 3 === 0) breeze(e, 2); if (t % 14 === 0) R.snd('whoosh');
-          if (R.overlap({ x: e.x - 26, y: e.y - 40, w: 52, h: 40 }, X.box(p))) X.hurtPlayer(12, q.dir, true);
+          if (R.overlap({ x: e.x - 26 * RS, y: e.y - 40 * RS, w: 52 * RS, h: 40 * RS }, X.box(p))) X.hurtPlayer(12, q.dir, true);
           return;
         }
         e.vx *= 0.8; e.fr = F('hurt', 2); q.dizzy = true;      // 目を回す
@@ -39855,7 +39868,7 @@ RB.Shooter = {
   }
   function init(e) {
     if (!SP) return false;
-    e.w = 14; e.h = 30; e.hp = e.max = HP; e.exp = 220; e.armor = true;
+    e.w = 12; e.h = 25; e.hp = e.max = HP; e.exp = 220; e.armor = true;
     e.phase = 1; e.st = 'intro'; e.stT = 0; e.cd = 60; e.q = {}; e.mv = null; e.mvName = ''; e.last = '';
     e.gHits = 0; e.gT = 0; e.gp = 0; e.gCd = 200; e.trail = []; e.fr = null; e.warn = false; e.pending = false; e.animT = 0;
     e.onHit = onHit; e.afterHit = afterHit; e.onKill = onKill; e.upd = update;
@@ -39877,7 +39890,7 @@ RB.Shooter = {
     else f = F('idle', (n.t >> 4) % 3);
     if (n.st !== 'run') shadow(g, n.x - cam, n.y);
     put(g, f.c, n.x - cam, n.y, n.face, f);
-    if (n.st === 'wait' && G.state === 'play' && (G.t >> 4) % 2) { g.fillStyle = '#ffffff'; g.fillRect(n.x - cam - 0.5, n.y - 48, 1.5, 4); g.fillRect(n.x - cam - 0.5, n.y - 42.5, 1.5, 1.5); }      // 「！」
+    if (n.st === 'wait' && G.state === 'play' && (G.t >> 4) % 2) { g.fillStyle = '#ffffff'; g.fillRect(n.x - cam - 0.5, n.y - 41, 1.5, 4); g.fillRect(n.x - cam - 0.5, n.y - 35.5, 1.5, 1.5); }      // 「！」
   }
   function drawHi(g, cam) {
     drawNpc(g, cam);
@@ -39891,7 +39904,7 @@ RB.Shooter = {
     put(g, e.flash > 0 && (e.flash >> 1) % 2 === 0 ? R.tinted(f, '#ffffff') : f.c, x, y, e.face, f);
     if (rage(e) && e.st !== 'die') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.14 + 0.06 * Math.sin(G.t * 0.22); put(g, R.tinted(f, '#5fd8ff'), x, y, e.face, f); g.restore(); }
     if (e.st === 'stagger' || (e.st === 'move' && e.q && e.q.dizzy)) {
-      for (i = 0; i < 3; i++) { var a = G.t * 0.16 + i * 2.09; g.fillStyle = i % 2 ? '#ffe04a' : '#ffffff'; g.fillRect(Math.round(x + Math.cos(a) * 8), Math.round(y - 34 + Math.sin(a) * 2), 1.5, 1.5); }
+      for (i = 0; i < 3; i++) { var a = G.t * 0.16 + i * 2.09; g.fillStyle = i % 2 ? '#ffe04a' : '#ffffff'; g.fillRect(Math.round(x + Math.cos(a) * 8), Math.round(y - 28 + Math.sin(a) * 2), 1.5, 1.5); }
     }
     if (e.warn && (G.t >> 2) % 2) {
       var hy = Math.round(y - e.h - 14);
@@ -39900,6 +39913,398 @@ RB.Shooter = {
   }
 
   R.Hibi = { init: init, enter: enter, drawHi: drawHi, MV: MV, ok: function () { return !!SP; } };
+})();
+
+</script>
+<script>
+// ==== 82_chabana_maze.js ====
+// 第4章 第2話「茶花」の迷路（2026-12-10 の要望「第4章ステージ２をさらに広大にして、迷路みたいにしてほしい」）
+//   ユーザーの答え（2026-12-10）: 上下にも広い迷路 / 抜け方は 鍵と扉・あの子の手がかり・地図（ミニマップ）・ワープの抜け道（4 つとも）/ 広さは 1.5 倍くらい
+//   ここから下は、すべて私の解釈（洞くつの形・鍵の置き場所・数字・石碑と大門の会話）:
+//     地下に洞くつを 2 つ掘った: 町の地下のガマ（x 1480〜4140）と、森の地下の鍾乳洞（x 7040〜8420）。床は 3 段（上の段 y 300・下の段 420・いちばん下 500）。
+//       入口は、道の穴（落ちる。中の登るつるで出られる）と、ワープの抜け道。地底の川に落ちると、流されて手前へ戻される。
+//     岬の大門（x 9182）: 森を抜けた所をふさぐ。島の鍵 3 つ（花・貝・星）がそろうと開く。花の鍵 = 町の地下の奥、貝の鍵 = 森の地下の奥、星の鍵 = 大ガジュマルのこずえの上。
+//       町の入口の石碑（会話 chabana_keys）が、鍵のありかを教える。
+//     あの子の手がかり: 赤いハイビスカスの花びらが、鍵への道に落ちている。紫のブーゲンビリアの花びらは、あの子のいたずら（行き止まりで、天井の岩が落ちてくる）。
+//     ワープの抜け道: 広場の井戸 ⇔ 町の地下（どちらからでも）/ 町の地下の祠 ⇔ 森の地下の祠（森の側から開ける）/ こずえのうろ ⇔ 大ガジュマルの根元のうろ（上から開ける）。
+//     地図: HUD の右上の地図を、通った所だけ見える迷路の地図に（自分のまわりの横 2800 ドットぶん）。鍵・抜け道・大門の印つき。
+//   地下があるので、ステージに deep（落ちて終わりになる高さ）を付けた。50_game.js は、deep のステージで城の奥（S.dun）と同じく「上下に重なった床」として扱う。
+//   呼ぶ所: R.Chabana.start / update / draw / build（82_chabana.js）、カメラ = 50_game.js、地図 = 60_hud.js。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, I = R.input, PI = Math.PI;
+  var S0 = (R.STAGES || []).filter(function (s) { return s.id === 'chabana'; })[0];
+  if (!S0) return;
+  var TOP = S0.top, CT = 216, BOT = 560, DEATH = 640, FL = 620;      // CT = 洞くつの天井の下面 / BOT = 地形の絵の下端 / FL = 床の下の端
+  var U = 300, L = 420, D = 500, WP = 470;      // 床の 3 段と、地底の川の水面
+  var CAVES = [{ id: 'A', name: '町の地下（ガマ）', x0: 1480, x1: 4220 }, { id: 'B', name: '森の鍾乳洞', x0: 7040, x1: 8420 }];
+  var SHAFTS = [[1745, 1785], [4140, 4180], [7100, 7150], [7860, 7900]];      // 道の穴は、屋根の下に置かない（跳ぶと頭をぶつけて、こえられない）。森の入口の穴は、バネ（7040）の先      // 道の穴（落ちると洞くつへ）
+  function F(x, y, w) { return [x, y, w, FL - y]; }
+  var SOL = [
+    [1480, CT, 20, FL - CT], [4200, CT, 20, FL - CT],      // 町の地下の両はしの壁
+    F(1500, U, 410), F(1910, L, 790), F(2700, D, 110), F(2810, L, 610), [3420, U, 30, FL - U], F(3450, L, 150), F(3600, D, 100), F(3700, L, 150), F(3850, U, 350),
+    [7040, CT, 20, FL - CT], [8400, CT, 20, FL - CT],      // 森の地下の両はしの壁
+    F(7060, U, 260), F(7320, L, 260), F(7580, D, 180), F(7760, L, 380), F(8140, D, 120), F(8260, L, 140)
+  ];
+  var PLATS = [
+    [1914, 360, 36], [2080, 360, 40], [2744, 438, 24], [2140, U, 260], [3300, 360, 40], [2960, U, 460], [3450, U, 280], [3800, 360, 50],      // 町の地下
+    [7330, 360, 30], [7380, U, 140], [7630, 440, 26], [7700, 436, 26], [7796, 360, 36], [7840, U, 80],                                         // 森の地下
+    [8170, -210, 70], [8040, -250, 120]                                                                                       // こずえ（星の鍵の枝）
+  ];
+  var POOLS = [[2700, 2810], [7580, 7760]];      // 地底の川
+  var CLIMBS = [[1765, 188, U, 1], [4160, 188, U, 1], [7124, 188, U, -1], [7880, 188, U, 1], [3612, 418, D, -1], [8150, 418, D, -1]];      // 82_chabana_vine.js の登るつるに足す
+  var SWINGS = [];      // ゆれるつる（地下には置かない。地底の川は、飛び石で渡る）
+  var KEYS = [
+    { id: 'flower', name: '花の鍵', x: 3660, y: D, col: '#ff4a5e', sym: 0 },
+    { id: 'shell', name: '貝の鍵', x: 8210, y: D, col: '#f4f0e4', sym: 1 },
+    { id: 'star', name: '星の鍵', x: 8070, y: -250, col: '#ffd36a', sym: 2 }
+  ];
+  var WARPS = [
+    { id: 'w1', name: '井戸', a: [2617, GY], b: [2560, L], open: 'both', na: '広場の井戸', nb: '町の地下' },
+    { id: 'w2', name: '祠', a: [3520, L], b: [7180, U], open: 'b', na: '町の地下の祠', nb: '森の地下の祠' },
+    { id: 'w3', name: 'うろ', a: [8140, -250], b: [8440, GY], open: 'a', na: 'こずえのうろ', nb: '大ガジュマルの根元' }
+  ];
+  var DOOR = { x: 9182, w: 20, s: null };
+  var PETALS = [      // [x, 床の y, 本物か]（本物 = 赤いハイビスカス / にせ = 紫のブーゲンビリア）
+    [1730, GY, 1], [1790, U, 1], [1850, U, 1], [1880, U, 1], [1990, L, 1], [2280, L, 1], [2620, L, 1], [2870, L, 1], [3200, L, 1], [3316, 360, 1], [3380, U, 1], [3600, U, 1], [3580, L, 1], [3640, D, 1],
+    [1570, U, 0], [1540, U, 0], [2060, L, 0], [2096, 360, 0], [2170, U, 0],
+    [7110, 140, 1], [7150, U, 1], [7250, U, 1], [7310, U, 1], [7400, L, 1], [7540, L, 1], [7800, L, 1], [7990, L, 1], [8100, L, 1], [8180, D, 1],
+    [7400, U, 0], [7470, U, 0],
+    [8262, -170, 1], [8200, -210, 1], [8110, -250, 1]
+  ];
+  var TRAPS = [[2140, 2400, U], [7380, 7520, U]];      // にせの花びらの行き止まり: 天井の岩が落ちてくる
+  var TABLET = 1180;      // 町の入口の石碑
+  var CW = 200, CH = 100, COLS = Math.ceil(S0.len / CW), ROWS = Math.ceil((BOT - TOP) / CH), MS = 6;      // 地図のます目と、縮めた絵の倍率
+
+  // ---- ステージの表に足す（buildStages より前）----
+  S0.deep = DEATH;
+  S0.plats = S0.plats.concat(PLATS);
+  S0.enemies = S0.enemies.concat([
+    ['robot', 1840, U], ['robot', 2400, L], ['drone', 2550, 350], ['robot', 3150, L], ['drone', 3550, 360], ['robot', 3980, U],
+    ['drone', 7450, 360], ['robot', 7950, L], ['drone', 8080, 370], ['robot', 8330, L]
+  ]);
+  S0.items = S0.items.concat([
+    ['crystal', 1700, U - 16], ['crystal', 1800, U - 16], ['crystal', 2100, L - 16], ['crystal', 2200, L - 16], ['crystal', 2756, 400], ['crystal', 3000, L - 16], ['crystal', 3100, L - 16],
+    ['crystal', 3050, U - 16], ['crystal', 3150, U - 16], ['crystal', 3250, U - 16], ['crystal', 3520, U - 16], ['crystal', 3620, U - 16], ['crystal', 3930, U - 16], ['crystal', 4100, U - 16], ['crystal', 3825, 344],
+    ['crystal', 2200, U - 16], ['crystal', 2260, U - 16], ['crystal', 2320, U - 16], ['chest', 2380, U], ['potion', 2500, L - 16], ['potion', 3780, L - 16],
+    ['crystal', 7160, U - 16], ['crystal', 7400, L - 16], ['crystal', 7500, L - 16], ['crystal', 7643, 400], ['crystal', 7713, 396], ['crystal', 7850, L - 16], ['crystal', 7950, L - 16], ['crystal', 8060, L - 16],
+    ['crystal', 7420, U - 16], ['crystal', 7480, U - 16], ['crystal', 8290, L - 16], ['crystal', 8330, L - 16], ['chest', 8370, L], ['potion', 7300, L - 16], ['potion', 8060, L - 16],
+    ['crystal', 8200, -226], ['crystal', 8100, -266]
+  ]);
+  S0.checkpoints = S0.checkpoints.concat([[2240, L], [7290, U]]);
+  S0.story = S0.story.concat([{ x: 1250, key: 'chabana_keys' }]);      // 町の入口の石碑（65_talk.js）。待ち伏せは、地下では始まらない（50_game.js の deep）
+
+  // ---- 1 回だけ: 当たりの地形を、洞くつのぶん掘る / つる・びっくり箱を足す ----
+  function cut(segs, a, b) { var out = []; segs.forEach(function (q) { if (b <= q[0] || a >= q[1]) out.push(q); else { if (a > q[0]) out.push([q[0], a]); if (b < q[1]) out.push([b, q[1]]); } }); return out; }
+  function init(S) {
+    if (!S.mazeInit) {
+      S.mazeInit = true;
+      var n = S.ground.length, out = [], i;
+      for (i = 0; i < S.solids.length; i++) {
+        var s = S.solids[i];
+        if (i >= n) { out.push(s); continue; }
+        var segs = [[s.x, s.x + s.w]];
+        CAVES.forEach(function (cv) { segs = cut(segs, cv.x0, cv.x1); });
+        segs.forEach(function (q) { out.push({ x: q[0], y: GY, w: q[1] - q[0], h: s.h }); });
+        CAVES.forEach(function (cv) {
+          var a = Math.max(s.x, cv.x0), b = Math.min(s.x + s.w, cv.x1); if (b <= a) return;
+          var ss = [[a, b]]; SHAFTS.forEach(function (sh) { ss = cut(ss, sh[0], sh[1]); });
+          ss.forEach(function (q) { out.push({ x: q[0], y: GY, w: q[1] - q[0], h: CT - GY }); });      // 洞くつの天井（地面の厚さ 24）
+        });
+      }
+      SOL.forEach(function (w) { out.push({ x: w[0], y: w[1], w: w[2], h: w[3] }); });
+      DOOR.s = { x: DOOR.x, y: TOP, w: DOOR.w, h: GY - TOP }; out.push(DOOR.s);
+      S.solids = out;
+    }
+    if (R.ChabVine && !R.ChabVine.mazeInit) { R.ChabVine.mazeInit = true; CLIMBS.forEach(function (q) { R.ChabVine.CLIMB.push(q); }); SWINGS.forEach(function (q) { R.ChabVine.SWING.push(q); }); }
+    if (R.ChabTrick && !R.ChabTrick.mazeInit) { R.ChabTrick.mazeInit = true; R.ChabTrick.MIMIC.push([1525, U]); }      // にせの花びらの先の、びっくり箱
+  }
+  function st() { var Z = R.Chabana.st(); return Z.m; }
+  function start(fromCheckpoint, old) {
+    var Z = R.Chabana.st(), keep = fromCheckpoint && old ? old : null;
+    Z.m = {
+      keys: keep ? keep.keys : {}, warp: keep ? keep.warp : {}, seen: keep ? keep.seen : [], door: keep ? keep.door : 0, trap: keep ? keep.trap : {},
+      stones: [], safe: null, wcd: 0, doorT: 0, near: null, flash: 0, veil: G.pl.y > 214 ? 0 : 1
+    };
+    setDoor(Z.m.door > 0);
+    var p = G.pl;
+    if (p.y > 214) G.cam.y = camT(p);
+  }
+  function setDoor(open) { if (DOOR.s) { DOOR.s.y = open ? -99999 : TOP; } }
+  function keyN() { var Z = st(), n = 0; KEYS.forEach(function (k) { if (Z && Z.keys[k.id]) n++; }); return n; }
+  function under(p) { return p.y > 214; }
+  // カメラの高さ（50_game.js から）: 地下にいる間は下へ、地上では いままでどおり上へ
+  function camT(p) { return under(p) ? clamp(160 - p.y, -(BOT - R.H), 0) : clamp(104 - p.y, 0, -TOP); }
+  function caveAt(x, y) { if (y < 214) return null; for (var i = 0; i < CAVES.length; i++) if (x >= CAVES[i].x0 && x <= CAVES[i].x1) return CAVES[i]; return null; }
+  function areaName(x, y) {
+    var cv = caveAt(x, y); if (cv) return cv.name;
+    if (y < -120) return '大ガジュマルのこずえ';
+    return x < 1300 ? '港のはずれ' : x < 4230 ? (y < 150 ? '茶花の屋根の上' : '茶花の町') : x < 7000 ? (y < 150 ? '崖の上' : '崖と浜') : x < 9190 ? 'ガジュマルの森' : x < 11000 ? '岬の崖' : '岬の白い浜';
+  }
+  function mark(x, y) {
+    var Z = st(), cx = Math.floor(x / CW), cy = Math.floor((y - 16 - TOP) / CH), jm = y > 214 ? cy + 1 : Math.min(cy + 1, Math.floor((CT - TOP) / CH)), i, j;      // 地上にいる間は、地下の段までは描かない
+    for (i = cx - 2; i <= cx + 2; i++) for (j = cy - 1; j <= jm; j++) if (i >= 0 && i < COLS && j >= 0 && j < ROWS) Z.seen[j * COLS + i] = 1;
+  }
+  function seenAt(x, y) { var Z = st(), cx = Math.floor(x / CW), cy = Math.floor((y - TOP) / CH); return !!(Z && Z.seen[cy * COLS + cx]); }
+
+  function update(X) {
+    var Z = st(), p = G.pl, i, q, w;
+    if (!Z) return;
+    if (G.state !== 'play') { Z.veil = p.y > GY + 6 ? 0 : 1; return; }
+    mark(p.x, p.y);
+    Z.veil += ((p.y > GY + 6 ? 0 : 1) - Z.veil) * 0.2;      // 洞くつのふた（地下へ降りると消える。絵は draw）
+    if (Z.wcd > 0) Z.wcd--; if (Z.flash > 0) Z.flash--;
+    if (p.ground && under(p) && X.standAt(p.x - 10, p.y) && X.standAt(p.x + 10, p.y)) Z.safe = [p.x, p.y];
+    // 地下に入った（はじめの 1 回だけ、案内）
+    var cv = caveAt(p.x, p.y);
+    if (cv && cv.id === 'A') R.Chabana.hint('caveA', '町の地下の洞くつ（ガマ）！ ― 右上の地図に、通った所が描かれていく', '#bfeaf4');
+    if (cv && cv.id === 'B') R.Chabana.hint('caveB', '森の下の鍾乳洞 ― 地底の川に落ちると、流されて戻される', '#bfeaf4');
+    // 地底の川
+    for (i = 0; i < POOLS.length; i++) {
+      q = POOLS[i];
+      if (p.x > q[0] && p.x < q[1] && p.y > WP + 8) {
+        var c = p.chars[p.who], to = Z.safe || [q[0] - 30, L];
+        X.burst(p.x, WP, 16, ['#a8f4ec', '#ffffff', '#3ab0d0'], 3, 24, 0.12);
+        c.hp = Math.max(1, c.hp - 10); p.hurtFlash = 8; p.hurtFaceT = 50; if (G.stg) { G.stg.dmg += 10; G.stg.hurts++; }
+        p.x = to[0]; p.y = to[1]; p.vx = 0; p.vy = 0; p.ground = true; p.inv = 90; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; if (!G.cross) p.st = 'free';
+        var V = R.ChabVine && R.ChabVine.st(); if (V) V.on = null;
+        X.text(p.x, p.y - 40, '-10', '#7ad8ff'); X.toast('地底の川に流された…… 手前へ戻った', '#7ad8ff'); R.snd('hurt'); X.shake(3);
+      }
+    }
+    // 鍵
+    for (i = 0; i < KEYS.length; i++) {
+      q = KEYS[i];
+      if (!Z.keys[q.id] && Math.abs(p.x - q.x) < 14 && p.y > q.y - 30 && p.y < q.y + 4) {
+        Z.keys[q.id] = 1; Z.flash = 40; R.snd('levelup'); X.shake(3); X.styleAdd(10, 'ISLAND KEY');
+        X.burst(q.x, q.y - 16, 24, [q.col, '#ffffff', '#ffe9a8'], 3, 30, 0.04); X.fx({ type: 'ring', x: q.x, y: q.y - 16, life: 24, r: 40, col: q.col });
+        X.toast(q.name + 'を手に入れた！（島の鍵 ' + keyN() + '/3）' + (keyN() >= 3 ? ' ― 岬の大門へ！' : ''), '#ffe9a8');
+      }
+    }
+    // ワープの抜け道
+    Z.near = null;
+    for (i = 0; i < WARPS.length && !Z.near; i++) {
+      w = WARPS[i];
+      ['a', 'b'].forEach(function (side) {
+        var e = w[side]; if (Z.near || Math.abs(p.x - e[0]) > 12 || Math.abs(p.y - e[1]) > 4 || !p.ground) return;
+        Z.near = { w: w, side: side };
+        if (w.open === side && !Z.warp[w.id]) { Z.warp[w.id] = 1; R.snd('checkpoint'); X.fx({ type: 'ring', x: e[0], y: e[1] - 14, life: 20, r: 30, col: '#7af3ff' }); X.toast(w[side === 'a' ? 'na' : 'nb'] + 'の抜け道が開いた！ ― ↓ で、' + w[side === 'a' ? 'nb' : 'na'] + 'へ', '#7af3ff'); }
+        else R.Chabana.hint('warp', '抜け道 ― 上で ↓ を押すと、つながった場所へ出る', '#7af3ff');
+      });
+    }
+    if (Z.near && I.hit.down && p.st === 'free' && Z.wcd <= 0) {
+      w = Z.near.w; var from = w[Z.near.side], dest = w[Z.near.side === 'a' ? 'b' : 'a'];
+      if (G.amb) X.toast('いまは、戦いの最中！', '#ff9ab0');
+      else if (w.open !== 'both' && !Z.warp[w.id]) { R.snd('deny'); X.toast('抜け道は、向こう側から ふさがれている……', '#ff9ab0'); Z.wcd = 30; }
+      else {
+        X.burst(from[0], from[1] - 14, 14, ['#7af3ff', '#ffffff'], 2.4, 20);
+        p.x = dest[0]; p.y = dest[1]; p.vx = 0; p.vy = 0; p.ground = true; p.inv = 40; p.flipT = 0; Z.wcd = 30; Z.safe = null;
+        var V2 = R.ChabVine && R.ChabVine.st(); if (V2) V2.on = null;
+        G.cam.x = clamp(p.x - R.W * 0.42, 0, G.S.len - R.W); G.cam.y = camT(p);
+        X.burst(dest[0], dest[1] - 14, 18, ['#7af3ff', '#ffffff'], 2.6, 24); X.fx({ type: 'ring', x: dest[0], y: dest[1] - 14, life: 22, r: 34, col: '#7af3ff' });
+        R.snd('mirror'); X.toast(w[Z.near.side === 'a' ? 'nb' : 'na'] + 'へ抜けた', '#7af3ff');
+      }
+    }
+    // 岬の大門
+    if (!Z.door) {
+      if (Math.abs(p.x - DOOR.x) < 40 && p.y < GY + 4) {
+        if (keyN() >= 3) {
+          Z.door = 1; setDoor(true); R.snd('boss_die'); X.shake(8); X.styleAdd(14, 'GREAT GATE');
+          X.burst(DOOR.x + 10, GY - 60, 40, ['#ffe9a8', '#ffffff', '#b8ae98'], 3.4, 36, 0.1); X.toast('島の鍵が光った…… 岬の大門が、開いた！', '#ffe9a8');
+        } else if (Z.doorT <= 0) { Z.doorT = 240; R.snd('deny'); X.toast('岬の大門 ― 花・貝・星の、島の鍵が 3 つ要る（いま ' + keyN() + '/3）', '#ffe9a8'); }
+      }
+    } else if (Z.door < 90) Z.door++;
+    if (Z.doorT > 0) Z.doorT--;
+    // にせの花びらの行き止まり: 天井の岩
+    for (i = 0; i < TRAPS.length; i++) {
+      q = TRAPS[i];
+      if (!Z.trap[i] && p.ground && Math.abs(p.y - q[2]) < 2 && p.x > q[0] + 30 && p.x < q[1]) {
+        Z.trap[i] = 1; R.snd('roar'); X.shake(4);
+        [-40, 6, 48].forEach(function (dx, k) { Z.stones.push({ x: p.x + dx, y: CT + 4, vy: 0, wait: k * 14 }); });
+        X.toast('紫の花びらは、あの子のワナ！ ― 天井の岩が落ちてくる！', '#ff9ab0');
+      }
+    }
+    for (i = Z.stones.length - 1; i >= 0; i--) {
+      q = Z.stones[i];
+      if (q.wait > 0) { q.wait--; continue; }
+      q.vy = Math.min(6, q.vy + 0.3); q.y += q.vy;
+      if (Math.abs(q.x - p.x) < 12 && q.y > p.y - 34 && q.y < p.y && X.hurtPlayer(6, p.x < q.x ? -1 : 1, false)) { X.burst(q.x, q.y, 8, ['#8a8270', '#d8d0bc'], 2.4, 16, 0.1); Z.stones.splice(i, 1); continue; }
+      var fy = X.floorAt(q.x, q.y - q.vy - 2);
+      if ((fy != null && q.y >= fy) || q.y > BOT) { X.burst(q.x, q.y - 2, 8, ['#8a8270', '#d8d0bc', '#6a6456'], 2.2, 16, 0.1); R.snd('land'); Z.stones.splice(i, 1); }
+    }
+    // あの子の手がかり（はじめて見たとき）
+    for (i = 0; i < PETALS.length; i++) {
+      q = PETALS[i]; if (Math.abs(p.x - q[0]) > 70 || Math.abs(p.y - q[1]) > 40) continue;
+      if (q[2]) R.Chabana.hint('petal', '赤いハイビスカスの花びら ― あの子が通った跡かも。たどってみよう', '#ffb0b8');
+      else R.Chabana.hint('fpetal', '紫の花びら……？ ブーゲンビリアだ。あの子のいたずらかも', '#d8a8ff');
+    }
+  }
+
+  // ================= 絵（地形の絵に描きこむ。82_chabana.js の build から）=================
+  var COVER = [];      // 洞くつのふた: 地上にいる間は、洞くつの上半分（天井の下〜画面の下）に、元の地面の絵をかぶせて隠す
+  function paint(P, c, r, S) {
+    var i, x, y, k, cv;
+    COVER = CAVES.map(function (q) {
+      var cc = R.mk(q.x1 - q.x0, R.H - CT), g = cc.getContext('2d');
+      g.drawImage(c.canvas, q.x0, CT - TOP, q.x1 - q.x0, R.H - CT, 0, 0, q.x1 - q.x0, R.H - CT);
+      SHAFTS.forEach(function (sh) { if (sh[0] >= q.x0 && sh[1] <= q.x1) { g.fillStyle = '#0e1418'; g.fillRect(sh[0] - q.x0, 0, sh[1] - sh[0], R.H - CT); g.fillStyle = '#3a3630'; g.fillRect(sh[0] - q.x0, 0, 2, R.H - CT); g.fillRect(sh[1] - q.x0 - 2, 0, 2, R.H - CT); } });
+      return cc;
+    });
+    // 地面より下の岩（入り江の水の下も）
+    var rg = c.createLinearGradient(0, R.H, 0, BOT); rg.addColorStop(0, '#5a5448'); rg.addColorStop(1, '#2a2620'); c.fillStyle = rg; c.fillRect(0, R.H, S.len, BOT - R.H);
+    for (i = 0; i < S.len / 6; i++) P.rect(r() * S.len, R.H + r() * (BOT - R.H), 3 + r() * 6, 2, r() < 0.5 ? '#6a6456' : '#3e3a32');
+    // 洞くつの中（奥の壁）
+    CAVES.forEach(function (cv) {
+      var g = c.createLinearGradient(0, CT, 0, BOT); g.addColorStop(0, '#24343c'); g.addColorStop(0.5, '#1a262e'); g.addColorStop(1, '#10181e');
+      c.fillStyle = g; c.fillRect(cv.x0, CT, cv.x1 - cv.x0, BOT - CT);
+      for (i = 0; i < (cv.x1 - cv.x0) / 3; i++) { x = cv.x0 + r() * (cv.x1 - cv.x0); y = CT + r() * (BOT - CT); P.ell(x, y, 10 + r() * 26, 5 + r() * 12, r() < 0.5 ? 'rgba(60,90,100,.35)' : 'rgba(10,16,22,.45)'); }
+      for (x = cv.x0 + 20; x < cv.x1 - 20; x += 60 + r() * 90) {      // 奥の石灰岩の柱（絵だけ）
+        var pw = 14 + r() * 16;
+        for (y = CT; y < BOT; y++) { var u = (y - CT) / (BOT - CT), ww = pw * (0.5 + 0.9 * Math.pow(Math.abs(u - 0.5) * 1.8, 2)); P.rect(x - ww / 2, y, ww, 1, 'rgba(70,96,104,.45)'); }
+      }
+      for (x = cv.x0 + 6; x < cv.x1 - 6; x += 7 + r() * 14) { k = 4 + r() * 22; P.poly([[x, CT], [x + 6, CT], [x + 3, CT + k]], r() < 0.5 ? '#6a7470' : '#8a928a'); P.rect(x + 2, CT, 1, k * 0.7, '#a8b0a4'); }      // つらら石
+      for (i = 0; i < (cv.x1 - cv.x0) / 40; i++) { x = cv.x0 + r() * (cv.x1 - cv.x0); y = CT + 20 + r() * (BOT - CT - 40); P.disc(x, y, 1, r() < 0.5 ? '#7af3d0' : '#c8ffe8'); }      // 光るこけ
+      for (x = cv.x0; x < cv.x1; x += 4) P.rect(x, CT - 3, 4, 3, r() < 0.5 ? '#5a4a36' : '#6a5a44');      // 天井（地面の厚さ）の下側
+    });
+    // 天井の地面は、地上から見た所は元の地面の絵のまま。道の穴だけ暗く
+    SHAFTS.forEach(function (sh) {
+      var w = sh[1] - sh[0];
+      c.fillStyle = '#0e1418'; c.fillRect(sh[0], GY, w, CT - GY + 2);
+      P.rect(sh[0] - 3, GY - 1, 4, CT - GY + 1, '#8a8270'); P.rect(sh[1] - 1, GY - 1, 4, CT - GY + 1, '#6a6456');
+      P.rect(sh[0] - 4, GY - 2, w + 8, 2, 'rgba(0,0,0,.25)');
+      for (y = GY + 2; y < CT; y += 5) { P.rect(sh[0], y, 2, 2, '#3a3630'); P.rect(sh[1] - 2, y + 2, 2, 2, '#3a3630'); }
+    });
+    // 地底の川
+    POOLS.forEach(function (q) {
+      var g = c.createLinearGradient(0, WP, 0, D); g.addColorStop(0, '#2aa0c0'); g.addColorStop(1, '#0c4a66'); c.fillStyle = g; c.fillRect(q[0], WP, q[1] - q[0], D - WP);
+      P.rect(q[0], WP, q[1] - q[0], 1, '#bff8ff'); for (k = 0; k < 10; k++) P.rect(q[0] + r() * (q[1] - q[0] - 8), WP + 4 + r() * 24, 3 + r() * 6, 1, '#7ad8f0');
+    });
+    // 岩（床・壁）
+    SOL.forEach(function (s) {
+      var h = Math.min(s[3], BOT - s[1] + 4);
+      P.rect(s[0], s[1], s[2], h, '#6e675c');
+      for (i = 0; i < s[2] * h / 90; i++) P.rect(s[0] + r() * (s[2] - 4), s[1] + 4 + r() * (h - 6), 3 + r() * 5, 2, r() < 0.5 ? '#5a544a' : '#857d70');
+      if (s[1] > CT + 2) { P.rect(s[0], s[1], s[2], 3, '#b8ae98'); P.rect(s[0], s[1], s[2], 1, '#e8e0cc'); for (x = s[0] + 2; x < s[0] + s[2] - 3; x += 5) if (r() < 0.4) P.rect(x, s[1] - 1, 2, 1, '#5cb88a'); }
+      P.rect(s[0], s[1], 1, h, '#8a8270'); P.rect(s[0] + s[2] - 1, s[1], 1, h, '#4a463e');
+    });
+    (S.blocks || []).forEach(function (b) { CAVES.forEach(function (cv) { if (b[0] + b[1] > cv.x0 && b[0] < cv.x1) { P.rect(b[0], CT, b[1], GY + 60 - CT, '#6e675c'); P.rect(b[0], GY + 58, b[1], 2, '#4a463e'); } }); });      // 石の段の根もと（天井から垂れる岩に）
+    // 井戸の底（町の地下）・石碑
+    x = 2560; P.rect(x - 20, L - 10, 40, 10, '#8a8270'); P.rect(x - 20, L - 10, 40, 2, '#c8c0a8'); P.rect(x - 16, L - 8, 32, 6, '#1a2a3a');
+    c.fillStyle = 'rgba(255,255,220,.10)'; c.beginPath(); c.moveTo(x - 10, CT); c.lineTo(x + 10, CT); c.lineTo(x + 24, L - 10); c.lineTo(x - 24, L - 10); c.closePath(); c.fill();
+    x = TABLET; P.rect(x, GY - 40, 30, 40, '#9a948a'); P.rect(x, GY - 40, 30, 2, '#d8d0bc'); P.rect(x + 1, GY - 38, 2, 38, '#b8b0a2'); P.rect(x + 27, GY - 38, 3, 38, '#6a6456');
+    P.rect(x - 3, GY - 3, 36, 3, '#6a6456');
+    sym(P.ctx, x + 7, GY - 28, 0, '#5a4a40'); sym(P.ctx, x + 15, GY - 18, 1, '#5a4a40'); sym(P.ctx, x + 23, GY - 28, 2, '#5a4a40');
+  }
+  // 洞くつの中の足場（82_chabana.js の build が、y が地面より下の足場で呼ぶ）
+  function ledge(P, r, q) {
+    var x = q[0], y = q[1], w = q[2], i;
+    P.rect(x, y, w, 7, '#8a8270'); P.rect(x, y, w, 2, '#c8c0a8'); P.rect(x, y, w, 1, '#e8e0cc'); P.rect(x, y + 6, w, 1, '#4a463e');
+    for (i = x + 2; i < x + w - 3; i += 6) P.rect(i, y + 3, 3, 1, '#6e675c');
+    P.poly([[x + 3, y + 7], [x + w - 3, y + 7], [x + w / 2, y + 16]], '#6e675c');
+  }
+
+  // ================= 絵（動くもの。82_chabana.js の draw から）=================
+  function rc(g, x, y, w, h, col) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }
+  function sym(g, x, y, i, col) {      // 3 つの印: 0 = 花 / 1 = 貝 / 2 = 星（82_chabana_trick.js の門と同じ形）
+    x = Math.round(x); y = Math.round(y);
+    if (i === 0) { rc(g, x - 1, y - 4, 3, 9, col); rc(g, x - 4, y - 1, 9, 3, col); rc(g, x - 3, y - 3, 7, 7, col); rc(g, x, y, 1, 1, '#2a2018'); }
+    else if (i === 1) { rc(g, x - 4, y - 2, 9, 5, col); rc(g, x - 3, y - 4, 7, 2, col); rc(g, x - 2, y + 3, 5, 2, col); rc(g, x - 2, y - 3, 1, 6, '#2a2018'); rc(g, x + 2, y - 3, 1, 6, '#2a2018'); }
+    else { rc(g, x, y - 5, 1, 11, col); rc(g, x - 5, y, 11, 1, col); rc(g, x - 1, y - 2, 3, 5, col); rc(g, x - 2, y - 1, 5, 3, col); rc(g, x - 3, y - 3, 1, 1, col); rc(g, x + 3, y - 3, 1, 1, col); rc(g, x - 3, y + 3, 1, 1, col); rc(g, x + 3, y + 3, 1, 1, col); }
+  }
+  function draw(fg, cam) {
+    var Z = st(), p = G.pl, t = G.t, i, q, x, y, k;
+    if (!Z) return;
+    if (Z.veil > 0.02) { fg.globalAlpha = Math.min(1, Z.veil); CAVES.forEach(function (q, n) { if (COVER[n] && q.x1 > cam && q.x0 < cam + R.W) fg.drawImage(COVER[n], Math.round(q.x0 - cam), CT); }); fg.globalAlpha = 1; }
+    function vis(x0, m) { return x0 > cam - (m || 40) && x0 < cam + R.W + (m || 40); }
+    // 花びら
+    for (i = 0; i < PETALS.length; i++) {
+      q = PETALS[i]; if (!vis(q[0])) continue; x = q[0] - cam; y = q[1];
+      var c1 = q[2] ? '#e8283c' : '#b04ad8', c2 = q[2] ? '#ff7a8a' : '#e08aff';
+      rc(fg, x - 3, y - 2, 4, 2, c1); rc(fg, x + 2, y - 3, 3, 2, c2); rc(fg, x - 1, y - 4, 2, 1, c2); rc(fg, x + 5, y - 1, 2, 1, c1);
+      if (((t + i * 17) >> 5) % 4 === 0) rc(fg, x, y - 6, 1, 1, '#ffffff');
+    }
+    // 鍵
+    for (i = 0; i < KEYS.length; i++) {
+      q = KEYS[i]; if (Z.keys[q.id] || !vis(q.x)) continue;
+      x = q.x - cam; y = q.y - 18 + Math.sin(t * 0.08 + i) * 3;
+      fg.globalAlpha = 0.25 + 0.15 * Math.sin(t * 0.1); fg.fillStyle = q.col; fg.beginPath(); fg.arc(x, y, 11, 0, PI * 2); fg.fill(); fg.globalAlpha = 1;
+      rc(fg, x - 1, y + 4, 3, 9, '#c8a040'); rc(fg, x + 2, y + 9, 3, 2, '#c8a040'); rc(fg, x + 2, y + 12, 2, 1, '#c8a040');      // 鍵の軸と歯
+      rc(fg, x - 6, y - 6, 13, 12, '#c8a040'); rc(fg, x - 5, y - 5, 11, 10, '#2a2018'); sym(fg, x + 0.5, y, q.sym, q.col);
+      if ((t >> 3) % 3 === 0) rc(fg, x + 6, y - 9, 1, 3, '#ffffff');
+    }
+    // ワープの抜け道（祠・うろ。井戸は地形の絵）
+    WARPS.forEach(function (w) {
+      ['a', 'b'].forEach(function (side) {
+        var e = w[side], ok = w.open === 'both' || Z.warp[w.id]; if (!vis(e[0])) return;
+        x = e[0] - cam; y = e[1];
+        if (w.id === 'w2') {      // 石の祠
+          rc(fg, x - 12, y - 30, 24, 30, '#8a8270'); rc(fg, x - 15, y - 34, 30, 5, '#b8ae98'); rc(fg, x - 13, y - 38, 26, 4, '#6e675c');
+          rc(fg, x - 7, y - 24, 14, 24, ok ? '#0c3a48' : '#2a2620');
+        } else if (w.id === 'w3') {      // うろ
+          fg.fillStyle = '#3e2e20'; fg.beginPath(); fg.ellipse(x, y - 14, 11, 15, 0, 0, PI * 2); fg.fill();
+          fg.fillStyle = ok ? '#0c3a48' : '#1a120c'; fg.beginPath(); fg.ellipse(x, y - 13, 7, 11, 0, 0, PI * 2); fg.fill();
+        } else if (side === 'b') return;      // 井戸の底の石の輪は、地形の絵
+        if (ok && w.id !== 'w1') { fg.globalAlpha = 0.35 + 0.25 * Math.sin(t * 0.12); rc(fg, x - 4, y - 20, 8, 16, '#7af3ff'); fg.globalAlpha = 1; }
+        if (!ok) { rc(fg, x - 5, y - 18, 10, 2, '#5a5048'); rc(fg, x - 1, y - 22, 2, 10, '#5a5048'); }      // ふさがれている（×）
+      });
+      if (Z.near && Z.near.w === w && (t >> 3) % 2) { var e2 = w[Z.near.side]; x = e2[0] - cam; rc(fg, x - 1, e2[1] - 52, 2, 6, '#ffffff'); rc(fg, x - 3, e2[1] - 48, 6, 2, '#ffffff'); rc(fg, x - 2, e2[1] - 46, 4, 1, '#ffffff'); }      // 「↓」
+    });
+    // 岬の大門
+    if (vis(DOOR.x, 60) && Z.door < 90) {
+      var off = Z.door ? Math.pow(Z.door / 90, 2) * (GY - TOP) : 0, x0 = DOOR.x - cam;
+      fg.save(); fg.beginPath(); fg.rect(x0 - 8, TOP, DOOR.w + 16, GY - TOP); fg.clip();
+      for (y = TOP - off; y < GY - off; y += 12) { rc(fg, x0 - 6, y, DOOR.w + 12, 12, ((y - TOP + 9999) / 12 | 0) % 2 ? '#9a948a' : '#8a8478'); rc(fg, x0 - 6, y, DOOR.w + 12, 1, '#c8c0a8'); rc(fg, x0 + 3 + ((y / 12 | 0) % 2) * 6, y + 3, 1, 8, '#6a6456'); }
+      for (y = TOP - off + 30; y < GY - off; y += 70) { rc(fg, x0 - 7, y, 2, 30, '#3a8a48'); rc(fg, x0 + DOOR.w + 5, y + 20, 2, 26, '#3a8a48'); }      // からむつた
+      y = GY - 110 - off;
+      rc(fg, x0 - 4, y - 10, DOOR.w + 8, 60, '#6e675c'); rc(fg, x0 - 4, y - 10, DOOR.w + 8, 2, '#c8c0a8');
+      KEYS.forEach(function (kq, n) { var on = Z.keys[kq.id]; rc(fg, x0 + 1, y - 4 + n * 18, DOOR.w - 2, 14, on ? '#2a2018' : '#3a3630'); sym(fg, x0 + DOOR.w / 2, y + 3 + n * 18, kq.sym, on ? kq.col : '#5a5048'); if (on && (t >> 4) % 2) { fg.globalAlpha = 0.3; rc(fg, x0 - 2, y - 6 + n * 18, DOOR.w + 4, 18, kq.col); fg.globalAlpha = 1; } });
+      fg.restore();
+      rc(fg, x0 - 12, TOP, 6, GY - TOP, '#5a544a'); rc(fg, x0 + DOOR.w + 6, TOP, 6, GY - TOP, '#5a544a');      // 両わきの柱
+    }
+    // 落ちてくる岩
+    for (i = 0; i < Z.stones.length; i++) { q = Z.stones[i]; if (q.wait > 0) { if ((t >> 1) % 2) rc(fg, q.x - cam - 3, CT, 6, 2, '#d8d0bc'); continue; } rc(fg, q.x - cam - 6, q.y - 10, 12, 10, '#8a8270'); rc(fg, q.x - cam - 5, q.y - 10, 10, 2, '#c8c0a8'); rc(fg, q.x - cam - 6, q.y - 2, 12, 2, '#5a544a'); }
+  }
+
+  // ================= 地図（60_hud.js の minimap から。g は 1920x1080 の HUD）=================
+  var MAPC = null;
+  function mapCanvas() {
+    if (MAPC) return MAPC;
+    var S = G.S, cv = R.mk(Math.ceil(S.len / MS), Math.ceil((BOT - TOP) / MS)), c = cv.getContext('2d'), i;
+    function rr(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x / MS, (y - TOP) / MS, Math.max(1, w / MS), Math.max(1, h / MS)); }
+    rr(0, GY, S.len, BOT - GY, '#2a2258');
+    CAVES.forEach(function (cv2) { rr(cv2.x0, CT, cv2.x1 - cv2.x0, BOT - CT, '#100c2a'); });
+    for (i = 0; i + 1 < S.ground.length; i++) rr(S.ground[i][1], GY + 16, S.ground[i + 1][0] - S.ground[i][1], 60, '#2a5ac0');
+    POOLS.forEach(function (q) { rr(q[0], WP, q[1] - q[0], D - WP, '#2a5ac0'); });
+    S.solids.forEach(function (s) { if (s === DOOR.s || s.y < -9000) return; var h = Math.min(s.h, BOT - s.y); rr(s.x, s.y, s.w, h, '#6a54c0'); rr(s.x, s.y, s.w, 6, '#b49cff'); });
+    SHAFTS.forEach(function (sh) { rr(sh[0], GY, sh[1] - sh[0], CT - GY, '#100c2a'); });
+    S.plats.forEach(function (q) { rr(q[0], q[1], q[2], 6, '#b49cff'); });
+    return (MAPC = cv);
+  }
+  function minimap(g, x, y, w, h, T) {
+    var Z = st(), p = G.pl, S = G.S, i, cx, cy;
+    if (!Z) return;
+    var ix = x + 10, iy = y + 10, iw = w - 20, ih = h - 46, sc = ih / (BOT - TOP), ww = iw / sc, wx0 = clamp(p.x - ww / 2, 0, S.len - ww), mc = mapCanvas();
+    function mx(v) { return ix + (v - wx0) * sc; } function my(v) { return iy + (v - TOP) * sc; }
+    g.save(); g.beginPath(); g.rect(ix, iy, iw, ih); g.clip();
+    g.imageSmoothingEnabled = false; g.fillStyle = '#0c0820'; g.fillRect(ix, iy, iw, ih);
+    g.drawImage(mc, wx0 / MS, 0, ww / MS, mc.height, ix, iy, iw, ih);
+    g.fillStyle = 'rgba(16,12,44,.94)';
+    for (cx = Math.floor(wx0 / CW); cx * CW < wx0 + ww; cx++) for (cy = 0; cy < ROWS; cy++) if (!Z.seen[cy * COLS + cx]) g.fillRect(Math.floor(mx(cx * CW)), Math.floor(my(TOP + cy * CH)), Math.ceil(CW * sc) + 1, Math.ceil(CH * sc) + 1);
+    G.terminals.forEach(function (tm) { if (seenAt(tm.x, tm.y - 10)) { g.fillStyle = tm.on ? '#7af3ff' : '#5a8ab0'; g.fillRect(mx(tm.x) - 2, my(tm.y) - 10, 5, 10); } });
+    WARPS.forEach(function (wq) { ['a', 'b'].forEach(function (sd) { var e = wq[sd]; if (!seenAt(e[0], e[1] - 10)) return; var ok = wq.open === 'both' || Z.warp[wq.id]; g.fillStyle = ok ? '#7af3ff' : '#8a8aa0'; g.beginPath(); g.arc(mx(e[0]), my(e[1]) - 6, 5, 0, PI * 2); g.fill(); g.fillStyle = '#0c0820'; g.beginPath(); g.arc(mx(e[0]), my(e[1]) - 6, 2.5, 0, PI * 2); g.fill(); }); });
+    KEYS.forEach(function (kq) { if (Z.keys[kq.id] || !seenAt(kq.x, kq.y - 10)) return; g.fillStyle = (G.t >> 4) % 2 ? kq.col : '#ffe04a'; g.fillRect(mx(kq.x) - 5, my(kq.y) - 14, 10, 10); });
+    if (seenAt(DOOR.x, GY - 10)) { g.fillStyle = Z.door ? '#3ae070' : '#ffe04a'; g.fillRect(mx(DOOR.x) - 3, my(GY) - 30, 7, 30); }
+    var px = mx(p.x), py = my(p.y - 16);
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(px, py - 8); g.lineTo(px + 7, py); g.lineTo(px, py + 8); g.lineTo(px - 7, py); g.fill();
+    g.fillStyle = '#ff3048'; g.beginPath(); g.moveTo(px, py - 5); g.lineTo(px + 4, py); g.lineTo(px, py + 5); g.lineTo(px - 4, py); g.fill();
+    g.restore();
+    T(g, areaName(p.x, p.y), x + 14, y + h - 12, 21, '#ffffff', 'left', null, '#120a30', 5);
+    T(g, '鍵', x + w - 92, y + h - 12, 21, '#ffe04a', 'right', null, '#120a30', 5);
+    KEYS.forEach(function (kq, n) { var bx = x + w - 84 + n * 24, by = y + h - 30; g.fillStyle = Z.keys[kq.id] ? '#2a2018' : 'rgba(40,30,80,.8)'; g.fillRect(bx, by, 20, 20); sym4(g, bx + 10, by + 10, kq.sym, Z.keys[kq.id] ? kq.col : '#4a4070'); });
+  }
+  function sym4(g, x, y, i, col) { g.save(); g.translate(x, y); g.scale(1.6, 1.6); sym(g, 0, 0, i, col); g.restore(); }
+
+  R.ChabMaze = { init: init, start: start, update: update, draw: draw, paint: paint, ledge: ledge, minimap: minimap, camT: camT, st: st, keyN: keyN, areaName: areaName,
+    BOT: BOT, CT: CT, U: U, L: L, D: D, WP: WP, CAVES: CAVES, SHAFTS: SHAFTS, KEYS: KEYS, WARPS: WARPS, DOOR: DOOR, POOLS: POOLS, PETALS: PETALS, TRAPS: TRAPS, TABLET: TABLET };
 })();
 
 </script>
