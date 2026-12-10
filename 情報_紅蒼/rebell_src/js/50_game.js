@@ -151,7 +151,7 @@
   // 画面に入っているか（y を渡すと、縦のステージでは高さも見る）
   function onScreen(x, m, y) {
     m = m || 40;
-    if (y !== undefined && G.S && (G.S.vertical || G.S.sky || G.S.dun) && (y + G.cam.y < -m || y + G.cam.y > R.H + m)) return false;      // dun = 外伝の城の中（上下の階がある。57_dungeon.js）
+    if (y !== undefined && G.S && (G.S.vertical || G.S.sky || G.S.dun || G.S.deep) && (y + G.cam.y < -m || y + G.cam.y > R.H + m)) return false;      // dun = 外伝の城の中（上下の階がある。57_dungeon.js）
     return x > G.cam.x - m && x < G.cam.x + R.W + m;
   }
   // その場所に、立てる床があるか（足場・動く足場・地形の上面。縦のステージの機兵が、足場から落ちないように）
@@ -166,7 +166,7 @@
   // その x で立てる高さ（地面か、石の段のいちばん上）。穴の上なら null
   //   y を渡すと（外伝の城の中 S.dun だけ）: その高さより下で、いちばん近い床の上面（地形・足場）。上下に階が重なっているため
   function floorAt(x, y0) {
-    if (y0 != null && G.S.dun) {
+    if (y0 != null && (G.S.dun || G.S.deep)) {      // deep = 地下のあるステージ（茶花の洞くつ。82_chabana_maze.js）も
       var Sd = G.S.solids, Pd = G.plats || G.S.platRects, best = null, j;
       for (j = 0; j < Sd.length; j++) if (x >= Sd[j].x && x <= Sd[j].x + Sd[j].w && Sd[j].y >= y0 - 6 && (best === null || Sd[j].y < best)) best = Sd[j].y;
       for (j = 0; j < Pd.length; j++) if (!Pd[j].gone && x >= Pd[j].x && x <= Pd[j].x + Pd[j].w && Pd[j].y >= y0 - 6 && (best === null || Pd[j].y < best)) best = Pd[j].y;
@@ -178,8 +178,8 @@
   }
   // 外伝の城の中（S.dun。57_dungeon.js）のための部品: 点が地形の中か / 足もとの先に立てるか / 落ちたら終わりになる高さ
   function inSolid(x, y) { var S = G.S.solids, i; for (i = 0; i < S.length; i++) if (x >= S[i].x && x <= S[i].x + S[i].w && y >= S[i].y && y <= S[i].y + S[i].h) return true; return false; }
-  function edgeOK(x, y) { return G.S.dun ? standAt(x, y) : groundAt(x); }
-  function deathY(x) { return G.S.dun && R.Dungeon ? R.Dungeon.deathY(x) : R.H + 60; }
+  function edgeOK(x, y) { return G.S.dun || G.S.deep ? standAt(x, y) : groundAt(x); }
+  function deathY(x) { return G.S.dun && R.Dungeon ? R.Dungeon.deathY(x) : G.S.deep ? G.S.deep : R.H + 60; }
   function flipRot(p) { return p.flipT > 0 ? p.face * (1 - p.flipT / FLIP) * PI * 2 : 0; }
   R.flipRot = flipRot;
   // 残像を 1 枚置く
@@ -925,7 +925,7 @@
       // 地面・壁に当たるか、飛びきったら消える
       var wall = false, S = G.S.solids;
       for (j = 0; j < S.length; j++) if (R.overlap({ x: s.x - 2, y: s.y - 2, w: 4, h: 4 }, S[j])) wall = true;
-      if (wall || (s.y >= GY - 1 && groundAt(s.x))) { s.dead = true; burst(s.x, Math.min(s.y, GY - 2), 5, ['#7af3ff', '#ffffff'], 2, 12, 0.05); }
+      if (wall || (G.S.deep ? inSolid(s.x, s.y) : s.y >= GY - 1 && groundAt(s.x))) { s.dead = true; burst(s.x, Math.min(s.y, GY - 2), 5, ['#7af3ff', '#ffffff'], 2, 12, 0.05); }
       if (s.t >= s.life || s.x < G.cam.x - 60 || s.x > G.cam.x + R.W + 60) s.dead = true;
       if (!s.dead && s.t % 2 === 0) part(s.x - s.vx * 1.5 + rand(-2, 2), s.y + rand(-s.r * 0.6, s.r * 0.6), -s.vx * 0.08, rand(-0.2, 0.2), 9, s.t % 4 ? '#6ae8ff' : '#ffffff', 1, 0, true);
     }
@@ -1060,7 +1060,7 @@
     openChests(hb);
     if (air) {
       // 地面か敵に刺さったら、たぐり寄せに移る
-      var top = floorAt(h[0], G.S.dun ? h[1] - 10 : undefined), onGround = top !== null && h[1] >= top - 3;
+      var top = floorAt(h[0], G.S.dun || G.S.deep ? h[1] - 10 : undefined), onGround = top !== null && h[1] >= top - 3;
       if (q.st === 'out' && (struck || onGround)) {
         q.st = 'reel'; q.t = 0; q.ax = h[0]; q.ay = Math.min(h[1] + 4, top === null ? GY : top);
         R.snd('hit_red'); shake(3); fx({ type: 'spark', x: q.ax, y: q.ay - 4, life: 10, size: 16, col: 'gold' });
@@ -1271,8 +1271,8 @@
         p.flipT = 0;
       }
       p.jumps = 0; p.coyote = 6; p.airAtk = 0; p.airDashed = 0; p.airShot = 0; p.rose = false;
-      if (groundAt(p.x - 10) && groundAt(p.x + 10)) p.safeX = p.x;
-      if (G.S.dun && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
+      if (groundAt(p.x - 10) && groundAt(p.x + 10) && p.y < GY + 2) p.safeX = p.x;
+      if ((G.S.dun || G.S.deep) && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
     }
     else if (p.coyote > 0) p.coyote--;
     if (p.flipT > 0 && p.flipT % 4 === 0) ghost(p, 9);
@@ -1346,7 +1346,7 @@
         if (ad < 42 && e.cd <= 0) { e.st = 'attack'; e.stT = 0; }
         else if (ad > 34) {
           var ahead = e.x + e.face * 14;
-          e.vx = (G.S.vertical || G.S.sky || G.S.dun ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
+          e.vx = (G.S.vertical || G.S.sky || G.S.dun || G.S.deep ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
         } else { e.vx *= 0.8; e.st = 'idle'; }
       } else { e.vx *= 0.8; e.st = 'idle'; }
     }
@@ -1492,7 +1492,7 @@
           if (R.overlap({ x: s.x - 24, y: fty - 36, w: 48, h: 40 }, pb)) hurtPlayer(s.dmg, R.sign(p.x - s.x), false);
         }
         if (s.type === 'fireball' && s.t % 2 === 0) part(s.x, s.y, rand(-0.4, 0.4), rand(-0.4, 0.4), 14, s.t % 4 ? '#ff8a3a' : '#ffd36a', 2, 0, true);
-        if (s.type === 'bullet' && ((s.y > GY && groundAt(s.x)) || inBlock(s.x, s.y) || (G.S.dun && inSolid(s.x, s.y)))) { s.dead = true; hit = false; }      // 地面と石の段で消える（城の中では、床と壁でも）
+        if (s.type === 'bullet' && ((!G.S.deep && s.y > GY && groundAt(s.x)) || inBlock(s.x, s.y) || ((G.S.dun || G.S.deep) && inSolid(s.x, s.y)))) { s.dead = true; hit = false; }      // 地面と石の段で消える（城の中では、床と壁でも）
       } else if (s.type === 'shock') {
         hit = R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
         if (!edgeOK(s.x, s.y)) s.dead = true;
@@ -1502,7 +1502,7 @@
         hit = s.t > s.warn && s.t < s.life - 12 && R.overlap({ x: s.x - s.w / 2, y: s.y - s.h, w: s.w, h: s.h }, pb);
       } else if (s.upd) hit = s.upd(s, p, pb);      // 中ボスの技（衝撃波・地裂）は、動きを自分で決める
       if (hit) { if (hurtPlayer(s.dmg, R.sign(s.vx || (p.x - s.x)), s.type === 'shock' || !!s.big)) { if (s.type === 'bullet') s.dead = true; } }
-      if (s.t > s.life || s.x < G.cam.x - 80 || s.x > G.cam.x + R.W + 80 || ((G.S.vertical || G.S.sky || G.S.dun) && !onScreen(s.x, 80, s.y))) s.dead = true;
+      if (s.t > s.life || s.x < G.cam.x - 80 || s.x > G.cam.x + R.W + 80 || ((G.S.vertical || G.S.sky || G.S.dun || G.S.deep) && !onScreen(s.x, 80, s.y))) s.dead = true;
     }
     G.shots = G.shots.filter(function (s) { return !s.dead; });
   }
@@ -1512,10 +1512,10 @@
       it = G.items[i]; it.t++;
       if (it.loose) {
         it.vy += 0.25; it.x += it.vx; it.y += it.vy;
-        var fy = floorAt(it.x, G.S.dun ? it.y - it.vy + 12 : undefined), PL = G.plats || G.S.platRects, pi, on = null;      // 石の段の上にも、足場の上にも、動く足場（乗り物）の上にも乗る
+        var fy = floorAt(it.x, G.S.dun || G.S.deep ? it.y - it.vy + 12 : undefined), PL = G.plats || G.S.platRects, pi, on = null;      // 石の段の上にも、足場の上にも、動く足場（乗り物）の上にも乗る
         for (pi = 0; pi < PL.length; pi++) if (!PL[pi].gone && it.vy >= 0 && it.x > PL[pi].x && it.x < PL[pi].x + PL[pi].w && it.y - it.vy + 12 <= PL[pi].y + 0.01 && it.y + 12 >= PL[pi].y && (fy === null || PL[pi].y < fy)) { fy = PL[pi].y; on = PL[pi]; }
         if (fy !== null && it.vy >= 0 && it.y >= fy - 12) { it.y = fy - 12; it.vy = 0; it.vx = 0; it.loose = false; it.on = on && on.per ? on : null; }
-        if (G.S.dun ? it.y > deathY(it.x) : it.y > R.H + 30 - (G.cam.y || 0)) it.dead = true;      // 画面の下へ落ちたら消える（縦・空のステージは、カメラの高さに合わせる）
+        if (G.S.dun || G.S.deep ? it.y > deathY(it.x) : it.y > R.H + 30 - (G.cam.y || 0)) it.dead = true;      // 画面の下へ落ちたら消える（縦・空のステージは、カメラの高さに合わせる）
       } else if (it.on) { it.x += it.on.dxl || 0; it.y = it.on.y - 12; }      // 乗り物の上の落とし物は、一緒に運ばれる
       if (it.type === 'chest') continue;
       if (it.t > 12 && R.overlap({ x: it.x - 9, y: it.y - 12, w: 18, h: 24 }, pb)) {
@@ -1831,7 +1831,7 @@
   // トゲ: 地面に立っていると刺さる（跳び越えるか、ダッシュで駆け抜ける）
   function updSpikes() {
     var p = G.pl, K = G.S.spikes || [], i;
-    if (!p.ground || p.y < GY - 1 || p.inv > 0 || p.st === 'dash' || p.st === 'special' || p.st === 'cross') return;
+    if (!p.ground || p.y < GY - 1 || p.y > GY + 2 || p.inv > 0 || p.st === 'dash' || p.st === 'special' || p.st === 'cross') return;
     for (i = 0; i < K.length; i++) if (p.x > K[i][0] + 1 && p.x < K[i][0] + K[i][1] - 1) { if (hurtPlayer(12, -p.face, false)) { p.vy = -5; } return; }
   }
   R.updatePlay = function () {
@@ -1881,7 +1881,7 @@
     } else if (G.S.dun && R.Dungeon && R.Dungeon.cam(p)) {      // 外伝の城の中: 上下の階に合わせて、カメラが上下に動く（57_dungeon.js）
     } else
     // 高い所に上がると、カメラが少し上を向く（塔の上から跳んでも、自分が画面の外へ消えない）
-    G.cam.y =(G.cam.y || 0) + (clamp(104 - p.y, 0, G.S.id === 'chabana' ? -G.S.top : 84) - (G.cam.y || 0)) * (G.S.id === 'chabana' ? 0.14 : 0.1);      // 茶花は、大ガジュマルのてっぺん（世界の y = -300 あたり）まで、カメラが上がる
+    G.cam.y =(G.cam.y || 0) + ((G.S.id === 'chabana' && R.ChabMaze ? R.ChabMaze.camT(p) : clamp(104 - p.y, 0, 84)) - (G.cam.y || 0)) * (G.S.id === 'chabana' ? 0.14 : 0.1);      // 茶花は、大ガジュマルのてっぺん（世界の y = -300 あたり）まで、カメラが上がる
   };
   // ステージごとの出来事（第2章 第1話 谷山）: 敵の待ち伏せ（S.ambushes）と、追われる区間（S.chase）
   //   待ち伏せ: trigger を越えると、arena の中に閉じこめられる（カメラも止まる）。waves の敵を順に全部倒すと、先へ進める
@@ -1919,7 +1919,7 @@
       if (!m) {
         for (i = 0; i < A.length; i++) {
           a = A[i];
-          if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < (a.zoneTo || a.arena[1] - 40) && (a.y == null || (p.ground && Math.abs(p.y - a.y) < 4))) {      // y つき（城の中）: その階の床に立ったとき
+          if (!G.ambDone[i] && !G.arena && p.x > a.trigger && p.x < (a.zoneTo || a.arena[1] - 40) && (!G.S.deep || p.y < GY + 4) && (a.y == null || (p.ground && Math.abs(p.y - a.y) < 4))) {      // y つき（城の中）: その階の床に立ったとき
             G.amb = m = { i: i, wave: -1, list: [], wait: 40, t: 0 }; G.arena = a.arena.slice(); G.arenaY = a.y == null ? null : a.y;
             if (a.seal && R.Dungeon) R.Dungeon.seal(a.seal, true);      // 上の階への穴をふさぐ
             toast(a.msg || '待ち伏せだ！ ― 倒しきるまで、先へ進めない', '#ff4a5e'); R.snd('deny'); shake(6); G.flash = 0.3;
