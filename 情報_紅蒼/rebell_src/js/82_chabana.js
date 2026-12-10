@@ -65,7 +65,7 @@
       [8290, 100, 80], [8400, 56, 66], [8390, -40, 76], [8270, -76, 80], [8245, -170, 100], [8590, -150, 60], [8710, -180, 100],      // 大ガジュマルの枝（下から順に）
       [9950, 100, 36], [10056, 184, 30]],
     enemies: [['robot', 640], ['drone', 1010, 120], ['robot', 1150],
-      ['robot', 1620], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
+      ['robot', 1640], ['robot', 2010], ['robot', 2330], ['robot', 3330], ['robot', 3680], ['robot', 4020],
       ['drone', 1580, 84], ['drone', 1930, 84], ['robot', 2280, 116], ['drone', 3340, 84], ['drone', 3640, 64], ['robot', 3960, 116], ['drone', 4080, 84],
       ['robot', 4620], ['robot', 5020], ['robot', 5260], ['drone', 5460, 150], ['robot', 5760], ['robot', 6060], ['robot', 6520],
       ['drone', 4560, 74], ['robot', 4700, 108], ['drone', 5010, 60], ['robot', 5300, 108], ['drone', 5600, 50], ['robot', 5900, 76], ['drone', 6050, 44], ['drone', 6480, 100],
@@ -78,8 +78,8 @@
     ],
     story: [{ x: 800, key: 'chabana_see' }, { x: 4225, key: 'chabana_beach' }, { x: 9240, key: 'chabana_cape' }],
     items: ITEMS,
-    checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7860, 8215, [8515, -108], 9250, 10270, 11090],
-    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4130, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6960, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9150, '岬', 'CAPE  →']],
+    checkpoints: [150, 1300, 2460, 3130, 4215, 5560, 6760, 7925, 8215, [8515, -108], 9250, 10270, 11090],
+    signs: [[300, '茶花', 'CHABANA  TOWN  →'], [1240, '屋根と通り', 'ROOFTOPS ↑  /  STREET →'], [4050, '崖と浜', 'CLIFF ↑  /  BEACH →'], [6960, 'ガジュマルの森', 'BANYAN  FOREST  →'], [8085, '大ガジュマル', 'GREAT  BANYAN  ↑'], [9090, '岬', 'CAPE  →']],
     boss: { type: 'hibi', x: 11660, arena: [11180, 11840], trigger: 11300, name: '？？？', sub: 'GUARDIAN  OF  YORON  (SELF-STYLED)', banner: '手合わせ ― 気持ちを、力で伝えろ！' }
   });
 
@@ -278,7 +278,7 @@
 
   function build(S, BG) {
     if (!BG.yoronFar) { BG.yoronFar = buildFar(); BG.yoronMid = buildMid(); }
-    var cv = R.mk(S.len, R.H - TOP), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(4182), x, i, k, z;
+    var cv = R.mk(S.len, (R.ChabMaze ? R.ChabMaze.BOT : R.H) - TOP), c = cv.getContext('2d'), P = R.painter(c), r = R.rng(4182), x, i, k, z;
     c.translate(0, -TOP);      // ここから先は、世界の座標でそのまま描ける
     // ---- 奥の飾り ----
     for (x = 60; x < 1280; x += 170) { if (r() < 0.6) palm(P, r, x + (r() * 40 | 0), GY, 70 + (r() * 30 | 0)); adan(P, r, x + 80 + (r() * 30 | 0), GY); }
@@ -286,8 +286,8 @@
     flag(P, 700, GY); flag(P, 1190, GY);
     // 茶花の町
     SLABS.forEach(function (s, n) { if (s[3] === 'roof') house(P, r, s, n); });
-    [[1300, 30], [1745, 40], [2075, 40], [3150, 60], [3478, 50], [3748, 50], [4120, 70]].forEach(function (q) { hibiscus(P, r, q[0], GY, q[1]); });
-    palm(P, r, 2090, GY, 96); palm(P, r, 3500, GY, 104); palm(P, r, 4150, GY, 90);
+    [[1300, 30], [1788, 10], [2075, 40], [3150, 60], [3478, 50], [3748, 50], [4185, 24]].forEach(function (q) { hibiscus(P, r, q[0], GY, q[1]); });
+    palm(P, r, 2090, GY, 96); palm(P, r, 3500, GY, 104); palm(P, r, 4212, GY, 90);
     // 広場: 大きなガジュマルと、井戸、帝国の旗と柵
     gajumaru(P, r, 2790, 60);
     for (i = 0; i < 26; i++) P.ell(2790 - 90 + r() * 180, 30 + r() * 50, 16 + r() * 14, 9 + r() * 6, i % 3 ? GRASS[2] : GRASS[0]);
@@ -305,7 +305,7 @@
     for (i = 0; i < 150; i++) { x = 7000 + r() * 2200; P.ell(x, -70 + r() * 110, 22 + r() * 22, 10 + r() * 9, ['#2a6a3a', '#3a8a48', '#327a40'][i % 3]); }
     for (i = 0; i < 16; i++) { x = 7040 + i * 136 + (r() * 50 | 0); var gr = c.createLinearGradient(x, 20, x + 40, GY); gr.addColorStop(0, 'rgba(255,255,200,.22)'); gr.addColorStop(1, 'rgba(255,255,200,0)'); c.fillStyle = gr; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 14, 10); c.lineTo(x + 60, GY); c.lineTo(x + 26, GY); c.closePath(); c.fill(); }
     for (x = 7020; x < 9180; x += 34 + (r() * 40 | 0)) { for (k = 0; k < 5; k++) { var an = -Math.PI / 2 + (k - 2) * 0.5; P.line(x, GY, x + Math.cos(an) * 10, GY + Math.sin(an) * 12, 1, k % 2 ? GRASS[0] : GRASS[2]); } }      // シダ
-    flag(P, 7890, GY); flag(P, 8450, GY);
+    flag(P, 7940, GY); flag(P, 8450, GY);
     // 岬
     for (x = 9220; x < 11000; x += 130) { z = x + (r() * 60 | 0); if (S.ground.some(function (g) { return z > g[0] + 20 && z < g[1] - 20; })) { if (r() < 0.5) adan(P, r, z, GY); else hibiscus(P, r, z, GY, 30); } }
     flag(P, 10300, GY); flag(P, 10840, GY); barricade(P, 10600);
@@ -345,10 +345,11 @@
       if (b < S.len) { P.rect(b - 5, GY, 5, R.H - GY, ROCK[3]); P.rect(b - 5, GY, 5, 2, ROCK[2]); for (q = GY + 6; q < R.H; q += 8) P.rect(b - 4, q, 3, 2, ROCK[4]); }      // 入り江のふちの岩
       if (a > 0) { P.rect(a, GY, 5, R.H - GY, ROCK[3]); P.rect(a, GY, 5, 2, ROCK[2]); for (q = GY + 4; q < R.H; q += 8) P.rect(a + 1, q, 3, 2, ROCK[4]); }
     });
+    if (R.ChabMaze) R.ChabMaze.paint(P, c, R.rng(4190), S);      // 地下の洞くつ・道の穴・地底の川・石碑（82_chabana_maze.js）
     // ---- 段・板・足場・とげ・立て札 ----
     S.blocks.forEach(function (b) { if (b === TREE) return; if (zone(b[0]) === 'town') crate(P, b[0], GY - b[2], b[1], b[2]); else if (zone(b[0]) === 'forest') { stone(P, r, b[0], GY - b[2], b[1], b[2]); P.rect(b[0], GY - b[2], b[1], 3, GRASS[0]); P.rect(b[0], GY - b[2], b[1], 1, GRASS[1]); } else stone(P, r, b[0], GY - b[2], b[1], b[2]); });
     SLABS.forEach(function (s) { if (s[3] === 'roof') roof(P, r, s); else cliff(P, r, s); });
-    S.plats.forEach(function (p) { z = zone(p[0]); if (z === 'forest') branch(P, r, p[0], p[1], p[2]); else ledge(P, r, p[0], p[1], p[2], z); });
+    S.plats.forEach(function (p) { z = zone(p[0]); if (p[1] > GY && R.ChabMaze) R.ChabMaze.ledge(P, r, p); else if (z === 'forest') branch(P, r, p[0], p[1], p[2]); else ledge(P, r, p[0], p[1], p[2], z); });
     S.spikes.forEach(function (q) { if (zone(q[0]) === 'forest') thorns(P, r, q[0], q[1]); else urchin(P, r, q[0], q[1]); });
     S.signs.forEach(function (q) { P.rect(q[0] + 4, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0] + 55, GY - 44, 3, 44, '#7a5a38'); P.rect(q[0], GY - 72, 62, 30, '#5a4028'); P.rect(q[0] + 2, GY - 70, 58, 26, '#fbf4e0'); P.rect(q[0] + 2, GY - 70, 58, 2, '#e8283c'); P.disc(q[0] + 56, GY - 72, 3, '#e8283c'); P.px(q[0] + 56, GY - 72, '#ffd36a'); });
     return cv;
@@ -357,8 +358,9 @@
   // ================= 進行 =================
   function st() { return G.chb || (G.chb = { flee: [], hint: {}, friend: null, splash: 0 }); }
   function start(fromCheckpoint) {
-    var keep = fromCheckpoint && G.chb ? G.chb.hint : {}, oldK = G.chb ? G.chb.k : null;
+    var keep = fromCheckpoint && G.chb ? G.chb.hint : {}, oldK = G.chb ? G.chb.k : null, oldM = G.chb ? G.chb.m : null;
     G.chb = { flee: [], hint: keep, friend: null, splash: 0 };
+    if (R.ChabMaze) { R.ChabMaze.init(G.S); R.ChabMaze.start(fromCheckpoint, oldM); }      // 迷路: 地下の洞くつ・鍵と大門・抜け道（82_chabana_maze.js）
     if (R.ChabTrick) R.ChabTrick.start(fromCheckpoint, oldK);      // トリッキーな仕掛け（82_chabana_trick.js）
     for (var i = 0; i < NPCS.length; i++) G.chb.flee[i] = G.storyDone && G.storyDone[i] ? 999 : 0;      // もう会った所には、立っていない
     if (!fromCheckpoint) { G.hibiMet = false; G.hibiHint = null; }
@@ -370,6 +372,7 @@
     if (G.state !== 'play') return;
     if (R.ChabVine) R.ChabVine.update(X);      // つるの仕掛け（82_chabana_vine.js）
     if (R.ChabTrick) R.ChabTrick.update(X);      // トリッキーな仕掛け（82_chabana_trick.js）
+    if (R.ChabMaze) R.ChabMaze.update(X);      // 迷路（82_chabana_maze.js）
     // 入り江に落ちた: 波にさらわれて、岸へ戻る（やり直しにはしない）
     if (p.y > WY + 14 && overWater(p.x) && !G.bossDefeated) {
       var c = p.chars[p.who];
@@ -403,6 +406,7 @@
   // 入り江のきらめき（55_render.js の renderMid から。地形の絵の上に、少しだけ動くものを足す）
   function draw(fg, cam) {
     var g = G.S.ground, i, k, x0, x1, x;
+    if (R.ChabMaze) R.ChabMaze.draw(fg, cam);      // 迷路: 花びら・鍵・抜け道・大門（82_chabana_maze.js）
     if (R.ChabTrick) R.ChabTrick.draw(fg, cam);      // トリッキーな仕掛け（82_chabana_trick.js）
     if (R.ChabVine) R.ChabVine.draw(fg, cam);      // つる・木の実（82_chabana_vine.js）
     for (i = 0; i + 1 < g.length; i++) {

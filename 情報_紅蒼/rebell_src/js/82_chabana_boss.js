@@ -14,7 +14,7 @@
   'use strict';
   var R = window.REBELL, G = R.game, GY = R.GY, clamp = R.clamp, rand = R.rand, sign = R.sign, PI = Math.PI;
   var D = window.REBELL_HIBI, SP = null, X = null, icons = null;
-  var HP = 1000, STAGGER = 60, K = 0.7;
+  var HP = 1000, STAGGER = 60, K = 0.58, RS = K / 0.7;      // K = 絵の倍率（2026-12-10「一回り小さく」で 0.7 → 0.58）。RS = 技の当たりの箱も、同じ割合で縮める
   var WIND = ['#37c8e6', '#a8f4ff', '#ffffff'];
   if (D) {
     var im0 = new Image();
@@ -31,7 +31,7 @@
   function rage(e) { return e.phase >= 2; }
   function go(e, st) { e.st = st; e.stT = 0; e.mv = null; e.mvName = ''; e.q = {}; }
   function faceTo(e, p) { e.face = p.x >= e.x ? 1 : -1; }
-  function hbox(e, b) { return { x: e.face > 0 ? e.x + b[0] : e.x - b[0] - b[2], y: e.y + b[1], w: b[2], h: b[3] }; }
+  function hbox(e, b) { var x0 = b[0] * RS, w = b[2] * RS; return { x: e.face > 0 ? e.x + x0 : e.x - x0 - w, y: e.y + b[1] * RS, w: w, h: b[3] * RS }; }
   function strike(e, b, dmg, big) { return R.overlap(hbox(e, b), X.box(G.pl)) && X.hurtPlayer(dmg, e.face, !!big); }
   function ghost(e, life) { if (e.fr) e.trail.push({ f: e.fr, x: e.x, y: e.y, face: e.face, t: 0, life: life || 12 }); }
   function breeze(e, n) { for (var i = 0; i < n; i++) X.part(e.x + rand(-12, 12), e.y - rand(0, 34), rand(-1.4, 1.4), rand(-1.2, -0.2), rand(12, 22), i % 2 ? WIND[1] : WIND[0], 2, 0, true); }
@@ -107,7 +107,7 @@
           if (e.x <= A[0] + 16 && q.dir < 0) { q.dir = 1; X.shake(3); R.snd('land'); }
           else if (e.x >= A[1] - 16 && q.dir > 0) { q.dir = -1; X.shake(3); R.snd('land'); }
           if (t % 3 === 0) breeze(e, 2); if (t % 14 === 0) R.snd('whoosh');
-          if (R.overlap({ x: e.x - 26, y: e.y - 40, w: 52, h: 40 }, X.box(p))) X.hurtPlayer(12, q.dir, true);
+          if (R.overlap({ x: e.x - 26 * RS, y: e.y - 40 * RS, w: 52 * RS, h: 40 * RS }, X.box(p))) X.hurtPlayer(12, q.dir, true);
           return;
         }
         e.vx *= 0.8; e.fr = F('hurt', 2); q.dizzy = true;      // 目を回す
@@ -296,7 +296,7 @@
   }
   function init(e) {
     if (!SP) return false;
-    e.w = 14; e.h = 30; e.hp = e.max = HP; e.exp = 220; e.armor = true;
+    e.w = 12; e.h = 25; e.hp = e.max = HP; e.exp = 220; e.armor = true;
     e.phase = 1; e.st = 'intro'; e.stT = 0; e.cd = 60; e.q = {}; e.mv = null; e.mvName = ''; e.last = '';
     e.gHits = 0; e.gT = 0; e.gp = 0; e.gCd = 200; e.trail = []; e.fr = null; e.warn = false; e.pending = false; e.animT = 0;
     e.onHit = onHit; e.afterHit = afterHit; e.onKill = onKill; e.upd = update;
@@ -318,7 +318,7 @@
     else f = F('idle', (n.t >> 4) % 3);
     if (n.st !== 'run') shadow(g, n.x - cam, n.y);
     put(g, f.c, n.x - cam, n.y, n.face, f);
-    if (n.st === 'wait' && G.state === 'play' && (G.t >> 4) % 2) { g.fillStyle = '#ffffff'; g.fillRect(n.x - cam - 0.5, n.y - 48, 1.5, 4); g.fillRect(n.x - cam - 0.5, n.y - 42.5, 1.5, 1.5); }      // 「！」
+    if (n.st === 'wait' && G.state === 'play' && (G.t >> 4) % 2) { g.fillStyle = '#ffffff'; g.fillRect(n.x - cam - 0.5, n.y - 41, 1.5, 4); g.fillRect(n.x - cam - 0.5, n.y - 35.5, 1.5, 1.5); }      // 「！」
   }
   function drawHi(g, cam) {
     drawNpc(g, cam);
@@ -332,7 +332,7 @@
     put(g, e.flash > 0 && (e.flash >> 1) % 2 === 0 ? R.tinted(f, '#ffffff') : f.c, x, y, e.face, f);
     if (rage(e) && e.st !== 'die') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.14 + 0.06 * Math.sin(G.t * 0.22); put(g, R.tinted(f, '#5fd8ff'), x, y, e.face, f); g.restore(); }
     if (e.st === 'stagger' || (e.st === 'move' && e.q && e.q.dizzy)) {
-      for (i = 0; i < 3; i++) { var a = G.t * 0.16 + i * 2.09; g.fillStyle = i % 2 ? '#ffe04a' : '#ffffff'; g.fillRect(Math.round(x + Math.cos(a) * 8), Math.round(y - 34 + Math.sin(a) * 2), 1.5, 1.5); }
+      for (i = 0; i < 3; i++) { var a = G.t * 0.16 + i * 2.09; g.fillStyle = i % 2 ? '#ffe04a' : '#ffffff'; g.fillRect(Math.round(x + Math.cos(a) * 8), Math.round(y - 28 + Math.sin(a) * 2), 1.5, 1.5); }
     }
     if (e.warn && (G.t >> 2) % 2) {
       var hy = Math.round(y - e.h - 14);

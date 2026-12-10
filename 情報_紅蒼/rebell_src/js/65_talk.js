@@ -1134,6 +1134,14 @@
       { who: 'saki', face: 'normal', text: ['町は、上の屋根づたいでも、下の通りでも進めそうです。', 'お好きな道で、追いかけましょう。'] },
       { who: 'kurenai', face: 'grin', text: ['へへっ、どっちも楽しそう！'] }
     ],
+    // 町の入口の石碑（2026-12-10、迷路にしたとき。82_chabana_maze.js。文は私の解釈）
+    chabana_keys: [
+      { who: 'kurenai', face: 'surprise', text: ['あれ？　石碑がある。', '花と、貝と、星の印……？'] },
+      { who: 'saki', face: 'normal', text: ['読んでみますね。', '「岬の大門は、島の鍵 三つで開く。', '　花は町の下に、貝は森の下に、星は大きなガジュマルの上に」'] },
+      { who: 'aoi', face: 'puzzled', text: ['岬へ抜けるには、鍵が三つ要るんだね。', '町の下……どこかに、入口があるのかな。'] },
+      { who: 'aoi', face: 'normal', text: ['……見て。赤い花びらが落ちてる。', 'あの子が通った跡かも。'] },
+      { who: 'kurenai', face: 'grin', text: ['よーし、鍵さがしだ！', '花びらをたどって、あの子も追いかけちゃお！'] }
+    ],
     // 浜の入口: 崖の上に立っている（NPCS[1]）
     chabana_beach: [
       { who: 'hibi', face: 'anger', text: ['まだ来る……！', 'アンタたち、帝国の仲間でしょ！'] },
