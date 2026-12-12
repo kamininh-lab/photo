@@ -1261,6 +1261,74 @@
       { who: 'saki', face: 'resolve', text: ['私も、ご一緒します。', '洞くつの生きものなら、まかせてください。'] },
       { who: 'kurenai', face: 'cheer', text: ['うん！　いこう、蒼！'] },
       { who: 'aoi', face: 'smile', text: ['うん。……二人とも、気をつけてね。'] }
+    ],
+    // 第4章 第4話「赤崎鍾乳洞」（84_tdef.js。島の水を守るタワーディフェンス。2026-12-13）。
+    //   ユーザーの答え: 話の軸 = 島の水を守る・十五夜踊りの雨乞い・鍾乳石の名所・1965 年の発見 ／ 出る人 = 中橋姉妹と大倉 咲（与論島の子・たまりんは出さない）／ 山場 = 根の本体と決着。
+    //   台詞に入れた事実（調べて確かめたもの）: 入口は窪地（ドリーネ）の底 ／ 与論島は隆起サンゴ礁の島で、雨が石灰岩にしみこみ、地下水が鍾乳洞を作った ／
+    //     島の水道は地下水（井戸）で、町が条例で守っている ／ 城跡の地主神社の与論十五夜踊りは、雨乞いの踊りから始まる ／
+    //     1965 年に大学の探検部の学生が見つけて調べたのが始まり ／ 本洞 120m・北支洞 130m・南支洞 20m ／ 百合ヶ浜は大金久海岸の沖に、大潮の干潮のときだけ現れる。
+    //   台詞・筋（根が地下の水に瘴気を流そうとしている・レオナが水脈の口に結界を張る・コウモリが力を貸す・帝国が奥へ道を掘った・
+    //     終わりに帝国の本隊が百合ヶ浜の沖に現れる）は、私の解釈。
+    //   ev: 'sisters' = 姉妹が洞の口から歩いてくる。'boss' = 根の本体が現れる。'clean' = 水脈が青く澄んで、光の柱が立つ。
+    akasaki: [
+      { who: 'kurenai', face: 'wonder', text: ['地面が、すり鉢みたいにへこんでる！', 'その底に、洞くつの口……。'] },
+      { who: 'saki', face: 'normal', text: ['ドリーネ、という窪地です。', '雨水が、石灰岩をとかしてできます。'] },
+      { who: 'aoi', face: 'normal', text: ['中から、冷たい風……。', '城跡と同じ、いやな気配がするね。'] },
+      { who: 'himari', face: 'relief', ev: 'sisters', text: ['お、追いつきました……！', '紅ちゃん、蒼ちゃん！'] },
+      { who: 'kurenai', face: 'cheer', text: ['ひまり！　レオナ！', '記録は、もう送れたの？'] },
+      { who: 'leona', face: 'smile', text: ['先生には、ちゃんと届いたわ。', '……それより、これを見て。'] },
+      { who: 'leona', face: 'focus', text: ['根は、洞くつの奥から、', '島の地下の水をねらっているわ。'] },
+      { who: 'aoi', face: 'puzzled', text: ['地下の水……？', '地面の下を、水が流れているの？'] },
+      { who: 'himari', face: 'gentle', text: ['与論島は、サンゴ礁が', '持ち上がってできた島なんです。'] },
+      { who: 'himari', face: 'think', text: ['雨は石灰岩にしみこんで、地下へ。', 'その水が、この洞くつを作りました。'] },
+      { who: 'saki', face: 'serious', text: ['島の飲み水は、その地下の水です。', '町ぐるみで、大切に守っているそうです。'] },
+      { who: 'himari', face: 'smile', text: ['城跡の地主神社の十五夜踊りも、', '雨を願う踊りから始まるんですよ。'] },
+      { who: 'kurenai', face: 'warm', text: ['雨を願う踊り……。', '島の水は、みんなの宝物なんだね。'] },
+      { who: 'leona', face: 'resolve', text: ['その水に、根が瘴気を流しこむ。', 'そうなれば、島じゅうの水がにごるわ。'] },
+      { who: 'kurenai', face: 'serious', text: ['そんなの、ぜったいだめ！', 'どうすれば止められるの？'] },
+      { who: 'leona', face: 'idea', text: ['水脈の口に、私が結界を張る。', '張り終えるまで、魔物を近づけないで。'] },
+      { who: 'himari', face: 'resolve', text: ['私の撮影機も、使ってください。', 'フラッシュで、魔物の足を止めます。'] },
+      { who: 'leona', face: 'normal', text: ['私の結界柱は、光の弾を撃つわ。', '光る足場に置けば、ひとりでに動く。'] },
+      { who: 'saki', face: 'smile', text: ['洞くつのコウモリたちも、', '力を貸してくれるそうです。'] },
+      { who: 'kurenai', face: 'grin', text: ['道具を置いて、みんなで守る……。', 'へへっ、チーム戦だね！'] },
+      { who: 'aoi', face: 'tease', text: ['紅は、置く前に走りださないでね。'] },
+      { who: 'kurenai', face: 'tehe', text: ['うっ……き、気をつけます。'] },
+      { who: 'aoi', face: 'cool', text: ['うん。島の水、守りきろう。'] },
+      { who: 'kurenai', face: 'cheer', text: ['よーし！　一体も通さないよ！'] }
+    ],
+    akasaki_boss: [
+      { who: 'himari', face: 'wonder', text: ['……あれ？　この先の道、', '洞くつの記録に、ありません。'] },
+      { who: 'aoi', face: 'puzzled', text: ['記録……？'] },
+      { who: 'himari', face: 'think', text: ['この洞くつは、1965 年に、大学の', '探検部の学生さんが見つけたんです。'] },
+      { who: 'himari', face: 'focus', text: ['本洞が 120 メートル、北の支洞が 130、', '南の支洞が 20。……ここは、どれでもない。'] },
+      { who: 'leona', face: 'focus', text: ['壁の掘りあとが、新しいわ。', '帝国が、根を通すために掘った道ね。'] },
+      { who: 'saki', face: 'trouble', text: ['コウモリたちが、', 'この先をこわがっています……。'] },
+      { who: 'kurenai', face: 'serious', ev: 'boss', text: ['……っ！　奥で、', '何か大きいのが動いた！'] },
+      { who: 'leona', face: 'surprise', text: ['あれが、根の本体……！', '城跡の主より、ずっと大きい。'] },
+      { who: 'aoi', face: 'normal', text: ['うしろには、いちばん大きな水脈。', 'ここを抜かれたら、終わりだね。'] },
+      { who: 'leona', face: 'cast', text: ['結界は、ここで仕上げる。', '本体は、根で道具をしばってくるわ。'] },
+      { who: 'himari', face: 'resolve', text: ['しばられたら、斬ってください。', '記録は、最後まで撮りつづけます。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、これが最後！', '島の水は、あたしたちが守る！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。最後は、二人でね。'] }
+    ],
+    akasaki_end: [
+      { who: 'kurenai', face: 'cheer', text: ['やったー！', '根の本体、止まったよ！'] },
+      { who: 'leona', face: 'relief', text: ['……結界、仕上がったわ。', '水脈の瘴気が、引いていく。'] },
+      { who: 'aoi', face: 'relief', ev: 'clean', text: ['見て。水が、青く澄んでいく……。'] },
+      { who: 'saki', face: 'joy', text: ['コウモリたちも、よろこんでいます。', 'みなさん、おけがはありませんか？'] },
+      { who: 'himari', face: 'joy', text: ['……撮れました。', '島の水が、元にもどるところまで。'] },
+      { who: 'kurenai', face: 'warm', text: ['天井から、しずくが落ちてる。', 'この一粒ずつが、島の水になるんだね。'] },
+      { who: 'aoi', face: 'shy', text: ['うん。長い長い時間をかけて、ね。'] },
+      { who: 'kurenai', face: 'grin', text: ['雨を願う踊り、あたしも見てみたいな。', 'ぜんぶ終わったら、みんなで！'] },
+      { who: 'leona', face: 'shy', text: ['……ま、まあ、悪くないわね。'] },
+      { who: 'himari', face: 'smile', text: ['ふふ。レオナ、楽しみなんですね。'] },
+      { who: 'leona', face: 'irritated', text: ['ひまりっ！'] },
+      { who: 'leona', face: 'focus', text: ['……待って。装置に、別の反応。', '島の東の沖に、帝国の本隊よ。'] },
+      { who: 'saki', face: 'serious', text: ['東の沖……大金久海岸の先ですね。', 'そこには、百合ヶ浜があります。'] },
+      { who: 'himari', face: 'think', text: ['大潮の干潮のときだけ現れる、', 'まぼろしの砂浜……。'] },
+      { who: 'aoi', face: 'normal', text: ['根を失った帝国が、', '次に何をするつもりなのか……。'] },
+      { who: 'kurenai', face: 'resolve', text: ['行けば分かるよ！', '次は、百合ヶ浜だ！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。いこう、紅。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
