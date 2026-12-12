@@ -74,6 +74,15 @@
   #touch.gull button[data-act="jump"], #touch.gull button[data-act="special"] { font-size: 0; border-color: rgba(191,246,255,.9); }
   #touch.gull button[data-act="jump"]::after { content: "羽ばたく"; font-size: 2.0vmin; }
   #touch.gull button[data-act="special"]::after { content: "交錯"; font-size: 2.2vmin; }
+  /* 魔物の源泉を封じるパズル（第4章 第3話 与論城跡。83_seal.js）の間（2026-12-12）: 十字（▲ つき。2 つ同時でななめ）で歩く・向く。
+     「攻撃」= 目の前を開ける（魔物を斬る）、「特技」= 札、「跳ぶ」= まわりをまとめて開ける、「遠距離」= ひまりの撮影。ダッシュ・交錯・晶は使わない（90_main.js が seal を付ける） */
+  #touch.seal button[data-act="up"] { display: block; }
+  #touch.seal button[data-act="dash"], #touch.seal button[data-act="cross"], #touch.seal button[data-act="crystal"] { display: none; }
+  #touch.seal button[data-act="attack"], #touch.seal button[data-act="special"], #touch.seal button[data-act="jump"], #touch.seal button[data-act="shot"] { font-size: 0; border-color: rgba(192,112,255,.9); }
+  #touch.seal button[data-act="attack"]::after { content: "開ける"; font-size: 2.2vmin; }
+  #touch.seal button[data-act="special"]::after { content: "札"; font-size: 2.4vmin; }
+  #touch.seal button[data-act="jump"]::after { content: "まとめ"; font-size: 2.2vmin; }
+  #touch.seal button[data-act="shot"]::after { content: "撮影"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
