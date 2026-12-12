@@ -10298,7 +10298,13 @@ ESC.init = function () {
   $('escGo').onclick = () => ESC.resume();
   $('escEasy').onclick = () => { CF.sp = 0; CF.calm = 1; applyEnv(); toast('酔いにくい設定にしました', '歩く速さ：ゆっくり、画面の動き：ひかえめ'); };
   $('escRst').onclick = () => { if (confirm('鍵も文書も、はじめからやり直しますか？')) { ESC.reset(); location.reload(); } };
-  if (ESC.embedded) { const b = document.createElement('button'); b.className = 'sm'; b.textContent = 'REBELL へもどる'; b.onclick = () => { try { parent.postMessage({ type: 'rebell-escape', event: 'quit' }, '*'); } catch (e) { /* 何もしない */ } }; $('escPB').appendChild(b); }
+  // REBELL の中で開いたとき: 「マップへもどる」（もとの「REBELL へもどる」。マップへ直接）と「タイトルに戻る」（2026-12-12 の要望: ポーズからタイトルへ。本編のポーズのメニューと同じ項目）。
+  //   どちらも、進み具合はこのページが覚えている（鍵を手に入れた所から続く）
+  if (ESC.embedded) {
+    for (const [label, ev] of [['マップへもどる', 'quit'], ['タイトルに戻る', 'title']]) {
+      const b = document.createElement('button'); b.className = 'sm'; b.textContent = label; b.onclick = () => { try { parent.postMessage({ type: 'rebell-escape', event: ev }, '*'); } catch (e) { /* 何もしない */ } }; $('escPB').appendChild(b);
+    }
+  }
   ESC.objText();
   window.ESC = ESC; window.ESCD = { NV, nvNear, nvPath, escLos, OBJ: ESC_OBJ, START: ESC_START, DYN, escGuardTick, escResetGuard, CF_SP, EYES: ESC_EYES, DOCS: ESC_DOCS, escThrow, CABS: ESC_CABS, PASS: ESC_PASS, escAct, escActFind, escTakedown, escHide, escPassUse, escCloud, escBombThrow, escCloak, escAlarm, escDroneAlarm, escSolidAt,
     BL: ESC_BL, escBlade, escParry, escParryTarget, escTakeTarget };

@@ -185,6 +185,7 @@
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) pm.click = true; else pm.sel = 0;
   }
   R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };      // 確認用
+  R.toTitle = toTitle;      // 外伝「このみ姫の脱出」のポーズ画面の「タイトルに戻る」から（79_hime_escape.js）
 
   function update() {
     I.poll();

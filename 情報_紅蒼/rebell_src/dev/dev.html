@@ -31988,6 +31988,7 @@ function onMsg(e) {
 var d = e && e.data; if (!d || d.type !== 'rebell-escape' || !Z) return;
 if (d.event === 'clear') { res = { time: d.time || 0, caught: d.caught || 0 }; close(); Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm('clear'); }
 else if (d.event === 'quit') quit();
+else if (d.event === 'title') { if (R.toTitle) R.toTitle(); else quit(); }
 }
 window.addEventListener('message', onMsg);
 R.HimeEsc = {
@@ -35300,6 +35301,7 @@ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * 
 if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) pm.click = true; else pm.sel = 0;
 }
 R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };
+R.toTitle = toTitle;
 function update() {
 I.poll();
 if (pauseMenu()) return;
