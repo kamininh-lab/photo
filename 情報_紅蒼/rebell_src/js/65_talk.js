@@ -1193,6 +1193,74 @@
       { who: 'hibi', face: 'grin', text: ['ふふん。', '城跡まで、ついてこられたら教えてあげる！'] },
       { who: 'aoi', face: 'tease', text: ['ふふっ。', 'また、追いかけっこだね。'] },
       { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] }
+    ],
+    // 第4章 第3話「与論城跡」（83_seal.js。魔物の源泉を封じる、マインスイーパー型のパズル。2026-12-12）。
+    //   ユーザーの指定: 双子の中橋姉妹（ひまり = 姉・記録と観察、レオナ = 妹・魔科学オペレーター）が、主人公のサポートをする ／ 二人は玉龍学園の同級生 ／
+    //     ハイビスカスの子は、この話には出さない ／ ひまりは「撮影」、レオナは「結界」で助ける ／ 最後は「源泉の主」とパズルで決着。
+    //   台詞・口調・呼び方（ひまり = ていねいで控えめ「紅ちゃん」「蒼ちゃん」、レオナ = 気丈「やれやれ」）・三ノ宮先生のたのみで来たこと・
+    //     あの子が島の人を遠ざけに行ったこと・源泉の「根」が赤崎鍾乳洞へ続くことは、私の解釈。
+    //   ev: 'sisters' = 姉妹が石垣のかげから歩いてくる。'boss' = 源泉の主が現れる。'root' = 封じた源泉の下から、根のすじが光る。
+    //   himari の face（09_nakahashi_art.js）: normal / smile / gentle / shy / trouble / think / wonder / focus / surprise / resolve / relief / sad / trust / joy
+    //   leona の face: normal / smile / resolve / surprise / focus / shy / anger / sad / irritated / cast / idea / sigh / relief
+    yoronjo: [
+      { who: 'kurenai', face: 'wonder', text: ['ここが、与論城跡……。', 'あれ？　あの子、いないね。'] },
+      { who: 'saki', face: 'normal', text: ['ふもとの集落へ、走っていきました。', '島の人を、城跡から遠ざけるそうです。'] },
+      { who: 'aoi', face: 'normal', text: ['……石だたみから、いやな気配がする。', '帝国が運びこんだ物は、この下ね。'] },
+      { who: 'kurenai', face: 'serious', text: ['地面の下で、何か動いてる……！'] },
+      { who: 'himari', face: 'surprise', ev: 'sisters', text: ['ま、待ってください！', 'そこから先は、踏んではだめです！'] },
+      { who: 'kurenai', face: 'surprise', text: ['えっ！？　その声……', 'ひまり！？'] },
+      { who: 'leona', face: 'sigh', text: ['……やれやれ。やっと来たわね。', '紅、蒼。待ちくたびれたわよ。'] },
+      { who: 'aoi', face: 'surprise', text: ['レオナも……！', 'どうして、二人が与論島に？'] },
+      { who: 'himari', face: 'gentle', text: ['三ノ宮先生に、たのまれたんです。', '封鎖の前の、最後の船で来ました。'] },
+      { who: 'leona', face: 'normal', text: ['帝国が、城跡に何か埋めたって聞いてね。', '三日かけて、調べていたの。'] },
+      { who: 'kurenai', face: 'cheer', text: ['わあ、玉龍学園の仲間だ！', 'こんな所で会えるなんて！'] },
+      { who: 'saki', face: 'smile', text: ['大倉 咲です。', 'お二人のことは、先生から聞いています。'] },
+      { who: 'himari', face: 'smile', text: ['中橋 ひまりです。', 'こちらは、双子の妹のレオナ。'] },
+      { who: 'leona', face: 'focus', text: ['あいさつは、あと。これを見て。', '石だたみの下の、反応よ。'] },
+      { who: 'leona', face: 'idea', text: ['帝国が埋めたのは「魔物の源泉」。', '踏めばあふれて、魔物が湧き出すわ。'] },
+      { who: 'aoi', face: 'puzzled', text: ['どこに埋まっているかは、', '分からないの？'] },
+      { who: 'himari', face: 'focus', text: ['開けたマスに、数字が浮かびます。', 'まわり 8 マスにある、源泉の数です。'] },
+      { who: 'leona', face: 'resolve', text: ['安全なマスを全部開ければ、', '私の装置で、まとめて封じられる。'] },
+      { who: 'kurenai', face: 'grin', text: ['数字を読んで、源泉をよける……。', 'へへっ、頭を使うやつだね！'] },
+      { who: 'aoi', face: 'tease', text: ['紅、いきなり踏まないでね。'] },
+      { who: 'kurenai', face: 'tehe', text: ['う……気をつけます。'] },
+      { who: 'himari', face: 'resolve', text: ['迷ったら、私が写して確かめます。', '記録は、うそをつきませんから。'] },
+      { who: 'leona', face: 'smile', text: ['まちがえても、一度だけなら', '私の結界で、止めてあげる。'] },
+      { who: 'kurenai', face: 'cheer', text: ['よーし！　城跡の源泉、', 'ぜんぶ封じちゃおう！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。いこう、紅。'] }
+    ],
+    yoronjo_boss: [
+      { who: 'aoi', face: 'normal', text: ['ここが、城の頂……。', '石垣の向こうに、海が見えるね。'] },
+      { who: 'leona', face: 'focus', text: ['反応が、けたちがいに大きい。', '……来るわよ。下がって！'] },
+      { who: 'himari', face: 'surprise', ev: 'boss', text: ['あ、あれは……！', '源泉から、大きな影が……！'] },
+      { who: 'kurenai', face: 'surprise', text: ['で、でっかい！', 'あれも、魔物！？'] },
+      { who: 'leona', face: 'resolve', text: ['源泉の主よ。まわりの源泉から、', '力を吸い上げているわ。'] },
+      { who: 'aoi', face: 'puzzled', text: ['斬っても、止まらない……？'] },
+      { who: 'himari', face: 'resolve', text: ['はい。でも、源泉を全部封じれば、', '力のもとが、なくなります。'] },
+      { who: 'leona', face: 'cast', text: ['主は、爪と霧でじゃまをしてくる。', '動きは、私が読むわ。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、やることは同じ！', '数字を読んで、ぜんぶ封じる！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。最後は、二人でね。'] }
+    ],
+    yoronjo_end: [
+      { who: 'kurenai', face: 'cheer', text: ['やったー！', '源泉、ぜんぶ封じたよ！'] },
+      { who: 'aoi', face: 'relief', text: ['主も、消えていく……。', 'いやな気配が、晴れたね。'] },
+      { who: 'saki', face: 'joy', text: ['みなさん、おけがは……？', 'よかった。すぐ手当てしますね。'] },
+      { who: 'himari', face: 'relief', text: ['……撮れました。', '封印の記録、最後まで。'] },
+      { who: 'leona', face: 'sigh', text: ['やれやれ。計算より、', 'ずっと手こずったわ。'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ。でも、ひまりの写真と', 'レオナの結界、すっごく助かった！'] },
+      { who: 'leona', face: 'shy', text: ['べ、別に。', '理論どおりに、やっただけよ。'] },
+      { who: 'himari', face: 'smile', text: ['ふふ。レオナ、うれしそう。'] },
+      { who: 'leona', face: 'irritated', text: ['ひまりっ！'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。学園にいたころと、', '変わらないね、二人とも。'] },
+      { who: 'leona', face: 'focus', ev: 'root', text: ['……待って。封じた源泉の下に、', 'まだ「根」が残っているわ。'] },
+      { who: 'himari', face: 'think', text: ['根は、島の南東へ続いています。', 'この先は……赤崎の鍾乳洞です。'] },
+      { who: 'aoi', face: 'normal', text: ['帝国は、城跡だけじゃなくて、', '島の地下まで……。'] },
+      { who: 'kurenai', face: 'resolve', text: ['じゃあ、次は鍾乳洞だね！', '根っこから、止めにいこう！'] },
+      { who: 'himari', face: 'trust', text: ['私たちは、この記録を', '三ノ宮先生へ送ります。'] },
+      { who: 'leona', face: 'smile', text: ['終わったら、すぐ追いかけるわ。', '先に行って、紅、蒼。'] },
+      { who: 'saki', face: 'resolve', text: ['私も、ご一緒します。', '洞くつの生きものなら、まかせてください。'] },
+      { who: 'kurenai', face: 'cheer', text: ['うん！　いこう、蒼！'] },
+      { who: 'aoi', face: 'smile', text: ['うん。……二人とも、気をつけてね。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -1244,6 +1312,11 @@
   // 第4章（与論島）の新キャラの子（金髪・ハイビスカスの髪飾り）。名前はまだ決まっていないので、札は「？？？」（2026-12-09 ユーザーの答え「出す（名前は「？？？」）」）。
   //   pics（09_hibi_art.js。make_hibi.py）: cheer / laugh / smile / surprise / anger / grin / fluster / cry / pout / panic / yawn / wink
   WHO.hibi = { side: 1, col: '#ffb24a', dark: '#2a0c08', lite: '#b8482a', mid: '#6e2416', plate: '#5a1c12', name: '？？？', kana: '', en: '???  -  YORON', icon: null, pics: true };
+  // 中橋姉妹（2026-12-12。第4章 第3話 与論城跡から。双子で、ひまりが姉・レオナが妹。玉龍学園の同級生 = ユーザーの答え）。名字が同じなので、札は下の名前（私の解釈）。
+  //   pics（09_nakahashi_art.js。make_nakahashi.py）: himari = normal / smile / gentle / shy / trouble / think / wonder / focus / surprise / resolve / relief / sad / trust / joy
+  //                                                 leona = normal / smile / resolve / surprise / focus / shy / anger / sad / irritated / cast / idea / sigh / relief
+  WHO.himari = { side: -1, col: '#ff9ac8', dark: '#2a0a26', lite: '#8a3a7a', mid: '#5a1c50', plate: '#4a1642', name: 'ひまり', kana: '', en: 'NAKAHASHI HIMARI', icon: null, pics: true };
+  WHO.leona = { side: 1, col: '#9aa8ff', dark: '#0a0c30', lite: '#3a48a8', mid: '#1c2468', plate: '#182058', name: 'レオナ', kana: '', en: 'NAKAHASHI LEONA', icon: null, pics: true };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
@@ -1276,6 +1349,9 @@
     for (k in Ru) PICS['ruiN_' + k] = PICS['rui_' + k];      // 名を明かしたあとも、同じ絵
     var Hb = (window.REBELL_HIBI && window.REBELL_HIBI.pics) || {};      // 与論島の新キャラの子の絵
     for (k in Hb) { im = new Image(); im.src = Hb[k]; PICS['hibi_' + k] = im; }
+    var Hi = (window.REBELL_HIMARI && window.REBELL_HIMARI.pics) || {}, Le = (window.REBELL_LEONA && window.REBELL_LEONA.pics) || {};      // 中橋姉妹の絵
+    for (k in Hi) { im = new Image(); im.src = Hi[k]; PICS['himari_' + k] = im; }
+    for (k in Le) { im = new Image(); im.src = Le[k]; PICS['leona_' + k] = im; }
     var Tm = (window.REBELL_TAMARIN && window.REBELL_TAMARIN.pics) || {};      // たまりんの絵（ない表情は smile で代わる）
     for (k in Tm) { im = new Image(); im.src = Tm[k]; PICS['tamarin_' + k] = im; }
   })();
