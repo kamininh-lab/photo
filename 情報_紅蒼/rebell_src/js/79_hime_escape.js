@@ -38,6 +38,7 @@
     var d = e && e.data; if (!d || d.type !== 'rebell-escape' || !Z) return;
     if (d.event === 'clear') { res = { time: d.time || 0, caught: d.caught || 0 }; close(); Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm('clear'); }
     else if (d.event === 'quit') quit();
+    else if (d.event === 'title') { if (R.toTitle) R.toTitle(); else quit(); }      // ポーズ画面の「タイトルに戻る」（2026-12-12。90_main.js の toTitle が、この外伝を閉じてタイトルへ）
   }
   window.addEventListener('message', onMsg);
   R.HimeEsc = {
