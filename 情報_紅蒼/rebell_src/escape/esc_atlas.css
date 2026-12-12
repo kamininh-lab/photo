@@ -1,0 +1,69 @@
+/* 城内見取図。縦画面では操作欄を下へ。 */
+body.esc #map { z-index:27; }
+body.esc #map .card {
+  width:96vw; height:94vh; height:94dvh; background:#10151d !important; border:1px solid #92815f !important;
+  border-radius:4px; box-shadow:0 15px 58px #000b,0 0 0 4px #10141ada,0 0 0 5px #ad956c60;
+}
+body.esc #mapcv { min-height:0; cursor:grab; touch-action:none; }
+body.esc #mapcv:active { cursor:grabbing; }
+body.esc #map #mapside {
+  flex:none; width:clamp(230px,26vw,300px); padding:clamp(12px,1.4vw,22px); border-left:1px solid #92815f !important;
+  background:linear-gradient(158deg,#1e252b 0,#131923 65%,#17191e); color:#f4e9cf; scrollbar-width:thin; scrollbar-color:#9f906e #10151d;
+}
+#atlasSide { display:grid; gap:clamp(9px,1.9vh,19px); align-content:start; }
+#atlasSide header { display:flex; align-items:center; justify-content:space-between; }
+#atlasSide header strong { font: bold clamp(16px,1.6vw,21px) "Yu Mincho","Hiragino Mincho ProN",serif; color:#e7d0a2; letter-spacing:.14em; }
+body.esc #map #atlasSide button {
+  padding:8px 6px; margin:0; border-radius:3px; border:1px solid #917f5a !important; color:#efe2c3 !important;
+  background:#d9c29a08 !important; font-size:14px; letter-spacing:0; line-height:1.4; min-height:36px;
+}
+body.esc #map #atlasSide button:hover { background:#b3996127 !important; }
+body.esc #map #atlasSide button:active { transform:translateY(1px); }
+body.esc #map #atlasSide button:focus-visible { outline:2px solid #79f0d9; outline-offset:2px; }
+body.esc #map #atlasSide #mapClose { padding:6px 11px; min-width:56px; border-color:#726749 !important; }
+body.esc #map #atlasSide #atlasHere, body.esc #map #atlasSide #atlasGoal {
+  color:var(--mark) !important; border:none !important; border-left:2px solid var(--mark) !important;
+  padding:8px 12px; text-align:left; min-width:0; border-radius:0; display:grid; gap:3px;
+}
+#atlasHere { --mark:#79f0d9; }
+#atlasGoal { --mark:#ffda8a; }
+#atlasSide b { font-size:12px; font-weight:600; letter-spacing:.08em; }
+#atlasSide span { font-size:clamp(14px,1.45vw,19px); color:#f4ecdb; font-weight:600; }
+#atlasSide small { font-size:13px; color:#c4c1b8; }
+#atlasSide #floors, #atlasZoom { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+#atlasZoom { grid-template-columns:1fr 2fr 1fr; }
+body.esc #map #atlasSide #floors button { position:relative; padding:8px 2px 12px; }
+body.esc #map #atlasSide #floors button.sel { background:#584c35 !important; border-color:#e5c887 !important; color:#fff5da !important; }
+#atlasSide .hasHere::before, #atlasSide .hasGoal::after { content:""; position:absolute; bottom:4px; width:5px; height:5px; }
+#atlasSide .hasHere::before { left:calc(50% - 6px); background:#79f0d9; clip-path:polygon(0% 100%,50% 0%,100% 100%); }
+#atlasSide .hasGoal::after { left:calc(50% + 1px); transform:rotate(45deg); background:#ffda8a; }
+body.esc #map #atlasSide #atlasGuide[aria-pressed=true] { color:#93ffeb !important; border-color:#5ca393 !important; background:#20413e !important; }
+#atlasHint { font-size:13px; color:#c1c8c7; line-height:1.6; min-height:3.2em; }
+@media(max-height:560px) and (orientation:landscape) {
+  body.esc #map #mapside { width:clamp(200px,31vw,270px); padding:8px 10px; }
+  #atlasSide { gap:6px; }
+  #atlasSide header strong { font-size:15px; }
+  body.esc #map #atlasSide #atlasHere, body.esc #map #atlasSide #atlasGoal { grid-template-columns:auto 1fr; padding:4px 8px; gap:0 8px; }
+  #atlasSide b { font-size:11px; }
+  #atlasSide span { font-size:13px; text-align:right; }
+  #atlasSide small { grid-column:1/-1; text-align:right; font-size:11px; }
+  body.esc #map #atlasSide button { padding:4px; min-height:31px; font-size:13px; }
+  body.esc #map #atlasSide #floors button { padding:4px 1px 10px; }
+  #atlasHint { font-size:12px; line-height:1.35; min-height:2.7em; }
+}
+@media(max-width:700px) and (orientation:portrait) {
+  body.esc #map .card { flex-direction:column; height:96vh; height:96dvh; }
+  body.esc #mapcv { width:100%; height:0; flex:1 1 0%; }
+  body.esc #map #mapside {
+    width:100%; max-height:49%; padding:10px 12px; border-left:0 !important; border-top:1px solid #92815f;
+  }
+  #atlasSide { grid-template-columns:1fr 1fr; gap:8px; }
+  #atlasSide header, #atlasFloors, #atlasHint { grid-column:1/-1; }
+  #atlasZoom { grid-row:4; grid-column:2; }
+  #atlasSide span { font-size:14px; }
+  #atlasSide small { font-size:11px; }
+  #atlasSide b { font-size:11px; }
+  #atlasHint { min-height:1em; line-height:1.4; font-size:12px; }
+  body.esc #map #atlasSide #atlasHere, body.esc #map #atlasSide #atlasGoal { padding:5px 7px; gap:0; }
+  body.esc #map #atlasSide button { padding:6px 2px; min-height:35px; font-size:13px; }
+}

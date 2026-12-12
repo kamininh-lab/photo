@@ -197,5 +197,5 @@
   function start() { if (started || !document.body) return; started = true; build(); watch(); }
   window.addEventListener('DOMContentLoaded', start);
   if (document.readyState !== 'loading') start();
-  R.Save = { has: has, cont: cont, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
+  R.Save = { has: has, cont: cont, now: autosave, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
 })();
