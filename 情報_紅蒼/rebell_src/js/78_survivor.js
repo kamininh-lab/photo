@@ -2302,6 +2302,7 @@
     overInfo: function (g, a) { overInfo(g, a); },
     pad: 'surv',      // タッチでは、十字（▲ つき）・ダッシュ・交錯（特技のボタン）・交代。決めるのは「攻撃」（90_main.js・template.html の #touch.surv）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'surv'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       setup();
       rng = seedN === null ? Math.random : R.rng(seedN);

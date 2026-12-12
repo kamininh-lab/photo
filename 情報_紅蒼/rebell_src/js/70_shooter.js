@@ -5144,6 +5144,7 @@ RB.Shooter = {
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },
+  paused: function () { return rbActive && paused && state === "play"; },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
   // R.startStage の最後から。
   //   start(false, talk) = マップから。はじめから。talk = ステージの前の会話の名前（RB.TALKS にあるときだけ。地上の場面 → 空の場面 → 出撃）
   //   start(true) = ゲームオーバーからの「つづける」（R.continueGame。会話なし。二人は全回復ずみ）。中ボスを越えていれば（rbCkpt が 1）、その後から。まだなら最初から

@@ -1,5 +1,5 @@
 # REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
-#   art/参照ゲーム/校内探索.html（3D 一人称で校舎を歩くゲーム）に、rebell_src/escape/ の esc_game.js・esc_talk.js・esc_dread.js・esc_touch.js と esc.css を差しこみ、
+#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図と各 CSS を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 import io, os, re, sys
@@ -43,11 +43,11 @@ rep("disc = smoothstep(0.99900, 0.99925, s)", "disc = smoothstep(0.99560, 0.9961
 rep("dk = 7.0;", "dk = 9.0;")
 rep("rgba(38,120,170,.80)", "rgba(120,8,18,.88)")
 # --- 城の飾り ---
-rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build();\n  buildGrid();")
+rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build(); escAtmosphere.collect();\n  buildGrid();")
 # --- 描画：見張りなど、毎コマ作り直す立体 ---
 rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G);")
 # 煙玉の煙：校舎の半透明のあとに、半透明の板として描く
-rep("  pass('blend');\n", "  pass('blend'); ESC.fx(vp, eye, E, time);\n")
+rep("  pass('blend');\n", "  pass('blend'); escAtmosphere.draw(vp, eye, E, time); ESC.fx(vp, eye, E, time);\n")
 # --- 歩く：速さ・目の高さ・落ちたとき ---
 rep("sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : (run ? S[1] : S[0]);", "sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);")
 # 指のスティック・パッドの左スティック（esc_touch.js の ESC.ax）を、WASD に足す。倒し方が小さいと、ゆっくり歩く（もとの式は、長さが 1 をこえたときだけ 1 にそろえる）
@@ -77,7 +77,7 @@ rep("const C = fan ? { bg: '#efe3c2', bgA: 'rgba(239,227,194,.90)', line: 'rgba(
 rep("g.strokeStyle = fan ? '#6b4a22' : '#1d3557'; g.fillStyle = g.strokeStyle; g.lineWidth = 2;", "g.strokeStyle = fan ? '#ff9a8a' : '#1d3557'; g.fillStyle = g.strokeStyle; g.lineWidth = 2;")
 rep("cell(r, r === ST.room ? '#ffe08a' :", "cell(r, r === ST.room ? '#6a4a2a' :")
 rep("const fill = r === ST.room ? '#ffd24a' :", "const fill = r === ST.room ? '#8a5a30' :")
-rep("drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); }", "drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); ESC.mini(m); }")
+rep("drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); }", "drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, escAtlasOnTrail() ? 3.6 : 1.7, 0, false); ESC.mini(m); }")
 rep("  g.fillStyle = '#fff'; g.fillRect(W / 2 - 1, 22, 2, 9);\n}", "  g.fillStyle = '#fff'; g.fillRect(W / 2 - 1, 22, 2, 9);\n  ESC.compass(g, W, yawDeg);\n}")
 rep("    if (MAPV.moved) return;\n", "    if (MAPV.moved || ESC.on) return;\n")
 # --- 操作・メニュー ---
@@ -126,9 +126,21 @@ rep("function shelf(x0, z0, x1, z1, y, h, mat) { box(", "function shelf(x0, z0, 
 # --- 表紙の本は出さない（読みこんだら、そのまま始まる。Esc は一時停止の画面）---
 rep("function showMenu(on, closed) {\n  ST.menu = on;", "function showMenu(on, closed) {\n  if (ESC.on) { ESC.pause(on); return; }\n  ST.menu = on;")
 rep('<div id="loading">校舎を建設中…</div>', '<div id="loading"></div>')      # 読みこみ中も、文字は出さない
-# --- 差しこむ（4 つとも、同じ script の中。あとの 3 つは、esc_game.js から呼ばれる）---
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\naddEventListener('load', () => setTimeout(boot, 30));")
-rep("</style>\n</head>", read(ESC_CSS) + "</style>\n</head>")
+# 地図・光源・封印。マウス、パッド、タッチからも同じ関数を呼ぶ。
+rep("P = RD.prog.main; gl.useProgram(P.p);", "P = RD.prog.main; gl.useProgram(P.p); escAtmosphere.light(P, eye, E, time);")
+rep("MAPV.zoom = 1; MAPV.cx = 56; MAPV.cz = -36;", "escAtlasOpen();")
+rep("function buildMapSide() {", "function buildMapSide() { if (ESC.on) return escAtlasSide();")
+rep("MAPV.sc = Math.min(W / 252, H / 352) * MAPV.zoom;", "if (ESC.on) return escAtlasDraw(cv, W, H); MAPV.sc = Math.min(W / 252, H / 352) * MAPV.zoom;")
+rep("    keys[e.code] = true;", "    if (escSeals.active) { e.preventDefault(); escSeals.key(e.code); return; }\n    keys[e.code] = true;")
+# 指で地図を閉じたとき、マウスをつかむとその後のタップが届かない。縦長では視野を少し広げる。
+rep("else if (ST.started && !ST.menu) lock();", "else if (ST.started && !ST.menu && !ESCT.on && !ESCT.padUsed) lock();")
+rep("P.yaw, P.pitch, CF_FOV[CF.fov], w, h", "P.yaw, P.pitch, CF_FOV[CF.fov] + (CF.calm ? 0 : clamp((.85 - w/h)*.8,0,.32)), w, h")
+# 同一の script でゲームの初期化前に読み込む。
+def extras(*names):
+    return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in names)
+
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css') + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:
     f.write(html)

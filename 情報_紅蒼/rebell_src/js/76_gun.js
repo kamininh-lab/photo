@@ -2039,6 +2039,7 @@
     ckText: 'ENTER で森の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'gun',      // タッチでは、画面を指でさわって照準・撃つ。ボタンは 隠れる・矢雨・交代・薬・ポーズ（90_main.js・template.html の #touch.gun）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gun'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!M) build();
       if (!ART) { art(); var a = mk(W, H), b = mk(W, H); cvLo = a[0]; gLo = a[1]; cvHi = b[0]; gHi = b[1]; }

@@ -644,6 +644,7 @@
   R.VShooter = {
     debug: { god: false, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
     on: function () { return active && !!G.S && G.S.shooter === 'v'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) {
         Bg.build({ FW: FW, FH: FH, LEN: LEN, MID_W: MID_W, seed: 20261204 });

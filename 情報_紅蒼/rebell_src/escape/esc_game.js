@@ -133,7 +133,7 @@ function nvNear(x, y, z, rad) {
 }
 // A*（8 方向。ななめは、たて・よこの両方から回りこめるときだけ）。見つからなければ null
 const NVH = { heap: [], g: new Map(), from: new Map() };
-function nvPath(a, b, cap) {
+function nvPath(a, b, cap, walking = false) {
   if (a < 0 || b < 0) return null;
   if (a === b) return [a];
   const g = NVH.g, from = NVH.from, heap = NVH.heap; g.clear(); from.clear(); heap.length = 0;
@@ -152,7 +152,7 @@ function nvPath(a, b, cap) {
     if (f > gi + hh(i) + 1e-6) continue;
     if (i === b) { const path = [b]; let k = b; while (k !== a) { k = from.get(k); path.push(k); } return path.reverse(); }
     const e = A[i * 4], w = A[i * 4 + 1], s = A[i * 4 + 2], nn = A[i * 4 + 3];
-    const rel = (j, c) => { if (j < 0) return; const ng = gi + c; const og = g.get(j); if (og === undefined || ng < og - 1e-6) { g.set(j, ng); from.set(j, i); push(ng + hh(j), j); } };
+    const rel = (j, c) => { if (j < 0) return; const ng = gi + c; const og = g.get(j); if (og === undefined || ng < og - 1e-6) { if (walking && !escAtlasStep(i,j)) return; g.set(j, ng); from.set(j, i); push(ng + hh(j), j); } };
     rel(e, 0.5); rel(w, 0.5); rel(s, 0.5); rel(nn, 0.5);
     const dg = (p, q, dp, dq) => { if (p < 0 || q < 0) return; const j = A[p * 4 + dq]; if (j >= 0 && A[q * 4 + dp] === j && Math.abs(NV.y[j] - NV.y[i]) < 0.2) rel(j, 0.707); };
     dg(e, s, 0, 2); dg(e, nn, 0, 3); dg(w, s, 1, 2); dg(w, nn, 1, 3);
@@ -789,6 +789,7 @@ function escActFind() {
   if (!ESC.ready || !ST.started || ESC.busy) return null;
   if (ESC.hidden) return { k: 'out', t: 'E：外へ出る' };
   if (ESC.carry) { const s = escSpotNear(1.4, true); return s ? { k: 'stash', t: 'E：' + (s.barrel ? '大だる' : '戸棚') + 'に隠す', o: s } : { k: 'drop', t: 'E：下ろす' }; }
+  if (escSeals.near()) return { k: 'seal', t: 'E：' + escSeals.title + 'を調べる' };
   const g = escTakeTarget(); if (g) return { k: 'take', t: 'E：短刀の柄で眠らせる', o: g };
   const w = escWinchNear(); if (w) return { k: 'winch', t: w };                                  // 正門の巻き上げ機（押しつづける。x_escape_dread.js）
   const n = escNpcNear(); if (n) return { k: 'talk', t: 'E：話す（' + n.who + '）', o: n };       // 城で働く人（x_escape_talk.js）
@@ -800,7 +801,8 @@ function escActFind() {
 }
 function escAct() {
   const a = escActFind(); if (!a) return;
-  if (a.k === 'out') { ESC.hidden = null; escSfx('open'); }
+  if (a.k === 'seal') escSeals.open();
+  else if (a.k === 'out') { ESC.hidden = null; escSfx('open'); }
   else if (a.k === 'stash') escDropBody(a.o);
   else if (a.k === 'drop') escDropBody(null);
   else if (a.k === 'take') escTakedown(a.o);
@@ -1193,12 +1195,15 @@ function escHudSlow() {
   set('escPhase', ESC.lv ? ESC_LV[ESC.lv].n + '<small>' + Math.max(0, Math.ceil(ESC.lvT)) + '</small>' : '', ESC.lv ? 'on l' + ESC.lv : '');
   set('escInv', escInvHTML());
   const a = ST.started && !ST.menu && !ST.map ? escActFind() : null;
-  set('escAct', a ? a.t : '', a ? 'on' : '');
+  const act = a ? a.t.replace(/^E：/, ESCT.on ? '◇　' : ESCT.padUsed ? 'X　' : 'E　') : '';
+  set('escAct', act, a ? 'on' : '');
+  document.body.classList.toggle('canAct', !!a);
 }
 function escRank() {
   const a = ESC.stat.al, n = ESC.caughtN;
   if (!n && !a) return ['満月', '一度も見つからずに、城をぬけた'];
   if (!n && a <= 3) return ['半月', 'つかまることなく、城をぬけた'];
+  if (!n) return ['三日月', '幾度も追っ手を振り切り、城をぬけた'];
   if (n <= 2) return ['三日月', 'つかまっても、あきらめなかった'];
   return ['新月', '何度つかまっても、立ちあがった'];
 }
@@ -1631,7 +1636,7 @@ ESC.eyeH = function () { return ESC.crouchK === undefined ? 1.6 : 1.6 - 0.62 * E
 ESC.speed = function (run, S) { if (ESC.busy || ESC.hidden) return 0; const v = ESC.crouch ? 1.45 : run ? S[1] : S[0]; return ESC.carry ? Math.min(v, S[0] * 0.6) : v; };
 ESC.say = function (who, text, foot) { ESC.sayQ.push([who, text, foot || '']); if (!ESC.sayT) ESC._sayNext(); };
 ESC._sayNext = function () {
-  if (ESC.talk) { ESC.sayT = setTimeout(ESC._sayNext, 400); return; }      // 会話のあいだは、ひとりごとを待たせる
+  if (ESC.talk || ST.menu || ST.map) { ESC.sayT = setTimeout(ESC._sayNext, 400); return; }      // 会話のあいだは、ひとりごとを待たせる
   const s = ESC.sayQ.shift();
   if (!s) { ESC.sayT = 0; return; }
   ESC.speaker = s[0]; memoNext = ''; speak(s[1], s[2]);
@@ -1641,7 +1646,7 @@ ESC._sayNext = function () {
   ESC.sayT = setTimeout(ESC._sayNext, 5200 + s[1].length * 95);
 };
 ESC.save = function () { try { localStorage.setItem(ESC_SAVE, JSON.stringify({ p: ESC.phase, n: ESC.caughtN, t: Math.round(ST.t), won: ESC.won ? 1 : 0, d: ESC.docs, b: [ESC.bag.s, ESC.bag.c], g: ESC.got, f: ESC.pf, s: ESC.stat, k: ESC.tk, e: ESC.ev })); } catch (e) { /* 保存できなくても遊べる */ } };
-ESC.load = function () { try { const d = JSON.parse(localStorage.getItem(ESC_SAVE) || '{}'); ESC.phase = d.p >= 0 && d.p <= 3 ? d.p : 0; ESC.caughtN = d.n || 0; ESC.savedT = d.t || 0; ESC.won = !!d.won; ESC.docs = d.d | 0;
+ESC.load = function () { try { const d = JSON.parse(localStorage.getItem(ESC_SAVE) || '{}'); ESC.phase = Number.isInteger(d.p) && d.p >= 0 && d.p <= 3 ? d.p : 0; ESC.caughtN = d.n || 0; ESC.savedT = d.t || 0; ESC.won = !!d.won; ESC.docs = d.d | 0;
   const b = Array.isArray(d.b) ? d.b : []; ESC.bag = { s: clamp(b[0] | 0, 0, 3), c: clamp(b[1] | 0, 0, 2) };
   ESC.got = Array.isArray(d.g) ? d.g.filter(v => Number.isInteger(v) && v >= 0 && v < 4096) : []; ESC.pf = d.f | 0;
   const st = d.s && typeof d.s === 'object' ? d.s : {}; for (const k in ESC.stat) ESC.stat[k] = Math.max(0, st[k] | 0);
@@ -1657,18 +1662,20 @@ ESC.begin = function () {
   //   2026-12-07 から、幽閉の間から始めるときは、主人公のひとりごと（escOpening）から
   ESC.p3T = 0; ESC.voiceT = 0; ESC.rushT = 0; ESC.t0 = ESC.t;
   ESC_BL.got = ESC.phase > 0 ? 1 : 0;            // お守りの短刀：幽閉の間から始めるときは、はじまりの会話の中で手にする
-  if (ESC.phase >= 1) ESC.ev |= 1;               // 鍵をひとつでも持っているなら、亥の刻の鐘は、もう鳴ったあと
+  if (ESC.phase === 1 && !(ESC.ev & 1)) ESC.voiceT = 1.5;  // 印章を取った直後に閉じていても、玉座の声を届ける
+  if (ESC.phase >= 2) ESC.ev |= 1;
   escDreadReset(true);
   ESC.orbs(); ESC.objText();
+  if (ESC.phase===0 && innerWidth < innerHeight*.7) P.yaw=.16;
   if (ESC.phase > 0) toast('つづきから', '鍵 ' + ESC.phase + ' / 3　' + ESC.objLine());
-  else escOpening();
+  else { document.body.classList.add('escPrologue'); escOpening(); }
 };
 // はじまりの、主人公のひとりごと（2026-12-07 の要望「第3章の外伝は、このみ姫のセリフからスタートして」）。
 //   鍵をまだ 1 つも持っていないとき（幽閉の間から始めるとき）だけ。名前は「？？？」のまま、顔は出す。台詞は作り手の解釈
 function escOpening() {
   let n = 0;
   const go = () => {
-    if (ESC.won || ESC.phase > 0) return;
+    if (ESC.won || ESC.phase > 0) { document.body.classList.remove('escPrologue'); return; }
     if (!escTalkStart({ who: '', lines: [
       ['', '（かちり、と錠の外れる音。重い扉が、細く開いた）'],
       ['me@surprise', '……え？　扉が……開いている……？'],
@@ -1680,9 +1687,9 @@ function escOpening() {
       ['me@resolve', '――ううん。考えるのは、あと。門の結界をこえれば、城の外へ出られる。'],
       ['me@resolve', '刃は、だれにも向けません。……でも、道をひらくためになら。'],
       ['me@resolve', '今夜しか、ない。……わたしは、ここから出ます。'],
-    ], done: () => { ESC_BL.got = 1; } }) && n++ < 50) setTimeout(go, 200);      // まだ始められない（読みこみ中など）ときは、少し待って、もう一度
+    ], done: () => { ESC_BL.got = 1; ESC.t0 = ESC.t; document.body.classList.remove('escPrologue'); } }) && n++ < 50) setTimeout(go, 200);      // まだ始められない（読みこみ中など）ときは、少し待って、もう一度
   };
-  setTimeout(go, 700);
+  go();
 }
 ESC.respawn = function () {
   const c = ESC.cp(); tp(c.x, c.y, c.z, c.yaw === undefined ? 0 : c.yaw); ST.room = undefined; ESC.crouch = false;
@@ -1701,12 +1708,12 @@ function escCaught(g, why) {
 ESC.objLine = function () { const o = ESC_OBJ[ESC.phase]; return ESC.phase < 3 ? '「' + o.name + '」（' + o.where + '）で、' + o.item + 'を手に入れる' : '結界は解けた。正門から、城の外へ'; };
 ESC.objText = function () {
   const e = $('escObj'); if (!e) return;
-  e.innerHTML = '<i>鍵</i> <b>' + ESC.phase + '</b> / 3' + (ESC.docN ? '　<i>文書</i> ' + escDocCount() + ' / ' + ESC.docN : '');
+  e.innerHTML = '<i>鍵</i> ' + [0,1,2].map(i=>i<ESC.phase?'<b class="acquired">◆</b>':'<b>◇</b>').join('') + (ESC.docN ? '　<i>文書</i> ' + escDocCount() + ' / ' + ESC.docN : '');
+  e.setAttribute('aria-label', '鍵 ' + ESC.phase + ' / 3　文書 ' + escDocCount() + ' / ' + ESC.docN);
 };
 ESC.orbs = function () {
-  if (!NV.done || ESC.won) { setOrbs(new Float32Array(0)); return; }
-  const o = ESC_OBJ[ESC.phase];
-  setOrbs(ESC.phase < 3 ? new Float32Array([o.px, o.py + 1.25, o.pz, 0.3]) : new Float32Array([79.5, -2.9, 117.5, 0.1, 76, -2.9, 117.5, 0.5, 83, -2.9, 117.5, 0.8]));
+  if (!NV.done || ESC.won || ESC.phase < 3) { setOrbs(new Float32Array(0)); return; }
+  setOrbs(new Float32Array([79.5, -2.9, 117.5, 0.1, 76, -2.9, 117.5, 0.5, 83, -2.9, 117.5, 0.8]));
 };
 function escPick() {
   const o = ESC_OBJ[ESC.phase];
@@ -1728,9 +1735,10 @@ function escWin() {
   ESC.busy = true; ESC.won = true; ESC.save(); ESC.orbs(); escSfx('gate');
   if (document.exitPointerLock) document.exitPointerLock();
   ESC.sayQ.length = 0; clearTimeout(ESC.sayT); clearTimeout(memoTimer); $('memo').classList.remove('on'); $('hud').classList.add('hidden');
-  const o = $('escOver'), n = ESC.caughtN;
+  document.body.classList.add('escEscaped');
+  const o = $('escOver');
   o.className = 'on win';
-  o.innerHTML = '<b>城の外へ、ぬけ出した</b>' +
+  o.innerHTML = '<div class="escDawn" aria-hidden="true"></div><b>城の外へ、ぬけ出した</b>' +
     '<span>門の外には、夜明け前の風が吹いていた。<br>扉の鍵を開けたのは、だれだったのか。――それは、まだ分からない。</span>' +
     escWinStats() + '<button id="escEnd">' + (ESC.embedded ? '物語へもどる' : 'もう一度、はじめから') + '</button>';
   $('escEnd').onclick = ESC.finish;
@@ -1743,8 +1751,9 @@ ESC.reset = function () { ESC.phase = 0; ESC.caughtN = 0; ESC.savedT = 0; ST.t =
  ESC.docs = 0; ESC.bag = { s: 0, c: 0 }; ESC.got = []; ESC.pf = 0; ESC.tk = 0; ESC.ev = 0; for (const k in ESC.stat) ESC.stat[k] = 0; for (const q of ESC.items) q.got = false; ESC.save(); };
 ESC.key = function (code) {
   if (ST.started && !auLive()) auStart();             // 本をひらくクリックがなくなったので、さいしょのキーで音を鳴らしはじめる
+  if (escSeals.active) { escSeals.key(code); return true; }
   if (ST.menu && ST.started && code === 'Enter') { ESC.resume(); return true; }
-  if (ESC.talk) { if (!ST.menu && !ST.map && (code === 'KeyE' || code === 'Enter' || code === 'Space')) escTalkNext(); return code !== 'Escape'; }      // 会話：E・Enter・Space で次へ
+  if (ESC.talk && !ST.map) { if (!ST.menu && !ST.map && (code === 'KeyE' || code === 'Enter' || code === 'Space')) escTalkNext(); return code !== 'Escape'; }      // 会話：E・Enter・Space で次へ
   const play = ST.started && ESC.ready && !ST.menu && !ST.map && !ESC.busy;
   if (code === 'KeyC') { if (play && !ESC.hidden) ESC.crouch = !ESC.crouch; return true; }
   if (code === 'KeyF') { if (play) escThrow(); return true; }
@@ -1764,6 +1773,8 @@ ESC.pre = function () {
     return;
   }
   for (const o of ESC_OBJ) { const i = nvNear(o.x, o.y, o.z, 6); o.px = i >= 0 ? NV.x[i] : o.x; o.py = i >= 0 ? NV.y[i] : o.y; o.pz = i >= 0 ? NV.z[i] : o.z; }
+  // 正門の到達点は格子をくぐった先。手前で案内の印が背後に回らないようにする。
+  ESC_OBJ[3].pz = ESC_BOUND.z1;
   escDocInit(); escMakeGuards(); escMakeDrones(); escSpotInit(); escItemInit(); escPassInit(); escNpcInit(); escDreadInit(); ESC.ready = true;
   if (b) { b.disabled = false; } menuText(); ESC.menu();
   ESC.autoStart();
@@ -1821,10 +1832,8 @@ ESC.tick = function (dt) {
   if (al) { ESC.beatT -= dt; if (ESC.beatT <= 0) { ESC.beatT = 0.62; escSfx('beat'); } }
   if (ESC.alertK === undefined) ESC.alertK = 0;
   ESC.alertK += ((al ? 1 : 0) - ESC.alertK) * Math.min(1, dt * 3);
-  // 鍵・正門
-  const o = ESC_OBJ[ESC.phase];
-  if (ESC.phase < 3) { if (Math.hypot(P.x - o.px, P.z - o.pz) < 1.3 && Math.abs(P.y - o.py) < 1.5) escPick(); }
-  else if (escGateTick(dt)) escWin();            // 正門の落とし格子（x_escape_dread.js）。くぐりぬけたら、外
+  // 鍵は台座を調べ、三つの封印をそれぞれ解いた時にだけ受け取る。
+  if (ESC.phase === 3 && escGateTick(dt)) escWin();            // 正門の落とし格子（x_escape_dread.js）。くぐりぬけたら、外
   ESC.hud();
 };
 // 0.1 秒ごと
@@ -1833,10 +1842,10 @@ ESC.slow = function () {
   b.classList.toggle('escAlert', !!ESC.alert); b.classList.toggle('escCrouch', !!ESC.crouch);
   // 門の落とし格子と「何か」の知らせは、追われているときも出す（escDreadSlow が、そのときに要るものだけ返す）
   const m = $('mission'), dr = ESC.talk ? '' : escDreadSlow(!!ESC.alert), s = ESC.talk ? '' : dr ? dr : ESC.alert ? '追われている！　視界の外へ逃げて、身をかくせ' : ESC.hidden ? (ESC.hidden.barrel ? '大だるの中に隠れている（E で出る）' : '戸棚の中に隠れている（E で出る）') : ESC.carry ? '見張りを引きずっている（E で下ろす。戸棚の前なら隠せる）' : ESC.crouch ? 'しゃがんでいる（C で立つ）'
-    : ESC.phase === 0 && ESC.t - (ESC.t0 || 0) < 16 ? escCtlHint() : '';      // 前置きのかわりに、はじめの 16 秒だけ操作を出す（指・パッドのときは、その操作。esc_touch.js）
+    : ESC.phase === 0 && ESC.t - (ESC.t0 || 0) < 12 && (ESCT.on || ESCT.padUsed) ? escCtlHint() : '';      // 前置きのかわりに、はじめの 12 秒だけ操作を出す（指・パッドのときは、その操作。esc_touch.js）
   if (m.textContent !== s) m.textContent = s;
   escHudSlow();
-  if (document.pointerLockElement || ST.drag) ESC.looked = true;
+  if (document.pointerLockElement || ST.drag || keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) ESC.looked = true;
   { const c = $('escClick'); if (c) c.classList.toggle('on', !ESC.looked && !ST.menu && !ST.map && !ESC.busy); }
   auMusic(0.0, 0.8);                           // もとの曲は鳴らさない。かわりに、低い鐘とうなり
   ESC.ambT = (ESC.ambT || 0) - 0.1;
@@ -1868,7 +1877,8 @@ ESC.hud = function () {
 };
 // 小地図に、近くの見張りと目標を描く
 ESC.mini = function (cv) {
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height, sc = 1.7, X = x => (x - P.x) * sc + W / 2, Z = z => (z - P.z) * sc + H / 2;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, sc = escAtlasOnTrail() ? 3.6 : 1.7, X = x => (x - P.x) * sc + W / 2, Z = z => (z - P.z) * sc + H / 2;
+  escAtlasMini(g, X, Z);
   for (const e of ESC_EYES) {                    // 監視の眼の、光の輪
     if (Math.abs(e.y - P.y) > 2.5 || e.x === undefined) continue;
     const x = X(e.x), z = Z(e.z); if (x < -20 || z < -20 || x > W + 20 || z > H + 20) continue;
@@ -1903,8 +1913,9 @@ ESC.compass = function (g, W, yawDeg) {
   const dx = o.px - P.x, dz = o.pz - P.z, d = ((Math.atan2(dx, -dz) * 180 / Math.PI - yawDeg) % 360 + 540) % 360 - 180;
   const x = W / 2 + clamp(d, -78, 78) * (W / 160);
   g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(x, 30); g.lineTo(x - 6, 22); g.lineTo(x + 6, 22); g.fill();
-  const dy = o.py - P.y, ud = dy > 1.8 ? '　▲上の階' : dy < -1.8 ? '　▼下の階' : '';
-  const s = '目標：' + ESC.objLine() + '　約 ' + Math.round(Math.hypot(dx, dz)) + ' m' + ud, e = $('escGoal');
+  const dy = o.py - P.y;
+  const target = ESC.phase === 3 ? '正門から城の外へ' : ESC.phase===2 ? o.where : o.name + '　' + o.where;
+  const s = '◇  ' + target + '　' + Math.round(Math.hypot(dx, dy, dz)) + ' m' + (dy > 1.8 ? ' ↑' : dy < -1.8 ? ' ↓' : ''), e = $('escGoal');
   if (e && e.textContent !== s) e.textContent = s;
 };
 
@@ -2629,15 +2640,33 @@ function escRepaint() {
 
 // ---------- 表紙の本は使わない：読みこみ → そのまま脱出がはじまる。Esc で、小さな一時停止の画面 ----------
 // もとのゲームの showMenu（本をひらく）は、make_escape.py が ESC.pause へまわす
+function escJournal() {
+  const o = ESC_OBJ[ESC.phase], count = escDocCount();
+  $('escNext').textContent = ESC.phase === 3 ? '三つの封印が解けた。南の正門をくぐって城の外へ。' :
+    (ESC.phase===2 ? o.where : o.where + '　' + o.name) + 'で「' + escSeals.title + '」を解く';
+  $('escPages').innerHTML = '<summary>拾った文書　' + count + ' / ' + ESC.docN + '</summary>' +
+    (count ? ESC_DOCS.filter(d => !d.off && (ESC.docs & d.bit)).map(d=>'<article><b>'+d.title+'</b><p>'+d.text+'</p></article>').join('') :
+      '<p>小地図の水色の紙を探そう。拾った文書はここで読み返せる。</p>');
+}
 ESC.pause = function (on) {
   if (!ST.started) { ST.menu = true; $('hud').classList.add('hidden'); return; }   // 読みこみ中
-  if (ESC.won && on) return;
+  if (escSeals.active || (ESC.won && on)) return;
   ST.menu = on; $('hud').classList.remove('hidden');
   const p = $('escPause'); if (p) p.classList.toggle('on', on);
-  if (on) { ESC.pauseText(); if (document.pointerLockElement) document.exitPointerLock(); }
+  if (on) { escJournal(); ESC.pauseText(); if (document.pointerLockElement) document.exitPointerLock(); }
 };
-ESC.resume = function () { ESC.pause(false); if (!ESCT.on) lock(); auStart(); };      // 指で遊んでいるときは、マウスをつかまない（esc_touch.js）
-ESC.pauseText = function () { const e = $('escPS'); if (e) e.textContent = '鍵 ' + ESC.phase + ' / 3　　文書 ' + escDocCount() + ' / ' + ESC.docN + '　　隠し通路 ' + escPassFound() + ' / ' + ESC.pass.length * 2 + '　　話した相手 ' + escNpcCount() + ' / ' + ESC_NPC.length + '　　時間 ' + fmt(ST.t) + '　　見つかった回数 ' + ESC.stat.al + '　　つかまった回数 ' + ESC.caughtN; };
+ESC.resume = function () { ESC.pause(false); if (!ESCT.on && !ESCT.padUsed) lock(); auStart(); };      // 指で遊んでいるときは、マウスをつかまない（esc_touch.js）
+ESC.pauseText = function () {
+  const stats = [['鍵', ESC.phase + ' / 3'], ['文書', escDocCount() + ' / ' + ESC.docN],
+    ['隠し通路', escPassFound() + ' / ' + (ESC.pass.length * 2)], ['話した相手', escNpcCount() + ' / ' + ESC_NPC.length],
+    ['見つかった回数', ESC.stat.al], ['つかまった回数', ESC.caughtN]];
+  $('escTime').textContent = fmt(ST.t);
+  $('escPS').replaceChildren(...stats.map(([name,value])=>{
+    const el = document.createElement('span'), b = document.createElement('b');
+    b.textContent = value; el.append(name,b);
+    return el;
+  }));
+};
 // 見張りの配置が終わったら、すぐ始める（ボタンも、題も、前置きもなし。暗い幕が 0.7 秒で開くだけ）
 ESC.autoStart = function () {
   if (ST.started || !begin()) return;
@@ -2915,10 +2944,28 @@ ESC.draw = function (Pm, E, time, sty, G) {
   escNpcGlow(time); escDreadGlow(time);          // 話せるしるし・「何か」の目・機兵の列の目
   const o = ESC_OBJ[ESC.phase];
   if (o && ESC.phase < 3 && o.px !== undefined && !ESC.won) {                    // 鍵：台の上で、ゆっくり回る
-    const y = o.py + 1.05 + Math.sin(time * 1.6) * 0.06, yw = time * 1.2, c = Math.cos(yw), s = Math.sin(yw), K = [255, 205, 90];
-    dynBox(o.px, y + 0.14, o.pz, 0.07, 0.07, 0.02, yw, K, 255);
-    dynBox(o.px, y - 0.06, o.pz, 0.018, 0.14, 0.018, yw, K, 255);
-    dynBox(o.px + c * 0.04, y - 0.16, o.pz + s * 0.04, 0.04, 0.018, 0.018, yw, K, 255);
+    const t = CF.calm ? 0 : time, y = o.py + 1.10 + Math.sin(t * 1.6) * .045;
+    const key = {x:o.px, y, z:o.pz, yaw:t * .85 + .6};
+    const k = [223,156,59], rim = [162,84,21], gem = [[212,37,56],[57,186,171],[96,110,235]][ESC.phase];
+    const part = (x,h,w,l,c=k,d=.019) => dynPart(key,x,h,0,w,l,d,c,255);
+    // 印章の台、工房の歯、騎士団の王冠。鍵の周りに、ほどける前の封印の輪。
+    for (let i=0;i<20;i++) {
+      const a = i*Math.PI/10, r = .43+.018*Math.cos(3*a+2*t);
+      dynBox(o.px+Math.sin(a)*r,o.py+.81+.04*Math.cos(3*a+t),o.pz-Math.cos(a)*r,
+        i%5 ? .045 : .019, i%5 ? .005 : .032, .008, a, i%5 ? rim : k, 255);
+    }
+    part(0,.15,.09,.014); part(0,.015,.09,.014);
+    for(const sign of [-1,1]) part(sign*.078,.082,.012,.065);
+    part(0,.082,.032,.032,gem,.032);
+    if (!ESC.phase) {
+      part(0,-.062,.036,.07,rim,.036); part(0,-.135,.105,.02,k,.085);
+      part(0,-.16,.086,.014,gem,.070);
+    } else {
+      part(0,-.105,.017,.12); part(0,-.038,.04,.014,rim);
+      part(.04,-.2,.047,.017); part(.029,-.143,.034,.012);
+      if (ESC.phase===2) for(const dir of [-1,0,1]) part(dir*.074,.177,.016,dir ? .04 : .06);
+      else for(const dir of [-1,1]) part(dir*.101,.08,.019,.019,rim);
+    }
   }
   if (ESC.phase < 3) {                                                           // 正門の結界（紅い光の柵）
     const z = ESC_BOUND.gateZ + 0.6;
@@ -2957,8 +3004,7 @@ ESC.init = function () {
   const goal = document.createElement('div'); goal.id = 'escGoal'; hud.appendChild(goal);
   for (const id of ['escPhase', 'escInv', 'escAct']) { const e = document.createElement('div'); e.id = id; hud.appendChild(e); }
   const ov = document.createElement('div'); ov.id = 'escOver'; document.body.appendChild(ov);
-  $('keys').innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動　<kbd>Shift</kbd> 走る（足音）　<kbd>C</kbd> しゃがむ　<kbd>E</kbd> 話す・調べる・眠らせる・隠れる・隠し通路<br>' +
-    '<kbd>R</kbd>・クリック 短刀（受け流す）　<kbd>F</kbd> 石　<kbd>G</kbd> 煙玉　<kbd>V</kbd> 闇の外套　<kbd>M</kbd> 地図　<kbd>N</kbd> 音　<kbd>Esc</kbd> 一時停止　<kbd>H</kbd> 表示を消す';
+  $('keys').innerHTML = '<kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 走る　<kbd>C</kbd> しゃがむ　<kbd>E</kbd> 調べる　<kbd>M</kbd> 地図　<kbd>Esc</kbd> 操作と記録　<kbd>H</kbd> 非表示';
   $('loading').textContent = '';
   // 表紙と本は出さない（もとの本の文は、画面に出ないが、題や前置きが残らないように空にしておく）
   const q = s => document.querySelector(s);
@@ -2971,6 +3017,7 @@ ESC.init = function () {
   for (const b of document.querySelectorAll('[data-sty],[data-wi]')) { const p = b.parentNode; if (p && p.classList.contains('opts')) { for (const c of [...p.children]) if (c.dataset.sty !== undefined || c.dataset.wi !== undefined || /画風|天気/.test(c.textContent)) c.style.display = 'none'; } }
   const k2 = q('.keys2'); if (k2) k2.textContent = 'そのほか：Esc 一時停止／Shift 走る（足音がする）／C しゃがむ／E 眠らせる・隠れる・引きずる／R 短刀（受け流す）／F 石／G 煙玉／V 闇の外套／Space ジャンプ／N 音・Q 画質';
   const kt = q('table.k'); if (kt) kt.innerHTML = '<tr><td>W A S D</td><td>移動（Shift で走る。走ると足音で気づかれる）</td></tr><tr><td>マウス ／ 矢印キー</td><td>視点を動かす（画面をクリックして操作）</td></tr><tr><td>C</td><td>しゃがむ（見つかりにくく、足音もしない。降りかけの落とし格子も、しゃがめばくぐれる）</td></tr><tr><td>E</td><td>城の人：話す／手紙・鏡など：調べる／見張りの背後で：短刀の柄で眠らせる／眠った見張り：引きずる・戸棚に隠す／戸棚・大だる：隠れる／垂れ幕・床の格子：隠し通路をくぐる／巻き上げ機：押しつづけて回す</td></tr><tr><td>R ／ クリック</td><td>お守りの短刀（マウスで見まわしているときは、クリックでも）。見張りの背後で：柄で打って眠らせる／槍（機兵の腕）を振りかぶられた瞬間に：受け流す（打たれず、見張りはよろめく）。刃で切りかかることはしない</td></tr><tr><td>灯りが消えたら</td><td>廊下を何かが通る。近くに来たら、動かない（戸棚の中なら、なおいい）</td></tr><tr><td>F ／ G ／ V</td><td>石を投げる（音で気をそらす）／煙玉（煙の中は見えない）／闇の外套（20 秒、見つかりにくい）</td></tr><tr><td>M</td><td>城の地図（見張りは赤い点、ドローンはひし形と光の輪）</td></tr>';
+  if (kt) kt.insertAdjacentHTML('afterbegin', '<tr><td>三つの封印</td><td>金色の光の前で調べる。矢印で選び、Enter で決定。H でヒント、R でやり直し、Esc で離れる。封印を解く間、城の時間は止まる。</td></tr><tr><td>地図と記録</td><td>M で地図を開き、T で道筋の表示を切り替える。鍵を手に入れるとその場所から再開できる。H で画面下の操作案内を切り替える。</td></tr>');
   const notes = document.querySelectorAll('.pgR .mn p.note'); if (notes.length) notes[notes.length - 1].innerHTML = '※ 城の建物は「玉龍 校内探索」の校舎をもとにしています。<br>※ 音楽と音は、その場で合成しています。';
   $('btnReset').onclick = () => { ESC.reset(); location.reload(); };
   if (ESC.embedded) {
@@ -2993,8 +3040,8 @@ ESC.init = function () {
   const ck2 = document.createElement('div'); ck2.id = 'escClick'; ck2.textContent = '画面をクリックすると、マウスで見まわせます（Esc で一時停止）'; hud.appendChild(ck2);
   for (const ev of ['mousedown', 'touchstart']) $('gl').addEventListener(ev, () => { if (ST.started) { ESC.looked = true; ck2.classList.remove('on'); } }, { passive: true });
   const pz = document.createElement('div'); pz.id = 'escPause';
-  pz.innerHTML = '<div class="pp"><h1>一時停止</h1><p id="escPS"></p>' +
-    '<div class="btns"><button id="escGo" class="main">つづける（Enter）</button><button id="escEasy">酔いにくい設定にする</button></div><details id="escOptD"><summary>操作と設定</summary><div id="escOpt"></div></details>' +
+  pz.innerHTML = '<div class="pp"><h1>一時停止<time id="escTime"></time></h1><p id="escNext"></p><p id="escPS"></p>' +
+    '<div class="btns"><button id="escGo" class="main">つづける（Enter）</button><button id="escEasy">酔いにくい設定にする</button></div><details id="escPages"></details><details id="escOptD"><summary>操作と設定</summary><div id="escOpt"></div></details>' +
     '<div class="btns" id="escPB"><button id="escRst" class="sm">はじめからやり直す</button></div></div>';
   document.body.appendChild(pz);
   { const opt = $('escOpt'), t = q('table.k'); if (t) opt.appendChild(t); for (const o of [...document.querySelectorAll('.pgR .mn .opts')]) opt.appendChild(o); }

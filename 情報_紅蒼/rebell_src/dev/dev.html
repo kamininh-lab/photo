@@ -11911,6 +11911,16 @@ rows = rows.filter(function (r) { return !/^(攻撃を当てた直後に交代|�
 for (var i = 0; i < rows.length; i++) { T(g, rows[i][0], 900, 312 + i * 34, 27, i === rows.length - 1 ? '#ffc84a' : i ? '#7af3ff' : '#ffe04a', 'right', UI, '#120a30', 6); T(g, rows[i][1], 928, 312 + i * 34, 27, '#ffffff', 'left', UI, '#120a30', 6); }
 blinkText(g, 'Esc / P で再開', 1560, 1010, 32);
 };
+R.PAUSE_BTN = [{ x: 690, y: 954, w: 270, h: 76, s: 'つづける' }, { x: 990, y: 954, w: 340, h: 76, s: 'タイトルに戻る' }];
+R.drawPauseMenu = function (g, sel) {
+R.PAUSE_BTN.forEach(function (b, i) {
+var on = i === sel;
+g.fillStyle = on ? 'rgba(214,40,140,.94)' : 'rgba(10,6,34,.9)'; g.fillRect(b.x, b.y, b.w, b.h);
+g.lineWidth = 4; g.strokeStyle = on ? '#ffffff' : '#7a6cc0'; g.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+T(g, (on ? '▶ ' : '') + b.s, b.x + b.w / 2, b.y + 51, 34, on ? '#ffffff' : '#c8c0f0', 'center', UI, '#120a30', 6);
+});
+T(g, R.input.touchOn ? 'さわって選ぶ' : '← → で選ぶ　Enter で決定', 1010, 1064, 22, '#c8c0f0', 'center', UI, '#120a30', 5);
+};
 R.drawGameOver = function (g) {
 var a = Math.min(1, G.stateT / 40); dim(g, 0.72 * a); g.globalAlpha = a;
 if (solo()) faceFrame(g, 'kurenai', 'sad', 810, 150, 300, 204, GOLD, false, 'rgba(40,0,10,.25)');
@@ -12566,7 +12576,7 @@ var started = false;
 function start() { if (started || !document.body) return; started = true; build(); watch(); }
 window.addEventListener('DOMContentLoaded', start);
 if (document.readyState !== 'loading') start();
-R.Save = { has: has, cont: cont, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
+R.Save = { has: has, cont: cont, now: autosave, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
 })();
 </script>
 <script>
@@ -18320,6 +18330,7 @@ function rebellHpPair() { const C = G.pl && G.pl.chars; return C ? [C.kurenai.hp
 RB.Shooter = {
 debug: DEBUG,
 on: function () { return rbActive && !!G.S && !!G.S.shooter; },
+paused: function () { return rbActive && paused && state === "play"; },
 start: function (fromCheckpoint, talk) {
 const fromCk = !!fromCheckpoint;
 rbBgm = null; rbFlashT = 0; rbResumeT = 0; rbEndT = 0;
@@ -21574,6 +21585,7 @@ var active = false;
 R.VShooter = {
 debug: { god: false, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
 on: function () { return active && !!G.S && G.S.shooter === 'v'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!built) {
 Bg.build({ FW: FW, FH: FH, LEN: LEN, MID_W: MID_W, seed: 20261204 });
@@ -22560,6 +22572,7 @@ if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.
 R.Race = {
 pad: 'race',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'race'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!built) build();
 rng = seedN === null ? Math.random : R.rng(seedN);
@@ -23501,6 +23514,7 @@ if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.
 R.Chase = {
 pad: 'chase',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'chase'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!built) build();
 rng = seedN === null ? Math.random : R.rng(seedN);
@@ -24727,6 +24741,7 @@ ckText: 'ENTER でチェックポイントから再開',
 overInfo: function (g, a) { overInfo(g, a); },
 pad: true,
 on: function () { return !!Z && !!G.S && G.S.shooter === 'top'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!M) build();
 rng = seedN === null ? Math.random : R.rng(seedN);
@@ -25742,6 +25757,7 @@ R.Tide = {
 ckText: 'ENTER で月の祠から再開',
 pad: 'moon',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'tide'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!M) build();
 if (!ART) { art(); var a = mk(W, H), b = mk(W, H); cvLo = a[0]; gLo = a[1]; cvHi = b[0]; gHi = b[1]; }
@@ -27670,6 +27686,7 @@ R.Gun = {
 ckText: 'ENTER で森の祠から再開',
 pad: 'gun',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'gun'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!M) build();
 if (!ART) { art(); var a = mk(W, H), b = mk(W, H); cvLo = a[0]; gLo = a[1]; cvHi = b[0]; gHi = b[1]; }
@@ -29255,6 +29272,7 @@ ckText: 'ENTER で入口の桟橋から、もう一度',
 overInfo: function (g, a) { overInfo(g, a); },
 pad: 'rogue',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'rogue'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 setup(); loadMeta();
 rng = seedN === null ? Math.random : R.rng(seedN);
@@ -31847,6 +31865,7 @@ ckText: 'ENTER で、もう一度',
 overInfo: function (g, a) { overInfo(g, a); },
 pad: 'surv',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'surv'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 setup();
 rng = seedN === null ? Math.random : R.rng(seedN);
@@ -33558,6 +33577,7 @@ return prevNeed ? prevNeed(k) : true;
 R.Gull = {
 pad: 'gull',
 on: function () { return !!Z && !!G.S && G.S.shooter === 'gull'; },
+paused: function () { return !!(Z && Z.paused); },
 start: function (fromCheckpoint, talkKey) {
 if (!built) build();
 rng = seedN === null ? Math.random : R.rng(seedN);
@@ -35250,9 +35270,39 @@ else if (st === 'prologue3') R.drawPrologue3(F);
 else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }
 else if (st === 'ending') R.drawEnding(F);
 else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);
+if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }
 }
+var pm = { on: false, sel: 0, click: false };
+function pmPaused() {
+var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
+return G.state === 'pause' || (G.state === 'shoot' && !!sh && !!sh.paused && sh.paused());
+}
+function toTitle() {
+var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
+pm.on = false; pm.sel = 0; pm.click = false;
+if (sh && sh.on() && sh.stop) sh.stop();
+if (R.heat) R.heat(0); if (R.engine) R.engine(0);
+if (R.soloRestore) R.soloRestore();
+G.card = null; G.talk = null; G.toast = null; G.map = null;
+G.state = 'title'; G.stateT = 0; G.titleFade = 24; R.bgm('title'); R.snd('select');
+I.clearHits();
+}
+function pauseMenu() {
+if (!pmPaused()) { pm.on = false; pm.sel = 0; pm.click = false; return false; }
+if (!pm.on) { pm.on = true; pm.sel = 0; pm.click = false; }
+if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) { pm.sel = 1 - pm.sel; R.snd('select'); }
+if (pm.click || (pm.sel === 1 && I.hit.ok && !I.hit.pause)) { toTitle(); return true; }
+return false;
+}
+function pmPointer(e) {
+if (!pm.on || !R.PAUSE_BTN) return;
+var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * 1920, y = (e.clientY - r.top) / (r.height || 1) * 1080, b = R.PAUSE_BTN[1];
+if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) pm.click = true; else pm.sel = 0;
+}
+R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };
 function update() {
 I.poll();
+if (pauseMenu()) return;
 var gs = G.state; if (R.setSkin) R.setSkin(G.S && G.S.solo && (gs === 'play' || gs === 'pause' || gs === 'talk' || gs === 'clear' || gs === 'gameover'));
 var ok = I.hit.ok || I.hit.jump || I.hit.attack;
 if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }
@@ -35315,6 +35365,7 @@ if (G.stateT === 97) R.snd('rankup');
 if (G.stateT > 60 && ok) {
 R.snd('select');
 var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
+if (R.Save && R.Save.now) R.Save.now();
 var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
 if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }
 else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }
@@ -35373,7 +35424,7 @@ R.buildEnemies(); R.buildStages();
 G.pl = null; G.S = R.STAGES[0];
 G.state = 'logo'; G.stateT = 0; G.titleFade = 0;
 try { if (document.fonts && document.fonts.load) { document.fonts.load('20px DotGothic16'); } } catch (e) { }
-cv.addEventListener('pointerdown', function () { cv.focus(); });
+cv.addEventListener('pointerdown', function (e) { cv.focus(); pmPointer(e); });
 window.addEventListener('resize', resize);
 R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { (R.loadImperial2 || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); }); });
 });

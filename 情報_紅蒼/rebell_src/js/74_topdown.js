@@ -1061,6 +1061,7 @@
     overInfo: function (g, a) { overInfo(g, a); },      // ゲームオーバーの画面の下に出す、見つかった理由とヒント（60_hud.js の R.drawGameOver が呼ぶ）
     pad: true,      // タッチでは、十字のボタン（▲ つき）と攻撃などのボタンを出す（90_main.js・template.html の #touch.top）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'top'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!M) build();
       rng = seedN === null ? Math.random : R.rng(seedN);

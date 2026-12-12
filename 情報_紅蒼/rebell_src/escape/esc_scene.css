@@ -1,0 +1,176 @@
+/* 探索時は城を広く見せ、会話時には時刻・操作・目標の札を隠す。 */
+body.esc {--brass:#dfbd84;--deep:#100e19;--shade:rgba(12,10,22,.81);--edge:#b191635e}
+body.esc .chip {border:0 !important; border-radius:0; background:linear-gradient(115deg,#0b0a15e8,#161420a1) !important; color:#f4e6ce; box-sizing:border-box;}
+body.esc #loc { border-left:2px solid var(--brass) !important; padding:7px 14px; }
+body.esc #locR {font-size:clamp(14px,1.4vw,19px);font-weight:600;letter-spacing:.07em}
+body.esc #locR:before {content:"☾　" !important; color:#ffe2a4 !important}
+body.esc #compass {padding:2px 8px; border-bottom:1px solid var(--edge) !important; background:linear-gradient(90deg,transparent,#100c19ca 20%,#100c19cd 80%,transparent) !important;}
+body.esc #stamp {padding:5px 12px 7px; border-right:2px solid var(--brass) !important;}
+body.esc #stamp #fps {display:none}
+body.esc #escObj b {text-shadow:none;color:#b69971;font-size:15px;}
+body.esc #escObj .acquired {text-shadow:0 0 10px #ffa651;color:#ffe6a3}
+body.esc #escInv {top:57px;gap:3px}
+body.esc #escInv > span {background:var(--shade);border:0; border-radius:0; padding:4px 8px}
+body.esc #escInv > .hp {padding:7px 10px;}
+body.esc #escInv .off {opacity:.68}
+body.esc #escGoal {top:52px; border:0; border-radius:0; background:linear-gradient(90deg,transparent,#100e19e6 10%,#100e19e6 90%,transparent); font-size:14px; line-height:1.6; font-weight:600; letter-spacing:.07em; color:#f5d79e; padding:4px 27px; max-width:90vw; width:max-content; box-sizing:border-box;}
+body.esc #escPhase {top:92px}
+body.esc #mission {top:134px; width:max-content; max-width:84vw; text-align:center; box-sizing:border-box; white-space:normal; background:#1a0f1bdd;border:1px solid #d4866c6b; color:#ffdcbe; font-size:14px;}
+body.esc.escAlert #mission {background:#6a0d19de}
+body.esc #mini {box-shadow:0 0 0 4px #0b0a16b0,0 0 0 5px #c8a56b8a,0 5px 26px #09071077 !important; border:1px solid #cfb07b !important}
+body.esc:not(.escTouch) #mini {width:clamp(124px,23vh,196px);height:auto;right:22px;bottom:32px}
+body.esc #keys { padding:8px 12px; background:linear-gradient(90deg,#080714c4 80%,transparent) !important; color:#e1d4c1; font:13px/1.6 "Yu Gothic UI",sans-serif; }
+body.esc #keys kbd {background:none;border-color:#cab18d90; color:#efd6ad}
+body.esc #escClick {bottom:70px; background:#100e19bd;border-color:var(--edge); }
+body.esc #escAct {border-color:#ebc58e8a; background:#110e1bea; color:#ffe5b6; font-size:16px; padding:7px 20px; letter-spacing:.08em;}
+body.canAct #cross {box-shadow:0 0 8px #ffdb84,0 0 0 6px #100e1944,0 0 0 7px #f4d497cc}
+body.esc #toast {background:#15101ef2 !important; border:1px solid var(--edge) !important; border-top:2px solid var(--brass) !important; border-radius:0; max-width:min(86vw,640px); box-sizing:border-box; bottom:19%; line-height:1.7}
+body.esc #toast b {color:#f3d8a1}
+body.esc #toast b:before,body.esc #toast b:after {color:var(--brass) !important}
+body.esc #hud:has(#memo.on) #toast.on {bottom:auto;top:23%}
+body.esc #memo {box-sizing:border-box; max-width:min(72vw,840px); bottom:10vh; padding:12px 24px; background:linear-gradient(90deg,#090813ad,#100d1ced 25%,#0f0c1bda 80%,#0e0d19a3);border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+body.esc #memo:has(.mf) {padding-left:118px}
+body.esc #memo .mw {font-size:clamp(14px,1.35vw,19px);line-height:1.6}
+body.esc #memo .mh {letter-spacing:.06em}
+body.esc #hud:has(#memo.on) #escClick,body.esc #hud:has(#toast.on) #escClick,body.esc.escGate #keys {display:none}
+body.esc:is(.escTalking,.escPrologue) #hud>:not(#escCv),
+body.esc:is(.escTalking,.escPrologue) #escDread {display:none !important}
+body.escTalking:before { content:"";position:fixed;inset:0;z-index:10;pointer-events:none; background:linear-gradient(#090710f2 0 5.5%,#07040a66 5.6%,transparent 30%,transparent 56%,#07040ab0 94.4%,#090710f2 94.5%); }
+body.esc #escTalk {bottom:7.2%; width:min(910px,91vw); min-height:125px; padding:24px 38px 27px;
+  border-radius:0; border:1px solid #cba86b88; border-left:3px solid #d9b67c; box-shadow:0 10px 52px #08051390,inset 0 0 0 5px #0f0c1c80;
+  background:linear-gradient(108deg,#131221f2,#16101eee 62%,#23131ee8); }
+body.esc #escTalk:after {content:"✧"; position:absolute; right:12px; top:7px; color:#d4b27e;font-size:20px;line-height:1.2}
+body.esc #escTalk .tt {font-size:clamp(16px,1.65vw,21px); line-height:1.8; letter-spacing:.055em; text-wrap:pretty; min-height:3.6em;}
+body.esc #escTalk .tn {top:-18px;left:30px; min-width:94px; text-align:center; box-sizing:border-box; color:#fff0d5; border:1px solid #c2a375; background:#271a28; border-radius:1px; padding:6px 18px; letter-spacing:.18em;}
+body.esc #escTalk .th {color:#f4d8a2; right:24px; bottom:8px; font-size:12px}
+body.esc #escTalk .th:after {content:"　▾"}
+body.esc #escTalk.me {padding-left:clamp(130px,19vw,182px); border-left-color:#b6b6e0;}
+body.esc #escTalk.me .tn {border-color:#abaad5; color:#e4e0ff; background:#211d36}
+body.esc #escTalk.me .tf {width:clamp(115px,17vw,162px);left:8px;bottom:0}
+body.esc #escTalk.nar {display:flex;align-items:center;}
+body.esc #escTalk.nar .tt {min-height:0; color:#e5dacd; font-size:clamp(15px,1.5vw,19px)}
+body.esc #escTalk.voice {border-color:#c4464b; background:linear-gradient(90deg,#240811fa,#100809f0);box-shadow:0 0 40px #a315193d}
+body.esc #escTalk.voice .tn {background:#23050a;border-color:#ab3436;color:#ff9187}
+#escPause {background:radial-gradient(ellipse,#100f21a1,#05030bf5)}
+#escPause .pp {border-radius:1px; border-color:#a98959; background:linear-gradient(150deg,#211a27,#100e1b 66%); box-sizing:border-box; width:min(690px,94vw);scrollbar-width:thin;}
+#escPause h1 {color:#ffe6b9; font-size:24px;}
+#escNext {color:#a8dfd2;font-size:16px;margin:12px 0 6px;}
+#escPS {line-height:1.85;color:#dbcbb6;}
+#escPause .btns {margin-block:15px 8px}
+#escPause :is(#escPages,#escOptD) {border-top:1px solid var(--edge);margin-top:10px}
+#escPause summary {cursor:pointer;padding:8px 0 4px;font-size:14px;color:var(--brass);letter-spacing:.12em}
+#escPages {color:#e2d7c5;line-height:1.8; font-size:14px;}
+#escPages article {border-left:2px solid #daba80; padding:0 0 0 16px; margin:15px 0}
+#escPages article b {color:#e7c48c}
+#escPages p {margin:4px 0}
+body.esc #escPause button:not(.sel) {background-color:#211a29 !important; border-color:#82684e !important;}
+body.esc #escPause #escGo,body.esc #escEnd {background:linear-gradient(110deg,#cfa76d,#f6dfad) !important;color:#291c20 !important; border:1px solid #e8cb97 !important;text-shadow:none;border-radius:2px;}
+#escOver.win {background:radial-gradient(ellipse at 50% 110%,#874743dd,#271f37f5 46%,#090c19fc 84%);box-sizing:border-box;padding:30px 5vw 48px;overflow-y:auto;justify-content:safe center; gap:clamp(8px,1.9vh,18px); transition:opacity 1.25s;}
+#escOver.win>* {flex-shrink:0}
+.escDawn {width:clamp(36px,9vh,88px);aspect-ratio:1;border-radius:50%;background:linear-gradient(#ffefbf,#f8ab78); box-shadow:0 0 0 7px #feb3761a,0 0 0 8px #ffc48781,0 0 40px #ffa36a80,0 0 125px #f3847f88;margin:12px auto;}
+#escOver.win b {color:#fff2d1}
+#escOver.win .rk {margin-top:6px;}
+#escOver.win em:not(.rk) {color:#f0dfcd;font-family:"Yu Gothic UI",sans-serif}
+@media(max-width:1060px) {
+  body.esc #compass {display:none}
+  body.esc #escGoal {top:52px;left:auto;right:10px;transform:none;}
+  body.esc #escPhase {top:88px;}
+  body.esc #mission {top:125px}
+  body.esc #escAct {font-size:14px;top:calc(50% + 34px)}
+}
+@media(max-width:720px),(max-height:540px) {
+  body.esc #stamp,body.esc #loc {top:6px;padding:4px 7px;}
+  body.esc #loc {left:7px;max-width:54vw}
+  body.esc #locR {font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  body.esc #stamp {right:7px;}
+  body.esc #stamp #escObj,body.esc #escObj b {font-size:12px}
+  body.esc #escInv {top:36px;left:7px;gap:2px;font-size:11.5px}
+  body.esc #escInv > span {padding:3px 5px}
+  body.esc #escInv .hp {padding:5px 7px}
+  body.esc #escInv .hp i {width:7px;height:7px}
+  body.esc #escGoal {top:64px;left:7px;right:auto;transform:none;font-size:12px;max-width:95vw; padding:3px 8px 3px 4px;text-align:left; background:linear-gradient(90deg,var(--shade) 75%, transparent)}
+  body.esc #escPhase {top:94px;font-size:14px}
+  body.esc #mission {top:124px;font-size:12px;padding:4px 10px}
+  body.esc #escAct {font-size:13px;padding:5px 10px;white-space:normal;max-width:80vw;width:max-content}
+  body.esc #escTalk {padding:18px 23px 24px;min-height:90px; bottom:6.8%;}
+  body.esc #escTalk .tn {top:-13px;left:13px;font-size:12px;padding:4px 11px;min-width:65px}
+  body.esc #escTalk .tt,body.esc #escTalk.nar .tt {font-size:15px;line-height:1.65;letter-spacing:.04em;min-height:0}
+  body.esc #escTalk .th {right:11px;bottom:4px;font-size:11px}
+  body.esc #escTalk.me {padding-left:clamp(96px,18vw,112px)}
+  body.esc #escTalk.me .tf {width:clamp(86px,16vw,104px);bottom:2px;left:3px}
+  body.esc #toast {padding:5px 10px;max-width:82vw;}
+  body.esc #toast b {font-size:14px;}
+  body.esc #toast span {font-size:12px}
+  body.esc #memo {max-width:88vw;padding:6px 12px;bottom:9vh;}
+  body.esc #memo .mf {display:none}
+  body.esc #memo:has(.mf) {padding-left:12px}
+  body.esc #memo .mh {font-size:11px}
+  body.esc #memo .mw {font-size:14px;line-height:1.5}
+  #escOver.win {padding:15px 3vw 38px;gap:8px}
+  #escOver.win b {font-size:24px}
+  #escOver.win span {font-size:13px;line-height:1.65}
+  #escOver.win em:not(.rk) {font-size:12px;letter-spacing:.03em;}
+  #escOver.win .rk {font-size:19px;margin:0}
+  #escOver.win .rk small {font-size:12px;margin:0}
+  #escOver.win button {font-size:14px;padding:8px 15px}
+}
+body.esc.escTouch #escInv>span:not(.hp) {display:none}
+body.esc.escTouch #escGoal {top:38px;right:auto;left:90px;transform:none;font-size:12px;padding:4px 8px; max-width:calc(100vw - 130px - min(34.5vmin,198px));text-align:left}
+body.esc.escTouch #compass {display:none}
+body.esc.escTouch #escInv {top:39px}
+body.esc.escTouch #escPhase {top:76px}
+body.esc.escTouch #mission {top:110px;max-width:58vw}
+body.esc.escTouch #memo {max-width:66vw;}
+@media(max-width:540px) {
+  body.esc.escTouch #escGoal {top:66px;left:6px;max-width:calc(100vw - 48px - min(34.5vmin,198px));}
+  body.esc.escTouch #escPhase {top:126px}
+  body.esc.escTouch #mission {top:160px;max-width:90vw}
+  body.esc.escTouch #memo {bottom:32%;max-width:90vw}
+}
+@media(max-height:540px) {
+  body.esc #keys,body.esc #escClick {display:none}
+  body.esc.escTouch #escPhase {top:67px}
+  body.esc.escTouch #mission {top:100px;max-width:64vw}
+  body.esc #toast {max-width:60vw;bottom:15%}
+  body.esc.escTouch #memo {max-width:48vw;bottom:8px}
+  body.esc #memo .mv {display:none}
+  body.esc #memo .mw {font-size:13px}
+  body.esc #memo .mh {margin-top:2px}
+  .escDawn {display:none}
+}
+@media(prefers-reduced-motion:reduce) {body.esc :is(#mission,#escPhase,#escTalk .th,#escClick) {animation:none} }
+
+
+body.escEscaped #escDread,body.esc:has(#map:not(.hidden)) #escDread,body.esc:has(#escPause.on) #escDread {display:none}
+body.esc.escTouch #escTouch button.tp {min-width:35px;min-height:35px;}
+body.esc #mission {text-wrap:balance}
+@media(min-width:721px) and (min-height:541px) {
+  body.esc.escTouch #escInv,body.esc.escTouch #escGoal {top:60px}
+  body.esc.escTouch #stamp {top:4px; padding:4px 10px;}
+  body.esc.escTouch #escPhase {top:93px}
+  body.esc.escTouch #mission {top:132px}
+}
+@media(max-height:460px) {
+  body.esc #escAct {top:calc(50% + 22px);max-width:48vw}
+  body.esc #mission {font-size:11px}
+  body.esc #escPause .pp {padding:10px 16px}
+  #escPause .btns {margin:6px 0}
+  body.esc #escPause h1 {font-size:19px}
+}
+
+/* 場所の字幕を、案内より手前に出さない。 */
+body.esc #hud:has(#mission:not(:empty)) #area,body.esc #hud:has(#toast.on) #area {display:none}
+body.esc #escNext {text-wrap:balance}
+#escTime {float:right; font:normal 16px/2 Georgia,serif;letter-spacing:.06em;color:#dcc299}
+#escPS {display:grid;grid-template-columns:repeat(3,1fr);gap:3px 18px;padding:10px 0;border-block:1px solid #9273575c;font:13px/1.8 "Yu Gothic UI",Meiryo,sans-serif;letter-spacing:0}
+#escPS span {display:flex;justify-content:space-between;align-items:baseline;gap:4px;white-space:nowrap}
+#escPS b {font-weight:500;color:#ffe4b4;font-variant-numeric:tabular-nums;}
+#escPause summary {-webkit-tap-highlight-color:transparent}
+@media (max-width:550px){
+  #escPS {grid-template-columns:repeat(2,1fr);font-size:12px;gap:3px 12px;}
+  #escPause .pp {padding:16px}
+  #escPause #escNext {font-size:14px}
+}
+@media (max-width:350px) {
+  #escPS {font-size:11px;gap:2px 6px}
+}

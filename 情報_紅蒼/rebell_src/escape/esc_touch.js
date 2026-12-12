@@ -33,9 +33,9 @@ function escAxSum() {
 }
 // 音は、さわったとき（指では、はなしたとき）から鳴らせる
 function escTouchAudio() { if (ST.started && !auLive()) auStart(); }
-// はじめの 16 秒に出す操作の案内（ESC.slow）
+// はじめの 12 秒に出す操作の案内（ESC.slow）
 function escCtlHint() {
-  if (ESCT.on) return '左がわ 移動（外の輪まで倒すと走る）　右がわをなぞる 視点　Ⅱ 一時停止';
+  if (ESCT.on) return '左で移動　右で視点　地図で道を確認';
   if (ESCT.padUsed) return '左スティック 移動　右スティック 視点　B しゃがむ　X 調べる・話す　R3 短刀　RT 走る　START 一時停止';
   return 'WASD 移動　マウス 視点　C しゃがむ　E 調べる・話す　R 短刀　Esc 一時停止';
 }
@@ -189,8 +189,10 @@ function escPadFloor(d) {                            // 地図の階を切りか
 function escPadCode(i) {
   if (!ST.started) return null;
   if (ESC.won) return i === 0 || i === 9 ? 'Enter' : null;                           // クリアの画面：物語へもどる
+  if (escSeals.active) return ({0:'Enter',1:'Escape',2:'KeyH',3:'KeyR',9:'Escape'})[i] || null;
   if (ST.menu) return i === 0 || i === 1 || i === 9 ? 'Enter' : null;                // 一時停止：つづける
   if (ST.map) {
+    if (i === 2) return 'KeyT';
     if (i === 4 || i === 5) { escPadFloor(i === 5 ? 1 : -1); return null; }
     return i === 1 || i === 3 || i === 8 || i === 9 ? 'Escape' : null;              // 地図を閉じる
   }
@@ -226,6 +228,14 @@ function escPad(dt) {
   let lx = ax(0), ly = ax(1);
   if (bt(14)) lx = -1; if (bt(15)) lx = 1; if (bt(12)) ly = -1; if (bt(13)) ly = 1;
   const m = Math.hypot(lx, ly), DZ = 0.2;
+  if (escSeals.active) {
+    const k = Math.max(Math.abs(lx),Math.abs(ly)) < .55 ? '' : Math.abs(lx) >= Math.abs(ly) ? (lx>0?'ArrowRight':'ArrowLeft') : (ly>0?'ArrowDown':'ArrowUp');
+    if (k && ESCT.sealMove !== k) escSeals.key(k);
+    ESCT.sealMove = k;
+    ESCT.pf = ESCT.ps = 0; ESCT.prun = false; escAxSum();
+    return;
+  }
+  ESCT.sealMove = '';
   if (ST.map) {                                      // 地図：左スティックでずらす、右スティックの上下で拡大
     ESCT.pf = ESCT.ps = 0;
     let ch = false;

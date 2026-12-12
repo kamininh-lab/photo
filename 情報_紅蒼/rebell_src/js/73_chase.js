@@ -994,6 +994,7 @@
   R.Chase = {
     pad: 'chase',      // タッチでは、▲▼ 道を移る・◀ 減速（加速はいつも。宙では ◀▶ で前を上げ下げ）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.chase。2026-12-07）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'chase'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
       rng = seedN === null ? Math.random : R.rng(seedN);
