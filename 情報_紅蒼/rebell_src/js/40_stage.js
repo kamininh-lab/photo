@@ -370,6 +370,7 @@
       talk: 'yoron', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     }
     // STAGES[18] = 第4章 第2話「茶花」（横スクロールアクション。上下に分かれ道のある、長さ 12000 のステージ）は、82_chabana.js が R.STAGES.push で足す（地形の絵も同じファイル）
+    // STAGES[19] = 第4章 第3話「与論城跡」（マインスイーパー型のパズル。shooter: 'seal'）は、83_seal.js が R.STAGES.push で足す
   ];
 
   // 石積みの壁
