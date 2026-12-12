@@ -1,0 +1,97 @@
+/* 指で直接押せる封印盤。装飾の色は窓からの月光と真鍮。 */
+body.sealing :is(#hud,#escTouch,#escDread,#escTalk) { visibility:hidden; }
+#escSeal[hidden] { display:none; }
+#escSeal {
+  --foil:#e6bf7b; --rim:#ac8155; --lit:#91f6e4;
+  position:fixed; inset:0; z-index:32; overflow:auto; display:flex; box-sizing:border-box;
+  padding:12px; color:#f7e8d1; font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN",serif;
+  background:radial-gradient(ellipse,#21132655 15%,#060713df 98%); user-select:none;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+.sealFrame {
+  width:min(700px,100%); flex:none; box-sizing:border-box; padding:clamp(18px,4vh,42px) clamp(14px,3vw,46px);
+  text-align:center; margin:auto; position:relative; isolation:isolate;
+  background:radial-gradient(ellipse at 50% 40%,#332337 0%,#191424 56%,#100f1b 92%);
+  border:1px solid var(--rim); outline:1px solid #86654288; outline-offset:-7px; box-shadow:0 14px 100px #03020ad9;
+  animation:sealUp .25s ease-out;
+}
+@keyframes sealUp { from {transform:translateY(10px);opacity:.3} }
+.sealFrame:before,.sealFrame:after { content:"✧"; color:var(--foil); position:absolute; top:10px; left:13px; font-size:22px; line-height:1; }
+.sealFrame:after {left:auto;right:13px}
+.sealFrame header { font:500 13px/1.5 "Yu Gothic UI","Meiryo",sans-serif; color:var(--foil); letter-spacing:.2em; }
+.sealFrame header:before,.sealFrame header:after {content:"";display:inline-block;width:min(6vw,58px);height:1px;background:linear-gradient(90deg,transparent,var(--rim));margin:0 14px;vertical-align:middle}
+.sealFrame header:after {transform:scaleX(-1)}
+.sealFrame h2 { margin:7px 0 9px; letter-spacing:.24em; padding-left:.24em; font-weight:600; font-size:clamp(25px,4.4vh,39px); line-height:1.4; text-shadow:0 1px 16px #ffc47845; }
+.sealLine { margin:0; font-size:clamp(14px,2vw,18px); letter-spacing:.05em; text-wrap:balance; line-height:1.7; }
+.sealBoard { display:flex; justify-content:center; gap:min(2vw,14px); margin:clamp(14px,3.8vh,34px) auto 16px; position:relative; }
+body.esc #escSeal button {font:inherit; line-height:1.4; margin:0; letter-spacing:.06em; box-sizing:border-box; touch-action:manipulation;
+  background:#100e19c9 !important; color:#e8d5bd !important; border:1px solid #88684999 !important; border-radius:2px; box-shadow:none; cursor:pointer; padding:8px 16px; transition:background .16s,box-shadow .16s,border-color .16s; }
+body.esc #escSeal [data-piece] { min-width:0; flex:0 1 122px; padding:8px 5px; color:#e5c084 !important; background:linear-gradient(160deg,#2d2431,#0e101d) !important; position:relative; }
+#escSeal [data-piece] svg { display:block; width:100%; overflow:visible; pointer-events:none; }
+#escSeal [data-piece] span { display:block; font-size:clamp(13px,2vw,17px); margin:6px 0; letter-spacing:.15em; padding-left:.15em; }
+body.esc #escSeal button:is(.aim,:focus-visible),body.esc #escSeal footer button:focus { border-color:#ffe4a1 !important; outline:1px solid #c4975e; outline-offset:3px; z-index:1; }
+@media (hover:hover) { body.esc #escSeal button:hover { border-color:var(--foil) !important; box-shadow:inset 0 0 26px #eabd6833; } }
+body.esc #escSeal button:active { box-shadow:inset 0 0 26px #fbcf8044; }
+body.esc #escSeal button.lit { color:var(--lit) !important; background:radial-gradient(ellipse,#335054,#16212a) !important; border-color:#76cdbc !important; }
+#escSeal .lit svg { filter:drop-shadow(0 0 5px #7cfff688); }
+#escSeal .lit .chime { transform-origin:50px 13px; animation:chime .5s ease-out; }
+@keyframes chime { 25% {transform:rotate(15deg)} 65% {transform:rotate(-10deg)} }
+#escSeal.seal1 .sealBoard { --cell:clamp(50px,min(10.8vh,20vw),88px); width:calc(3 * var(--cell)); display:grid; grid-template-columns:repeat(3,1fr); gap:0; }
+body.esc #escSeal.seal1 [data-piece] {padding:0;border-radius:0; height:var(--cell);width:var(--cell); color:#be9162 !important;}
+body.esc #escSeal.seal1 [data-piece].lit { color:var(--lit) !important; }
+body.esc #escSeal.seal1 [data-piece].aim {outline-offset:-4px}
+#escSeal.seal1 svg {transition: transform .22s ease;}
+#escSeal.seal1 [data-piece] b:not(:empty) { position:absolute; top:3px; right:3px; border-radius:50%; width:18px; height:18px; background:#f4d48b; color:#181320; font:700 13px/18px sans-serif; }
+#escSeal.seal1 .sealBoard:before,#escSeal.seal1 .sealBoard:after {position:absolute; content:"✦ ━"; font:20px/1 serif; letter-spacing:0; right:100%; top:calc(var(--cell)/2 - 10px); white-space:nowrap; color:var(--lit);text-shadow:0 0 12px currentColor}
+#escSeal.seal1 .sealBoard:after {content:"━ ✧";left:100%;right:auto;top:auto;bottom:calc(var(--cell)/2 - 10px);color:var(--foil)}
+#escSeal.seal1.unsealed .sealBoard:after {color:var(--lit)}
+.sealScore {display:flex; align-items:center; justify-content:center; gap:8px; min-height:32px;}
+.sealScore i { color:#93775c; font-style:normal; min-width:min(13vw,64px); font-size:15px; padding:3px 0; border-bottom:1px solid #87644888; }
+.sealScore .filled {color:var(--lit); border-color:#a3ddcb;}
+.sealStatus { color:var(--foil); font-size:15px; margin:14px 0; letter-spacing:.06em; line-height:1.5; }
+.sealStatus.wrong {color:#ffa19a}
+.sealHint { margin:0 auto 18px; font:14px/1.7 "Yu Gothic UI","Meiryo",sans-serif; color:#b5ecdf; text-wrap:balance; }
+.sealHint:empty, #escSeal.unsealed :is(.sealHint,footer,small), #escSeal:not(.unsealed) .sealClaim {display:none}
+#escSeal footer {display:flex; justify-content:center; gap:8px; flex-wrap:wrap;}
+body.esc #escSeal footer button { font:14px/1.4 "Yu Gothic UI","Meiryo",sans-serif; min-height:40px; }
+#escSeal small {display:block; font:12px/1.5 "Yu Gothic UI","Meiryo",sans-serif; margin-top:15px; color:#baa8ad; letter-spacing:.05em}
+#escSeal small:empty, #escSeal.unsealed small {display:none}
+#escSeal.unsealed .sealFrame {box-shadow:0 0 65px #f1b5634a,inset 0 0 60px #eac8781a;}
+#escSeal.unsealed .sealStatus {font-size:19px; color:#aaf5e5;letter-spacing:.3em;}
+#escSeal.unsealed .sealBoard {pointer-events:none}
+body.esc #escSeal .sealClaim {padding:10px 26px; font-size:18px; color:#2c1a18 !important; background:linear-gradient(120deg,#cea260,#fbe5b0 55%,#d7a865) !important; font-weight:bold}
+@media (max-width:540px) {
+  .sealFrame header:before,.sealFrame header:after {display:none}
+  .sealFrame header {font-size:11px;}
+  .sealBoard {gap:4px}
+  body.esc #escSeal [data-piece] {padding:6px 3px}
+  body.esc #escSeal footer button {font-size:13px;padding:8px 10px;flex:1 0 36%}
+  .sealScore i {font-size:13px;}
+}
+@media (max-height:565px) and (min-width:560px) {
+  #escSeal {padding:6px}
+  .sealFrame {width:min(830px,100%);padding:18px 20px;display:grid;grid-template-columns:47% 1fr;column-gap:12px;align-content:center;min-height:min(300px,96vh);}
+  .sealFrame>* {grid-column:2;align-self:center}
+  .sealFrame .sealBoard {grid-column:1;grid-row:1/10;align-self:center;width:100%;margin:auto;gap:5px}
+  .sealFrame header {font-size:11px}.sealFrame header:before,.sealFrame header:after {display:none}
+  .sealFrame h2 {font-size:23px;margin:3px 0}
+  .sealFrame .sealLine,.sealFrame .sealStatus,.sealFrame .sealHint {font-size:13px;line-height:1.5;margin:3px 0;}
+  body.esc #escSeal footer button {padding:5px 8px;min-height:34px;font-size:12px}
+  #escSeal footer {gap:6px;margin-top:5px}
+  #escSeal small {margin-top:7px;font-size:11px}
+  #escSeal.seal1 .sealBoard {--cell:clamp(44px,min(19vh,10vw),72px)}
+  .sealScore i {min-width:min(6vw,50px);font-size:13px}
+}
+@media (prefers-reduced-motion:reduce) { #escSeal *,#escSeal:before {animation:none !important;transition:none !important} }
+
+#escSeal.unsealed .sealBoard .aim {outline:none!important}
+@media(max-height:440px) and (min-width:560px){
+  #escSeal footer {gap:5px}
+  .sealFrame {min-height:min(285px,94vh)}
+  .sealFrame .sealBoard {grid-row:1/9;}
+}
+@media(max-width:430px) {
+  #escSeal .sealHint {text-wrap:pretty; margin-bottom:10px}
+  #escSeal .sealLine {text-wrap:pretty; font-size:14px}
+  body.esc #escSeal .sealClaim {font-size:16px; padding-inline:14px}
+}

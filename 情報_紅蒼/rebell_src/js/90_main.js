@@ -149,10 +149,46 @@
     else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }      // 地図の上の会話（第3章、ほのかとの出会い。62_map.js）
     else if (st === 'ending') R.drawEnding(F);
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
+    if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
   }
+
+  // ポーズのメニュー（2026-12-12 の要望:「ポーズメニューからタイトルに戻る項目を追加してほしい」）: 「つづける」「タイトルに戻る」。絵は 60_hud.js の R.drawPauseMenu。
+  //   ふつうのステージ（G.state === 'pause'）と、自分でポーズを持つステージ（シューティング・レースなど。paused() が true）の、どちらでも同じに動く。
+  //   ← → ↑ ↓ で選ぶ。「つづける」のまま決定 = これまでどおり、それぞれのステージが再開する。「タイトルに戻る」で決定（Enter・パッドの A）= タイトルへ。
+  //   Esc・パッドの START は、どちらを選んでいても再開。クリック・タップは、ボタンの上なら、その項目（ほかの所は、これまでどおり再開）。
+  //   タイトルへ戻ると、ステージの途中経過は消える（セーブはマップに来たとき・クリアしたときのもの。タイトルで Enter を押すと、マップから続き）。
+  var pm = { on: false, sel: 0, click: false };
+  function pmPaused() {
+    var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
+    return G.state === 'pause' || (G.state === 'shoot' && !!sh && !!sh.paused && sh.paused());
+  }
+  function toTitle() {
+    var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
+    pm.on = false; pm.sel = 0; pm.click = false;
+    if (sh && sh.on() && sh.stop) sh.stop();
+    if (R.heat) R.heat(0); if (R.engine) R.engine(0);
+    if (R.soloRestore) R.soloRestore();      // 外伝（黒瀬ひとり）の途中なら、紅と蒼の体力を外伝の前に戻す
+    G.card = null; G.talk = null; G.toast = null; G.map = null;
+    G.state = 'title'; G.stateT = 0; G.titleFade = 24; R.bgm('title'); R.snd('select');
+    I.clearHits();
+  }
+  function pauseMenu() {      // true = タイトルへ戻った（このコマは、ほかのことをしない）
+    if (!pmPaused()) { pm.on = false; pm.sel = 0; pm.click = false; return false; }
+    if (!pm.on) { pm.on = true; pm.sel = 0; pm.click = false; }
+    if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) { pm.sel = 1 - pm.sel; R.snd('select'); }
+    if (pm.click || (pm.sel === 1 && I.hit.ok && !I.hit.pause)) { toTitle(); return true; }
+    return false;
+  }
+  function pmPointer(e) {      // ポーズ中のクリック・タップ: 「タイトルに戻る」の上なら、次のコマで戻る。ほかの所は「つづける」に合わせる（画面をさわると再開する決まりのまま）
+    if (!pm.on || !R.PAUSE_BTN) return;
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * 1920, y = (e.clientY - r.top) / (r.height || 1) * 1080, b = R.PAUSE_BTN[1];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) pm.click = true; else pm.sel = 0;
+  }
+  R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };      // 確認用
 
   function update() {
     I.poll();
+    if (pauseMenu()) return;
     var gs = G.state; if (R.setSkin) R.setSkin(G.S && G.S.solo && (gs === 'play' || gs === 'pause' || gs === 'talk' || gs === 'clear' || gs === 'gameover'));      // 外伝のあいだだけ、紅の絵を騎士の黒瀬に（20_chars.js）
     var ok = I.hit.ok || I.hit.jump || I.hit.attack;
     if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }
@@ -216,6 +252,7 @@
         if (G.stateT > 60 && ok) {
           R.snd('select');
           var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
+          if (R.Save && R.Save.now) R.Save.now();      // クリアしたら、すぐセーブ（2026-12-12）。池田湖のあとは、マップを通らずに外伝が始まるので、そこで「タイトルに戻る」を選ぶと、池田湖のクリアが残らなかった
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
@@ -277,7 +314,7 @@
     G.pl = null; G.S = R.STAGES[0];
     G.state = 'logo'; G.stateT = 0; G.titleFade = 0;      // まずロゴ（GYOKURYU → PHOTO TEAM → presents By KONOMI）を出してから、タイトルへ
     try { if (document.fonts && document.fonts.load) { document.fonts.load('20px DotGothic16'); } } catch (e) { }
-    cv.addEventListener('pointerdown', function () { cv.focus(); });
+    cv.addEventListener('pointerdown', function (e) { cv.focus(); pmPointer(e); });
     window.addEventListener('resize', resize);
     // 主人公と中ボスのスプライトを読み込んでから始める
     R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { (R.loadImperial2 || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); }); });      // 井立（ステージ 2 のボス）も

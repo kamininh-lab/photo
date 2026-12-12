@@ -1618,6 +1618,19 @@
     for (var i = 0; i < rows.length; i++) { T(g, rows[i][0], 900, 312 + i * 34, 27, i === rows.length - 1 ? '#ffc84a' : i ? '#7af3ff' : '#ffe04a', 'right', UI, '#120a30', 6); T(g, rows[i][1], 928, 312 + i * 34, 27, '#ffffff', 'left', UI, '#120a30', 6); }      // 左下の操作パネルに重ならないよう、右寄せ
     blinkText(g, 'Esc / P で再開', 1560, 1010, 32);
   };
+  // ポーズのメニュー（2026-12-12 の要望:「ステージが始まると、クリアするまでマップ選択画面に行けないため、ポーズメニューからタイトルに戻る項目を追加してほしい」）。
+  //   どのステージのポーズでも、同じ場所（下のまん中）に出す。選ぶのと決めるのは 90_main.js の pauseMenu。
+  //   R.PAUSE_BTN = 押せる範囲（1920x1080 の座標。90_main.js が、クリック・タップの位置と比べる）
+  R.PAUSE_BTN = [{ x: 690, y: 954, w: 270, h: 76, s: 'つづける' }, { x: 990, y: 954, w: 340, h: 76, s: 'タイトルに戻る' }];
+  R.drawPauseMenu = function (g, sel) {
+    R.PAUSE_BTN.forEach(function (b, i) {
+      var on = i === sel;
+      g.fillStyle = on ? 'rgba(214,40,140,.94)' : 'rgba(10,6,34,.9)'; g.fillRect(b.x, b.y, b.w, b.h);
+      g.lineWidth = 4; g.strokeStyle = on ? '#ffffff' : '#7a6cc0'; g.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+      T(g, (on ? '▶ ' : '') + b.s, b.x + b.w / 2, b.y + 51, 34, on ? '#ffffff' : '#c8c0f0', 'center', UI, '#120a30', 6);
+    });
+    T(g, R.input.touchOn ? 'さわって選ぶ' : '← → で選ぶ　Enter で決定', 1010, 1064, 22, '#c8c0f0', 'center', UI, '#120a30', 5);
+  };
   R.drawGameOver = function (g) {
     var a = Math.min(1, G.stateT / 40); dim(g, 0.72 * a); g.globalAlpha = a;
     if (solo()) faceFrame(g, 'kurenai', 'sad', 810, 150, 300, 204, GOLD, false, 'rgba(40,0,10,.25)');      // 外伝: 黒瀬だけ

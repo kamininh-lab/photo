@@ -1303,6 +1303,7 @@
     overInfo: function (g, a) { overInfo(g, a); },      // ゲームオーバーの画面の下に出す集計（60_hud.js の R.drawGameOver が呼ぶ）
     pad: 'rogue',      // タッチでは、十字（▲ つき）・攻撃・ダッシュ・特技・交代・薬・晶（90_main.js・template.html の #touch.rogue）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'rogue'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       setup(); loadMeta();
       rng = seedN === null ? Math.random : R.rng(seedN);

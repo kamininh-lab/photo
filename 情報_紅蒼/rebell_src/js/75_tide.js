@@ -1066,6 +1066,7 @@
     ckText: 'ENTER で月の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'moon',      // タッチでは、▲（月を満たす）▼（月を欠けさせる）つきの十字と、跳ぶ・攻撃・ダッシュ・交代・薬を出す（90_main.js・template.html の #touch.moon）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tide'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!M) build();
       if (!ART) { art(); var a = mk(W, H), b = mk(W, H); cvLo = a[0]; gLo = a[1]; cvHi = b[0]; gHi = b[1]; }

@@ -14785,6 +14785,19 @@ window.REBELL_TAMARIN = {
     for (var i = 0; i < rows.length; i++) { T(g, rows[i][0], 900, 312 + i * 34, 27, i === rows.length - 1 ? '#ffc84a' : i ? '#7af3ff' : '#ffe04a', 'right', UI, '#120a30', 6); T(g, rows[i][1], 928, 312 + i * 34, 27, '#ffffff', 'left', UI, '#120a30', 6); }      // 左下の操作パネルに重ならないよう、右寄せ
     blinkText(g, 'Esc / P で再開', 1560, 1010, 32);
   };
+  // ポーズのメニュー（2026-12-12 の要望:「ステージが始まると、クリアするまでマップ選択画面に行けないため、ポーズメニューからタイトルに戻る項目を追加してほしい」）。
+  //   どのステージのポーズでも、同じ場所（下のまん中）に出す。選ぶのと決めるのは 90_main.js の pauseMenu。
+  //   R.PAUSE_BTN = 押せる範囲（1920x1080 の座標。90_main.js が、クリック・タップの位置と比べる）
+  R.PAUSE_BTN = [{ x: 690, y: 954, w: 270, h: 76, s: 'つづける' }, { x: 990, y: 954, w: 340, h: 76, s: 'タイトルに戻る' }];
+  R.drawPauseMenu = function (g, sel) {
+    R.PAUSE_BTN.forEach(function (b, i) {
+      var on = i === sel;
+      g.fillStyle = on ? 'rgba(214,40,140,.94)' : 'rgba(10,6,34,.9)'; g.fillRect(b.x, b.y, b.w, b.h);
+      g.lineWidth = 4; g.strokeStyle = on ? '#ffffff' : '#7a6cc0'; g.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+      T(g, (on ? '▶ ' : '') + b.s, b.x + b.w / 2, b.y + 51, 34, on ? '#ffffff' : '#c8c0f0', 'center', UI, '#120a30', 6);
+    });
+    T(g, R.input.touchOn ? 'さわって選ぶ' : '← → で選ぶ　Enter で決定', 1010, 1064, 22, '#c8c0f0', 'center', UI, '#120a30', 5);
+  };
   R.drawGameOver = function (g) {
     var a = Math.min(1, G.stateT / 40); dim(g, 0.72 * a); g.globalAlpha = a;
     if (solo()) faceFrame(g, 'kurenai', 'sad', 810, 150, 300, 204, GOLD, false, 'rgba(40,0,10,.25)');      // 外伝: 黒瀬だけ
@@ -15543,7 +15556,7 @@ window.REBELL_TAMARIN = {
   function start() { if (started || !document.body) return; started = true; build(); watch(); }
   window.addEventListener('DOMContentLoaded', start);
   if (document.readyState !== 'loading') start();
-  R.Save = { has: has, cont: cont, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
+  R.Save = { has: has, cont: cont, now: autosave, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
 })();
 
 </script>
@@ -22220,6 +22233,7 @@ RB.Shooter = {
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },
+  paused: function () { return rbActive && paused && state === "play"; },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
   // R.startStage の最後から。
   //   start(false, talk) = マップから。はじめから。talk = ステージの前の会話の名前（RB.TALKS にあるときだけ。地上の場面 → 空の場面 → 出撃）
   //   start(true) = ゲームオーバーからの「つづける」（R.continueGame。会話なし。二人は全回復ずみ）。中ボスを越えていれば（rbCkpt が 1）、その後から。まだなら最初から
@@ -25859,6 +25873,7 @@ RB.Shooter = {
   R.VShooter = {
     debug: { god: false, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
     on: function () { return active && !!G.S && G.S.shooter === 'v'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) {
         Bg.build({ FW: FW, FH: FH, LEN: LEN, MID_W: MID_W, seed: 20261204 });
@@ -26935,6 +26950,7 @@ RB.Shooter = {
   R.Race = {
     pad: 'race',      // タッチでは、◀▶ ハンドル・▼ 減速（加速はいつも）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.race。2026-12-07）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'race'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
       rng = seedN === null ? Math.random : R.rng(seedN);
@@ -27984,6 +28000,7 @@ RB.Shooter = {
   R.Chase = {
     pad: 'chase',      // タッチでは、▲▼ 道を移る・◀ 減速（加速はいつも。宙では ◀▶ で前を上げ下げ）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.chase。2026-12-07）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'chase'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
       rng = seedN === null ? Math.random : R.rng(seedN);
@@ -29366,6 +29383,7 @@ RB.Shooter = {
     overInfo: function (g, a) { overInfo(g, a); },      // ゲームオーバーの画面の下に出す、見つかった理由とヒント（60_hud.js の R.drawGameOver が呼ぶ）
     pad: true,      // タッチでは、十字のボタン（▲ つき）と攻撃などのボタンを出す（90_main.js・template.html の #touch.top）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'top'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!M) build();
       rng = seedN === null ? Math.random : R.rng(seedN);
@@ -30504,6 +30522,7 @@ RB.Shooter = {
     ckText: 'ENTER で月の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'moon',      // タッチでは、▲（月を満たす）▼（月を欠けさせる）つきの十字と、跳ぶ・攻撃・ダッシュ・交代・薬を出す（90_main.js・template.html の #touch.moon）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tide'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!M) build();
       if (!ART) { art(); var a = mk(W, H), b = mk(W, H); cvLo = a[0]; gLo = a[1]; cvHi = b[0]; gHi = b[1]; }
@@ -32611,6 +32630,7 @@ RB.Shooter = {
     ckText: 'ENTER で森の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'gun',      // タッチでは、画面を指でさわって照準・撃つ。ボタンは 隠れる・矢雨・交代・薬・ポーズ（90_main.js・template.html の #touch.gun）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gun'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!M) build();
       if (!ART) { art(); var a = mk(W, H), b = mk(W, H); cvLo = a[0]; gLo = a[1]; cvHi = b[0]; gHi = b[1]; }
@@ -34334,6 +34354,7 @@ RB.Shooter = {
     overInfo: function (g, a) { overInfo(g, a); },      // ゲームオーバーの画面の下に出す集計（60_hud.js の R.drawGameOver が呼ぶ）
     pad: 'rogue',      // タッチでは、十字（▲ つき）・攻撃・ダッシュ・特技・交代・薬・晶（90_main.js・template.html の #touch.rogue）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'rogue'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       setup(); loadMeta();
       rng = seedN === null ? Math.random : R.rng(seedN);
@@ -37208,6 +37229,7 @@ RB.Shooter = {
     overInfo: function (g, a) { overInfo(g, a); },
     pad: 'surv',      // タッチでは、十字（▲ つき）・ダッシュ・交錯（特技のボタン）・交代。決めるのは「攻撃」（90_main.js・template.html の #touch.surv）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'surv'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       setup();
       rng = seedN === null ? Math.random : R.rng(seedN);
@@ -39075,6 +39097,7 @@ RB.Shooter = {
   R.Gull = {
     pad: 'gull',      // タッチでは、羽ばたく（「跳ぶ」）・◀ ▶ ▼・交代・交錯（「特技」）・薬・Ⅱ（90_main.js・template.html の #touch.gull）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gull'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
       rng = seedN === null ? Math.random : R.rng(seedN);
@@ -40967,10 +40990,46 @@ RB.Shooter = {
     else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }      // 地図の上の会話（第3章、ほのかとの出会い。62_map.js）
     else if (st === 'ending') R.drawEnding(F);
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
+    if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
   }
+
+  // ポーズのメニュー（2026-12-12 の要望:「ポーズメニューからタイトルに戻る項目を追加してほしい」）: 「つづける」「タイトルに戻る」。絵は 60_hud.js の R.drawPauseMenu。
+  //   ふつうのステージ（G.state === 'pause'）と、自分でポーズを持つステージ（シューティング・レースなど。paused() が true）の、どちらでも同じに動く。
+  //   ← → ↑ ↓ で選ぶ。「つづける」のまま決定 = これまでどおり、それぞれのステージが再開する。「タイトルに戻る」で決定（Enter・パッドの A）= タイトルへ。
+  //   Esc・パッドの START は、どちらを選んでいても再開。クリック・タップは、ボタンの上なら、その項目（ほかの所は、これまでどおり再開）。
+  //   タイトルへ戻ると、ステージの途中経過は消える（セーブはマップに来たとき・クリアしたときのもの。タイトルで Enter を押すと、マップから続き）。
+  var pm = { on: false, sel: 0, click: false };
+  function pmPaused() {
+    var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
+    return G.state === 'pause' || (G.state === 'shoot' && !!sh && !!sh.paused && sh.paused());
+  }
+  function toTitle() {
+    var sh = R.shooterOf ? R.shooterOf() : R.Shooter;
+    pm.on = false; pm.sel = 0; pm.click = false;
+    if (sh && sh.on() && sh.stop) sh.stop();
+    if (R.heat) R.heat(0); if (R.engine) R.engine(0);
+    if (R.soloRestore) R.soloRestore();      // 外伝（黒瀬ひとり）の途中なら、紅と蒼の体力を外伝の前に戻す
+    G.card = null; G.talk = null; G.toast = null; G.map = null;
+    G.state = 'title'; G.stateT = 0; G.titleFade = 24; R.bgm('title'); R.snd('select');
+    I.clearHits();
+  }
+  function pauseMenu() {      // true = タイトルへ戻った（このコマは、ほかのことをしない）
+    if (!pmPaused()) { pm.on = false; pm.sel = 0; pm.click = false; return false; }
+    if (!pm.on) { pm.on = true; pm.sel = 0; pm.click = false; }
+    if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) { pm.sel = 1 - pm.sel; R.snd('select'); }
+    if (pm.click || (pm.sel === 1 && I.hit.ok && !I.hit.pause)) { toTitle(); return true; }
+    return false;
+  }
+  function pmPointer(e) {      // ポーズ中のクリック・タップ: 「タイトルに戻る」の上なら、次のコマで戻る。ほかの所は「つづける」に合わせる（画面をさわると再開する決まりのまま）
+    if (!pm.on || !R.PAUSE_BTN) return;
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * 1920, y = (e.clientY - r.top) / (r.height || 1) * 1080, b = R.PAUSE_BTN[1];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) pm.click = true; else pm.sel = 0;
+  }
+  R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };      // 確認用
 
   function update() {
     I.poll();
+    if (pauseMenu()) return;
     var gs = G.state; if (R.setSkin) R.setSkin(G.S && G.S.solo && (gs === 'play' || gs === 'pause' || gs === 'talk' || gs === 'clear' || gs === 'gameover'));      // 外伝のあいだだけ、紅の絵を騎士の黒瀬に（20_chars.js）
     var ok = I.hit.ok || I.hit.jump || I.hit.attack;
     if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }
@@ -41034,6 +41093,7 @@ RB.Shooter = {
         if (G.stateT > 60 && ok) {
           R.snd('select');
           var gr = R.stageGrade && R.stageGrade(); if (R.mapRecord && gr) R.mapRecord(G.stageIdx, gr.rank);
+          if (R.Save && R.Save.now) R.Save.now();      // クリアしたら、すぐセーブ（2026-12-12）。池田湖のあとは、マップを通らずに外伝が始まるので、そこで「タイトルに戻る」を選ぶと、池田湖のクリアが残らなかった
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
@@ -41095,7 +41155,7 @@ RB.Shooter = {
     G.pl = null; G.S = R.STAGES[0];
     G.state = 'logo'; G.stateT = 0; G.titleFade = 0;      // まずロゴ（GYOKURYU → PHOTO TEAM → presents By KONOMI）を出してから、タイトルへ
     try { if (document.fonts && document.fonts.load) { document.fonts.load('20px DotGothic16'); } } catch (e) { }
-    cv.addEventListener('pointerdown', function () { cv.focus(); });
+    cv.addEventListener('pointerdown', function (e) { cv.focus(); pmPointer(e); });
     window.addEventListener('resize', resize);
     // 主人公と中ボスのスプライトを読み込んでから始める
     R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { (R.loadImperial2 || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); }); });      // 井立（ステージ 2 のボス）も

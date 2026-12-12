@@ -1693,6 +1693,7 @@
   R.Gull = {
     pad: 'gull',      // タッチでは、羽ばたく（「跳ぶ」）・◀ ▶ ▼・交代・交錯（「特技」）・薬・Ⅱ（90_main.js・template.html の #touch.gull）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gull'; },
+    paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
       if (!built) build();
       rng = seedN === null ? Math.random : R.rng(seedN);
