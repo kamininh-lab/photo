@@ -146,11 +146,11 @@
     rd.star += ryo ? 1 : 0.5;
     pop(L, ryo ? '良' : '可', ryo ? '#fff0a0' : '#bfe4ff'); Z.rings.push({ L: L, t: 0, c: ryo ? '#fff0a0' : '#bfe4ff' });
     if (L !== 1) Z.hero.kurenai.atk = 12; if (L !== 0) Z.hero.aoi.atk = 10;
-    if (L === 2) R.snd('just'); Z.kado.k = 8;
+    if (L === 2) R.snd('just'); Z.kado.k = 12;
   }
   function bad(n, word) {
     var rd = Z.rd; n.st = 2; rd.miss++; Z.cnt.miss++; Z.combo = 0;
-    pop(n.lane, word || '不可', '#ff6a7a'); R.snd(n.type === 'no' ? 'uta_curse' : 'hurt'); Z.kado.k = 8;
+    pop(n.lane, word || '不可', '#ff6a7a'); R.snd(n.type === 'no' ? 'uta_curse' : 'hurt'); Z.kado.k = 12;
     hurtLane(n.lane, n.type === 'heavy' ? 2 : 1);
   }
   function press(L) {      // その段のキーを押した
@@ -324,7 +324,7 @@
     var tk = G.talk, key = tk && tk.key;
     if (key === 'yurigahama') { if (evDone(tk, 'gate')) Z.gateOn = true; if (evDone(tk, 'kado')) Z.kado.show = true; }
     else if (key === 'yurigahama_end') {
-      if (evDone(tk, 'drop') && !Z.evDrop) { Z.evDrop = true; R.snd('crystal'); for (var qi = 0; qi < 14; qi++) Z.fx.push({ x: 300 + (rng() - 0.5) * 10, y: 150 + (rng() - 0.5) * 8, vx: 1.9 + rng() * 0.5, vy: 1.2 + rng() * 0.5, g: 0.004, t: 34 + rng() * 12, c: ['#bfe4ff', '#ffffff', '#e0b8ff'][(rng() * 3) | 0] }); }      // 門の光が、ひとしずく角崎卿の手へ
+      if (evDone(tk, 'drop') && !Z.evDrop) { Z.evDrop = true; R.snd('crystal'); for (var qi = 0; qi < 14; qi++) Z.fx.push({ x: 300 + (rng() - 0.5) * 10, y: 150 + (rng() - 0.5) * 8, vx: 1.9 + rng() * 0.5, vy: 0.5 + rng() * 0.4, g: 0.004, t: 34 + rng() * 8, c: ['#bfe4ff', '#ffffff', '#e0b8ff'][(rng() * 3) | 0] }); }      // 門の光が、ひとしずく角崎卿の手へ
       if (evDone(tk, 'hold') && !Z.evHold) { Z.evHold = true; R.snd('cross'); Z.white = 0.45; Z.gateHold = 0.32; for (var qj = 0; qj < 40; qj++) Z.fx.push({ x: 300 + (rng() - 0.5) * 70, y: 150 + (rng() - 0.5) * 16, vx: (rng() - 0.5) * 0.9, vy: 0.5 + rng() * 0.9, g: 0.01, t: 50 + rng() * 40, c: ['#8fd0ff', '#ffffff', '#bfe4ff', '#ffd0ee'][(rng() * 4) | 0] }); }      // 二人が手をつなぐ: 残りの光は、海へ帰る
       if (evDone(tk, 'petal')) Z.kado.leave = true;
       if (evDone(tk, 'ebb')) { Z.ebb = true; Z.gateOn = false; }

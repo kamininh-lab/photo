@@ -1772,13 +1772,16 @@
   }
   function drawRui(F) {
     var D = window.REBELL_RUI, r = Z.rui; if (!ruiImg || !D || !ruiImg.complete || !r || r.a <= 0.01) return;
-    var Fr = D.frames, tk = G.talk, ln = tk && tk.lines && tk.lines[tk.i], t = Z.t + Z.idleT, f = Fr.idle[(t % 200) < 8 ? 1 : 0];
-    if (ln && (ln.who === 'rui' || ln.who === 'ruiN') && G.state === 'talk') f = ln.rpose && Fr[ln.rpose] ? Fr[ln.rpose][0] : ln.face === 'think' ? Fr.think[0] : ln.face === 'surprise' ? Fr.surprise[0] : ln.face === 'gentle' || ln.face === 'smile' ? Fr.smile[0] : ln.face === 'warn' ? Fr.full[0] : Fr.calm[0];
-    if (r.pose && Fr[r.pose]) f = Fr[r.pose][0];
+    // 2026-12-13: 作り直したドット絵（1 つの動き = 4 コマ）。所作は、台詞のはじめから順に見せて、最後のコマで止める（D.seq）
+    var Fr = D.frames, tk = G.talk, ln = tk && tk.lines && tk.lines[tk.i], t = Z.t + Z.idleT, age = tk ? tk.t : 0, b = t % 200, van = !!(Z.ev && Z.ev.vanish);
+    var f = b < 4 ? Fr.idle[1] : b < 9 ? Fr.idle[2] : b < 13 ? Fr.idle[1] : Fr.idle[(t >> 6) & 1 ? 3 : 0];      // まばたき（1 = 半分、2 = 閉じる）
+    if (ln && (ln.who === 'rui' || ln.who === 'ruiN') && G.state === 'talk') f = ln.rpose && Fr[ln.rpose] ? D.seq(ln.rpose, age, 8) : ln.face === 'think' ? D.seq('think', age, 8) : ln.face === 'surprise' ? D.seq('surprise', age, 5) : ln.face === 'gentle' || ln.face === 'smile' ? D.seq('offer', age, 8) : ln.face === 'warn' ? D.seq('full', age, 8) : ln.face === 'sad' ? D.seq('chest', age, 9) : Fr.wind[[1, 2, 3, 2][(t >> 4) & 3]];
+    if (r.pose && Fr[r.pose]) f = D.still(r.pose);
+    if (van) f = D.seq('vanish', (1 - r.a) * 4, 1);      // 花びらになって、消える
     var X = r.x - Z.cx, Y = r.y - Z.cy;
     F.save(); F.globalAlpha = r.a * 0.55; var gl = F.createRadialGradient(X, Y - 16, 2, X, Y - 16, 40); gl.addColorStop(0, 'rgba(150,210,255,0.6)'); gl.addColorStop(1, 'rgba(150,210,255,0)'); F.fillStyle = gl; F.fillRect(X - 42, Y - 58, 84, 84);
     F.strokeStyle = '#dff2ff'; F.lineWidth = 0.6; for (var i = 0; i < 2; i++) { var u = ((t * 0.02 + i * 0.5) % 1); F.globalAlpha = r.a * (1 - u) * 0.8; F.beginPath(); F.ellipse(X, Y + 1, 5 + u * 14, 1 + u * 3, 0, 0, PI * 2); F.stroke(); }
-    F.globalAlpha = r.a; F.translate(X, Y + Math.sin(t * 0.05) * 0.6); F.scale(r.face * 0.5, 0.5); F.drawImage(ruiImg, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); F.restore();
+    F.globalAlpha = van ? Math.min(1, r.a * 2.2) : r.a; F.translate(X, Y + Math.sin(t * 0.05) * 0.6); F.scale(r.face * 0.5, 0.5); F.drawImage(ruiImg, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); F.restore();
   }
   function drawGround(g) {
     var cx = Z.cx, cy = Z.cy, t = Z.t + Z.idleT, i;

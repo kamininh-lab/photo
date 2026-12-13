@@ -341,8 +341,23 @@
       if (p.at > 0 && !p.down) { F.save(); F.globalAlpha = p.at / 12; F.strokeStyle = '#ff6a8a'; F.lineWidth = 3; F.lineCap = 'round'; F.beginPath(); F.arc(p.x, p.y - 10, 24, p.aim - 1.2 + (1 - p.at / 12) * 1.4, p.aim + 0.2 + (1 - p.at / 12) * 1.2); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 1; F.stroke(); F.restore(); }
       if (pr) for (i = 0; i < 3; i++) { v = (t * 0.03 + i / 3) % 1; F.fillStyle = 'rgba(255,150,178,' + (1 - v) * (p.mend ? 1 : 0.6) + ')'; F.fillRect(p.x - 6 + i * 6, p.y - v * 14, 1, 1.6); }      // 祈り（石を直しているあいだ、紅い光が立ちのぼる）
     } else {
-      f = p.down ? fr(D, 'kneel', 0) : snap || pr ? fr(D, 'calm', 0) : p.at > 0 ? fr(D, 'crescent', 0) : p.mv ? fr(D, 'walk', p.wt >> 3) : fr(D, 'idle', t >> 5);
-      spr(F, im, f, p.x, p.y + bob, p.face, 0.5, al);
+      // 2026-12-13: 女神の衣（星の外套）の姿のドット絵（REBELL_RUI の g_idle / g_pray / g_offer / g_moon。ユーザーが作り直した絵）。
+      //   歩くコマは無いので、すべるように進む（足もとに、青い光の粒）。光を放つ = 手をさしのべる ／ 祈り = 手を合わせて目を閉じる ／ 紅蒼交錯 = 三日月をかかげる ／ 倒れる・別れ = うなだれる
+      var Fg = D.frames, q = t % 220, tk = G.state === 'talk' ? G.talk : null, ln = tk && tk.lines ? tk.lines[tk.i] : null, sayT = ln && ln.who === 'tsuku' ? tk.t : -1;
+      f = p.down ? Fg.g_pray[3]
+        : snap ? (snap < 150 ? Fg.g_idle[0] : D.seq('g_pray', snap - 150, 16))
+        : Z.pillar > 0.3 ? D.seq('g_moon', (1 - Z.pillar) * 40 + 8, 8)
+        : sayT >= 0 && (ln.face === 'gentle' || ln.face === 'smile') ? D.seq('g_offer', sayT, 9)      // 話すとき: やさしい台詞は手をさしのべ、かなしい台詞は胸に手、考える台詞は手を合わせる
+        : sayT >= 0 && ln.face === 'sad' ? Fg.g_pray[0] : sayT >= 0 && ln.face === 'think' ? Fg.g_pray[1]
+        : pr && !tk ? Fg.g_pray[2]
+        : p.at > 0 ? Fg.g_offer[1 + Math.min(2, (10 - p.at) >> 2)]
+        : p.pray > 8 ? Fg.g_pray[p.pray > C.PRAY * 0.6 ? 1 : 0]
+        : q < 4 || (q >= 9 && q < 13) ? Fg.g_idle[1] : q < 9 ? Fg.g_idle[2] : Fg.g_idle[(t >> 6) & 1 ? 3 : 0];
+      if (p.down) spr(F, im, f, p.x, p.y, p.face, 0.5, 0.75, 0.82);
+      else {
+        if (p.mv && !snap) { bob = Math.sin(p.wt * 0.2) * 0.5 - 0.6; for (i = 0; i < 3; i++) { v = (p.wt * 0.05 + i / 3) % 1; F.fillStyle = 'rgba(190,232,255,' + (1 - v) * 0.75 + ')'; F.fillRect(p.x - p.face * (3 + v * 11) + Math.sin(p.wt * 0.3 + i * 2) * 1.2, p.y - 1 - v * 5, 1, 1); } }
+        spr(F, im, f, p.x, p.y + bob, p.face, 0.5, al);
+      }
       if (Z.act === 3 && p.x > C.RIV0 && p.x < C.RIV1 && Z.state === 'play') { F.strokeStyle = 'rgba(190,230,255,0.8)'; F.lineWidth = 0.8; F.beginPath(); F.ellipse(p.x, p.y + 1, 7 + (t % 20) * 0.4, 2.4 + (t % 20) * 0.12, 0, 0, PI * 2); F.stroke(); }
       if (pr) for (i = 0; i < 4; i++) { v = (t * 0.02 + i / 4) % 1; F.fillStyle = 'rgba(210,240,255,' + (1 - v) * 0.8 + ')'; F.fillRect(p.x - 9 + i * 6 + Math.sin(t * 0.05 + i) * 2, p.y - 2 - v * 22, 1, 1.6); }      // 祈り（青い光が立ちのぼる）
     }
@@ -458,9 +473,10 @@
       g.fillStyle = '#141030'; g.beginPath(); g.moveTo(0, 1080); g.lineTo(0, 760); g.quadraticCurveTo(480, 640, 960, 700); g.quadraticCurveTo(1440, 640, 1920, 760); g.lineTo(1920, 1080); g.closePath(); g.fill();
       for (i = 0; i < 24; i++) { x = 1020 + hash(i * 7 + 1) * 800; y = 730 + hash(i * 5 + 3) * 120 + Math.abs(x - 1400) * 0.05; g.fillStyle = 'rgba(255,200,110,' + (0.6 + 0.4 * Math.sin(tt * 0.05 + i)) + ')'; g.fillRect(x, y, 8, 10); }      // 灯（神のがわ: 数えられている）
       for (i = 0; i < 16; i++) { f = ((tt * 0.003 + hash(i * 11)) % 1); x = 120 + hash(i * 3 + 5) * 700; g.fillStyle = 'rgba(200,236,255,' + (1 - f) * 0.9 + ')'; g.fillRect(x + Math.sin(f * 6 + i) * 20, 760 - f * 420, 6, 6); }      // 帰る光（女神のがわ: 空と海へ）
-      D = window.REBELL_RUI; f = fr(D, 'calm', 0); g.imageSmoothingEnabled = false;
+      D = window.REBELL_RUI; f = fr(D, 'g_pray', 2); g.imageSmoothingEnabled = false;      // 送る女神: 女神の衣で、手を合わせて祈る（2026-12-13 の新しいドット絵）
       v = clamp((t - 200) / 60, 0, 1);      // 月の緒（二柱の胸の高さ。人物のうしろに描く）
       if (v > 0) { gr = g.createLinearGradient(850, 0, 1070, 0); gr.addColorStop(0, '#8fd0ff'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(1, '#ff6a8a'); g.globalAlpha = a * v * 0.35; g.strokeStyle = gr; g.lineWidth = 18; g.lineCap = 'round'; g.beginPath(); g.moveTo(850, 668); g.quadraticCurveTo(960, 668 + 22 * Math.sin(tt * 0.03), 850 + 220 * v, 668); g.stroke(); g.globalAlpha = a * v; g.lineWidth = 5; g.stroke(); g.globalAlpha = a; }
+      gr = g.createRadialGradient(836, 650, 10, 836, 650, 210); gr.addColorStop(0, 'rgba(150,212,255,0.34)'); gr.addColorStop(1, 'rgba(150,212,255,0)'); g.fillStyle = gr; g.fillRect(620, 440, 430, 420);      // 女神のうしろの、青い月あかり（星の外套は、夜の海に沈みやすいので）
       if (f && ready(IMG.tsuku)) { g.save(); g.translate(830, 786); g.scale(4.4, 4.4); g.drawImage(IMG.tsuku, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore(); } else fig(g, 830, 786, 1.6, 0);
       D = window.REBELL_KOUGETSU; f = fr(D, 'idle', 0);
       if (f && ready(IMG.kou)) { g.save(); g.translate(1090, 786); g.scale(-4.4, 4.4); g.drawImage(IMG.kou, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore(); } else fig(g, 1090, 786, 1.6, 1);
@@ -490,7 +506,7 @@
       gr = g.createLinearGradient(0, 640, 0, 800); gr.addColorStop(0, '#5a86b8'); gr.addColorStop(1, '#9ac0d8'); g.fillStyle = gr; g.fillRect(0, 640, 1920, 160);
       gr = g.createLinearGradient(0, 780, 0, 1080); gr.addColorStop(0, '#f4f1e4'); gr.addColorStop(1, '#d8d0c0'); g.fillStyle = gr; g.fillRect(0, 780, 1920, 300);
       g.fillStyle = 'rgba(255,255,255,0.8)'; for (i = 0; i < 1920; i += 28) g.fillRect(i + ((t >> 3) % 28), 778 + Math.sin(i * 0.05 + t * 0.05) * 4, 18, 4);
-      D = window.REBELL_RUI; f = fr(D, 'calm', 0); if (f && ready(IMG.tsuku)) { g.imageSmoothingEnabled = false; g.save(); g.translate(1240, 900); g.scale(-4.4, 4.4); g.drawImage(IMG.tsuku, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore(); }
+      D = window.REBELL_RUI; f = fr(D, 'wind', [1, 2, 3, 2][(t >> 4) & 3]); if (f && ready(IMG.tsuku)) { g.imageSmoothingEnabled = false; g.save(); g.translate(1240, 900); g.scale(-4.4, 4.4); g.drawImage(IMG.tsuku, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore(); }      // 今のルイ: 朝の風に、髪がなびく
     } else if (c.bg === 'throne') {
       gr = g.createLinearGradient(0, 0, 0, 1080); gr.addColorStop(0, '#1a0410'); gr.addColorStop(1, '#3a0818'); g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080);
       gr = g.createRadialGradient(960, 330, 20, 960, 330, 420); gr.addColorStop(0, 'rgba(255,60,90,0.55)'); gr.addColorStop(1, 'rgba(255,60,90,0)'); g.fillStyle = gr; g.fillRect(440, 0, 1040, 760); g.fillStyle = '#d83a5a'; g.beginPath(); g.arc(960, 330, 170, 0, PI * 2); g.fill();
