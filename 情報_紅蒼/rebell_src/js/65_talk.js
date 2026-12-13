@@ -1358,6 +1358,8 @@
     //   台詞と筋（月の門・角崎卿のねらい・ひなたが浅瀬を案内する）は、私の解釈。角崎卿の口調は、外伝（gaiden_forge・gaiden_noma_end）に合わせた。
     //   百合ヶ浜の「年の数だけ星砂を拾うと幸せになれる」は、島で知られた言い伝え。
     //   ev: 'kado' = 角崎卿が浜に現れる。'gate' = 海の上に月の門が光る。'petal' = 角崎卿が花びらになって消える。'ebb' = 潮が引いて、門が閉じる。
+    //   kpose = 角崎卿の所作（2026-12-13 の夕方の 80 コマ。85_uta_draw.js の KSEQ）: bow 一礼 / intro 胸に手 / point 手で指ししめす / high 手を高くかかげる / chuckle ふくみ笑い / muse あごに手 /
+    //     card 短冊の札を出す / draw 抜刀 / sleeve 袖の舞 / back 背を向ける / glance 肩ごしに見る / moon 手のひらに光を受ける / kneel 片ひざ。無い台詞は、表情から選ぶ
     //       'rui' = 門の前の水の上に、ルイが現れる。'vanish' = ルイが消える。'dawn' = 夜が明ける。
     yurigahama: [
       { who: 'hibi', face: 'cheer', text: ['こっち、こっち！', '浅瀬の道は、あたしにまかせて！'] },
@@ -1371,16 +1373,16 @@
       { who: 'kurenai', face: 'cheer', text: ['ひなた！　いい名前だね！', 'へへっ、やっと呼べる！'] },
       { who: 'hinata', face: 'fluster', text: ['よ、呼ばなくていいから！', '……それより、沖を見て。'] },
       { who: 'leona', face: 'focus', text: ['帝国の本隊は、沖で止まったまま。', '……浜に、だれか一人、立っているわ。'] },
-      { who: 'kado', face: 'elegant', ev: 'kado', text: ['――ようこそ、まぼろしの浜へ。', 'お待ちしていましたよ。'] },
+      { who: 'kado', face: 'elegant', kpose: 'bow', ev: 'kado', text: ['――ようこそ、まぼろしの浜へ。', 'お待ちしていましたよ。'] },
       { who: 'aoi', face: 'awaken', text: ['帝国の、騎士……。'] },
-      { who: 'kado', face: 'normal', text: ['帝国騎士、角崎と申します。', '根を枯らしたのは、あなた方ですね。'] },
-      { who: 'kado', face: 'pleased', text: ['けっこう。あれは、ただの時間かせぎ。', 'わたしの用は、はじめから、この浜です。'] },
+      { who: 'kado', face: 'normal', kpose: 'intro', text: ['帝国騎士、角崎と申します。', '根を枯らしたのは、あなた方ですね。'] },
+      { who: 'kado', face: 'pleased', kpose: 'chuckle', text: ['けっこう。あれは、ただの時間かせぎ。', 'わたしの用は、はじめから、この浜です。'] },
       { who: 'himari', face: 'wonder', ev: 'gate', text: ['見てください。海の上に、', '光の輪が……！'] },
-      { who: 'kado', face: 'scheme', text: ['月の門。大潮の夜、青い月の光は、', 'ここから海へ帰ります。'] },
-      { who: 'kado', face: 'dark', text: ['潮が満ちきる時、歌を結べば、門は開く。', '光は、帝国のものになるでしょう。'] },
+      { who: 'kado', face: 'scheme', kpose: 'point', text: ['月の門。大潮の夜、青い月の光は、', 'ここから海へ帰ります。'] },
+      { who: 'kado', face: 'dark', kpose: 'high', text: ['潮が満ちきる時、歌を結べば、門は開く。', '光は、帝国のものになるでしょう。'] },
       { who: 'kurenai', face: 'anger', text: ['そんなこと、させない！', '島の光は、島のものだよ！'] },
-      { who: 'kado', face: 'elegant', text: ['古いことばには、力が宿ります。', '帝国より、ずっと古い力が。'] },
-      { who: 'kado', face: 'attack', text: ['わたしの剣と、千年の歌。', '――受けきれますか？'] },
+      { who: 'kado', face: 'elegant', kpose: 'card', text: ['古いことばには、力が宿ります。', '帝国より、ずっと古い力が。'] },
+      { who: 'kado', face: 'attack', kpose: 'draw', text: ['わたしの剣と、千年の歌。', '――受けきれますか？'] },
       { who: 'leona', face: 'idea', text: ['……あの呪、和歌の形をしているわ。', '結びを言い当てれば、はね返せる！'] },
       { who: 'himari', face: 'resolve', text: ['古典の授業で習った歌です。', '歌の意味は、私が読み解きます！'] },
       { who: 'leona', face: 'resolve', text: ['文法は、私が見るわ。', '二人は、拍に合わせて斬って。'] },
@@ -1390,29 +1392,29 @@
       { who: 'kurenai', face: 'cheer', text: ['よーし！　歌でも剣でも、', 'あたしたちが返してみせる！'] }
     ],
     yurigahama_mid1: [      // 序の幕（三番）のあと
-      { who: 'kado', face: 'pleased', text: ['なるほど。返しましたか。', '学園の教えも、あなどれませんね。'] },
+      { who: 'kado', face: 'pleased', kpose: 'chuckle', text: ['なるほど。返しましたか。', '学園の教えも、あなどれませんね。'] },
       { who: 'kurenai', face: 'grin', text: ['へへっ、どうだ！', '歌って、斬れるんだね！'] },
       { who: 'hinata', face: 'surprise', text: ['……ねえ、足もと！', '潮が、もう上がってきてる！'] },
       { who: 'leona', face: 'focus', text: ['光の輪が、つながりかけているわ。', '輪がつながりきったら、門が開く……！'] },      // 2026-12-13: 輪が「閉じる」= 門が「開く」が、分かるように
-      { who: 'kado', face: 'scheme', text: ['では、ことばの「かたち」で参りましょう。', '係り、結び、打ち消す。――破の幕です。'] },
+      { who: 'kado', face: 'scheme', kpose: 'sleeve', text: ['では、ことばの「かたち」で参りましょう。', '係り、結び、打ち消す。――破の幕です。'] },
       { who: 'aoi', face: 'awaken', text: ['来るよ、紅。', 'こんどは、太刀筋が長い……！'] }
     ],
     yurigahama_mid2: [      // 破の幕（六番）のあと
-      { who: 'kado', face: 'think', text: ['……ここまで結びを返されるとは。', '少し、見くびっていたようです。'] },
+      { who: 'kado', face: 'think', kpose: 'muse', text: ['……ここまで結びを返されるとは。', '少し、見くびっていたようです。'] },
       { who: 'aoi', face: 'normal', text: ['あなたは、どうして', '門の光がほしいの？'] },
-      { who: 'kado', face: 'elegant', text: ['帝王陛下は、機兵をお望みです。', '野間舌卿は、それを作る。'] },
-      { who: 'kado', face: 'scheme', text: ['ですが、機兵を動かす光を握る者は', '……さて、だれになるでしょうね。'] },
+      { who: 'kado', face: 'elegant', kpose: 'back', text: ['帝王陛下は、機兵をお望みです。', '野間舌卿は、それを作る。'] },
+      { who: 'kado', face: 'scheme', kpose: 'glance', text: ['ですが、機兵を動かす光を握る者は', '……さて、だれになるでしょうね。'] },
       { who: 'himari', face: 'trouble', text: ['この人……帝国のためじゃなく、', '自分のために……？'] },
-      { who: 'kado', face: 'attack', text: ['おしゃべりが過ぎました。', '――玉龍閃。急の幕です。'] },
+      { who: 'kado', face: 'attack', kpose: 'draw', text: ['おしゃべりが過ぎました。', '――玉龍閃。急の幕です。'] },
       { who: 'saki', face: 'serious', text: ['拍が、速くなります……！', 'お二人とも、気をつけて！'] },
       { who: 'kurenai', face: 'resolve', text: ['速くたって、二人なら平気！', 'いくよ、蒼！'] },
       { who: 'aoi', face: 'cool', text: ['うん。最後まで、いっしょにね。'] }
     ],
     yurigahama_end: [
-      { who: 'kado', face: 'surprise', text: ['……結びまで、すべて返すとは。'] },
+      { who: 'kado', face: 'surprise', kpose: 'kneel', text: ['……結びまで、すべて返すとは。'] },
       { who: 'kurenai', face: 'cheer', text: ['やったー！', '十番ぜんぶ、返したよ！'] },
-      { who: 'kado', face: 'pleased', text: ['見事です。……ですが、ごらんなさい。', '門は、半ば開いた。'] },
-      { who: 'kado', face: 'scheme', ev: 'drop', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますから。'] },
+      { who: 'kado', face: 'pleased', kpose: 'point', text: ['見事です。……ですが、ごらんなさい。', '門は、半ば開いた。'] },
+      { who: 'kado', face: 'scheme', kpose: 'moon', ev: 'drop', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますから。'] },
       // 2026-12-13: 紋章を追うか、島の光を守るかを、二人が自分で決める（谷山の「今度は、あたしたち自身で決める」と、空中回廊の「手、つなぐ？」を返す）。紋章は、まだ手に入らない
       //   ev: 'drop' = 門の光がひとしずく、角崎卿の手へ。'hold' = 二人が手をつないで、残りの光を海へ帰す（85_uta.js の talkScene）
       { who: 'aoi', face: 'surprise', text: ['紅、あの胸の紋章……！', '追えば、姫さまのところへ行けるかもしれない。'] },
@@ -1429,7 +1431,7 @@
       { who: 'ruiN', face: 'smile', ev: 'rui', text: ['……月が、満ちたね。', '約束どおり、話しに来たよ。'] },
       { who: 'kurenai', face: 'surprise', text: ['ルイ！　奄美から、', 'どうやって ここまで！？'] },
       { who: 'ruiN', face: 'gentle', text: ['青い月の光が帰る道は、', '海の上で、つながっているから。'] },
-      { who: 'ruiN', face: 'think', rpose: 'crescent', text: ['二つの月は、「対」なの。', '紅い月と、青い月。ふたつで、ひとつ。'] },
+      { who: 'ruiN', face: 'think', rpose: 'twomoons', text: ['二つの月は、「対」なの。', '紅い月と、青い月。ふたつで、ひとつ。'] },      // 2026-12-13: 作り直したドット絵の「紅い月と青い月を、両の手に」
       { who: 'ruiN', face: 'normal', text: ['青い月の光は、島々をめぐって、', '大潮の夜、この門から海へ帰る。'] },
       { who: 'ruiN', face: 'gentle', text: ['大浜でひらいたのは、光を島へ迎える門。', 'ここは、海へ送りかえす門。'] },      // 2026-12-13: 二つの「月の門」のちがいを一言で
       { who: 'ruiN', face: 'serious', text: ['帝国は、帰る光を門で待ちぶせて、', '青い月の力を、取ろうとした。'] },

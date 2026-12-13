@@ -358,10 +358,20 @@
   // ---- 会話の場面に立つ二人（55_render.js が、敵のあとに呼ぶ）----
   //   機兵の工房の立ち聞き（gaiden_forge の imp: 'in' の台詞から imp: 'out' の台詞まで）: 奥で角崎卿と野間舌卿が向かい合って話す。黒瀬は物陰から聞く
   //   中ボスのあと（gaiden_noma_end の kado: 'in' の台詞から）: 角崎卿が野間舌卿のうしろに現れる。会話が終わると、紫の花びらになって消える
-  function stand(g, who, x, cam, face, a, t, walk) {
+  function stand(g, who, x, cam, face, a, t, walk, fr) {      // fr = 決まったコマを描くとき（角崎卿の所作・花びら）
     var S = R.SPR[who]; if (!S || a <= 0) return;
-    var f = walk ? S.walk[(t >> 3) % S.walk.length] : (S.idle[(t >> 4) % S.idle.length]), y = X ? (X.floorAt(x) || GY) : GY;
+    var f = fr || (walk ? S.walk[(t >> 3) % S.walk.length] : (S.idle[(t >> 4) % S.idle.length])), y = X ? (X.floorAt(x) || GY) : GY;
     g.globalAlpha = a; put(g, f.c, x - cam, y, face, f); g.globalAlpha = 1;
+  }
+  // 角崎卿の所作（2026-12-13 の夕方: ユーザーが作り直した 80 コマ。R.SPR.kado は「動きの名前 → 4 コマ」）
+  //   自分の台詞のあいだ、表情に合った所作を はじめから順に見せて、最後のコマで止まる。花びらの中から現れて、花びらになって去る（exit の 4 コマ）
+  var KGEST = { elegant: ['declare', [0, 1, 2]], pleased: ['laugh', [0, 1, 2]], scheme: ['laugh', [0, 1]], think: ['laugh', [0, 1]], dark: ['turn', [0, 1]] };
+  function kadoPose(tk) {
+    var S = R.SPR.kado, ln = tk && tk.lines ? tk.lines[tk.i] : null, q;
+    if (!S || !S.exit || !ln || ln.who !== 'kado') return null;
+    if (ln.kado === 'in') return tk.t < 20 ? S.exit[3 - Math.min(3, (tk.t / 5) | 0)] : S.declare[tk.t < 28 ? 1 : 2];      // 花びらの中から現れて、手のひらを差し出す（「そこまでです」）
+    q = KGEST[ln.face]; if (!q || !S[q[0]]) return null;
+    return S[q[0]][q[1][Math.min(q[1].length - 1, (tk.t / 10) | 0)]];
   }
   function lineIdx(tk, key, val) { for (var i = 0; i < tk.lines.length; i++) if (tk.lines[i][key] === val) return i; return -1; }
   var forge = null, kadoOut = null;
@@ -376,7 +386,7 @@
       if (i0 >= 0 && tk.i >= i0 && !(i1 >= 0 && tk.i > i1)) {
         var wk = i1 >= 0 && tk.i === i1, off = wk ? tk.t * 0.8 : 0;
         a = (tk.i > i0 ? 1 : Math.min(1, tk.t / 24)) * (wk ? Math.max(0, 1 - Math.max(0, tk.t - 24) / 50) : 1);      // 去るときは、少し歩いてから薄れる
-        stand(g, 'kado', forge.x + off, cam, 1, a, tk.T, wk);
+        stand(g, 'kado', forge.x + off, cam, 1, a, tk.T, wk, wk ? null : kadoPose(tk));
         stand(g, 'noma', forge.x + 44 + off, cam, wk ? 1 : -1, a, tk.T + 20, wk);
       }
       return;
@@ -389,12 +399,12 @@
         i0 = lineIdx(tk, 'kado', 'in');
         if (i0 >= 0 && tk.i >= i0) {
           if (e.q.kT === 0) { e.q.kT = 1; R.snd('switch'); X.burst(e.q.kx, GY - 24, 14, ['#c98bff', '#ffd0ff', '#ffffff'], 2.4, 24); }      // 現れた印（1 回だけ）
-          stand(g, 'kado', e.q.kx, cam, -1, tk.i > i0 ? 1 : Math.min(1, tk.t / 20), tk.T, false);
+          stand(g, 'kado', e.q.kx, cam, -1, tk.i > i0 ? 1 : Math.min(1, tk.t / 8), tk.T, false, kadoPose(tk));
         }
       } else if (e.q.leaveT != null && e.q.kT > 0) {
         u = e.q.leaveT; a = Math.max(0, 1 - u / 36);
         if (u % 2 === 0 && a > 0) X.part(e.q.kx + rand(-10, 10), GY - rand(4, 44), rand(0.4, 1.6), rand(-1, -0.2), rand(18, 30), u % 4 ? '#c98bff' : '#ffd0ff', 2, 0, true);
-        stand(g, 'kado', e.q.kx, cam, -1, a, G.t, false);
+        stand(g, 'kado', e.q.kx, cam, -1, Math.min(1, a * 2.2), G.t, false, R.SPR.kado && R.SPR.kado.exit ? R.SPR.kado.exit[Math.min(3, (u / 9) | 0)] : null);
       }
     }
   }

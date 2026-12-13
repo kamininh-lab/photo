@@ -568,7 +568,8 @@
     if (r.mode === 'gone') { r.a = Math.max(0, r.a - 0.04); return; }
     for (i = 1; i < M.rui.length; i++) { q = M.rui[i]; if (Z.x >= q[2] && Z.x <= q[3] && !(i === 3 && Z.lv < 1.85)) want = i; }
     if (want >= 0 && Math.hypot(M.rui[want][0] - Z.x, ruiSpot(want, sy)[1] - Z.y) < 46 && want !== RG) want = -2;      // 近づくと消える
-    if (r.i >= 0 && want !== r.i) { r.a -= 0.05; if (r.a <= 0) { r.a = 0; r.i = -1; } else if (r.a > 0.9) petals(r.x, r.y - 20, 14); }
+    r.out = r.i >= 0 && want !== r.i;      // 消えていくところ（ドット絵も、花びらになって消えるコマに）
+    if (r.out) { r.a -= 0.05; if (r.a <= 0) { r.a = 0; r.i = -1; r.out = false; } else if (r.a > 0.9) petals(r.x, r.y - 20, 14); }
     else if (r.i < 0 && want >= 0) { r.i = want; r.a = 0; r.t = 0; }
     else if (r.i >= 0) {
       r.a = Math.min(1, r.a + 0.03); r.t++;
@@ -898,11 +899,19 @@
   }
   function ruiFrame() {
     var D = window.REBELL_RUI, Fr = D.frames, r = Z.rui, t = Z.t + Z.idleT, tk = G.talk, ln = tk && tk.lines && tk.lines[tk.i];
-    if (r.mode === 'leave') return Fr.walk[(t >> 3) % 3];
-    if (r.pose && Fr[r.pose]) return Fr[r.pose][0];
-    if (ln && ln.who === 'rui' && G.state === 'talk') { if (ln.rpose && Fr[ln.rpose]) return Fr[ln.rpose][0]; if (ln.face === 'think') return Fr.think[0]; if (ln.face === 'surprise') return Fr.surprise[0]; if (ln.face === 'gentle') return Fr.smile[0]; if (ln.face === 'warn') return Fr.full[0]; return Fr.calm[0]; }
-    if (Z.moonT > 0 && Z.state === 'play') return Z.moonDir > 0 ? Fr.full[0] : Fr.crescent[0];
-    return Fr.idle[(t % 200) < 8 ? 1 : 0];
+    // 2026-12-13: 作り直したドット絵（1 つの動き = 4 コマ）。所作は、台詞のはじめから順に見せて、最後のコマで止める（D.seq）
+    var age = tk ? tk.t : 0, b = t % 200;
+    if (r.mode === 'leave') return r.t < 50 ? D.loop('walk', t, 8) : D.seq('vanish', r.t - 50, 10);      // 水の上を歩いて、花びらになって消える
+    if (r.mode === 'gone' || (r.mode === 'wait' && r.out)) return D.seq('vanish', (1 - r.a) * 4, 1);
+    if (r.pose && Fr[r.pose]) return D.seq(r.pose, r.poseT || 0, 8);
+    if (ln && ln.who === 'rui' && G.state === 'talk') {
+      if (ln.rpose && Fr[ln.rpose]) return D.seq(ln.rpose, age, 8);
+      if (ln.face === 'think') return D.seq('think', age, 8); if (ln.face === 'surprise') return D.seq('surprise', age, 5); if (ln.face === 'gentle') return D.seq('offer', age, 8);
+      if (ln.face === 'warn') return D.seq('full', age, 8); if (ln.face === 'sad') return D.seq('chest', age, 9);
+      return Fr.wind[[1, 2, 3, 2][(t >> 4) & 3]];      // ふだんの台詞: 髪が、風になびく
+    }
+    if (Z.moonT > 0 && Z.state === 'play') return Fr[Z.moonDir > 0 ? 'full' : 'crescent'][Math.min(3, 1 + ((26 - Z.moonT) >> 2))];
+    return b < 4 ? Fr.idle[1] : b < 9 ? Fr.idle[2] : b < 13 ? Fr.idle[1] : Fr.idle[(t >> 6) & 1 ? 3 : 0];      // まばたき（1 = 半分、2 = 閉じる）
   }
   function drawRui(F) {
     var D = window.REBELL_RUI, r = Z.rui; if (!ruiImg || !D || r.a <= 0.01 || !ruiImg.complete) return;
@@ -910,7 +919,8 @@
     if (X < -60 || X > W + 60) return;
     F.save(); F.globalAlpha = r.a * 0.5; var gl = F.createRadialGradient(X, Y - 16, 2, X, Y - 16, 34); gl.addColorStop(0, 'rgba(150,210,255,0.55)'); gl.addColorStop(1, 'rgba(150,210,255,0)'); F.fillStyle = gl; F.fillRect(X - 36, Y - 52, 72, 72);
     if (onWater) { F.globalAlpha = r.a * 0.7; F.strokeStyle = '#dff2ff'; F.lineWidth = 0.6; for (var i = 0; i < 2; i++) { var u = ((t * 0.02 + i * 0.5) % 1); F.globalAlpha = r.a * (1 - u) * 0.8; F.beginPath(); F.ellipse(X, Y + 1, 5 + u * 14, 1 + u * 3, 0, 0, PI * 2); F.stroke(); } }
-    F.globalAlpha = r.a; F.translate(X, Y + (onWater ? Math.sin(t * 0.05) * 0.6 : 0)); F.scale(r.face * 0.5, 0.5); F.drawImage(ruiImg, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); F.restore();
+    F.globalAlpha = r.mode === 'gone' || (r.mode === 'wait' && r.out) || (r.mode === 'leave' && r.t >= 50) ? Math.min(1, r.a * 2.2) : r.a;      // 消えていくコマ（花びら）は、しまいまで見えるように
+    F.translate(X, Y + (onWater ? Math.sin(t * 0.05) * 0.6 : 0)); F.scale(r.face * 0.5, 0.5); F.drawImage(ruiImg, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); F.restore();
   }
   function drawHon(F) {
     var hn = Z.hon, D = window.REBELL_HONOKA; if (!honImg || !D || !D.frames || hn.mode === 'gone' || !honImg.complete) return;
@@ -1047,7 +1057,7 @@
       if (Z.endBots) Z.endBots.forEach(function (e) { e.animT++; if (e.st === 'walk') { if (e.x > e.tx) e.x -= 0.9; else e.st = 'aim'; } else if (e.st === 'stop') { e.t++; if (e.t > 30) { e.x += 1.6; if (e.t > 80) { e.dead = true; e.deadT = 99; } } } });
       if (evDone(tk, 'surge')) {      // ルイが満月をかざす → 大きな波が、機兵をのみこむ
         Z.surgeT = (Z.surgeT || 0) + 1; if (Z.surgeT === 1) { R.snd('special_blue'); Z.shake = 6; }
-        r.pose = Z.surgeT < 190 ? 'full' : null;
+        r.pose = Z.surgeT < 44 ? 'full' : Z.surgeT < 190 ? 'tide' : null; r.poseT = Z.surgeT < 44 ? Z.surgeT : Z.surgeT - 44;      // 満月をかかげて → 潮を呼ぶ（2026-12-13 の新しいコマ）
         var sk = Z.surgeT < 30 ? 0 : Z.surgeT < 70 ? (Z.surgeT - 30) / 40 : Z.surgeT < 150 ? 1 : Math.max(0, 1 - (Z.surgeT - 150) / 50);
         Z.surge = Math.max(0, surfY() - (M.goalY - 14)) * sk;      // 祭壇の床の上、ひざの高さまで（どの月の形で着いていても）
         if (Z.surgeT === 60 && Z.endBots) { Z.endBots.forEach(function (e) { if (e.st !== 'stop') { e.st = 'stop'; e.t = 0; pop(e.x, e.y - 52, 'ショート！', '#7af3ff'); spark(e.x, e.y - 24, 10, ['#7af3ff', '#ffffff'], 2); } }); R.snd('explosion'); }

@@ -87,22 +87,50 @@
     if (S.stance && (Z.state === 'play' || Z.state === 'card')) return R.frame(who, 'stance', (t >> 4) % S.stance.length);
     return R.frame(who, 'idle', (t >> 4) % 4);
   }
-  function kadoFrame(Z, t) {
-    var D = window.REBELL_KADO, B = D && D.battle, F = B && B.frames, k = Z.kado, p = k.pose, pt = k.pt, a;
-    if (!F) return null;
-    function at(g, i) { a = F[g]; return a[clamp(i, 0, a.length - 1)]; }
-    if (p === 'down') return at('down', pt >> 4);
-    if (p === 'getup') return at('getup', pt >> 4);
-    if (p === 'hitbig') return at('hitbig', pt >> 3);
-    if (p === 'hit' && pt < 44) return at('hit', pt >> 3);
-    if (p === 'counter' && pt < 60) return at('counter', pt >> 2);
-    if (Z.state === 'play') {
-      if (Z.rd.def.kind === 'ju') return at('charge', k.k > 0 ? 4 : [1, 2, 3, 2][(t >> 4) % 4]);      // 詠唱: 胸に手 → 手を上げる → 高くかかげる → 戻る。音符を放つ拍で、手を前へ
-      if (k.k > 0) return Z.ri >= 6 ? at('sen', 5 + (((8 - k.k) >> 1) % 4)) : Z.ri >= 3 ? at('thrust', 2 + ((8 - k.k) >> 2)) : at('combo', 4 + ((8 - k.k) >> 2));
-      return at('guard', 3);
+  // 角崎卿のコマ（2026-12-13 の夕方: ユーザーが作り直した 80 コマ。REBELL_KADO.battle.frames は「動きの名前 → 4 コマ」。make_imperial2.py）
+  //   動き: idle 待機 / declare 宣告 / kneel 膝をつく / turn 振り返り / draw 抜刀 / gale 疾風 / rise 斬り上げ / fall 斬り下ろし / bow 一礼 / laugh 高笑い /
+  //         chant 詠唱 / moon 月の光 / ward 結界 / sleeve 袖の舞 / dragon 紫龍 / exit 花びらの退場
+  //   会話の所作（65_talk.js の台詞の kpose）: [動き, コマの並び, 1 コマの長さ]。台詞のはじめから順に見せて、並びの終わりで止まる。kpose の無い台詞は、表情（face）から選ぶ
+  var KSEQ = {
+    bow: ['bow', [0, 1, 2, 3, 3, 3, 2, 1, 0], 8], intro: ['declare', [0], 8], point: ['declare', [0, 1, 2], 9], high: ['declare', [1, 2, 3], 10],
+    chuckle: ['laugh', [0, 1, 2], 11], muse: ['laugh', [0, 1], 14], card: ['chant', [0, 1], 12], draw: ['draw', [0, 1, 2, 3], 8], sleeve: ['sleeve', [0, 1, 2, 3, 0], 9],
+    back: ['turn', [0, 1, 2], 12], glance: ['turn', [2, 3], 16], moon: ['moon', [0, 0, 1, 2, 3], 15], kneel: ['kneel', [3], 8], stagger: ['kneel', [0], 8]
+  };
+  var KFACE = { elegant: 'point', pleased: 'chuckle', scheme: 'muse', think: 'muse', dark: 'high', attack: 'draw', surprise: 'stagger' };
+  function evSeen(tk, name) { for (var i = 0; i <= tk.i && i < tk.lines.length; i++) if (tk.lines[i].ev === name) return true; return false; }
+  function kadoFrame(Z, t, tk, ln) {
+    var D = window.REBELL_KADO, B = D && D.battle, F = B && B.frames, k = Z.kado, p = k.pose, pt = k.pt, q, n, mine = !!(tk && ln && ln.who === 'kado');
+    if (!F || !F.exit) return null;
+    function at(g, i) { var a = F[g]; return a[clamp(i | 0, 0, a.length - 1)]; }
+    function seq(s, age) { return at(s[0], s[1][clamp((age / s[2]) | 0, 0, s[1].length - 1)]); }
+    function idle() { n = t % 117; return at('idle', n < 42 ? 0 : n < 65 ? 1 : n < 71 ? 2 : n < 99 ? 3 : 0); }      // 息づかいと まばたき（動作プレビューと同じ間）
+    // 花びらになって去る・花びらの中から現れる（透明度に合わせて、4 コマを送る）
+    if (k.leave || (k.show && k.a < 0.995)) return at('exit', (1 - k.a) * 4);
+    // 倒れる・起きる・番を落とす（のけぞる → ひざをつく）・番を取る（高笑い）
+    if (p === 'down') return at('kneel', pt < 8 ? 0 : pt < 20 ? 1 : 2);
+    if (p === 'getup') return at('kneel', pt < 18 ? 2 : 3);
+    if (p === 'hitbig') return at('kneel', pt < 14 ? 0 : pt < 30 ? 1 : 2);
+    if (p === 'hit' && pt < 44) return at('kneel', pt < 14 ? 0 : pt < 32 ? 1 : 3);
+    if (p === 'counter' && pt < 60) return at('laugh', pt < 8 ? 1 : pt < 18 ? 2 : (((pt - 18) / 10) | 0) % 2 ? 2 : 3);
+    // 会話
+    if (tk) {
+      if (tk.key === 'yurigahama_end') {
+        if (tk.i < 2 && !(mine && ln.kpose && ln.kpose !== 'kneel')) return at('kneel', 3);      // 倒されたあと: 片ひざのまま、二人を見上げる
+        if (evSeen(tk, 'drop') && !(mine && ln.ev === 'drop')) return at('moon', (t >> 5) & 1 ? 2 : 3);      // 手のひらに受けた光を、持ったまま
+      }
+      if (mine) { q = KSEQ[ln.kpose] || KSEQ[KFACE[ln.face]]; if (q) return seq(q, tk.t - (ln.ev === 'kado' ? 44 : 0)); }
+      return idle();
     }
-    if (Z.state === 'card') return Z.rd.def.kind === 'ju' ? at('charge', (t >> 4) % 3) : at('guard', 2 + ((t >> 5) % 2));
-    return at('idle', (t >> 4) % 4);
+    if (Z.state === 'play') {
+      if (Z.rd.def.kind === 'ju') {
+        if (Z.ri >= 9) return k.k > 0 ? at('dragon', k.k > 6 ? 2 : 3) : at('dragon', (t >> 4) & 1);      // 奥義: 胸の光から、紫の龍。音符がとどく拍で、龍を放つ
+        return k.k > 0 ? at('chant', 3) : at('chant', (t >> 5) & 1 ? 2 : 1);      // 詠唱: 短冊の札をかかげて詠む。音符がとどく拍で、札を放つ
+      }
+      if (k.k > 0) { n = (12 - k.k) >> 2; return Z.ri >= 6 ? at('gale', 1 + n) : Z.ri >= 3 ? at('fall', n) : at('rise', 1 + n); }      // 太刀: 序 = 斬り上げ・破 = 斬り下ろし・急（玉龍閃）= 疾風
+      return at('draw', 3);
+    }
+    if (Z.state === 'card') return Z.rd.def.kind !== 'ju' ? at('draw', pt >> 3) : Z.ri >= 9 ? at('dragon', pt < 24 ? 0 : 1) : at('chant', pt < 12 ? 0 : (t >> 5) & 1 ? 2 : 1);      // 番の札: 剣の番は抜刀、呪の番は短冊の札を取り出す
+    return idle();
   }
   function chars(F, SCALE, ox, oy) {
     var Z = C.z(), t = Z.t + Z.idleT, p = G.pl, f, n, D, tk = G.state === 'talk' ? G.talk : null, ln = tk && tk.lines ? tk.lines[tk.i] : null, sp = ln ? ln.who : (Z.speech ? Z.speech.who : '');
@@ -113,24 +141,24 @@
     D = window.REBELL_LEONA; n = Z.npc.leona; shadow(F, 216, 218, 7); spr(F, IMG.leona, fr(D, n.pose && D && D.frames[n.pose] ? n.pose : sp === 'leona' ? 'device' : 'idle', t >> 4), 216, 218, 1, 0.5);
     D = window.REBELL_SAKI; shadow(F, 240, 217, 7); spr(F, IMG.saki, fr(D, 'idle', t >> 4), 240, 217, -1, 0.48);
     // ルイ（終わりの会話。門の前の、水の上）
-    if (Z.rui.a > 0.01) { D = window.REBELL_RUI; spr(F, IMG.rui, fr(D, ln && ln.rpose && D && D.frames[ln.rpose] ? ln.rpose : sp === 'ruiN' || sp === 'rui' ? 'calm' : 'idle', t >> 5), 300, 204 + Math.sin(t * 0.04) * 1.2, -1, 0.56, Z.rui.a); }
+    //   2026-12-13: 作り直したドット絵（1 つの動き = 4 コマ）。所作は、台詞のはじめから順に見せて、最後のコマで止める（D.seq）。去るときは、花びらになって消える
+    if (Z.rui.a > 0.01 && (D = window.REBELL_RUI) && D.seq) {
+      n = t % 200; f = n < 4 ? D.frames.idle[1] : n < 9 ? D.frames.idle[2] : n < 13 ? D.frames.idle[1] : D.frames.idle[(t >> 6) & 1 ? 3 : 0];
+      if (!Z.rui.on) f = D.seq('vanish', (1 - Z.rui.a) * 4, 1);
+      else if (tk && (sp === 'ruiN' || sp === 'rui')) f = ln.rpose && D.frames[ln.rpose] ? D.seq(ln.rpose, tk.t, 8) : ln.face === 'think' ? D.seq('think', tk.t, 8) : ln.face === 'gentle' ? D.seq('offer', tk.t, 8) : ln.face === 'sad' ? D.seq('chest', tk.t, 9) : D.frames.wind[[1, 2, 3, 2][(t >> 4) & 3]];
+      spr(F, IMG.rui, f, 300, 204 + Math.sin(t * 0.04) * 1.2, -1, 0.56, Z.rui.on ? Z.rui.a : Math.min(1, Z.rui.a * 2.2));
+    }
     // 角崎卿
     if (Z.kado.a > 0.01) {
       //   2026-12-13: ユーザーが作り直した大きなドット絵（REBELL_KADO.battle。k = 描くときの倍率）。細かい絵なので、ここだけ なめらかに縮める
+      //   同じ日の夕方の 80 コマ: 太刀筋・短冊の札・月の光・紫の龍・花びらは、絵の中に入っている（前は、ここで手で描いていた）
       var KK = (window.REBELL_KADO.battle && window.REBELL_KADO.battle.k) || 0.95;
-      f = kadoFrame(Z, t); shadow(F, 388, 234, 12 * Z.kado.a);
+      var kPetal = Z.kado.leave || (Z.kado.show && Z.kado.a < 0.995), kA = kPetal ? Math.min(1, Z.kado.a * 2.2) : Z.kado.a;      // 花びらのコマは、最後まで見えるように、濃いめに出す
+      f = kadoFrame(Z, t, tk, ln); shadow(F, 388, 234, 12 * Z.kado.a);
       F.imageSmoothingEnabled = true; F.imageSmoothingQuality = 'high';
-      spr(F, IMG.kado, f, 388, 234, -1, KK, Z.kado.a);
+      spr(F, IMG.kado, f, 388, 234, -1, KK, kA);
       if (Z.kado.flash > 0 && (Z.kado.flash >> 1) % 2) { F.globalCompositeOperation = 'lighter'; spr(F, IMG.kado, f, 388, 234, -1, KK, 0.8); F.globalCompositeOperation = 'source-over'; }
       F.imageSmoothingEnabled = false;
-      //   太刀筋と言霊の光（新しい絵に剣のコマは無いので、差し出した手の先に描く）: 剣の番は紫の三日月、呪の番は広がる輪
-      if (Z.state === 'play' && Z.kado.k > 0 && Z.rd && Z.kado.pose !== 'hit' && Z.kado.pose !== 'hitbig') {
-        var ku = 1 - Z.kado.k / 8, kx = 352, ky = 196;
-        F.lineCap = 'round'; F.globalAlpha = (1 - ku) * Z.kado.a;
-        if (Z.rd.def.kind === 'ju') { F.strokeStyle = '#e0b8ff'; F.lineWidth = 1.6; F.beginPath(); F.arc(kx + 6, ky, 5 + ku * 16, 0, PI * 2); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 0.6; F.beginPath(); F.arc(kx + 6, ky, 3 + ku * 10, 0, PI * 2); F.stroke(); }
-        else { F.strokeStyle = COL.kado; F.lineWidth = 3; F.beginPath(); F.arc(kx + 14 - ku * 10, ky + 2, 28, PI - 1.0, PI + 1.25); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 1; F.stroke(); }
-        F.globalAlpha = 1;
-      }
     }
     // 蒼と紅
     [['aoi', 78, 236], ['kurenai', 112, 233]].forEach(function (q) {
