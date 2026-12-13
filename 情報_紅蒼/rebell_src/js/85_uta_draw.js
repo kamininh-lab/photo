@@ -84,7 +84,7 @@
     if (G.pl.chars[who].down || Z.state === 'lost' || (Z.state === 'over' && Z.overA > 10)) return R.frame(who, 'down', 2);
     if (h.hurt > 0) return R.frame(who, 'hurt', 0);
     if (h.atk > 0) { n = S.atk.length; return R.frame(who, 'atk', clamp(((1 - h.atk / 16) * n) | 0, 0, n - 1)); }
-    if (S.stance && (Z.state === 'play' || Z.state === 'card')) return R.frame(who, 'stance', (t >> 4) % S.stance.length);
+    if (S.stance && (Z.state === 'play' || Z.state === 'card')) return R.frame(who, 'stance', S.stance.length > 2 ? 1 + ((t >> 5) & 1) : (t >> 4) % S.stance.length);      // 2026-12-14: 新しいシートの構えは 0 → 2 で構えていく並びなので、構えきった 2 コマだけを回す
     return R.frame(who, 'idle', (t >> 4) % 4);
   }
   // 角崎卿のコマ（2026-12-13 の夕方: ユーザーが作り直した 80 コマ。REBELL_KADO.battle.frames は「動きの名前 → 4 コマ」。make_imperial2.py）

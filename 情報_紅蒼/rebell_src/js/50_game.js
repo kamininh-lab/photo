@@ -775,7 +775,7 @@
   function curFrame(p) {
     var who = p.who, K = who === 'kurenai', t = p.stT, n, S = R.STAND[who];
     R.curStand = null;      // 立ちポーズのときだけ、呼吸の指定が入る（描くときに使う）
-    if (G.state === 'gameover') return FR(who, 'down', 0);
+    if (G.state === 'gameover') return FR(who, 'down', 2);      // 倒れきった形（2026-12-14 の新しいシートで、down は倒れていく順に並べた）
     if (G.state === 'clear' && p.ground) return FR(who, 'event', (G.stateT >> 4) % 4 === 3 ? 0 : 1);      // 勝利のポーズ
     if (p.st === 'attack') {
       if (p.atk.dive || (p.kusari && p.kusari.st === 'reel')) return FR(who, 'airatk', 0);      // 急降下 / 鎖をたぐって落ちる
@@ -1597,7 +1597,7 @@
       G.enemies.forEach(function (e) {
         if (e.dead || !onScreen(e.x, 10, e.y)) return;
         var hbs = hurtboxes(e), h = hbs[0];
-        if (fin) fx({ type: 'sprfx', who: 'aoi', group: 'ougi', i0: 2, i1: 3, x: e.x, y: e.type === 'drone' ? (G.S.vertical || G.S.sky ? e.y + 20 : GY) : e.y, life: 30 });
+        if (fin) fx({ type: 'sprfx', who: 'aoi', group: 'pillar', i0: 0, i1: 1, x: e.x, y: e.type === 'drone' ? (G.S.vertical || G.S.sky ? e.y + 20 : GY) : e.y, life: 30 });
         damageEnemy(e, fin ? 80 : 20, R.sign(e.x - p.x) || 1, fin ? 5 : 0.4, { heavy: fin, noGain: true, cross: true, col: X.t % 4 ? 'blue' : 'gold', weak: !!h.weak, lift: fin ? -5 : 0, cx: h.x + h.w / 2 + rand(-10, 10), cy: h.y + h.h / 2 + rand(-10, 10), stop: fin ? 8 : 2 });
       });
       shake(fin ? 12 : 4); if (fin) { G.flash = 0.9; R.snd('explosion'); }
