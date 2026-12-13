@@ -1603,6 +1603,87 @@
   };
   R.prologue3Done = function () { if (!pro3Cr || (!pro3Cr.ready && dotFontOK())) pro3Cr = makeCrawl(PRO3, '#eaf8ff', { hi: '#ffe08a', red: '#ff9ab0' }); return G.stateT > pro3Cr.end; };
 
+  // 第5章のプロローグ（第4章の外伝のマスの先から、第5章のマップへ初めて入るとき。90_main.js の 'prologue5'）。2026-12-13:
+  //   ユーザーの答え「流れる文字のプロローグを入れる」（第3章と同じ作りの短いもの。与論島から大隅へ船で向かう内容）。文の中身は私が書いた（未確認）。
+  //   新しい設定は足していない。百合ヶ浜の終わりの会話にあること（持ち去られたひとしずくの光・知られた門・「取り返す」・島のことはひなたたちに）と、
+  //     第2章からの決まり（本土は帝国の支配下）だけで書いた。大隅で何が待つか・なぜ大隅なのかは、書いていない（第5章のステージを作るときに決める）。
+  //   「九州本土のいちばん南の岬」「白い灯台」は、佐多岬のこと（灯台は、岬の沖の小島に立つ）
+  var PRO5 = ['#第5章', '#OSUMI PENINSULA', '#― プロローグ ―', '',
+    'まぼろしの浜に、朝が来た。', '星砂の光る与論島を、', '二人は、あとにする。', '',
+    '島のことは、島の仲間にまかせて。', '船は、北へ。', '奄美の島かげを越え、', '黒潮にのって、海を渡る。', '',
+    '*持ち去られた、ひとしずくの光。', '*知られてしまった、月の門。', '',
+    '取り返すと、決めた。', '光も、門も、守ると決めた。', '',
+    'やがて、夜明けの水平線に、', '白い灯台が見えてくる。', '九州本土の、いちばん南の岬。', '',
+    'その向こうに、大隅の山なみと、', '煙を上げる桜島。', '',
+    '*そこは、帝国の支配する地。', '*紅い月は、本土の空にも昇っている。', '',
+    '!それでも二人は、', '!ふたたび、本土の土を踏む。'];
+  var pro5Cr = null, pro5Bg = null, PRO5PAL = { hi: '#ffd98a', red: '#ff9ab0' };
+  // 背景（480x270 を 4 倍）: 夜明けの海。左の空に沈みかけた紅い月、水平線に大隅の山なみと煙を上げる桜島、右に岬と沖の小島の白い灯台、手前にソテツの影
+  function buildPro5Bg() {
+    var c = R.mk(480, 270), x = c.getContext('2d'), i, y, w, h, s = 23;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    var gr = x.createLinearGradient(0, 0, 0, 172); gr.addColorStop(0, '#050a22'); gr.addColorStop(0.45, '#1c2a5c'); gr.addColorStop(0.78, '#6a4a82'); gr.addColorStop(0.93, '#e08a6a'); gr.addColorStop(1, '#ffd08a');
+    x.fillStyle = gr; x.fillRect(0, 0, 480, 172);
+    for (i = 0; i < 80; i++) { y = (rnd() * 96) | 0; x.fillStyle = 'rgba(220,235,255,' + (0.2 + rnd() * 0.5) * (1 - y / 110) + ')'; x.fillRect((rnd() * 480) | 0, y, 1, 1); }      // 消えのこる星
+    var mx = 88, my = 58, mr = 17;      // 紅い月（西の空に、沈みかけている）
+    for (y = -mr - 2; y <= mr + 2; y++) { w = Math.round(Math.sqrt(Math.max(0, (mr + 2) * (mr + 2) - y * y))); x.fillStyle = 'rgba(255,70,90,.35)'; x.fillRect(mx - w, my + y, w * 2 + 1, 1); }
+    for (y = -mr; y <= mr; y++) { w = Math.round(Math.sqrt(mr * mr - y * y)); x.fillStyle = y < -6 ? '#ff9a8c' : y < 6 ? '#ea6672' : '#c04058'; x.fillRect(mx - w, my + y, w * 2 + 1, 1); }
+    [[-5, -4, 3], [5, 6, 3], [-2, 9, 2]].forEach(function (q) { x.fillStyle = 'rgba(130,20,50,.4)'; for (var yy = -q[2]; yy <= q[2]; yy++) { var ww = Math.round(Math.sqrt(q[2] * q[2] - yy * yy)); x.fillRect(mx + q[0] - ww, my + q[1] + yy, ww * 2 + 1, 1); } });
+    for (i = 0; i < 10; i++) { x.fillStyle = 'rgba(255,190,170,' + (0.10 + rnd() * 0.14) + ')'; x.fillRect((rnd() * 520 - 20) | 0, (96 + rnd() * 62) | 0, (40 + rnd() * 130) | 0, 2); }      // 朝焼けの雲のすじ
+    // 遠くの山なみ（大隅の山）と、桜島（二つのこぶと、東へ流れる煙）
+    x.fillStyle = '#3a3566';
+    for (i = 0; i < 480; i++) { h = 7 + 5 * Math.sin(i * 0.021 + 1) + 4 * Math.sin(i * 0.053) + 9 * Math.exp(-Math.pow((i - 300) / 60, 2)) + rnd() * 1.2; if (i > 96) x.fillRect(i, 172 - h, 1, h); }
+    x.fillStyle = '#2c2a58';
+    for (i = 150; i < 236; i++) { h = 20 * Math.exp(-Math.pow((i - 186) / 22, 2)) + 16 * Math.exp(-Math.pow((i - 204) / 16, 2)); x.fillRect(i, 172 - h, 1, h); }
+    for (i = 0; i < 30; i++) { var u = i / 29; x.fillStyle = 'rgba(214,190,214,' + (0.34 - 0.26 * u) + ')'; x.fillRect((200 + u * 86 + rnd() * 5) | 0, (146 - 22 * Math.sin(u * 1.7) + rnd() * 4) | 0, (6 + u * 16) | 0, (2 + u * 4) | 0); }
+    x.fillStyle = '#ff7a50'; x.fillRect(199, 150, 2, 1);
+    // 海（水平線の朝の光）
+    gr = x.createLinearGradient(0, 172, 0, 270); gr.addColorStop(0, '#c88470'); gr.addColorStop(0.08, '#5a5a8a'); gr.addColorStop(0.4, '#1c3058'); gr.addColorStop(1, '#040c1e'); x.fillStyle = gr; x.fillRect(0, 172, 480, 98);
+    for (i = 0; i < 280; i++) { y = 173 + (rnd() * 96) | 0; x.fillStyle = 'rgba(255,214,190,' + (0.05 + rnd() * 0.16) + ')'; x.fillRect((rnd() * 480) | 0, y, 2 + (rnd() * 8 | 0), 1); }
+    // 右: 岬（だんだんに落ちる崖）と、沖の小島の白い灯台
+    x.fillStyle = '#0a1024';
+    for (i = 372; i < 480; i++) { h = 16 + 44 * Math.pow((i - 372) / 108, 0.8) + 3 * Math.sin(i * 0.4) + rnd() * 2; x.fillRect(i, 196 - h, 1, h + 74); }
+    for (i = 0; i < 26; i++) x.fillRect((384 + rnd() * 94) | 0, (150 + rnd() * 26) | 0, 2, 2);      // 崖の上の木立ち
+    x.fillRect(336, 188, 26, 10); x.fillRect(340, 184, 16, 5);      // 小島
+    x.fillStyle = '#f4f2ff'; x.fillRect(346, 162, 5, 22); x.fillStyle = '#c8c4e6'; x.fillRect(349, 162, 2, 22);      // 灯台
+    x.fillStyle = '#0a1024'; x.fillRect(345, 159, 7, 3); x.fillStyle = '#ffe9a0'; x.fillRect(346, 156, 5, 3); x.fillStyle = '#0a1024'; x.fillRect(347, 153, 3, 3);
+    // 左の手前: ソテツの影
+    x.fillStyle = '#030814';
+    for (i = 0; i < 120; i++) { h = 18 + 22 * Math.cos(i / 120 * PI / 2) + rnd() * 3; x.fillRect(i, 270 - h, 1, h); }
+    function cycad(cx, cy, r) {
+      x.fillRect(cx - 2, cy, 5, 14);
+      for (var a = -170; a <= -10; a += 16) { var px = cx, py = cy, dx = Math.cos(a * PI / 180), dy = Math.sin(a * PI / 180); for (var j = 0; j < r; j++) { px += dx; py += dy + j * 0.045; x.fillRect(px | 0, py | 0, 2, 1); if (j % 2 === 0) x.fillRect((px - dy * 2) | 0, (py + dx * 2 + 1) | 0, 1, 2); } }
+    }
+    cycad(34, 226, 22); cycad(78, 236, 17);
+    // 小さな船（灯台へ向かう。二人を乗せて）
+    x.fillStyle = '#0a1024'; x.fillRect(230, 214, 24, 3); x.fillRect(233, 217, 18, 2); x.fillRect(240, 205, 8, 9); x.fillRect(243, 200, 1, 5); x.fillStyle = '#ffd98a'; x.fillRect(242, 208, 2, 2);
+    return c;
+  }
+  R.drawPrologue5 = function (g) {
+    var t = G.stateT, i;
+    if (!pro5Bg) pro5Bg = buildPro5Bg();
+    g.imageSmoothingEnabled = false; g.drawImage(pro5Bg, 0, 0, 1920, 1080);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    var hg = g.createLinearGradient(0, 560, 0, 720), pa = 0.20 + 0.06 * Math.sin(t * 0.02);      // 水平線の朝の光（ゆっくり強まる）
+    hg.addColorStop(0, 'rgba(255,170,110,0)'); hg.addColorStop(0.8, 'rgba(255,170,110,' + (pa * clamp(t / 600, 0.5, 1)) + ')'); hg.addColorStop(1, 'rgba(255,170,110,0)'); g.fillStyle = hg; g.fillRect(0, 560, 1920, 160);
+    var lx = 1394, ly = 630, an = t * 0.014;      // 灯台の光（ぐるりと回る。こちらを向くと強い）
+    for (i = 0; i < 2; i++) {
+      var a = an + i * PI, cs = Math.cos(a), w = 0.05 + 0.05 * Math.abs(cs), al = 0.05 + 0.10 * Math.max(0, Math.sin(a));
+      g.fillStyle = 'rgba(255,240,180,' + al + ')'; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + cs * 1500, ly - 40 + Math.sin(a) * 120 - w * 1500 * 0.4); g.lineTo(lx + cs * 1500, ly - 40 + Math.sin(a) * 120 + w * 1500 * 0.4); g.closePath(); g.fill();
+    }
+    var fl = 0.35 + 0.3 * Math.max(0, Math.sin(an)); g.fillStyle = 'rgba(255,240,180,' + fl + ')'; g.fillRect(lx - 14, ly - 14, 28, 28); g.fillStyle = 'rgba(255,240,180,' + fl * 0.3 + ')'; g.fillRect(lx - 34, ly - 34, 68, 68);
+    for (i = 0; i < 34; i++) {      // 海のきらめき
+      var yy = 700 + i * 11, ww = 40 + i * 7 + 20 * Math.sin(t * 0.05 + i * 1.7), al2 = 0.04 + 0.07 * (0.5 + 0.5 * Math.sin(t * 0.07 + i * 2.3));
+      g.fillStyle = 'rgba(255,206,170,' + al2 + ')'; g.fillRect(1180 - ww / 2 + 12 * Math.sin(i * 0.9 + t * 0.02), yy, ww, 4);
+    }
+    g.restore();
+    dim(g, 0.1 + 0.38 * clamp((t - 10) / 110, 0, 1));
+    if (!pro5Cr || (!pro5Cr.ready && dotFontOK())) pro5Cr = makeCrawl(PRO5, '#fff2e0', PRO5PAL);
+    drawCrawl(g, pro5Cr, t);
+    if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
+  };
+  R.prologue5Done = function () { if (!pro5Cr || (!pro5Cr.ready && dotFontOK())) pro5Cr = makeCrawl(PRO5, '#fff2e0', PRO5PAL); return G.stateT > pro5Cr.end; };
+
   R.drawPause = function (g) {
     dim(g, 0.62);
     T(g, 'PAUSE', 960, 270, 96, '#ffffff', 'center', SERIF, PINK, 10);
