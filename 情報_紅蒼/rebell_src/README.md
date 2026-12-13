@@ -10,6 +10,7 @@
 
 ## 足すときの置き場所
 - **新しい素材の画像**: `../art/source/` に、中身が分かる英語の名前で置く（例: `saki-faces.png`。キャラ名-種類）。
+- **紅・蒼のドット絵（2026-12-14 に、ユーザーが細かく直した 96 コマのシートへ差しかえ）**: `tools/make_sprites.py` → `js/06_sprites.js`・`dev/sprites_dev.js`。シートは `../art/source/主人公/紅_ドット絵と動作プレビュー/`・`蒼_…/` の「96コマ_ゲーム用」（上げない素材）。ゲームが使う組の名前（`idle`・`run`・`atk` など）は前のまま、どのコマを当てるかは `make_sprites.py` の `CFG`。新しいシートで増えた動き（`walk`・`surprise`・`guard`・`win` など）も組として入っている。
 - **新しいキャラの絵**: `tools/make_キャラ.py` を作り、`js/09_キャラ_art.js` を出す。動きは `js/3x_キャラ.js`。
 - **新しいステージ・ゲームの種類**: `js/` に番号付きで足す（例: `71_vshooter.js`）。大きくなるものは `stg/` のように断片のフォルダを作り、`tools/` のスクリプトでまとめる。
 - **BGM（録音）**: `../art/bgm/` の録音（m4a）を `tools/make_bgm_xxx.py` でくり返し用に切り出し、mp3 にして `js/09_bgm_xxx.js`（`window.REBELL_SCORES_EXTRA`）に埋め込む。`10_codex_audio.js` の `startFile()` が流し、`loopStart`〜`loopEnd` をくり返す。ステージ 1 の曲は `make_bgm_stage1.py`（2026-11-30。同じ曲の MIDI から、重ね音用の和音も取る）。
