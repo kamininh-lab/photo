@@ -92,6 +92,24 @@
   #touch.tdef button[data-act="special"]::after { content: "置く"; font-size: 2.2vmin; }
   #touch.tdef button[data-act="jump"]::after { content: "波を呼ぶ"; font-size: 1.9vmin; }
   #touch.tdef button[data-act="shot"]::after { content: "フラッシュ"; font-size: 1.7vmin; }
+  /* 角崎卿との歌合（第4章 第5話 百合ヶ浜。85_uta.js）の間（2026-12-13）: 「攻撃」= 上の段（紅）を斬る、「特技」= 下の段（蒼）を斬る、「跳ぶ」= 星砂の願い。
+     ◀ ▶ は、札の画面で音のずれを直す。遠距離・ダッシュ・交錯・晶・交代・▼ は使わない（90_main.js が uta を付ける）。
+     「紅」は左下、「蒼」は右下の大きいボタン（左右の親指で、同時押しと押しっぱなしができるように） */
+  #touch.uta button[data-act="shot"], #touch.uta button[data-act="dash"], #touch.uta button[data-act="cross"], #touch.uta button[data-act="crystal"], #touch.uta button[data-act="switch"], #touch.uta button[data-act="down"] { display: none; }
+  #touch.uta button[data-act="attack"] { left: 4% !important; right: auto !important; bottom: 7% !important; width: 18vmin; height: 18vmin; }
+  #touch.uta button[data-act="special"] { right: 4% !important; bottom: 7% !important; width: 18vmin; height: 18vmin; }
+  #touch.uta button[data-act="jump"] { right: 4% !important; bottom: 42% !important; }
+  #touch.uta button[data-act="left"], #touch.uta button[data-act="right"] { bottom: 46% !important; width: 8vmin; height: 8vmin; font-size: 1.7vmin; }
+  #touch.uta button[data-act="left"] { left: 13% !important; }
+  #touch.uta button[data-act="right"] { left: 22% !important; }
+  #touch.uta button[data-act="potion"] { bottom: 46% !important; }
+  #touch.uta button[data-act="attack"], #touch.uta button[data-act="special"], #touch.uta button[data-act="jump"] { font-size: 0; }
+  #touch.uta button[data-act="attack"] { border-color: rgba(255,79,176,.95); }
+  #touch.uta button[data-act="special"] { border-color: rgba(55,230,255,.95); }
+  #touch.uta button[data-act="jump"] { border-color: rgba(255,240,160,.9); }
+  #touch.uta button[data-act="attack"]::after { content: "紅"; font-size: 4.4vmin; }
+  #touch.uta button[data-act="special"]::after { content: "蒼"; font-size: 4.4vmin; }
+  #touch.uta button[data-act="jump"]::after { content: "願い"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
