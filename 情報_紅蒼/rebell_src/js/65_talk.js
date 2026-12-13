@@ -56,7 +56,8 @@
     // 重機兵ガーディアンを倒したあと（50_game.js の updBossTrigger から）。終わると、ステージクリア。
     //   水道橋はここで終わり。四角が、この先の鉄塔へ向かうよう伝える（くわしい事情は、ステージ 2 の前の会話で）
     guard_end: [
-      { who: 'kurenai', face: 'cheer', text: ['やったー！　門番、撃破！', 'へへっ、ぎりぎりの反撃、決まったでしょ？'] },
+      { who: 'kurenai', face: 'cheer', need: 'counter', text: ['やったー！　門番、撃破！', 'へへっ、ぎりぎりの反撃、決まったでしょ？'] },      // need: 反撃（COUNTER）を決めたときだけ自慢する（2026-12-13）
+      { who: 'kurenai', face: 'cheer', need: 'nocounter', text: ['やったー！　門番、撃破！', '蒼、見てた？　道、ひらいたよ！'] },
       { who: 'aoi', face: 'cheer', text: ['うん、すごかったよ、紅。', '息、ぴったりだったね。'] },
       { who: 'shikaku', face: 'smile', text: ['二人とも、おつかれさま。武器の具合はどう？', '……刃こぼれなし。さすが、ぼくの作品だね。'] },
       { who: 'kurenai', face: 'wry', text: ['四角、ちょっと自分のこと褒めすぎじゃない？', 'でも、ありがと！'] },
@@ -109,7 +110,8 @@
     ],
     // ステージ 4（玉龍学園）の前:鉄塔から結界を越えて降り立つ。《龍》はもうすぐそこにいる、と四角が知らせる
     school: [
-      { who: 'kurenai', face: 'grin', text: ['――よっ、と！　着地成功！', 'ここが玉龍学園かぁ！'] },
+      { who: 'kurenai', face: 'surprise', text: ['――よっ、と！　着地成功！', '……えっ。ここ、ほんとに あたしたちの学園？'] },      // 2026-12-13: 二人は学園を知っている（中橋姉妹が同級生）。変わりはてた校舎におどろく形に
+      { who: 'aoi', face: 'sad', text: ['桜の並木は、あのままだよ。', '……あの先まで、いつも一緒に走ったね。'] },
       { who: 'aoi', face: 'normal', text: ['月が、さっきより紅い……。', '空気が重いね。何かが、すぐ近くにいる。'] },
       { who: 'shikaku', face: 'serious', text: ['――二人とも、聞こえる？　こちら四角。', '結界の上、無事に越えられたみたいだね。'] },
       { who: 'shikaku', face: 'serious', text: ['でも、気をつけて。反応がとても大きい。', '《龍》は、もうすぐそこにいる。'] },
@@ -166,6 +168,7 @@
     //     四角が tower / dragon で言う「《龍》の結界」「龍の結界の中」は、二人を龍へ向かわせるための、わざとの嘘（そのまま残す）
     //   exit = この台詞から、二人が右へ走り去る（大森も一緒に。36_mako.js の draw）
     dragon_end: [
+      { who: 'mako', face: 'command', need: 'downed', text: ['聞こえる？　二人とも、私の声、聞こえるね？', '……よし。もう、立てるよ。手を貸すから。'] },      // どちらかが倒れていたときだけ（2026-12-13。50_game.js が、このあと二人を立たせる）
       { who: 'kurenai', face: 'cheer', text: ['やったぁ……！', '龍、倒したよー！'] },
       { who: 'aoi', face: 'relief', text: ['……よかった。', 'これで、姫さまを迎えに行けるね。'] },
       { who: 'mako', face: 'relief', text: ['……ふう。二人とも、よくがんばったね。', 'あとで、ちゃんと手当てさせてね。'] },
@@ -457,17 +460,18 @@
       { who: 'kurenai', face: 'tehe', text: ['さんせーい！　砂むし温泉、入ってみたい！'] },
       { who: 'saki', face: 'smile', text: ['ふふっ、指宿の名物ですものね。'] },
       { who: 'tamarin', face: 'smile', text: ['ぼく、おなかすいたー！'] },
-      { who: 'sannomiya', face: 'normal', text: ['――見事だった。', 'あの機械の亀を沈めたのは、きみたちだね。'] },
+      { who: 'sannomiya', face: 'normal', cap: '―― 指宿の港 ――', text: ['――見事だった。', 'あの機械の亀を沈めたのは、きみたちだね。'] },      // cap: 長い会話を、字幕で 3 つの場面に分ける（2026-12-13）
       { who: 'kurenai', face: 'surprise', text: ['えっ、だれ！？', '……白衣の、先生？'] },
       { who: 'sannomiya', face: 'smile', text: ['三ノ宮だ。玉龍学園の技術開発ラボで、ロボットを教えていた。', 'ようこそ、指宿へ。手配書の二人に、会えるとはね。'] },
+      { who: 'kurenai', face: 'wonder', text: ['ラボの先生……！', 'お昼になると、いつも人だかりができてた、あの！'] },
       { who: 'aoi', face: 'puzzled', text: ['……私たちを、帝国に知らせないんですか？'] },
       { who: 'sannomiya', face: 'serious', text: ['知らせる理由がない。', 'あの帝国のやり方に、従うつもりはないからね。'] },
-      { who: 'sannomiya', face: 'calm', bg: 'empire', text: ['……少し、学園の話をしよう。', 'きみたちが龍と戦った、あの玉龍学園のことだ。'] },
+      { who: 'sannomiya', face: 'calm', bg: 'empire', text: ['……少し、学園の話をしよう。', 'きみたちもよく知っている、あの玉龍学園のことだ。'] },
       { who: 'sannomiya', face: 'calm', text: ['玉龍学園は、もともと自由で、平和な学び舎だった。', '生徒が笑って、好きなことを学べる場所だった。'] },
-      { who: 'kurenai', face: 'surprise', text: ['えっ……あの学園が？', '龍と結界しか、見てなかったから……。'] },
+      { who: 'kurenai', face: 'sad', text: ['……うん。お昼のチャイムが鳴ったら、', 'みんなで ラボまで競走してたっけ。'] },
       { who: 'sannomiya', face: 'worry', text: ['龍が倒れた、あの夜。学園は「帝国鹿児島玉龍学院」と名を変えた。', '玉龍帝国の、心臓部だ。'] },
       { who: 'sannomiya', face: 'anguish', text: ['帝国は、管理こそが平和だと唱えている。', '何を学ぶか、だれと話すか。すべてを、帝国が決める。'] },
-      { who: 'sannomiya', face: 'worry', text: ['前は昼休みになると、ほかのクラスの子まで', 'ラボにロボットを作りに来たよ。……もう、それもできない。'] },
+      { who: 'sannomiya', face: 'worry', text: ['ああ。ほかのクラスの子まで、ロボットを作りに来たよ。', '……いまは、だれと昼を食べるかまで、帝国が決める。'] },
       { who: 'aoi', face: 'puzzled', text: ['……それって、平和なんかじゃない。', '閉じこめられてるのと、同じだよ。'] },
       { who: 'sannomiya', face: 'ponder', text: ['そうだ。帝国になったその日に、私もそう言った。', '……だから、学園を追われて、ここにいる。'] },
       { who: 'kurenai', face: 'anger', text: ['じゃあ、あたしたちの手配書も……！', '龍を倒して、言うことも聞かないから「反逆者」！？'] },
@@ -478,7 +482,7 @@
       { who: 'sannomiya', face: 'determined', text: ['姫さまのもとへ行くには、騎士たちと戦い、', 'その紋章を手に入れるしかない。'] },
       { who: 'aoi', face: 'puzzled', text: ['……騎士の、紋章。', 'カメラの印は、そこへ私たちを導いているのかも。'] },
       { who: 'kurenai', face: 'resolve', text: ['上等！　騎士だろうと帝王だろうと、', 'ぜーんぶ相手してやるんだから！'] },
-      { who: 'sannomiya', face: 'resolve', bg: null, text: ['頼もしいね。――だが、きみたちは一人じゃない。', 'まずは、その大鎌と刀を見せてもらえるかな。'] },
+      { who: 'sannomiya', face: 'resolve', bg: null, cap: '―― 先生の作業場 ――', text: ['頼もしいね。――だが、きみたちは一人じゃない。', 'まずは、その大鎌と刀を見せてもらえるかな。'] },
       { who: 'kurenai', face: 'serious', text: ['先生、ひとつお願い。', 'どこを外すのか、あたしたちにも見せて。'] },
       { who: 'sannomiya', face: 'smile', text: ['もちろんだ。きみたちの武器だからね。', '一緒に見よう。'] },
       { who: 'sannomiya', face: 'surprise', text: ['……やはりか。', '武器の芯に、外から止めるための回路が残っている。'] },
@@ -750,6 +754,8 @@
     //   pose（39_honoka.js）: wave 手をふる / bow 二人へおじぎ / bowAway 二人に背を向けて（係船柱へ）おじぎ / point 右を指さす / pointBack 左（来た道）を指さす。face: 'guide' も指さし
     honoka_meet: [
       { who: 'kurenai', face: 'cheer', text: ['とうちゃーく！　ここが、奄美大島かぁ！', '海の色が、ぜんぜんちがうね！'] },
+      { who: 'tamarin', face: 'smile', text: ['くれない、あおい、きこえるー？', 'ドローンの カメラで、ふたりが みえるよ！'] },      // 2026-12-13: 池田湖の「はなれてても いっしょに」を、一度だけ見せる
+      { who: 'kurenai', face: 'warm', text: ['へへっ、ばっちり聞こえてるよ、たまりん！'] },
       { who: 'aoi', face: 'normal', text: ['名瀬の港……。朝の光が、やわらかい。', '……紅、あそこ。だれか、手を振ってる。'] },
       { who: 'honoka', face: 'talk', pose: 'wave', text: ['おはようございまーす！', '……あっ、こんばんは、かな？'] },
       { who: 'kurenai', face: 'surprise', text: ['えっ、いま朝だよ！？'] },
@@ -851,7 +857,9 @@
       { who: 'kurenai', face: 'cheer', text: ['月の門、着いたー！', '封印の扉も、ちゃんと ひらいたよ！'] },
       { who: 'rui', face: 'smile', text: ['……思ったより、ずっと早い。', '青い月は、二人を、気に入ったみたい。'] },
       { who: 'aoi', face: 'normal', text: ['途中の古い碑文……青い月のことが、刻んであった。', '月の譜も、星の階も、ずっと昔に だれかが作ったのね。'] },
-      { who: 'rui', face: 'think', text: ['この島の人たちは、むかし、月と話していた。', '……いまは、もう、だれも読めないけれど。'] },
+      { who: 'rui', face: 'think', text: ['この島の人たちは、むかし、月と話していた。', 'あの字を読める人は、もう いないはず。……あなたには、読めたの？'] },      // 2026-12-13: 蒼が碑文を読んだあとなので、「だれも読めない」をやめた
+      { who: 'aoi', face: 'puzzled', text: ['……読めた、というより。', '刀が、教えてくれた気がするの。'] },
+      { who: 'rui', face: 'smile', text: ['……そう。刀が。'] },
       { who: 'aoi', face: 'normal', text: ['教えて。青い月は、なに？', '紅い月と、なにか関係があるの？'] },
       { who: 'rui', face: 'sad', text: ['……それを話すには、まだ、月が満ちていない。', 'いまは、潮の動かし方だけ、覚えていて。'] },
       { who: 'kurenai', face: 'surprise', ev: 'robots', text: ['わっ、機兵！', 'まだ、あんなに いたの！？'] },
@@ -966,7 +974,7 @@
       { who: 'honoka', face: 'realize', text: ['見てください、水路が まっすぐです。', '……あれ？　もとから、まっすぐでしたっけ？'] },
       { who: 'kurenai', face: 'wry', text: ['ほのかちゃん、それは', 'あたしたちに聞かれても……。'] },
       { who: 'aoi', face: 'smile', text: ['ふふっ。でも、水の音が', 'やさしくなった気がする。'] },
-      { who: 'honoka', face: 'normal', text: ['預かってた「月のしずく」も、', '水路に かえしておきますね。'] },
+      { who: 'honoka', face: 'realize', text: ['水路に光がもどったら、ほら。', '預かってた「月のしずく」まで、光りだしました！'] },      // 2026-12-13: 「水路にかえす」をやめた（しずくは、次に遊ぶときも残るので）
       { who: 'honoka', face: 'talk', text: ['おばあちゃんが言ってました。', '月の光は、さいごは海へ帰るんだって。'] },
       { who: 'aoi', face: 'normal', text: ['海……。', 'この川の先には、なにがあるの？'] },
       { who: 'honoka', face: 'lead', text: ['南へ行くと、古仁屋の港です！', '……たぶん。'] },
@@ -1049,6 +1057,12 @@
       { who: 'aoi', face: 'smile', text: ['うん。……月詠 ルイ、さん。', 'ちゃんと、名前を教えてくれた。'] },
       { who: 'honoka', face: 'realize', text: ['それって……おばあちゃんの話の、', '「月のお使いさん」かもしれません！'] },
       { who: 'kurenai', face: 'cheer', text: ['へへっ。また会えるって、言ってたし。', 'そのとき、ぜんぶ聞いちゃおう！'] },
+      // 2026-12-13: 次の行き先（与論島）を、ここで全員が聞く（前は、外伝の文書を読まないと分からなかった）。ほのかの「海の道は、これから おぼえます」が、別れの言葉になる
+      { who: 'aoi', face: 'surprise', text: ['……紅。黒瀬さんのカメラに、次の写真が出てる。', '海のまん中に……白い浜？'] },
+      { who: 'honoka', face: 'realize', text: ['あっ、百合ヶ浜！　与論島です。', '……こんどは、「たぶん」じゃ ありません！'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ。海の道、もう覚えたんだね！'] },
+      { who: 'aoi', face: 'normal', text: ['写真のすみに、さっきの船と同じ印……。', '確かめに行こう、紅。'] },
+      { who: 'honoka', face: 'joy', text: ['はいっ。……帰りの道も、', 'わたしに聞いてくださいね。'] },
       { who: 'aoi', face: 'normal', text: ['うん。紅い月と、青い月……。', 'この先に、きっと答えがある。'] }
     ],
     // 第4章 第1話（与論港。80_gull.js の R.Gull）の前の会話。2026-12-07 の要望「第4章の第一ステージは、久しぶりに大倉咲が登場する。三宮先生とたまりんは本土に残っている。」
@@ -1076,7 +1090,7 @@
       { who: 'saki', face: 'smile', ev: 'ride', text: ['一人に一羽ずつです。', '羽ばたくと、ふわっと浮かびます。'] },
       { who: 'kurenai', face: 'grin', text: ['あたしの子は、力持ちだ！', '一回の羽ばたきで、ぐーんと上がる！'] },
       { who: 'aoi', face: 'cool', text: ['ふふっ。私の子は、軽いね。', '少しの羽ばたきで、すっと動ける。'] },
-      { who: 'saki', face: 'normal', text: ['私はマンタさんと、すぐそばを行きます。', 'つかれたら、背中で休んでくださいね。'] },
+      { who: 'saki', face: 'normal', text: ['私はマンタさんと、すぐそばを行きます。', '波の静かな間だけ、背中で休んでくださいね。'] },      // 2026-12-13: 「波が高くて乗せられない」と、ぶつからないように
       { who: 'kurenai', face: 'cheer', text: ['よーし！', '与論港まで、ひとっ飛び！'] },
       { who: 'saki', face: 'joy', text: ['はいっ。――まかせてください！'] }
     ],
@@ -1167,6 +1181,8 @@
       { who: 'kurenai', face: 'surprise', text: ['だから、ちがうってばー！'] },
       { who: 'aoi', face: 'normal', text: ['私たちは、帝国を止めに来たの。', '話を、聞いてほしい。'] },
       { who: 'hibi', face: 'pout', text: ['帝国だって、最初は', '「島を守りに来た」って言った！'] },
+      { who: 'saki', face: 'trouble', text: ['待ってください。これ、先生からの……'] },      // 2026-12-13: 証拠は、先に出す（ことわられる）。「先に見せればよかった」にならないように
+      { who: 'hibi', face: 'anger', text: ['紙なら、あいつらも持ってた！', '「島を守る」って、書いてあったよ！'] },
       { who: 'hibi', face: 'cheer', text: ['与論島をナメないでよ！', 'この島は、あたしが守るんだからっ！！'] },
       { who: 'saki', face: 'trouble', text: ['紅さん、蒼さん……！'] },
       { who: 'kurenai', face: 'resolve', text: ['……うん、わかった。', '言葉でだめなら、手合わせで伝える！'] },
@@ -1177,9 +1193,11 @@
       { who: 'hibi', face: 'fluster', text: ['う、うそ……。', 'あたしが、負けた……？'] },
       { who: 'kurenai', face: 'joy', text: ['強かったー！', 'あの回る蹴り、すっごいね！'] },
       { who: 'hibi', face: 'surprise', text: ['……とどめを、ささないの？'] },
-      { who: 'aoi', face: 'normal', text: ['ささないよ。', 'あなたは、島を守ろうとしただけ。'] },
-      { who: 'saki', face: 'normal', text: ['あの……これ、三ノ宮先生からの知らせです。', '帝国の封鎖のことが、書いてあります。'] },
-      { who: 'hibi', face: 'surprise', text: ['……ほんとだ。', '帝国の船の数まで、調べてある……。'] },
+      { who: 'aoi', face: 'normal', text: ['ささないよ。', '……紅。あの子、ずっと、うしろの町をかばってた。'] },
+      { who: 'kurenai', face: 'serious', text: ['うん。あの龍と、同じ目だった。', '……今度は、あたしにも分かったよ。'] },      // 2026-12-13: 玉龍の「奥をかばってる」と、谷山の「今度は、自分たちで決める」を、ここで返す
+      { who: 'kurenai', face: 'warm', text: ['ねえ。あんたが見たこと、', 'あたしたちにも聞かせて。'] },
+      { who: 'saki', face: 'normal', text: ['……もう一度、見てもらえますか。', '三ノ宮先生からの、知らせです。'] },
+      { who: 'hibi', face: 'surprise', text: ['……船の数。', 'あたしが岬から数えたのと、同じだ……。'] },
       { who: 'hibi', face: 'panic', text: ['じゃ、じゃあ、アンタたち、ほんとに味方！？', 'あたし、石垣の上から、えらそうに……！'] },
       { who: 'kurenai', face: 'grin', text: ['へへっ。屋根の上も、崖の上も、', '楽しかったよ！'] },
       { who: 'hibi', face: 'laugh', text: ['……あははっ！', '変な人たち！'] },
@@ -1225,7 +1243,7 @@
       { who: 'aoi', face: 'tease', text: ['紅、いきなり踏まないでね。'] },
       { who: 'kurenai', face: 'tehe', text: ['う……気をつけます。'] },
       { who: 'himari', face: 'resolve', text: ['迷ったら、私が写して確かめます。', '記録は、うそをつきませんから。'] },
-      { who: 'leona', face: 'smile', text: ['まちがえても、一度だけなら', '私の結界で、止めてあげる。'] },
+      { who: 'leona', face: 'smile', text: ['まちがえても、一つの面に一度だけなら', '私の結界で、止めてあげる。'] },      // 2026-12-13: 結界は、面ごとに戻る
       { who: 'kurenai', face: 'cheer', text: ['よーし！　城跡の源泉、', 'ぜんぶ封じちゃおう！'] },
       { who: 'aoi', face: 'cool', text: ['うん。いこう、紅。'] }
     ],
@@ -1247,7 +1265,8 @@
       { who: 'saki', face: 'joy', text: ['みなさん、おけがは……？', 'よかった。すぐ手当てしますね。'] },
       { who: 'himari', face: 'relief', text: ['……撮れました。', '封印の記録、最後まで。'] },
       { who: 'leona', face: 'sigh', text: ['やれやれ。計算より、', 'ずっと手こずったわ。'] },
-      { who: 'kurenai', face: 'grin', text: ['へへっ。でも、ひまりの写真と', 'レオナの結界、すっごく助かった！'] },
+      { who: 'kurenai', face: 'grin', need: 'seal_help', text: ['へへっ。でも、ひまりの写真と', 'レオナの結界、すっごく助かった！'] },      // need: 姉妹の技を一度でも使ったか（83_seal.js の R.talkNeed。2026-12-13）
+      { who: 'kurenai', face: 'grin', need: 'seal_solo', text: ['へへっ。数字の読み方、教えてくれたでしょ。', 'だから最後は、自分で分かったよ！'] },
       { who: 'leona', face: 'shy', text: ['べ、別に。', '理論どおりに、やっただけよ。'] },
       { who: 'himari', face: 'smile', text: ['ふふ。レオナ、うれしそう。'] },
       { who: 'leona', face: 'irritated', text: ['ひまりっ！'] },
@@ -1345,7 +1364,7 @@
       { who: 'saki', face: 'normal', text: ['大金久海岸の沖に、着きました。', '潮が、いちばん引く時刻です。'] },
       { who: 'kurenai', face: 'wonder', text: ['海のまん中に、白い砂浜……！', 'これが、百合ヶ浜！'] },
       { who: 'hibi', face: 'grin', text: ['大潮の干潮のときだけ、顔を出すの。', '年の数だけ星砂を拾うと、幸せになれるって。'] },
-      { who: 'aoi', face: 'warm', text: ['星の形の砂……。', 'ふふっ、すてきな言い伝えね。'] },
+      { who: 'aoi', face: 'smile', text: ['星の形の砂……。', 'ふふっ、すてきな言い伝えね。'] },
       { who: 'kurenai', face: 'grin', text: ['ねえ、そろそろ教えてよ。', '城跡まで行ったら、って約束！'] },
       { who: 'hibi', face: 'panic', text: ['お、覚えてたの……！？', 'あのときは、言いそびれただけ！'] },
       { who: 'hinata', face: 'smile', ev: 'name', text: ['あたしは、与論 ひなた。', 'この島で生まれて、この島で育ったの。'] },
@@ -1353,7 +1372,7 @@
       { who: 'hinata', face: 'fluster', text: ['よ、呼ばなくていいから！', '……それより、沖を見て。'] },
       { who: 'leona', face: 'focus', text: ['帝国の本隊は、沖で止まったまま。', '……浜に、だれか一人、立っているわ。'] },
       { who: 'kado', face: 'elegant', ev: 'kado', text: ['――ようこそ、まぼろしの浜へ。', 'お待ちしていましたよ。'] },
-      { who: 'aoi', face: 'serious', text: ['帝国の、騎士……。'] },
+      { who: 'aoi', face: 'awaken', text: ['帝国の、騎士……。'] },
       { who: 'kado', face: 'normal', text: ['帝国騎士、角崎と申します。', '根を枯らしたのは、あなた方ですね。'] },
       { who: 'kado', face: 'pleased', text: ['けっこう。あれは、ただの時間かせぎ。', 'わたしの用は、はじめから、この浜です。'] },
       { who: 'himari', face: 'wonder', ev: 'gate', text: ['見てください。海の上に、', '光の輪が……！'] },
@@ -1374,9 +1393,9 @@
       { who: 'kado', face: 'pleased', text: ['なるほど。返しましたか。', '学園の教えも、あなどれませんね。'] },
       { who: 'kurenai', face: 'grin', text: ['へへっ、どうだ！', '歌って、斬れるんだね！'] },
       { who: 'hinata', face: 'surprise', text: ['……ねえ、足もと！', '潮が、もう上がってきてる！'] },
-      { who: 'leona', face: 'focus', text: ['門の輪も、閉じてきているわ。', '満ちきる前に、あの人を止めないと。'] },
+      { who: 'leona', face: 'focus', text: ['光の輪が、つながりかけているわ。', '輪がつながりきったら、門が開く……！'] },      // 2026-12-13: 輪が「閉じる」= 門が「開く」が、分かるように
       { who: 'kado', face: 'scheme', text: ['では、ことばの「かたち」で参りましょう。', '係り、結び、打ち消す。――破の幕です。'] },
-      { who: 'aoi', face: 'serious', text: ['来るよ、紅。', 'こんどは、太刀筋が長い……！'] }
+      { who: 'aoi', face: 'awaken', text: ['来るよ、紅。', 'こんどは、太刀筋が長い……！'] }
     ],
     yurigahama_mid2: [      // 破の幕（六番）のあと
       { who: 'kado', face: 'think', text: ['……ここまで結びを返されるとは。', '少し、見くびっていたようです。'] },
@@ -1393,8 +1412,15 @@
       { who: 'kado', face: 'surprise', text: ['……結びまで、すべて返すとは。'] },
       { who: 'kurenai', face: 'cheer', text: ['やったー！', '十番ぜんぶ、返したよ！'] },
       { who: 'kado', face: 'pleased', text: ['見事です。……ですが、ごらんなさい。', '門は、半ば開いた。'] },
-      { who: 'kado', face: 'scheme', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますから。'] },
-      { who: 'aoi', face: 'serious', text: ['待って。まだ、話は……！'] },
+      { who: 'kado', face: 'scheme', ev: 'drop', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますから。'] },
+      // 2026-12-13: 紋章を追うか、島の光を守るかを、二人が自分で決める（谷山の「今度は、あたしたち自身で決める」と、空中回廊の「手、つなぐ？」を返す）。紋章は、まだ手に入らない
+      //   ev: 'drop' = 門の光がひとしずく、角崎卿の手へ。'hold' = 二人が手をつないで、残りの光を海へ帰す（85_uta.js の talkScene）
+      { who: 'aoi', face: 'surprise', text: ['紅、あの胸の紋章……！', '追えば、姫さまのところへ行けるかもしれない。'] },
+      { who: 'kurenai', face: 'serious', text: ['……でも蒼、海を見て。', 'いま刃を引いたら、島の光が ぜんぶ流れちゃう。'] },
+      { who: 'aoi', face: 'shy', text: ['……うん。', '紅、手、つなぐ？'] },
+      { who: 'kurenai', face: 'cheer', pose: 'event', ev: 'hold', text: ['つなぐ！', '――光は、海へ帰すよ！'] },
+      { who: 'himari', face: 'focus', shot: true, text: ['……撮りました。', 'あの人の手の光と、胸の紋章。'] },
+      { who: 'kado', face: 'think', text: ['……紋章より、島の光を選びますか。', '覚えておきましょう。'] },
       { who: 'kado', face: 'dark', ev: 'petal', text: ['またお会いしましょう、紅と蒼。', '次の一手は、もう打ってあります。'] },
       { who: 'hinata', face: 'anger', text: ['消えた……！　花びらになって！', 'もうっ、勝ち逃げなんて ずるい！'] },
       { who: 'leona', face: 'sigh', text: ['……沖の船も、引いていくわ。', '最初から、あの人ひとりの舞台だったのね。'] },
@@ -1405,6 +1431,7 @@
       { who: 'ruiN', face: 'gentle', text: ['青い月の光が帰る道は、', '海の上で、つながっているから。'] },
       { who: 'ruiN', face: 'think', rpose: 'crescent', text: ['二つの月は、「対」なの。', '紅い月と、青い月。ふたつで、ひとつ。'] },
       { who: 'ruiN', face: 'normal', text: ['青い月の光は、島々をめぐって、', '大潮の夜、この門から海へ帰る。'] },
+      { who: 'ruiN', face: 'gentle', text: ['大浜でひらいたのは、光を島へ迎える門。', 'ここは、海へ送りかえす門。'] },      // 2026-12-13: 二つの「月の門」のちがいを一言で
       { who: 'ruiN', face: 'serious', text: ['帝国は、帰る光を門で待ちぶせて、', '青い月の力を、取ろうとした。'] },
       { who: 'aoi', face: 'puzzled', text: ['対……。それなら、', '紅い月は、何を照らしているの？'] },
       { who: 'ruiN', face: 'sad', text: ['……それは、まだ言えない。私のことも。', '次に月が満ちるころ、きっと。'] },
@@ -1412,11 +1439,79 @@
       { who: 'kurenai', face: 'resolve', text: ['だったら、取り返す！', '光も、門も、あたしたちが守るよ！'] },
       { who: 'ruiN', face: 'smile', ev: 'vanish', text: ['……うん。信じてる。', 'また、月の満ちる夜に。'] },
       { who: 'hinata', face: 'smile', ev: 'dawn', text: ['……夜が明けるよ。', '見て。浜じゅうの星砂が、光ってる。'] },
+      { who: 'hinata', face: 'grin', text: ['鍾乳洞の水も、もとどおり。', '帰ったら、いつもの水が飲めるね！'] },      // 2026-12-13: 角崎卿が「時間かせぎ」と言っても、前の話で守ったものは残る
       { who: 'himari', face: 'joy', text: ['撮れました。', 'まぼろしの浜の、夜明けです。'] },
       { who: 'leona', face: 'shy', text: ['……歌も、悪くないわね。', '帰ったら、百首ぜんぶ覚えるわ。'] },
       { who: 'hinata', face: 'wink', text: ['島のことは、あたしにまかせて。', 'アンタたちは、前だけ見てて！'] },
-      { who: 'aoi', face: 'warm', text: ['ありがとう、ひなた。', '……帰ろう、紅。みんなで。'] },
+      { who: 'aoi', face: 'relief', text: ['ありがとう、ひなた。', '……帰ろう、紅。みんなで。'] },
       { who: 'kurenai', face: 'cheer', text: ['うん！　まずは、', 'みんなで朝ごはんだー！'] }
+    ],
+    // 第4章の外伝「月が分かたれた夜」（86_twin.js。2026-12-13）。大昔の与論島。プレイヤーだけが見る回想（紅と蒼は出ない・まだ知らない）。
+    //   ユーザーの指定: 月詠 ルイ = 青い月の女神、帝王の正体 = 紅い月の神。二人が力を合わせ、この夜に仲違いして、今に至る。
+    //     きっかけ = 守り方のちがい（神「数えて管理すれば、だれも失わない」／女神「光も人も、帰る所へ帰すもの」）。
+    //   呼び名（女神 = 月詠、神 = 紅月）・一人称（女神「私」、神「わたし」= 外伝の城の、帝王の声と同じ）・台詞は、私の解釈。
+    //   ev = 86_twin.js の talkScene が見る合図: dark 海から闇が上がる / dawn 夜が明けはじめる / turn 神が背を向ける。
+    //   need = 島の人を一人でもさらわれたか（twin_lost / twin_none。86_twin.js の R.talkNeed）
+    //   2026-12-13（同日）: 序＋四つの段に作り直した。gaiden3 = はじまり（絵巻のあと）/ _a 序のあと / _b 一の段のあと / _c 二の段のあと / _d 三の段のあと / _rift 四の段のあと。
+    //     与論の島建ての話（舟の舵が浅い瀬にかかる）と、琉球の「月と若返りの水」の話は、名前を出さず、形だけを借りた（ユーザーの答え）。
+    gaiden3: [
+      { who: 'tsuku', face: 'gentle', cap: '―― 遠い昔　与論の浜 ――', text: ['今夜も、島の灯が、きれい。', '……数えたの？　紅月。'] },
+      { who: 'kougetsu', face: 'smile', text: ['数えた。百と、十二。', 'ゆうべより、ひとつ多い。子が生まれた。'] },
+      { who: 'tsuku', face: 'smile', text: ['舟の舵が、この瀬にかかった夜は、', '灯なんて、ひとつも、なかったのに。'] },
+      { who: 'kougetsu', face: 'normal', text: ['増えたものは、数える。欠けたら、すぐ分かるように。', '守るというのは、そういうことだ。'] },
+      { who: 'tsuku', face: 'think', text: ['私は、送るほう。', '光も、人も、いつか海へ帰る。その道を、照らすの。'] },
+      { who: 'kougetsu', face: 'pleased', text: ['わたしが留めて、おまえが帰す。', 'だから、二つで一つの月なのだろう。'] },
+      { who: 'tsuku', face: 'warn', ev: 'dark', text: ['……紅月。海が、暗い。', '夜の底から、なにか、上がってくる。'] },
+      { who: 'kougetsu', face: 'resolve', text: ['島の者には、指一本ふれさせん。', '月詠、緒を結べ。――行くぞ。'] }
+    ],
+    // 序（島建て）のあと: 祈りと、囲い石
+    gaiden3_a: [
+      { who: 'tsuku', face: 'serious', text: ['……数が、多いわ。', '払うだけでは、夜が明けてしまう。'] },
+      { who: 'kougetsu', face: 'think', text: ['ならば、祈れ。おまえの輪で、海へ帰せ。', 'わたしは、石を打って、留める。'] },
+      { who: 'tsuku', face: 'gentle', text: ['祈っているあいだは、動けないわ。', '……そのあいだ、守ってくれる？'] },
+      { who: 'kougetsu', face: 'smile', text: ['聞くまでもない。おまえが祈るなら、わたしが立つ。', 'わたしが祈るなら、おまえが照らせ。'] }
+    ],
+    // 一の段（祈り）のあと: 集落へ
+    gaiden3_b: [
+      { who: 'kougetsu', face: 'think', text: ['影は、灯をめざしている。', '浜の集落に、まだ十二人、残っている。'] },
+      { who: 'tsuku', face: 'serious', text: ['御願（うがん）の火まで、送りましょう。', '私が、そばを歩く。……こわがらないように。'] },
+      { who: 'kougetsu', face: 'resolve', text: ['わたしは、道に石を打つ。', '十二人。一人も、欠けさせない。'] }
+    ],
+    // 二の段（数え）のあと: 川へ。月が、うつりはじめる（刻）
+    gaiden3_c: [
+      { who: 'kougetsu', face: 'pleased', need: 'twin_none', text: ['……十二。数は、合っている。', '一人も、欠けていない。'] },
+      { who: 'kougetsu', face: 'pain', need: 'twin_lost', text: ['……数が、合わない。', '海へ、引かれていった者がいる。'] },
+      { who: 'tsuku', face: 'sad', need: 'twin_lost', text: ['光は、まだ、消えていないわ。', '闇の主を払えば、きっと、帰ってくる。'] },
+      { who: 'tsuku', face: 'think', text: ['影の根は、川の向こう。', '森の灯籠をともせば、道が、見えるはず。'] },
+      { who: 'kougetsu', face: 'normal', text: ['川は、わたしには渡れん。', '……あまり、遠くへ行くな。緒が、ほどける。'] },
+      { who: 'tsuku', face: 'gentle', text: ['ほどけても、また、結べるわ。', 'そばに戻れば、いつでも。'] },
+      { who: 'tsuku', face: 'think', text: ['それに ―― 月が、うつりはじめた。', '青の刻は、私。紅の刻は、あなた。……替わりましょう。'] }
+    ],
+    // 三の段（渡り）のあと: 岬へ。月を喰うもの
+    gaiden3_d: [
+      { who: 'kougetsu', face: 'think', text: ['……さっき、緒がほどけた。', 'おまえの姿が、見えなくなった。'] },
+      { who: 'tsuku', face: 'smile', text: ['戻ってきたでしょう。'] },
+      { who: 'kougetsu', face: 'pain', text: ['戻るまでのあいだ、わたしは、', '何も、数えられなかった。'] },
+      { who: 'tsuku', face: 'warn', text: ['……紅月。岬の海が、盛りあがっている。', '夜を喰うもの。――来る。'] },
+      { who: 'kougetsu', face: 'resolve', text: ['夜喰（よば）みか。月まで喰うという、あれか。', '二人ではさむぞ。緒を、あれの体に通す。'] }
+    ],
+    // 四の段（蝕）のあと: 仲違い。囲い → 光も留める → 若返りの水（月の水。琉球の「月と若返りの水」の話の形だけを借りた）
+    gaiden3_rift: [
+      { who: 'tsuku', face: 'gentle', ev: 'dawn', cap: '―― 夜明け前 ――', text: ['……終わったわ。', '島の灯が、また、ともっていく。'] },
+      { who: 'kougetsu', face: 'think', need: 'twin_none', text: ['百と、十二。数は、合った。', '……だが、あと一歩で、欠けるところだった。'] },
+      { who: 'kougetsu', face: 'pain', need: 'twin_lost', text: ['百と、十二。……数は、戻った。', 'だが、一度は欠けた。あの冷たさを、わたしは忘れん。'] },
+      { who: 'kougetsu', face: 'resolve', text: ['月詠。囲いを作ろう。石を、島じゅうに打つ。', '数えて、囲って、決まった道だけを歩かせる。'] },
+      { who: 'kougetsu', face: 'normal', text: ['夜は、だれも外へ出さない。', 'そうすれば、もう、だれも欠けない。'] },
+      { who: 'tsuku', face: 'surprise', text: ['……囲い？', '島の人を、閉じこめるの？'] },
+      { who: 'kougetsu', face: 'cold', text: ['守るのだ。', '海へ帰るという、あの青い光も、留めておけばいい。'] },
+      { who: 'tsuku', face: 'serious', text: ['それは、だめ。', '帰る所があるから、光は、また来るの。'] },
+      { who: 'kougetsu', face: 'think', text: ['……ならば、月の水を、島の者に飲ませよう。', '若返りの水だ。老いも、欠けもしない。'] },
+      { who: 'tsuku', face: 'serious', text: ['あれは、月が、また満ちるための水。', '人が飲めば、帰り道が、消えてしまう。'] },
+      { who: 'tsuku', face: 'sad', text: ['紅月。あなたが数えるのは、守りたいから？', '……それとも、失うのが、こわいから？'] },
+      { who: 'kougetsu', face: 'anger', text: ['こわくて、何が悪い！', '欠けたものは、二度と数に戻らんのだぞ！'] },
+      { who: 'tsuku', face: 'think', text: ['……戻らなくても。', '送ったものは、消えないわ。'] },
+      { who: 'kougetsu', face: 'sad', ev: 'turn', text: ['……おまえには、分からん。', '留めるものの、重さが。'] },
+      { who: 'tsuku', face: 'sad', text: ['あなたにも、分からないのね。', '帰すものの、さびしさが。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -1465,6 +1560,12 @@
   // 名を明かしたあとの月詠 ルイ（koniya_end の後半。2026-12-05、ユーザー指定「ルイが現れ、名前を明かす」）。見た目と絵は rui と同じで、札だけ名前に。肩書き「青月の使徒」もユーザー指定
   WHO.ruiN = {}; for (wk in WHO.rui) WHO.ruiN[wk] = WHO.rui[wk];
   WHO.ruiN.name = '月詠'; WHO.ruiN.kana = 'つくよみ'; WHO.ruiN.en = 'TSUKUYOMI RUI  -  BLUE MOON';
+  // 第4章の外伝「月が分かたれた夜」（86_twin.js。2026-12-13）の二人。プレイヤーだけが見る、大昔の回想。
+  //   tsuku = 青い月の女神（月詠 ルイの昔の姿。絵は rui と同じ。左から出す）。kougetsu = 紅い月の神（帝王の若い姿。09_kougetsu_art.js・make_kougetsu.py）
+  //   kougetsu の pics: normal 威厳 / smile 余裕 / scorn 嘲り / anger 怒り / think 思案 / cold 冷徹 / surprise / pain 苦渋 / sad 哀しみ / elate 高揚 / pleased 満足 / resolve 決意
+  WHO.tsuku = {}; for (wk in WHO.rui) WHO.tsuku[wk] = WHO.rui[wk];
+  WHO.tsuku.side = -1; WHO.tsuku.name = '月詠'; WHO.tsuku.kana = 'つくよみ'; WHO.tsuku.en = 'TSUKUYOMI  -  THE BLUE MOON';
+  WHO.kougetsu = { side: 1, col: '#ff6a8a', dark: '#22040e', lite: '#8a1a3a', mid: '#4e0c22', plate: '#3e0a1c', name: '紅月', kana: 'こうげつ', en: 'KOUGETSU  -  THE RED MOON', icon: null, pics: true };
   // 第4章（与論島）の新キャラの子（金髪・ハイビスカスの髪飾り）。名前はまだ決まっていないので、札は「？？？」（2026-12-09 ユーザーの答え「出す（名前は「？？？」）」）。
   //   pics（09_hibi_art.js。make_hibi.py）: cheer / laugh / smile / surprise / anger / grin / fluster / cry / pout / panic / yawn / wink
   WHO.hibi = { side: 1, col: '#ffb24a', dark: '#2a0c08', lite: '#b8482a', mid: '#6e2416', plate: '#5a1c12', name: '？？？', kana: '', en: '???  -  YORON', icon: null, pics: true };
@@ -1506,6 +1607,9 @@
     var Ru = (window.REBELL_RUI && window.REBELL_RUI.pics) || {};      // 月詠 ルイの絵
     for (k in Ru) { im = new Image(); im.src = Ru[k]; PICS['rui_' + k] = im; }
     for (k in Ru) PICS['ruiN_' + k] = PICS['rui_' + k];      // 名を明かしたあとも、同じ絵
+    for (k in Ru) PICS['tsuku_' + k] = PICS['rui_' + k];      // 外伝「月が分かたれた夜」の女神（昔のルイ）
+    var Kg = (window.REBELL_KOUGETSU && window.REBELL_KOUGETSU.pics) || {};      // 紅い月の神（帝王の若い姿）の絵
+    for (k in Kg) { im = new Image(); im.src = Kg[k]; PICS['kougetsu_' + k] = im; }
     var Hb = (window.REBELL_HIBI && window.REBELL_HIBI.pics) || {};      // 与論島の新キャラの子の絵
     for (k in Hb) { im = new Image(); im.src = Hb[k]; PICS['hibi_' + k] = im; PICS['hinata_' + k] = im; }      // hinata = 名前を明かしたあと（同じ絵）
     var Hi = (window.REBELL_HIMARI && window.REBELL_HIMARI.pics) || {}, Le = (window.REBELL_LEONA && window.REBELL_LEONA.pics) || {};      // 中橋姉妹の絵
@@ -1522,8 +1626,18 @@
   //   i = 何番目の台詞か、t = その台詞が始まってからのフレーム数、T = 会話全体のフレーム数、
   //   inT = 入りの演出、outT = 終わりの演出（-1 = まだ）、full = 台詞を全部出したか、prev = すべり出ていく前のカットイン
   //   opt.vs = 向かい合っている相手（中ボス）。ステージの途中の会話で、終わったらそのまま戦いに戻る
+  // 台詞の need（条件つきの台詞）。ここで見るもの:
+  //   counter / nocounter = このステージで、ぎりぎりの反撃（COUNTER）を決めたか（50_game.js が G.stg.counters を数える）
+  //   downed = 紅か蒼が戦闘不能（玉龍のあと、大森が手当てする一言）
+  //   ほかは、各ステージの R.talkNeed へ
+  function needOK(k) {
+    var C = (G.pl && G.pl.chars) || {};
+    if (k === 'counter' || k === 'nocounter') return (k === 'counter') === !!(G.stg && G.stg.counters > 0);
+    if (k === 'downed') return !!((C.kurenai && C.kurenai.down) || (C.aoi && C.aoi.down));
+    return !!(R.talkNeed && R.talkNeed(k));
+  }
   R.beginTalk = function (key, opt) {
-    var C = (G.pl && G.pl.chars) || {}, lines = R.TALKS[key].filter(function (ln) { return !(C[ln.who] && C[ln.who].down) && !(ln.who === 'mako' && !(G.mako && G.mako.on)) && !(ln.need && !(R.talkNeed && R.talkNeed(ln.need))); });      // 戦闘不能の子の台詞は飛ばす（大森の台詞は、大森が来ているときだけ。need のある台詞は、R.talkNeed が通したときだけ）
+    var C = (G.pl && G.pl.chars) || {}, solo = !!(G.S && G.S.solo), lines = R.TALKS[key].filter(function (ln) { return !(solo && C[ln.who] && C[ln.who].down) && !(ln.who === 'mako' && !(G.mako && G.mako.on)) && !(ln.need && !needOK(ln.need)); });      // 2026-12-13: 戦闘不能の子の台詞も、抜かない（前は抜いていて、苦戦した人ほど物語の大事な台詞が届かなかった。外伝の黒瀬ひとりのときの「いない蒼」だけ抜く）（大森の台詞は、大森が来ているときだけ。need のある台詞は、R.talkNeed が通したときだけ）
     G.talk = { key: key, lines: lines, i: 0, t: 0, T: 0, inT: 0, outT: -1, full: false, prev: null, vs: (opt && opt.vs) || null, mid: !!(opt && opt.mid), onEnd: (opt && opt.onEnd) || null };      // onEnd = 会話が終わったときに呼ぶ      // mid = 相手のいない、ステージの途中・終わりの会話（二人が向かい合って話す）
     G.state = 'talk'; G.stateT = 0;
   };
@@ -1588,13 +1702,13 @@
       var bx = kx - fc * 30;      // 相棒の位置。画面の端（龍の戦いの入り口など）では、画面の中に寄せる
       bx = fc > 0 ? Math.max(bx, cam + 8) : Math.min(bx, cam + R.W - 8);
       var ex = tk.exitOn ? tk.exitT : 0;      // 走り去る: 相棒が先に、操作している子が少し遅れて
-      if (!p.chars[par].down) actor(par, bx, fc, 40, fc * 44, Math.max(0, ex - 4));      // 倒れている相棒は、立たせない
+      if (!(G.S && G.S.solo && p.chars[par].down)) actor(par, bx, fc, 40, fc * 44, Math.max(0, ex - 4));      // 2026-12-13: 倒れている相棒も、話の場面では立って話す（体力はそのまま）。外伝の黒瀬ひとりのときだけ、いない相棒は描かない
       actor(act, kx, fc, 0, 0, Math.max(0, ex - 14));
       return;
     }
     if (tk.mid) kx = Math.min(kx, cam + R.W - GAP - 24);      // ステージの終わりの会話: 蒼が画面の右へはみ出さないように
-    if (!(G.S && G.S.solo) && !(tk.mid && p.chars.aoi.down)) actor('aoi', kx + GAP, -1, 40, G.S && G.S.shooter ? 0 : GAP + 34);      // シューティングの前（喜入）は、二人とも竜に乗るので、跳び去らない      // 蒼を先に描く（跳び去るとき、紅の後ろを通る）
-    if (!(tk.mid && p.chars.kurenai.down)) actor('kurenai', kx, R.Tamarin && R.Tamarin.onStage && R.Tamarin.onStage(tk) ? -1 : 1, 0, 0);      // たまりん（二人の左。38_tamarin.js）が出てきたら、紅はそちらを向く
+    if (!(G.S && G.S.solo)) actor('aoi', kx + GAP, -1, 40, G.S && G.S.shooter ? 0 : GAP + 34);      // シューティングの前（喜入）は、二人とも竜に乗るので、跳び去らない      // 蒼を先に描く（跳び去るとき、紅の後ろを通る）
+    actor('kurenai', kx, R.Tamarin && R.Tamarin.onStage && R.Tamarin.onStage(tk) ? -1 : 1, 0, 0);      // たまりん（二人の左。38_tamarin.js）が出てきたら、紅はそちらを向く
   };
   // 中ボスの大きな絵（顔とカメラが入るように、上寄りを切り取る）
   function drawPortrait(g, x, y, w, h) {

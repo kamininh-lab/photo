@@ -63,7 +63,7 @@
     var g = gLo, Z = C.z(), t = Z.t + Z.idleT, i, y, tv = Z.tideV / C.TIDE_MAX, wy;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(cvBg, 0, 0);
     for (i = 0; i < 16; i++) { y = 156 + i * 3.4; g.fillStyle = 'rgba(160,210,255,' + (0.1 + 0.08 * Math.sin(t * 0.04 + i)) + ')'; g.fillRect(((hash(i * 5) * W + t * (0.1 + i * 0.012)) % (W + 40)) - 40, y, 18 + i * 2, 1); }
-    gate(g, t, Z.gate, Z.state === 'flood' ? 1 : tv);
+    gate(g, t, Z.gate, Z.state === 'flood' ? 1 : Z.gateHold != null ? Z.gateHold : tv);      // gateHold = 決着のあと、半ば開いたままの門（潮の高さから切りはなす）
     if (Z.rui.a > 0.01) { g.fillStyle = 'rgba(190,230,255,' + 0.35 * Z.rui.a + ')'; g.beginPath(); g.ellipse(300, 204, 16, 3, 0, 0, PI * 2); g.fill(); }
     sand(g, t);
     // 満ちてくる潮（手前から、浜をのむ）
@@ -224,8 +224,10 @@
     U.T(g2, def.sub + (def.kind === 'ju' ? '' : '　「' + def.name + '」'), 560, y + 44, 34, COL.kado, 'left', U.MIN || U.font, OL, 6);
     U.T(g2, C.ACTN[Z.act] + 'の幕', 1556, y + 42, 26, '#c8c0f0', 'right', U.font, OL, 5);
     if (q) {
-      U.T(g2, def.poem[0] + '　' + def.poem[1] + '　' + def.poem[2], 960, y + 112, 44, '#ffffff', 'center', U.SERIF || U.font, OL, 7);
-      U.T(g2, def.poem[3] + '　' + def.poem[4], 960, y + 168, 44, '#ffffff', 'center', U.SERIF || U.font, OL, 7);
+      var pm = def.poem.slice(), mk = q.mask;      // mask = 穴うめの問いのとき、歌の中の答えの字を □ にかくす（2026-12-13。前は、答えが同じ札に全文で出ていた）
+      if (mk) pm[mk[0]] = pm[mk[0]].slice(0, mk[1]) + '□' + pm[mk[0]].slice(mk[1] + 1);
+      U.T(g2, pm[0] + '　' + pm[1] + '　' + pm[2], 960, y + 112, 44, '#ffffff', 'center', U.SERIF || U.font, OL, 7);
+      U.T(g2, pm[3] + '　' + pm[4], 960, y + 168, 44, '#ffffff', 'center', U.SERIF || U.font, OL, 7);
       U.T(g2, '―― ' + def.by, 1556, y + 170, 24, '#c8c0f0', 'right', U.SERIF || U.font, OL, 5);
       g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(366, y + 192, 1188, 2);
       U.T(g2, '問い　' + q.q, 366, y + 242, 36, '#fff0a0', 'left', U.MIN || U.font, OL, 7);
