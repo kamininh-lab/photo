@@ -118,7 +118,7 @@
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
-    var tkd = stg ? (sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
+    var tkd = stg ? (sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
@@ -149,6 +149,7 @@
     else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }      // 地図の上の会話（第3章、ほのかとの出会い。62_map.js）
     else if (st === 'ending') R.drawEnding(F);
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
+    else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
   }
 
@@ -256,6 +257,7 @@
           if (R.Save && R.Save.now) R.Save.now();      // クリアしたら、すぐセーブ（2026-12-12）。池田湖のあとは、マップを通らずに外伝が始まるので、そこで「タイトルに戻る」を選ぶと、池田湖のクリアが残らなかった
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
+          else if (CS.id === 'yurigahama' && R.drawEnding4) { G.state = 'ending4'; G.stateT = 0; R.bgm('moon'); }      // 第4章の最後（百合ヶ浜）: 「第4章 完」の札 → 第4章のマップへ戻る（2026-12-13。第5章は、まだ無い）
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
           else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
           else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
@@ -280,6 +282,10 @@
       case 'ending3':      // 「第3章 完」（78_survivor.js の R.drawEnding3）。決定で第4章のマップへ（船で与論島へ渡ってくる。第4章のマップが無い版では、第3章のマップの古仁屋へ）
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { R.snd('select'); if (!R.openMapCh(3, -1)) R.openMapCh(2, 4, true); }
+        break;
+      case 'ending4':      // 「第4章 完」（85_uta_draw.js の R.drawEnding4）。決定で、第4章のマップの百合ヶ浜へ（次の章ができたら、ここから進む）
+        G.t++; G.stateT++;
+        if (G.stateT > 120 && ok) { R.snd('select'); var n4 = R.mapNode(3, G.stageIdx); if (!(R.mapIsLast && R.mapIsLast(3, n4) && R.openMapCh(4, -1))) R.openMapCh(3, n4, true); }
         break;
       case 'prologue3':      // 第3章のプロローグ（62_map.js の openMapCh が出す）。決定で飛ばせる。終わると第3章のマップへ
         G.t++; G.stateT++;

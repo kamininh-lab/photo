@@ -372,6 +372,7 @@
     // STAGES[18] = 第4章 第2話「茶花」（横スクロールアクション。上下に分かれ道のある、長さ 12000 のステージ）は、82_chabana.js が R.STAGES.push で足す（地形の絵も同じファイル）
     // STAGES[19] = 第4章 第3話「与論城跡」（マインスイーパー型のパズル。shooter: 'seal'）は、83_seal.js が R.STAGES.push で足す
     // STAGES[20] = 第4章 第4話「赤崎鍾乳洞」（タワーディフェンス。shooter: 'tdef'）は、84_tdef.js が R.STAGES.push で足す
+    // STAGES[21] = 第4章 第5話「百合ヶ浜」（角崎卿との歌合 = リズムアクション。shooter: 'uta'）は、85_uta.js が R.STAGES.push で足す
   ];
 
   // 石積みの壁

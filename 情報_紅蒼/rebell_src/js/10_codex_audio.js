@@ -162,6 +162,18 @@
   scores.gull_storm = { bpm: 144, loop: true, harmony: scores.gull.harmony, melody: scores.gull.melody };
   // 録音から作った曲（09_bgm_*.js。file = { src: mp3 の data URL, loopStart, loopEnd }）。
   // 音はその録音を流す。harmony / melody は、スタイルランクが高いときに重なる音（overdrive）だけに使う
+  // 百合ヶ浜（第4章 第5話、85_uta.js。角崎卿との歌合 = リズムアクション。2026-12-13、私の解釈）。E の都節（E F A B C）の、拍のはっきりした戦いの曲。
+  //   太鼓（表の拍）・拍子木（裏の 8 分）・三味線ふうの低音・尺八ふうの旋律。編曲は utaArr()。uta_kyu は「急」の幕: 同じ和音と旋律を、速く・太鼓を細かく
+  scores.uta = {
+    bpm: 112, loop: true,
+    harmony: chords('40,47,52|45,48,52|41,45,48|40,47,52|40,47,52|45,48,52|41,45,48|40,47,52|' +
+      '45,48,52|41,45,48|45,48,52|40,47,52|41,45,48|45,48,52|41,45,48|40,47,52'),
+    melody: rows('76 - 77 76 72 - 71 -|69 - 71 72 76 - - -|77 - 76 72 71 - 69 -|71 - 72 71 69 65 64 -|' +
+      '76 - 77 76 72 - 71 -|69 - 72 76 81 - 77 -|76 77 76 72 71 - 72 -|76 - - - 71 - 76 -|' +
+      '81 - 83 81 77 - 76 -|72 - 76 77 81 - - -|84 - 83 81 77 - 76 -|77 - 76 72 71 - 69 -|' +
+      '81 - 81 83 84 - 88 -|89 - 88 84 83 - 81 -|77 76 72 71 72 76 77 81|76 - - - 76 - - -')
+  };
+  scores.uta_kyu = { bpm: 132, loop: true, harmony: scores.uta.harmony, melody: scores.uta.melody };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   // 録音の曲を、音の部品ができたときに一度だけデコードしておく
@@ -480,13 +492,49 @@
     if (bar % 4 === 0 && beat === 0) rin();
   }
 
+  // 百合ヶ浜の歌合（85_uta.js）の編曲。拍が聞き取りやすいことを、いちばんに（音符は 8 分で流れてくる）。
+  //   太鼓「ドン」= 1 拍め・3 拍め（後半は 2 拍めの裏・4 拍めの裏にも）／締太鼓「テン」= 2 拍め・4 拍め ／ 拍子木「カッ」= 裏の 8 分 ／
+  //   三味線ふうの低音 = 8 分 ／ 尺八ふうの旋律 ／ 4 小節ごとに鈴。kyu（急の幕）= 16 分の刻みと、1 オクターブ上の重ね
+  function utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, kyu) {
+    const k = beat / 2, root = chord[0];
+    const don = v => { tone(g, t, 0.36, 96, 0.3 * v, 'triangle', 42, 700); hiss(g, t, 0.07, 0.11 * v, 420, 'lowpass', 120); tone(g, t, 0.05, 180, 0.11 * v, 'sine', 90, 900); };
+    const ten = v => { tone(g, t, 0.09, 310, 0.11 * v, 'triangle', 235, 1800); hiss(g, t, 0.05, 0.07 * v, 1800, 'bandpass', 900); };
+    const ka = v => { tone(g, t, 0.035, 1250, 0.06 * v, 'square', 1100, 3200); hiss(g, t, 0.02, 0.04 * v, 3500); };
+    if (beat === 0) {
+      voice(g, t, barTime * 1.02, { freq: hz(root), wave: 'triangle', vol: 0.08, attack: 0.12, hold: 0.8, cut: 460 });
+      chord.forEach((n, i) => voice(g, t, barTime * 0.98, { freq: hz(n + 24), wave: 'sawtooth', vol: b ? 0.022 : 0.016, attack: 0.3, hold: 0.7, cut: b ? 1500 : 1100, cutTo: 700, detune: (i - 1) * 6 }));
+    }
+    if (beat % 2 === 0) {
+      const bn = root + [0, 0, 12, 0, 7, 0, 12, 7][k] - (root >= 45 ? 12 : 0);      // 三味線ふうの低音
+      voice(g, t, eighth * 0.9, { freq: hz(bn), wave: 'sawtooth', vol: 0.15, attack: 0.002, hold: 0.06, cut: 1700, cutTo: 420 });
+      voice(g, t, 0.03, { noise: true, filter: 'bandpass', cut: 2400, q: 1.5, vol: 0.035, attack: 0.001 });
+      if (melody[k] !== null) {
+        let len = 1;
+        while (k + len < 8 && melody[k + len] === null) len++;
+        const f = hz(melody[k]), d = eighth * Math.min(len, 3) * 0.94;
+        voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.1, attack: 0.03, hold: 0.7, cut: 2800, cutTo: 1600, detune: -4 });
+        voice(g, t, d, { freq: f, wave: 'square', vol: 0.03, attack: 0.02, hold: 0.5, cut: 2200, detune: 5 });
+        voice(g, t, Math.min(0.08, d), { freq: f * 0.944, to: f, wave: 'triangle', vol: 0.03, attack: 0.008, cut: 2000 });
+        if (kyu || b) voice(g, t, d, { freq: f * (kyu ? 2 : 0.5), wave: 'triangle', vol: 0.028, attack: 0.03, hold: 0.6, cut: 3600 });
+      }
+      voice(g, t, eighth * 1.5, { freq: hz(chord[[0, 1, 2, 1, 2, 1, 0, 2][k]] + 12), wave: 'triangle', vol: 0.045, attack: 0.002, hold: 0.05, cut: 5000, cutTo: 900 });      // 箏
+    }
+    if (beat === 0 || beat === 8) don(1);
+    if (beat === 4 || beat === 12) ten(1);
+    if ((b || kyu) && (beat === 6 || beat === 14)) don(0.55);
+    if (beat % 4 === 2) ka(0.9);
+    if (kyu && beat % 2 === 1) hiss(g, t, 0.03, 0.035, 7000);
+    if (bar % 4 === 3 && beat >= 12) ten(0.4 + (beat - 12) * 0.15);
+    if (bar % 4 === 0 && beat === 0) [1, 2.76, 5.4].forEach((m, i) => voice(g, t, 2.2 - i * 0.5, { freq: hz(76) * m, wave: 'sine', vol: [0.05, 0.024, 0.01][i], attack: 0.002, hold: 0.03, cut: 9000 }));
+  }
+
   // スタイルランクが高い間だけ、曲に重なる音（heat = 1: ランク S / 2: 紅蒼。ゲーム側から setHeat で切り替える）。
   //   1: 和音を 16 分音符で駆け上がる高い分散和音と、裏拍の細かいハイハット
   //   2: さらに、旋律を 1 オクターブ上で重ね、2 拍・4 拍に手拍子ふうの音、小節の頭にきらめき
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -508,6 +556,7 @@
     overdrive(g, bar, beat, chord, melody, eighth, t);
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
+    if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
     if (name === 'mangrove') {
       if (beat % 2 === 0) {
@@ -624,19 +673,19 @@
     if (bar % 4 === 3 && beat >= 13) drum(g, t, 'snare', 0.35 + (beat - 13) * 0.12);
   }
 
-  function begin(name) {
+  function begin(name, at) {      // at = 曲の、この秒の位置から鳴らす（85_uta.js のポーズ明け。ふつうは 0）
     const bus = ctx.createGain();
     try {
       bus.gain.value = 0;
       bus.connect(music);
-      const score = scores[name], start = ctx.currentTime + 0.035;
+      const score = scores[name], t0 = ctx.currentTime + 0.035, start = t0 - (score.loop && !score.file && at > 0 ? at : 0);
       const next = {
         name, score, bus, voices: new Set(), retiring: false,
         start, next: 0, step: 60 / score.bpm / 4,
         endAt: score.loop ? Infinity : start + score.seconds
       };
       bus.gain.setValueAtTime(0, ctx.currentTime);
-      bus.gain.linearRampToValueAtTime(1, start + 0.14);
+      bus.gain.linearRampToValueAtTime(1, t0 + 0.14);
       if (!score.loop) {
         bus.gain.setValueAtTime(1, next.endAt - 0.09);
         bus.gain.linearRampToValueAtTime(0, next.endAt);
@@ -683,15 +732,17 @@
     tick();
   }
 
-  function playBgm(name) {
+  // at（秒）を付けると、同じ曲が鳴っていても、その位置から鳴らし直す（85_uta.js のポーズ明け）
+  function playBgm(name, at) {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(scores, name)) return;
-    if (current && current.name === name && ctx.currentTime < current.endAt) {
+    const seek = Number.isFinite(at) && at >= 0;
+    if (!seek && current && current.name === name && ctx.currentTime < current.endAt) {
       wanted = name;
       return;
     }
     wanted = name;
     if (running()) {
-      begin(name);
+      begin(name, seek ? at : 0);
       if (timer === null) timer = setInterval(safe(tick), INTERVAL);
       tick();
     }
@@ -947,6 +998,17 @@
       case 'taiko':        // やぐらの大太鼓: 腹にひびく「ドン」と、ばちの当たる音
         p(96, 44, 0.42, 0.42, 'sine'); p(150, 60, 0.16, 0.2, 'triangle');
         n(0.05, 0.2, 1400, 0, 'lowpass'); n(0.3, 0.05, 300, 0.02, 'lowpass'); break;
+      // 第4章 第5話（百合ヶ浜の歌合。85_uta.js）: 音符を斬ったときの音は、押した瞬間に鳴らす
+      case 'uta_don':      // 紅の一太刀: 低い「ドン」
+        p(120, 52, 0.2, 0.3, 'triangle'); n(0.03, 0.12, 900, 0, 'lowpass'); break;
+      case 'uta_ka':       // 蒼の一太刀: ふちを打つ「カッ」
+        p(1180, 980, 0.04, 0.11, 'square', 0, 3600); p(620, 560, 0.05, 0.08, 'triangle'); n(0.02, 0.07, 3200); break;
+      case 'uta_clap':     // 拍子木（数え始め）
+        p(1500, 1350, 0.05, 0.12, 'square', 0, 4200); n(0.02, 0.06, 4000); break;
+      case 'uta_curse':    // 呪いが決まる: にごった下がる音
+        p(330, 82, 0.5, 0.14, 'sawtooth', 0, 1200); p(349, 87, 0.5, 0.1, 'sawtooth', 0.02, 1000); n(0.4, 0.07, 500, 0, 'lowpass', 120); break;
+      case 'uta_bind':     // 結びを返す: 箏の駆け上がりと鈴
+        run([64, 69, 71, 76, 81, 83, 88], 0.035, 0.3, 'triangle', 0.11); p(hz(100), hz(100), 0.9, 0.05, 'sine', 0.26); n(0.2, 0.04, 7000, 0.24); break;
       case 'drum_kick':    // ドラム缶をける: からっぽの缶の「ゴン」
         p(210, 120, 0.14, 0.22, 'triangle'); p(520, 380, 0.09, 0.08, 'square', 0, 1800);
         n(0.06, 0.14, 2200, 0, 'bandpass'); break;
@@ -994,7 +1056,8 @@
     'bow_red', 'bow_blue', 'bow_full', 'arrow_hit', 'reload', 'lock', 'snipe', 'rail',
     'headshot', 'killcam', 'scope_in', 'scope_out', 'just', 'pierce',
     'taiko', 'drum_kick', 'firework_up', 'firework', 'drain',
-    'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister'
+    'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister',
+    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。
@@ -1035,6 +1098,14 @@
     stopBgm: safe(stopBgm),
     sfx: safe(sfx),
     setHeat: safe(setHeat),
+    // いま鳴っている曲の位置（85_uta.js のリズムアクションが、音符の時計に使う）。t = 曲の頭からの秒（耳に届くまでの遅れを引いてある）。
+    //   鳴っていないとき（音が止まっている・録音の曲・ジングル）は null → ゲーム側は、コマの数で数える
+    bgmClock: () => {
+      try {
+        if (!running() || !current || current.retiring || !current.score.loop || current.score.file) return null;
+        return { name: current.name, bpm: current.score.bpm, t: ctx.currentTime - current.start - (ctx.outputLatency || ctx.baseLatency || 0) };
+      } catch (_) { return null; }
+    },
     setEngine: safe(setEngine),
     getHeat: () => heat,
     debug: () => ({ heat, voices: voices.size, state: ctx ? ctx.state : 'none', bgm: current ? current.name : null, next: current ? current.next : -1 }),      // 確認用

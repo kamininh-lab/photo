@@ -1329,6 +1329,94 @@
       { who: 'aoi', face: 'normal', text: ['根を失った帝国が、', '次に何をするつもりなのか……。'] },
       { who: 'kurenai', face: 'resolve', text: ['行けば分かるよ！', '次は、百合ヶ浜だ！'] },
       { who: 'aoi', face: 'cool', text: ['うん。いこう、紅。'] }
+    ],
+    // 第4章 第5話「百合ヶ浜」（85_uta.js。角崎卿との歌合 = リズムアクション。2026-12-13）。
+    //   ユーザーの依頼:「ここで初めてボスとして角崎卿が出てきます。角崎卿は古文呪術と剣術で戦います。」
+    //   ユーザーの答え: 百合ヶ浜 = 潮が満ちるまでの決闘・帝国の儀式の場・星砂の言い伝え・月詠ルイの約束 ／ 月の話 = 少しだけ明かす
+    //     （二つの月は「対」。百合ヶ浜は、大潮の夜に青い月の光が海へ帰る門。帝国は、その門から青い月の力を取ろうとした。紅い月の正体とルイ自身のことは、次の章へ）／
+    //     角崎卿の結末 = 余裕を残して退く（「門は半ば開いた。わたしには、それで十分です」と、花びらになって去る）／
+    //     出る人 = 中橋姉妹（ヒント役）・大倉 咲・与論島の子（ここで名前「与論 ひなた」を明かす。話し手は hibi → hinata）。
+    //   台詞と筋（月の門・角崎卿のねらい・ひなたが浅瀬を案内する）は、私の解釈。角崎卿の口調は、外伝（gaiden_forge・gaiden_noma_end）に合わせた。
+    //   百合ヶ浜の「年の数だけ星砂を拾うと幸せになれる」は、島で知られた言い伝え。
+    //   ev: 'kado' = 角崎卿が浜に現れる。'gate' = 海の上に月の門が光る。'petal' = 角崎卿が花びらになって消える。'ebb' = 潮が引いて、門が閉じる。
+    //       'rui' = 門の前の水の上に、ルイが現れる。'vanish' = ルイが消える。'dawn' = 夜が明ける。
+    yurigahama: [
+      { who: 'hibi', face: 'cheer', text: ['こっち、こっち！', '浅瀬の道は、あたしにまかせて！'] },
+      { who: 'saki', face: 'normal', text: ['大金久海岸の沖に、着きました。', '潮が、いちばん引く時刻です。'] },
+      { who: 'kurenai', face: 'wonder', text: ['海のまん中に、白い砂浜……！', 'これが、百合ヶ浜！'] },
+      { who: 'hibi', face: 'grin', text: ['大潮の干潮のときだけ、顔を出すの。', '年の数だけ星砂を拾うと、幸せになれるって。'] },
+      { who: 'aoi', face: 'warm', text: ['星の形の砂……。', 'ふふっ、すてきな言い伝えね。'] },
+      { who: 'kurenai', face: 'grin', text: ['ねえ、そろそろ教えてよ。', '城跡まで行ったら、って約束！'] },
+      { who: 'hibi', face: 'panic', text: ['お、覚えてたの……！？', 'あのときは、言いそびれただけ！'] },
+      { who: 'hinata', face: 'smile', ev: 'name', text: ['あたしは、与論 ひなた。', 'この島で生まれて、この島で育ったの。'] },
+      { who: 'kurenai', face: 'cheer', text: ['ひなた！　いい名前だね！', 'へへっ、やっと呼べる！'] },
+      { who: 'hinata', face: 'fluster', text: ['よ、呼ばなくていいから！', '……それより、沖を見て。'] },
+      { who: 'leona', face: 'focus', text: ['帝国の本隊は、沖で止まったまま。', '……浜に、だれか一人、立っているわ。'] },
+      { who: 'kado', face: 'elegant', ev: 'kado', text: ['――ようこそ、まぼろしの浜へ。', 'お待ちしていましたよ。'] },
+      { who: 'aoi', face: 'serious', text: ['帝国の、騎士……。'] },
+      { who: 'kado', face: 'normal', text: ['帝国騎士、角崎と申します。', '根を枯らしたのは、あなた方ですね。'] },
+      { who: 'kado', face: 'pleased', text: ['けっこう。あれは、ただの時間かせぎ。', 'わたしの用は、はじめから、この浜です。'] },
+      { who: 'himari', face: 'wonder', ev: 'gate', text: ['見てください。海の上に、', '光の輪が……！'] },
+      { who: 'kado', face: 'scheme', text: ['月の門。大潮の夜、青い月の光は、', 'ここから海へ帰ります。'] },
+      { who: 'kado', face: 'dark', text: ['潮が満ちきる時、歌を結べば、門は開く。', '光は、帝国のものになるでしょう。'] },
+      { who: 'kurenai', face: 'anger', text: ['そんなこと、させない！', '島の光は、島のものだよ！'] },
+      { who: 'kado', face: 'elegant', text: ['古いことばには、力が宿ります。', '帝国より、ずっと古い力が。'] },
+      { who: 'kado', face: 'attack', text: ['わたしの剣と、千年の歌。', '――受けきれますか？'] },
+      { who: 'leona', face: 'idea', text: ['……あの呪、和歌の形をしているわ。', '結びを言い当てれば、はね返せる！'] },
+      { who: 'himari', face: 'resolve', text: ['古典の授業で習った歌です。', '歌の意味は、私が読み解きます！'] },
+      { who: 'leona', face: 'resolve', text: ['文法は、私が見るわ。', '二人は、拍に合わせて斬って。'] },
+      { who: 'saki', face: 'resolve', text: ['おけがは、すぐに手当てします。', 'どうか、ご無事で……！'] },
+      { who: 'hinata', face: 'cheer', text: ['潮が満ちるまでが、勝負だよ！', '星砂も、きっと味方してくれる！'] },
+      { who: 'aoi', face: 'cool', text: ['上の段は紅、下の段は私。', '息を合わせようね、紅。'] },
+      { who: 'kurenai', face: 'cheer', text: ['よーし！　歌でも剣でも、', 'あたしたちが返してみせる！'] }
+    ],
+    yurigahama_mid1: [      // 序の幕（三番）のあと
+      { who: 'kado', face: 'pleased', text: ['なるほど。返しましたか。', '学園の教えも、あなどれませんね。'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ、どうだ！', '歌って、斬れるんだね！'] },
+      { who: 'hinata', face: 'surprise', text: ['……ねえ、足もと！', '潮が、もう上がってきてる！'] },
+      { who: 'leona', face: 'focus', text: ['門の輪も、閉じてきているわ。', '満ちきる前に、あの人を止めないと。'] },
+      { who: 'kado', face: 'scheme', text: ['では、ことばの「かたち」で参りましょう。', '係り、結び、打ち消す。――破の幕です。'] },
+      { who: 'aoi', face: 'serious', text: ['来るよ、紅。', 'こんどは、太刀筋が長い……！'] }
+    ],
+    yurigahama_mid2: [      // 破の幕（六番）のあと
+      { who: 'kado', face: 'think', text: ['……ここまで結びを返されるとは。', '少し、見くびっていたようです。'] },
+      { who: 'aoi', face: 'normal', text: ['あなたは、どうして', '門の光がほしいの？'] },
+      { who: 'kado', face: 'elegant', text: ['帝王陛下は、機兵をお望みです。', '野間舌卿は、それを作る。'] },
+      { who: 'kado', face: 'scheme', text: ['ですが、機兵を動かす光を握る者は', '……さて、だれになるでしょうね。'] },
+      { who: 'himari', face: 'trouble', text: ['この人……帝国のためじゃなく、', '自分のために……？'] },
+      { who: 'kado', face: 'attack', text: ['おしゃべりが過ぎました。', '――玉龍閃。急の幕です。'] },
+      { who: 'saki', face: 'serious', text: ['拍が、速くなります……！', 'お二人とも、気をつけて！'] },
+      { who: 'kurenai', face: 'resolve', text: ['速くたって、二人なら平気！', 'いくよ、蒼！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。最後まで、いっしょにね。'] }
+    ],
+    yurigahama_end: [
+      { who: 'kado', face: 'surprise', text: ['……結びまで、すべて返すとは。'] },
+      { who: 'kurenai', face: 'cheer', text: ['やったー！', '十番ぜんぶ、返したよ！'] },
+      { who: 'kado', face: 'pleased', text: ['見事です。……ですが、ごらんなさい。', '門は、半ば開いた。'] },
+      { who: 'kado', face: 'scheme', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますから。'] },
+      { who: 'aoi', face: 'serious', text: ['待って。まだ、話は……！'] },
+      { who: 'kado', face: 'dark', ev: 'petal', text: ['またお会いしましょう、紅と蒼。', '次の一手は、もう打ってあります。'] },
+      { who: 'hinata', face: 'anger', text: ['消えた……！　花びらになって！', 'もうっ、勝ち逃げなんて ずるい！'] },
+      { who: 'leona', face: 'sigh', text: ['……沖の船も、引いていくわ。', '最初から、あの人ひとりの舞台だったのね。'] },
+      { who: 'saki', face: 'relief', ev: 'ebb', text: ['潮が、引いていきます……。', 'みなさん、おけがはありませんか？'] },
+      { who: 'himari', face: 'wonder', text: ['……あ。門のあった所に、', 'だれか、立っています。'] },
+      { who: 'ruiN', face: 'smile', ev: 'rui', text: ['……月が、満ちたね。', '約束どおり、話しに来たよ。'] },
+      { who: 'kurenai', face: 'surprise', text: ['ルイ！　奄美から、', 'どうやって ここまで！？'] },
+      { who: 'ruiN', face: 'gentle', text: ['青い月の光が帰る道は、', '海の上で、つながっているから。'] },
+      { who: 'ruiN', face: 'think', rpose: 'crescent', text: ['二つの月は、「対」なの。', '紅い月と、青い月。ふたつで、ひとつ。'] },
+      { who: 'ruiN', face: 'normal', text: ['青い月の光は、島々をめぐって、', '大潮の夜、この門から海へ帰る。'] },
+      { who: 'ruiN', face: 'serious', text: ['帝国は、帰る光を門で待ちぶせて、', '青い月の力を、取ろうとした。'] },
+      { who: 'aoi', face: 'puzzled', text: ['対……。それなら、', '紅い月は、何を照らしているの？'] },
+      { who: 'ruiN', face: 'sad', text: ['……それは、まだ言えない。私のことも。', '次に月が満ちるころ、きっと。'] },
+      { who: 'ruiN', face: 'warn', text: ['あの騎士が持ち去った光は、わずか。', 'けれど、門を知られてしまった。'] },
+      { who: 'kurenai', face: 'resolve', text: ['だったら、取り返す！', '光も、門も、あたしたちが守るよ！'] },
+      { who: 'ruiN', face: 'smile', ev: 'vanish', text: ['……うん。信じてる。', 'また、月の満ちる夜に。'] },
+      { who: 'hinata', face: 'smile', ev: 'dawn', text: ['……夜が明けるよ。', '見て。浜じゅうの星砂が、光ってる。'] },
+      { who: 'himari', face: 'joy', text: ['撮れました。', 'まぼろしの浜の、夜明けです。'] },
+      { who: 'leona', face: 'shy', text: ['……歌も、悪くないわね。', '帰ったら、百首ぜんぶ覚えるわ。'] },
+      { who: 'hinata', face: 'wink', text: ['島のことは、あたしにまかせて。', 'アンタたちは、前だけ見てて！'] },
+      { who: 'aoi', face: 'warm', text: ['ありがとう、ひなた。', '……帰ろう、紅。みんなで。'] },
+      { who: 'kurenai', face: 'cheer', text: ['うん！　まずは、', 'みんなで朝ごはんだー！'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -1383,6 +1471,9 @@
   // 中橋姉妹（2026-12-12。第4章 第3話 与論城跡から。双子で、ひまりが姉・レオナが妹。玉龍学園の同級生 = ユーザーの答え）。名字が同じなので、札は下の名前（私の解釈）。
   //   pics（09_nakahashi_art.js。make_nakahashi.py）: himari = normal / smile / gentle / shy / trouble / think / wonder / focus / surprise / resolve / relief / sad / trust / joy
   //                                                 leona = normal / smile / resolve / surprise / focus / shy / anger / sad / irritated / cast / idea / sigh / relief
+  // 与論 ひなた: hibi が名前を明かしたあと（2026-12-13、第4章 第5話 百合ヶ浜。ユーザーの答え「与論島の子・名前を明かす」。名前は設定シートの「与論 ひなた」）。見た目と絵は hibi と同じで、札だけ名前に
+  WHO.hinata = {}; for (wk in WHO.hibi) WHO.hinata[wk] = WHO.hibi[wk];
+  WHO.hinata.name = 'ひなた'; WHO.hinata.kana = ''; WHO.hinata.en = 'YORON HINATA';
   WHO.himari = { side: -1, col: '#ff9ac8', dark: '#2a0a26', lite: '#8a3a7a', mid: '#5a1c50', plate: '#4a1642', name: 'ひまり', kana: '', en: 'NAKAHASHI HIMARI', icon: null, pics: true };
   WHO.leona = { side: 1, col: '#9aa8ff', dark: '#0a0c30', lite: '#3a48a8', mid: '#1c2468', plate: '#182058', name: 'レオナ', kana: '', en: 'NAKAHASHI LEONA', icon: null, pics: true };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
@@ -1416,7 +1507,7 @@
     for (k in Ru) { im = new Image(); im.src = Ru[k]; PICS['rui_' + k] = im; }
     for (k in Ru) PICS['ruiN_' + k] = PICS['rui_' + k];      // 名を明かしたあとも、同じ絵
     var Hb = (window.REBELL_HIBI && window.REBELL_HIBI.pics) || {};      // 与論島の新キャラの子の絵
-    for (k in Hb) { im = new Image(); im.src = Hb[k]; PICS['hibi_' + k] = im; }
+    for (k in Hb) { im = new Image(); im.src = Hb[k]; PICS['hibi_' + k] = im; PICS['hinata_' + k] = im; }      // hinata = 名前を明かしたあと（同じ絵）
     var Hi = (window.REBELL_HIMARI && window.REBELL_HIMARI.pics) || {}, Le = (window.REBELL_LEONA && window.REBELL_LEONA.pics) || {};      // 中橋姉妹の絵
     for (k in Hi) { im = new Image(); im.src = Hi[k]; PICS['himari_' + k] = im; }
     for (k in Le) { im = new Image(); im.src = Le[k]; PICS['leona_' + k] = im; }
