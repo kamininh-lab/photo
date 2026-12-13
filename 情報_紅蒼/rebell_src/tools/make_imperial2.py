@@ -11,7 +11,9 @@
     切り出した顔とドット絵は、ゲームに入れて公開してよい（もとの PNG は上げない）。
 
 作り:
-  ・角崎卿のドット絵は、2026-12-05 に描き直された AB7184BD-….png から（待機と歩きだけ使う）。
+  ・角崎卿のドット絵は、2026-12-13 にユーザーが作り直したシート（ChatGPT 画像 2026年12月13日 13_01_46.png。4 x 4 = 16 コマ・背景は透明）から。
+    ユーザーの言葉（原文）:「角崎卿のドット絵が荒かったので、作り直した。下記のドット絵を使用してください。」
+    その前は、2026-12-05 に描き直された AB7184BD-….png（待機と歩き・戦うコマ）だった。
   ・ドット絵: シートの区画ごとに、コマの範囲を目で測って決めた（下の N_FR・K_FR。シートの座標）。
     背景（紺の方眼・紫）は、ふちからたどれる「背景に近い色」の画素として消す。いちばん大きなかたまりと、それに重なる小さなかたまりだけ残す
     （コンボの桃色の軌跡・矢印・煙は、たいてい離れているので落ちる）。
@@ -29,7 +31,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell
 SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '帝国')
 NOMA = 'nomazetsu-kyo-datasheet-researcher.png'
 KADO = 'kadosaki-kyo-cutin-sprites.png'      # 角崎卿の会話の顔（表情カットイン・ストーリーカットイン）
-KADO_SPR = 'AB7184BD-3328-45BB-9A95-A38BA6660310.png'      # 角崎卿のドット絵（2026-12-05 にユーザーが描き直したシート。顔は前のシートのまま）
+KADO_SPR = 'ChatGPT 画像 2026年12月13日 13_01_46.png'      # 角崎卿のドット絵（2026-12-13 にユーザーが作り直したシート。顔は前のシートのまま）
 OUT = os.path.join(HERE, 'js', '09_imperial2_art.js')
 PIC = A.PIC
 
@@ -53,33 +55,35 @@ N_FR = {
     'getup': (963, 1028, [(958, 1012), (1015, 1074), (1076, 1134)]),
     'win': (963, 1028, [(1180, 1240), (1248, 1305), (1308, 1357), (1357, 1412)]),
 }
-K_FR = {      # KADO_SPR の「基本動作」の段（見出しの字の下から、枠の線の上まで）
-    'idle': (362, 401, [(660, 693), (693, 723), (723, 755), (755, 790)]),
-    'walk': (362, 401, [(803, 836), (836, 866), (866, 894), (894, 922)]),
-}
-# 角崎卿の戦うコマ（2026-12-13。第4章 第5話 百合ヶ浜のボス。85_uta.js）。同じシートの「防御・被弾」「特殊構え」「攻撃モーション」「必殺技」の段から。
-#   ユーザーの答え（2026-12-13）: 「切り出して公開してよい」（もとの PNG は上げない）。コマの範囲は、拡大した図を目で測った。
-#   待機と歩きも、同じ大きさ（2 倍）で入れ直す（外伝の K_FR の 1.2 倍の絵は、そのまま）。斬撃の桃色の光は、体につながっている分だけ残る
+# ---- 角崎卿のドット絵（2026-12-13 の新しいシート。1254x1254・背景は透明・右向き）
+#   4 段 x 4 列。1 段め = 待機 4、2 段め = 歩き 4、3 段め = 所作 4（胸に手・手を上げる・手を前へ差し出す・手を高くかかげる）、
+#   4 段め = おどろく 1・ひざをつく 3（前を見る・うつむく・顔を上げる）。剣を持つコマは無い。
+#   コマの範囲は、不透明な画素（アルファ 128 以上）の行と列の切れ目から（kado2/probe.py で測った）。ふちの赤いにじみ（うすい画素）は落とす
+KN_ROWS = [(7, 305), (322, 619), (634, 932), (953, 1242)]
+KN_COLS = [[(74, 230), (372, 547), (697, 864), (1015, 1178)], [(50, 249), (372, 562), (689, 896), (1018, 1173)],
+           [(78, 241), (382, 564), (685, 915), (987, 1205)], [(35, 252), (348, 547), (651, 863), (995, 1171)]]
+KN_NAME = [['i0', 'i1', 'i2', 'i3'], ['w0', 'w1', 'w2', 'w3'], ['c0', 'c1', 'c2', 'c3'], ['h0', 'k0', 'k1', 'k2']]
+# 外伝（54_noma.js。ゲームの 1 ドット = 1 ドットで描く）: 立ち姿の高さを、前の絵と同じ 42 ドットに縮める（野間舌卿は約 37〜43）
+K_FR = {'idle': ['i0', 'i1', 'i2', 'i3'], 'walk': ['w0', 'w1', 'w2', 'w3']}
+K_FR_H = 42
+# 戦うコマ（第4章 第5話 百合ヶ浜。85_uta_draw.js の kadoFrame が、組の名前とコマの番号で読む）。細かい層に、なめらかに縮めて描くので、大きいまま（0.8 倍）入れる。
+#   新しいシートに剣のコマは無いので、太刀を振る所は「手を前へ差し出す」「手を高くかかげる」所作にして、斬撃の光は 85_uta_draw.js が描く（私の解釈）。
+#   組の名前とコマの数は、前のシートのときのまま（kadoFrame の番号がそのまま使えるように）
 K_BT = {
-    'idle': (362, 401, [(660, 693), (693, 723), (723, 755), (755, 790)]),
-    'walk': (362, 401, [(803, 836), (836, 866), (866, 894), (894, 922)]),
-    'guard': (447, 491, [(653, 686), (687, 718), (719, 748), (748, 778)]),
-    'hit': (447, 491, [(796, 829), (833, 867), (869, 903)]),
-    'hitbig': (447, 491, [(918, 946), (947, 985), (985, 1026)]),
-    'down': (447, 491, [(1043, 1078), (1078, 1109), (1109, 1144)]),
-    'getup': (447, 491, [(1160, 1190), (1191, 1218), (1218, 1246)]),
-    'counter': (447, 491, [(1281, 1316), (1318, 1353), (1354, 1392), (1392, 1448)]),
-    'charge': (447, 491, [(1466, 1498), (1499, 1540), (1543, 1581), (1581, 1614), (1614, 1650)]),
-    'combo': (549, 588, [(538, 573), (575, 613), (615, 648), (657, 701), (701, 736), (740, 802), (804, 848)]),
-    'thrust': (549, 588, [(873, 908), (910, 940), (948, 996), (998, 1046)]),
-    'rise': (554, 588, [(1136, 1182), (1186, 1230), (1232, 1276), (1276, 1302)]),
-    'riseTop': (531, 588, [(1304, 1378)]),
-    'fall': (554, 588, [(1418, 1448), (1453, 1484), (1490, 1528), (1530, 1562), (1566, 1642)]),
-    'sen': (765, 808, [(418, 450), (454, 486), (489, 525), (525, 556), (560, 601), (602, 644), (646, 694), (695, 744), (745, 810)]),
+    'idle': ['i0', 'i1', 'i2', 'i3'], 'walk': ['w0', 'w1', 'w2', 'w3'],
+    'guard': ['i0', 'c0', 'c0', 'c0'],                      # 構え = 胸に手
+    'hit': ['h0', 'h0', 'k0', 'k2'], 'hitbig': ['h0', 'k0', 'k1'],
+    'down': ['k0', 'k1', 'k1'], 'getup': ['k1', 'k2', 'i0'],
+    'counter': ['c0', 'c1', 'c2', 'c2'],                    # 番を取ったとき: 手を差し出す
+    'charge': ['c0', 'c0', 'c1', 'c3', 'c2'],               # 呪の番: 0〜2 = 札のあいだ、1〜3 = 詠唱のくり返し、4 = 音符を放つ
+    'combo': ['c0', 'c1', 'c2', 'c3', 'c1', 'c2', 'c2'],    # 剣の番（序）: 4・5 を使う
+    'thrust': ['c0', 'c1', 'c3', 'c2'],                     # 剣の番（破）: 2・3 を使う
+    'sen': ['c0', 'c1', 'c2', 'c3', 'c0', 'c1', 'c3', 'c2', 'c2'],      # 剣の番（急）: 5〜8 を使う
 }
-K_BT_SCALE = 2.0
-SCALE = {'noma': 0.85, 'kado': 1.2}      # 新しい角崎卿のコマは高さ約 35 なので、前の絵（約 40）・野間舌卿（約 43）に近づける
-THR = {'noma': 44, 'kado': 42}      # 背景とみなす色の近さ（角崎卿の新しいシートは 22 だと背景のかけらが残り、55 だと髪が欠ける）
+K_BT_SCALE = 0.8
+K_BT_DRAW_H = 68      # 画面の中の立ち姿の高さ（480x270 の座標で。前の絵は約 66）
+SCALE = {'noma': 0.85}
+THR = {'noma': 44}
 # 野間舌卿のシートの、区画の見出しの札（桃色の札と文字）。コマを切る前に、背景の色でぬりつぶす
 N_LABELS = [(24, 140, 734, 755), (398, 512, 734, 755), (848, 950, 734, 755),
             (22, 140, 804, 827), (305, 392, 804, 827), (565, 660, 804, 826), (853, 945, 804, 826), (1128, 1200, 804, 826),
@@ -176,7 +180,7 @@ def atlas_of(a, spec, s, thr=44):
     tiles = []
     for gname, (y0, y1, boxes) in spec.items():
         for i, (x0, x1) in enumerate(boxes):
-            f = cut(a, x0, x1, y0, y1, thr, gname in SMOKE and spec is N_FR, spec is K_FR or (spec is K_BT and gname in ('idle', 'walk', 'guard')))
+            f = cut(a, x0, x1, y0, y1, thr, gname in SMOKE and spec is N_FR, False)
             if f is None: raise SystemExit('empty frame %s %d' % (gname, i))
             im = scaled(f, s); cx, h = foot(im); tiles.append(((gname, i), im, cx, h))
     W = 512; x = y = rowh = 0; pos = {}
@@ -190,6 +194,42 @@ def atlas_of(a, spec, s, thr=44):
     return at, frames, 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()
 
 
+def kado_cells(path):
+    """新しいシートの 16 コマ（名前 → RGBA。アルファ 128 以上だけ残して、まわりを切りつめる）"""
+    a = np.asarray(Image.open(path).convert('RGBA')).copy()
+    a[..., 3] = np.where(a[..., 3] >= 128, 255, 0); a[a[..., 3] == 0] = 0
+    out = {}
+    for r, (y0, y1) in enumerate(KN_ROWS):
+        for c, (x0, x1) in enumerate(KN_COLS[r]):
+            t, _ = T.trim(a[max(0, y0 - 2):y1 + 2, max(0, x0 - 2):x1 + 2]); out[KN_NAME[r][c]] = t
+    return out
+
+
+def kado_foot(im):
+    """足もとの基準: いちばん下の 6% の行（靴）の、左右のまん中。マントのすそで基準がずれないように"""
+    al = np.asarray(im)[..., 3] > 0; h = al.shape[0]
+    xs = np.nonzero(al[int(h * 0.94):].any(axis=0))[0]
+    return (int(round((xs[0] + xs[-1]) / 2.0)) if len(xs) else al.shape[1] // 2), h
+
+
+def kado_atlas(cells, spec, s, W):
+    """spec = 組の名前 → コマの名前の並び。同じコマは 1 回だけ置く"""
+    names = []
+    for lst in spec.values():
+        for n in lst:
+            if n not in names: names.append(n)
+    x = y = rowh = 0; pos = {}; ims = {}
+    for n in names:
+        im = scaled(cells[n], s); ox, oy = kado_foot(im); ims[n] = im
+        if x + im.width > W: x = 0; y += rowh + 1; rowh = 0
+        pos[n] = [x, y, im.width, im.height, ox, oy]; x += im.width + 1; rowh = max(rowh, im.height)
+    at = Image.new('RGBA', (W, y + rowh + 1), (0, 0, 0, 0))
+    for n in names: at.paste(ims[n], tuple(pos[n][:2]))
+    frames = {g: [list(pos[n]) for n in lst] for g, lst in spec.items()}
+    buf = io.BytesIO(); at.save(buf, 'WEBP', lossless=True, method=6)
+    return at, frames, 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+
 def icon_face(src, cx):
     c = src.crop((cx - ICON_R, ICON_Y - ICON_R, cx + ICON_R, ICON_Y + ICON_R)).resize((PIC[1], PIC[1]), Image.LANCZOS)
     c = A.feather(c, 40, 14)
@@ -199,11 +239,13 @@ def icon_face(src, cx):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    an = T.load(os.path.join(SRC, NOMA)).copy(); ak = T.load(os.path.join(SRC, KADO_SPR)).copy()
+    an = T.load(os.path.join(SRC, NOMA)).copy(); kc = kado_cells(os.path.join(SRC, KADO_SPR))
     for (x0, x1, y0, y1) in N_LABELS: an[y0:y1, x0:x1] = (20, 19, 39)
     n_at, n_fr, n_img = atlas_of(an, N_FR, SCALE['noma'], THR['noma'])
-    k_at, k_fr, k_img = atlas_of(ak, K_FR, SCALE['kado'], THR['kado'])
-    kb_at, kb_fr, kb_img = atlas_of(ak, K_BT, K_BT_SCALE, THR['kado'])
+    stand_h = kc['i0'].shape[0]
+    k_at, k_fr, k_img = kado_atlas(kc, K_FR, K_FR_H / float(stand_h), 512)
+    kb_at, kb_fr, kb_img = kado_atlas(kc, K_BT, K_BT_SCALE, 1024)
+    kb_k = round(K_BT_DRAW_H / (stand_h * K_BT_SCALE), 4)      # 85_uta_draw.js が描くときの倍率
     sn = Image.open(os.path.join(SRC, NOMA)).convert('RGB'); sk = Image.open(os.path.join(SRC, KADO)).convert('RGB')
     npics = {n: A.wide_face(sn, b) for n, b in N_WIDE.items()}
     npics.update({n: icon_face(sn, x) for n, x in N_ICON.items()})
@@ -220,8 +262,8 @@ def main():
                 '//     pics: ' + ' / '.join(npics) + '\n'
                 '//   REBELL_KADO = 角崎卿: frames: ' + ' / '.join(k_fr) + '　pics: ' + ' / '.join(kpics) + '\n')
         f.write('window.REBELL_NOMA = { img: "%s", frames: %s,\n  icons: "%s", iconSize: [%d, %d],\n  pics: {\n    %s\n  }\n};\n' % (n_img, json.dumps(n_fr, separators=(',', ':')), hud, HUD_SIZE[0], HUD_SIZE[1], js(npics)))
-        f.write('//   REBELL_KADO.battle = 角崎卿の戦うコマ（2 倍の大きさ。85_uta.js が読む）: frames: ' + ' / '.join(kb_fr) + '\n')
-        f.write('window.REBELL_KADO = { img: "%s", frames: %s,\n  battle: { img: "%s", frames: %s },\n  pics: {\n    %s\n  }\n};\n' % (k_img, json.dumps(k_fr, separators=(',', ':')), kb_img, json.dumps(kb_fr, separators=(',', ':')), js(kpics)))
+        f.write('//   REBELL_KADO.battle = 角崎卿の戦うコマ（大きな絵。k = 描くときの倍率。85_uta_draw.js が読む）: frames: ' + ' / '.join(kb_fr) + '\n')
+        f.write('window.REBELL_KADO = { img: "%s", frames: %s,\n  battle: { img: "%s", k: %s, frames: %s },\n  pics: {\n    %s\n  }\n};\n' % (k_img, json.dumps(k_fr, separators=(',', ':')), kb_img, kb_k, json.dumps(kb_fr, separators=(',', ':')), js(kpics)))
     print('->', OUT, os.path.getsize(OUT) // 1024, 'KB', 'atlas', n_at.size, k_at.size, kb_at.size)
     if dbg:
         os.makedirs(dbg, exist_ok=True)
@@ -237,7 +279,8 @@ def main():
             H = sum(r.height for r in rows); Wd = max(r.width for r in rows)
             sh = Image.new('RGB', (Wd, H), (0, 0, 0)); yy = 0
             for r in rows: sh.paste(r, (0, yy)); yy += r.height
-            sh = sh.resize((sh.width * 3, sh.height * 3), Image.NEAREST); sh.save(os.path.join(dbg, name + '_frames.png'))
+            if name != 'kado_battle': sh = sh.resize((sh.width * 3, sh.height * 3), Image.NEAREST)
+            sh.save(os.path.join(dbg, name + '_frames.png'))
         for name, d in (('noma', npics), ('kado', kpics)):
             n = len(d); cols = 4; sh = Image.new('RGB', (cols * 456, ((n + cols - 1) // cols) * 312), (60, 30, 90))
             for i, (nm, im) in enumerate(d.items()): sh.paste(im, ((i % cols) * 456, (i // cols) * 312), im); ImageDraw.Draw(sh).text(((i % cols) * 456 + 4, (i // cols) * 312 + 4), nm, fill=(255, 255, 0))

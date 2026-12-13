@@ -97,7 +97,7 @@
     if (p === 'hit' && pt < 44) return at('hit', pt >> 3);
     if (p === 'counter' && pt < 60) return at('counter', pt >> 2);
     if (Z.state === 'play') {
-      if (Z.rd.def.kind === 'ju') return at('charge', k.k > 0 ? 4 : 1 + ((t >> 3) % 3));
+      if (Z.rd.def.kind === 'ju') return at('charge', k.k > 0 ? 4 : [1, 2, 3, 2][(t >> 4) % 4]);      // 詠唱: 胸に手 → 手を上げる → 高くかかげる → 戻る。音符を放つ拍で、手を前へ
       if (k.k > 0) return Z.ri >= 6 ? at('sen', 5 + (((8 - k.k) >> 1) % 4)) : Z.ri >= 3 ? at('thrust', 2 + ((8 - k.k) >> 2)) : at('combo', 4 + ((8 - k.k) >> 2));
       return at('guard', 3);
     }
@@ -116,9 +116,21 @@
     if (Z.rui.a > 0.01) { D = window.REBELL_RUI; spr(F, IMG.rui, fr(D, ln && ln.rpose && D && D.frames[ln.rpose] ? ln.rpose : sp === 'ruiN' || sp === 'rui' ? 'calm' : 'idle', t >> 5), 300, 204 + Math.sin(t * 0.04) * 1.2, -1, 0.56, Z.rui.a); }
     // 角崎卿
     if (Z.kado.a > 0.01) {
+      //   2026-12-13: ユーザーが作り直した大きなドット絵（REBELL_KADO.battle。k = 描くときの倍率）。細かい絵なので、ここだけ なめらかに縮める
+      var KK = (window.REBELL_KADO.battle && window.REBELL_KADO.battle.k) || 0.95;
       f = kadoFrame(Z, t); shadow(F, 388, 234, 12 * Z.kado.a);
-      spr(F, IMG.kado, f, 388, 234, -1, 0.95, Z.kado.a);
-      if (Z.kado.flash > 0 && (Z.kado.flash >> 1) % 2) { F.globalCompositeOperation = 'lighter'; spr(F, IMG.kado, f, 388, 234, -1, 0.95, 0.8); F.globalCompositeOperation = 'source-over'; }
+      F.imageSmoothingEnabled = true; F.imageSmoothingQuality = 'high';
+      spr(F, IMG.kado, f, 388, 234, -1, KK, Z.kado.a);
+      if (Z.kado.flash > 0 && (Z.kado.flash >> 1) % 2) { F.globalCompositeOperation = 'lighter'; spr(F, IMG.kado, f, 388, 234, -1, KK, 0.8); F.globalCompositeOperation = 'source-over'; }
+      F.imageSmoothingEnabled = false;
+      //   太刀筋と言霊の光（新しい絵に剣のコマは無いので、差し出した手の先に描く）: 剣の番は紫の三日月、呪の番は広がる輪
+      if (Z.state === 'play' && Z.kado.k > 0 && Z.rd && Z.kado.pose !== 'hit' && Z.kado.pose !== 'hitbig') {
+        var ku = 1 - Z.kado.k / 8, kx = 352, ky = 196;
+        F.lineCap = 'round'; F.globalAlpha = (1 - ku) * Z.kado.a;
+        if (Z.rd.def.kind === 'ju') { F.strokeStyle = '#e0b8ff'; F.lineWidth = 1.6; F.beginPath(); F.arc(kx + 6, ky, 5 + ku * 16, 0, PI * 2); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 0.6; F.beginPath(); F.arc(kx + 6, ky, 3 + ku * 10, 0, PI * 2); F.stroke(); }
+        else { F.strokeStyle = COL.kado; F.lineWidth = 3; F.beginPath(); F.arc(kx + 14 - ku * 10, ky + 2, 28, PI - 1.0, PI + 1.25); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 1; F.stroke(); }
+        F.globalAlpha = 1;
+      }
     }
     // 蒼と紅
     [['aoi', 78, 236], ['kurenai', 112, 233]].forEach(function (q) {
