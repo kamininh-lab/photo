@@ -14,18 +14,22 @@
 //     （ステージ 0〜14 の 15 個を 39 ビット ＋ 15〜21 の 7 個を 19 ビット。一つにまとめると 2 の 53 乗をこえて、数がくずれるため）。確認用 7 ビット。ステージは 22 個まで入る。
 //     コードを作るのはいつも版 5。読むときは、頭の 3 ビットで版を見分ける（14 文字の版 1〜3、16 文字の版 4 のコードも、そのまま読める）。
 //   2026-12-05（第4章のマップを足したとき）: 版は 5 のまま。進み具合 prog に 6 = 第4章のマップ を足した（3 ビットの空きを使う。前のコードは、そのまま読める）。
+//   版 6（2026-12-13、第4章の外伝「月が分かたれた夜」= STAGES[22] を足したとき。版 5 のステージ 22 個が埋まった）: コードを 24 文字（120 ビット）にのばす。
+//     ランクは 15 個ずつ 2 つ（39 ビット × 2）。確認用 7 ビット。ステージは 30 個まで入る。コードを作るのは、いつも版 6。版 1〜5 のコード（14・16・20 文字）も、そのまま読める。
+//     版の番号は 3 ビットなので、次の版 7 が最後。その先は、頭の形を考え直すこと。
 //   2026-12-07: 読むときに頭の「RB」を消していたのを直した。第4章のマップの 5 つめのマス（百合ヶ浜）・Lv 17 以上だと、本物のコードが RB で始まり、
 //     2 文字消されて読めなかった（この端末の自動セーブも「つづきから」に出なかった）。コードの形は変えていない（今までのコードは、どれもそのまま読める）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
-  var KEY = 'rebell_save_v1', VER = 5, NST = 22;
+  var KEY = 'rebell_save_v1', VER = 6, NST = 30;
   var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
   var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
   // 版ごとの形: ステージの数と、確認用のビット数。packed = ランクを 6 進数でまとめる（版 3 から）
   var HEAD4 = [['ver', 3], ['prog', 3], ['at', 3], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
   var FORM = { 1: { nst: 8, chk: 11, len: 14 }, 2: { nst: 9, chk: 8, len: 14 }, 3: { nst: 10, chk: 9, packs: [['rk', 0, 10, 26]], len: 14 }, 4: { nst: 15, chk: 6, packs: [['rk', 0, 15, 39]], len: 16, head: HEAD4 },
-    5: { nst: 22, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 7, 19]], len: 20, head: HEAD4 } };      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
+    5: { nst: 22, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 7, 19]], len: 20, head: HEAD4 },
+    6: { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 24, head: HEAD4 } };      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
   function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packs) { FORM[v].packs.forEach(function (q) { F.push([q[0], q[3]]); }); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
   function pack(d, s, n) { var v = 0; for (var k = s + n - 1; k >= s; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
   function unpack(d, v, s, n) { for (var k = s; k < s + n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
@@ -54,11 +58,11 @@
     var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
     for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
-    return s.match(/.{1,4}/g).join('-');      // 版 5 は 4-4-4-4-4
+    return s.match(/.{1,4}/g).join('-');      // 版 6 は 4-4-4-4-4-4
   }
   function decode(code) {
     var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '');      // 2026-12-07: 頭の「RB」を消していたのをやめた（RB で始まる本物のコードが 18 文字になり、読めなかった）
-    if (s.length !== 14 && s.length !== 16 && s.length !== 20) return { err: 'コードは 20 文字です（いま ' + s.length + ' 文字）。' };
+    if (s.length !== 14 && s.length !== 16 && s.length !== 20 && s.length !== 24) return { err: 'コードは 24 文字です（いま ' + s.length + ' 文字）。前の版の 20 文字のコードも使えます。' };
     var bits = [], k, j;
     for (k = 0; k < s.length; k++) {
       var v = AB.indexOf(s.charAt(k));
@@ -150,7 +154,7 @@
       autosave();
       h.textContent = 'つづきコード'; panel.appendChild(h);
       var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
-      css(c, 'font:700 min(32px, 4.8vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
+      css(c, 'font:700 min(26px, 3.9vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
       panel.appendChild(c);
       var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコードを入力」に、このコードを入れてください。この端末では、自動でセーブされています。';
       css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
@@ -161,8 +165,8 @@
       panel.appendChild(cp); panel.appendChild(button('閉じる', closeBox));
     } else {
       h.textContent = 'つづきコードを入力'; panel.appendChild(h);
-      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC'; inp.maxLength = 30;
-      css(inp, 'width:100%;box-sizing:border-box;font:700 26px Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
+      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC-W8DJ'; inp.maxLength = 36;
+      css(inp, 'width:100%;box-sizing:border-box;font:700 min(24px, 3.7vw) Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
       panel.appendChild(inp);
       msg = document.createElement('div'); css(msg, 'min-height:1.7em;font-size:14px;color:#ffb8c0;'); panel.appendChild(msg);
       var t2 = document.createElement('div'); t2.textContent = 'ハイフンや小文字はそのままで大丈夫です。読みこむと、この端末のセーブは、コードの進み具合に置きかわります。';

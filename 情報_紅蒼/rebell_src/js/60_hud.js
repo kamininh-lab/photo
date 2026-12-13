@@ -1457,7 +1457,7 @@
     '*《玉龍帝国》の、正式な成立。', '*その玉座に座る者の名は、', '*まだ誰も知らない。', '各地に潜んでいた帝国の機械兵が、', '一斉に動き出す。', '*そして、帝王直属の騎士たちが', '*姿を現した。', '*鹿児島全土は、静かに', '*帝国の支配下へと置かれていく。', '',
     '*「龍を討った反逆者（REBELL）を、', '*捕らえよ」――帝国の布告。', '紅と蒼は、反逆者として', '帝国のお尋ね者となった。', '',
     '信じていた人に、裏切られた。', '守ってくれた人を、置いてきた。', '',
-    '――それでも、', '黒瀬の遺したカメラが、ここにある。', '!真実を探しに、二人は南へ向かう。'];
+    '――それでも、', '黒瀬の託したカメラが、ここにある。', '!真実を探しに、二人は南へ向かう。'];
   var pro2Cr = null;
   // 第2章のプロローグの背景（480x270 のドット絵を 1 回だけ描いて、4 倍で出す）: 血の色の空、縦に裂けた瞳のような月（血がしたたる）、とがった塔のならぶ帝国の城
   var pro2Bg = null;
@@ -1633,10 +1633,11 @@
   };
   R.drawGameOver = function (g) {
     var a = Math.min(1, G.stateT / 40); dim(g, 0.72 * a); g.globalAlpha = a;
-    if (solo()) faceFrame(g, 'kurenai', 'sad', 810, 150, 300, 204, GOLD, false, 'rgba(40,0,10,.25)');      // 外伝: 黒瀬だけ
+    if (G.S && G.S.gaiden3 && R.TwinDraw) R.TwinDraw.clearFaces(g, 150);      // 外伝「月が分かたれた夜」
+    else if (solo()) faceFrame(g, 'kurenai', 'sad', 810, 150, 300, 204, GOLD, false, 'rgba(40,0,10,.25)');      // 外伝: 黒瀬だけ
     else faceFrame(g, 'kurenai', 'sad', 636, 150, 300, 204, PINK, false, 'rgba(40,0,10,.25)'), faceFrame(g, 'aoi', 'sad', 984, 150, 300, 204, CYAN, false, 'rgba(40,0,10,.25)');
     T(g, 'GAME OVER', 960, 530, 130, '#ff5a6a', 'center', SERIF, '#2a0818', 12);
-    T(g, solo() ? '……まだだ。ここで終わるわけにはいかない。' : '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);      // 外伝の文は私の解釈
+    T(g, G.S && G.S.gaiden3 ? '二つの月は、まだ沈んでいない。' : solo() ? '……まだだ。ここで終わるわけにはいかない。' : '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);      // 外伝の文は私の解釈
     // シューティング（第2章 第3話）は、再開の地点が「中ボスの後」の 1 つだけ。R.Shooter.state().ckpt（0 = 最初から、1 = 中ボスの後）が読めれば、それに合わせる
     var how = 'ENTER でチェックポイントから再開', sh = R.shooterOf ? R.shooterOf() : R.Shooter, ck;
     if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? (sh.ckText || 'ENTER で中ボスの後から再開') : 'ENTER で最初からやり直す'; }
@@ -1649,7 +1650,8 @@
   }
   R.drawClear = function (g) {
     var a = Math.min(1, G.stateT / 30); dim(g, 0.6 * a); g.globalAlpha = a;
-    if (G.S && G.S.gaiden2) unknownFrame(g, 810, 96, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
+    if (G.S && G.S.gaiden3 && R.TwinDraw) R.TwinDraw.clearFaces(g, 96);      // 外伝「月が分かたれた夜」: 女神と神（86_twin_draw.js）
+    else if (G.S && G.S.gaiden2) unknownFrame(g, 810, 96, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
     else if (solo()) portrait(g, 'kurenai', 810, 96, 300, 204, true, false);      // 外伝: 黒瀬ひとり
     else ['kurenai', 'aoi'].forEach(function (who, i) {      // 戦闘不能のままクリアした子は、笑顔にしない（HP は次のステージへ持ち越す）
       var down = G.pl.chars[who].down;

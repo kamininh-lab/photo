@@ -174,6 +174,30 @@
       '81 - 81 83 84 - 88 -|89 - 88 84 83 - 81 -|77 76 72 71 72 76 77 81|76 - - - 76 - - -')
   };
   scores.uta_kyu = { bpm: 132, loop: true, harmony: scores.uta.harmony, melody: scores.uta.melody };
+  // 第4章の外伝「月が分かたれた夜」（86_twin.js。二柱の月の神の、神話の夜。2026-12-13、私の解釈）。
+  //   kamiyo「神代（かみよ）」= D の琉球音階（D F# G A C#）。笙ふうの高い和音・竜笛ふうの旋律・三線ふうのつまびき・鈴。編曲は kamiArr()。
+  //   kamiyo_ikusa = 同じ曲を速く、太鼓と三線の低音を足す（影を祓う段）。wakare「別れ」= 同じ旋律を遅く・低く、つまびきだけで（仲違いから終わりまで）。
+  //   shoku「蝕」= D の都節（D E♭ G A B♭）。月を喰う「夜喰み」との戦い。編曲は utaArr()（太鼓・拍子木・三味線ふうの低音）
+  scores.kamiyo = {
+    bpm: 66, loop: true,
+    harmony: chords('38,45,50|38,45,54|43,50,54|38,45,50|42,45,49|43,50,54|45,49,57|38,45,50|' +
+      '43,50,54|45,49,57|42,45,49|43,50,54|38,45,54|43,50,54|45,49,57|38,45,50'),
+    melody: rows('74 - - - 78 - 79 -|81 - - - - - 79 -|78 - 79 - 81 - 85 -|86 - - - - - - -|' +
+      '85 - - - 81 - 79 -|78 - - 79 - - 81 -|79 - 78 - 74 - 73 -|74 - - - - - - -|' +
+      '86 - - 85 - - 81 -|85 - - - 86 - 90 -|91 - 90 - 86 - 85 -|81 - - - - - 79 -|' +
+      '78 - 81 - 86 - 85 -|81 - 79 - 78 - 74 -|73 - 74 - 78 - 73 -|74 - - - - - - -')
+  };
+  scores.kamiyo_ikusa = { bpm: 92, loop: true, harmony: scores.kamiyo.harmony, melody: scores.kamiyo.melody };
+  scores.wakare = { bpm: 56, loop: true, harmony: scores.kamiyo.harmony, melody: scores.kamiyo.melody };
+  scores.shoku = {
+    bpm: 104, loop: true,
+    harmony: chords('38,45,50|38,45,51|39,46,51|38,45,50|43,46,50|39,46,51|38,43,50|38,45,51|' +
+      '38,45,50|43,46,50|39,46,51|45,50,51|38,45,50|39,46,51|43,46,50|38,45,50'),
+    melody: rows('74 - 75 74 70 - 69 -|67 - 69 70 74 - - -|75 - 74 70 69 - 67 -|69 - 70 69 67 63 62 -|' +
+      '74 - 75 74 79 - 75 -|74 75 74 70 69 - 70 -|74 - - 75 - - 79 -|81 - 79 - 75 - 74 -|' +
+      '86 - 87 86 82 - 81 -|79 - 81 82 86 - - -|87 - 86 82 81 - 79 -|81 - 82 81 79 75 74 -|' +
+      '86 - 86 87 91 - 87 -|86 87 86 82 81 - 79 -|75 74 70 69 70 74 75 79|74 - - - 74 - - -')
+  };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   // 録音の曲を、音の部品ができたときに一度だけデコードしておく
@@ -528,13 +552,68 @@
     if (bar % 4 === 0 && beat === 0) [1, 2.76, 5.4].forEach((m, i) => voice(g, t, 2.2 - i * 0.5, { freq: hz(76) * m, wave: 'sine', vol: [0.05, 0.024, 0.01][i], attack: 0.002, hold: 0.03, cut: 9000 }));
   }
 
+  // 外伝「月が分かたれた夜」（86_twin.js）の編曲。mode 0 = kamiyo（静かな神話の夜）/ 1 = kamiyo_ikusa（影を祓う）/ 2 = wakare（別れ）。
+  //   低い持続音 ／ 笙ふうの合竹（高い音のかたまりが、ゆっくりふくらむ）／ 竜笛ふうの旋律（下からのしゃくり・息の音）／ 三線・箏ふうのつまびき ／ 鈴・神楽鈴 ／ 太鼓（mode 1 だけ）
+  function kamiArr(g, bar, beat, b, chord, melody, eighth, barTime, t, mode) {
+    const k = beat / 2, root = chord[0];
+    const pluck = (n, v, len) => {
+      voice(g, t, len, { freq: hz(n), wave: 'triangle', vol: v, attack: 0.002, hold: 0.05, cut: 5200, cutTo: 900 });
+      voice(g, t, len * 0.6, { freq: hz(n + 12), wave: 'square', vol: v * 0.2, attack: 0.002, hold: 0.04, cut: 6000, cutTo: 1500 });
+    };
+    const don = v => { tone(g, t, 0.4, 94, 0.28 * v, 'triangle', 40, 700); hiss(g, t, 0.08, 0.1 * v, 420, 'lowpass', 120); tone(g, t, 0.05, 180, 0.1 * v, 'sine', 90, 900); };
+    const ten = v => { tone(g, t, 0.09, 305, 0.1 * v, 'triangle', 232, 1800); hiss(g, t, 0.05, 0.06 * v, 1800, 'bandpass', 900); };
+    const suzu = v => [0, 0.045, 0.09].forEach((dl, i) => hiss(g, t + dl, 0.07, 0.03 * v * (1 - i * 0.2), 7600));      // 神楽鈴（しゃらん）
+    const rin = n => [1, 2.76, 5.4].forEach((m, i) => voice(g, t, 2.8 - i * 0.6, { freq: hz(n) * m, wave: 'sine', vol: [0.055, 0.026, 0.011][i], attack: 0.002, hold: 0.03, cut: 9000 }));
+    if (beat === 0) {
+      voice(g, t, barTime * 1.03, { freq: hz(root), wave: 'triangle', vol: mode === 2 ? 0.06 : 0.082, attack: 0.3, hold: 0.85, cut: 420 });
+      voice(g, t, barTime * 1.03, { freq: hz(root + 7), wave: 'sine', vol: 0.03, attack: 0.5, hold: 0.85, cut: 600 });
+      [chord[1] + 24, chord[2] + 24, root + 38, chord[1] + 36].forEach((n, i) => voice(g, t, barTime * 1.01, {
+        freq: hz(n), wave: i % 2 ? 'sawtooth' : 'triangle', vol: (mode === 1 ? 0.013 : 0.017) * (b ? 1.2 : 1),
+        attack: 0.9, hold: 0.8, cut: 2400, cutTo: 1500, detune: (i - 1.5) * 5
+      }));
+    }
+    if (beat % 2 === 0 && melody[k] !== null) {
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k] - (mode === 2 ? 12 : 0)), d = eighth * len * 0.97;
+      voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.1, attack: 0.07, hold: 0.8, cut: 3000, cutTo: 1700, detune: -3 });
+      voice(g, t, d, { freq: f, wave: 'sine', vol: 0.045, attack: 0.1, hold: 0.8, cut: 3400, detune: 6 });
+      voice(g, t, Math.min(0.12, d), { freq: f * 0.944, to: f, wave: 'triangle', vol: 0.034, attack: 0.012, cut: 2200 });
+      voice(g, t, Math.min(0.18, d), { noise: true, filter: 'bandpass', cut: Math.min(6500, f * 3), q: 2.4, vol: 0.02, attack: 0.03 });
+      if (b && mode !== 2) voice(g, t, d, { freq: f / 2, wave: 'triangle', vol: 0.03, attack: 0.09, hold: 0.7, cut: 1300 });
+    }
+    if (mode === 2) {      // 別れ: つまびきが、ぽつり、ぽつりと
+      if (beat % 4 === 0) pluck(chord[[0, 2, 1, 2][beat / 4]] + (beat === 8 ? 24 : 12), 0.06, eighth * 3.4);
+      if (bar % 4 === 0 && beat === 0) rin(74);
+      return;
+    }
+    if (mode === 0) {
+      if (beat === 0 || beat === 6 || beat === 8 || beat === 12) pluck(chord[[0, 0, 0, 2, 1, 0, 2][beat / 2]] + (beat === 8 ? 24 : 12), beat === 0 ? 0.075 : 0.055, eighth * 3);
+      if (bar % 2 === 0 && beat === 0) don(0.6);
+      if (bar % 4 === 0 && beat === 0) rin(74);
+      if (bar % 8 === 7 && beat === 12) suzu(1);
+      return;
+    }
+    if (beat % 2 === 0) {      // 影を祓う: 三線ふうの低音と、こまかいつまびき
+      const bn = root + [0, 0, 12, 0, 7, 0, 12, 7][k] - (root >= 45 ? 12 : 0);
+      voice(g, t, eighth * 0.9, { freq: hz(bn), wave: 'sawtooth', vol: 0.13, attack: 0.002, hold: 0.06, cut: 1600, cutTo: 420 });
+      pluck(chord[[0, 1, 2, 1, 2, 1, 0, 2][k]] + 12, k % 4 === 0 ? 0.06 : 0.045, eighth * 1.6);
+    }
+    if (beat === 0 || beat === 8) don(1);
+    if (b && (beat === 6 || beat === 14)) don(0.5);
+    if (beat === 4 || beat === 12) ten(0.9);
+    if (beat % 4 === 2) suzu(0.8);
+    if (bar % 4 === 3 && beat >= 12) ten(0.35 + (beat - 12) * 0.14);
+    if (bar % 4 === 0 && beat === 0) rin(74);
+  }
+
   // スタイルランクが高い間だけ、曲に重なる音（heat = 1: ランク S / 2: 紅蒼。ゲーム側から setHeat で切り替える）。
   //   1: 和音を 16 分音符で駆け上がる高い分散和音と、裏拍の細かいハイハット
   //   2: さらに、旋律を 1 オクターブ上で重ね、2 拍・4 拍に手拍子ふうの音、小節の頭にきらめき
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -557,6 +636,8 @@
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
+    if (name === 'kamiyo' || name === 'kamiyo_ikusa' || name === 'wakare') { kamiArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'wakare' ? 2 : name === 'kamiyo_ikusa' ? 1 : 0); return; }
+    if (name === 'shoku') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, b); if (beat === 0) tone(g, t, barTime * 0.9, hz(root - 12), 0.09, 'sawtooth', hz(root - 12), 300); return; }      // 蝕: 後半は「急」の刻み。低いうなりを足す
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
     if (name === 'mangrove') {
       if (beat % 2 === 0) {
@@ -1040,6 +1121,19 @@
         n(0.25, 0.26, 1800, 0, 'lowpass', 400); p(180, 60, 0.18, 0.2, 'triangle'); n(0.08, 0.14, 3000, 0.02, 'bandpass', 1200); break;
       case 'rumble':       // 遠い雷鳴: 低く、長く、ごろごろ
         n(2.0, 0.2, 500, 0, 'lowpass', 60); p(55, 30, 1.6, 0.14, 'triangle', 0.05); break;
+      // 外伝「月が分かたれた夜」（86_twin.js。2026-12-13）
+      case 'inori':        // 女神の祈り: 送りの輪がひらく（鈴の和音が、ふわりと上がる）
+        run([74, 78, 81, 86], 0.07, 0.6, 'sine', 0.06); p(hz(50), hz(50), 0.9, 0.03, 'sine'); n(0.25, 0.025, 7200, 0.05); break;
+      case 'ishi':         // 神の祈り: 囲い石を打つ（低い「どん」と、拍子木と、鈴ひとつ）
+        p(110, 46, 0.32, 0.26, 'triangle'); n(0.07, 0.12, 900, 0, 'lowpass', 200); p(1500, 1300, 0.05, 0.06, 'square', 0.03); p(hz(86), hz(86), 0.8, 0.045, 'sine', 0.06); break;
+      case 'kaeru':        // 留めた影が、光になって海へ帰る（高い鈴がふたつ）
+        p(hz(93), hz(93), 0.5, 0.045, 'sine'); p(hz(98), hz(98), 0.7, 0.03, 'sine', 0.07); break;
+      case 'koku':         // 刻がうつる（鐘）
+        p(hz(62), hz(62), 1.8, 0.085, 'sine'); p(hz(62) * 2.76, hz(62) * 2.76, 1.3, 0.03, 'sine'); p(hz(74), hz(74), 1.1, 0.045, 'sine', 0.28); break;
+      case 'shoku':        // 月が喰われる（低いうなりが沈む）
+        p(72, 36, 1.5, 0.28, 'sawtooth', 0, 600); n(1.3, 0.11, 300, 0, 'lowpass', 90); p(hz(51), hz(50), 1.7, 0.09, 'triangle', 0.1); break;
+      case 'musubi':       // 月の緒を結ぶ・月がかえる（鈴の駆け上がり）
+        run([74, 78, 81, 85, 86, 90], 0.06, 0.7, 'sine', 0.075); n(0.5, 0.04, 6400, 0.1); break;
       case 'twister':      // 海の竜巻: うなる風と、巻き上がる水の音
         n(1.4, 0.16, 300, 0, 'bandpass', 1400); n(1.2, 0.08, 2400, 0.2, 'bandpass', 800); p(110, 140, 1.2, 0.05, 'sawtooth', 0, 600); break;
     }
@@ -1057,7 +1151,8 @@
     'headshot', 'killcam', 'scope_in', 'scope_out', 'just', 'pierce',
     'taiko', 'drum_kick', 'firework_up', 'firework', 'drain',
     'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister',
-    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind'
+    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind',
+    'inori', 'ishi', 'kaeru', 'koku', 'shoku', 'musubi'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。

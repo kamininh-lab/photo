@@ -212,6 +212,47 @@
     scr.addEventListener('pointerup', dragEnd); scr.addEventListener('pointercancel', dragEnd);
   });
   window.addEventListener('blur', function () { dragId = null; I.drag.on = false; I.drag.dx = 0; I.drag.dy = 0; });
+  // 二人を同時に動かすステージ（第4章の外伝「月が分かたれた夜」。86_twin.js）のための、左右 2 本のスティック（2026-12-13）。
+  //   左 = W A S D ／ パッドの左スティック ／ 画面の左半分をなぞる。右 = 矢印キー ／ パッドの右スティック ／ 画面の右半分をなぞる。
+  //   I.twin() が { lx, ly, rx, ry }（どれも -1〜1。長さは 1 まで）を返す。ふだんの I.down は WASD と矢印を区別しないので、別に読む。
+  //   タッチは、I.twinOn が true のあいだだけ（86_twin.js が立てる）。指を置いた所がスティックのまん中になる（I.twinPad = 画面に描くための、指の位置）
+  var twinSim = null, twinPt = { l: null, r: null };
+  I.twinOn = false; I.twinPad = twinPt;
+  I.simTwin = function (o) { twinSim = o || null; };      // 動作確認用
+  I.twin = function () {
+    var o = { lx: 0, ly: 0, rx: 0, ry: 0 }, pads = navigator.getGamepads ? navigator.getGamepads() : [], i, p, d;
+    function dz(v) { return Math.abs(v) < 0.25 ? 0 : v; }
+    if (twinSim) return { lx: twinSim.lx || 0, ly: twinSim.ly || 0, rx: twinSim.rx || 0, ry: twinSim.ry || 0 };
+    o.lx = (kdown.KeyD ? 1 : 0) - (kdown.KeyA ? 1 : 0); o.ly = (kdown.KeyS ? 1 : 0) - (kdown.KeyW ? 1 : 0);
+    o.rx = (kdown.ArrowRight ? 1 : 0) - (kdown.ArrowLeft ? 1 : 0); o.ry = (kdown.ArrowDown ? 1 : 0) - (kdown.ArrowUp ? 1 : 0);
+    for (i = 0; i < pads.length; i++) {
+      p = pads[i]; if (!p || !p.axes || p.axes.length < 4) continue;
+      if (dz(p.axes[0]) || dz(p.axes[1])) { o.lx = dz(p.axes[0]); o.ly = dz(p.axes[1]); }
+      if (dz(p.axes[2]) || dz(p.axes[3])) { o.rx = dz(p.axes[2]); o.ry = dz(p.axes[3]); }
+    }
+    if (twinPt.l) { o.lx = twinPt.l.x; o.ly = twinPt.l.y; if (o.lx * o.lx + o.ly * o.ly < 0.05) o.lx = o.ly = 0; }      // 指を置いたまま、ほとんど動かしていない = 立ち止まる（祈り・石。指のふるえで とぎれないように）
+    if (twinPt.r) { o.rx = twinPt.r.x; o.ry = twinPt.r.y; if (o.rx * o.rx + o.ry * o.ry < 0.05) o.rx = o.ry = 0; }
+    d = Math.sqrt(o.lx * o.lx + o.ly * o.ly); if (d > 1) { o.lx /= d; o.ly /= d; }
+    d = Math.sqrt(o.rx * o.rx + o.ry * o.ry); if (d > 1) { o.rx /= d; o.ry /= d; }
+    return o;
+  };
+  window.addEventListener('DOMContentLoaded', function () {
+    var scr = document.getElementById('screen'); if (!scr) return;
+    function side(e) { var r = scr.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? 'l' : 'r'; }
+    function end(e) { if (twinPt.l && twinPt.l.id === e.pointerId) twinPt.l = null; if (twinPt.r && twinPt.r.id === e.pointerId) twinPt.r = null; }
+    scr.addEventListener('pointerdown', function (e) {
+      if (!I.twinOn || e.pointerType !== 'touch') return;
+      var k = side(e), r = scr.getBoundingClientRect();
+      if (!twinPt[k]) twinPt[k] = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0, u: (e.clientX - r.left) / (r.width || 1), v: (e.clientY - r.top) / (r.height || 1) };
+    });
+    scr.addEventListener('pointermove', function (e) {
+      var q = twinPt.l && twinPt.l.id === e.pointerId ? twinPt.l : twinPt.r && twinPt.r.id === e.pointerId ? twinPt.r : null; if (!q) return;
+      var rad = (scr.getBoundingClientRect().width || 1) * 0.07, x = (e.clientX - q.ox) / rad, y = (e.clientY - q.oy) / rad, d = Math.sqrt(x * x + y * y);
+      if (d > 1) { x /= d; y /= d; } q.x = x; q.y = y;
+    });
+    scr.addEventListener('pointerup', end); scr.addEventListener('pointercancel', end);
+  });
+  window.addEventListener('blur', function () { twinPt.l = null; twinPt.r = null; });
   // タッチ操作ボタン
   window.addEventListener('DOMContentLoaded', function () {
     var box = document.getElementById('touch'); if (!box) return;
