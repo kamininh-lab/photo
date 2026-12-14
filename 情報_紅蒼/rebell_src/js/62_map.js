@@ -129,7 +129,7 @@
       INFO: [
         { name: '与論港', dx: -96, dy: 56, title: '与論港', sub: 'YORON PORT  -  FERRY PIER', desc: ['島の西にある、フェリーの港。', '鹿児島・奄美と、沖縄を結ぶ船が着く。'] },
         { name: '茶花', dx: 104, dy: 14, title: '茶花', sub: 'CHABANA  -  MAIN TOWN', desc: ['島でいちばん大きな集落。', '役場や店があつまる、島の中心。'] },
-        { name: '与論城跡', dx: -56, dy: 78, title: '与論城跡', sub: 'YORON CASTLE RUINS', desc: ['島の南の高台に残る、琉球式の城あと。', '石垣のそばに、二つの神社が立つ。'] },
+        { name: '与論城跡', dx: -56, dy: 78, title: '与論城跡', sub: 'YORON CASTLE RUINS', desc: ['琉球の北山王の三男が築いたと伝わる、未完成の城。', '伏せた龍の形と言われる石垣と、二つの神社が残る。'] },
         { name: '赤崎鍾乳洞', dx: 56, dy: 80, title: '赤崎鍾乳洞', sub: 'AKASAKI LIMESTONE CAVE', desc: ['島の南東、台地の下にのびる鍾乳洞。', 'サンゴの石灰岩が、長い時間をかけて作った。'] },
         { name: '百合ヶ浜', dx: 0, dy: 74, title: '百合ヶ浜', sub: 'YURIGAHAMA  -  PHANTOM BEACH', desc: ['大金久海岸の沖に、春から夏の', '大潮の干潮のときだけ現れる、白い砂浜。'] }
       ],

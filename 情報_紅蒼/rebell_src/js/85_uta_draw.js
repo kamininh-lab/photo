@@ -359,7 +359,7 @@
     U.T(F, '第4章　YORON ISLAND', 960, 430, 64, '#bfe4ff', 'center', U.MIN || U.font, OL, 8);
     U.T(F, '完', 960, 560, 120, '#ffffff', 'center', U.MIN || U.font, OL, 10);
     F.globalAlpha = Math.min(1, Math.max(0, (t - 100) / 50));
-    U.T(F, '門は、半ば開いた。　―― 二つの月の物語は、つづく', 960, 660, 34, '#e0e6ff', 'center', U.SERIF || U.font, OL, 5);
+    U.T(F, '光は、道の島を北へ。　―― 二つの月の物語は、つづく', 960, 660, 34, '#e0e6ff', 'center', U.SERIF || U.font, OL, 5);      // 2026-12-15: 前は「門は、半ば開いた。」。次の章（大隅）へつながる一言に
     if (t > 120 && (t >> 5) % 2) U.T(F, 'ENTER', 960, 1030, 30, '#6a6490', 'center', U.font, OL, 4);
     F.globalAlpha = 1;
   };
