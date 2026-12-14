@@ -15,6 +15,16 @@
   ・会話の顔（シートの「表情アイコン」5 枚: 通常・憤怒・蔑み・驚愕・損傷）も切り出す。こちらは金色に替えてから入れる（会話の兜の騎士 = 黒瀬）。
     会話の帯の顔の枠（450x306）に合わせ、300x204 の透明な絵のまん中に置く。
   ・基準点は足もと: 下から 1/4 の高さまでの画素の、左右のまん中。
+
+2026-12-14 の要望（原文）:「帝国騎士のドット絵を更新して。"…\\art\\source\\帝国\\帝国騎士_ドット絵と動作プレビュー"」
+  動く絵（frames）は、ユーザーが描き直した「帝国騎士_96コマ_ゲーム用.png」から切り出すようにした（CELLS。上の SEC・MAP・cut_one は、もう使っていない）。
+  シートは紅・蒼の 96 コマと同じ決まり（make_sprites.py）: 128x96 のマスが 8 列 x 12 行・24 の動き x 4 コマ・足もとはマスの (64, 87)。
+  並び（同じフォルダの「帝国騎士_動作プレビュー.html」の moves）:
+    0 待機 / 4 戦闘構え / 8 重歩 / 12 疾走 / 16・20 跳躍（20〜23 は着地にも）/ 24 急追 / 28 急停止 / 32 防御 / 36 受け流し / 40 防御前進 / 44 盾打ち /
+    48 被弾 / 52 吹き飛び / 56 崩落 / 60 復帰 / 64 横薙ぎ / 68 重撃 / 72 闇払い / 76 盾回転撃 / 80 帝国敬礼 / 84 捕捉 / 88 瘴気解放 / 92 衝撃波
+  描く大きさは前と同じ 0.5 倍（紅・蒼と同じ。背丈は約 36 ドットで、紅・蒼と同じくらい。前の絵は約 40 ドット）。
+  組の名前とコマの数は前のまま（黒瀬は紅の技表、追っ手の隊長・兵は 54_kcaptain.js が番号で取る）。シートに無い動きは、近いコマで代わりにした（CELLS の注）。
+  会話の顔（faces）は、前のシート（4093653F）の表情アイコンのまま。
 """
 import os, sys, io, base64, json
 import numpy as np
@@ -23,7 +33,7 @@ import sprite_tools as T
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = '4093653F-1E48-442D-8916-FB8026D8FA5F.png'
+SHEET = os.path.join('帝国', 'imperial-knight-sprites.png')      # もとの名前 4093653F-….png（2026-11-30 のフォルダ整理で改名）
 OUT = os.path.join(HERE, 'js', '09_kknight_art.js')
 UP = 2      # シートの 1 ドットを何倍にして並べるか
 
@@ -71,6 +81,54 @@ MAP = {
     'knock': [('knock', 1), ('knock', 2)], 'defeat': [('defeat', 0), ('defeat', 1), ('defeat', 2)], 'patrol': [('patrol', 0), ('patrol', 1), ('patrol', 2)],
     'taunt': [('taunt', 0), ('taunt', 1)], 'kneel': [('stagger', 1), ('getup', 0)],
 }
+
+
+# ---- 2026-12-14 の 96 コマ: 組の名前 → [マスの番号 …]（数は前の MAP と同じ）----
+NEW_SHEET = os.path.join('帝国', '帝国騎士_ドット絵と動作プレビュー', '帝国騎士_96コマ_ゲーム用.png')
+CW, CH, FOOT = 128, 96, 87
+CELLS = {
+    'idle': [0, 1, 2, 3], 'stance': [4, 5, 6], 'walk': [8, 9, 10, 11], 'run': [12, 13, 14, 15],
+    'stop': [28], 'slide': [28, 29], 'dash': [24, 25, 26], 'dodge': [25, 26], 'pursue': [24, 25, 26, 27], 'step': [24, 26],
+    'jump': [16, 17, 18, 19, 21], 'djump': [19, 18, 19], 'land': [22, 23, 4],
+    'airatk': [65, 66, 67],          # シートに空中の技は無い → 横薙ぎで代わり
+    'atk': [64, 65, 66, 70, 68],     # 横薙ぎ 3 コマ + 重撃の振り下ろし・溜め
+    'combo': [72, 73, 74, 75],       # 闇払い（低く薙ぐ）
+    'moon': [69, 70, 71],            # 重撃: 振りかぶる → 振り下ろす → 地面へ
+    'senpu': [76, 77, 78, 79], 'spin': [77, 78, 79],      # 盾回転撃
+    'leap': [16, 18, 69, 71],        # 跳びかかり: かがむ → 跳ぶ → 振りかぶる → 叩きつける
+    'awaken': [88, 89, 90, 91],      # 瘴気解放
+    'wave': [92, 93, 94],            # 衝撃波
+    'thrust': [7, 26],               # シートに突きは無い → 低い構え → 急追（突っこむ）で代わり（弩の騎士の狙いも、このコマ）
+    'guard': [32, 33], 'bash': [44, 45, 46, 47], 'chase': [40, 41, 42],      # 防御 / 盾打ち / 防御前進
+    'hurt': [48, 49], 'hurtbig': [50, 51], 'knock': [52, 53], 'defeat': [55, 58, 59],
+    'down': [59, 58, 60], 'kneel': [57, 62],      # ひざをつく（崩落の 2 コマめ）→ 立ち上がりかけ（復帰）
+    'event': [81, 82], 'taunt': [84, 85], 'patrol': [80, 81, 82],      # 帝国敬礼 / 捕捉（目が光る）
+}
+
+
+def new_frames():
+    """96 コマのシートから CELLS のコマを切り出し、1 枚に詰める。基準点はマスの足もと（どのコマも同じ点）"""
+    a = np.asarray(Image.open(os.path.join(SOURCE_ART, NEW_SHEET)).convert('RGBA')).copy()
+    al = a[..., 3].astype(int); al = np.where(al < 24, 0, np.where(al >= 208, 255, (al + 8) // 16 * 16))
+    a[..., 3] = al.astype(np.uint8); a[al == 0] = 0
+    cols = np.nonzero((a[0:CH, 0:CW, 3] > 0)[FOOT - 5:FOOT].any(axis=0))[0]
+    ax = int(round((cols[0] + cols[-1]) / 2.0))      # 待機の 1 コマめの両足のまん中
+    cells = {}
+    for ns in CELLS.values():
+        for n in ns:
+            if n in cells: continue
+            c = a[(n // 8) * CH:(n // 8 + 1) * CH, (n % 8) * CW:(n % 8 + 1) * CW]
+            ys, xs = np.nonzero(c[..., 3] > 0); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+            cells[n] = (Image.fromarray(c[y0:y1, x0:x1].copy(), 'RGBA'), ax - int(x0), FOOT - int(y0))
+    W = 1024; x = y = 1; rowh = 0; pos = {}
+    for n in sorted(cells, key=lambda k: -cells[k][0].height):
+        im = cells[n][0]
+        if x + im.width + 1 > W: x = 1; y += rowh + 1; rowh = 0
+        pos[n] = (x, y); x += im.width + 1; rowh = max(rowh, im.height)
+    atlas = Image.new('RGBA', (W, y + rowh + 1), (0, 0, 0, 0))
+    for n, (im, ox, oy) in cells.items(): atlas.paste(im, pos[n])
+    frames = {g: [[pos[n][0], pos[n][1], cells[n][0].width, cells[n][0].height, cells[n][1], cells[n][2]] for n in ns] for g, ns in CELLS.items()}
+    return atlas, frames, len(cells)
 
 
 def to_gold(rgba):
@@ -138,27 +196,10 @@ def foot(rgba):
 
 def main():
     chk = sys.argv[1] if len(sys.argv) > 1 else None
-    a = T.load(os.path.join(SOURCE_ART, SHEET))
-    cuts = cut_all(a)
-    # 使うコマを 1 枚に並べる（棚づめ）
-    used = {}
-    for g, lst in MAP.items():
-        for s, i in lst: used[(s, i)] = None
-    tiles = []
-    for (s, i) in used:
-        f = cuts[s][min(i, len(cuts[s]) - 1)]
-        if f is None: raise SystemExit('empty frame %s %d' % (s, i))
-        im = Image.fromarray(f, 'RGBA'); im = im.resize((im.width * UP, im.height * UP), Image.NEAREST)
-        cx, h = foot(f)
-        tiles.append(((s, i), im, cx * UP, h * UP))
-    W = 1024; x = y = rowh = 0; pos = {}
-    for key, im, ox, oy in tiles:
-        if x + im.width > W: x = 0; y += rowh + 1; rowh = 0
-        pos[key] = (x, y, im.width, im.height, ox, oy); x += im.width + 1; rowh = max(rowh, im.height)
-    atlas = Image.new('RGBA', (W, y + rowh + 1), (0, 0, 0, 0))
-    for key, im, ox, oy in tiles: atlas.paste(im, pos[key][:2])
-    frames = {g: [list(pos[(s, i)]) for s, i in lst] for g, lst in MAP.items()}
-    buf = io.BytesIO(); atlas.save(buf, 'WEBP', lossless=True)
+    atlas, frames, ntiles = new_frames()      # 2026-12-14: 96 コマのシートから（前の cut_all・MAP は使わない）
+    q = atlas.quantize(colors=256, method=Image.FASTOCTREE, dither=Image.NONE)      # 2026-12-14: 色を 256 に減らして軽く（96 コマの絵は色が多い）
+    arr = np.asarray(q.convert('RGBA')).copy(); arr[arr[..., 3] == 0] = 0
+    buf = io.BytesIO(); Image.fromarray(arr, 'RGBA').save(buf, 'WEBP', lossless=True, quality=100, method=6)
     # 会話の顔: シートの「表情アイコン」（左下。1 枚 約 77x104、88 ドットおき）
     faces = {}
     src = Image.open(os.path.join(SOURCE_ART, SHEET)).convert('RGBA')
@@ -172,16 +213,16 @@ def main():
         cv = Image.new('RGBA', (300, 204), (0, 0, 0, 0)); cv.paste(Image.fromarray(al, 'RGBA'), ((300 - al.shape[1]) // 2, 0))
         b2 = io.BytesIO(); cv.save(b2, 'WEBP', quality=86); faces[name] = 'data:image/webp;base64,' + base64.b64encode(b2.getvalue()).decode()
     js = ('// make_kknight.py が作るファイル（手で編集しない）。外伝で操作する、騎士だったころの黒瀬の絵と、追っ手の隊長の絵（帝国騎士のスプライトシートから。色はシートのまま）\n'
-          '// 1 コマ = [x, y, 幅, 高さ, 基準 x, 基準 y]（足もと）。紅・蒼と同じく 0.5 倍で描く（シートの 1 ドット = ゲームの 1 ドット）。faces = 会話の顔（金色に替えたもの）\n'
+          '// 1 コマ = [x, y, 幅, 高さ, 基準 x, 基準 y]（足もと）。紅・蒼と同じく 0.5 倍で描く。2026-12-14 からユーザーが描き直した 96 コマ。faces = 会話の顔（前のシートの表情を金色に替えたもの）\n'
           'window.REBELL_KKNIGHT = { img: "data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode() + '", frames: ' + json.dumps(frames, separators=(',', ':')) + ',\n'
           '  faces: ' + json.dumps(faces, separators=(',', ':')) + ' };\n')
     open(OUT, 'w', encoding='utf-8', newline='\n').write(js)
-    print('wrote', OUT, atlas.size, len(tiles), 'tiles', len(js) // 1024, 'KB')
+    print('wrote', OUT, atlas.size, ntiles, 'tiles', len(js) // 1024, 'KB')
     if chk:
         os.makedirs(chk, exist_ok=True)
         # 確認: 組ごとに、基準点（赤い点）つきで並べる
         rows = []
-        for g, lst in MAP.items():
+        for g, lst in CELLS.items():
             ims = [atlas.crop((p[0], p[1], p[0] + p[2], p[1] + p[3])) for p in frames[g]]
             hh = max(im.height for im in ims) + 20; ww = sum(im.width + 12 for im in ims) + 90
             r = Image.new('RGB', (ww, hh), (24, 24, 40)); d = ImageDraw.Draw(r); d.text((2, 2), g, fill=(255, 255, 0)); xx = 90
