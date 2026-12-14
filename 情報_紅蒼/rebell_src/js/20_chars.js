@@ -49,7 +49,7 @@
   };
   // 外伝（騎士だったころの黒瀬）の絵: 帝国騎士のシートのコマ（09_kknight_art.js）。
   //   R.SPR.kknight = 黒瀬（紫の光を金色に替えたもの。紅と同じ組の名前）、R.SPR.kcap = 追っ手の隊長（シートの色のまま。54_kcaptain.js）
-  R.STAND.kknight = { idle: { i: 0, knee: 24, neck: 62, len: 132 }, stance: { i: 1, knee: 24, neck: 60, len: 76 } };
+  R.STAND.kknight = { idle: { i: 0, knee: 15, neck: 57, len: 132 }, stance: { i: 1, knee: 15, neck: 55, len: 76 } };      // 2026-12-14: 96 コマの絵（背丈 73。前は 80）に合わせた
   function goldify(img) {      // 紫の光（赤と青が強く、緑が弱い、明るい画素）を金色に（make_kknight.py の to_gold と同じ式）
     var c = R.mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
     var d = g.getImageData(0, 0, c.width, c.height), a = d.data, i, r, gg, b, l;

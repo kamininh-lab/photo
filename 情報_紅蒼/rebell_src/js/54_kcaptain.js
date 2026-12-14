@@ -1,5 +1,6 @@
 // 外伝「黒き騎士の離反」のボス: 追っ手の隊長（帝国騎士）。開聞岳の山頂で紅と蒼を見逃した騎士の、昔の姿（2026-12-02 の答え「追っ手の隊長として戦う」）。
 // 絵は帝国騎士のスプライトシートのコマ（09_kknight_art.js。R.SPR.kcap = シートの色のまま。20_chars.js が読み込む）。
+//   2026-12-14: ユーザーが描き直した 96 コマ（make_kknight.py の CELLS）に。組の名前と番号は前のまま。盾打ち（MV.bash）は、シートの「盾打ち」のコマに替えた。
 //   コマはシートの 1 ドットを 2 倍にして並べてあるので、0.5 倍で描く（シートの 1 ドット = ゲームの 1 ドット）。
 //
 // 戦い方（どれも、前ぶれの「！」を見てから対処できる。技の名前と中身は私の解釈）:
@@ -308,7 +309,8 @@
     else if (e.y > X.deathY(e.x)) { e.y = GY; e.vy = 0; }
   }
   function init(e) {
-    e.w = 18; e.h = 40; e.hp = e.max = HP; e.exp = 240; e.armor = true;
+    e.w = 18; e.h = 36; e.hp = e.max = HP;      // 2026-12-14: 帝国騎士の絵を 96 コマに替え、背丈が約 40 → 36 ドットになったので、高さも合わせた
+    e.exp = 240; e.armor = true;
     e.phase = 1; e.st = 'intro'; e.stT = 0; e.cd = 60; e.q = {}; e.mv = null; e.mvName = ''; e.last = '';
     e.gHits = 0; e.gT = 0; e.gp = 0; e.trail = []; e.fr = null; e.warn = false; e.pending = false; e.animT = 0; e.fade = 0;
     e.onHit = onHit; e.afterHit = afterHit; e.onKill = onKill; e.upd = update; e.draw = draw;
@@ -358,7 +360,7 @@
   //   弩の騎士（kbow）: 間合いを取り、赤い線で狙ってから太矢を撃つ。騎士の構え（受け流し）で、撃ち返せる
   //   重装の騎士（kheavy）: 大きく、ひるまない。叩き割り（両側へ衝撃波）。重い一撃を重ねると体勢が崩れる。フラッシュも効く
   MV.bash = {      // 盾で殴る（吹き飛ばす）
-    seq: [[0, 'guard', 0], [14, 'thrust', 1], [26, 'stance', 0]], warn: 14, hits: [[14, 20, [0, -36, 34, 34], 10, 1]],
+    seq: [[0, 'bash', 0], [8, 'bash', 1], [14, 'bash', 2], [20, 'bash', 3], [26, 'stance', 0]], warn: 14, hits: [[14, 20, [0, -36, 34, 34], 10, 1]],
     lunge: [[14, 4.2]], snd: [[13, 'guard']], rec: 22, dur: 34, cd: [40, 30]
   };
   MV.aim = {      // 弩で狙って撃つ: 赤い線で狙う → 線が止まる → 撃つ
@@ -452,7 +454,7 @@
     initSoldier(e);
     if (type === 'kshield') { e.kind = 'shield'; e.hp = e.max = 230; e.exp = 46; e.tint = '#c8902a'; e.voice = (e.voice + 1) % 4; }
     else if (type === 'kbow') { e.kind = 'bow'; e.hp = e.max = 120; e.exp = 40; e.tint = '#c8283c'; e.noGuard = true; }
-    else { e.kind = 'heavy'; e.hp = e.max = 460; e.exp = 90; e.tint = '#5c6270'; e.noGuard = true; e.K = 0.64; e.w = 24; e.h = 52; e.dmgMul = 0.9; e.post = 0; }
+    else { e.kind = 'heavy'; e.hp = e.max = 460; e.exp = 90; e.tint = '#5c6270'; e.noGuard = true; e.K = 0.64; e.w = 24; e.h = 46; e.dmgMul = 0.9; e.post = 0; }
     return true;
   }
   // 黒瀬のフラッシュ（57_dungeon.js）: 兵は目がくらんでひざをつく。隊長は盾の構えが崩れるだけ
