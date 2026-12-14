@@ -19,6 +19,11 @@
 //     版の番号は 3 ビットなので、次の版 7 が最後。その先は、頭の形を考え直すこと。
 //   2026-12-13（第5章のマップを足したとき）: 版は 6 のまま。進み具合 prog に 7 = 第5章のマップ を足した（3 ビットの最後の空き。前のコードは、そのまま読める）。
 //     第5章のマスは 6 つ＋外伝のマス（at は 0〜6。3 ビットに入る）。prog は、これで 0〜7 をぜんぶ使った。第6章のマップを足すときは、版を上げて prog を広げること。
+//   2026-12-14（与論城跡の面の進みをコードに入れたとき）: 版は 6 のまま、長い形（28 文字 = 140 ビット。FORM の '6x'）を足した。版 6 の 120 ビットには空きが無いので、
+//     うしろに 20 ビット（seal 3 = 与論城跡で封じた面の数 0〜4 ／ rsv 17 = 空き。いまは 0）を足して、確認用 7 ビットをそのあとに置く。版の番号は使わず、長さ（24 か 28）で見分ける。
+//     長い形で作るのは、面の進みがあるとき（seal が 1 以上）だけ。進みが無いときは、今までどおり 24 文字。24 文字のコードは、どれもそのまま読める。
+//     面の進みそのものは 83_seal.js が localStorage の rebell_seal_v1 に持っていて、ここからは R.SealProg（get・rec・set）で読み書きする。
+//     rsv の 17 ビットは、ほかのステージの途中の進みを入れたくなったときに使える（長さは 28 文字のまま）。
 //   2026-12-07: 読むときに頭の「RB」を消していたのを直した。第4章のマップの 5 つめのマス（百合ヶ浜）・Lv 17 以上だと、本物のコードが RB で始まり、
 //     2 文字消されて読めなかった（この端末の自動セーブも「つづきから」に出なかった）。コードの形は変えていない（今までのコードは、どれもそのまま読める）。
 (function () {
@@ -31,8 +36,9 @@
   var HEAD4 = [['ver', 3], ['prog', 3], ['at', 3], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
   var FORM = { 1: { nst: 8, chk: 11, len: 14 }, 2: { nst: 9, chk: 8, len: 14 }, 3: { nst: 10, chk: 9, packs: [['rk', 0, 10, 26]], len: 14 }, 4: { nst: 15, chk: 6, packs: [['rk', 0, 15, 39]], len: 16, head: HEAD4 },
     5: { nst: 22, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 7, 19]], len: 20, head: HEAD4 },
-    6: { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 24, head: HEAD4 } };      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
-  function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packs) { FORM[v].packs.forEach(function (q) { F.push([q[0], q[3]]); }); return F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
+    6: { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 24, head: HEAD4 },
+    '6x': { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 28, head: HEAD4, tail: [['seal', 3], ['rsv', 17]] } };      // '6x' = 版 6 の長い形（2026-12-14。ステージの途中の進みが入る。頭の版の番号は 6 のまま、長さで見分ける）      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
+  function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packs) { FORM[v].packs.forEach(function (q) { F.push([q[0], q[3]]); }); return FORM[v].tail ? F.concat(FORM[v].tail) : F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
   function pack(d, s, n) { var v = 0; for (var k = s + n - 1; k >= s; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
   function unpack(d, v, s, n) { for (var k = s; k < s + n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
 
@@ -45,6 +51,7 @@
     var d = { ver: VER, prog: prog, at: clampI(G.map ? G.map.at : 0, 0, 7),
       lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
+    d.seal = R.SealProg ? clampI(R.SealProg.get(), 0, 4) : 0;      // 与論城跡で封じた面の数（途中で戻ったときの続き。0 = 進みなし）
     return d;
   }
   function check(bits, n) {      // 確認用（打ちまちがい・写しまちがいを見つける）。n = ビット数（11 なら 2039、9 なら 509、8 なら 251、7 なら 127、6 なら 61 で割ったあまり）
@@ -53,31 +60,32 @@
     return h;
   }
   function encode(d) {
-    var bits = [], F = FORM[VER];
-    d.ver = VER;
+    var key = d.seal > 0 ? '6x' : VER, bits = [], F = FORM[key];      // 面の進みがあるときだけ、長い形（28 文字）
+    d.ver = VER; d.seal = d.seal > 0 ? Math.min(4, d.seal | 0) : 0; d.rsv = 0;
     if (F.packs) F.packs.forEach(function (q) { d[q[0]] = pack(d, q[1], q[2]); });
-    fields(VER).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push(Math.floor(d[f[0]] / Math.pow(2, b)) % 2); });      // ランクの 39 ビットは 32 ビットをこえるので、>> を使わない
+    fields(key).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push(Math.floor(d[f[0]] / Math.pow(2, b)) % 2); });      // ランクの 39 ビットは 32 ビットをこえるので、>> を使わない
     var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
     for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
-    return s.match(/.{1,4}/g).join('-');      // 版 6 は 4-4-4-4-4-4
+    return s.match(/.{1,4}/g).join('-');      // 版 6 は 4-4-4-4-4-4（長い形は、もう 1 組）
   }
   function decode(code) {
     var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '');      // 2026-12-07: 頭の「RB」を消していたのをやめた（RB で始まる本物のコードが 18 文字になり、読めなかった）
-    if (s.length !== 14 && s.length !== 16 && s.length !== 20 && s.length !== 24) return { err: 'コードは 24 文字です（いま ' + s.length + ' 文字）。前の版の 20 文字のコードも使えます。' };
+    if (s.length !== 14 && s.length !== 16 && s.length !== 20 && s.length !== 24 && s.length !== 28) return { err: 'コードは 24 文字か 28 文字です（いま ' + s.length + ' 文字）。前の版の 20 文字のコードも使えます。' };
     var bits = [], k, j;
     for (k = 0; k < s.length; k++) {
       var v = AB.indexOf(s.charAt(k));
       if (v < 0) return { err: '「' + s.charAt(k) + '」はコードに使わない文字です。0・O・1・I は入りません。' };
       for (j = 4; j >= 0; j--) bits.push((v >> j) & 1);
     }
-    var ver = bits[0] * 4 + bits[1] * 2 + bits[2], F = FORM[ver];
+    var ver = bits[0] * 4 + bits[1] * 2 + bits[2], key = ver === 6 && s.length === 28 ? '6x' : ver, F = FORM[key];
     if (!F) return { err: 'このゲームの版では読めないコードです。' };
     if (F.len !== s.length) return { err: 'コードの長さが合いません。写しまちがいがないか、確かめてください。' };
     var NB = F.len * 5, nb = NB - F.chk, body = bits.slice(0, nb), c = 0; for (k = nb; k < NB; k++) c = c * 2 + bits[k];
     if (check(body, F.chk) !== c) return { err: 'コードがちがうようです。もう一度、写しまちがいがないか確かめてください。' };
     var d = {}, pos = 0;
-    fields(ver).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
+    fields(key).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
+    if (F.tail) { if (d.seal > 4) d.seal = 0; delete d.rsv; }      // rsv は、いまは読まない（先の版が何か入れていても、進み具合はそのまま読める）
     if (F.packs) F.packs.forEach(function (q) { unpack(d, d[q[0]], q[1], q[2]); delete d[q[0]]; });
     for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 古い版のコードには、あとから足したステージのランクが無い
     if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog >= 5 ? 1 : 0; d.ch4 = d.prog >= 6 ? 1 : 0; d.ch5 = d.prog >= 7 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に（ch4 = 第4章のマップにいた、ch5 = 第5章のマップにいた）
@@ -96,6 +104,7 @@
   }
   // コードの進み具合で、ゲームを始める（全体マップから）
   function apply(d) {
+    var sp = R.SealProg ? R.SealProg.rec() : null;      // この端末に残っている、与論城跡の面の進み（newGame が消すので、先に読む）
     R.newGame();      // G.pl を作りなおす（Lv 1）。そのあとで、数字をのせる
     var p = G.pl, lv = d.lv + 1;
     p.lv = lv; p.exp = d.exp; p.potions = d.pot; p.crystals = d.cry;
@@ -103,6 +112,9 @@
     G.unlocked = d.unl; G.ranks = {};
     for (var k = 0; k < NST; k++) if (d['r' + k]) G.ranks[k] = RK[d['r' + k]];
     G.ch2Open = !!d.ch2; G.helpT = 0;
+    // 与論城跡の面の進み（2026-12-14）: 長いコードなら、コードの数に合わせる（この端末に同じ面の記録があれば、成績と TIME はそれを使う）。
+    //   短いコードには進みが入っていない。与論城跡がまだクリアされていないコードなら、この端末に残っている進みをそのまま使う（進みを入れる前に作ったコードで、消してしまわないように）
+    if (R.SealProg) R.SealProg.set(d.seal > 0 ? d.seal : (sp && !d.r19 ? sp.lv : 0), sp);
     var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (k !== 11 && d['r' + k]) c3 = true;      // 11 = 外伝（第3章の前。クリアしていても、第3章に来たとは限らない）
     if (c3) { G.pro3Seen = true; G.honokaMet = true; }      // 第3章まで来ていたら、プロローグとほのかとの出会いは見たことにする
     if (d.ch5) G.pro5Seen = true;      // 第5章のマップにいたなら、プロローグは見たことにする
@@ -160,7 +172,7 @@
       var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
       css(c, 'font:700 min(26px, 3.9vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
       panel.appendChild(c);
-      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコードを入力」に、このコードを入れてください。この端末では、自動でセーブされています。';
+      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコードを入力」に、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みが入っているので、コードがいつもより 4 文字長くなっています）' : '');
       css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
       var cp = button('コピーする', function () {
         var done = function () { cp.textContent = 'コピーしました'; };
@@ -169,7 +181,7 @@
       panel.appendChild(cp); panel.appendChild(button('閉じる', closeBox));
     } else {
       h.textContent = 'つづきコードを入力'; panel.appendChild(h);
-      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC-W8DJ'; inp.maxLength = 36;
+      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC-W8DJ'; inp.maxLength = 44;
       css(inp, 'width:100%;box-sizing:border-box;font:700 min(24px, 3.7vw) Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
       panel.appendChild(inp);
       msg = document.createElement('div'); css(msg, 'min-height:1.7em;font-size:14px;color:#ffb8c0;'); panel.appendChild(msg);
