@@ -3,6 +3,10 @@
 切り方は mako_sheet.py と同じ（背景の紺とちがう点を拾い、いちばん大きなかたまりだけ残す。外側に 1 点の濃い紺のふち）。
 大きさ: 待機の背丈を 62 点にそろえる（ゲームでは 0.5 倍で描くので、背丈 約 31 ドット。紅・蒼より少し小さい。2026-12 の要望どおり）。
 箱はシートを 2000x1500 に縮めて見たときの位置。
+
+2026-12-15: ユーザーが描き直した 96 コマのシート（art/source/仲間/大倉咲_ドット絵と動作プレビュー/大倉咲_96コマ_ゲーム用.png。
+1 マス 128x96・8 列 12 段、24 の動き × 4 コマ、足もとの基準点はマスの (64, 87)）から取る（build）。組は前と同じ idle・walk。
+背丈 74 を前の絵の背丈（約 63）にそろえて K 倍に縮める（ゲームで描く倍率は前のまま）。前のシートからの切り出しは build_old に残した。
 """
 import os
 import numpy as np
@@ -10,7 +14,7 @@ from PIL import Image
 import mako_sheet as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'saki-sprites-motion.png')      # もとの名前は IMG_0660.PNG
+SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', '仲間', 'saki-sprites-motion.png')      # もとの名前は IMG_0660.PNG
 TARGET_H = 62
 BOXES = {
     'idle': [(85, 65, 215, 285), (275, 65, 405, 285), (460, 65, 595, 285), (650, 65, 780, 285)],
@@ -28,7 +32,33 @@ def cut(a, box):
     return rgba
 
 
+# ---- 2026-12-15: 描き直した 96 コマのシート ----
+NEW_SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', '仲間', '大倉咲_ドット絵と動作プレビュー', '大倉咲_96コマ_ゲーム用.png')
+CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
+K = 0.85      # 背丈 74 → 63（前の絵と同じ）
+# シートの動き: 0-3 待機 / 4-7 支援の構え / 8-11 歩行 / 12-15 疾走 / 16-23 ジャンプ / 24-27 ダッシュ / 28-31 浮遊 / 32-35 挨拶 / 36-39 驚き /
+#   40-43 困惑 / 44-47 応援 / 48-51 双眼鏡 / 52-55 スキャン / 56-59 ペンギン / 60-63 トカゲ / 64-67 被弾 / 68-71 ひざまずく / 72-75 復帰 /
+#   76-79 安堵 / 80-83 魚群 / 84-87 クラゲ / 88-91 ウミガメの盾 / 92-95 イルカ
+CELLS = {'idle': [0, 1, 2, 3], 'walk': [8, 9, 10, 11]}
+
+
 def build():
+    import make_midboss as MB, sprite_tools as T
+    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    frames = {}
+    for name, ns in CELLS.items():
+        got = []
+        for n in ns:
+            cell = a[(n // 8) * CH:(n // 8 + 1) * CH, (n % 8) * CW:(n % 8 + 1) * CW].copy()
+            cell[cell[..., 3] < 40] = 0
+            sm = MB.shrink(cell, K); kx, ky = sm.shape[1] / float(CW), sm.shape[0] / float(CH)
+            img, (dx, dy) = T.trim(sm)
+            got.append({'img': img, 'ox': int(round(FOOT_X * kx)) - dx, 'oy': int(round((FOOT_Y + 1) * ky)) - dy, 'off': 0})
+        frames[name] = got
+    return frames
+
+
+def build_old():
     a = np.asarray(Image.open(SHEET).convert('RGB'))
     raw = {k: [cut(a, bx) for bx in v] for k, v in BOXES.items()}
     k = TARGET_H / np.median([f.shape[0] for f in raw['idle']])
