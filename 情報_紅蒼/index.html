@@ -41868,7 +41868,37 @@ RB.Shooter = {
       fx: [], pops: [], rings: [], pillars: [], shake: 0, flash: 0, white: 0, fade: 0, fadeTo: 0, pre: false, camY: 0, camTo: 0, banner: null, speech: null, speechCd: 0, sq: [], paused: false, tut: {}
     };
   }
-  function save(l) { ckpt = l; keep = { miss: Z.miss, hits: Z.hits, helps: Z.helps, kills: Z.kills }; }
+  function save(l) { ckpt = l; keep = { miss: Z.miss, hits: Z.hits, helps: Z.helps, kills: Z.kills }; if (l > 0) storeProg(); }
+  // ---- 面の進みを、この端末のブラウザーに残す（2026-12-14。途中でマップやタイトルへ戻っても、続きの面から始められる。localStorage の rebell_seal_v1）
+  //   残すのは、いまの面の番号と、そこまでの成績（やり直した面・被弾・姉妹の助け・TIME）。面の途中の盤は残さない（続きは、その面の始めから・新しい並びで）。
+  //   ステージをクリアしたら消す。つづきコードには入らない（ほかの端末では、第 1 面から）。
+  var PKEY = 'rebell_seal_v1';
+  function loadProg() { var m = null; try { m = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { m = null; } return m && m.lv === (m.lv | 0) && m.lv >= 1 && m.lv < LV.length ? m : null; }
+  function storeProg() { if (!keep) return; try { localStorage.setItem(PKEY, JSON.stringify({ lv: ckpt, miss: keep.miss, hits: keep.hits, helps: keep.helps, kills: keep.kills, time: G.stg ? G.stg.time || 0 : 0, retry: G.stg ? G.stg.retry || 0 : 0 })); } catch (e) { } }
+  function clearProg() { try { localStorage.removeItem(PKEY); } catch (e) { } }
+  // 入るときに、残してある進みがあれば「つづける／はじめから」を選ぶ
+  function pickUpd() {
+    var k = Z.pick; Z.t++; k.t++;
+    if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) { k.sel = 1 - k.sel; R.snd('select'); }
+    else if (k.t > 20 && (I.hit.ok || I.hit.attack || I.hit.jump)) { R.snd('select'); (k.sel ? k.no : k.yes)(); }
+  }
+  function drawPick(g2) {
+    var U = R.UI, k = Z.pick, P = k.P, a = Math.min(1, k.t / 14), sec = (P.time || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
+    g2.fillStyle = 'rgba(6,2,20,' + (0.8 * a) + ')'; g2.fillRect(0, 0, 1920, 1080); g2.globalAlpha = a;
+    U.T(g2, '与論城跡　封印のつづき', 960, 330, 64, '#ffffff', 'center', U.MIN || U.font, '#3a1470', 10);
+    U.T(g2, '第 ' + P.lv + ' 面まで、源泉を封じてある。', 960, 414, 34, '#bfe4ff', 'center', U.font, '#120a30', 6);
+    U.T(g2, 'ここまでの TIME  ' + mm + ':' + ('0' + ss).slice(-2), 960, 464, 26, '#c8c0f0', 'center', U.font, '#120a30', 5);
+    [['第 ' + (P.lv + 1) + ' 面から つづける', LV[P.lv].name], ['はじめから', '第 1 面　' + LV[0].name]].forEach(function (t, i) {
+      var on = i === k.sel, x = 470 + i * 500, y = 540, w = 480, h = 140;
+      g2.fillStyle = on ? 'rgba(214,40,140,.94)' : 'rgba(10,6,34,.9)'; g2.fillRect(x, y, w, h);
+      g2.lineWidth = 4; g2.strokeStyle = on ? '#ffffff' : '#7a6cc0'; g2.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      U.T(g2, (on ? '▶ ' : '') + t[0], x + w / 2, y + 62, 34, on ? '#ffffff' : '#c8c0f0', 'center', U.font, '#120a30', 6);
+      U.T(g2, t[1], x + w / 2, y + 108, 24, on ? '#ffe0f0' : '#9088c0', 'center', U.font, '#120a30', 5);
+    });
+    U.T(g2, I.touchOn ? '← → で選ぶ　「開ける」で決定' : '← → で選ぶ　Enter で決定', 960, 744, 24, '#c8c0f0', 'center', U.font, '#120a30', 5);
+    U.T(g2, '「はじめから」を選ぶと、残してある進みは消える。', 960, 790, 22, '#9088c0', 'center', U.font, '#120a30', 5);
+    g2.globalAlpha = 1;
+  }
   function inB(x, y) { var b = Z.b; return x >= 0 && y >= 0 && x < b.w && y < b.h && !b.hole[y * b.w + x]; }
   function cellOk(x, y) { return inB(x, y) && !Z.b.rock[y * Z.b.w + x]; }      // 盤のマス（岩ではない）
   function walkable(x, y) { return cellOk(x, y) && Z.b.st[y * Z.b.w + x] === 1; }
@@ -42181,7 +42211,7 @@ RB.Shooter = {
     });
     q = Z.part; if (!Z.mv && q.mv) adv(q);
   }
-  function clear() { R.bgm('clear'); G.state = 'clear'; G.stateT = 0; }
+  function clear() { clearProg(); R.bgm('clear'); G.state = 'clear'; G.stateT = 0; }
   function talkScene() {
     var tk = G.talk, key = tk && tk.key, B = Z.boss;
     Z.camTo = key === 'yoronjo_boss' && G.state === 'talk' ? 72 : 0;      // 主が現れる会話: 画面を下へずらす（盤の上の主が、会話の帯に隠れないように）
@@ -42408,6 +42438,7 @@ RB.Shooter = {
   function drawHud(g2) {
     var U = R.UI, p = G.pl, b = Z.b, n = counts(), L = LV[Z.lv], i;
     if (G.state === 'talk') return;
+    if (Z.state === 'choose' && !Z.paused) { drawPick(g2); return; }
     // 左上: 二人の体力
     g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 16, 368, 196); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 16, 368, 196);
     ['kurenai', 'aoi'].forEach(function (k, m) {
@@ -42479,18 +42510,26 @@ RB.Shooter = {
       if (!leoImg && window.REBELL_LEONA) { leoImg = new Image(); leoImg.src = window.REBELL_LEONA.img; k = new Image(); k.src = window.REBELL_LEONA.icons.normal; ICON.leona = k; }
       if (!sakiImg && window.REBELL_SAKI) { sakiImg = new Image(); sakiImg.src = window.REBELL_SAKI.img; if (window.REBELL_SAKI.pics && window.REBELL_SAKI.pics.normal) { k = new Image(); k.src = window.REBELL_SAKI.pics.normal; ICON.saki = k; } }
       rng = seedN === null ? Math.random : R.rng(seedN);
-      var fromCk = !!fromCheckpoint;
+      var fromCk = !!fromCheckpoint, P = fromCk ? null : loadProg();      // P = 残してある進み（前に途中で戻った）
       G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
       if (!fromCk) { ckpt = 0; keep = null; }
       if (fromCk && !ckpt && G.stg) G.stg.time = 0;
       Z = newZ(); setLevel(ckpt);
       G.state = 'shoot'; G.stateT = 0;
-      var go = function () {
+      var go = function (res) {
+        var ck = fromCk || res === true;      // res === true = 残してあった進みの、続きの面から
         G.state = 'shoot'; Z.state = 'play'; Z.him.mode = Z.leo.mode = 'post'; Z.him.x = Z.him.tx; Z.leo.x = Z.leo.tx; stageBgm();
         if (Z.pre) { Z.pre = false; var b = Z.b, i; for (i = 0; i < b.n; i++) if (b.st[i] === 1) b.rt[i] = Z.t + 8 + cheb(i, b.sx, b.sy, b.w) * 5; R.snd('pickup'); }      // 始まりのまわりが、波のように開く
-        banner(fromCk ? '第 ' + (Z.lv + 1) + ' 面　' + LV[Z.lv].name : '数字を手がかりに、源泉を封じよ', '#bfe4ff', 150); intro(Z.lv, fromCk);
+        banner(ck ? '第 ' + (Z.lv + 1) + ' 面　' + LV[Z.lv].name : '数字を手がかりに、源泉を封じよ', '#bfe4ff', 150); intro(Z.lv, ck);
       };
-      if (!fromCk && talkKey && hasTalk(talkKey)) { Z.state = 'ready'; Z.pre = true; Z.him.mode = Z.leo.mode = 'off'; stageBgm(); R.beginTalk(talkKey, { mid: true, onEnd: go }); } else go();
+      var first = function () { if (talkKey && hasTalk(talkKey)) { Z.state = 'ready'; Z.pre = true; Z.him.mode = Z.leo.mode = 'off'; stageBgm(); R.beginTalk(talkKey, { mid: true, onEnd: function () { go(); } }); } else go(); };
+      if (fromCk) { if (ckpt) storeProg(); go(); }      // ゲームオーバーからの再開（やり直しの回数も残す）
+      else if (P) {      // 前に途中で戻った: 「つづける／はじめから」を選ぶ（はじめの会話は、つづけるなら出さない）
+        Z.state = 'choose'; Z.pre = true; Z.him.mode = Z.leo.mode = 'off'; stageBgm();
+        Z.pick = { sel: 0, t: 0, P: P,
+          yes: function () { ckpt = P.lv; keep = { miss: P.miss | 0, hits: P.hits | 0, helps: P.helps | 0, kills: P.kills | 0 }; if (G.stg) { G.stg.time = P.time | 0; G.stg.retry = P.retry | 0; } Z = newZ(); setLevel(ckpt); go(true); },
+          no: function () { clearProg(); Z.pick = null; first(); } };
+      } else first();
     },
     stop: function () { Z = null; },
     update: function () {
@@ -42498,7 +42537,8 @@ RB.Shooter = {
       G.t++;
       if (!Z) return;
       if (I.hit.pause) { Z.paused = !Z.paused; R.snd('select'); } else if (Z.paused && I.hit.ok) { Z.paused = false; R.snd('select'); }
-      if (Z.paused) return;
+      if (Z.paused) { if (Z.pick) Z.pick.t = 0; return; }      // 選ぶ画面でポーズを解いた Enter が、そのまま「決定」にならないように
+      if (Z.state === 'choose') { pickUpd(); return; }
       step();
       if (G.state === 'shoot' && Z.state === 'play') { G.time++; if (G.stg) G.stg.time++; }
     },
@@ -42531,7 +42571,8 @@ RB.Shooter = {
       gen: function (l, n) { var ok = 0, tr = 0, i, b, t0 = Date.now(); for (i = 0; i < (n || 20); i++) { b = mkBoard(LV[l]); if (!b.left) ok++; tr += b.tries; } return { ok: ok, of: n || 20, tries: tr, ms: Date.now() - t0 }; },      // 盤作りの検査（解ける盤が出る割合と、かかる時間）
       win: function () { if (!Z || Z.state !== 'play') return; var b = Z.b, i; for (i = 0; i < b.n; i++) if (!b.hole[i] && !b.rock[i] && !b.mine[i] && b.st[i] !== 1) { if (b.st[i] === 4) Z.fogN--; b.st[i] = 1; } Z.safeLeft = 0; checkClear(); },
       level: function (l) { if (Z) { save(l); setLevel(l); Z.state = 'play'; stageBgm(); } },
-      hurt: function (n) { if (Z) hurt(n, Z.px - 1); }
+      hurt: function (n) { if (Z) hurt(n, Z.px - 1); },
+      prog: function () { return loadProg(); }, clearProg: clearProg      // 残してある面の進み（rebell_seal_v1）
     }
   };
 
