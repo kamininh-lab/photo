@@ -1,7 +1,9 @@
 // 外伝「黒き騎士の離反」の中ボス: 野間舌卿（のまぜつきょう。帝国騎士で、帝国中枢実験局の研究員を兼ねる。白衣の姿）。
 //   2026-12-05 の要望「新しい帝国キャラを追加したので、外伝マップである帝国騎士に二人のキャラを追加してほしい」。
 //   ユーザーの答え: 二人とも会話に出て、野間舌卿とは戦う（城壁の中ボス）／角崎卿は戦わない／野間舌卿はずっと白衣。
-//   絵は 09_imperial2_art.js（make_imperial2.py。R.SPR.noma・R.SPR.kado は 20_chars.js が読み込む）。ゲームの 1 ドット = 1 ドットで描く。
+//   絵は 09_imperial2_art.js（make_imperial2.py。R.SPR.noma・R.SPR.kado は 20_chars.js が読み込む）。
+//   2026-12-14: 野間舌卿のドット絵を、ユーザーが描き直した 96 コマ（24 の動き）に。シートの 1 ドット = ゲームの 0.6 ドットで描く（コマの k。角崎卿は 1 倍）。
+//     試験管投げは「試料観察」のフラスコ（vial）、高笑いは「高笑い」（laugh）、出力最大は「威圧」（roar）のコマに替えた
 //
 // 戦い方（技の名前と中身は私の解釈。シートの「攻撃コンボ」「重撃（チャージ打撃）」「ショルダーチャージ」「挑発」と、研究員の設定から）:
 //   ・籠手の三連打 … 近いとき。3 発目は吹き飛ばす
@@ -126,7 +128,7 @@
       }
     },
     flask: {      // 試験管投げ
-      seq: [[0, 'taunt', 0], [14, 'taunt', 2], [32, 'stance', 0]], warn: 14, dur: 44, cd: [44, 26], rec: 30,
+      seq: [[0, 'vial', 0], [8, 'vial', 1], [15, 'vial', 2], [32, 'stance', 0]], warn: 14, dur: 44, cd: [44, 26], rec: 30,
       upd: function (e, p, t) { if (t === 1) hint('flask', '実験の薬だ！　落ちた所の桃色の霧に、入るな'); if (t === 16) throwVials(e, p); }
     },
     leap: {      // 跳びかかり（本気のときだけ）
@@ -148,7 +150,7 @@
       }
     },
     laugh: {      // 高笑い（隙）
-      seq: [[0, 'win', 0], [12, 'win', 1], [24, 'win', 0], [36, 'win', 1]], warn: 0, dur: 54, cd: [16, 10], rec: 0,
+      seq: [[0, 'laugh', 0], [8, 'laugh', 1], [16, 'laugh', 2], [26, 'laugh', 3], [36, 'laugh', 2], [46, 'laugh', 3]], warn: 0, dur: 54, cd: [16, 10], rec: 0,
       upd: function (e, p, t) { if (t === 2) { say(e, rage(e) ? 'ハッハッハ！　いいデータだ！' : 'ハッハッハ！　効いたかね！'); R.snd('select'); } }
     }
   };
@@ -228,7 +230,7 @@
     if (t - e.q.go >= 70) { go(e, 'idle'); e.cd = 28; e.invul = 0; }
   }
   function stRoar(e, p, dx, ad, t) {      // 本気: 出力最大
-    e.vx = 0; e.invul = 2; e.fr = F('win', t < 20 ? 0 : 1 + ((t >> 3) % 2));
+    e.vx = 0; e.invul = 2; e.fr = F('roar', t < 30 ? Math.min(2, t / 10 | 0) : 2 + ((t >> 3) % 2));
     if (t === 1) { e.phase = 2; R.snd('roar'); G.flash = Math.max(G.flash, 0.4); X.toast('野間舌卿「籠手の出力、最大だ！　ここからが本番だぞ！」', '#ffc0e4'); }
     if (t % 4 === 0) { X.shake(3); aura(e, 3); }
     if (t === 30) { X.fx({ type: 'ring', x: e.x, y: e.y - 22, life: 20, r: 90, col: PINK[1] }); if (ad < 80) { p.vx = sign(p.x - e.x) * 5; p.vy = Math.min(p.vy, -2.4); } }
@@ -332,7 +334,8 @@
 
   // ---- 絵（1 倍で描く）----
   function put(g, c, x, y, face, f) {
-    g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face < 0 ? -1 : 1, 1);
+    var k = f.k || 1;
+    g.save(); g.translate(Math.round(x), Math.round(y)); g.scale((face < 0 ? -1 : 1) * k, k);
     g.drawImage(c, -f.ox, -f.oy); g.restore();
   }
   function draw(g, e, cam) {
