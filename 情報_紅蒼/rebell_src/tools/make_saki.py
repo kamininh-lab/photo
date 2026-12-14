@@ -12,11 +12,11 @@ from PIL import Image, ImageFilter
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
-import saki_sheet      # 2026-11-29 から、立ち姿・歩きはユーザーが用意したシート（art/source/saki-sprites-motion.png）から saki_sheet.py が切り出す
+import saki_sheet      # 2026-11-29 から、立ち姿・歩きはユーザーが用意したシート（art/source/saki-sprites-motion.png）から saki_sheet.py が切り出す。2026-12-15 からは描き直した 96 コマのシートから
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = 'saki-sprites.png'      # もとの名前は DC700547-….png
+SHEET = os.path.join('仲間', 'saki-sprites.png')      # もとの名前は DC700547-….png
 N = {'nofx': True}
 IDLE = [(334, 361), (379, 405), (421, 448)]
 IDLE_Y = (78, 126)
@@ -24,7 +24,7 @@ PIC_SIZE = (450, 306)
 TOL = 46      # 背景とみなす色の近さ（RGB の差の合計）
 PICS = {'relief': (545, 922, 780, 1079)}      # もとのシートの下のカットイン（目を閉じて見上げる）
 # フェイスカットインのシート（saki-faces.png、1448x1086。2026-11-28 にユーザーが追加）: 通常・微笑み・驚き・困惑・決意・うれしい
-FACE_SHEET = 'saki-faces.png'      # もとの名前は 3972D8DA-….png
+FACE_SHEET = os.path.join('仲間', 'saki-faces.png')      # もとの名前は 3972D8DA-….png
 PICS2 = {'normal': (90, 170, 420, 394), 'smile': (555, 190, 885, 414), 'surprise': (1015, 190, 1345, 414),
          'trouble': (50, 650, 380, 874), 'resolve': (560, 630, 890, 854), 'joy': (1015, 625, 1345, 849)}
 # 表情アイコン（74x94 くらい）: 目と口のあたりを横 3 : 縦 2 に切る
@@ -52,9 +52,9 @@ def main():
     for f in got:
         f['oy'] = int(round(ground - f['top'])); f['ox'] = int(round(f['bx']))
     frames = saki_sheet.build()      # 上の古いシートからの切り出し（got）は使わない
-    atlas = MS.pack(frames, 128)
+    atlas, _ = MS.pack(frames, 128)      # 2026-12-15: make_sprites.pack は (絵, 数) を返すようになった
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    uri, size, kind = MS.encode(atlas, 96, True)
+    uri, size, kind = MS.encode(atlas, 128)      # 2026-12-15: encode の 3 つ目の引数はなくなった。描き直したシートは色が多いので 128 色
     src = Image.open(os.path.join(SOURCE_ART, SHEET)).convert('RGB')
     pics = {k: src.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
     src2 = Image.open(os.path.join(SOURCE_ART, FACE_SHEET)).convert('RGB')
