@@ -7,6 +7,11 @@ js/07_midboss.js を作る。
 そこで「青だけが強い色＝背景」とみなし、コマのふちからつながっている背景だけを抜く。
 1 コマ = [atlas の x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「上半身の中心・足元」。絵の 1 ドット = ゲームの 1 ドット。
 段によって絵の大きさが違う（「その他アクション」の段だけ約 1.5 倍）ので、その段は縮めて大きさをそろえる。
+2026-12-14: 体のコマは、ユーザーが描き直した 96 コマのシート（NEW_SHEET。1 マス 128x96・8 列 12 段、24 の動き × 4 コマ、
+足もとの基準点はマスの (64, 87)。紅・蒼・帝国騎士と同じ決まり）から取る。組の名前と数は前のまま（52_karate.js はそのまま読める）で、
+どの組にどのマスを当てるかは CELLS。前の絵と背丈（約 54 ドット）をそろえるため、K 倍に縮めてから切り出す。
+シートにない動き（フック・裏拳・肘・下段蹴り・跳び蹴り・手招き・足刀）は、近いマスで代わりにしている（描き足すかはユーザーに聞く）。
+地裂撃の光（erupt。体ではない）と顔・カットインの絵は、前のシートのまま。
 """
 import base64, io, os, sys
 import numpy as np
@@ -16,9 +21,9 @@ import make_sprites as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = 'kurose-sprites.png'
+SHEET = os.path.join('帝国', 'kurose-sprites.png')      # 2026-11-30 の整理で 帝国\ へ移った（顔・カットインの絵と、地裂撃の光はここから）
 # 2 枚目のシート（バリエーション。1536x1024）: 新しい技のコマ・表情アイコン 7 つ・カットイン 2 枚・大きな絵
-SHEET2 = 'kurose-sprites-16x16.png'      # もとの名前は EE62119D-….png
+SHEET2 = os.path.join('帝国', 'kurose-sprites-16x16.png')      # もとの名前は EE62119D-….png
 OUTLINE = np.array(T.OUTLINE, np.uint8)
 # 段の帯（見出しの線より下、ラベルの文字より上）。N1・N2 は 2 枚目のシート
 BAND = {'A': (86, 143), 'B': (197, 246), 'C': (303, 357), 'D': (399, 453), 'E': (512, 580), 'F': (652, 702), 'G': (778, 871),
@@ -186,10 +191,61 @@ def torso_x(rgba):
     return float(np.median(xs))
 
 
-def extract():
+# ---- 2026-12-14: 描き直した 96 コマのシート ----
+NEW_SHEET = os.path.join('帝国', '黒瀬龍士_ドット絵と動作プレビュー', '黒瀬龍士_96コマ_ゲーム用.png')
+CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
+K = 0.72      # 立ち姿の背丈 75 → 54（前の絵と同じ）
+# 組の名前 → シートのマスの番号（0〜95）。シートの動き: 0-3 待機 / 4-7 組手構え / 8-11 歩行 / 12-15 疾走 / 16-23 跳躍 / 24-27 ダッシュ /
+#   28-31 回避 / 32-35 カメラ構え / 36-39 シャッター / 40-43 ローアングル / 44-47 写真確認 / 48-51 被弾 / 52-55 吹き飛び / 56-59 ダウン /
+#   60-63 復帰 / 64-67 ガード / 68-71 連続突き / 72-75 前蹴り / 76-79 回し蹴り / 80-83 衝撃掌打 / 84-87 昇天膝 / 88-91 地裂撃 / 92-95 勝利
+CELLS = {
+    'idle': [0, 1, 2, 3], 'breath': [0, 1, 2], 'stance': [4, 5, 6, 7], 'walk': [8, 9, 10, 11], 'run': [12, 13, 14, 15],
+    'dash': [24], 'stop': [27],
+    'rise': [16, 17, 17, 18], 'apex': [18, 19], 'fall': [19, 20], 'land': [21, 22, 16],
+    'straight': [7, 68, 69, 71],                 # 0 = 戦いの構え（ふだんの立ち姿）、1〜3 = 突き
+    'hook': [80, 83],                            # 代わり（シートにフックはない）: 衝撃掌打のため → 打ち抜き
+    'backfist': [68, 70],                        # 代わり: 連続突き
+    'elbow': [66, 69],                           # 代わり: ガードの腕 → 突き
+    'front': [73, 74], 'round': [77, 78],
+    'knee': [84, 75],                            # ひざ蹴り（今のゲームでは使っていない組。名前だけ残す）
+    'low': [76, 74],                             # 代わり（下段蹴りはない）: 回し蹴りのため → 前蹴り
+    'rapid': [68, 69, 70, 69, 71, 70, 80, 69, 69, 69, 75, 75, 74, 77, 78, 78, 22],      # 0-5 突きの連打 / 6 ため / 7 肘（代わり）/ 10 膝 / 12 上段 / 13-14 三日月 / 16 沈む
+    'palm': [82, 83], 'spin': [76, 78, 77, 78], 'riseknee': [85, 86, 87], 'smash': [89, 91], 'rush': [26],
+    'hurt': [48, 49], 'hurtbig': [50, 51], 'knock': [52, 53],      # knock = 倒れるときに吹き飛ぶ（新しい組）
+    'stagger': [50, 51], 'down': [54, 55], 'getup': [60, 61, 62],
+    'guard': [65], 'step': [28, 29],
+    'taunt': [92, 93],                           # 代わり（手招きはない）: 勝利のポーズの 2 コマ（会話で話すとき・「かかってこい」）
+    'roar': [81], 'pose': [94], 'camera': [32, 34, 36, 39], 'victory': [93],
+    'akick': [19, 74, 18],                       # 代わり（跳び蹴りはない）: 宙で前蹴り
+    'hiza': [85, 86], 'hizaair': [87],
+    'sokuto': [75, 74],                          # 代わり（足刀はない）: 前蹴り
+}
+
+
+def new_frames():
+    """NEW_SHEET のマスを K 倍に縮めて切り出す。基準点はマスの足もと (64, 87) を K 倍したところ"""
+    a = np.array(Image.open(os.path.join(SOURCE_ART, NEW_SHEET)).convert('RGBA'))
+    cache, frames = {}, {}
+    for name, cells in CELLS.items():
+        got = []
+        for n in cells:
+            if n not in cache:
+                cell = a[(n // 8) * CH:(n // 8 + 1) * CH, (n % 8) * CW:(n % 8 + 1) * CW].copy()
+                cell[cell[..., 3] < 40] = 0
+                sm = shrink(cell, K); kx, ky = sm.shape[1] / float(CW), sm.shape[0] / float(CH)
+                img, (dx, dy) = T.trim(sm)
+                cache[n] = {'img': img, 'ox': int(round(FOOT_X * kx)) - dx, 'oy': int(round((FOOT_Y + 1) * ky)) - dy, 'cell': n}
+            got.append(cache[n])
+        frames[name] = got
+    return frames
+
+
+def extract(only=None):
     sheets = {1: T.load(os.path.join(SOURCE_ART, SHEET)), 2: T.load(os.path.join(SOURCE_ART, SHEET2))}
     frames = {}
     for name, cfg, sh in [(n, c, 1) for n, c in CFG.items()] + [(n, c, 2) for n, c in CFG2.items()]:
+        if only and name not in only:
+            continue
         a = sheets[sh]
         band, base, items = cfg[:3]
         spans = []
@@ -317,12 +373,13 @@ def js(uri, table, icons, portrait, psize, pics):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    frames = extract()
+    frames = new_frames()
+    frames['erupt'] = extract(only=('erupt',))['erupt']      # 地裂撃の光だけは、前のシートから
     n = sum(len(v) for v in frames.values())
-    atlas = MS.pack(frames, 512)
+    atlas, _ = MS.pack(frames, 512)      # 2026-12-14: make_sprites.pack は (絵, 数) を返すようになった
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_midboss.js'), 96, True, False), (os.path.join(HERE, 'dev', 'midboss_dev.js'), 28, False, True)):
-        uri, size, kind = MS.encode(atlas, colors, rare)
+    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_midboss.js'), 160, True, False), (os.path.join(HERE, 'dev', 'midboss_dev.js'), 48, False, True)):
+        uri, size, kind = MS.encode(atlas, colors)      # 2026-12-14: encode の 3 つ目の引数はなくなった
         iu, pu, isz, psz, psize, pd = faces(dev)
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
             f.write(js(uri, table, iu, pu, psize, pd))
@@ -331,7 +388,7 @@ def main():
         print('frames', n, 'atlas', atlas.size, colors, 'colors', kind, size // 1024, 'KB / icons', isz // 1024, 'KB / portrait', psz // 1024, 'KB ->', path, os.path.getsize(path) // 1024, 'KB')
     if dbg:
         contact(frames, os.path.join(dbg, 'contact_mid.png')); atlas.save(os.path.join(dbg, 'atlas_mid.png'))
-        Image.open(io.BytesIO(base64.b64decode(MS.encode(atlas, 96, True)[0].split(',')[1]))).save(os.path.join(dbg, 'atlas_mid_q.png'))
+        Image.open(io.BytesIO(base64.b64decode(MS.encode(atlas, 96)[0].split(',')[1]))).save(os.path.join(dbg, 'atlas_mid_q.png'))
         print('wrote contact sheet')
 
 
