@@ -1,5 +1,6 @@
 // 中ボス「黒瀬 龍士」（くろせ りゅうじ）: カメラを手にした空手使い。
 // 絵はフォルダの「中ボス.png」から切り出したコマ（07_midboss.js）。絵の 1 ドット = ゲームの 1 ドットで、敵と同じ 480x270 の画面に描く。
+// 2026-12-14: 体のコマを、ユーザーが描き直した 96 コマのシートに差しかえ（make_midboss.py の CELLS。0.72 倍に縮めて、背丈は前と同じ約 54 ドット）。組の名前は前のまま。
 //
 // トリッキーな戦い方（どれも、前ぶれを見てから対処できる）:
 //   ・ひるまない … 軽い攻撃では体勢を崩さない（技の最中は、重い一撃でも崩れない）。殴られた数は数えていて、たまるとガードに入る
@@ -574,7 +575,7 @@
   function stDie(e, p, dx, ad, t) {
     var i;
     e.vx *= 0.9;
-    if (t < 26) e.fr = F('hurtbig', 1);
+    if (t < 26) e.fr = SP.knock ? F('knock', t < 12 ? 0 : 1) : F('hurtbig', 1);      // 2026-12-14: 新しい絵の「吹き飛び」
     else if (t < 50) e.fr = F('down', 0);
     else if (t < 130) e.fr = F('down', 1);
     else if (t < 150) e.fr = F('getup', 1);
@@ -614,7 +615,7 @@
     faceTo(e, p);
     var sp = rage(e) ? 1.3 : 1, ph = (e.animT % 24) / 24;
     e.bob = 0;
-    if (ad > 112) { e.vx = e.face * 1.25 * sp; e.fr = F('walk', [0, 1, 2, 1][(e.animT >> 3) % 4]); }                              // 遠ければ、歩いて詰める
+    if (ad > 112) { e.vx = e.face * 1.25 * sp; e.fr = F('walk', (e.animT >> 3) % 4); }      // 歩きは 4 コマ（2026-12-14 の新しい絵）                              // 遠ければ、歩いて詰める
     else if (ad < 40) { e.vx = -e.face * (ph < 0.5 ? 1.3 : 0.2) * sp; e.fr = F(ph < 0.5 ? 'hook' : 'straight', 0); }              // 近すぎれば、すり足で下がる
     else { e.vx *= 0.7; e.fr = F('straight', 0); e.bob = (e.animT % 56) < 28 ? 0 : 1; }                                           // 構えたまま、息をする
     if (react(e, p, dx, ad)) return;
