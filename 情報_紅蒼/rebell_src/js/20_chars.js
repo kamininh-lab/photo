@@ -78,7 +78,7 @@
     if (!left) { done(); return; }
     list.forEach(function (q) {
       var img = new Image();
-      img.onload = function () { var o = {}; for (var g in q[1].frames) o[g] = q[1].frames[g].map(function (f) { return slice(img, f); }); R.SPR[q[0]] = o; if (--left === 0) done(); };
+      img.onload = function () { var o = {}, k = q[1].k || 1; for (var g in q[1].frames) o[g] = q[1].frames[g].map(function (f) { var s = slice(img, f); s.k = k; return s; }); R.SPR[q[0]] = o; if (--left === 0) done(); };      // k = シートの 1 ドットを何ドットで描くか（野間舌卿は 2026-12-14 から 0.6。54_noma.js の put）
       img.onerror = function () { if (--left === 0) done(); };
       img.src = q[1].img;
     });

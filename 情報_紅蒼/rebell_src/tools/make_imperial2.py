@@ -10,6 +10,15 @@
   ユーザーの答え（2026-12-05）: 二人とも会話に出て、野間舌卿とは戦う（中ボス）。角崎卿は戦わない。野間舌卿はずっと白衣。
     切り出した顔とドット絵は、ゲームに入れて公開してよい（もとの PNG は上げない）。
 
+2026-12-14 の要望（原文）:「野間舌卿のドット絵も更新したので、ゲーム内でも更新してください」
+  渡されたのは art/source/帝国/野間舌卿_ドット絵と動作プレビュー/ の「野間舌卿_96コマ_ゲーム用.png」（1024x1152・背景は透明。
+  128x96 のマスが 8 列 x 12 行。24 の動き x 4 コマ。紅・蒼の 96 コマと同じ決まり〔make_sprites.py〕で、足もとはマスの (64, 87)）。
+  並び（同じフォルダの「野間舌卿_動作プレビュー.html」の moves。番号 n のマスは (n % 8, n // 8)）:
+    0 待機 / 4 構え / 8 歩行 / 12 疾走 / 16・20 ジャンプ（20〜23 は着地にも使う）/ 24 ダッシュ / 28 肩突進 / 32 眼鏡直し / 36 高笑い / 40 挑発 / 44 威圧 /
+    48 被弾 / 52 吹き飛び / 56 ダウン / 60 復帰 / 64 ガード / 68 三連撃 / 72 重撃 / 76 勝利 / 80 試料観察 / 84 端末分析 / 88 ひらめき / 92 振り返り
+  野間舌卿のドット絵はここから切り出す（N_CELLS）。シートの 1 ドット = ゲームの N_K（0.6）ドットで描く（54_noma.js。立ち姿は前と同じ約 43 ドット）。
+  会話の顔・体力の帯の顔は、前の設定シート（nomazetsu-kyo-datasheet-researcher.png）のまま。前のシートのドット絵（N_FR）は、もう使っていない。
+
 作り:
   ・角崎卿のドット絵は、2026-12-13 の夕方にユーザーがもう一度作り直した 80 コマ（20 の動き x 4 コマ。剣・詠唱・紫龍・花びらの退場まで）から。
     ユーザーの言葉（原文）:「角崎卿と、月詠ルイのドット絵を修正したため、こちらで更新してほしい。」
@@ -69,6 +78,63 @@ KM_DISK = [0, 1, 4, 5, 6, 7, 2, 12, 13, 17, 8, 9, 10, 11, 16, 3, 14, 15, 18, 19]
 #     8 抜刀 draw / 9 疾風 gale / 10 斬り上げ rise / 11 斬り下ろし fall / 12 一礼 bow / 13 高笑い laugh / 14 詠唱 chant / 15 月の光 moon /
 #     16 結界 ward / 17 袖の舞 sleeve / 18 紫龍 dragon / 19 花びらの退場 exit
 KM_NAMES = ['idle', 'walk', 'declare', 'kneel', 'dash', 'jump', 'land', 'turn', 'draw', 'gale', 'rise', 'fall', 'bow', 'laugh', 'chant', 'moon', 'ward', 'sleeve', 'dragon', 'exit']
+# ---- 野間舌卿のドット絵（2026-12-14 の 96 コマ）: 組の名前 → [マスの番号 …]。名前は 54_noma.js が読むもの（前のシートのときの名前を残した）
+N_SHEET = os.path.join('野間舌卿_ドット絵と動作プレビュー', '野間舌卿_96コマ_ゲーム用.png')
+N_CW, N_CH, N_FOOT = 128, 96, 87
+N_K = 0.6      # シートの 1 ドット = ゲームの 0.6 ドット（立ち姿 72 → 約 43）
+N_CELLS = {
+    'idle': [0, 1, 2, 3],                 # 待機（会話の場面・登場）
+    'stance': [4, 5, 6, 7, 28],           # 構え。4 番め = 肩突進の溜め（低く肩を入れる）
+    'walk': [8, 9, 10, 11],
+    'run': [12, 13, 14, 15],              # 退場で走り去る
+    'jump': [16, 18, 19, 21],             # 跳びかかり: しゃがむ → 上昇 → 頂点 → 落下
+    'land': [22, 23, 7, 4],               # 着地の衝撃 → 立ち上がり → 構え
+    'combo': [68, 68, 69, 70, 71],        # 三連撃（0・1 = 構え、2〜4 = 1〜3 発め。3 発めはアッパー）
+    'heavy': [72, 73, 74, 75],            # 重撃: 籠手に光をためる → 振りかぶる → 打つ → 戻り
+    'charge': [29, 30, 31, 30],           # 肩突進（突っ込んでいる間）
+    'taunt': [41, 42, 43],                # 挑発（登場のとき）
+    'vial': [81, 82, 83],                 # 試験管を投げる（試料観察のフラスコ。2026-12-14 に足した）
+    'guard': [64, 65],
+    'hurt': [48, 49, 50],
+    'knock': [52, 53, 55],                # 吹き飛ぶ → 宙 → しりもち
+    'down': [57, 58, 59],
+    'getup': [61, 62, 63],                # ひざをつく → 立ち上がる
+    'laugh': [36, 37, 38, 39],            # 高笑い（2026-12-14 に足した）
+    'roar': [44, 45, 46, 47],             # 威圧（体力が半分を切ったときの「出力最大」。2026-12-14 に足した）
+    'win': [76, 77, 78, 79],              # 勝利（プレイヤーが倒れたとき）
+}
+
+
+def noma_atlas():
+    """96 コマのシートから N_CELLS のコマを切り出して 1 枚に詰める（make_sprites.py と同じ。基準点はマスの足もと）"""
+    a = np.asarray(Image.open(os.path.join(SRC, N_SHEET)).convert('RGBA')).copy()
+    al = a[..., 3].astype(int); al = np.where(al < 24, 0, np.where(al >= 208, 255, (al + 8) // 16 * 16))
+    a[..., 3] = al.astype(np.uint8); a[al == 0] = 0
+    cell0 = a[0:N_CH, 0:N_CW]; cols = np.nonzero((cell0[..., 3] > 0)[N_FOOT - 5:N_FOOT].any(axis=0))[0]
+    ax = int(round((cols[0] + cols[-1]) / 2.0))      # 待機の 1 コマめの両足のまん中（64）
+    cells = {}
+    for ns in N_CELLS.values():
+        for n in ns:
+            if n in cells: continue
+            c = a[(n // 8) * N_CH:(n // 8 + 1) * N_CH, (n % 8) * N_CW:(n % 8 + 1) * N_CW]
+            ys, xs = np.nonzero(c[..., 3] > 0); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+            cells[n] = (Image.fromarray(c[y0:y1, x0:x1].copy(), 'RGBA'), ax - int(x0), N_FOOT - int(y0))
+    W = 1024; x = y = 1; rowh = 0; pos = {}
+    for n in sorted(cells, key=lambda k: -cells[k][0].height):
+        im = cells[n][0]
+        if x + im.width + 1 > W: x = 1; y += rowh + 1; rowh = 0
+        pos[n] = (x, y); x += im.width + 1; rowh = max(rowh, im.height)
+    at = Image.new('RGBA', (W, y + rowh + 1), (0, 0, 0, 0))
+    for n, (im, ox, oy) in cells.items(): at.paste(im, pos[n])
+    frames = {g: [[pos[n][0], pos[n][1], cells[n][0].width, cells[n][0].height, cells[n][1], cells[n][2]] for n in ns] for g, ns in N_CELLS.items()}
+    q = at.quantize(colors=256, method=Image.FASTOCTREE, dither=Image.NONE)
+    b1 = io.BytesIO(); q.save(b1, 'PNG', optimize=True)
+    arr = np.asarray(q.convert('RGBA')).copy(); arr[arr[..., 3] == 0] = 0
+    b2 = io.BytesIO(); Image.fromarray(arr, 'RGBA').save(b2, 'WEBP', lossless=True, quality=100, method=6)
+    uri = ('data:image/webp;base64,' + base64.b64encode(b2.getvalue()).decode()) if len(b2.getvalue()) < len(b1.getvalue()) else ('data:image/png;base64,' + base64.b64encode(b1.getvalue()).decode())
+    return at, frames, uri
+
+
 # 外伝（54_noma.js。ゲームの 1 ドット = 1 ドットで描く）: 立ち姿の高さを、前の絵と同じ 42 ドットに縮める（野間舌卿は約 37〜43）。20 の動きを ぜんぶ入れる（小さいので軽い）
 K_FR_H = 42
 # 戦うコマ（第4章 第5話 百合ヶ浜。85_uta_draw.js の kadoFrame が、動きの名前とコマの番号で読む）。細かい層に、なめらかに縮めて描くので、大きいまま（0.8 倍）入れる。
@@ -244,7 +310,7 @@ def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
     an = T.load(os.path.join(SRC, NOMA)).copy(); kc = kado_cells(os.path.join(SRC, KADO_SPR))
     for (x0, x1, y0, y1) in N_LABELS: an[y0:y1, x0:x1] = (20, 19, 39)
-    n_at, n_fr, n_img = atlas_of(an, N_FR, SCALE['noma'], THR['noma'])
+    n_at, n_fr, n_img = noma_atlas()      # 2026-12-14: 96 コマのシートから（前の N_FR・atlas_of は使わない）
     ys = np.nonzero((kc['idle'][0][..., 3] >= 128).any(axis=1))[0]; stand_h = int(ys.max() - ys.min() + 1)      # 立ち姿の高さ（原寸で 297）
     k_at, k_fr, k_img = kado_atlas(kc, KM_NAMES, K_FR_H / float(stand_h), 512, False)
     kb_at, kb_fr, kb_img = kado_atlas(kc, [n for n in KM_NAMES if n not in K_BT_SKIP], K_BT_SCALE, 2048, True)
@@ -260,11 +326,11 @@ def main():
     def js(d): return ',\n    '.join('%s: "%s"' % (n, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for n, v in d.items())
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write('// tools/make_imperial2.py が生成したファイル（手で編集しない）。外伝に出る二人の帝国騎士（2026-12-05）\n'
-                '//   REBELL_NOMA = 野間舌卿（白衣の姿）: img + frames（1 コマ = [x, y, 幅, 高さ, 基準 x, 基準 y（足もと）]。ゲームの 1 ドット = 1 ドット）+ pics（会話の顔 450x306）\n'
+                '//   REBELL_NOMA = 野間舌卿（白衣の姿）: img + frames（1 コマ = [x, y, 幅, 高さ, 基準 x, 基準 y（足もと）]。k = シートの 1 ドットを何ドットで描くか。2026-12-14 の 96 コマ）+ pics（会話の顔 450x306）\n'
                 '//     frames: ' + ' / '.join(n_fr) + '\n'
                 '//     pics: ' + ' / '.join(npics) + '\n'
                 '//   REBELL_KADO = 角崎卿: frames: ' + ' / '.join(k_fr) + '　pics: ' + ' / '.join(kpics) + '\n')
-        f.write('window.REBELL_NOMA = { img: "%s", frames: %s,\n  icons: "%s", iconSize: [%d, %d],\n  pics: {\n    %s\n  }\n};\n' % (n_img, json.dumps(n_fr, separators=(',', ':')), hud, HUD_SIZE[0], HUD_SIZE[1], js(npics)))
+        f.write('window.REBELL_NOMA = { img: "%s", k: %s, frames: %s,\n  icons: "%s", iconSize: [%d, %d],\n  pics: {\n    %s\n  }\n};\n' % (n_img, N_K, json.dumps(n_fr, separators=(',', ':')), hud, HUD_SIZE[0], HUD_SIZE[1], js(npics)))
         f.write('//   REBELL_KADO.battle = 角崎卿の戦うコマ（大きな絵。光のにじみは半透明。k = 描くときの倍率。85_uta_draw.js が読む）: frames: ' + ' / '.join(kb_fr) + '\n'
                 '//   角崎卿は、どの動きも 4 コマ（2026-12-13 の夕方にユーザーが作り直した 80 コマ。動きの番号と名前は make_imperial2.py の KM_NAMES）\n')
         f.write('window.REBELL_KADO = { img: "%s", frames: %s,\n  battle: { img: "%s", k: %s, frames: %s },\n  pics: {\n    %s\n  }\n};\n' % (k_img, json.dumps(k_fr, separators=(',', ':')), kb_img, kb_k, json.dumps(kb_fr, separators=(',', ':')), js(kpics)))
@@ -275,7 +341,7 @@ def main():
             rows = []
             for g, lst in fr.items():
                 ims = [at.crop((p[0], p[1], p[0] + p[2], p[1] + p[3])) for p in lst]
-                if name == 'noma':
+                if False:
                     hh = max(im.height for im in ims) + 12; ww = sum(im.width + 10 for im in ims) + 70
                     r = Image.new('RGB', (ww, hh), (40, 44, 70)); d = ImageDraw.Draw(r); d.text((2, 2), g, fill=(255, 255, 0)); xx = 70
                     for im, p in zip(ims, lst):
