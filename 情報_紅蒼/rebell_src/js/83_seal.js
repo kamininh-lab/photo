@@ -147,11 +147,22 @@
   function save(l) { ckpt = l; keep = { miss: Z.miss, hits: Z.hits, helps: Z.helps, kills: Z.kills }; if (l > 0) storeProg(); }
   // ---- 面の進みを、この端末のブラウザーに残す（2026-12-14。途中でマップやタイトルへ戻っても、続きの面から始められる。localStorage の rebell_seal_v1）
   //   残すのは、いまの面の番号と、そこまでの成績（やり直した面・被弾・姉妹の助け・TIME）。面の途中の盤は残さない（続きは、その面の始めから・新しい並びで）。
-  //   ステージをクリアしたら消す。つづきコードには入らない（ほかの端末では、第 1 面から）。
+  //   ステージをクリアしたら消す。「はじめから」（R.newGame）でも消す。
+  //   2026-12-14: つづきコードにも、封じた面の数が入る（64_save.js の長い形。成績と TIME は入らないので、ほかの端末では 0 から）。64_save.js は R.SealProg で読み書きする。
+  //   面を封じたら、すぐ自動セーブを呼ぶ（この端末のコードにも、いまの面の数を入れておく。入れておかないと、タイトルへ戻って「つづきから」で、古いコードの数に戻ってしまう）。
   var PKEY = 'rebell_seal_v1';
   function loadProg() { var m = null; try { m = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { m = null; } return m && m.lv === (m.lv | 0) && m.lv >= 1 && m.lv < LV.length ? m : null; }
-  function storeProg() { if (!keep) return; try { localStorage.setItem(PKEY, JSON.stringify({ lv: ckpt, miss: keep.miss, hits: keep.hits, helps: keep.helps, kills: keep.kills, time: G.stg ? G.stg.time || 0 : 0, retry: G.stg ? G.stg.retry || 0 : 0 })); } catch (e) { } }
+  function saveNow() { if (G.map && G.pl && R.Save && R.Save.now) R.Save.now(); }      // ステージの中（マップから入って、まだ G.map がある）だけ
+  function writeProg(m) { try { localStorage.setItem(PKEY, JSON.stringify(m)); } catch (e) { } }
+  function storeProg() { if (!keep) return; writeProg({ lv: ckpt, miss: keep.miss, hits: keep.hits, helps: keep.helps, kills: keep.kills, time: G.stg ? G.stg.time || 0 : 0, retry: G.stg ? G.stg.retry || 0 : 0 }); saveNow(); }
   function clearProg() { try { localStorage.removeItem(PKEY); } catch (e) { } }
+  R.SealProg = {      // 64_save.js（つづきコード）から
+    get: function () { var m = loadProg(); return m ? m.lv : 0; },      // 封じた面の数（0 = 進みなし）
+    rec: loadProg,
+    set: function (lv, rec) { lv = lv | 0; if (!(lv >= 1 && lv < LV.length)) { clearProg(); return; } writeProg(rec && rec.lv === lv ? rec : { lv: lv, miss: 0, hits: 0, helps: 0, kills: 0, time: 0, retry: 0 }); }
+  };
+  var newGame0 = R.newGame;
+  if (newGame0) R.newGame = function () { clearProg(); return newGame0.apply(this, arguments); };      // 「はじめから」: 残してある面の進みも消す（コードから始めるときは、64_save.js の apply が、このあとで入れ直す）
   // 入るときに、残してある進みがあれば「つづける／はじめから」を選ぶ
   function pickUpd() {
     var k = Z.pick; Z.t++; k.t++;
@@ -804,7 +815,7 @@
         Z.state = 'choose'; Z.pre = true; Z.him.mode = Z.leo.mode = 'off'; stageBgm();
         Z.pick = { sel: 0, t: 0, P: P,
           yes: function () { ckpt = P.lv; keep = { miss: P.miss | 0, hits: P.hits | 0, helps: P.helps | 0, kills: P.kills | 0 }; if (G.stg) { G.stg.time = P.time | 0; G.stg.retry = P.retry | 0; } Z = newZ(); setLevel(ckpt); go(true); },
-          no: function () { clearProg(); Z.pick = null; first(); } };
+          no: function () { clearProg(); saveNow(); Z.pick = null; first(); } };
       } else first();
     },
     stop: function () { Z = null; },
