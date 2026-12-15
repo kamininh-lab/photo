@@ -10,6 +10,12 @@
       normal 通常（威厳）/ smile 微笑（余裕）/ scorn 嘲り / anger 怒り / think 思案 / cold 冷徹 /
       surprise 驚き / pain 苦渋（葛藤）/ sad 哀しみ（過去）/ elate 高揚 / pleased 満足 / resolve 決意
       マスは縦長に近いので、左右に紅い月の夜の色を敷いて、ふちをぼかしてなじませる。
+
+  2026-12-15: 立ち姿（idle・walk）を、ユーザーが用意した 96 コマのシートに差しかえた。
+      art/source/帝国/紅月の帝王_ドット絵と動作プレビュー/紅月の帝王_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+      若い姿のシート（剣は持たない。勅命・玉座・紅月の力・金龍などの演出の動き）。背丈 75 → 68（ふちまで入れて、前の絵と同じ）。
+      ゲームで使う動きは前と同じ idle・walk だけ。会話の絵（顔の 12 マス）は前のまま E830F4B5 から切り出す。
+      前の立ち姿の作り（大きなドット絵を縮めて、歩きは足もとを上げて作る）は old_frames() に残した。
 """
 import os, sys, glob
 import numpy as np
@@ -73,6 +79,38 @@ def frame(rgba, k, step=0):
     return {'img': out, 'ox': int(round((xs.min() + xs.max()) / 2)), 'oy': int(ys.max()) if not step else int(h + 1)}
 
 
+NEW_SHEET = os.path.join(SRC, '帝国', '紅月の帝王_ドット絵と動作プレビュー', '紅月の帝王_96コマ_ゲーム用.png')
+CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
+K = 0.91      # 背丈 75 → 68（ふちまで入れた高さ。前の絵と同じ）
+# シートの動き: 0-3 待機 / 4-7 四方向 / 8-11 歩き出し / 12-15 歩行 / 16-19 加速 / 20-23 疾走・停止 / 24-27 振り向き / 28-31 勅命 /
+#   32-35 腕組み / 36-39 思案 / 40-43 叱責 / 44-47 追憶 / 48-51 玉座 / 52-55 沈思 / 56-59 裁定 / 60-63 起立 / 64-67 驚愕 /
+#   68-71 苦悶 / 72-75 膝をつく / 76-79 復帰 / 80-83 威圧 / 84-87 紅月の力 / 88-91 金龍 / 92-95 紅月を背に
+CELLS = {'idle': [0, 1, 2, 3], 'walk': [12, 13, 14, 15, 8, 9, 10, 11]}      # 歩きはシートのプレビューと同じ順（歩行 → 歩き出し）
+
+
+def new_frames():
+    import sprite_tools as T
+    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    frames = {}
+    for name, ns in CELLS.items():
+        got = []
+        for n in ns:
+            cell = a[(n // 8) * CH:(n // 8 + 1) * CH, (n % 8) * CW:(n % 8 + 1) * CW].copy()
+            cell[cell[..., 3] < 40] = 0
+            sm = MB.shrink(cell, K); kx, ky = sm.shape[1] / float(CW), sm.shape[0] / float(CH)
+            img, (dx, dy) = T.trim(sm)
+            got.append({'img': img, 'ox': int(round(FOOT_X * kx)) - dx, 'oy': int(round((FOOT_Y + 1) * ky)) - dy})
+        frames[name] = got
+    return frames
+
+
+def old_frames(im):
+    rgba = body(im); k = TARGET_H / rgba.shape[0]
+    frames = {'idle': [frame(rgba, k)], 'walk': [frame(rgba, k, 1), frame(rgba, k, 2)]}
+    frames['walk'][0]['oy'] = frames['walk'][1]['oy'] = frames['idle'][0]['oy']
+    return frames
+
+
 def backdrop():
     """顔のうしろに敷く、紅い月の夜"""
     w, h = PIC_SIZE
@@ -102,12 +140,10 @@ def faces(im):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    im = sheet(); rgba = body(im); k = TARGET_H / rgba.shape[0]
-    frames = {'idle': [frame(rgba, k)], 'walk': [frame(rgba, k, 1), frame(rgba, k, 2)]}
-    frames['walk'][0]['oy'] = frames['walk'][1]['oy'] = frames['idle'][0]['oy']
-    atlas = MSP.pack(frames, 256)
+    im = sheet(); frames = new_frames()
+    atlas, _ = MSP.pack(frames, 512)
     table = ', '.join('%s: [%s]' % (n, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for n, fs in frames.items())
-    uri, size, kind = MSP.encode(atlas, 96, True)
+    uri, size, kind = MSP.encode(atlas, 160)
     pics = faces(im)
     pl = ',\n    '.join('%s: "%s"' % (n, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for n, v in pics.items())
     path = os.path.join(HERE, 'js', '09_kougetsu_art.js')
