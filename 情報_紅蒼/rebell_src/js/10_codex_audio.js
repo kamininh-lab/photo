@@ -174,6 +174,17 @@
       '81 - 81 83 84 - 88 -|89 - 88 84 83 - 81 -|77 76 72 71 72 76 77 81|76 - - - 76 - - -')
   };
   scores.uta_kyu = { bpm: 132, loop: true, harmony: scores.uta.harmony, melody: scores.uta.melody };
+  // 百合ヶ浜の「序の幕」（2026-12-16 の「角崎戦を、もっと古文や和風っぽい雰囲気に」。私の解釈）。歌合は平安の宮中の催しなので、序だけ雅楽ふうに。
+  //   E の律（平調ふう: E F# A B C#）。速さは uta と同じ 112（音符の時計は、曲の拍で数えるため）。序 = 雅楽ふう → 破 = 都節（uta）→ 急 = 都節を速く（uta_kyu）。編曲は gakuArr()
+  scores.uta_jo = {
+    bpm: 112, loop: true,
+    harmony: chords('40,45,47|40,45,47|45,47,52|42,45,47|40,45,47|45,49,52|47,49,52|40,45,47|' +
+      '45,47,52|47,52,57|45,49,52|40,45,47|45,47,52|42,45,47|47,49,52|40,45,47'),
+    melody: rows('71 - - - 69 - 66 -|64 - - - - - 66 69|71 - - 73 71 - 69 -|66 - - - 64 - - -|' +
+      '76 - - - 73 - 71 -|69 - - 71 73 - - -|71 - 69 - 66 - 69 -|71 - - - - - - -|' +
+      '76 - - 78 76 - 73 -|71 - - - 73 - 76 -|78 - - - 76 - 73 -|71 - 69 - 71 - - -|' +
+      '73 - - - 71 - 69 -|66 - - 69 71 - - -|69 - 66 - 64 - 66 -|64 - - - - - - -')
+  };
   // 第4章の外伝「月が分かたれた夜」（86_twin.js。二柱の月の神の、神話の夜。2026-12-13、私の解釈）。
   //   kamiyo「神代（かみよ）」= D の琉球音階（D F# G A C#）。笙ふうの高い和音・竜笛ふうの旋律・三線ふうのつまびき・鈴。編曲は kamiArr()。
   //   kamiyo_ikusa = 同じ曲を速く、太鼓と三線の低音を足す（影を祓う段）。wakare「別れ」= 同じ旋律を遅く・低く、つまびきだけで（仲違いから終わりまで）。
@@ -552,6 +563,40 @@
     if (bar % 4 === 0 && beat === 0) [1, 2.76, 5.4].forEach((m, i) => voice(g, t, 2.2 - i * 0.5, { freq: hz(76) * m, wave: 'sine', vol: [0.05, 0.024, 0.01][i], attack: 0.002, hold: 0.03, cut: 9000 }));
   }
 
+  // 百合ヶ浜の「序の幕」（uta_jo。2026-12-16、私の解釈）の編曲: 雅楽ふう。拍が聞き取りやすいことは、utaArr と同じく いちばんに。
+  //   低い持続音 ／ 笙ふうの合竹（律の音のかたまりが、ゆっくりふくらむ）／ 篳篥ふうの旋律（鼻にかかった太い音・下からすくい上げる「塩梅」）／
+  //   楽太鼓「ドン」= 1 拍め・3 拍め ／ 鉦鼓「チン」= 2 拍め・4 拍め ／ 拍子木「カッ」= 裏の 8 分 ／ 箏 = 4 分 ／
+  //   鞨鼓ふうの「来（らい）」= 2 小節ごとに、だんだん速く打ちこむ（16 分の目にそろえる）／ 4 小節ごとに鈴
+  function gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
+    const k = beat / 2, root = chord[0], s16 = eighth / 2;
+    const don = v => { tone(g, t, 0.5, 88, 0.3 * v, 'triangle', 38, 640); hiss(g, t, 0.09, 0.1 * v, 400, 'lowpass', 110); tone(g, t, 0.05, 170, 0.1 * v, 'sine', 85, 900); };
+    const shoko = v => { [1, 2.4, 3.9].forEach((m, i) => voice(g, t, 0.36 - i * 0.08, { freq: 1180 * m, wave: 'sine', vol: [0.05, 0.022, 0.01][i] * v, attack: 0.001, hold: 0.02, cut: 9000 })); hiss(g, t, 0.03, 0.03 * v, 6000); };      // 鉦鼓（金属の小さな「チン」）
+    const kakko = (dl, v) => { tone(g, t + dl, 0.05, 430, 0.07 * v, 'triangle', 300, 2400); hiss(g, t + dl, 0.03, 0.04 * v, 2600, 'bandpass', 1800); };      // 鞨鼓（細いばちの「タン」）
+    const ka = v => { tone(g, t, 0.035, 1250, 0.05 * v, 'square', 1100, 3200); hiss(g, t, 0.02, 0.035 * v, 3500); };
+    if (beat === 0) {
+      const up = { 4: 2, 9: 2, 11: 2, 6: 3 }[root % 12] || 2;      // 根音の一つ上の律の音（F# の上は A）
+      voice(g, t, barTime * 1.03, { freq: hz(root), wave: 'triangle', vol: 0.075, attack: 0.3, hold: 0.85, cut: 420 });
+      [chord[1] + 24, chord[2] + 24, root + 36, chord[1] + 36, root + 36 + up].forEach((n, i) => voice(g, t, barTime * 1.02, {
+        freq: hz(n), wave: i % 2 ? 'sawtooth' : 'triangle', vol: 0.016 * (b ? 1.15 : 1), attack: 0.8, hold: 0.85, cut: 2600, cutTo: 1700, detune: (i - 2) * 4
+      }));
+    }
+    if (beat % 2 === 0 && melody[k] !== null) {      // 篳篥
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k]), d = eighth * len * 0.97;
+      voice(g, t, d, { freq: f, wave: 'sawtooth', vol: 0.06, attack: 0.05, hold: 0.8, cut: 1900, cutTo: 1300, detune: -3 });
+      voice(g, t, d, { freq: f, wave: 'square', vol: 0.03, attack: 0.06, hold: 0.8, cut: 1500, detune: 4 });
+      voice(g, t, Math.min(0.16, d), { freq: f * 0.92, to: f, wave: 'sawtooth', vol: 0.04, attack: 0.01, cut: 1800 });      // 塩梅
+      voice(g, t, Math.min(0.12, d), { noise: true, filter: 'bandpass', cut: Math.min(5000, f * 2.5), q: 2.6, vol: 0.018, attack: 0.02 });
+    }
+    if (beat % 4 === 0) voice(g, t, eighth * 2.4, { freq: hz(chord[[0, 1, 2, 1][beat / 4]] + 12), wave: 'triangle', vol: 0.05, attack: 0.002, hold: 0.05, cut: 5000, cutTo: 900 });      // 箏
+    if (beat === 0 || beat === 8) don(beat === 0 ? 1 : 0.75);
+    if (beat === 4 || beat === 12) shoko(1);
+    if (beat % 4 === 2) ka(0.8);
+    if (bar % 2 === 1 && beat === 12) [0, 1, 1.5, 2, 2.5, 2.75, 3, 3.25, 3.5].forEach((x, i) => kakko(x * s16, 0.55 + i * 0.06));
+    if (bar % 4 === 0 && beat === 0) [1, 2.76, 5.4].forEach((m, i) => voice(g, t, 2.4 - i * 0.5, { freq: hz(76) * m, wave: 'sine', vol: [0.05, 0.024, 0.01][i], attack: 0.002, hold: 0.03, cut: 9000 }));
+  }
+
   // 外伝「月が分かたれた夜」（86_twin.js）の編曲。mode 0 = kamiyo（静かな神話の夜）/ 1 = kamiyo_ikusa（影を祓う）/ 2 = wakare（別れ）。
   //   低い持続音 ／ 笙ふうの合竹（高い音のかたまりが、ゆっくりふくらむ）／ 竜笛ふうの旋律（下からのしゃくり・息の音）／ 三線・箏ふうのつまびき ／ 鈴・神楽鈴 ／ 太鼓（mode 1 だけ）
   function kamiArr(g, bar, beat, b, chord, melody, eighth, barTime, t, mode) {
@@ -613,7 +658,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -636,6 +681,7 @@
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
+    if (name === 'uta_jo') { gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 百合ヶ浜の序の幕（雅楽ふう）
     if (name === 'kamiyo' || name === 'kamiyo_ikusa' || name === 'wakare') { kamiArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'wakare' ? 2 : name === 'kamiyo_ikusa' ? 1 : 0); return; }
     if (name === 'shoku') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, b); if (beat === 0) tone(g, t, barTime * 0.9, hz(root - 12), 0.09, 'sawtooth', hz(root - 12), 300); return; }      // 蝕: 後半は「急」の刻み。低いうなりを足す
     if (beat === 0) pad(g, t, chord, barTime * 0.94, b);
@@ -1090,6 +1136,16 @@
         p(330, 82, 0.5, 0.14, 'sawtooth', 0, 1200); p(349, 87, 0.5, 0.1, 'sawtooth', 0.02, 1000); n(0.4, 0.07, 500, 0, 'lowpass', 120); break;
       case 'uta_bind':     // 結びを返す: 箏の駆け上がりと鈴
         run([64, 69, 71, 76, 81, 83, 88], 0.035, 0.3, 'triangle', 0.11); p(hz(100), hz(100), 0.9, 0.05, 'sine', 0.26); n(0.2, 0.04, 7000, 0.24); break;
+      // 2026-12-16（百合ヶ浜を、もっと古文・和風に。私の解釈）
+      case 'uta_hyoshi':   // 幕開きの拍子木: カン、カン（柝の二つ打ち）
+        p(1500, 1350, 0.05, 0.16, 'square', 0, 4200); p(700, 640, 0.14, 0.05, 'triangle'); n(0.03, 0.08, 4000);
+        p(1500, 1350, 0.05, 0.16, 'square', 0.24, 4200); p(700, 640, 0.14, 0.05, 'triangle', 0.24); n(0.03, 0.08, 4000, 0.24); break;
+      case 'uta_yoin':     // 決着の余韻: 箏の流し爪（平調子を上から下へ）・笙の合竹がふくらんで消える・鈴
+        run([89, 88, 84, 83, 81, 77, 76, 72, 71, 69, 64], 0.055, 1.4, 'triangle', 0.06);
+        [69, 71, 76, 81, 78].forEach((m, i) => voice(fx, t + 0.5, 3.4, { freq: hz(m), wave: i % 2 ? 'sawtooth' : 'triangle', vol: 0.014, attack: 1.1, hold: 0.6, cut: 2400, cutTo: 1400, detune: (i - 2) * 4 }));
+        [1, 2.76, 5.4].forEach((m, i) => voice(fx, t + 0.75, 3 - i * 0.7, { freq: hz(88) * m, wave: 'sine', vol: [0.045, 0.02, 0.009][i], attack: 0.002, hold: 0.03, cut: 9000 })); break;
+      case 'uta_han':      // 判の印を押す: ぽん、と紙に押す音と、小さな鈴
+        p(200, 110, 0.12, 0.22, 'triangle'); n(0.06, 0.12, 900, 0, 'lowpass', 300); p(hz(81), hz(81), 1.2, 0.035, 'sine', 0.06); break;
       case 'drum_kick':    // ドラム缶をける: からっぽの缶の「ゴン」
         p(210, 120, 0.14, 0.22, 'triangle'); p(520, 380, 0.09, 0.08, 'square', 0, 1800);
         n(0.06, 0.14, 2200, 0, 'bandpass'); break;
@@ -1151,7 +1207,7 @@
     'headshot', 'killcam', 'scope_in', 'scope_out', 'just', 'pierce',
     'taiko', 'drum_kick', 'firework_up', 'firework', 'drain',
     'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister',
-    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind',
+    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind', 'uta_hyoshi', 'uta_yoin', 'uta_han',
     'inori', 'ishi', 'kaeru', 'koku', 'shoku', 'musubi'
   ]);
 

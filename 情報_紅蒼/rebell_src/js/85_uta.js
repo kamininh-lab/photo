@@ -18,10 +18,17 @@
 //   時計: 曲の位置（10_codex_audio.js の REBELL_AUDIO.bgmClock）。音が無いとき（確認用の dev.html・ボット）は、コマの数で数える。
 //   百人一首の歌と、古文の決まり（枕詞・係り結び・打消「ず」・掛詞・詠嘆「けり」）は、教科書どおりのもの。
 //   絵は 85_uta_draw.js。確認は dev/uta_bot.js。
+//   2026-12-16（「第4章の角崎戦をもっと古文や和風っぽい雰囲気にして、エモくしてください」。中身は私の解釈。譜面・判定の幅・潮・星砂・体力の数字は、変えていない）:
+//     歌合の形 = 紅と蒼が「左方」、角崎卿が「右方」。番を取ると判「左勝」、取られると「右勝」の印（絵は 85_uta_draw.js）。幕開きに拍子木。
+//     曲 = 序の幕は雅楽ふう（uta_jo）→ 破は都節（uta）→ 急は都節を速く（uta_kyu）。どれも拍の速さは前と同じ。
+//     呪の番の音符に、歌の何拍めかを持たせる（li）。上の句 = はじめの 10 拍（5・7・5）、下の句 = そのあと。画面に「上の句」「下の句」の目じるしと、歌の短冊を出す。
+//     決着の余韻（finish）= 曲が消え、十番の歌（小町）が夜空に浮かんで、潮へ溶けていく。判「十番　左の勝ち」。角崎卿が「……花の色は、移りにけりな。」とつぶやく。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
-  var TIDE_MAX = 16, WISH = 40, KHP = 10, ACTS = [0, 3, 6, 10], ACTN = ['序', '破', '急'], SONG = ['uta', 'uta', 'uta_kyu'], BPM = { uta: 112, uta_kyu: 132 };
+  var TIDE_MAX = 16, WISH = 40, KHP = 10, ACTS = [0, 3, 6, 10], ACTN = ['序', '破', '急'], SONG = ['uta_jo', 'uta', 'uta_kyu'], BPM = { uta_jo: 112, uta: 112, uta_kyu: 132 };
+  var SHIMO = 10;      // 下の句が始まる拍（歌の 10 拍め。上の句 5・7・5 を、どの歌も 10 拍で詠む譜面にしてある）
+  var YO = { col0: 112, colGap: 16, murmur: 196, han: 240, melt: 280, getup: 316, end: 364 };      // 決着の余韻のコマ（Z.seq）。歌は「紅蒼交錯」の札が消えてから。絵（85_uta_draw.js）も同じ数字を見る
   var KEY = ['attack', 'special'], NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   var ADJ = 0;      // 音のずれの補正（ミリ秒。札の画面の ← →）
   try { ADJ = clamp(parseInt(localStorage.getItem('rebell_uta_adj') || '0', 10) || 0, -200, 200); } catch (e) { }
@@ -66,17 +73,20 @@
         { q: '「ふる」に掛けられた、二つの意味は？', a: ['古 と 振る', '降る と 経る'], ok: 1, hint: ['長雨が「ふる」。', 'そして、月日が「ふる」……。'], why: ['雨が「降る」と、時が「経る」。', '「ながめ」も「長雨」と「眺め」です。'] }] }
   ];
   function parse(def) {
-    var a = def.chart[0].replace(/\|/g, ''), b = def.chart[1].replace(/\|/g, ''), n = a.length, labs = def.lab ? def.lab.split(',') : [], li = 0, out = [], i, L, s, c, len, tp;
+    var a = def.chart[0].replace(/\|/g, ''), b = def.chart[1].replace(/\|/g, ''), n = a.length, labs = def.lab ? def.lab.split(',') : [], li = 0, out = [], i, L, s, c, len, tp, k0;
     for (i = 0; i < n; i++) {
-      if (a[i] === 'x') { out.push({ b: i, lane: 2, type: 'tap', len: 0, lab: labs[li++] || '', st: 0, got: [null, null] }); continue; }
+      if (a[i] === 'x') { out.push({ b: i, lane: 2, type: 'tap', len: 0, lab: labs[li] || '', li: labs.length ? li : -1, st: 0, got: [null, null] }); li++; continue; }
       for (L = 0; L < 2; L++) {
         s = L ? b : a; c = s[i]; if (c === '.' || c === '=' || c === 'x') continue;
         tp = c === 'z' ? 'no' : c === 'b' ? 'heavy' : c === 'm' ? 'mu' : c === 'e' ? 'echo' : c === 'O' ? 'hold' : 'tap';
         len = 0; if (tp === 'hold') while (s[i + len + 1] === '=') len++;
-        out.push({ b: i, lane: L, type: tp, len: len, lab: tp === 'no' ? 'ず' : tp === 'echo' ? 'けり' : tp === 'heavy' ? (labs[li++] || 'べし') : (labs[li++] || ''), st: 0 });      // st: 0 これから / 1 斬った（見送った）/ 2 外した / 3 押している
+        k0 = (tp === 'no' || tp === 'echo' || !labs.length) ? -1 : li;      // li = 歌の何拍めか（呪の番だけ。「ず」「けり」は数えない）
+        out.push({ b: i, lane: L, type: tp, len: len, lab: tp === 'no' ? 'ず' : tp === 'echo' ? 'けり' : tp === 'heavy' ? (labs[li++] || 'べし') : (labs[li++] || ''), li: k0, st: 0 });      // st: 0 これから / 1 斬った（見送った）/ 2 外した / 3 押している
       }
     }
-    return { notes: out, len: n };
+    var kami = -1, shimo = -1, last = -1;      // 上の句・下の句の、はじめの音符の拍。歌の最後の字の拍（太刀だけの音符は数えない）
+    out.forEach(function (q) { if (q.li < 0 || q.li >= labs.length) return; if (q.li === 0 && kami < 0) kami = q.b; if (q.li >= SHIMO && shimo < 0) shimo = q.b; last = Math.max(last, q.b); });
+    return { notes: out, len: n, kamiB: kami, shimoB: shimo, lastB: last };
   }
 
   // ---------------------------------------------------------------- 状態
@@ -87,14 +97,14 @@
   function now() { return Z.clk - ADJ / 1000; }
   function win() { return Z.song === 'uta_kyu' ? 0.115 : 0.13; }      // 「可」までの幅（秒）
   function newZ() {
-    return { t: 0, idleT: 0, state: 'ready', paused: false, pre: false, song: 'uta', clk: 0, src: 'f', ri: 0, act: 0, rd: null, cardT: 0, res: null, seq: 0,
+    return { t: 0, idleT: 0, state: 'ready', paused: false, pre: false, song: 'uta_jo', clk: 0, src: 'f', ri: 0, act: 0, rd: null, cardT: 0, res: null, seq: 0,
       tide: 0, tideV: 0, star: 0, combo: 0, maxCombo: 0, cnt: { ryo: 0, ka: 0, miss: 0 }, fails: 0, miss: 0, first: 0, wishes: 0, qi: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tried: {},
       kado: { hp: KHP, a: 1, show: true, leave: false, pose: 'idle', pt: 0, flash: 0, k: 0 }, hero: { kurenai: { atk: 0, hurt: 0 }, aoi: { atk: 0, hurt: 0 } },
       gate: 1, gateOn: true, ebb: false, dawn: 0, dawnOn: false, rui: { on: false, a: 0 }, npc: { himari: { pose: null, t: 0 }, leona: { pose: null, t: 0 }, saki: { pose: null, t: 0 }, hinata: { pose: null, t: 0 } },
       speech: null, banner: null, pops: [], fx: [], rings: [], judge: null, shake: 0, flash: 0, white: 0, fade: 0, fadeTo: 0, overT: 0, overA: 0, why: null, lanePress: [0, 0], sndT: {} };
   }
   function say(who, text, dur) { Z.speech = { who: who, text: typeof text === 'string' ? [text] : text, t: dur || 240 }; }
-  function banner(s, c, t) { Z.banner = { s: s, c: c || '#e0b8ff', t: t || 110, T: t || 110 }; }
+  function banner(s, c, t, kind) { Z.banner = { s: s, c: c || '#e0b8ff', t: t || 110, T: t || 110, kind: kind || '' }; }      // kind: 'act' 幕開き（和紙に墨）/ 'win' 判「左勝」/ 'lose' 判「右勝」
   function pop(L, s, c) { Z.judge = { L: L, s: s, c: c, t: 26 }; }
   function spark(x, y, n, cols, sp, grav) { for (var i = 0; i < n; i++) { var a = rng() * Math.PI * 2, v = (0.4 + rng()) * (sp || 1.6); Z.fx.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.4, g: grav === undefined ? 0.05 : grav, t: 18 + rng() * 18, c: cols[(rng() * cols.length) | 0] }); } }
   function pose(k, p, t) { var n = Z.npc[k]; if (n) { n.pose = p; n.t = t || 90; } }
@@ -108,7 +118,7 @@
   function newRound(i) {
     var def = RD[i], P = parse(def), q = def.qs ? def.qs[Z.qi[i] % def.qs.length] : null, tot = 0;
     P.notes.forEach(function (n) { if (n.type !== 'no') tot++; });
-    return { i: i, def: def, notes: P.notes, len: P.len, q: q, t0: null, cnt0: null, cn: 0, musB: P.len + 4, endB: P.len + (q ? 8 : 3), ans: null, ansT: 0, star: 0, ryo: 0, ka: 0, miss: 0, tot: tot, swing: 0 };
+    return { i: i, def: def, notes: P.notes, len: P.len, q: q, t0: null, cnt0: null, cn: 0, musB: P.len + 4, endB: P.len + (q ? 8 : 3), ans: null, ansT: 0, star: 0, ryo: 0, ka: 0, miss: 0, tot: tot, swing: 0, kamiB: P.kamiB, shimoB: P.shimoB, lastB: P.lastB };
   }
   function toCard(i) {
     var def = RD[i];
@@ -198,7 +208,7 @@
     if (ok) {
       Z.kado.hp--; Z.kado.pose = Z.kado.hp <= 0 ? 'hitbig' : 'hit'; Z.kado.pt = 0; Z.kado.flash = 10; Z.shake = 6; R.snd('hit_heavy'); R.snd('special_red');
       Z.hero.kurenai.atk = 16; Z.hero.aoi.atk = 16;
-      banner(def.kind === 'ju' ? '呪い返し！' : '太刀を返した！', '#fff0a0', 100);
+      banner(def.kind === 'ju' ? '呪い返し！' : '太刀を返した！', '#fff0a0', 100, 'win');
       if (Z.tried[rd.i] === 1 && def.kind === 'ju') Z.first++;
       Z.star = Math.min(WISH * 2, Z.star + rd.star); rd.star = 0;      // 星砂は、番を取ったときだけ手に入る（取られた番のぶんは、波にさらわれる）
       heal(0.12, true); pose('saki', 'heal', 80);
@@ -206,7 +216,7 @@
       if (def.kind === 'ju') say(def.who, rd.q.why, 200);
     } else {
       rd.star = 0; Z.fails++; Z.kado.pose = 'counter'; Z.kado.pt = 0; R.snd('uta_curse'); Z.shake = 7;
-      banner(def.kind === 'ju' ? (rd.ans < 0 ? '結びを、返せなかった' : '結びを、まちがえた') : '受けきれなかった……', '#ff8aa8', 100);
+      banner(def.kind === 'ju' ? (rd.ans < 0 ? '結びを、返せなかった' : '結びを、まちがえた') : '受けきれなかった……', '#ff8aa8', 100, 'lose');
       if (!god) ['kurenai', 'aoi'].forEach(function (k) { var c = G.pl.chars[k]; if (c.down) return; c.hp = Math.max(1, c.hp - Math.round(c.max * (def.kind === 'ju' ? 0.1 : 0.08))); Z.hero[k].hurt = 24; });
       Z.flash = 0.5; ['himari', 'leona'].forEach(function (k) { pose(k, 'surprise', 80); });
       if (def.kind === 'ju') { Z.why = [def.who, rd.q.why]; say(def.who, rd.q.why, 260); Z.qi[rd.i]++; }
@@ -226,7 +236,7 @@
   }
   function startAct(act, again) {
     G.state = 'shoot'; Z.pre = false; Z.kado.show = true; Z.kado.a = 1; Z.gateOn = true; setSong(act); toCard(ACTS[act]);
-    banner(again ? 'もう一度　――　' + ACTN[act] + 'の幕' : ACTN[act] + 'の幕', '#e0b8ff', 130);
+    banner(again ? 'もう一度　――　' + ACTN[act] + 'の幕' : ACTN[act] + 'の幕', '#e0b8ff', 130, 'act'); R.snd('uta_hyoshi');      // 幕開きの拍子木
   }
   function midTalk(act) {
     var key = 'yurigahama_mid' + act;
@@ -311,13 +321,20 @@
       Z.seq++; Z.tide = TIDE_MAX; Z.gateOn = true;
       if (Z.seq === 80) Z.fadeTo = 1;
       if (Z.seq >= 120) { Z.miss++; if (keep) keep.miss = Z.miss; heal(0.6, true); load(ckpt); Z.fadeTo = 0; startAct(ckpt, true); }
-    } else if (Z.state === 'finish') {      // 十番を取った → 紅蒼交錯
+    } else if (Z.state === 'finish') {      // 十番を取った → 紅蒼交錯 → 余韻（2026-12-16。YO のコマで進む。絵は 85_uta_draw.js の yoin）
       Z.seq++;
       if (Z.seq === 20) { banner('紅蒼交錯', '#ffffff', 100); R.snd('cross'); Z.white = 0.7; Z.shake = 8; Z.hero.kurenai.atk = 20; Z.hero.aoi.atk = 20; }
-      if (Z.seq === 38) { R.snd('finish'); R.snd('boss_die'); Z.white = 0.5; Z.kado.pose = 'down'; Z.kado.pt = 0; Z.gateHold = 0.5; }      // 2026-12-13: 門は消さずに、半ば開いたまま残す（角崎卿が「ごらんなさい」と指すとき、見えるように）。消えるのは、咲の「潮が、引いていきます」（ev: 'ebb'）
+      if (Z.seq === 38) {      // 2026-12-13: 門は消さずに、半ば開いたまま残す（角崎卿が「ごらんなさい」と指すとき、見えるように）。消えるのは、咲の「潮が、引いていきます」（ev: 'ebb'）
+        R.snd('finish'); R.snd('boss_die'); Z.white = 0.5; Z.kado.pose = 'down'; Z.kado.pt = 0; Z.gateHold = 0.5;
+        var AU = window.REBELL_AUDIO; if (AU && AU.stopBgm) AU.stopBgm(1.8);      // 曲は、ゆっくり消える（このあとの静けさが余韻）
+      }
       if (Z.seq > 38 && Z.seq < 110 && Z.seq % 2 === 0) spark(388 + (rng() - 0.5) * 30, 214 - rng() * 30, 3, ['#c070ff', '#7af3ff', '#ff8ad0', '#ffffff'], 2.2, -0.04);
-      if (Z.seq === 120) { Z.kado.pose = 'getup'; Z.kado.pt = 0; }
-      if (Z.seq === 170) { Z.state = 'goal'; Z.kado.pose = 'idle'; R.bgm('moon'); if (hasTalk('yurigahama_end')) R.beginTalk('yurigahama_end', { mid: true, onEnd: clear }); else clear(); }
+      if (Z.seq === 58) R.snd('uta_yoin');      // 箏の流し爪と笙と鈴
+      if (Z.seq === YO.murmur) say('kado', ['……花の色は、移りにけりな。'], YO.end - YO.murmur - 10);      // 十番に詠んだ小町の歌を、ひとりごとのように（だれに向けたのかは、言わない）
+      if (Z.seq === YO.han) R.snd('uta_han');      // 判「十番　左の勝ち」の印
+      if (Z.seq >= YO.murmur && Z.seq < YO.end - 20 && Z.seq % 7 === 0) Z.fx.push({ x: 300 + rng() * 170, y: 60 + rng() * 60, vx: -0.35 - rng() * 0.35, vy: 0.25 + rng() * 0.25, g: 0.002, t: 110 + rng() * 60, c: ['#ff9ad8', '#ffd0ee', '#f4c8ff'][(rng() * 3) | 0] });      // 花びらが、ゆっくり舞う
+      if (Z.seq === YO.getup) { Z.kado.pose = 'getup'; Z.kado.pt = 0; }
+      if (Z.seq === YO.end) { Z.state = 'goal'; Z.kado.pose = 'idle'; R.bgm('moon'); if (hasTalk('yurigahama_end')) R.beginTalk('yurigahama_end', { mid: true, onEnd: clear }); else clear(); }
     } else if (Z.state === 'over') { Z.overA++; if (--Z.overT <= 0) { Z.state = 'lost'; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); } }
   }
   function talkScene() {
@@ -371,7 +388,7 @@
       return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['斬った拍', Math.round(acc * 100) + ' %', ap], ['取られた番', f + ' 回', fp], ['一度で返した歌', fi + ' / 7 首' + (retry ? '（やり直し ' + retry + '）' : ''), qp]], total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
     },
     // 絵（85_uta_draw.js）と確認用
-    core: { z: function () { return Z; }, RD: RD, E: function () { return E(); }, now: function () { return now(); }, win: function () { return win(); }, adj: function () { return ADJ; }, TIDE_MAX: TIDE_MAX, WISH: WISH, KHP: KHP, ACTS: ACTS, ACTN: ACTN, NUM: NUM, alive: alive },
+    core: { z: function () { return Z; }, RD: RD, E: function () { return E(); }, now: function () { return now(); }, win: function () { return win(); }, adj: function () { return ADJ; }, TIDE_MAX: TIDE_MAX, WISH: WISH, KHP: KHP, ACTS: ACTS, ACTN: ACTN, NUM: NUM, alive: alive, SHIMO: SHIMO, YO: YO },
     state: function () {
       if (!Z) return null;
       var p = G.pl, rd = Z.rd, e = E();
