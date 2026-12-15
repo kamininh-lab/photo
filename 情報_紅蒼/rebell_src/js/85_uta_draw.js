@@ -7,6 +7,9 @@
 //     「良」と判「左勝」「右勝」は朱印。幕開きは和紙の帯に大きな墨の字。呪の番の間は、角崎卿の右に歌の短冊（上の句は紫の墨、下の句は墨。
 //     結びを返すと「返」の印が押されて、短冊が二つに斬れる）と、段の上に「上の句」「下の句」の目じるし。背景の空に、絵巻の金の霞（すやり霞）。
 //     決着の余韻 = 十番の歌（小町）が、夜空に縦書きで一行ずつ浮かび、判「左勝」が押され、やがて潮へ溶けていく。
+//   2026-12-16（「最後にやられるシーンで俳句を詠むシーンを入れてほしい」。私の解釈）: 余韻のあと、角崎卿の一句（haiku）。
+//     角崎卿から花びらが寄って色紙（打曇）になり、筆が一行ずつ書く → 名と落款 → 句は花びらになって、月へ。
+//     筆文字は、手もとの明朝を、コードで墨らしくしたもの（筆のふるえ・にじみ・かすれ・墨だまり。ぬれた墨は少し濃い）。新しいフォントは使わない。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, PI = Math.PI, W = 480, H = 270, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
@@ -444,7 +447,7 @@
     dk = clamp((s - (Y.col0 - 30)) / 40, 0, 1) * (1 - clamp((s - (Y.end - 40)) / 40, 0, 1));
     gr = g2.createLinearGradient(0, 0, 0, 1080); gr.addColorStop(0, 'rgba(4,4,20,' + 0.55 * dk + ')'); gr.addColorStop(0.6, 'rgba(4,4,20,' + 0.3 * dk + ')'); gr.addColorStop(1, 'rgba(4,4,20,' + 0.12 * dk + ')');
     g2.fillStyle = gr; g2.fillRect(0, 0, 1920, 1080);      // 夜を少し深く（歌が読めるように）
-    u = s < Y.melt ? 0 : (s - Y.melt) / (Y.end - 24 - Y.melt);
+    u = s < Y.melt ? 0 : (s - Y.melt) / (Y.meltEnd - Y.melt);      // 2026-12-16: 溶けきるのは meltEnd（前は end - 24 = 同じコマ。そのあとに一句が入った）
     g2.save(); g2.font = '54px ' + U.MIN; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.shadowColor = 'rgba(150,200,255,0.9)'; g2.shadowBlur = 18;
     for (i = 0; i < pm.length; i++) for (j = 0; j < pm[i].length; j++) {
       a = clamp((s - Y.col0 - i * Y.colGap - j * 2) / 10, 0, 1); if (a <= 0) break;
@@ -463,10 +466,110 @@
       if (a > 0) { g2.save(); g2.globalAlpha = a; vtext(g2, '十番歌合　判は左の勝ち', 424, 300, 26, KIN2, 28); g2.restore(); }      // 判詞（落款の、さらに左）
     }
   }
+  // 角崎卿の一句（2026-12-16）: 時刻は 85_uta.js の YO（kuPaper・kuCol・kuSign・kuSeal・kuChiru）、句は KU。
+  //   色紙は、小町の歌があったところ（青い月の左）。1 字ずつ、上から下へ筆が進む（字の形は明朝。にじみ・かすれは、一度だけ描いておく）
+  var KUC = { x: 610, y: 110, w: 480, h: 520 }, KUX = [1000, 886, 772], KUY = [160, 194, 222], KUP = 78, KUS = 70, SUMI = '#1d1418', PET = ['#ff9ad8', '#ffd0ee', '#c070ff', '#f4c8ff'], inkGl = {}, inkTmp = null;
+  function inkGlyph(ch, size, seed) {      // 墨の字: 筆のふるえ（少しずらして重ねる）・にじみ（ぼかしの影）・かすれ（細い白い筋）・墨だまり
+    var key = ch + '_' + size + '_' + seed, S, c, g, i, x, y, w, h, gr;
+    if (inkGl[key]) return inkGl[key];
+    S = Math.ceil(size * 1.5); c = R.mk(S, S); g = c.getContext('2d');
+    g.font = '600 ' + size + 'px ' + R.UI.MIN; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = SUMI;
+    g.shadowColor = 'rgba(46,28,40,0.55)'; g.shadowBlur = size * 0.08;
+    for (i = 0; i < 4; i++) { g.save(); g.globalAlpha = i ? 0.4 : 1; g.translate(S / 2 + (hash(seed * 31 + i * 7) - 0.5) * size * 0.04, S / 2 + (hash(seed * 17 + i * 5) - 0.5) * size * 0.04); g.rotate((hash(seed * 13 + i) - 0.5) * 0.05); g.fillText(ch, 0, 0); g.restore(); }
+    g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)';
+    g.globalCompositeOperation = 'destination-out';      // かすれ: 筆の運びにそって（たて・ななめ。横に切る筋は入れない）。字の下のほう（筆が かわいてくる所）に多く
+    for (i = 0; i < 26; i++) {
+      x = S * 0.15 + hash(seed * 41 + i * 3) * S * 0.7; y = S * 0.3 + Math.sqrt(hash(seed * 43 + i * 5)) * S * 0.55; w = 0.5 + hash(seed * 47 + i) * 1.1; h = size * (0.06 + hash(seed * 53 + i) * 0.16);
+      g.globalAlpha = 0.22 + hash(seed * 61 + i) * 0.36; g.save(); g.translate(x, y); g.rotate([0, 0.3, -0.3, 0.75, -0.75][(hash(seed * 59 + i) * 5) | 0]); g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+    }
+    g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 1;      // 墨だまり（筆の入りと止め）
+    for (i = 0; i < 5; i++) { x = S * (0.22 + hash(seed * 67 + i) * 0.56); y = S * (0.22 + hash(seed * 71 + i) * 0.56); gr = g.createRadialGradient(x, y, 0, x, y, size * 0.16); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - size * 0.2, y - size * 0.2, size * 0.4, size * 0.4); }
+    g.globalCompositeOperation = 'source-over';
+    return (inkGl[key] = c);
+  }
+  function inkChar(g2, gl, cx, cy, p, age) {      // p = 筆の進み（0〜1。上から下へ、少しななめに）。age = 書き終えてからのコマ（ぬれた墨は濃く、かわくと落ち着く）
+    var S = gl.width, x0 = cx - S / 2, y0 = cy - S / 2, src = gl, k, gr, e, B = 0.3, wet;
+    if (p <= 0) return;
+    if (p < 1) {
+      if (!inkTmp || inkTmp.width < S) inkTmp = R.mk(S, S);
+      k = inkTmp.getContext('2d'); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.clearRect(0, 0, inkTmp.width, inkTmp.height); k.drawImage(gl, 0, 0);
+      e = p * (1 + B) * S; gr = k.createLinearGradient(0, e - B * S, S * 0.14, e); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      k.globalCompositeOperation = 'destination-in'; k.fillStyle = gr; k.fillRect(0, 0, S, S); k.globalCompositeOperation = 'source-over'; src = inkTmp;
+    }
+    g2.drawImage(src, 0, 0, S, S, x0, y0, S, S);
+    wet = p < 1 ? 1 : clamp(1 - age / 32, 0, 1);
+    if (wet > 0) { g2.save(); g2.globalAlpha *= wet * 0.4; g2.globalCompositeOperation = 'multiply'; g2.drawImage(src, 0, 0, S, S, x0, y0, S, S); g2.restore(); }
+  }
+  function petal(g2, x, y, r, rot, c, a) {      // 花びら（先に、小さな切れこみ）
+    if (a <= 0.01) return;
+    g2.save(); g2.globalAlpha *= a; g2.translate(x, y); g2.rotate(rot); g2.fillStyle = c;
+    g2.beginPath(); g2.moveTo(0, -r); g2.quadraticCurveTo(r * 0.95, -r * 0.25, r * 0.16, r); g2.lineTo(0, r * 0.74); g2.lineTo(-r * 0.16, r); g2.quadraticCurveTo(-r * 0.95, -r * 0.25, 0, -r); g2.fill(); g2.restore();
+  }
+  function kuCard(g2, x, y, w, h) {      // 色紙: 打曇（上に紫、下に藍の、うすい雲）・和紙と金砂子・金のふち
+    var gr;
+    g2.save(); g2.shadowColor = 'rgba(0,0,0,0.6)'; g2.shadowBlur = 30; g2.shadowOffsetY = 10; g2.fillStyle = '#f6efde'; g2.fillRect(x, y, w, h); g2.restore();
+    if (TX.washi) { g2.save(); g2.globalAlpha *= 0.6; g2.drawImage(TX.washi, 300, 0, w, Math.min(h, TX.washi.height), x, y, w, h); g2.restore(); }
+    gr = g2.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(112,64,168,0.45)'); gr.addColorStop(0.15, 'rgba(112,64,168,0)'); gr.addColorStop(0.85, 'rgba(56,86,168,0)'); gr.addColorStop(1, 'rgba(56,86,168,0.4)');
+    g2.fillStyle = gr; g2.fillRect(x, y, w, h);
+    g2.strokeStyle = KIN; g2.lineWidth = 3; g2.strokeRect(x + 5, y + 5, w - 10, h - 10);
+    g2.strokeStyle = 'rgba(216,178,90,0.55)'; g2.lineWidth = 1; g2.strokeRect(x + 11, y + 11, w - 22, h - 22);
+  }
+  function kuPos(K, i, j, idx) {      // 句の 1 字の置き場所: 漢字は大きく、かなは少し小さく詰める。手で書いたように、少しゆらす
+    var y = KUY[i], k, big;
+    for (k = 0; k < j; k++) y += KUP * (K.cols[i].charCodeAt(k) >= 0x4e00 ? 1.04 : 0.9);
+    big = K.cols[i].charCodeAt(j) >= 0x4e00;
+    return { x: KUX[i] + (hash(idx * 19 + 2) - 0.5) * 8, y: y + KUP * (big ? 1.04 : 0.9) / 2, r: (hash(idx * 23 + 4) - 0.5) * 0.06, sz: big ? KUS : Math.round(KUS * 0.86) };
+  }
+  function haiku(g2, Z) {
+    var Y = C.YO, K = C.KU, s = Z.seq, D = s - Y.kuChiru, CX = KUC.x + KUC.w / 2, CY = KUC.y + KUC.h / 2, i, j, n, u, a, f, x, y, x0, y0, x1, y1, x2, y2, h1, h2, st, p, sc, cA, idx, Dd, q;
+    if (!Y.kuCol || s < Y.kuPaper) return;
+    // 花びらが寄って、色紙になる（片ひざの角崎卿の胸のあたりから、弧を描いて）
+    for (j = 0; j < 36; j++) {
+      u = clamp((s - Y.kuPaper - j * 0.5) / 26, 0, 1); if (u <= 0) continue;
+      a = u < 1 ? Math.min(1, u * 4) : 1 - clamp((s - Y.kuPaper - j * 0.5 - 26) / 8, 0, 1); if (a <= 0) continue;
+      h1 = hash(j * 13 + 5); h2 = hash(j * 29 + 7);
+      x0 = 1540 + (h1 - 0.5) * 90; y0 = 780 + (h2 - 0.5) * 120; x2 = KUC.x + 30 + hash(j * 37 + 1) * (KUC.w - 60); y2 = KUC.y + 30 + hash(j * 41 + 3) * (KUC.h - 60);
+      x1 = (x0 + x2) / 2 + (h2 - 0.5) * 260; y1 = Math.min(y0, y2) - 140 - h1 * 140;
+      n = 1 - (1 - u) * (1 - u);      // 寄るほど、ゆっくり
+      x = (1 - n) * (1 - n) * x0 + 2 * (1 - n) * n * x1 + n * n * x2; y = (1 - n) * (1 - n) * y0 + 2 * (1 - n) * n * y1 + n * n * y2;
+      petal(g2, x, y, 7 + h1 * 6, s * 0.12 + j, PET[j % 4], a);
+    }
+    f = clamp((s - Y.kuPaper - 10) / 26, 0, 1); cA = f * (1 - clamp((D - 18) / 30, 0, 1));      // 色紙の濃さ（できあがる → 最後は花びらになって消える）
+    if (cA > 0) {
+      sc = 0.93 + 0.07 * (1 - (1 - f) * (1 - f));
+      g2.save(); g2.globalAlpha = cA; g2.translate(CX, CY + Math.sin(s * 0.03) * 3); g2.rotate(Math.sin(s * 0.02) * 0.006); g2.scale(sc, sc); g2.translate(-CX, -CY);      // 浜の風で、ゆるく揺れる
+      kuCard(g2, KUC.x, KUC.y, KUC.w, KUC.h);
+      for (idx = 0, i = 0; i < K.cols.length; i++) for (j = 0; j < K.cols[i].length; j++, idx++) {      // 句: 右の行から。花びらになるときも、右の行から順に
+        st = Y.kuCol[i] + j * Y.kuCh; p = clamp((s - st) / (Y.kuCh * 1.4), 0, 1); if (p <= 0) continue;
+        a = 1 - clamp((D - idx * 1.5) / 16, 0, 1); if (a <= 0) continue;
+        q = kuPos(K, i, j, idx);
+        g2.save(); g2.globalAlpha *= a; g2.translate(q.x, q.y); g2.rotate(q.r); inkChar(g2, inkGlyph(K.cols[i][j], q.sz, idx), 0, 0, p, s - st - Y.kuCh * 1.4); g2.restore();
+      }
+      for (j = 0; j < K.sign.length; j++) { st = Y.kuSign + j * 7; p = clamp((s - st) / 10, 0, 1); if (p > 0) inkChar(g2, inkGlyph(K.sign[j], 32, 100 + j), 676, 436 + j * 36 + 18, p, s - st - 10); }      // 名
+      if (s >= Y.kuSeal) { a = clamp((s - Y.kuSeal) / 3, 0, 1); sc = 1 + Math.max(0, 1 - (s - Y.kuSeal) / 8) * 0.7; g2.save(); g2.translate(676, 562); g2.scale(sc, sc); seal(g2, 0, 0, 50, K.sign, SHU, 0.05, a * cA); g2.restore(); }      // 落款
+      g2.restore();
+    }
+    if (D <= 0) return;
+    // 句が花びらになって、月へ（右上の、青い月のほうへ。風が強まるように、だんだん速く）
+    for (idx = 0, i = 0; i < K.cols.length; i++) for (j = 0; j < K.cols[i].length; j++, idx++) {
+      Dd = D - idx * 1.5; if (Dd <= 0) continue; q = kuPos(K, i, j, idx);
+      for (n = 0; n < 7; n++) {
+        h1 = hash(idx * 61 + n * 7 + 3); h2 = hash(idx * 53 + n * 11 + 9);
+        x = q.x + (h1 - 0.5) * 56 + Dd * (3.2 + h1 * 3.4) + Dd * Dd * 0.03 + Math.sin(Dd * 0.08 + n) * 10; y = q.y + (h2 - 0.5) * 56 - Dd * (1.4 + h2 * 2.0) - Dd * Dd * 0.012 + Math.cos(Dd * 0.06 + idx) * 6;
+        petal(g2, x, y, 6 + h2 * 6, Dd * (0.06 + h1 * 0.1) + n, PET[(idx + n) % 4], Math.min(1, Dd / 4) * (1 - clamp((Dd - 22) / 18, 0, 1)));
+      }
+    }
+    for (n = 0; n < 40; n++) {      // 色紙も、花びらに
+      Dd = D - 14 - hash(n * 17 + 1) * 14; if (Dd <= 0) continue;
+      h1 = hash(n * 23 + 5); h2 = hash(n * 31 + 7);
+      x = KUC.x + h1 * KUC.w + Dd * (2.6 + h2 * 3.0) + Dd * Dd * 0.03; y = KUC.y + h2 * KUC.h - Dd * (1.0 + h1 * 1.8) - Dd * Dd * 0.012 + Math.sin(Dd * 0.07 + n) * 8;
+      petal(g2, x, y, 6 + h1 * 6, Dd * 0.08 + n, PET[n % 4], Math.min(1, Dd / 4) * (1 - clamp((Dd - 18) / 18, 0, 1)));
+    }
+  }
   function hud(g2) {
     var U = R.UI, Z = C.z(), p = G.pl, rd = Z.rd, i, x, c, v, pre = Z.state === 'ready' || Z.state === 'between' || Z.state === 'goal';
     if (G.state === 'talk') return;
-    if (Z.state === 'finish') yoin(g2, Z);      // 決着の余韻（夜空の歌。HUD の下に描く）
+    if (Z.state === 'finish') { yoin(g2, Z); haiku(g2, Z); }      // 決着の余韻（夜空の歌）と、角崎卿の一句。HUD の下に描く
     g2.save(); if (Z.state === 'finish') g2.globalAlpha = 1 - clamp((Z.seq - 96) / 24, 0, 1) * 0.88;      // 余韻のあいだは、HUD をうすく
     // 左上: 二人の体力
     box(g2, 16, 16, 368, 180, COL[p.who], 0.7);

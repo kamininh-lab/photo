@@ -23,12 +23,20 @@
 //     曲 = 序の幕は雅楽ふう（uta_jo）→ 破は都節（uta）→ 急は都節を速く（uta_kyu）。どれも拍の速さは前と同じ。
 //     呪の番の音符に、歌の何拍めかを持たせる（li）。上の句 = はじめの 10 拍（5・7・5）、下の句 = そのあと。画面に「上の句」「下の句」の目じるしと、歌の短冊を出す。
 //     決着の余韻（finish）= 曲が消え、十番の歌（小町）が夜空に浮かんで、潮へ溶けていく。判「十番　左の勝ち」。角崎卿が「……花の色は、移りにけりな。」とつぶやく。
+//   2026-12-16（ユーザーの言葉:「最後にやられるシーンで俳句を詠むシーンを入れてほしい」）: 余韻の歌が溶けたあと、片ひざの角崎卿が「小町への返し」に一句詠む（KU。句と見せ方は私の解釈）。
+//     角崎卿から花びらが寄って色紙になり、筆が一行ずつ書く → 名と落款 → 句は花びらになって、月へ。そのあと、前と同じ終わりの会話（yurigahama_end）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var TIDE_MAX = 16, WISH = 40, KHP = 10, ACTS = [0, 3, 6, 10], ACTN = ['序', '破', '急'], SONG = ['uta_jo', 'uta', 'uta_kyu'], BPM = { uta_jo: 112, uta: 112, uta_kyu: 132 };
   var SHIMO = 10;      // 下の句が始まる拍（歌の 10 拍め。上の句 5・7・5 を、どの歌も 10 拍で詠む譜面にしてある）
-  var YO = { col0: 112, colGap: 16, murmur: 196, han: 240, melt: 280, getup: 316, end: 364 };      // 決着の余韻のコマ（Z.seq）。歌は「紅蒼交錯」の札が消えてから。絵（85_uta_draw.js）も同じ数字を見る
+  var YO = { col0: 112, colGap: 16, murmur: 196, han: 240, melt: 280, meltEnd: 340, getup: 316,      // 決着の余韻のコマ（Z.seq）。歌は「紅蒼交錯」の札が消えてから。絵（85_uta_draw.js）も同じ数字を見る
+    ku0: 322, kuPaper: 350, kuW: 392, kuCh: 9, kuGap: 18 };      // 2026-12-16: 角崎卿の一句（ku0 = 「一句つかまつる」・kuPaper = 花びらが寄って色紙に・kuW = 筆が書きはじめる。1 字 kuCh コマ、行のあいだ kuGap コマ）
+  // 角崎卿の一句（2026-12-16。ユーザーの言葉:「角崎卿との戦いのシーンでは、最後にやられるシーンで俳句を詠むシーンを入れてほしい」。句は新しく作った。中身は私の解釈）
+  //   「移ろはぬ　月ぞ宿れる　負けの手に」（季語 = 月・秋）: 十番の小町の歌「花の色は　移りにけりな」への返し。移ろわない月が、負けた者の手にも宿っている。
+  //   係り結び（ぞ → 宿れる）と打消（ぬ）は、破の幕で問うた文法。「手」は、手のひらと、碁や将棋の「一手」をかける（終わりの会話の「次の一手」「手のひら一つぶんの光」へつながる）。
+  var KU = { cols: ['移ろはぬ', '月ぞ宿れる', '負けの手に'], sign: '角崎', head: '……小町への返し、一句つかまつる。' };
+  (function () { var s = YO.kuW, i; YO.kuCol = []; for (i = 0; i < KU.cols.length; i++) { YO.kuCol.push(s); s += KU.cols[i].length * YO.kuCh + YO.kuGap; } YO.kuSign = s - 4; YO.kuSeal = YO.kuSign + KU.sign.length * 7 + 10; YO.kuChiru = YO.kuSeal + 76; YO.end = YO.kuChiru + 64; })();      // 行の書きはじめ・名・落款・花びらになる・会話へ
   var KEY = ['attack', 'special'], NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   var ADJ = 0;      // 音のずれの補正（ミリ秒。札の画面の ← →）
   try { ADJ = clamp(parseInt(localStorage.getItem('rebell_uta_adj') || '0', 10) || 0, -200, 200); } catch (e) { }
@@ -330,10 +338,17 @@
       }
       if (Z.seq > 38 && Z.seq < 110 && Z.seq % 2 === 0) spark(388 + (rng() - 0.5) * 30, 214 - rng() * 30, 3, ['#c070ff', '#7af3ff', '#ff8ad0', '#ffffff'], 2.2, -0.04);
       if (Z.seq === 58) R.snd('uta_yoin');      // 箏の流し爪と笙と鈴
-      if (Z.seq === YO.murmur) say('kado', ['……花の色は、移りにけりな。'], YO.end - YO.murmur - 10);      // 十番に詠んだ小町の歌を、ひとりごとのように（だれに向けたのかは、言わない）
+      if (Z.seq === YO.murmur) say('kado', ['……花の色は、移りにけりな。'], YO.ku0 - YO.murmur - 6);      // 十番に詠んだ小町の歌を、ひとりごとのように（だれに向けたのかは、言わない）
       if (Z.seq === YO.han) R.snd('uta_han');      // 判「十番　左の勝ち」の印
       if (Z.seq >= YO.murmur && Z.seq < YO.end - 20 && Z.seq % 7 === 0) Z.fx.push({ x: 300 + rng() * 170, y: 60 + rng() * 60, vx: -0.35 - rng() * 0.35, vy: 0.25 + rng() * 0.25, g: 0.002, t: 110 + rng() * 60, c: ['#ff9ad8', '#ffd0ee', '#f4c8ff'][(rng() * 3) | 0] });      // 花びらが、ゆっくり舞う
       if (Z.seq === YO.getup) { Z.kado.pose = 'getup'; Z.kado.pt = 0; }
+      // 2026-12-16: 角崎卿の一句（片ひざのまま）。下の帯は、詠んだところまで。色紙と筆の字は 85_uta_draw.js の haiku
+      if (Z.seq === YO.ku0) say('kado', [KU.head], YO.kuW - YO.ku0 + 2);
+      if (Z.seq === YO.kuPaper) R.snd('uta_ku');      // 花びらが寄って、色紙になる
+      for (i = 0; i < KU.cols.length; i++) if (Z.seq === YO.kuCol[i]) { R.snd('uta_fude'); say('kado', [KU.cols.slice(0, i + 1).join('　')], YO.kuChiru + 40 - Z.seq); }
+      if (Z.seq === YO.kuSign) R.snd('uta_fude');      // 名
+      if (Z.seq === YO.kuSeal) R.snd('uta_han');      // 落款
+      if (Z.seq === YO.kuChiru) R.snd('uta_chiru');      // 句が花びらになって、月へ
       if (Z.seq === YO.end) { Z.state = 'goal'; Z.kado.pose = 'idle'; R.bgm('moon'); if (hasTalk('yurigahama_end')) R.beginTalk('yurigahama_end', { mid: true, onEnd: clear }); else clear(); }
     } else if (Z.state === 'over') { Z.overA++; if (--Z.overT <= 0) { Z.state = 'lost'; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); } }
   }
@@ -388,7 +403,7 @@
       return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['斬った拍', Math.round(acc * 100) + ' %', ap], ['取られた番', f + ' 回', fp], ['一度で返した歌', fi + ' / 7 首' + (retry ? '（やり直し ' + retry + '）' : ''), qp]], total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
     },
     // 絵（85_uta_draw.js）と確認用
-    core: { z: function () { return Z; }, RD: RD, E: function () { return E(); }, now: function () { return now(); }, win: function () { return win(); }, adj: function () { return ADJ; }, TIDE_MAX: TIDE_MAX, WISH: WISH, KHP: KHP, ACTS: ACTS, ACTN: ACTN, NUM: NUM, alive: alive, SHIMO: SHIMO, YO: YO },
+    core: { z: function () { return Z; }, RD: RD, E: function () { return E(); }, now: function () { return now(); }, win: function () { return win(); }, adj: function () { return ADJ; }, TIDE_MAX: TIDE_MAX, WISH: WISH, KHP: KHP, ACTS: ACTS, ACTN: ACTN, NUM: NUM, alive: alive, SHIMO: SHIMO, YO: YO, KU: KU },
     state: function () {
       if (!Z) return null;
       var p = G.pl, rd = Z.rd, e = E();
