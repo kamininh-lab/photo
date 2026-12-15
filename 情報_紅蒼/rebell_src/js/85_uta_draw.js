@@ -225,14 +225,18 @@
     if (Z.state === 'card') return Z.rd.def.kind !== 'ju' ? at('draw', pt >> 3) : Z.ri >= 9 ? at('dragon', pt < 24 ? 0 : 1) : at('chant', pt < 12 ? 0 : (t >> 5) & 1 ? 2 : 1);      // 番の札: 剣の番は抜刀、呪の番は短冊の札を取り出す
     return idle();
   }
+  // 奥で見守る 4 人（ひなた・ひまり・レオナ・咲）の大きさ: 4 人とも同じ背丈（WATCH_H ドット）にそろえる（2026-12-16。それまでは 0.5・0.46・0.5・0.48 の決め打ちで、
+  //   96 コマのシートに差しかえたあと 28〜30 ドットにばらついていた）。立ち姿（idle）の絵の高さから倍率を出す（83_seal.js の nsc と同じ考え方）。
+  var WATCH_H = 30;
+  function wsc(D) { var f = D && D.frames && D.frames.idle && D.frames.idle[0]; return f && f[3] ? WATCH_H / f[3] : 0.5; }
   function chars(F, SCALE, ox, oy) {
     var Z = C.z(), t = Z.t + Z.idleT, p = G.pl, f, n, D, tk = G.state === 'talk' ? G.talk : null, ln = tk && tk.lines ? tk.lines[tk.i] : null, sp = ln ? ln.who : (Z.speech ? Z.speech.who : '');
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, ox * SCALE, oy * SCALE); F.imageSmoothingEnabled = false;
     // 奥: 見守る 4 人
-    D = window.REBELL_HIBI; n = Z.npc.hinata; shadow(F, 166, 219, 7); spr(F, IMG.hinata, fr(D, n.pose === 'victory' ? 'victory' : (sp === 'hinata' || sp === 'hibi') ? 'taunt' : 'idle', t >> 4), 166, 219, 1, 0.5);
-    D = window.REBELL_HIMARI; n = Z.npc.himari; shadow(F, 194, 217, 7); spr(F, IMG.himari, fr(D, n.pose && D && D.frames[n.pose] ? n.pose : sp === 'himari' ? 'talk' : 'idle', t >> 4), 194, 217, 1, 0.46);
-    D = window.REBELL_LEONA; n = Z.npc.leona; shadow(F, 216, 218, 7); spr(F, IMG.leona, fr(D, n.pose && D && D.frames[n.pose] ? n.pose : sp === 'leona' ? 'device' : 'idle', t >> 4), 216, 218, 1, 0.5);
-    D = window.REBELL_SAKI; shadow(F, 240, 217, 7); spr(F, IMG.saki, fr(D, 'idle', t >> 4), 240, 217, -1, 0.48);
+    D = window.REBELL_HIBI; n = Z.npc.hinata; shadow(F, 166, 219, 7); spr(F, IMG.hinata, fr(D, n.pose === 'victory' ? 'victory' : (sp === 'hinata' || sp === 'hibi') ? 'taunt' : 'idle', t >> 4), 166, 219, 1, wsc(D));
+    D = window.REBELL_HIMARI; n = Z.npc.himari; shadow(F, 194, 217, 7); spr(F, IMG.himari, fr(D, n.pose && D && D.frames[n.pose] ? n.pose : sp === 'himari' ? 'talk' : 'idle', t >> 4), 194, 217, 1, wsc(D));
+    D = window.REBELL_LEONA; n = Z.npc.leona; shadow(F, 216, 218, 7); spr(F, IMG.leona, fr(D, n.pose && D && D.frames[n.pose] ? n.pose : sp === 'leona' ? 'device' : 'idle', t >> 4), 216, 218, 1, wsc(D));
+    D = window.REBELL_SAKI; shadow(F, 240, 217, 7); spr(F, IMG.saki, fr(D, 'idle', t >> 4), 240, 217, -1, wsc(D));
     // ルイ（終わりの会話。門の前の、水の上）
     //   2026-12-13: 作り直したドット絵（1 つの動き = 4 コマ）。所作は、台詞のはじめから順に見せて、最後のコマで止める（D.seq）。去るときは、花びらになって消える
     if (Z.rui.a > 0.01 && (D = window.REBELL_RUI) && D.seq) {
