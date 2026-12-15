@@ -1000,12 +1000,16 @@
     return R.frame(who, 'idle', ((t >> 4) + (me ? 0 : 2)) % 4);
   }
   function slashArc(F, o, who) { var s = ST[who], u = 1 - o.atk / s.anim, a = o.atkA; F.strokeStyle = COL[who]; F.globalAlpha = Math.max(0, 1 - u * 0.9); F.lineWidth = who === 'kurenai' ? 3 : 1.8; F.beginPath(); F.arc(o.px, o.py - 8, s.rng - 4, a - s.arc + u * 0.5, a + s.arc + u * 0.5); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 0.8; F.stroke(); F.globalAlpha = 1; }
+  // 姉妹と咲の大きさ: 紅と蒼と同じ背丈にそろえる（2026-12-15 ユーザー指定。与論城跡 83_seal.js と同じ直し。それまでは 0.36・0.4・0.36 の決め打ちで、
+  //   紅と蒼（立ち姿 72〜74 点 × HS = 約 29 ドット）より 2 割ほど小さく写っていた）。立ち姿（idle）の絵の高さから倍率を出す。
+  var HERO_H = 73;
+  function nsc(D) { var f = D && D.frames && D.frames.idle && D.frames.idle[0]; return f && f[3] ? HERO_H * HS / f[3] : HS; }
   function drawChars(F, SCALE, ox, oy) {
     var p = G.pl, who = p.who, ow = other(who), t = Z.t + Z.idleT, q = Z.part, D = window.REBELL_SAKI, L = [];
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, ox * SCALE, oy * SCALE); F.imageSmoothingEnabled = false;
-    if (D && sakiImg) L.push([Z.saki.y, function () { npc(F, sakiImg, D.frames.idle[(t >> 4) % D.frames.idle.length], Z.saki.x, Z.saki.y, -1, 0.36); }]);
-    if (window.REBELL_HIMARI && Z.him.mode !== 'off') L.push([Z.him.y, function () { npc(F, himImg, himFrame(t), Z.him.x, Z.him.y, Z.him.face, 0.36); }]);
-    if (window.REBELL_LEONA && Z.leo.mode !== 'off') L.push([Z.leo.y, function () { npc(F, leoImg, leoFrame(t), Z.leo.x, Z.leo.y, Z.leo.face, 0.4); }]);
+    if (D && sakiImg) L.push([Z.saki.y, function () { npc(F, sakiImg, D.frames.idle[(t >> 4) % D.frames.idle.length], Z.saki.x, Z.saki.y, -1, nsc(D)); }]);
+    if (window.REBELL_HIMARI && Z.him.mode !== 'off') L.push([Z.him.y, function () { npc(F, himImg, himFrame(t), Z.him.x, Z.him.y, Z.him.face, nsc(window.REBELL_HIMARI)); }]);
+    if (window.REBELL_LEONA && Z.leo.mode !== 'off') L.push([Z.leo.y, function () { npc(F, leoImg, leoFrame(t), Z.leo.x, Z.leo.y, Z.leo.face, nsc(window.REBELL_LEONA)); }]);
     if (R.SPR[ow]) L.push([q.py, function () {      // 持ち場の子（足もとに、その子の色の輪 = 持ち場のしるし）
       var dn = p.chars[ow].down;
       F.fillStyle = 'rgba(0,0,0,0.3)'; F.beginPath(); F.ellipse(q.px, q.py, 6, 2, 0, 0, PI * 2); F.fill();
