@@ -14,6 +14,13 @@
 //     ・安全なマスを全部開けると、源泉がまとめて封じられて、次の面へ。5 面めは「源泉の主」がじゃまをする（爪・霧・魔物を呼ぶ）。
 //     ・盤は「数字の手筋だけで解ける」ものを選んで作る（solveLeft）。どうしても迷ったら、ひまりの撮影（U）。
 //     ・紅 = 魔物を一撃。蒼 = 歩くのが速い（魔物は 2 回）。
+//   2026-12-15（ユーザー指定）: 「隅っこに地雷があるとクリアできなくなる」→ ななめに向かないと開けられないマス（隅や端が源泉でふさがれた形）があり、
+//     タッチの十字ではななめが出せなかった。直しは 2 つ（ユーザーの答え）:
+//     ① 盤は、ななめを使わなくても（上下左右に歩く・開けるだけで）解ける並びだけにする（solveLeft）。
+//     ② マウスと指で、マスを直接さして動かせる。さしたマスのとなりまで自動で歩いてから、開ける・札を貼る（歩く決まりと魔物とのかけひきは残す）。
+//        マウス: 左クリック = 開ける（魔物なら斬る）／ 右クリック = 札 ／ Shift + クリック（または中ボタン）= 撮影。指: タップ = 開ける ／ 長押し = 札。
+//        開いたマスをさす = そこへ歩く。立っているマスをさす = まわりをまとめて開ける。つづけてさすと、順番に片づける（8 つまで）。キーを押すと、注文は取り消し。
+//        「撮影の出し方」「立っているマスでまとめ開け」「順番待ち」は、私（Claude）の解釈。
 //   絵: 盤と背景は 480x270 の 2 枚（下の層・上の層）。紅と蒼・姉妹・咲は細かい層（0.42 倍前後）。姉妹の絵は 09_nakahashi_art.js（tools/make_nakahashi.py）。
 (function () {
   'use strict';
@@ -50,7 +57,7 @@
   // ================================================================ 盤を作る
   function rawBoard(L) {
     var w = L.w, h = L.h, n = w * h, i, j, x, y, dx, dy, d, X, Y, a, c;
-    var b = { w: w, h: h, n: n, hole: new Uint8Array(n), rock: new Uint8Array(n), mine: new Uint8Array(n), num: new Uint8Array(n), st: new Uint8Array(n), rt: new Int32Array(n), nb: [], sx: w >> 1, sy: h - 1, total: 0, safe: 0, seed: rng() * 9999 | 0 };
+    var b = { w: w, h: h, n: n, hole: new Uint8Array(n), rock: new Uint8Array(n), mine: new Uint8Array(n), num: new Uint8Array(n), st: new Uint8Array(n), rt: new Int32Array(n), nb: [], o4: [], sx: w >> 1, sy: h - 1, total: 0, safe: 0, seed: rng() * 9999 | 0 };
     (L.holes || []).forEach(function (q) { for (y = q[1]; y < q[1] + q[3]; y++) for (x = q[0]; x < q[0] + q[2]; x++) b.hole[y * w + x] = 1; });
     var far = [], near = [];      // 始まりのマスとまわり 8 マスには、源泉も岩も置かない。岩は、さらに 1 マスはなす
     for (i = 0; i < n; i++) { if (b.hole[i]) continue; d = cheb(i, b.sx, b.sy, w); if (d > 2) far.push(i); else if (d > 1) near.push(i); }
@@ -65,7 +72,7 @@
         for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; X = x + dx; Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; j = Y * w + X; if (!b.hole[j] && !b.rock[j]) a.push(j); }
         if (!b.mine[i]) b.safe++;
       }
-      b.nb.push(a);
+      b.nb.push(a); b.o4.push(a.filter(function (q) { return q % w === i % w || (q / w | 0) === (i / w | 0); }));      // o4 = 上下左右のとなりだけ
     }
     for (i = 0; i < n; i++) { c = 0; for (j = 0; j < b.nb[i].length; j++) c += b.mine[b.nb[i][j]]; b.num[i] = c; }
     return b;
@@ -74,13 +81,29 @@
   //   使う手筋: ① 数字 = まわりの残りの数 → 全部源泉 ／ 数字ぶんの源泉が分かった → 残りは安全
   //            ② となりあう 2 つの数字の差（B の数 − A の数 = B だけにあるマスの数 → そこは全部源泉、A だけにあるマスは安全）
   //            ③ 残りの源泉の数（HUD に出ている）と、①② の組み合わせ
-  //   開けられるのは、開いたマスのとなりだけ（紅と蒼は、開いたマスの上しか歩けない）。
+  //   2026-12-15: 「ななめを使わなくても解ける」盤だけを通す（ユーザー指定。タッチの十字はななめが出せず、隅や端のマスが開けられなくて詰まった）。
+  //     歩くのも開けるのも、上下左右だけで数える: 開けられるのは、始まりのマスから上下左右につながった開いたマス（reach）の、上下左右のとなりだけ。
+  //     安全と分かっても、まだ届かないマスは「あとで」（s = 3）にしておき、届くようになったら開ける。最後まで届かなければ、その盤は使わない。
+  //     最後に、開いたマスがぜんぶ上下左右でつながっていることも確かめる（主の霧で閉じたマスも、上下左右から開け直せるように）。
   function solveLeft(b) {
-    var n = b.n, w = b.w, nb = b.nb, s = new Uint8Array(n), opened = 0, known = 0, prog = true, i, j, k, a, c, u, cons, A, B2, d, e, unk, Rm, any, guard = 0;
-    function op(i0) { var st = [i0], cc, kk; while (st.length) { cc = st.pop(); if (s[cc]) continue; s[cc] = 1; opened++; if (!b.num[cc]) for (kk = 0; kk < nb[cc].length; kk++) if (!s[nb[cc][kk]]) st.push(nb[cc][kk]); } }
+    var n = b.n, w = b.w, nb = b.nb, o4 = b.o4, s = new Uint8Array(n), reach = new Uint8Array(n), pend = [], start = b.sy * w + b.sx, opened = 0, known = 0, prog = true, i, j, k, a, c, u, cons, A, B2, d, e, unk, Rm, guard = 0;
+    function op(i0) { var st = [i0], cc, kk; while (st.length) { cc = st.pop(); if (s[cc] === 1 || s[cc] === 2) continue; s[cc] = 1; opened++; if (!b.num[cc]) for (kk = 0; kk < nb[cc].length; kk++) if (s[nb[cc][kk]] !== 1) st.push(nb[cc][kk]); } }
     function mine(i0) { if (!s[i0]) { s[i0] = 2; known++; return true; } return false; }
-    function nearOpen(i0) { for (var kk = 0; kk < nb[i0].length; kk++) if (s[nb[i0][kk]] === 1) return true; return false; }
-    op(b.sy * w + b.sx);
+    function safe(i0) { if (s[i0]) return false; s[i0] = 3; pend.push(i0); return true; }      // 安全と分かった（開けるのは flush で、届いてから）
+    function walk() { var st = [start], cc, kk, jj; reach.fill(0); reach[start] = 1; while (st.length) { cc = st.pop(); for (kk = 0; kk < o4[cc].length; kk++) { jj = o4[cc][kk]; if (s[jj] === 1 && !reach[jj]) { reach[jj] = 1; st.push(jj); } } } }
+    function flush() {
+      var any = true, q, kk, ok;
+      while (any && pend.length) {
+        any = false; walk();
+        pend = pend.filter(function (p) {
+          if (s[p] === 1) return false;
+          for (ok = false, kk = 0; kk < o4[p].length; kk++) if (reach[o4[p][kk]]) { ok = true; break; }
+          if (ok) { op(p); any = true; return false; }
+          return true;
+        });
+      }
+    }
+    op(start);
     while (prog && guard++ < 400) {
       prog = false; cons = [];
       for (i = 0; i < n; i++) {
@@ -91,10 +114,10 @@
       }
       for (a = 0; a < cons.length; a++) {      // ①
         A = cons[a];
-        if (A.k === 0) { for (j = 0; j < A.u.length; j++) if (!s[A.u[j]]) { op(A.u[j]); prog = true; } }
+        if (A.k === 0) { for (j = 0; j < A.u.length; j++) if (safe(A.u[j])) prog = true; }
         else if (A.k === A.u.length) { for (j = 0; j < A.u.length; j++) if (mine(A.u[j])) prog = true; }
       }
-      if (prog) continue;
+      if (prog) { flush(); continue; }
       for (a = 0; a < cons.length && !prog; a++) {      // ②
         A = cons[a];
         for (c = 0; c < cons.length; c++) {
@@ -104,27 +127,30 @@
           if (d.length === B2.u.length || B2.k - A.k !== d.length) continue;
           e = A.u.filter(function (q) { return B2.u.indexOf(q) < 0; });
           for (j = 0; j < d.length; j++) if (mine(d[j])) prog = true;
-          for (j = 0; j < e.length; j++) if (!s[e[j]]) { op(e[j]); prog = true; }
+          for (j = 0; j < e.length; j++) if (safe(e[j])) prog = true;
           if (prog) break;
         }
       }
-      if (prog) continue;
+      if (prog) { flush(); continue; }
       unk = []; for (i = 0; i < n; i++) if (!s[i] && !b.hole[i] && !b.rock[i]) unk.push(i);      // ③
       if (!unk.length) break;
       Rm = b.total - known;
-      if (Rm === 0) { for (j = 0; j < unk.length; j++) if (!s[unk[j]] && nearOpen(unk[j])) { op(unk[j]); prog = true; } continue; }
+      if (Rm === 0) { for (j = 0; j < unk.length; j++) safe(unk[j]); prog = true; flush(); continue; }
       if (Rm === unk.length) { for (j = 0; j < unk.length; j++) mine(unk[j]); prog = true; continue; }
       for (a = 0; a < cons.length && !prog; a++) {
         A = cons[a];
         if (Rm - A.k === unk.length - A.u.length) { for (j = 0; j < unk.length; j++) if (A.u.indexOf(unk[j]) < 0 && mine(unk[j])) prog = true; }
-        else if (A.k === Rm) { any = false; for (j = 0; j < unk.length; j++) if (A.u.indexOf(unk[j]) < 0 && !s[unk[j]] && nearOpen(unk[j])) { op(unk[j]); any = true; } if (any) prog = true; }
+        else if (A.k === Rm) { for (j = 0; j < unk.length; j++) if (A.u.indexOf(unk[j]) < 0 && safe(unk[j])) prog = true; }
       }
+      if (prog) flush();
     }
-    return b.safe - opened;
+    flush(); walk();
+    for (i = 0, k = 0; i < n; i++) if (s[i] === 1 && !reach[i]) k++;      // 開いたのに、上下左右では行けないマス
+    return b.safe - opened + k;
   }
   function mkBoard(L) {
     var best = null, t, b, left;
-    for (t = 0; t < 300; t++) { b = rawBoard(L); left = solveLeft(b); if (!best || left < best.left) { best = b; best.left = left; } if (!left) break; }
+    for (t = 0; t < 2500; t++) { b = rawBoard(L); left = solveLeft(b); if (!best || left < best.left) { best = b; best.left = left; } if (!left) break; }
     best.tries = t + 1;
     return best;
   }
@@ -134,7 +160,7 @@
     var K = (ckpt && keep) || null;
     return {
       t: 0, idleT: 0, state: 'ready', seq: 0, lv: 0, b: null, lvT: 0,
-      cx: 0, cy: 0, px: 0, py: 0, dx: 0, dy: -1, face: 1, mv: null, raw: 0, rawT: 0, nStep: 0, holdT: 0, run: false, walkA: 0, atk: 0, lock: 0, buf: null, bufT: 0,
+      cx: 0, cy: 0, px: 0, py: 0, dx: 0, dy: -1, face: 1, mv: null, raw: 0, rawT: 0, nStep: 0, holdT: 0, run: false, walkA: 0, atk: 0, lock: 0, buf: null, bufT: 0, ord: [],
       inv: 0, hurtT: 0, swT: 0, overT: 0, overA: 0,
       part: { cx: 0, cy: 0, px: 0, py: 0, mv: null, face: 1 },
       safeLeft: 0, photo: 0, barrier: 0, fogN: 0, moves: 0, idleHint: 0, hintN: 0, show: false, burstAt: -1,
@@ -166,6 +192,8 @@
   // 入るときに、残してある進みがあれば「つづける／はじめから」を選ぶ
   function pickUpd() {
     var k = Z.pick; Z.t++; k.t++;
+    if (ptr.pick >= 0) { if (k.t > 20) { k.sel = ptr.pick; ptr.pick = -1; R.snd('select'); (k.sel ? k.no : k.yes)(); return; } ptr.pick = -1; }      // ボタンを直接さした
+    else if (ptr.pickMiss) { ptr.pickMiss = false; return; }      // ボタンの外をさした: 何もしない（画面をさすと「決定」が立つので、ここで捨てる）
     if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) { k.sel = 1 - k.sel; R.snd('select'); }
     else if (k.t > 20 && (I.hit.ok || I.hit.attack || I.hit.jump)) { R.snd('select'); (k.sel ? k.no : k.yes)(); }
   }
@@ -182,7 +210,7 @@
       U.T(g2, (on ? '▶ ' : '') + t[0], x + w / 2, y + 62, 34, on ? '#ffffff' : '#c8c0f0', 'center', U.font, '#120a30', 6);
       U.T(g2, t[1], x + w / 2, y + 108, 24, on ? '#ffe0f0' : '#9088c0', 'center', U.font, '#120a30', 5);
     });
-    U.T(g2, I.touchOn ? '← → で選ぶ　「開ける」で決定' : '← → で選ぶ　Enter で決定', 960, 744, 24, '#c8c0f0', 'center', U.font, '#120a30', 5);
+    U.T(g2, I.touchOn ? 'ボタンをタップ（← → で選んで「開ける」でも）' : '← → で選ぶ　Enter で決定（クリックでも）', 960, 744, 24, '#c8c0f0', 'center', U.font, '#120a30', 5);
     U.T(g2, '「はじめから」を選ぶと、残してある進みは消える。', 960, 790, 22, '#9088c0', 'center', U.font, '#120a30', 5);
     g2.globalAlpha = 1;
   }
@@ -194,7 +222,7 @@
   function setLevel(l) {
     var L = LV[l], b = mkBoard(L);
     b.x0 = Math.round(BCX - b.w * CS / 2); b.y0 = Math.round(BCY - b.h * CS / 2);
-    Z.lv = l; Z.b = b; Z.lvT = 0; Z.cx = b.sx; Z.cy = b.sy; Z.px = cpx(b.sx); Z.py = cpy(b.sy); Z.dx = 0; Z.dy = -1; Z.mv = null; Z.raw = 0; Z.rawT = 0; Z.nStep = 0; Z.run = false; Z.atk = 0; Z.lock = 0; Z.buf = null;
+    Z.lv = l; Z.b = b; Z.lvT = 0; Z.cx = b.sx; Z.cy = b.sy; Z.px = cpx(b.sx); Z.py = cpy(b.sy); Z.dx = 0; Z.dy = -1; Z.mv = null; Z.raw = 0; Z.rawT = 0; Z.nStep = 0; Z.run = false; Z.atk = 0; Z.lock = 0; Z.buf = null; Z.ord = []; ptr.clicks.length = 0; ptr.hold = null;
     Z.part = { cx: b.sx - 1, cy: b.sy, px: cpx(b.sx - 1), py: cpy(b.sy), mv: null, face: 1 };
     Z.safeLeft = b.safe; Z.fogN = 0; openCell(b.sy * b.w + b.sx, true);
     Z.photo = L.photo; Z.barrier = L.barrier; Z.mons = []; Z.spawnT = L.gap; Z.boss = L.boss ? { a: 1, t: 0, next: 560, k: 0, n: 0, act: null, actT: 0, actL: 1, cells: null, shown: true, dead: false, deadT: 0 } : null;
@@ -243,7 +271,7 @@
   function hurt(dmg, sx) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Seal.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; R.snd('hurt');
+    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt');
     pop(Z.px, Z.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true;
@@ -296,14 +324,14 @@
     if (m && m.st !== 'spawn') { hitMon(m, ST[who].dmg); return; }
     if (!cellOk(tx, ty)) { R.snd('whoosh'); return; }
     i = ty * b.w + tx;
-    if (b.st[i] === 2) { R.snd('deny'); pop(cpx(tx), cpy(ty) - 18, '札がある（K ではがす）', '#ffe08a'); return; }
+    if (b.st[i] === 2) { R.snd('deny'); pop(cpx(tx), cpy(ty) - 18, viaPtr ? '札がある（' + (ptr.touch ? '長押し' : '右クリック') + 'ではがす）' : '札がある（K ではがす）', '#ffe08a'); return; }
     if (b.st[i] === 0 || b.st[i] === 4) digAt(i); else R.snd('whoosh');
   }
   function actFlag() {
     var tx = Z.cx + Z.dx, ty = Z.cy + Z.dy, b = Z.b, i;
     if (!cellOk(tx, ty)) { R.snd('deny'); return; }
     i = ty * b.w + tx; Z.lock = 4;
-    if (b.st[i] === 0) { b.st[i] = 2; R.snd('lock'); Z.idleHint = 0; spark(cpx(tx), cpy(ty) - 8, 5, ['#fff0c0', '#ff6a7a'], 1.1); once('flag', 'leona', '札は「ここは源泉」のしるし。まちがえたら、K ではがせるわ。'); }
+    if (b.st[i] === 0) { b.st[i] = 2; R.snd('lock'); Z.idleHint = 0; spark(cpx(tx), cpy(ty) - 8, 5, ['#fff0c0', '#ff6a7a'], 1.1); once('flag', 'leona', viaPtr ? ['札は「ここは源泉」のしるし。', 'まちがえたら、もう一度 ' + (ptr.touch ? '長押し' : '右クリック') + 'で はがせるわ。'] : '札は「ここは源泉」のしるし。まちがえたら、K ではがせるわ。'); }
     else if (b.st[i] === 2) { b.st[i] = 0; R.snd('select'); }
     else R.snd('deny');
   }
@@ -327,6 +355,98 @@
     if (b.mine[i]) { b.st[i] = 3; ring(x, y, '#ff8ad0'); pop(x, y - 14, '源泉！', '#ff8ad0', true); say('himari', '写りました。……そこは、源泉です。', 160, true); }
     else { openCell(i); Z.moves++; ring(x, y, '#bfe4ff'); pop(x, y - 14, '安全', '#bfe4ff'); say('himari', '写りました。そこは、安全です。', 140, true); checkClear(); }
   }
+  // ================================================================ マウスと指で、マスを直接さす（2026-12-15）
+  //   #screen の上の位置を 480x270 の絵のドットに直して、マスを決める。出来事は ptr.clicks にためて、更新（ptrUpd）で注文（Z.ord）にする。
+  //   注文 = { k: 'dig' | 'flag' | 'photo' | 'go' | 'chord' | 'hit', i: マス, m: 魔物 }。先頭から 1 つずつ片づける（ordStep）:
+  //     閉じたマス・魔物 → となり（ななめもふくむ 8 マス）の開いたマスまで歩いて、そちらを向いて、いつものキーと同じ動き（actDig・actFlag・actPhoto）。
+  //     開いたマス → そこまで歩く。立っているマス → まとめて開ける（actChord）。道が無ければ「行けない」。
+  var ptr = { x: -1, y: -1, mouse: false, touch: false, clicks: [], hold: null, pick: -1, pickMiss: false }, viaPtr = false, HOLD_T = 22, ORD_MAX = 8;
+  var ORDC = { dig: '#ffffff', hit: '#ffffff', flag: '#ffe08a', photo: '#ff9ac8', go: '#bfe4ff', chord: '#bfe4ff' };
+  function ptrLive() { return !!Z && G.state === 'shoot' && !!G.S && G.S.shooter === 'seal'; }
+  function ptrXY(e, scr) { var r = scr.getBoundingClientRect(); return [(e.clientX - r.left) / (r.width || 1) * W, (e.clientY - r.top) / (r.height || 1) * H]; }
+  function cellAt(x, y) { if (!Z || !Z.b || x < 0) return -1; var b = Z.b, X = Math.floor((x - b.x0) / CS), Y = Math.floor((y - Math.round(Z.camY) - b.y0) / CS); return cellOk(X, Y) ? Y * b.w + X : -1; }
+  function hookPointer() {
+    var scr = document.getElementById('screen'); if (!scr || scr._sealHook) return; scr._sealHook = 1;
+    scr.addEventListener('pointermove', function (e) {
+      if (!ptrLive()) return; var q = ptrXY(e, scr), h = ptr.hold;
+      if (e.pointerType === 'mouse') { ptr.x = q[0]; ptr.y = q[1]; ptr.mouse = true; }
+      else if (h && h.id === e.pointerId && Math.abs(q[0] - h.x) + Math.abs(q[1] - h.y) > 12) ptr.hold = null;      // 指が大きく動いた = なぞっただけ
+    });
+    scr.addEventListener('pointerdown', function (e) {
+      if (!ptrLive()) return; var q = ptrXY(e, scr), i, m = e.pointerType === 'mouse';
+      ptr.touch = !m; if (m) { ptr.x = q[0]; ptr.y = q[1]; ptr.mouse = true; } else ptr.mouse = false;
+      if (Z.paused) return;
+      if (Z.state === 'choose') { ptr.pick = -1; for (i = 0; i < 2; i++) if (q[0] * 4 >= 470 + i * 500 && q[0] * 4 < 950 + i * 500 && q[1] * 4 >= 540 && q[1] * 4 < 680) ptr.pick = i; ptr.pickMiss = ptr.pick < 0; return; }
+      if (Z.state !== 'play') return;
+      if (m) { if (e.button === 1) e.preventDefault(); if (e.button > 2) return; ptr.clicks.push({ x: q[0], y: q[1], act: e.button === 2 ? 'flag' : (e.button === 1 || e.shiftKey) ? 'photo' : 'dig' }); }
+      else if (!ptr.hold) ptr.hold = { id: e.pointerId, x: q[0], y: q[1], t: 0, done: false };
+    });
+    scr.addEventListener('pointerup', function (e) { var h = ptr.hold; if (!h || h.id !== e.pointerId) return; ptr.hold = null; if (!h.done && ptrLive() && Z.state === 'play' && !Z.paused) ptr.clicks.push({ x: h.x, y: h.y, act: 'dig' }); });
+    scr.addEventListener('pointercancel', function (e) { if (ptr.hold && ptr.hold.id === e.pointerId) ptr.hold = null; });
+    scr.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') ptr.x = -1; });
+    scr.addEventListener('contextmenu', function (e) { if (Z && G.S && G.S.shooter === 'seal') e.preventDefault(); });      // 右クリック = 札。指の長押しでも、メニューを出さない
+    window.addEventListener('blur', function () { ptr.hold = null; ptr.x = -1; });
+  }
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', hookPointer); else hookPointer();
+  function ptrUpd() {      // 遊んでいる間の毎コマ: 長押しを数えて、たまった出来事を注文にする
+    var h = ptr.hold, c;
+    if (h && !h.done && ++h.t >= HOLD_T) { h.done = true; ptr.clicks.push({ x: h.x, y: h.y, act: 'flag' }); }
+    while (ptr.clicks.length) { c = ptr.clicks.shift(); order(cellAt(c.x, c.y), c.act); }
+  }
+  function order(i, act) {
+    if (i < 0) return;
+    var b = Z.b, x = i % b.w, y = i / b.w | 0, st = b.st[i], m = monAt(x, y), k;
+    Z.idleHint = 0;
+    if (act === 'dig') {
+      if (m && m.st !== 'spawn') { Z.ord = [{ k: 'hit', m: m, i: i }]; return; }      // 魔物: すぐ向かう
+      if (st === 1) { Z.ord = [{ k: x === Z.cx && y === Z.cy ? 'chord' : 'go', i: i }]; return; }      // 開いたマス: そこへ歩く（立っているマスなら、まとめて開ける）
+      if (st === 3) { R.snd('deny'); return; }
+    } else if (st !== 0 && st !== 2) { R.snd('deny'); return; }      // 札・撮影は、閉じたマスだけ
+    for (k = 0; k < Z.ord.length; k++) if (Z.ord[k].i === i && Z.ord[k].k === act) { Z.ord.splice(k, 1); R.snd('select'); return; }      // 同じ注文をもう一度 = 取り消し
+    if (Z.ord.length && (Z.ord[0].k === 'go' || Z.ord[0].k === 'chord')) Z.ord = [];
+    if (Z.ord.length >= ORD_MAX) { R.snd('deny'); return; }
+    Z.ord.push({ k: act, i: i });
+  }
+  // いま立っているマスから、goal(x, y) が真になる開いたマスへの道（はばの広い順）。返すのは、最初の 1 歩 [x, y]。無ければ null。free = 魔物を無視する
+  var DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  function pathTo(goal, free) {
+    var b = Z.b, w = b.w, from = new Int16Array(b.n).fill(-1), q = [Z.cy * w + Z.cx], c, x, y, k, X, Y, j, head = 0;
+    from[q[0]] = q[0];
+    while (head < q.length) {
+      c = q[head++]; x = c % w; y = c / w | 0;
+      if (c !== q[0] && goal(x, y)) { while (from[c] !== q[0]) c = from[c]; return [c % w, c / w | 0]; }
+      for (k = 0; k < 8; k++) { X = x + DIR8[k][0]; Y = y + DIR8[k][1]; if (!walkable(X, Y)) continue; j = Y * w + X; if (from[j] >= 0 || (!free && monAt(X, Y))) continue; from[j] = c; q.push(j); }
+    }
+    return null;
+  }
+  function ordAct(f) { viaPtr = true; try { f(); } finally { viaPtr = false; } }
+  function ordStep() {
+    var o = Z.ord[0], b = Z.b, tx, ty, st, p, goal;
+    if (!o || Z.lock > 0) return;
+    if (o.k === 'hit') { if (o.m.dead || Z.mons.indexOf(o.m) < 0) { Z.ord.shift(); return; } tx = o.m.x; ty = o.m.y; }
+    else { tx = o.i % b.w; ty = o.i / b.w | 0; }
+    st = b.st[ty * b.w + tx];
+    if (o.k === 'go' || o.k === 'chord') {
+      if (tx === Z.cx && ty === Z.cy) { Z.ord.shift(); if (o.k === 'chord') ordAct(actChord); return; }
+      if (st !== 1) { Z.ord.shift(); return; }      // 霧で閉じた
+      goal = function (x, y) { return x === tx && y === ty; };
+    } else {
+      if (o.k !== 'hit' && (st === 1 || st === 3 || (st === 4 && o.k !== 'dig'))) { Z.ord.shift(); return; }      // もう開いている・封じてある
+      if (Math.max(Math.abs(tx - Z.cx), Math.abs(ty - Z.cy)) === 1) {
+        Z.dx = tx - Z.cx; Z.dy = ty - Z.cy; if (Z.dx) Z.face = Z.dx; Z.ord.shift();
+        ordAct(o.k === 'flag' ? actFlag : o.k === 'photo' ? actPhoto : actDig);
+        return;
+      }
+      goal = function (x, y) { return Math.max(Math.abs(tx - x), Math.abs(ty - y)) === 1; };
+    }
+    p = pathTo(goal, false);
+    if (!p) {
+      if (pathTo(goal, true) && (o.wait = (o.wait || 0) + 1) < 90) return;      // 魔物が道をふさいでいるだけ: 少し待つ
+      Z.ord.shift(); R.snd('deny'); pop(cpx(tx), cpy(ty) - 18, 'そこへは、まだ行けない', '#ffe08a'); return;
+    }
+    o.wait = 0; Z.dx = p[0] - Z.cx; Z.dy = p[1] - Z.cy; if (Z.dx) Z.face = Z.dx;
+    startMove(p[0], p[1]);
+  }
   function startMove(tx, ty) {
     var who = G.pl.who, o = G.pl.chars[other(who)], T = Math.round(ST[who].step * (tx !== Z.cx && ty !== Z.cy ? 1.3 : 1)), q = Z.part;
     if (!o.down) { q.mv = { fx: q.px, fy: q.py, tx: cpx(Z.cx), ty: cpy(Z.cy), t: 0, T: T }; if (cpx(Z.cx) !== q.px) q.face = cpx(Z.cx) > q.px ? 1 : -1; q.cx = Z.cx; q.cy = Z.cy; }
@@ -338,19 +458,22 @@
     if (Z.inv > 0) Z.inv--; if (Z.hurtT > 0) Z.hurtT--; if (Z.swT > 0) Z.swT--; if (Z.atk > 0) Z.atk--; if (Z.lock > 0) Z.lock--;
     if (Z.mv) Z.walkA++;
     adv(Z); adv(Z.part);
+    ptrUpd();
     // 向きのキー（動いている間も読む。ちょんと押す = 1 マス、押しつづける = 少し間をおいてから歩きつづける）
     ix = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0); iy = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0); raw = ix * 3 + iy;
     if (raw !== Z.raw) { Z.raw = raw; Z.rawT = 0; Z.nStep = 0; } else Z.rawT++;
-    if (!raw) Z.run = false;
+    if (!raw) Z.run = false; else Z.ord.length = 0;      // 向きのキーを押したら、さしてあった注文は取り消し
     if (I.hit.switch) { if (o.down || o.hp <= 0) R.snd('deny'); else { p.who = other(who); Z.swT = 20; R.snd('switch'); spark(Z.px, Z.py - 12, 10, [COL[p.who], '#ffffff'], 1.6); who = p.who; } }
     if (I.hit.potion) {
       if (p.potions <= 0 || (c.hp >= c.max && !o.down)) R.snd('deny');
       else { p.potions--; R.snd('potion'); if (o.down) { o.down = false; o.hp = Math.round(o.max * 0.5); pop(Z.px, Z.py - 46, NM[other(who)] + ' が復帰！', '#9dffb0'); Z.part.cx = Z.cx; Z.part.cy = Z.cy; Z.part.px = Z.px; Z.part.py = Z.py; Z.part.mv = null; } c.hp = Math.min(c.max, c.hp + Math.round(c.max * 0.6)); pop(Z.px, Z.py - 34, '+HP', '#9dffb0'); spark(Z.px, Z.py - 12, 12, ['#9dffb0', '#ffffff'], 1.4); }
     }
     if (I.hit.attack) { Z.buf = 'a'; Z.bufT = 9; } else if (I.hit.special) { Z.buf = 'f'; Z.bufT = 9; } else if (I.hit.jump) { Z.buf = 'c'; Z.bufT = 9; } else if (I.hit.shot) { Z.buf = 'p'; Z.bufT = 9; }
+    if (Z.buf && Z.bufT === 9) Z.ord.length = 0;
     if (Z.buf && --Z.bufT < 0) Z.buf = null;
     if (Z.mv || Z.hurtT > 0) return;
     if (Z.buf && Z.lock <= 0) { var k = Z.buf; Z.buf = null; if (k === 'a') actDig(); else if (k === 'f') actFlag(); else if (k === 'c') actChord(); else actPhoto(); return; }
+    if (Z.ord.length) { ordStep(); return; }
     // 向きと歩き: 押した向きを向く。その先が開いたマスなら歩く（閉じたマス・岩・魔物なら、向くだけ）
     if (!raw || Z.lock > 0) return;
     comp = Z.dx && Z.dy && !(ix && iy) && (ix === Z.dx || iy === Z.dy);      // ななめから、片方のキーだけが先に離れた（離しぎわ）: 少し待つ
@@ -631,6 +754,12 @@
     if (Z.state === 'play' || Z.state === 'ready') {
       x = Z.cx + Z.dx; y = Z.cy + Z.dy;
       if (cellOk(x, y) && !Z.mv && !Z.pre) { c = COL[G.pl.who]; k = (t >> 4) % 2; var X0 = b.x0 + x * CS - k, Y0 = b.y0 + y * CS - k, Sz = CS + k * 2; h.fillStyle = b.st[y * b.w + x] === 1 ? 'rgba(255,255,255,0.35)' : c; [[0, 0, 5, 1], [0, 0, 1, 5], [Sz - 5, 0, 5, 1], [Sz - 1, 0, 1, 5], [0, Sz - 1, 5, 1], [0, Sz - 5, 1, 5], [Sz - 5, Sz - 1, 5, 1], [Sz - 1, Sz - 5, 1, 5]].forEach(function (q) { h.fillRect(X0 + q[0], Y0 + q[1], q[2], q[3]); }); }
+      if (Z.state === 'play' && !Z.pre) {      // マウスでさしているマス・待っている注文・指の長押し
+        var box = function (ci, col, a) { var X = b.x0 + (ci % b.w) * CS, Y = b.y0 + (ci / b.w | 0) * CS; h.globalAlpha = a; h.fillStyle = col; h.fillRect(X, Y, CS, 1); h.fillRect(X, Y + CS - 1, CS, 1); h.fillRect(X, Y, 1, CS); h.fillRect(X + CS - 1, Y, 1, CS); h.globalAlpha = 1; };
+        Z.ord.forEach(function (o, m) { if (o.k === 'hit') return; box(o.i, ORDC[o.k], m ? 0.55 : 0.6 + 0.4 * Math.abs(Math.sin(t * 0.2))); });
+        if (ptr.mouse && (c = cellAt(ptr.x, ptr.y)) >= 0) box(c, '#ffffff', 0.85);
+        if (ptr.hold && (c = cellAt(ptr.hold.x, ptr.hold.y)) >= 0) { box(c, '#ffe08a', 0.9); if (!ptr.hold.done) { h.fillStyle = '#ffe08a'; h.fillRect(b.x0 + (c % b.w) * CS + 1, b.y0 + (c / b.w | 0) * CS + CS - 4, Math.round((CS - 2) * Math.min(1, ptr.hold.t / HOLD_T)), 3); } }
+      }
     }
     Z.pillars.forEach(function (q) { var a = q.t < 8 ? q.t / 8 : Math.max(0, 1 - (q.t - 8) / 52); h.fillStyle = 'rgba(122,243,255,' + a * 0.55 + ')'; h.fillRect(q.x - 5, q.y - 150, 10, 156); h.fillStyle = 'rgba(255,255,255,' + a * 0.8 + ')'; h.fillRect(q.x - 2, q.y - 150, 4, 156); });
     Z.mons.forEach(function (m) {
@@ -722,6 +851,8 @@
     else if (im && im.complete && im.naturalWidth) { if (who === 'saki') g2.drawImage(im, x, y + 14, 88, 60); else g2.drawImage(im, x + 4, y, 80, 88); }
   }
   var KEYS = [['歩く / 向きを変える', '← → ↑ ↓'], ['目の前を開ける / 斬る', 'J'], ['札を立てる・はがす', 'K'], ['まわりをまとめて開ける', 'Space'], ['ひまりの撮影', 'U'], ['交代', 'Q'], ['回復薬', '1']];
+  var KEYS_M = [['マスをクリック', '歩いていって開ける'], ['右クリック', '札'], ['Shift + クリック', '撮影'], ['立っているマスをクリック', 'まとめて開ける']];
+  var KEYS_T = [['マスをタップ', '歩いていって開ける'], ['マスを長押し', '札'], ['立っているマスをタップ', 'まとめて開ける'], ['「撮影」ボタン', '向いているマスを写す'], ['十字とボタン', '今までどおり']];
   function drawHud(g2) {
     var U = R.UI, p = G.pl, b = Z.b, n = counts(), L = LV[Z.lv], i;
     if (G.state === 'talk') return;
@@ -766,8 +897,10 @@
     // 操作の説明（1 面めの始めと、ポーズのあいだ）
     if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.5)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 330, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 960, 400, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
     if ((Z.state === 'play' && Z.lv === 0 && Z.moves < 4 && !Z.miss) || Z.paused) {
-      g2.fillStyle = 'rgba(18,10,48,0.82)'; g2.fillRect(1380, 340, 524, 340); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1380, 340, 524, 340);
-      KEYS.forEach(function (k, m) { U.T(g2, k[0], 1398, 384 + m * 44, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1886, 384 + m * 44, 24, '#bfe4ff', 'right', U.font, '#120a30', 4); });
+      var KL = (I.touchOn ? [] : KEYS).concat(I.touchOn ? KEYS_T : KEYS_M), kh = 30 + KL.length * 36 + (I.touchOn ? 0 : 14);
+      g2.fillStyle = 'rgba(18,10,48,0.82)'; g2.fillRect(1380, 340, 524, kh); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1380, 340, 524, kh);
+      KL.forEach(function (k, m) { var y = 378 + m * 36 + (!I.touchOn && m >= KEYS.length ? 14 : 0); U.T(g2, k[0], 1398, y, 22, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1886, y, 22, m >= KEYS.length || I.touchOn ? '#ffe08a' : '#bfe4ff', 'right', U.font, '#120a30', 4); });
+      if (!I.touchOn) { g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1396, 352 + KEYS.length * 36 + 6, 492, 2); }
     }
     // 題
     if (Z.banner && !Z.paused) {
@@ -824,7 +957,7 @@
       G.t++;
       if (!Z) return;
       if (I.hit.pause) { Z.paused = !Z.paused; R.snd('select'); } else if (Z.paused && I.hit.ok) { Z.paused = false; R.snd('select'); }
-      if (Z.paused) { if (Z.pick) Z.pick.t = 0; return; }      // 選ぶ画面でポーズを解いた Enter が、そのまま「決定」にならないように
+      if (Z.paused) { if (Z.pick) Z.pick.t = 0; ptr.clicks.length = 0; ptr.hold = null; ptr.pick = -1; ptr.pickMiss = false; return; }      // 選ぶ画面でポーズを解いた Enter が、そのまま「決定」にならないように
       if (Z.state === 'choose') { pickUpd(); return; }
       step();
       if (G.state === 'shoot' && Z.state === 'play') { G.time++; if (G.stg) G.stg.time++; }
@@ -859,6 +992,7 @@
       win: function () { if (!Z || Z.state !== 'play') return; var b = Z.b, i; for (i = 0; i < b.n; i++) if (!b.hole[i] && !b.rock[i] && !b.mine[i] && b.st[i] !== 1) { if (b.st[i] === 4) Z.fogN--; b.st[i] = 1; } Z.safeLeft = 0; checkClear(); },
       level: function (l) { if (Z) { save(l); setLevel(l); Z.state = 'play'; stageBgm(); } },
       hurt: function (n) { if (Z) hurt(n, Z.px - 1); },
+      ptr: ptr, order: function (i, act) { order(i, act); }, cellXY: function (i) { var b = Z.b; return [b.x0 + (i % b.w) * CS + CS / 2, b.y0 + (i / b.w | 0) * CS + CS / 2 + Math.round(Z.camY)]; },      // マウスと指の確認用（cellXY = マスのまん中の、480x270 での位置）
       prog: function () { return loadProg(); }, clearProg: clearProg      // 残してある面の進み（rebell_seal_v1）
     }
   };

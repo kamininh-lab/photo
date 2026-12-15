@@ -83,6 +83,15 @@
   #touch.seal button[data-act="special"]::after { content: "札"; font-size: 2.4vmin; }
   #touch.seal button[data-act="jump"]::after { content: "まとめ"; font-size: 2.2vmin; }
   #touch.seal button[data-act="shot"]::after { content: "撮影"; font-size: 2.2vmin; }
+  /* 2026-12-15: マスを指で直接さわれるようにしたので、ボタンは盤の外（左右のはし）へ寄せる。いちばん広い盤は、横の 20.8%〜79.2%（16:9 の画面で、ボタンの幅は約 6.2%） */
+  #touch.seal button[data-act="left"] { left: 1.5% !important; }
+  #touch.seal button[data-act="down"], #touch.seal button[data-act="up"] { left: 8% !important; }
+  #touch.seal button[data-act="right"] { left: 14.5% !important; }
+  #touch.seal button[data-act="attack"] { right: 13.5% !important; bottom: 6% !important; }
+  #touch.seal button[data-act="special"] { right: 13.5% !important; bottom: 19% !important; }
+  #touch.seal button[data-act="shot"] { right: 13.5% !important; bottom: 32% !important; }
+  #touch.seal button[data-act="jump"] { right: 1.5% !important; bottom: 12% !important; }
+  #touch.seal button[data-act="switch"] { right: 2.5% !important; bottom: 27% !important; }
   /* 島の水を守るタワーディフェンス（第4章 第4話 赤崎鍾乳洞。84_tdef.js）の間（2026-12-13）: 十字（▲ つき。2 つ同時でななめ）で歩く。
      「攻撃」= 斬る（メニューでは決定）、「特技」= 道具を置く・強くする、「跳ぶ」= 次の波を呼ぶ、「遠距離」= ひまりの大フラッシュ（メニューでは、やめる）。ダッシュ・交錯・晶は使わない（90_main.js が tdef を付ける） */
   #touch.tdef button[data-act="up"] { display: block; }
