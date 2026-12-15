@@ -1436,7 +1436,7 @@
       { who: 'kurenai', face: 'cheer', text: ['ひなた！　いい名前だね！', 'へへっ、やっと呼べる！'] },
       { who: 'hinata', face: 'fluster', text: ['よ、呼ばなくていいから！', '……それより、沖を見て。'] },
       { who: 'leona', face: 'focus', text: ['帝国の本隊は、沖で止まったまま。', '……浜に、だれか一人、立っているわ。'] },
-      { who: 'kado', face: 'elegant', kpose: 'bow', ev: 'kado', text: ['――ようこそ、まぼろしの浜へ。', 'お待ちしていましたよ。'] },
+      { who: 'kado', face: 'elegant', kpose: 'bow', ev: 'kado', text: ['――ようこそ、まぼろしの浜へ。', '月の出とともに、お待ちしておりました。'] },
       { who: 'aoi', face: 'awaken', text: ['帝国の、騎士……。'] },
       { who: 'kado', face: 'normal', kpose: 'intro', text: ['帝国騎士、角崎と申します。', '根を枯らしたのは、あなた方ですね。'] },
       { who: 'kado', face: 'pleased', kpose: 'chuckle', text: ['けっこう。あれは、ただの時間かせぎ。', 'わたしの用は、はじめから、この浜です。'] },
@@ -1445,6 +1445,12 @@
       { who: 'kado', face: 'dark', kpose: 'high', text: ['潮が満ちきる時、歌を結べば、門は開く。', '光は、帝国のものになるでしょう。'] },
       { who: 'kurenai', face: 'anger', text: ['そんなこと、させない！', '島の光は、島のものだよ！'] },
       { who: 'kado', face: 'elegant', kpose: 'card', text: ['古いことばには、力が宿ります。', '帝国より、ずっと古い力が。'] },
+      // 2026-12-16（「角崎戦を、もっと古文や和風っぽい雰囲気に、エモく」）: ここから角崎卿は「歌合の作法」に切りかえて、古文の調子で話す（外伝の口調から、儀式の口調へ。私の解釈）。
+      //   歌合 = 歌人が左方（ひだりかた）と右方に分かれ、歌の優劣を競う、平安の宮中の催し。勝ち負けを決める人が「判者」。判者を月にするのは、物語の上の作りごと。
+      //   「――受けきれますか？」の一行は、PV（第 30 版から）の字幕と同じなので、変えない
+      { who: 'kado', face: 'elegant', kpose: 'sleeve', text: ['では、ここからは、歌合の作法にて。', 'いにしへの言の葉で、お相手つかまつる。'] },
+      { who: 'himari', face: 'wonder', text: ['歌合……平安の宮中で、左と右に分かれて、', '歌の優劣を競った、雅な催しです！'] },
+      { who: 'kado', face: 'scheme', kpose: 'high', text: ['左方（ひだりかた）は、紅と蒼。右方は、この角崎。', '判者は ―― 天の月に、まかせましょう。'] },
       { who: 'kado', face: 'attack', kpose: 'draw', text: ['わたしの剣と、千年の歌。', '――受けきれますか？'] },
       { who: 'leona', face: 'idea', text: ['……あの呪、和歌の形をしているわ。', '結びを言い当てれば、はね返せる！'] },
       { who: 'himari', face: 'resolve', text: ['古典の授業で習った歌です。', '歌の意味は、私が読み解きます！'] },
@@ -1455,30 +1461,30 @@
       { who: 'kurenai', face: 'cheer', text: ['よーし！　歌でも剣でも、', 'あたしたちが返してみせる！'] }
     ],
     yurigahama_mid1: [      // 序の幕（三番）のあと
-      { who: 'kado', face: 'pleased', kpose: 'chuckle', text: ['なるほど。返しましたか。', '学園の教えも、あなどれませんね。'] },
+      { who: 'kado', face: 'pleased', kpose: 'chuckle', text: ['序の三番、いずれも左の勝ち。', '……学園の教えも、あなどれぬもの。'] },      // 2026-12-16: 歌合の判のように（古文の調子。私の解釈）
       { who: 'kurenai', face: 'grin', text: ['へへっ、どうだ！', '歌って、斬れるんだね！'] },
       { who: 'hinata', face: 'surprise', text: ['……ねえ、足もと！', '潮が、もう上がってきてる！'] },
       { who: 'leona', face: 'focus', text: ['光の輪が、つながりかけているわ。', '輪がつながりきったら、門が開く……！'] },      // 2026-12-13: 輪が「閉じる」= 門が「開く」が、分かるように
-      { who: 'kado', face: 'scheme', kpose: 'sleeve', text: ['では、ことばの「かたち」で参りましょう。', '係り、結び、打ち消す。――破の幕です。'] },
+      { who: 'kado', face: 'scheme', kpose: 'sleeve', text: ['されば、ことばの「かたち」にて参らむ。', '係り、結び、打ち消す。――破の幕。'] },
       { who: 'aoi', face: 'awaken', text: ['来るよ、紅。', 'こんどは、太刀筋が長い……！'] }
     ],
     yurigahama_mid2: [      // 破の幕（六番）のあと
-      { who: 'kado', face: 'think', kpose: 'muse', text: ['……ここまで結びを返されるとは。', '少し、見くびっていたようです。'] },
+      { who: 'kado', face: 'think', kpose: 'muse', text: ['……ここまで結びを返されようとは。', 'いささか、見くびっておりました。'] },
       { who: 'aoi', face: 'normal', text: ['あなたは、どうして', '門の光がほしいの？'] },
-      { who: 'kado', face: 'elegant', kpose: 'back', text: ['帝王陛下は、機兵をお望みです。', '野間舌卿は、それを作る。'] },
-      { who: 'kado', face: 'scheme', kpose: 'glance', text: ['ですが、機兵を動かす光を握る者は', '……さて、だれになるでしょうね。'] },
-      { who: 'kado', face: 'think', kpose: 'muse', text: ['……それに、あれは、ただの光ではありません。', '百人一首より古い歌に、うたわれた「水」です。'] },      // 2026-12-15: 終わりの歌（万葉集の「をち水」）の前ぶれ（ユーザーの答え「歌でほのめかす」）
+      { who: 'kado', face: 'elegant', kpose: 'back', text: ['帝王陛下は、機兵をお望みにて。', '野間舌卿は、それを作る。'] },
+      { who: 'kado', face: 'scheme', kpose: 'glance', text: ['されど、機兵を動かす光を握る者は', '……さて、たれになりましょうや。'] },
+      { who: 'kado', face: 'think', kpose: 'muse', text: ['……それに、あれは、ただの光にあらず。', '百人一首より古き歌に、うたわれし「水」。'] },      // 2026-12-15: 終わりの歌（万葉集の「をち水」）の前ぶれ（ユーザーの答え「歌でほのめかす」）。2026-12-16: 古文の調子に
       { who: 'himari', face: 'trouble', text: ['この人……帝国のためじゃなく、', '自分のために……？'] },
-      { who: 'kado', face: 'attack', kpose: 'draw', text: ['おしゃべりが過ぎました。', '――玉龍閃。急の幕です。'] },
+      { who: 'kado', face: 'attack', kpose: 'draw', text: ['口が過ぎましたな。', '――玉龍閃。急の幕、参る。'] },
       { who: 'saki', face: 'serious', text: ['拍が、速くなります……！', 'お二人とも、気をつけて！'] },
       { who: 'kurenai', face: 'resolve', text: ['速くたって、二人なら平気！', 'いくよ、蒼！'] },
       { who: 'aoi', face: 'cool', text: ['うん。最後まで、いっしょにね。'] }
     ],
     yurigahama_end: [
-      { who: 'kado', face: 'surprise', kpose: 'kneel', text: ['……結びまで、すべて返すとは。'] },
+      { who: 'kado', face: 'surprise', kpose: 'kneel', text: ['……結びまで、ことごとく返すとは。'] },
       { who: 'kurenai', face: 'cheer', text: ['やったー！', '十番ぜんぶ、返したよ！'] },
-      { who: 'kado', face: 'pleased', kpose: 'point', text: ['見事です。……ですが、ごらんなさい。', '門は、半ば開いた。'] },
-      { who: 'kado', face: 'scheme', kpose: 'moon', ev: 'drop', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますから。'] },
+      { who: 'kado', face: 'pleased', kpose: 'point', text: ['見事なり。……されど、ごらんなさい。', '門は、半ば開いた。'] },
+      { who: 'kado', face: 'scheme', kpose: 'moon', ev: 'drop', text: ['わたしには、それで十分です。', '手のひら一つぶんの光で、足りますゆえ。'] },      // 「わたしには、それで十分です」は、外伝（gaiden_noma_end）と同じ言葉なので、変えない
       // 2026-12-13: 紋章を追うか、島の光を守るかを、二人が自分で決める（谷山の「今度は、あたしたち自身で決める」と、空中回廊の「手、つなぐ？」を返す）。紋章は、まだ手に入らない
       //   ev: 'drop' = 門の光がひとしずく、角崎卿の手へ。'hold' = 二人が手をつないで、残りの光を海へ帰す（85_uta.js の talkScene）
       { who: 'aoi', face: 'surprise', text: ['紅、あの胸の紋章……！', '追えば、姫さまのところへ行けるかもしれない。'] },
@@ -1486,12 +1492,12 @@
       { who: 'aoi', face: 'shy', text: ['……うん。', '紅、手、つなぐ？'] },
       { who: 'kurenai', face: 'cheer', pose: 'event', ev: 'hold', text: ['つなぐ！', '――光は、海へ帰すよ！'] },
       { who: 'himari', face: 'focus', shot: true, text: ['……撮りました。', 'あの人の手の光と、胸の紋章。'] },
-      { who: 'kado', face: 'think', text: ['……紋章より、島の光を選びますか。', '覚えておきましょう。'] },
+      { who: 'kado', face: 'think', text: ['……紋章より、島の光を選びますか。', 'その心ばえ、覚えておきましょう。'] },
       // 2026-12-15（ユーザーの答え「歌でほのめかす」）: 去りぎわに、万葉集 巻 13・3245 を、結びの手前まで（結びの句は、本によって読みがちがうので言わせない）。
       //   歌合では「結びを言い当てれば、はね返せる」ので、結びを言わない = 返させない、になる（私の解釈）。「君」がだれか（帝王か、自分か）は、次の章へ
-      { who: 'kado', face: 'elegant', text: ['では、置きみやげに、古い歌を。', '「天橋（あまはし）も　長くもがも　高山も　高くもがも」'] },
+      { who: 'kado', face: 'elegant', text: ['では、置きみやげに、いにしへの歌を。', '「天橋（あまはし）も　長くもがも　高山も　高くもがも」'] },
       { who: 'kado', face: 'scheme', text: ['「月読（つくよみ）の　持てるをち水　い取り来て」', '「君に奉（まつ）りて」――結びは、またの折に。'] },
-      { who: 'kado', face: 'dark', ev: 'petal', text: ['またお会いしましょう、紅と蒼。', '次の一手は、もう打ってあります。'] },
+      { who: 'kado', face: 'dark', ev: 'petal', text: ['また、まみえましょう。紅と蒼。', '次の一手は、すでに打ってありますゆえ。'] },
       { who: 'hinata', face: 'anger', text: ['消えた……！　花びらになって！', 'もうっ、勝ち逃げなんて ずるい！'] },
       { who: 'leona', face: 'focus', text: ['……結びを、言わなかったわね。', '返させないまま、持っていく気よ。'] },
       { who: 'himari', face: 'think', text: ['万葉集です。月の神さまが持つ若返りの水、「をち水」。', 'それを取ってきて、「君」にささげたい、という歌です。'] },
