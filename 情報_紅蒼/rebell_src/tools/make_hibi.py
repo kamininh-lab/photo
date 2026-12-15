@@ -7,6 +7,11 @@
     箱の中で、紺の背景とちがう点を拾う。技の光（水色のうず・守りの膜）のあるコマは、光ごと残す（fx）。それ以外は、いちばん大きなかたまり（本人）だけ。
     大きさはシートのまま（待機の背丈が 約 46 点）。ゲームでは 0.8 倍で、主人公と同じ細かい層に描く（82_chabana_boss.js）。
   顔 … art/source/仲間/A09F602B-….png（表情シート 1536x1024、4 列 x 3 段）から、会話のカットイン（450x306）と、ボスの体力の横の顔（96x106）。
+
+  2026-12-16: ドット絵を、ユーザーが用意した 96 コマのシートに差しかえた（顔は前のまま）。
+    art/source/仲間/与論の守り手_ドット絵と動作プレビュー/与論の守り手_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+    背丈 75 → 56（前の絵と同じ。K）。組の名前は前のまま（ゲームのコードはそのまま動く）。どのマスを使うかは NEW_CELLS。
+    前の切り出し（設定シートの箱から拾う）は extract() に残した。
 """
 import os, sys
 import numpy as np
@@ -108,6 +113,53 @@ def cut(a, x0, x1, y0, y1, fx):
     return {'img': img, 'ox': int(round(low.mean())), 'oy': min(img.shape[0] - 1, foot), 'top': y0 + t, 'bottom': y0 + t + foot}
 
 
+NEW_SHEET = os.path.join(SRC, '与論の守り手_ドット絵と動作プレビュー', '与論の守り手_96コマ_ゲーム用.png')
+CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
+K = 0.75      # 背丈 75 → 56（前の絵と同じ）
+# シートの動き: 0-3 待機 / 4-7 構え / 8-11 歩行 / 12-15 疾走 / 16-19 ジャンプ / 20-23 着地 / 24-27 ダッシュ / 28-31 見切り /
+#   32-35 呼び止める / 36-39 驚き / 40-43 照れ隠し / 44-47 歓迎 / 48-51 連打 / 52-55 跳び蹴り / 56-59 回転蹴り / 60-63 連撃 /
+#   64-67 被弾 / 68-71 膝をつく / 72-75 復帰 / 76-79 勝利 / 80-83 与論の風 / 84-87 突風 / 88-91 海風の旋舞 / 92-95 目まい
+#   使っていない: 驚き・照れ隠し・歓迎・復帰・突風・目まい（と、構えの 4・5、呼び止めるの 32・33、膝をつくの 68〜70 など）
+NEW_CELLS = {
+    'idle': [0, 1, 2, 3],
+    'walk': [8, 9, 10, 11],
+    'run': [12, 13, 14, 15],
+    'dash': [24, 25, 26, 27],
+    'jump': [16, 17, 18, 19],
+    'land': [22, 23],      # 着地の、いちばん低いコマから
+    'stance': [6, 7],      # 構え（プレビューでくり返す 2 コマ）
+    'dodge': [28, 29, 31],      # 見切り: かがむ → 丸まる → 立ち直る
+    'punch': [48, 51, 50],      # 連打: 0 = 引き・1 = 戻し・2 = 突き（82_chabana_boss.js の jab は 0 → 2 → 1 → 2 の順）
+    'kick': [53, 54, 55],      # 跳び蹴り: 0 = ひざを上げる・1 = 蹴り（当たり）・2 = 着地
+    'combo': [60, 61, 62, 63],      # 連撃: 0 = 構え・1〜3 = 当たり（3 は風の弧の上段蹴り）
+    'hurt': [65, 66, 71],      # 被弾 2 コマ ＋ 膝をつく（目を回す・倒れたときの 2 番）
+    'victory': [78, 79],
+    'taunt': [34, 35],      # 呼び止める（話すとき・挑むとき）
+    'spin': [56, 57, 58, 59],      # 回転蹴り: 2 = 当たり（風の弧）
+    'guard': [80, 81, 82, 83, 83],      # 与論の風: 3・4 = 風の守り（ドーム）
+    'senbu': [88, 91, 88, 89, 90, 91],      # 海風の旋舞: 0〜2 = ためる・3〜5 = 回る
+    'senbu2': [89, 90, 91, 88],      # 回るあいだ、senbu の 3〜5 と交互に
+}
+
+
+def new_frames():
+    import sprite_tools as T
+    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    frames, memo = {}, {}
+    for name, ns in NEW_CELLS.items():
+        got = []
+        for n in ns:
+            if n not in memo:      # 同じマスは 1 つのコマを使いまわす（pack が 1 回だけ置く）
+                cell = a[(n // 8) * CH:(n // 8 + 1) * CH, (n % 8) * CW:(n % 8 + 1) * CW].copy()
+                cell[cell[..., 3] < 40] = 0
+                sm = MB.shrink(cell, K); kx, ky = sm.shape[1] / float(CW), sm.shape[0] / float(CH)
+                img, (dx, dy) = T.trim(sm)
+                memo[n] = {'img': img, 'ox': int(round(FOOT_X * kx)) - dx, 'oy': int(round((FOOT_Y + 1) * ky)) - dy}
+            got.append(memo[n])
+        frames[name] = got
+    return frames
+
+
 def MK_components(m):
     import sprite_tools as T
     return T.components(m)
@@ -149,16 +201,16 @@ def faces():
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    frames = extract()
-    atlas = MS.pack(frames, 512)
+    frames = new_frames()
+    atlas, _ = MS.pack(frames, 512)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    uri, size, kind = MS.encode(atlas, 128, True)
+    uri, size, kind = MS.encode(atlas, 160)
     pics, strip = faces()
     pl = ',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for k, v in pics.items())
     iu = MB.data_uri(strip, 'WEBP', quality=90, method=6)[0]
     path = os.path.join(HERE, 'js', '09_hibi_art.js')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('// make_hibi.py が生成したファイル（手で編集しない）。第4章（与論島）の新キャラ（ハイビスカスの髪飾りの子。名前は「？？？」）のドット絵と顔\n'
+        f.write('// make_hibi.py が生成したファイル（手で編集しない）。第4章（与論島）の「与論 ひなた」（ハイビスカスの髪飾りの子。茶花では名前は「？？？」）のドット絵と顔\n'
                 '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]\n'
                 'window.REBELL_HIBI = {\n  img: "%s",\n  frames: { %s },\n  icons: "%s",\n  iconSize: [%d, %d],\n  iconNames: %s,\n  pics: {\n    %s\n  }\n};\n'
                 % (uri, table, iu, ICON_SIZE[0], ICON_SIZE[1], repr(ICON_NAMES).replace("'", '"'), pl))
