@@ -1146,6 +1146,15 @@
         [1, 2.76, 5.4].forEach((m, i) => voice(fx, t + 0.75, 3 - i * 0.7, { freq: hz(88) * m, wave: 'sine', vol: [0.045, 0.02, 0.009][i], attack: 0.002, hold: 0.03, cut: 9000 })); break;
       case 'uta_han':      // 判の印を押す: ぽん、と紙に押す音と、小さな鈴
         p(200, 110, 0.12, 0.22, 'triangle'); n(0.06, 0.12, 900, 0, 'lowpass', 300); p(hz(81), hz(81), 1.2, 0.035, 'sine', 0.06); break;
+      // 2026-12-16（角崎卿の一句。私の解釈）
+      case 'uta_ku':       // 花びらが寄って色紙になる: 箏をふたつ爪弾き、笙の合竹が静かにふくらむ。終わりに鈴
+        p(hz(64), hz(64) * 0.996, 1.3, 0.075, 'triangle', 0, 2600); p(hz(71), hz(71) * 0.996, 1.5, 0.06, 'triangle', 0.22, 2600);
+        [69, 71, 76, 78, 83].forEach((m, i) => voice(fx, t + 0.35, 4.4, { freq: hz(m), wave: i % 2 ? 'sawtooth' : 'triangle', vol: 0.011, attack: 1.5, hold: 0.7, cut: 2000, cutTo: 1100, detune: (i - 2) * 5 }));
+        p(hz(88), hz(88), 1.6, 0.03, 'sine', 1.1); break;
+      case 'uta_fude':     // 筆が紙をはしる: 筆をおろす小さな手ごたえと、さっ、という音
+        p(170, 110, 0.05, 0.05, 'triangle'); n(0.34, 0.07, 1900, 0.02, 'bandpass', 650); n(0.14, 0.03, 5200, 0.03, 'highpass', 3200); break;
+      case 'uta_chiru':    // 句が花びらになって、月へ: 風と、上から下りてくる鈴
+        n(1.3, 0.05, 500, 0, 'bandpass', 2600); [93, 90, 88, 85, 81].forEach((m, i) => p(hz(m), hz(m), 0.8, 0.028, 'sine', 0.12 + i * 0.13)); break;
       case 'drum_kick':    // ドラム缶をける: からっぽの缶の「ゴン」
         p(210, 120, 0.14, 0.22, 'triangle'); p(520, 380, 0.09, 0.08, 'square', 0, 1800);
         n(0.06, 0.14, 2200, 0, 'bandpass'); break;
@@ -1207,7 +1216,7 @@
     'headshot', 'killcam', 'scope_in', 'scope_out', 'just', 'pierce',
     'taiko', 'drum_kick', 'firework_up', 'firework', 'drain',
     'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister',
-    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind', 'uta_hyoshi', 'uta_yoin', 'uta_han',
+    'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind', 'uta_hyoshi', 'uta_yoin', 'uta_han', 'uta_ku', 'uta_fude', 'uta_chiru',
     'inori', 'ishi', 'kaeru', 'koku', 'shoku', 'musubi'
   ]);
 
