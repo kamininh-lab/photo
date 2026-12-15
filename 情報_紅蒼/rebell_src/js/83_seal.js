@@ -21,7 +21,7 @@
 //        マウス: 左クリック = 開ける（魔物なら斬る）／ 右クリック = 札 ／ Shift + クリック（または中ボタン）= 撮影。指: タップ = 開ける ／ 長押し = 札。
 //        開いたマスをさす = そこへ歩く。立っているマスをさす = まわりをまとめて開ける。つづけてさすと、順番に片づける（8 つまで）。キーを押すと、注文は取り消し。
 //        「撮影の出し方」「立っているマスでまとめ開け」「順番待ち」は、私（Claude）の解釈。
-//   絵: 盤と背景は 480x270 の 2 枚（下の層・上の層）。紅と蒼・姉妹・咲は細かい層（0.42 倍前後）。姉妹の絵は 09_nakahashi_art.js（tools/make_nakahashi.py）。
+//   絵: 盤と背景は 480x270 の 2 枚（下の層・上の層）。紅と蒼・姉妹・咲は細かい層（紅と蒼は HS 倍。姉妹と咲は、紅と蒼と同じ背丈になる倍率 = nsc）。姉妹の絵は 09_nakahashi_art.js（tools/make_nakahashi.py）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
@@ -788,6 +788,10 @@
   }
   // 細かい層: 咲・姉妹・紅と蒼
   function npc(F, img, f, x, y, face, k) { if (!img || !img.complete || !f) return; F.fillStyle = 'rgba(0,0,0,0.26)'; F.beginPath(); F.ellipse(x, y, 7, 2.2, 0, 0, PI * 2); F.fill(); F.save(); F.translate(x, y); F.scale(face * k, k); F.drawImage(img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); F.restore(); }
+  // 姉妹と咲の大きさ: 紅と蒼と同じ背丈にそろえる（2026-12-15 ユーザー指定「主人公とサイズを合わせて」。それまでは 0.38・0.42・0.38 の決め打ちで、
+  //   96 コマのシートに差しかえたあと、紅と蒼（約 28 ドット）より 15% ほど小さく写っていた）。紅と蒼の立ち姿は 72〜74 点 → HERO_H。立ち姿（idle）の絵の高さから倍率を出す。
+  var HERO_H = 73;
+  function nsc(D) { var f = D && D.frames && D.frames.idle && D.frames.idle[0]; return f && f[3] ? HERO_H * HS / f[3] : HS; }
   function himFrame(t) {
     var Fr = window.REBELL_HIMARI.frames, n = Z.him, tk = G.talk, ln = G.state === 'talk' && tk && tk.lines && tk.lines[tk.i];
     if (n.mode === 'in') return Fr.walk[(t >> 3) % 4];
@@ -818,9 +822,9 @@
   function drawChars(F, SCALE, ox, oy) {
     var p = G.pl, who = p.who, ow = other(who), t = Z.t + Z.idleT, q = Z.part, D = window.REBELL_SAKI, f, L = [];
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, ox * SCALE, oy * SCALE); F.imageSmoothingEnabled = false;
-    if (D && sakiImg) npc(F, sakiImg, D.frames.idle[(t >> 4) % D.frames.idle.length], 26, NY + 5, 1, 0.38);
-    if (window.REBELL_HIMARI && Z.him.mode !== 'off') npc(F, himImg, himFrame(t), Z.him.x, NY, Z.him.face, 0.38);
-    if (window.REBELL_LEONA && Z.leo.mode !== 'off') npc(F, leoImg, leoFrame(t), Z.leo.x, NY, Z.leo.face, 0.42);
+    if (D && sakiImg) npc(F, sakiImg, D.frames.idle[(t >> 4) % D.frames.idle.length], 26, NY + 5, 1, nsc(D));
+    if (window.REBELL_HIMARI && Z.him.mode !== 'off') npc(F, himImg, himFrame(t), Z.him.x, NY, Z.him.face, nsc(window.REBELL_HIMARI));
+    if (window.REBELL_LEONA && Z.leo.mode !== 'off') npc(F, leoImg, leoFrame(t), Z.leo.x, NY, Z.leo.face, nsc(window.REBELL_LEONA));
     if (R.SPR[ow] && !p.chars[ow].down) L.push([q.py, function () { F.fillStyle = 'rgba(0,0,0,0.3)'; F.beginPath(); F.ellipse(q.px, q.py, 6, 2, 0, 0, PI * 2); F.fill(); R.drawFrame(F, heroFrame(ow, false), q.px, q.py, HS, q.face); }]);
     L.push([Z.py + 0.1, function () {
       F.fillStyle = 'rgba(0,0,0,0.3)'; F.beginPath(); F.ellipse(Z.px, Z.py, 6, 2, 0, 0, PI * 2); F.fill();
