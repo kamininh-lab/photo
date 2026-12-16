@@ -220,6 +220,16 @@
       '86 - 83 - 86 - 88 -|86 - 83 81 79 - - -|81 - 83 - 86 - 83 81|79 - 76 - 79 - 81 -|' +
       '83 - 81 79 81 - 83 -|86 - - 83 81 - 79 -|76 - 79 - 81 - 76 -|74 - - - - - - -')
   };
+  // 第5章 第2話（雄川の滝。88_ogawa.js。2026-12-17、私の解釈）: 急流をくだる、速い曲。D の律（D E G A B）。編曲は seiryuArr()（笛ふうの旋律・こまかい水の音・走る低音・太鼓）。この物語のための作曲
+  scores.seiryu = {
+    bpm: 138, loop: true,
+    harmony: chords('38,45,50|38,45,50|43,50,55|45,52,57|38,45,50|40,47,52|43,50,55|45,52,57|' +
+      '47,50,54|43,50,55|38,45,50|45,52,57|43,50,55|40,47,52|45,52,57|38,45,50'),
+    melody: rows('74 76 79 - 81 - 79 76|74 - 71 74 76 - - -|79 81 83 - 86 - 83 81|79 - 76 79 81 - - -|' +
+      '86 - 83 81 79 81 83 -|88 - 86 83 81 - 79 -|83 81 79 76 79 - 81 -|81 - - - 76 - 81 -|' +
+      '90 - 86 - 90 91 90 86|83 - 86 - 83 81 79 -|86 - 81 - 86 88 86 81|79 - 81 - 76 - - -|' +
+      '79 81 83 86 83 - 81 79|76 79 81 83 81 - 79 76|81 - 83 - 86 - 88 -|86 - - - - - 74 -')
+  };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   // 録音の曲を、音の部品ができたときに一度だけデコードしておく
@@ -663,6 +673,26 @@
     if (bar % 4 === 0 && beat === 0) rin(74);
   }
 
+  // 雄川の滝の曲（scores.seiryu）の編曲: 笛ふうの旋律・走る低音（8 分）・16 分の水の音・太鼓
+  function seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
+    const k = beat / 2, root = chord[0];
+    if (beat % 2 === 0) voice(g, t, eighth * 0.9, { freq: hz(root + ((k % 4 === 2) ? 7 : (k % 4 === 3) ? 12 : 0)), wave: 'triangle', vol: 0.09, attack: 0.004, hold: 0.3, cut: 900, cutTo: 300 });
+    if (beat % 2 === 0 && melody[k] !== null) {
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k]), d = eighth * len * 0.92;
+      voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.08, attack: 0.02, hold: 0.8, cut: 4600, cutTo: 2600, detune: 3 });
+      voice(g, t, d, { freq: f * 2, wave: 'sine', vol: 0.016, attack: 0.04, hold: 0.8, cut: 6000 });
+      voice(g, t, Math.min(0.12, d), { noise: true, filter: 'bandpass', cut: Math.min(8000, f * 2.5), q: 3, vol: 0.02, attack: 0.01 });
+    }
+    if (beat % 4 === 2) [0, 1, 2].forEach(i => voice(g, t, eighth * 0.8, { freq: hz(chord[i] + 12), wave: 'sine', vol: 0.022, attack: 0.004, hold: 0.1, cut: 3000 }));
+    hiss(g, t, 0.03, (beat % 4 === 0 ? 0.035 : 0.02) * (b ? 1.2 : 1), 7000, 'highpass', 5000);
+    if (beat === 0 || beat === 6 || beat === 8) { tone(g, t, 0.28, 110, 0.24, 'triangle', 46, 800); hiss(g, t, 0.05, 0.07, 400, 'lowpass', 120); }
+    if (beat === 4 || beat === 12) { tone(g, t, 0.08, 300, 0.08, 'triangle', 220, 2200); hiss(g, t, 0.09, 0.09, 2400, 'bandpass', 1400); }
+    if (b && beat === 14) { tone(g, t, 0.07, 330, 0.07, 'triangle', 250, 2000); hiss(g, t, 0.05, 0.06, 2000, 'bandpass', 1200); }
+    if (bar % 4 === 3 && beat >= 12) tone(g, t, 0.1, 160 + (beat - 12) * 30, 0.1, 'triangle', 120, 1400);
+  }
+
   // 佐多岬の曲（scores.misaki）の編曲: 篠笛ふうの旋律（しゃくりと息の音）・つまびき・太鼓（ドン・ツ）・鉦（チャンチキ）・低い持続音
   function misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
     const k = beat / 2, root = chord[0];
@@ -697,7 +727,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -719,6 +749,7 @@
     overdrive(g, bar, beat, chord, melody, eighth, t);
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'misaki') { misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第1話 佐多岬
+    if (name === 'seiryu') { seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第2話 雄川の滝
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
     if (name === 'uta_jo') { gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 百合ヶ浜の序の幕（雅楽ふう）

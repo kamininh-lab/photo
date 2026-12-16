@@ -128,6 +128,13 @@
   #touch.sata button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
   #touch.sata button[data-act="special"]::after { content: "さがす"; font-size: 2.0vmin; }
   #touch.sata button[data-act="shot"]::after { content: "かざす"; font-size: 2.0vmin; }
+  /* 第5章 第2話 雄川の滝（88_ogawa.js）の間（2026-12-17）: 十字（▲ つき）= かじ・こぐ・止める。「攻撃」= 斬る、「特技」= 小びんをかざす、ダッシュ = ひとこぎ、交代。跳ぶ・遠距離・交錯・薬・晶は使わない */
+  #touch.ogawa button[data-act="up"] { display: block; }
+  #touch.ogawa button[data-act="jump"], #touch.ogawa button[data-act="shot"], #touch.ogawa button[data-act="cross"], #touch.ogawa button[data-act="potion"], #touch.ogawa button[data-act="crystal"] { display: none; }
+  #touch.ogawa button[data-act="attack"], #touch.ogawa button[data-act="special"], #touch.ogawa button[data-act="dash"] { font-size: 0; border-color: rgba(191,246,255,.9); }
+  #touch.ogawa button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
+  #touch.ogawa button[data-act="special"]::after { content: "かざす"; font-size: 2.0vmin; }
+  #touch.ogawa button[data-act="dash"]::after { content: "こぐ"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

@@ -128,6 +128,13 @@
   #touch.sata button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
   #touch.sata button[data-act="special"]::after { content: "さがす"; font-size: 2.0vmin; }
   #touch.sata button[data-act="shot"]::after { content: "かざす"; font-size: 2.0vmin; }
+  /* 第5章 第2話 雄川の滝（88_ogawa.js）の間（2026-12-17）: 十字（▲ つき）= かじ・こぐ・止める。「攻撃」= 斬る、「特技」= 小びんをかざす、ダッシュ = ひとこぎ、交代。跳ぶ・遠距離・交錯・薬・晶は使わない */
+  #touch.ogawa button[data-act="up"] { display: block; }
+  #touch.ogawa button[data-act="jump"], #touch.ogawa button[data-act="shot"], #touch.ogawa button[data-act="cross"], #touch.ogawa button[data-act="potion"], #touch.ogawa button[data-act="crystal"] { display: none; }
+  #touch.ogawa button[data-act="attack"], #touch.ogawa button[data-act="special"], #touch.ogawa button[data-act="dash"] { font-size: 0; border-color: rgba(191,246,255,.9); }
+  #touch.ogawa button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
+  #touch.ogawa button[data-act="special"]::after { content: "かざす"; font-size: 2.0vmin; }
+  #touch.ogawa button[data-act="dash"]::after { content: "こぐ"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
@@ -1307,6 +1314,16 @@ window.REBELL_TAMARIN = {
       '86 - 83 - 86 - 88 -|86 - 83 81 79 - - -|81 - 83 - 86 - 83 81|79 - 76 - 79 - 81 -|' +
       '83 - 81 79 81 - 83 -|86 - - 83 81 - 79 -|76 - 79 - 81 - 76 -|74 - - - - - - -')
   };
+  // 第5章 第2話（雄川の滝。88_ogawa.js。2026-12-17、私の解釈）: 急流をくだる、速い曲。D の律（D E G A B）。編曲は seiryuArr()（笛ふうの旋律・こまかい水の音・走る低音・太鼓）。この物語のための作曲
+  scores.seiryu = {
+    bpm: 138, loop: true,
+    harmony: chords('38,45,50|38,45,50|43,50,55|45,52,57|38,45,50|40,47,52|43,50,55|45,52,57|' +
+      '47,50,54|43,50,55|38,45,50|45,52,57|43,50,55|40,47,52|45,52,57|38,45,50'),
+    melody: rows('74 76 79 - 81 - 79 76|74 - 71 74 76 - - -|79 81 83 - 86 - 83 81|79 - 76 79 81 - - -|' +
+      '86 - 83 81 79 81 83 -|88 - 86 83 81 - 79 -|83 81 79 76 79 - 81 -|81 - - - 76 - 81 -|' +
+      '90 - 86 - 90 91 90 86|83 - 86 - 83 81 79 -|86 - 81 - 86 88 86 81|79 - 81 - 76 - - -|' +
+      '79 81 83 86 83 - 81 79|76 79 81 83 81 - 79 76|81 - 83 - 86 - 88 -|86 - - - - - 74 -')
+  };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   // 録音の曲を、音の部品ができたときに一度だけデコードしておく
@@ -1750,6 +1767,26 @@ window.REBELL_TAMARIN = {
     if (bar % 4 === 0 && beat === 0) rin(74);
   }
 
+  // 雄川の滝の曲（scores.seiryu）の編曲: 笛ふうの旋律・走る低音（8 分）・16 分の水の音・太鼓
+  function seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
+    const k = beat / 2, root = chord[0];
+    if (beat % 2 === 0) voice(g, t, eighth * 0.9, { freq: hz(root + ((k % 4 === 2) ? 7 : (k % 4 === 3) ? 12 : 0)), wave: 'triangle', vol: 0.09, attack: 0.004, hold: 0.3, cut: 900, cutTo: 300 });
+    if (beat % 2 === 0 && melody[k] !== null) {
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k]), d = eighth * len * 0.92;
+      voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.08, attack: 0.02, hold: 0.8, cut: 4600, cutTo: 2600, detune: 3 });
+      voice(g, t, d, { freq: f * 2, wave: 'sine', vol: 0.016, attack: 0.04, hold: 0.8, cut: 6000 });
+      voice(g, t, Math.min(0.12, d), { noise: true, filter: 'bandpass', cut: Math.min(8000, f * 2.5), q: 3, vol: 0.02, attack: 0.01 });
+    }
+    if (beat % 4 === 2) [0, 1, 2].forEach(i => voice(g, t, eighth * 0.8, { freq: hz(chord[i] + 12), wave: 'sine', vol: 0.022, attack: 0.004, hold: 0.1, cut: 3000 }));
+    hiss(g, t, 0.03, (beat % 4 === 0 ? 0.035 : 0.02) * (b ? 1.2 : 1), 7000, 'highpass', 5000);
+    if (beat === 0 || beat === 6 || beat === 8) { tone(g, t, 0.28, 110, 0.24, 'triangle', 46, 800); hiss(g, t, 0.05, 0.07, 400, 'lowpass', 120); }
+    if (beat === 4 || beat === 12) { tone(g, t, 0.08, 300, 0.08, 'triangle', 220, 2200); hiss(g, t, 0.09, 0.09, 2400, 'bandpass', 1400); }
+    if (b && beat === 14) { tone(g, t, 0.07, 330, 0.07, 'triangle', 250, 2000); hiss(g, t, 0.05, 0.06, 2000, 'bandpass', 1200); }
+    if (bar % 4 === 3 && beat >= 12) tone(g, t, 0.1, 160 + (beat - 12) * 30, 0.1, 'triangle', 120, 1400);
+  }
+
   // 佐多岬の曲（scores.misaki）の編曲: 篠笛ふうの旋律（しゃくりと息の音）・つまびき・太鼓（ドン・ツ）・鉦（チャンチキ）・低い持続音
   function misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
     const k = beat / 2, root = chord[0];
@@ -1784,7 +1821,7 @@ window.REBELL_TAMARIN = {
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -1806,6 +1843,7 @@ window.REBELL_TAMARIN = {
     overdrive(g, bar, beat, chord, melody, eighth, t);
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
     if (name === 'misaki') { misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第1話 佐多岬
+    if (name === 'seiryu') { seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第2話 雄川の滝
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
     if (name === 'uta_jo') { gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 百合ヶ浜の序の幕（雅楽ふう）
@@ -8155,7 +8193,7 @@ window.REBELL_TAMARIN = {
     } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
   };
   // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
-  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : R.Shooter) || null; };      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
+  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : R.Shooter) || null; };      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
   // 章の題を出して、ステージの曲を始める
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
@@ -15657,7 +15695,7 @@ window.REBELL_TAMARIN = {
         [323, 264], [323, 240], [315, 217], [305, 199], [292, 188], [271, 175], [250, 160], [232, 146], [224, 130], [226, 118], [252, 128], [280, 144], [311, 160],
         [344, 175], [372, 189], [396, 213], [418, 234], [456, 232], [494, 246], [528, 260], [555, 271], [577, 277], [605, 269], [630, 258], [639, 229], [635, 191],
         [624, 157], [612, 136], [595, 121]],
-      NODE: [2, 10, 22, 27, 34, 41], stages: [23, null, null, null, null, null],
+      NODE: [2, 10, 22, 27, 34, 41], stages: [23, 24, null, null, null, null],      // 2026-12-17: 第2話 雄川の滝（STAGES[24]。88_ogawa.js。急流くだり）。クリアすると、垂水への道が開く（垂水から先は準備中）
       INFO: [
         { name: '佐多岬', dx: -112, dy: 14, title: '佐多岬', sub: 'CAPE SATA  -  SOUTHERN TIP OF KYUSHU', desc: ['九州本土の、いちばん南の岬。', '沖の小島に、白い灯台が立つ。'] },
         { name: '雄川の滝', dx: 0, dy: 76, title: '雄川の滝', sub: 'OGAWA FALLS', desc: ['深い谷の奥に落ちる滝。', '滝つぼは、エメラルド色にかがやく。'] },
@@ -17937,6 +17975,86 @@ window.REBELL_TAMARIN = {
       { who: 'aoi', face: 'sad', text: ['ルイも、言ってたね。', '「分かれても、会いに行く神さま」って。'] },
       { who: 'kurenai', face: 'resolve', text: ['……あたしたちも、行こう。', '光の芯を、取り返しに。'] },
       { who: 'aoi', face: 'cool', text: ['うん。小びんが、道をしめしてくれる。', '北へ ―― 行こう、紅。'] }
+    ],
+    // 第5章 第2話 雄川の滝（88_ogawa.js。2026-12-17）。ユーザーの答え: 急流くだりで追う / 滝は実在の姿 ＋ 河口の大クス（滝そのものの言い伝えは、資料で見つからなかったので入れない）/
+    //   芯は逃す・行き先（垂水）が分かる・内之浦と角崎卿のねらいは明かさない / 咲とマンタが合流・敵は運び手の隊長。
+    //   実在のこと（出典で確かめたものだけ）: 雄川の滝は落差 46 m・幅 60 m・渓流ぞいの遊歩道 約 1,200 m・岩肌から染み出す湧き水・壁面を伝う伏流水・エメラルドグリーンの滝つぼ
+    //     （晴れた日が数日つづくと水が澄んで色が出る）・滝つぼでは泳げない・瀧見大橋は長さ 150 m のアーチ橋で渓谷から 80 m ほどの高さ（県の観光サイト・町のガイドマップ・観光庁の解説文）。
+    //     むかしの地誌に載る（『三国名勝図会』。出典が 1 つなので、名前は言わせない）。
+    //     南蛮船係留の大クス: 雄川の河口から約 500 m 上流・塩入橋の北の岸・幹まわり 9.8 m・「千年大クス」とも・異国の船が入る港で、船がこのクスに綱を結んだと伝えられる（南大隅町の文化財の紹介・探訪記）。
+    //   そのほか（隊長が芯を いかだ で流す・咲が島づたいに追ってくる・岸の小舟・河口の帝国の船・樽の荷札の「垂水」・小びんの光が強くなる）は私の解釈。
+    //   ev = 88_ogawa.js の talkScene が見る合図: glow 小びんが光る / raft いかだ が流れ出す / manta 咲のマンタが来る / pass 筒を船へ投げる / kusu 大クスの岸の場面へ / bottle 小びんが強く光る
+    ogawa: [
+      { who: 'aoi', face: 'relief', cap: '―― 雄川の上流 ――', text: ['渓流ぞいの道を、ずいぶん歩いたね。', '入口から、およそ千二百メートルだって。'] },
+      { who: 'kurenai', face: 'joy', text: ['岩から、水がしみ出してたね！', 'ひんやりして、気持ちよかったー！'] },
+      { who: 'kurenai', face: 'surprise', text: ['わあ……！　見て、蒼！', '崖いっぱいに、水が伝ってる！'] },
+      { who: 'aoi', face: 'smile', text: ['雄川の滝。高さは四十六メートル、', '幅は六十メートルもあるそうよ。'] },
+      { who: 'kurenai', face: 'wonder', text: ['滝つぼ、すっごい色！', 'エメラルドグリーンだ……！'] },
+      { who: 'aoi', face: 'normal', text: ['晴れた日がつづくと、水が澄んで、', 'この色が、きれいに出るんだって。'] },
+      { who: 'aoi', face: 'smile', text: ['むかしの地誌にも、載っている滝なの。', 'ずっと前から、人が見にきたのね。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'glow', text: ['わっ、小びんが、強く光った！', 'さっきまでと、ぜんぜんちがう！'] },
+      { who: 'aoi', face: 'cool', text: ['……滝つぼの岸に、いかだ。', '運び手の隊長よ。筒を、積んでる。'] },
+      { who: 'hakobi', face: 'normal', text: ['……追ってきたか。', 'だが、川は、わたしたちの道だ。'] },
+      { who: 'hakobi', face: 'calm', ev: 'raft', text: ['芯は、この流れが海まで運ぶ。', '追いつけるものなら、追ってみよ。'] },
+      { who: 'kurenai', face: 'anger', text: ['あっ、流れに乗った！', '待てーっ！'] },
+      { who: 'saki', face: 'joy', ev: 'manta', text: ['紅さーん！　蒼さーん！'] },
+      { who: 'kurenai', face: 'joy', text: ['咲さん！　マンタさんも！'] },
+      { who: 'saki', face: 'smile', text: ['島の手当てが、すみました。', '島づたいに、追いかけてきたんです。'] },
+      { who: 'aoi', face: 'relief', text: ['来てくれて、うれしい。', '……咲さん、あの いかだ を追いたいの。'] },
+      { who: 'saki', face: 'trouble', text: ['谷がせまくて、マンタさんは、', '三人を乗せては飛べません……。'] },
+      { who: 'kurenai', face: 'grin', text: ['だいじょうぶ！　岸に、運び手の', '小舟が一そう、残ってる！'] },
+      { who: 'aoi', face: 'normal', text: ['滝つぼは、泳いではいけない所。', '舟で、そっと出ようね。'] },
+      { who: 'saki', face: 'resolve', text: ['私は、上から先の様子を知らせます。', '舟があぶないときは、引き上げますね。'] },
+      { who: 'aoi', face: 'cool', text: ['岩と、落ちこみと、うず。', '星砂の光る流れ筋を、たどろう。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、急流くだりだ！', '行っくよー！'] }
+    ],
+    ogawa_mid1: [
+      { who: 'saki', face: 'normal', text: ['この先、頭の上に、大きな橋です。', '瀧見大橋。長さは百五十メートル。'] },
+      { who: 'kurenai', face: 'surprise', text: ['たっかーい！', '空に、橋がかかってるみたい！'] },
+      { who: 'saki', face: 'smile', text: ['谷から、八十メートルほどの高さです。', 'アーチの形の橋なんですよ。'] },
+      { who: 'aoi', face: 'cool', text: ['橋の下に、運び手の小舟。', '灯の弾を、撃ってくるわ。'] },
+      { who: 'saki', face: 'serious', text: ['樽も、流しています。', 'ふれると、はじけますから、気をつけて。'] },
+      { who: 'kurenai', face: 'grin', text: ['流木も、樽も、小舟も、', 'あたしの大鎌で、まとめて一刀だよ！'] },
+      { who: 'aoi', face: 'smile', text: ['ふふっ。かじが要るときは、', '私に代わってね。'] }
+    ],
+    ogawa_mid2: [
+      { who: 'kurenai', face: 'joy', text: ['谷が、ひらけた！　空が広い！', '川も、ぐんと広くなったね。'] },
+      { who: 'saki', face: 'serious', text: ['上から見えました。河口の近くに、', '帝国の船が、とまっています。'] },
+      { who: 'aoi', face: 'surprise', text: ['いかだは、その船へ向かってるのね。', '芯を、積みかえる気よ。'] },
+      { who: 'saki', face: 'normal', text: ['この先は、中州があります。', '流れが、二つに分かれますよ。'] },
+      { who: 'aoi', face: 'cool', text: ['小びんをかざせば、', '星砂が、速い方を教えてくれる。'] },
+      { who: 'kurenai', face: 'resolve', text: ['海に出る前に、追いつこう！', '全力で、こぐよ！'] }
+    ],
+    ogawa_boss: [
+      { who: 'hakobi', face: 'normal', text: ['……川をくだって、ここまで来たか。', '星砂の娘たち。しぶといな。'] },
+      { who: 'kurenai', face: 'anger', text: ['その筒を、返して！', '島の光は、島へ帰すんだから！'] },
+      { who: 'hakobi', face: 'calm', text: ['光は、運ばれるべき所へ運ぶ。', 'それが、運び手のつとめだ。'] },
+      { who: 'aoi', face: 'anger', text: ['どこへ、運ぶの？'] },
+      { who: 'hakobi', face: 'scorn', text: ['知りたければ、止めてみよ。', 'この いかだ に、追いつけるならな。'] },
+      { who: 'saki', face: 'resolve', text: ['川は、まっすぐです！', 'こいで、近づいてください！'] },
+      { who: 'aoi', face: 'cool', text: ['囮の灯が出たら、小びんを見て。', '本物は、一つだけよ。'] },
+      { who: 'kurenai', face: 'grin', text: ['まかせて！　よーし、行っくよー！'] }
+    ],
+    ogawa_end: [
+      { who: 'hakobi', face: 'pain', text: ['……見事だ。', '川の上でも、追いつくとは。'] },
+      { who: 'hakobi', face: 'calm', ev: 'pass', text: ['だが、つとめは果たす。', '―― 受けとれ！'] },
+      { who: 'kurenai', face: 'surprise', text: ['あっ、筒を投げた！', '河口の船が、受けとった！'] },
+      { who: 'saki', face: 'trouble', text: ['船が、出ます……！　湾を、北へ！', 'マンタさんでも、追いつけません……。'] },
+      { who: 'aoi', face: 'sad', text: ['……また、あと一歩。'] },
+      { who: 'kurenai', face: 'resolve', text: ['でも、今度は、行き先が見えた！', '見うしなってないよ、蒼！'] },
+      { who: 'aoi', face: 'normal', ev: 'kusu', cap: '―― 雄川の河口の近く ――', text: ['……岸に上がろう。', '大きな木の下で、ひと息ね。'] },
+      { who: 'kurenai', face: 'surprise', text: ['おっきいー！　この木、', '幹が、家みたいに太いよ！'] },
+      { who: 'saki', face: 'smile', text: ['「南蛮船係留の大クス」です。', '幹まわりは、九・八メートルもあります。'] },
+      { who: 'saki', face: 'normal', text: ['むかし、ここは異国の船が入る港で、', '船は、このクスに綱を結んだと伝わります。'] },
+      { who: 'aoi', face: 'smile', text: ['遠い国の船を、つなぎとめた木……。', '「千年大クス」とも、呼ばれるのね。'] },
+      { who: 'kurenai', face: 'warm', text: ['むかしの船も、ここから海へ出たんだ。', '……あの船も、おんなじ道だね。'] },
+      { who: 'saki', face: 'serious', text: ['流れ着いた樽に、荷札がありました。', '「垂水」と、書いてあります。'] },
+      { who: 'aoi', face: 'surprise', text: ['垂水……。湾ぞいに、北の町ね。', '芯は、そこへ運ばれたんだ。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'bottle', text: ['見て！　小びんの光、', '佐多岬のときより、ずっと強い！'] },
+      { who: 'aoi', face: 'smile', text: ['集めたしずくのぶん、芯に近づいたのね。', '砂は、まっすぐ北をさしてる。'] },
+      { who: 'saki', face: 'resolve', text: ['湾ぞいなら、マンタさんで飛べます。', '垂水まで、お送りしますね。'] },
+      { who: 'kurenai', face: 'resolve', text: ['ありがとう、咲さん！', 'よーし、次は垂水だ！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。今度こそ、追いつこう。', '北へ ―― 行こう、紅。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -48159,6 +48277,1023 @@ RB.Shooter = {
 
 </script>
 <script>
+// ==== 88_ogawa.js ====
+// 第5章 第2話（雄川の滝）: 小舟で雄川をくだって、光の芯の荷を追う「急流くだり」。R.Ogawa（50_game.js の R.shooterOf が S.shooter === 'ogawa' で選ぶ）。絵は 88_ogawa_draw.js（R.OgawaDraw）。
+//   2026-12-17 の要望「第5章の第2ステージ（雄川の滝）も作成してください」
+//   ユーザーの答え（AskUserQuestion、同日）:
+//   ・遊び方 = 急流くだりで追う。滝つぼで運び手が光の荷をいかだで流し、二人が小舟で雄川を河口までくだって追う。岩・落ちこみ・流木をかわす。
+//   ・言い伝え = 滝は実在の姿 ＋ 河口の大クス。滝そのものの言い伝えは、町・県・観光庁の資料では見つからなかったので、入れない。
+//     言い伝えは、雄川の河口の「南蛮船係留の大クス」を、中身を変えずに紹介する。
+//   ・話の進み = 芯は逃す・行き先が分かる。荷には追いつくが、最後に船で湾を北へ運ばれる。行き先が垂水の方だと分かり、小びんの光が強くなる。内之浦と角崎卿のねらいは、まだ明かさない。
+//   ・人物 = 咲とマンタが合流。敵は、第1話で退いた運び手の隊長（名前は出さない）。
+//   実在のこと（出典で確かめたものだけ。中身は変えていない）:
+//   ・雄川の滝: 南大隅町根占の雄川の上流。落差 46 m・幅 60 m。駐車場から滝つぼまで、渓流ぞいに約 1,200 m の遊歩道。途中に、岩肌から染み出す湧き水。
+//     断崖の壁面を伝う伏流水と、エメラルドグリーンの滝つぼ。晴れた日が数日つづいたあとは、水が澄んで、色がきれいに出る。滝つぼでは泳げない。
+//     瀧見大橋 = 長さ 150 m のアーチ橋。渓谷から 80 m ほどの高さ。遊歩道の入口に、ハルニレの木が群れて生える。
+//     （鹿児島県観光サイト「雄川の滝」・南大隅町「雄川の滝 遊歩道ガイドマップ」・観光庁 多言語解説文）
+//   ・薩摩藩の地誌『三国名勝図会』（天保 14 年）にも記された滝（ニッポン旅マガジン。この 1 つだけなので、ゲームでは「むかしの地誌にも載っている」とだけ言う）
+//   ・南蛮船係留の大クス: 雄川の河口から約 500 m 上流、塩入橋の北の岸。幹まわり 9.8 m・高さ 17 m。「千年大クス」とも。町の天然記念物。
+//     むかし、異国の船が入る港で、船はこのクスに ともづな を結んだ、と伝えられる（大隅の文化財の紹介ページ「南大隅町の文化財」・現地の説明を写した探訪記）
+//   ここから下は、私の解釈:
+//   ・小びんの光をたどって雄川をさかのぼると、滝つぼで、運び手の隊長が「光の芯」の筒を いかだ に積んでいる。咲がマンタで追いついてくる（与論島の手当てを終えて、島づたいに）。
+//   ・二人は、運び手が岸に残した小舟で追う。咲は、谷の上をマンタで飛んで、先の様子を知らせる。舟がこわれかけたら、一度だけマンタで引き上げてくれる。
+//   ・川は 3 つ: 雄川渓谷（せまい谷・岩と落ちこみ）→ 瀧見大橋の下（運び手の小舟・樽）→ 里の流れ（広い・中州・流木）→ 塩入橋の手前で、隊長の いかだ と戦う。
+//   ・落ちこみ（川の段）は、白い波の切れ目「舌」を通ると加速する。うずは舟をつかまえる。流木と樽は斬れる。光る岩は、紅の大鎌でくだくと しずく が出る。
+//   ・小びんをかざすと、星砂が、よい流れ筋を光ってしめす（星砂が光るのは作り話。島の言い伝えとしては言わせない）。
+//   ・芯の筒は、河口で待つ帝国の船へ投げわたされ、船は湾を北へ。樽の荷札に「垂水」。大クスの下で、むかしの船と今の船を重ねて、二人は北へ向かう。
+//   操作: ↑↓ = かじ / → = こぐ（速く）/ ← = さおで止める（おそく）/ J = 斬る / K = 小びんをかざす / L・Shift = ひとこぎ（急加速）/ Q = 交代 / Esc = ポーズ。
+//   会話のキー: ogawa（滝つぼ）/ ogawa_mid1（瀧見大橋）/ ogawa_mid2（里へ）/ ogawa_boss（隊長）/ ogawa_end（大クス）。R.TALKS に無ければ飛ばす。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var PI = Math.PI, W = 480, H = 270, HPMAX = 100, KZMAX = 3, STEP = 8, BX = 130;      // BX = 画面の中の、舟の横の位置
+  var ST = {
+    kurenai: { acc: 0.085, vmax: 1.5, cd: 26, len: 16, reach: 36, arc: 1.0, dmg: 26 },
+    aoi: { acc: 0.16, vmax: 2.25, cd: 13, len: 11, reach: 29, arc: 0.62, dmg: 14 }
+  };
+  var Z = null, seedN = null, rng = Math.random, ckpt = 0, keep = null, god = false;
+  function hasTalk(k) { var L = R.TALKS && R.TALKS[k]; return !!(L && L.length && R.beginTalk); }
+  function evDone(tk, name) { if (!tk || !tk.lines) return false; for (var i = 0; i <= tk.i && i < tk.lines.length; i++) if (tk.lines[i].ev === name) return true; return false; }
+  function hyp(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
+  function angDiff(a, b) { var d = a - b; while (d > PI) d -= PI * 2; while (d < -PI) d += PI * 2; return d; }
+  function other(w) { return w === 'kurenai' ? 'aoi' : 'kurenai'; }
+  function cp(o) { return JSON.parse(JSON.stringify(o)); }
+  function lcg(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+
+  // ================================================================ 川（区間ごとに、決まった種から作る。毎回同じ形）
+  //   len = 長さ（画素）、cur = 流れの速さ、mid = 川のまん中のゆれ、hw = 川の半分の幅 [せまい, 広い]、gate = 仕掛けの間かく、mix = 仕掛けの割合
+  var SECS = [
+    { id: 'keikoku', name: '雄川渓谷', en: 'RUN 1  -  OGAWA GORGE', len: 7000, cur: 1.7, amp: 34, hw: [50, 66], gate: 190, seed: 311, kind: 'gorge',
+      mix: { rocks: 5, chute: 3, eddy: 2, log: 2, brk: 1 } },
+    { id: 'ohashi', name: '瀧見大橋の下', en: 'RUN 2  -  UNDER THE TAKIMI BRIDGE', len: 7600, cur: 1.95, amp: 30, hw: [56, 74], gate: 180, seed: 523, kind: 'gorge', bridge: 1500,
+      mix: { rocks: 4, chute: 3, eddy: 2, log: 3, brk: 1, boat: 3, barrel: 2 } },
+    { id: 'sato', name: '里の流れ', en: 'RUN 3  -  TO THE RIVER MOUTH', len: 8000, cur: 2.1, amp: 24, hw: [70, 92], gate: 170, seed: 787, kind: 'sato',
+      mix: { rocks: 3, chute: 2, eddy: 2, log: 4, brk: 1, boat: 4, barrel: 3, isle: 3 } },
+    { id: 'kako', name: '塩入橋の手前', en: 'THE RIVER MOUTH', len: 999999, cur: 2.0, amp: 0, hw: [88, 88], gate: 0, seed: 1, kind: 'sato', arena: true, mix: {} }
+  ];
+  var TALK_NEXT = [null, 'ogawa_mid1', 'ogawa_mid2'];
+  var COURSE = {};
+  function pick(mix, r) { var k, s = 0, t; for (k in mix) s += mix[k]; t = r * s; for (k in mix) { t -= mix[k]; if (t < 0) return k; } return 'rocks'; }
+  function build(S) {
+    if (COURSE[S.id]) return COURSE[S.id];
+    var rnd = lcg(S.seed), n = Math.ceil((S.len + 900) / STEP) + 2, top = [], bot = [], i, x, C = { top: top, bot: bot, rocks: [], chutes: [], eddies: [], spawns: [], drops: [], streaks: [], lane: [], isles: [] };
+    var p1 = rnd() * 6, p2 = rnd() * 6, p3 = rnd() * 6;
+    for (i = 0; i < n; i++) {
+      x = i * STEP;
+      var mid = 142 + Math.sin(x / 310 + p1) * S.amp * 0.6 + Math.sin(x / 127 + p2) * S.amp * 0.4, u = 0.5 + 0.5 * Math.sin(x / 233 + p3), hw = S.hw[0] + (S.hw[1] - S.hw[0]) * u;
+      if (S.arena) { mid = 146; hw = S.hw[0]; }
+      top.push(Math.max(40, mid - hw)); bot.push(Math.min(254, mid + hw));
+    }
+    C.n = n;
+    if (S.arena) { C.lane.push([0, 146], [S.len, 146]); return (COURSE[S.id] = C); }
+    function T(x) { return top[clamp(Math.round(x / STEP), 0, n - 1)]; }
+    function B(x) { return bot[clamp(Math.round(x / STEP), 0, n - 1)]; }
+    // よい流れ筋（lane）: 仕掛けごとに、少しずつ上下へ動く。仕掛けは、かならず この筋をあけて置く
+    var ly = (T(0) + B(0)) / 2, gx = 420, last = '';
+    C.lane.push([0, ly]);
+    while (gx < S.len - 260) {
+      var lo = T(gx) + 24, hi = B(gx) - 24, ny = clamp(ly + (rnd() - 0.5) * 84, lo, hi), kind = pick(S.mix, rnd());
+      if (kind === last && rnd() < 0.7) kind = pick(S.mix, rnd());
+      if (gx < 900) kind = gx < 640 ? 'rocks' : 'chute';      // はじめは、岩 → 落ちこみ の順に見せる
+      last = kind; ly = ny; C.lane.push([gx, ly]);
+      var t0 = T(gx), b0 = B(gx), k, y, r;
+      if (kind === 'rocks' || kind === 'brk') {
+        var m = kind === 'brk' ? 1 : 1 + (rnd() * 2 | 0) + (b0 - t0 > 130 ? 1 : 0), tries = 0, put = 0;
+        while (put < m && tries++ < 14) {
+          r = 8 + rnd() * 6; y = t0 + 10 + rnd() * (b0 - t0 - 20);
+          if (Math.abs(y - ly) < 25 + r) continue;
+          if (C.rocks.some(function (q) { return hyp(q.x, q.y, gx, y) < q.r + r + 26 && Math.abs(q.x - gx) < 60; })) continue;
+          C.rocks.push({ x: gx + (rnd() - 0.5) * 50, y: y, r: kind === 'brk' ? 11 : r, brk: kind === 'brk' }); put++;
+        }
+        C.drops.push([gx, ly]);
+      } else if (kind === 'chute') {
+        C.chutes.push({ x: gx, y: ly, w: 46 }); C.drops.push([gx + 40, ly]); C.streaks.push([gx + 16, gx + 150, ly]);
+      } else if (kind === 'eddy') {
+        y = ly < (t0 + b0) / 2 ? ly + 52 : ly - 52; y = clamp(y, t0 + 22, b0 - 22);
+        if (Math.abs(y - ly) >= 46) C.eddies.push({ x: gx, y: y, r: 24 });
+        C.drops.push([gx, ly]); if (rnd() < 0.5) C.drops.push([gx, y]);      // うずのまん中に、しずく（取りに行くかは、お好みで）
+      } else if (kind === 'log') {
+        var onLane = rnd() < 0.4;
+        y = onLane ? ly : (ly < (t0 + b0) / 2 ? ly + 40 + rnd() * 20 : ly - 40 - rnd() * 20);
+        C.spawns.push({ x: gx, y: clamp(y, t0 + 14, b0 - 14), k: 'log', a: (rnd() - 0.5) * 1.2 }); C.drops.push([gx + 60, ly]);
+      } else if (kind === 'boat') {
+        y = ly < (t0 + b0) / 2 ? ly + 44 : ly - 44;
+        C.spawns.push({ x: gx, y: clamp(y, t0 + 16, b0 - 16), k: 'boat' }); C.drops.push([gx - 40, ly]);
+      } else if (kind === 'barrel') {
+        for (k = 0, y = t0 + 14; y < b0 - 10; y += 22, k++) if (Math.abs(y - ly) > 26) C.spawns.push({ x: gx + (k % 2) * 12, y: y, k: 'barrel' });
+        C.drops.push([gx + 30, ly]);
+      } else if (kind === 'isle') {      // 中州: まん中に長い砂の島。上か下の流れを選ぶ（よい流れ筋の側が、速い）
+        var cy = (t0 + b0) / 2, up = ly < cy; ly = up ? t0 + 26 : b0 - 26; C.lane[C.lane.length - 1][1] = ly;
+        C.isles.push({ x: gx, y: cy + (up ? 14 : -14), rx: 74, ry: 17 }); C.lane.push([gx + 150, ly]);
+        C.streaks.push([gx - 60, gx + 120, ly]); C.drops.push([gx - 30, ly], [gx + 40, ly], [gx + 40, up ? b0 - 18 : t0 + 18]);
+        gx += 120;
+      }
+      gx += S.gate * (0.82 + rnd() * 0.36);
+    }
+    C.lane.push([S.len + 900, (T(S.len) + B(S.len)) / 2]);
+    return (COURSE[S.id] = C);
+  }
+  var TOTAL = 0; SECS.forEach(function (S) { TOTAL += build(S).drops.length; });      // 川に落ちている しずく の数（敵の舟・光る岩から出るぶんは、数に入れない）
+
+  // 遊びの途中の ひとこと（だれが・何を）。台本（tools/make_story_docx.py）は、ここから文を取り出す
+  var SAY = {
+    first: ['saki', '→ でこぐと速く、← でおそくなります！'],
+    rock: ['aoi', '岩よ！　↑↓ で、流れのまん中へ。'],
+    chute: ['saki', 'この先、落ちこみです！　白い波の切れ目へ！'],
+    chuteOK: ['kurenai', 'ひゃっほー！　いい流れ！'],
+    chuteNG: ['aoi', '……岩にこすった。波の切れ目を、通ろうね。'],
+    eddy: ['saki', 'うずです！　巻きこまれないで！'],
+    eddyIn: ['kurenai', 'わわっ、回るー！　ひとこぎで、ぬけよう！'],
+    log: ['kurenai', '流木だ！　あたしが、ぶった斬る！'],
+    logAoi: ['aoi', '……かたい。もう一度。'],
+    brk: ['aoi', '岩の中で、光ってる。紅の大鎌なら、くだけそう。'],
+    rockAoi: ['aoi', '私の剣じゃ、くだけない。紅、おねがい。'],
+    brkOK: ['kurenai', 'へへっ、力仕事なら、まかせて！'],
+    drop1: ['aoi', '光のしずく……。あの荷から、こぼれたのね。'],
+    boat: ['saki', '運び手の小舟です！　灯の弾に、気をつけて！'],
+    boatOK: ['kurenai', 'よーし、一そう、しずめた！'],
+    barrel: ['aoi', '樽が流れてくる。……ふれると、はじけるわ。'],
+    isle: ['saki', '中州です！　星砂の光る方が、速い流れです！'],
+    kazasu: ['aoi', '星砂が、流れ筋をしめしてる。……あそこね。'],
+    kzNone: ['aoi', '星砂が、まだ落ちついてない。少し待とう。'],
+    far: ['saki', 'はなされています！　→ で、こいでください！'],
+    near: ['kurenai', '見えた！　あの いかだ だよ！'],
+    hurt: ['aoi', '舟が、きしんでる。……気をつけよう、紅。'],
+    rescue: ['saki', 'つかまって！　マンタさんが、引き上げます！'],
+    switchA: ['aoi', 'うん、私が。かじは、まかせて。'],
+    switchK: ['kurenai', 'よーし、あたしの番！'],
+    bank: ['aoi', '岸に寄りすぎ。……まん中へ。'],
+    bossBolt: ['aoi', '灯の弾。……よけて、近づこう。'],
+    bossNear: ['kurenai', 'とどく！　今だよ！'],
+    decoy: ['aoi', 'また、囮の灯。……本物は、小びんが教えてくれる。'],
+    decoyHit: ['kurenai', 'うわっ、まぶしい！　にせものだ！'],
+    realHit: ['aoi', '本物よ！　光の幕が、消えた！'],
+    ph2: ['hakobi', '……しつこい。ならば、灯で目をくらますまで。']
+  };
+
+  // ================================================================ 状態
+  function newZ() {
+    return { t: 0, idleT: 0, sec: 0, S: null, C: null, state: 'ready', x: 0, y: 146, vx: 1.6, vy: 0, hp: HPMAX, inv: 0, hurtT: 0, face: 1,
+      atk: 0, atkLen: 1, atkN: 0, atkCd: 0, hitDone: false, dashT: 0, dashCd: 0, boost: 0, kz: 0, kzN: KZMAX, kzT: 0, swCd: 0, spin: 0, eddyT: 0, bankCd: 0, wake: [],
+      rocks: [], chutes: [], objs: [], drops: [], bolts: [], fx: [], pops: [], orbs: [], sp: 0,
+      gap: 520, farT: 0, raftY: 146, raftOn: false, drop: 0, hits: 0, cuts: 0, lines: 0, miss: 0, saved: false, rescueT: 0, said: {}, speech: null, banner: null, tipT: 0,
+      camX: 0, shake: 0, white: 0, fade: 0, trans: null, boss: null, bottle: { v: 0, rinT: 0 }, manta: { x: 60, y: 60, ph: 0 }, ev: {}, paused: false, overT: 0, goalT: 0, scene: null, sceneT: 0, lost: false };
+  }
+  function say(key, force) {
+    var s = SAY[key]; if (!s || !Z) return;
+    if (!force && Z.said[key]) return; Z.said[key] = (Z.said[key] || 0) + 1;
+    Z.speech = { who: s[0], text: s[1], t: 170 };
+  }
+  function pop(x, y, s, c, big) { Z.pops.push({ x: x, y: y, s: s, c: c || '#ffffff', t: 60, big: !!big }); }
+  function banner(s, sub, c, T) { Z.banner = { s: s, sub: sub || '', c: c || '#bff6ff', t: T || 150, T: T || 150 }; }
+  function part(x, y, vx, vy, life, col, sz, g) { if (Z.fx.length < 260) Z.fx.push({ x: x, y: y, vx: vx, vy: vy, t: life, T: life, c: col, s: sz || 1, g: g || 0 }); }
+  function burst(x, y, n, cols, spd, life) { for (var i = 0; i < n; i++) { var a = rng() * PI * 2, v = (0.3 + rng()) * (spd || 1.2); part(x, y, Math.cos(a) * v + Z.vx * 0.6, Math.sin(a) * v, (life || 24) + (rng() * 10 | 0), cols[i % cols.length], 1 + (rng() * 2 | 0), 0); } }
+  var FOAM = ['#ffffff', '#d8f4ff', '#a8e0f0'];
+
+  function topAt(x) { var T = Z.C.top; return T[clamp(Math.round(x / STEP), 0, T.length - 1)]; }
+  function botAt(x) { var B = Z.C.bot; return B[clamp(Math.round(x / STEP), 0, B.length - 1)]; }
+  function laneAt(x) { var L = Z.C.lane, i; for (i = 1; i < L.length; i++) if (x <= L[i][0]) { var a = L[i - 1], b = L[i], u = (x - a[0]) / Math.max(1, b[0] - a[0]); u = u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * u; } return L[L.length - 1][1]; }
+
+  // ================================================================ 区間に入る
+  function enterSec(i) {
+    var S = SECS[i], C = build(S);
+    Z.sec = i; Z.S = S; Z.C = C; ckpt = i;
+    Z.rocks = C.rocks.map(function (q) { return { x: q.x, y: q.y, r: q.r, brk: q.brk, hp: 2, broken: false, hitT: 0 }; });
+    Z.chutes = C.chutes.map(function (q) { return { x: q.x, y: q.y, w: q.w, done: false }; });
+    Z.drops = C.drops.map(function (q) { return { x: q[0], y: q[1], got: false }; });
+    Z.objs = []; Z.bolts = []; Z.orbs = []; Z.sp = 0; Z.boss = null; Z.wake = [];
+    Z.x = 0; Z.y = laneAt(0); Z.vx = S.cur; Z.vy = 0; Z.inv = 60; Z.hurtT = 0; Z.atk = 0; Z.dashT = 0; Z.boost = 0; Z.kz = 0; Z.kzN = KZMAX; Z.kzT = 0; Z.spin = 0; Z.eddyT = 0;
+    Z.gap = 520; Z.farT = 0; Z.raftY = Z.y; Z.saved = false; Z.rescueT = 0; Z.tipT = i === 0 ? 1300 : 0; Z.camX = -BX;
+    keep = { drop: Z.drop, hits: Z.hits, cuts: Z.cuts, lines: Z.lines, miss: Z.miss, said: cp(Z.said) };
+  }
+  function startPlay(i, fromCk) {
+    enterSec(i);
+    G.state = 'shoot'; Z.state = 'play'; Z.scene = null; Z.fade = fromCk ? 1 : 0.6;
+    if (SECS[i].arena) { setBoss(); Z.state = 'boss'; R.bgm('boss'); return; }
+    R.bgm('seiryu'); banner(Z.S.name, Z.S.en, '#bff6ff', 170);
+  }
+  function go() { G.state = 'shoot'; Z.state = Z.boss && Z.boss.st !== 'down' ? 'boss' : 'play'; }
+
+  // ================================================================ 舟
+  function hurt(dmg, slow, why) {
+    if (Z.inv > 0 || Z.state === 'over' || Z.state === 'goal') return false;
+    if (!god) Z.hp -= dmg;
+    Z.inv = 50; Z.hurtT = 16; Z.shake = 5; Z.vx *= slow === undefined ? 0.4 : slow; Z.hits++;
+    if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
+    R.snd('hurt'); burst(Z.x + 8, Z.y, 12, FOAM, 1.6, 18); if (why) pop(Z.x, Z.y - 26, why, '#ff9ab0');
+    if (Z.hp <= 0) {
+      if (!Z.saved) { Z.saved = true; Z.hp = 45; Z.inv = 150; Z.rescueT = 110; R.snd('potion'); say('rescue', true); pop(Z.x, Z.y - 34, 'マンタの助け', '#b8ffd0', true); }      // 咲のマンタが、一度だけ引き上げる
+      else { Z.hp = 0; Z.state = 'over'; Z.overT = 0; R.bgm(null); R.snd('boss_die'); }
+    } else if (Z.hp < 40) say('hurt');
+    return true;
+  }
+  function boatUpd() {
+    var who = G.pl.who, P = ST[who], S = Z.S, cur = S.cur;
+    if (Z.inv > 0) Z.inv--; if (Z.hurtT > 0) Z.hurtT--; if (Z.atkCd > 0) Z.atkCd--; if (Z.dashCd > 0) Z.dashCd--; if (Z.swCd > 0) Z.swCd--; if (Z.bankCd > 0) Z.bankCd--; if (Z.rescueT > 0) Z.rescueT--;
+    if (Z.kzN < KZMAX && ++Z.kzT >= 420) { Z.kzT = 0; Z.kzN++; }
+    if (Z.kz > 0) Z.kz--;
+    var mx = (I.down.right ? 1 : 0) - (I.down.left ? 1 : 0), my = (I.down.down ? 1 : 0) - (I.down.up ? 1 : 0);
+    if (I.hit.switch && Z.swCd <= 0 && Z.atk <= 0) { G.pl.who = other(who); who = G.pl.who; P = ST[who]; Z.swCd = 24; R.snd('switch'); burst(Z.x, Z.y - 12, 10, [who === 'kurenai' ? '#ff4fb0' : '#37e6ff', '#ffffff'], 1.4, 18); say(who === 'aoi' ? 'switchA' : 'switchK'); }
+    if (I.hit.dash && Z.dashCd <= 0) { Z.dashT = 26; Z.dashCd = 84; Z.eddyT = 0; R.snd('dash'); burst(Z.x - 12, Z.y, 10, FOAM, 1.4, 16); }
+    if (I.hit.attack && Z.atkCd <= 0) { Z.atkN = (Z.atkN + 1) % 2; Z.atk = P.len; Z.atkLen = P.len; Z.atkCd = P.cd; Z.hitDone = false; R.snd(who === 'kurenai' ? (Z.atkN ? 'slash_red2' : 'slash_red1') : (Z.atkN ? 'slash_blue2' : 'slash_blue1')); }
+    if (I.hit.special || I.hit.shot) {
+      if (Z.kz > 0) { /* かざしている間は、何もしない */ }
+      else if (Z.kzN > 0) { Z.kzN--; Z.kz = 260; R.snd('hoshi_kazasu'); say('kazasu'); }
+      else { R.snd('deny'); say('kzNone', true); }
+    }
+    // 流れ: 前へは 流れ ＋ こぐ／止める ＋ 落ちこみの勢い ＋ ひとこぎ。うずの中は、おそい
+    var inEd = null; Z.C.eddies.forEach(function (e) { if (hyp(Z.x, Z.y, e.x, e.y) < e.r) inEd = e; });
+    var tgt = cur + mx * (mx > 0 ? 0.9 : 0.85) + Z.boost + (Z.dashT > 0 ? 1.7 : 0);
+    if (inStreak()) tgt += 0.45;
+    if (inEd && Z.dashT <= 0) {
+      tgt = Math.min(tgt, cur * 0.3 + (mx > 0 ? 0.35 : 0)); Z.eddyT++; Z.spin += 0.2;
+      Z.vy += (inEd.y - Z.y) * 0.012; if (Z.eddyT === 1) { R.snd('splash'); say('eddyIn'); Z.miss++; }
+      if (Z.t % 4 === 0) part(Z.x + Math.cos(Z.spin) * 10, Z.y + Math.sin(Z.spin) * 6, 0, 0, 14, '#ffffff', 1);
+    } else { Z.eddyT = 0; Z.spin *= 0.9; }
+    Z.vx += (tgt - Z.vx) * (tgt > Z.vx ? 0.05 : 0.07); if (Z.vx < 0.25) Z.vx = 0.25;
+    if (Z.boost > 0) Z.boost *= 0.975; if (Z.boost < 0.02) Z.boost = 0;
+    if (Z.dashT > 0) { Z.dashT--; if (Z.t % 2 === 0) part(Z.x - 14, Z.y + (rng() - 0.5) * 6, -0.6, 0, 14, '#ffffff', 2); }
+    Z.vy += (my * P.vmax - Z.vy) * P.acc * (inEd && Z.dashT <= 0 ? 0.7 : 1);
+    Z.x += Z.vx; Z.y += Z.vy;
+    // 岸
+    var t0 = topAt(Z.x) + 7, b0 = botAt(Z.x) - 6;
+    if (Z.y < t0 || Z.y > b0) {
+      Z.y = clamp(Z.y, t0, b0); Z.vy *= -0.3;
+      if (Z.bankCd <= 0) { Z.bankCd = 36; Z.vx *= 0.75; R.snd('guard'); burst(Z.x, Z.y, 6, ['#c8c0b0', '#ffffff'], 1, 12); if (Z.inv <= 0 && !Z.boss) { hurt(4, 0.8, '岸'); Z.inv = 24; say('bank'); } }
+    }
+    // 中州
+    Z.C.isles.forEach(function (q) { var dx = (Z.x - q.x) / (q.rx + 6), dy = (Z.y - q.y) / (q.ry + 6), d = dx * dx + dy * dy; if (d < 1) { Z.y += (dy >= 0 ? 1 : -1) * 2.2; Z.vy = (dy >= 0 ? 1 : -1) * 0.8; if (Z.bankCd <= 0) { Z.bankCd = 36; Z.vx *= 0.7; R.snd('guard'); if (hurt(4, 0.8, '中州')) Z.inv = 24; } } });
+    if (Z.atk > 0) { Z.atk--; if (!Z.hitDone && Z.atk <= Z.atkLen - 4) { Z.hitDone = true; strike(); } }
+    if (Z.t % 3 === 0) { Z.wake.push([Z.x - 12, Z.y, 20]); if (Z.wake.length > 26) Z.wake.shift(); }
+    Z.wake.forEach(function (w) { w[2]--; });
+  }
+  function inStreak() { var L = Z.C.streaks, i; for (i = 0; i < L.length; i++) if (Z.x > L[i][0] && Z.x < L[i][1] && Math.abs(Z.y - L[i][2]) < 15) return true; return false; }
+  // 斬る: 舟のへさきから前の、扇の中
+  function strike() {
+    var who = G.pl.who, P = ST[who], hx = Z.x + 6, hy = Z.y, n = 0;
+    function inArc(x, y, r) { var d = hyp(hx, hy, x, y); if (d > P.reach + r) return false; return d < 9 + r || Math.abs(Math.atan2(y - hy, x - hx)) < P.arc; }
+    Z.rocks.forEach(function (q) {
+      if (!q.brk || q.broken || !inArc(q.x, q.y, q.r)) return;
+      if (who !== 'kurenai') { R.snd('guard'); burst(q.x, q.y, 4, ['#d0c8c0'], 0.8, 10); say('rockAoi'); return; }
+      q.hp--; q.hitT = 8; Z.shake = 3; R.snd('hit_heavy'); burst(q.x, q.y - 2, 10, ['#9a9088', '#d8d0c8', '#5a5458'], 1.6, 20); n++;
+      if (q.hp <= 0) { q.broken = true; R.snd('explosion'); say('brkOK'); Z.cuts++; for (var k = 0; k < 3; k++) Z.drops.push({ x: q.x + 10 + k * 12, y: q.y + (k - 1) * 8, got: false, pull: true }); }
+    });
+    Z.objs.forEach(function (o) {
+      if (o.dead || !inArc(o.x, o.y, o.k === 'log' ? 12 : 8)) return;
+      n++;
+      if (o.k === 'log') { o.hp -= P.dmg; o.hitT = 8; R.snd(who === 'kurenai' ? 'hit_heavy' : 'hit'); burst(o.x, o.y, 8, ['#8a6a44', '#c8a878', '#ffffff'], 1.4, 16); if (o.hp <= 0) { o.dead = true; Z.cuts++; pop(o.x, o.y - 16, '一刀！', '#ffe8a0'); } else say('logAoi'); }
+      else if (o.k === 'barrel') { o.dead = true; Z.cuts++; R.snd('hit'); burst(o.x, o.y, 10, ['#8a6a44', '#ffe8a0', '#ffffff'], 1.4, 16); }
+      else if (o.k === 'boat') { o.hp -= P.dmg; o.hitT = 10; R.snd(who === 'kurenai' ? 'hit_heavy' : 'hit'); burst(o.x, o.y - 6, 8, ['#ffffff', '#bfe4ff'], 1.4, 14); if (o.hp <= 0) sink(o); }
+    });
+    Z.bolts.forEach(function (b) { if (inArc(b.x, b.y, 5)) { b.dead = true; burst(b.x, b.y, 5, ['#fff4c0'], 1, 10); n++; } });
+    Z.orbs.forEach(function (o) { if (!o.dead && inArc(o.x, o.y, 8)) { orbHit(o); n++; } });
+    var B = Z.boss;
+    if (B && B.st !== 'down' && B.st !== 'enter' && inArc(B.x - 14, B.y, 16)) {
+      if (B.shield) { R.snd('guard'); burst(B.x - 16, B.y, 6, ['#ffe8a0', '#ffffff'], 1.2, 10); }
+      else { var dmg = Math.round(P.dmg * (B.st === 'stag' ? 1.6 : 1)); B.hp -= dmg; B.flash = 8; B.hitN++; n++; R.snd(who === 'kurenai' ? 'hit_heavy' : 'hit'); burst(B.x - 12, B.y - 6, 8, ['#ffffff', '#ffd890'], 1.4, 14); pop(B.x, B.y - 30, String(dmg), '#ffffff'); }
+    }
+    if (n) Z.shake = Math.max(Z.shake, 2);
+  }
+  function sink(o) { o.dead = true; Z.cuts++; R.snd('splash'); burst(o.x, o.y, 18, FOAM, 2, 22); say('boatOK'); for (var k = 0; k < 2; k++) Z.drops.push({ x: o.x + 16 + k * 14, y: o.y + (k ? 6 : -6), got: false, pull: true }); }
+  function gain(d) {
+    d.got = true; Z.drop++; Z.hp = Math.min(HPMAX, Z.hp + 2);
+    R.snd('hoshi_rin3'); burst(d.x, d.y, 8, ['#ffffff', '#bff6ff', '#7af3ff'], 1.2, 18);
+    Z.fx.push({ k: 'fly', x: d.x - Z.camX, y: d.y, t: 34, T: 34 });
+    if (!Z.said.drop1) say('drop1');
+  }
+
+  // ================================================================ 川の仕掛け
+  function courseUpd() {
+    var C = Z.C, S = Z.S, who = G.pl.who, sp;
+    // 先に見えてくるものを出す（流木・樽・運び手の小舟）
+    while (Z.sp < C.spawns.length && C.spawns[Z.sp].x < Z.x + 420) {
+      sp = C.spawns[Z.sp++];
+      if (sp.k === 'log') Z.objs.push({ k: 'log', x: sp.x, y: sp.y, a: sp.a, hp: 22, v: S.cur * 0.55, hitT: 0, ph: rng() * 6 });
+      else if (sp.k === 'barrel') Z.objs.push({ k: 'barrel', x: sp.x, y: sp.y, v: S.cur * 0.5, ph: rng() * 6 });
+      else Z.objs.push({ k: 'boat', x: sp.x, y: sp.y, y0: sp.y, hp: 26, v: S.cur * 0.72, hitT: 0, fireT: 70 + (rng() * 40 | 0), ph: rng() * 6 });
+    }
+    // 知らせ（はじめて見えたとき）
+    Z.rocks.forEach(function (q) { if (q.x > Z.x && q.x < Z.x + 300) { if (q.brk && !q.broken) say('brk'); else say('rock'); } });
+    Z.chutes.forEach(function (c) { if (c.x > Z.x && c.x < Z.x + 330) say('chute'); });
+    C.eddies.forEach(function (e) { if (e.x > Z.x && e.x < Z.x + 300) say('eddy'); });
+    C.isles.forEach(function (e) { if (e.x > Z.x && e.x < Z.x + 380) say('isle'); });
+    // 岩
+    Z.rocks.forEach(function (q) {
+      if (q.hitT > 0) q.hitT--;
+      if (q.broken || Math.abs(q.x - Z.x) > 40) return;
+      var d = hyp(Z.x + 4, Z.y, q.x, q.y);
+      if (d < q.r + 7) { var a = Math.atan2(Z.y - q.y, Z.x + 4 - q.x); Z.y = q.y + Math.sin(a) * (q.r + 8); Z.x = Math.min(Z.x, q.x + Math.cos(a) * (q.r + 8) - 4 + (Math.cos(a) > 0 ? 8 : 0)); Z.vy = Math.sin(a) * 1.2; if (hurt(10, 0.35, '岩！')) R.snd('hit_heavy'); else Z.vx = Math.min(Z.vx, 0.8); }
+    });
+    // 落ちこみ
+    Z.chutes.forEach(function (c) {
+      if (c.done || Z.x < c.x) return; c.done = true;
+      if (Math.abs(Z.y - c.y) < c.w / 2) { Z.boost = 1.25; Z.lines++; R.snd('whoosh'); burst(Z.x, Z.y, 16, FOAM, 2, 20); pop(Z.x, Z.y - 28, 'ナイスライン！', '#bff6ff', true); say('chuteOK'); }
+      else { Z.miss++; R.snd('splash'); if (hurt(8, 0.5, '段の岩')) say('chuteNG'); burst(Z.x, Z.y, 14, FOAM, 2, 20); }
+    });
+    // 流れてくるもの
+    Z.objs.forEach(function (o) {
+      o.ph += 0.05; if (o.hitT > 0) o.hitT--;
+      o.x += o.v * (o.hitT > 0 ? 0.3 : 1);
+      if (o.k === 'log') {
+        say('log'); var ca = Math.cos(o.a), sa = Math.sin(o.a), k;
+        for (k = -1; k <= 1; k++) if (hyp(Z.x + 4, Z.y, o.x + ca * k * 11, o.y + sa * k * 11) < 12) { if (hurt(8, 0.4, '流木')) { o.dead = true; burst(o.x, o.y, 10, ['#8a6a44', '#c8a878'], 1.4, 16); } break; }
+      } else if (o.k === 'barrel') {
+        if (o.x < Z.x + 340) say('barrel');
+        if (hyp(Z.x + 4, Z.y, o.x, o.y) < 13) { o.dead = true; R.snd('explosion'); Z.white = 0.35; burst(o.x, o.y, 16, ['#ffe8a0', '#ffffff', '#ff9a6a'], 2, 18); hurt(12, 0.45, '樽'); }
+      } else if (o.k === 'boat') {
+        if (o.x < Z.x + 340) say('boat');
+        o.y = clamp(o.y0 + Math.sin(o.ph * 0.6) * 16, topAt(o.x) + 14, botAt(o.x) - 14);
+        var dx = o.x - Z.x;
+        if (dx > 40 && dx < 300 && --o.fireT <= 0) { o.fireT = 120; fire(o.x - 10, o.y - 6, Math.atan2(Z.y - o.y, Z.x + Z.vx * 30 - o.x), 1.6); }
+        if (hyp(Z.x + 4, Z.y, o.x, o.y) < 16) { if (hurt(10, 0.4, '小舟')) sink(o); }
+      }
+      if (o.x < Z.x - 220) o.dead = true;
+    });
+    Z.objs = Z.objs.filter(function (o) { return !o.dead; });
+    // しずく
+    Z.drops.forEach(function (d) {
+      if (d.got) return; var dd = hyp(Z.x, Z.y, d.x, d.y);
+      if (d.pull && dd < 110) { d.x += (Z.x - d.x) * 0.1 + Z.vx; d.y += (Z.y - d.y) * 0.1; }
+      if (dd < 14) gain(d);
+    });
+    // 荷の いかだ との間（画素）。いかだは、流れより少し速い。近づくと、いかだも少し急ぐ（150 より近くへは、寄れない）
+    var raftV = S.cur + 0.32 + (Z.gap < 230 ? (230 - Z.gap) / 80 * 0.7 : 0);
+    Z.gap = clamp(Z.gap + raftV - Z.vx, 150, 1300);
+    Z.raftOn = Z.gap < 380; Z.raftY += (laneAt(Z.x + Z.gap) - Z.raftY) * 0.06;
+    if (Z.raftOn) say('near');
+    if (Z.gap > 820) { if (++Z.farT % 240 === 1) say('far', true); } else Z.farT = 0;
+    if (Z.gap >= 1290 && !god) { Z.lost = true; Z.state = 'over'; Z.overT = 0; R.bgm(null); R.snd('deny'); }
+    // 区間の終わり
+    if (Z.x >= S.len) { Z.state = 'trans'; Z.trans = { t: 0, to: Z.sec + 1 }; R.snd('select'); }
+  }
+  function fire(x, y, a, v) { Z.bolts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0 }); R.snd('enemy_shot'); }
+  function boltsUpd() {
+    Z.bolts.forEach(function (b) {
+      b.t++; b.x += b.vx + Z.S.cur * 0.5; b.y += b.vy;
+      if (b.t > 240 || b.x < Z.x - 200 || b.y < topAt(b.x) || b.y > botAt(b.x)) b.dead = true;
+      else if (hyp(b.x, b.y, Z.x + 2, Z.y - 2) < 9) { b.dead = true; if (hurt(8, 0.7, null)) { Z.white = 0.2; burst(b.x, b.y, 8, ['#ffffff', '#fff4c0'], 1.4, 12); } }
+    });
+    Z.bolts = Z.bolts.filter(function (b) { return !b.dead; });
+  }
+  function bottleUpd() {
+    var B = Z.bottle, v = 0;
+    if (Z.boss) { var o = null; Z.orbs.forEach(function (q) { if (q.real && !q.dead) o = q; }); if (o) v = Math.pow(clamp(1 - hyp(Z.x, Z.y, o.x, o.y) / 190, 0, 1), 1.1); else v = clamp(1 - (Z.boss.x - Z.x) / 320, 0.15, 0.8); }
+    else v = clamp(1 - (Z.gap - 150) / 700, 0.08, 1);      // 荷に近いほど、強く光る
+    B.v += (v - B.v) * 0.1;
+    if (Z.boss && Z.orbs.length && --B.rinT <= 0) { R.snd(B.v > 0.72 ? 'hoshi_rin3' : B.v > 0.38 ? 'hoshi_rin2' : 'hoshi_rin1'); B.rinT = Math.round(70 - 58 * B.v); }
+    if (!Z.said.first && Z.sec === 0 && Z.t > 60) say('first');
+  }
+
+  // ================================================================ 隊長の いかだ（塩入橋の手前。川は流れつづける）
+  function setBoss() {
+    Z.y = 146; Z.vx = Z.S.cur;
+    Z.boss = { dx: 250, x: Z.x + 250, y: 146, ty: 146, hp: 320, max: 320, st: 'idle', stT: 0, n: 0, ph: 1, shield: false, flash: 0, hitN: 0, kick: 0, decoys: 0, tele: null };
+    Z.objs = []; Z.bolts = []; Z.orbs = [];
+  }
+  function orbHit(o) {
+    var B = Z.boss; o.dead = true;
+    if (o.real) {
+      Z.orbs.forEach(function (q) { if (!q.dead) { q.dead = true; burst(q.x, q.y, 6, ['#ffe8a0'], 1, 12); } });
+      R.snd('hoshi_get'); say('realHit', true); Z.drop += 3; pop(o.x, o.y - 20, '光のしずく +3', '#bff6ff', true);
+      if (B) { B.shield = false; B.st = 'stag'; B.stT = 0; B.flash = 10; }
+    } else { R.snd('otori'); Z.white = 0.6; burst(o.x, o.y, 14, ['#ffffff', '#ffe8a0'], 2, 16); say('decoyHit'); Z.inv = 0; hurt(5, 0.6, null); }
+  }
+  function bossUpd() {
+    var B = Z.boss; if (!B) return;
+    B.stT++; if (B.flash > 0) B.flash--;
+    var S = Z.S, adv = Z.vx - S.cur, fast = B.ph >= 2 ? 0.78 : 1, t0 = topAt(Z.x) + 20, b0 = botAt(Z.x) - 20;
+    if (B.hp <= B.max * 0.5 && B.ph === 1) { B.ph = 2; say('ph2', true); B.st = 'decoy'; B.stT = 0; }
+    if (B.hp <= 0 && B.st !== 'down') { B.hp = 0; B.st = 'down'; B.stT = 0; B.shield = false; Z.orbs = []; Z.bolts = []; Z.objs = []; Z.state = 'goal'; Z.goalT = 0; R.snd('boss_die'); R.bgm(null); Z.shake = 8; Z.white = 0.6; return; }
+    // いかだ との間: こぐと近づく。打たれると、竿で川底を突いて はなれる
+    var ret = B.st === 'stag' ? -0.5 : B.st === 'decoy' ? 0.9 : 0.34;
+    B.dx += ret - adv + B.kick; B.kick *= 0.92; if (B.kick < 0.05) B.kick = 0;
+    B.dx = clamp(B.dx, 30, B.st === 'decoy' ? 300 : 270);
+    B.x = Z.x + B.dx; B.y += (B.ty - B.y) * 0.04;
+    if (B.dx < 60) say('bossNear');
+    if (B.hitN >= (B.st === 'stag' ? 6 : 3)) { B.hitN = 0; B.kick = 5.2; R.snd('whoosh'); burst(B.x - 20, B.y, 12, FOAM, 2, 18); if (B.st === 'stag') { B.st = 'idle'; B.stT = 0; } }
+    // 樽の流れ
+    Z.objs.forEach(function (o) { o.ph += 0.05; o.x += o.v; if (hyp(Z.x + 4, Z.y, o.x, o.y) < 13) { o.dead = true; R.snd('explosion'); Z.white = 0.3; burst(o.x, o.y, 16, ['#ffe8a0', '#ffffff', '#ff9a6a'], 2, 18); hurt(11, 0.5, '樽'); } if (o.x < Z.x - 200) o.dead = true; });
+    Z.objs = Z.objs.filter(function (o) { return !o.dead; });
+    switch (B.st) {
+      case 'idle':
+        if (B.stT % 90 === 1) B.ty = clamp(Z.y + (rng() - 0.5) * 70, t0, b0);
+        if (B.dx < 52 && B.stT > 30) { B.st = 'sweep'; B.stT = 0; break; }
+        if (B.stT > 100 * fast) { B.n++; B.stT = 0; B.st = B.n % 4 === 0 ? 'decoy' : B.n % 2 ? 'bolts' : 'barrels'; if (B.st === 'decoy' && B.ph < 2) B.st = 'bolts'; }
+        break;
+      case 'bolts':       // 灯の弾: ねらって 3 つ（後半は 5 つ）
+        if (B.stT === 1) say('bossBolt');
+        if (B.stT === 24 || B.stT === 52 || (B.ph >= 2 && B.stT === 80)) { var a = Math.atan2(Z.y - B.y, Z.x - B.x), w = B.ph >= 2 ? 2 : 1, i; for (i = -w; i <= w; i++) fire(B.x - 16, B.y - 6, a + i * 0.24, 2.0); }
+        if (B.stT > (B.ph >= 2 ? 120 : 96)) { B.st = 'idle'; B.stT = 0; }
+        break;
+      case 'barrels':     // 樽流し: 川いっぱいに樽をならべる。すき間は 1 つ（線で知らせる）
+        if (B.stT === 1) { B.tele = clamp(Z.y + (rng() < 0.5 ? -1 : 1) * (26 + rng() * 26), t0 + 6, b0 - 6); R.snd('select'); }
+        if (B.stT === 46) { for (var y = topAt(B.x) + 14; y < botAt(B.x) - 8; y += 20) if (Math.abs(y - B.tele) > 24) Z.objs.push({ k: 'barrel', x: B.x - 26, y: y, v: S.cur * 0.3, ph: rng() * 6 }); R.snd('splash'); }
+        if (B.stT > 120) { B.st = 'idle'; B.stT = 0; B.tele = null; }
+        break;
+      case 'sweep':       // 竿の薙ぎ払い: 輪で知らせてから
+        if (B.stT === Math.ceil(34 * fast)) { R.snd('whoosh'); Z.shake = 3; if (hyp(B.x - 10, B.y, Z.x, Z.y) < 52) hurt(12, 0.5, null); burst(B.x - 14, B.y, 16, ['#ffe8a0', '#ffffff'], 2.2, 14); B.kick = 4.4; }
+        if (B.stT > 34 * fast + 26) { B.st = 'idle'; B.stT = 0; B.hitN = 0; }
+        break;
+      case 'decoy': {     // 囮の灯: 灯を川に流し、光の幕の中へ。本物を斬れば、幕が消える
+        if (B.stT === 1) {
+          var N = 4, real = Math.floor(rng() * N), k2; B.shield = true; B.decoys++; Z.orbs = []; R.snd('drain'); say('decoy'); Z.bottle.rinT = 0;
+          for (k2 = 0; k2 < N; k2++) Z.orbs.push({ dx: 90 + k2 * 44 + rng() * 14, x: 0, y: 0, ty: t0 + (b0 - t0) * ((k2 * 2 + 1 + (rng() - 0.5)) % N + 0.5) / N, real: k2 === real && B.decoys <= 2, ph: rng() * 6, dead: false });
+        }
+        Z.orbs.forEach(function (o) { o.ph += 0.05; o.dx += 0.25 - adv * 0.9; o.dx = clamp(o.dx, -40, 300); o.x = Z.x + o.dx; o.y += (o.ty + Math.sin(o.ph) * 6 - o.y) * (o.y ? 0.06 : 1); if (o.dx <= -38) o.dx = 240; });
+        if (B.stT % 110 === 70) fire(B.x - 16, B.y - 6, Math.atan2(Z.y - B.y, Z.x - B.x), 1.9);
+        var real2 = Z.orbs.some(function (o) { return o.real && !o.dead; });
+        if (B.stT > (real2 ? 1000 : 420)) { Z.orbs.forEach(function (o) { if (!o.dead) burst(o.x, o.y, 5, ['#ffe8a0'], 1, 10); }); Z.orbs = []; B.shield = false; B.st = 'idle'; B.stT = 0; }
+        break;
+      }
+      case 'stag': if (B.stT > 210) { B.st = 'idle'; B.stT = 0; B.hitN = 0; } break;
+    }
+  }
+
+  // ================================================================ 区間のつなぎ・カメラ
+  function bossStart() {
+    setBoss(); Z.boss.st = 'enter'; Z.state = 'talk';
+    var fin = function () { Z.boss.st = 'idle'; Z.boss.stT = 0; go(); R.bgm('boss'); banner('運び手の隊長', 'CAPTAIN OF THE LIGHT BEARERS', '#ffd890', 140); };
+    R.bgm('seiryu');
+    if (hasTalk('ogawa_boss')) R.beginTalk('ogawa_boss', { mid: true, onEnd: fin }); else fin();
+  }
+  function transUpd() {
+    var T = Z.trans; T.t++; Z.x += Z.vx;
+    if (T.t === 26) {
+      enterSec(T.to); Z.trans = null; Z.fade = 1;
+      if (Z.S.arena) { bossStart(); return; }
+      var key = TALK_NEXT[T.to], fin = function () { go(); banner(Z.S.name, Z.S.en, '#bff6ff', 170); };
+      if (key && hasTalk(key)) { Z.state = 'talk'; R.beginTalk(key, { mid: true, onEnd: fin }); } else { Z.state = 'play'; fin(); }
+    }
+  }
+  function common() {
+    Z.fx.forEach(function (p) { p.t--; if (!p.k) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.95; p.vy *= 0.95; } });
+    Z.fx = Z.fx.filter(function (p) { return p.t > 0; });
+    Z.pops.forEach(function (q) { q.t--; q.y -= 0.35; q.x += Z.state === 'play' || Z.state === 'boss' ? Z.vx : 0; }); Z.pops = Z.pops.filter(function (q) { return q.t > 0; });
+    if (Z.speech && --Z.speech.t <= 0) Z.speech = null;
+    if (Z.banner && --Z.banner.t <= 0) Z.banner = null;
+    if (Z.shake > 0) Z.shake *= 0.85; if (Z.white > 0) Z.white = Math.max(0, Z.white - 0.03);
+    if (Z.fade > 0 && !Z.trans) Z.fade = Math.max(0, Z.fade - 0.05);
+    if (Z.trans) Z.fade = Math.min(1, Z.trans.t / 24);
+    if (Z.tipT > 0) Z.tipT--;
+    Z.camX = Z.x - BX;
+    // 咲のマンタ（谷の上を飛ぶ。助けるときは、舟へ下りてくる）
+    var M = Z.manta; M.ph += 0.04;
+    var mx = Z.x + 70 + Math.sin(M.ph * 0.7) * 30, my = (Z.rescueT > 0 ? Z.y - 14 : topAt(Z.x + 70) - 4 + Math.sin(M.ph) * 5);
+    if (Z.rescueT > 0) mx = Z.x + 4;
+    M.x += (mx - M.x) * 0.08 + (Z.state === 'play' || Z.state === 'boss' || Z.state === 'trans' ? Z.vx : 0); M.y += (my - M.y) * 0.08;
+  }
+  function talkScene() {      // 会話の合図（65_talk.js の ev）
+    var tk = G.talk, key = tk && tk.key;
+    Z.sceneT++;
+    if (key === 'ogawa') {
+      Z.scene = 'falls';
+      if (evDone(tk, 'manta') && !Z.ev.manta) { Z.ev.manta = Z.sceneT; R.snd('whoosh'); }
+      if (evDone(tk, 'raft') && !Z.ev.raft) { Z.ev.raft = Z.sceneT; R.snd('splash'); }
+      if (evDone(tk, 'glow') && !Z.ev.glow) { Z.ev.glow = Z.sceneT; R.snd('hoshi_get'); Z.bottle.v = 0.7; }
+    } else if (key === 'ogawa_end') {
+      if (evDone(tk, 'pass') && !Z.ev.pass) { Z.ev.pass = Z.sceneT; R.snd('whoosh'); }
+      if (evDone(tk, 'kusu') && !Z.ev.kusu) { Z.ev.kusu = Z.sceneT; Z.scene = 'kusu'; Z.fade = 1; R.snd('select'); }
+      if (evDone(tk, 'bottle') && !Z.ev.bottle) { Z.ev.bottle = Z.sceneT; R.snd('musubi'); Z.bottle.v = 1; }
+      if (!Z.ev.kusu) { Z.x += Z.S.cur * 0.5; if (Z.boss) { Z.boss.dx += 0.6; Z.boss.x = Z.x + Z.boss.dx; } }      // 川は流れつづける。いかだ は、はなれていく
+    } else if (Z.state !== 'ready') { Z.x += 0.4; }      // 途中の会話の間も、ゆっくり流される
+  }
+
+  // ================================================================ 1 コマ
+  function step() {
+    Z.t++;
+    common();
+    if (Z.state === 'trans') { transUpd(); return; }
+    if (Z.state === 'over') { if (++Z.overT === 70) { G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); } return; }
+    if (Z.state === 'goal') {
+      Z.goalT++; Z.x += Z.vx; Z.vx += (Z.S.cur * 0.5 - Z.vx) * 0.05; if (Z.boss) Z.boss.x = Z.x + Z.boss.dx;
+      if (Z.goalT === 70) {
+        Z.state = 'talk';
+        var fin = function () { R.bgm('clear'); G.state = 'clear'; G.stateT = 0; Z.state = 'done'; };
+        if (hasTalk('ogawa_end')) { R.bgm('misaki'); R.beginTalk('ogawa_end', { mid: true, onEnd: fin }); } else fin();
+      }
+      return;
+    }
+    if (Z.state !== 'play' && Z.state !== 'boss') return;
+    boatUpd(); if (Z.state === 'over') return;
+    if (Z.state === 'play') courseUpd(); else bossUpd();
+    if (Z.state === 'over') return;
+    boltsUpd(); bottleUpd();
+  }
+
+  // ================================================================ 入口
+  R.Ogawa = {
+    ckText: 'ENTER でこの区間の はじめから',
+    pad: 'ogawa',      // タッチ: 十字（▲ つき）・斬る・かざす・ひとこぎ・交代（90_main.js・template.html の #touch.ogawa）
+    on: function () { return !!Z && !!G.S && G.S.shooter === 'ogawa'; },
+    paused: function () { return !!(Z && Z.paused); },
+    start: function (fromCheckpoint, talkKey) {
+      var fromCk = !!fromCheckpoint;
+      rng = seedN === null ? Math.random : R.rng(seedN);
+      G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+      if (!fromCk) { ckpt = 0; keep = null; }
+      Z = newZ();
+      if (fromCk && keep) { Z.drop = keep.drop; Z.hits = keep.hits; Z.cuts = keep.cuts; Z.lines = keep.lines; Z.miss = keep.miss; Z.said = cp(keep.said); }
+      G.state = 'shoot'; G.stateT = 0;
+      if (fromCk) { startPlay(ckpt, true); return; }
+      enterSec(0);
+      if (talkKey && hasTalk(talkKey)) { Z.state = 'ready'; Z.scene = 'falls'; R.bgm('misaki'); R.beginTalk(talkKey, { mid: true, onEnd: function () { startPlay(0, false); } }); }
+      else startPlay(0, false);
+    },
+    stop: function () { Z = null; },
+    update: function () {
+      if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * 0.04, 0, 1); if (G.fade === 0 || G.fade === 1) G.fadeDir = 0; }
+      G.t++;
+      if (!Z) return;
+      if (I.hit.pause && Z.state !== 'trans') { Z.paused = !Z.paused; R.snd('select'); } else if (Z.paused && I.hit.ok) { Z.paused = false; R.snd('select'); }
+      if (Z.paused) return;
+      step();
+      if (G.state === 'shoot' && Z && (Z.state === 'play' || Z.state === 'boss')) { G.time++; if (G.stg) G.stg.time++; }
+    },
+    idle: function () { if (!Z) return; Z.idleT++; Z.atk = 0; Z.dashT = 0; Z.kz = 0; Z.hurtT = 0; Z.spin = 0; common(); talkScene(); },
+    draw: function (F, SCALE) { if (Z && R.OgawaDraw) R.OgawaDraw.draw(F, SCALE); },
+    drawHud: function (g2) { if (Z && R.OgawaDraw) R.OgawaDraw.hud(g2); },
+    grade: function () {
+      var s = G.stg || {}, sec = (s.time || 0) / 60, h = s.hurts || 0, d = Z ? Z.drop : 0, ln = Z ? Z.lines : 0, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
+      var tp = sec <= 172 ? 3 : sec <= 200 ? 2 : sec <= 240 ? 1 : 0, dp = d >= TOTAL * 0.8 ? 3 : d >= TOTAL * 0.6 ? 2 : d >= TOTAL * 0.4 ? 1 : 0, lp = ln >= 20 ? 3 : ln >= 14 ? 2 : ln >= 8 ? 1 : 0;
+      var hp = Math.max(0, (h <= 4 ? 3 : h <= 10 ? 2 : h <= 18 ? 1 : 0) - (s.retry || 0)), total = tp + dp + lp + hp;
+      return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['光のしずく', d + ' / ' + TOTAL, dp], ['ナイスライン', ln + ' 回', lp], ['舟をぶつけた', h + ' 回' + (s.retry ? '（やり直し ' + s.retry + '）' : ''), hp]],
+        total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
+    },
+    // 絵（88_ogawa_draw.js）と確認用
+    core: { z: function () { return Z; }, SECS: SECS, SAY: SAY, TOTAL: TOTAL, HPMAX: HPMAX, KZMAX: KZMAX, W: W, H: H, STEP: STEP, BX: BX, ST: ST,
+      topAt: function (x) { return topAt(x); }, botAt: function (x) { return botAt(x); }, laneAt: function (x) { return laneAt(x); }, build: build },
+    state: function () {
+      if (!Z) return null;
+      return { t: Z.t, state: Z.state, sec: Z.sec, ckpt: ckpt, x: Math.round(Z.x), y: Math.round(Z.y), vx: +Z.vx.toFixed(2), who: G.pl.who, hp: Z.hp, gap: Math.round(Z.gap), drop: Z.drop, hits: Z.hits, cuts: Z.cuts, lines: Z.lines, miss: Z.miss,
+        saved: Z.saved, kzN: Z.kzN, objs: Z.objs.length, boss: Z.boss ? Z.boss.st + ':' + Z.boss.hp + ':' + Math.round(Z.boss.dx) + (Z.boss.shield ? ':shield' : '') : '', orbs: Z.orbs.filter(function (o) { return !o.dead; }).length,
+        scene: Z.scene || '', lost: Z.lost, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused };
+    },
+    seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
+    debug: {
+      god: function (v) { god = !!v; },
+      sec: function (i) { if (Z) { Z.state = 'play'; startPlay(i, false); } },
+      warp: function (x) { if (Z) Z.x = x; },
+      boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },
+      hp: function (v) { if (Z) Z.hp = v; }
+    }
+  };
+
+  // ステージの登録（STAGES[24]）。第5章のマップの 2 つめのマス（62_map.js の CH[4].stages[1]）
+  R.STAGES.push({
+    id: 'ogawa', ch: 5, shooter: 'ogawa', title: '第2話　雄川の滝　光を追う急流', sub: 'STAGE 2  -  OGAWA FALLS : RAPIDS AFTER THE LIGHT', bgm: 'seiryu', len: 480,
+    talk: 'ogawa', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10]
+  });
+})();
+
+</script>
+<script>
+// ==== 88_ogawa_draw.js ====
+// 第5章 第2話（雄川の滝）の絵: R.OgawaDraw。動きは 88_ogawa.js（R.Ogawa）。
+//   川は 480x270 の粗い画面に描いて広げる（岸・水・岩・落ちこみ・うず・舟）。人物は細かい解像度で（紅・蒼・咲のドット絵と、帝国騎士のシートの色を変えた兵）。HUD は 1920x1080。
+//   滝・渓谷・橋・大クス・舟・マンタは、すべてコードで描く（新しい画像ファイルは使わない）。絵の細部は私の解釈。
+//   ・滝の場面: 広い断崖・壁面を伝う細い水のすじ（伏流水）・エメラルドグリーンの滝つぼ（県の観光サイト・町のガイドマップ）。岩の形や滝の本数などの細部は、写しではない。
+//   ・瀧見大橋: 渓谷の高い所にかかるアーチ橋（ガイドマップ）。上から見た帯と、水に落ちる影で描く。
+//   ・大クスの場面: 川の岸に立つ大きなクスノキと、うしろの橋。木の形・橋の形は私の解釈。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var PI = Math.PI, W = 480, H = 270;
+  var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', hakobi: '#ffd890', saki: '#7ad8ff' }, NM = { kurenai: '紅', aoi: '蒼', hakobi: '隊長', saki: '大倉' };
+  var cv = null, g = null, cvHi = null, h = null, Z = null, C = null, sakiImg = null, sakiPic = null;
+  function mk(w, hh) { var c = document.createElement('canvas'); c.width = w; c.height = hh; return c; }
+  function hash(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
+  function setup() {
+    if (cv) return; C = R.Ogawa.core;
+    cv = mk(W, H); g = cv.getContext('2d'); cvHi = mk(W, H); h = cvHi.getContext('2d');
+    var D = window.REBELL_SAKI; if (D && D.img) { sakiImg = new Image(); sakiImg.src = D.img; }
+    if (D && D.pics && D.pics.normal) { sakiPic = new Image(); sakiPic.src = D.pics.normal; }      // 咲の顔（フェイスカットインの絵。会話と同じもの）
+  }
+  function blob(x, cx, cy, r, col, n, s) {
+    x.fillStyle = col; x.beginPath();
+    for (var i = 0; i <= n; i++) { var a = i / n * PI * 2, rr = r * (0.82 + 0.3 * hash(s * 31 + i * 7)); if (i) x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86); else x.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86); }
+    x.closePath(); x.fill();
+  }
+  function rockAt(x, cx, cy, r, n, wet) {
+    x.fillStyle = 'rgba(255,255,255,0.55)'; x.beginPath(); x.ellipse(cx - r * 0.5, cy + 1, r * 1.25, r * 0.95, 0, 0, PI * 2); x.fill();      // 岩に当たる白い水
+    blob(x, cx, cy, r, '#4a4650', 10, n + 500); blob(x, cx - 1, cy - 2, r * 0.82, '#6e6a76', 10, n + 600); blob(x, cx - r * 0.3, cy - r * 0.35, r * 0.4, '#908c98', 8, n + 700);
+    if (wet) blob(x, cx + r * 0.2, cy - r * 0.3, r * 0.4, '#4a6a3a', 8, n + 800);
+  }
+  function glowOrb(x, X, Y, col, k) {
+    x.save(); x.globalCompositeOperation = 'lighter';
+    var gr = x.createRadialGradient(X, Y, 0, X, Y, 9 * k); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.3, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(X, Y, 9 * k, 0, PI * 2); x.fill(); x.restore();
+    x.fillStyle = '#ffffff'; x.fillRect(Math.round(X) - 1, Math.round(Y) - 1, 2, 2);
+  }
+  // 兵の色（帝国騎士のシートの、色あいだけ替える。87_sata_draw.js と同じやり方）
+  var SOL = {};
+  function recolor(f, col) {
+    var M = SOL[col] || (SOL[col] = typeof WeakMap === 'function' ? new WeakMap() : null); if (!M) return f.c;
+    var c = M.get(f); if (c) return c;
+    c = mk(f.c.width, f.c.height); var q = c.getContext('2d'); q.drawImage(f.c, 0, 0);
+    q.globalCompositeOperation = 'color'; q.fillStyle = col; q.fillRect(0, 0, c.width, c.height);
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(f.c, 0, 0); q.globalCompositeOperation = 'source-over';
+    M.set(f, c); return c;
+  }
+  function kf(grp, i) { var S = R.SPR.kcap; if (!S || !S[grp]) return null; var a = S[grp]; return a[i < a.length ? i : a.length - 1]; }
+  function putK(F, f, x, y, face, col, white) {
+    if (!f) { F.fillStyle = col; F.fillRect(x - 4, y - 24, 8, 24); return; }
+    var c = white ? R.tinted(f, '#ffffff') : recolor(f, col);
+    F.save(); F.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); F.scale((face < 0 ? -1 : 1) * 0.5, 0.5); F.drawImage(c, -f.ox, -f.oy); F.restore();
+  }
+  function putSaki(F, x, y, face, t) {
+    var D = window.REBELL_SAKI; if (!D || !sakiImg || !sakiImg.complete || !D.frames || !D.frames.idle) return;
+    var A = D.frames.idle, f = A[(t >> 4) % A.length];
+    F.save(); F.imageSmoothingEnabled = false; F.translate(x, y); F.scale((face < 0 ? -1 : 1) * 0.5, 0.5); F.drawImage(sakiImg, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); F.restore();
+  }
+  function lantern(F, X, Y, col) {
+    F.save(); F.globalCompositeOperation = 'lighter'; var gr = F.createRadialGradient(X, Y, 0, X, Y, 10); gr.addColorStop(0, col || 'rgba(255,240,170,0.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    F.fillStyle = gr; F.beginPath(); F.arc(X, Y, 10, 0, PI * 2); F.fill(); F.restore();
+    F.fillStyle = '#3a3030'; F.fillRect(X - 2, Y - 3, 4, 1); F.fillStyle = '#ffe8a0'; F.fillRect(X - 1.5, Y - 2, 3, 3);
+  }
+
+  // ================================================================ 舟・いかだ・マンタ（粗い画面）
+  function hull(x, X, Y, len, wid, c1, c2, tilt) {
+    x.save(); x.translate(X, Y); if (tilt) x.rotate(tilt);
+    x.fillStyle = 'rgba(0,30,40,0.3)'; x.beginPath(); x.ellipse(0, 3, len / 2 + 2, wid / 2 + 1, 0, 0, PI * 2); x.fill();
+    x.fillStyle = c1; x.beginPath(); x.moveTo(len / 2 + 3, 0); x.quadraticCurveTo(len / 4, -wid / 2 - 1, -len / 2, -wid / 2 + 1); x.lineTo(-len / 2, wid / 2 - 1); x.quadraticCurveTo(len / 4, wid / 2 + 1, len / 2 + 3, 0); x.fill();
+    x.fillStyle = c2; x.beginPath(); x.moveTo(len / 2 - 2, 0); x.quadraticCurveTo(len / 4, -wid / 2 + 2, -len / 2 + 2, -wid / 2 + 3); x.lineTo(-len / 2 + 2, wid / 2 - 3); x.quadraticCurveTo(len / 4, wid / 2 - 2, len / 2 - 2, 0); x.fill();
+    x.fillStyle = c1; x.fillRect(-4, -wid / 2 + 2, 2, wid - 4); x.fillRect(-len / 2 + 6, -wid / 2 + 2, 2, wid - 4);
+    x.restore();
+  }
+  function raft(x, X, Y, t, glow) {      // 丸太を組んだ いかだ（まん中に、光の芯の筒）
+    x.fillStyle = 'rgba(0,30,40,0.3)'; x.fillRect(X - 19, Y - 7, 40, 18);
+    for (var i = 0; i < 5; i++) { x.fillStyle = i % 2 ? '#6a4a2a' : '#7e5a34'; x.fillRect(X - 18, Y - 9 + i * 4, 36, 4); x.fillStyle = '#4a3420'; x.fillRect(X - 18, Y - 6 + i * 4, 36, 1); }
+    x.fillStyle = '#3a2a1a'; x.fillRect(X - 12, Y - 10, 2, 20); x.fillRect(X + 10, Y - 10, 2, 20);
+    if (glow) { x.fillStyle = '#2a2430'; x.fillRect(X - 3, Y - 4, 12, 7); x.fillStyle = '#bff6ff'; x.fillRect(X - 1, Y - 2, 8, 3); glowOrb(x, X + 3, Y - 1, 'rgba(122,243,255,0.8)', 1.5 + 0.2 * Math.sin(t * 0.1)); }
+  }
+  function manta(x, X, Y, t, k) {      // 咲のマンタ（上から見た形）
+    var fl = Math.sin(t * 0.12) * 3 * k;
+    x.fillStyle = '#2a3560'; x.beginPath(); x.moveTo(X + 12 * k, Y); x.quadraticCurveTo(X + 2 * k, Y - 6 * k, X - 4 * k, Y - 17 * k - fl); x.quadraticCurveTo(X - 8 * k, Y - 5 * k, X - 10 * k, Y); x.quadraticCurveTo(X - 8 * k, Y + 5 * k, X - 4 * k, Y + 17 * k + fl); x.quadraticCurveTo(X + 2 * k, Y + 6 * k, X + 12 * k, Y); x.fill();
+    x.fillStyle = '#3a4a78'; x.beginPath(); x.ellipse(X, Y, 8 * k, 5 * k, 0, 0, PI * 2); x.fill();
+    x.fillStyle = '#9ec2e8'; x.fillRect(X + 9 * k, Y - 3 * k, 3 * k, 1); x.fillRect(X + 9 * k, Y + 2 * k, 3 * k, 1);
+    x.strokeStyle = '#2a3560'; x.lineWidth = 1; x.beginPath(); x.moveTo(X - 10 * k, Y); x.lineTo(X - 22 * k, Y + Math.sin(t * 0.1) * 2); x.stroke();
+  }
+
+  // ================================================================ 川（粗い画面）
+  function drawRiver() {
+    var S = Z.S, CC = Z.C, t = Z.t + Z.idleT, sh = Z.shake > 0.5 ? (Math.random() - 0.5) * Z.shake : 0, cx = Math.round(Z.camX + sh), oy = Math.round(sh * 0.6), i, sx, wx;
+    var gorge = S.kind === 'gorge', n = CC.top.length, ST8 = C.STEP;
+    Z.cx = cx;
+    function T(x) { return CC.top[clamp(Math.round(x / ST8), 0, n - 1)] + oy; }
+    function B(x) { return CC.bot[clamp(Math.round(x / ST8), 0, n - 1)] + oy; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over';
+    // 岸
+    g.fillStyle = gorge ? '#2e3a2c' : '#5e8a48'; g.fillRect(0, 0, W, H);
+    var i0 = Math.floor((cx - 40) / 22), i1 = Math.ceil((cx + W + 40) / 22);
+    for (i = i0; i <= i1; i++) {
+      wx = i * 22; sx = wx - cx;
+      if (gorge) {      // 谷の岩かべと木
+        blob(g, sx, T(wx) - 12 - hash(i * 3) * 8, 13 + hash(i * 5) * 6, i % 2 ? '#4a4a50' : '#5a5860', 9, i * 7 + 1); blob(g, sx + 8, B(wx) + 12 + hash(i * 3 + 1) * 8, 13 + hash(i * 5 + 1) * 6, i % 2 ? '#56545c' : '#46464c', 9, i * 7 + 2);
+        blob(g, sx + 4, T(wx) - 30 - hash(i * 11) * 14, 11 + hash(i * 13) * 6, i % 3 ? '#23401f' : '#2e5428', 9, i * 7 + 3); blob(g, sx - 5, B(wx) + 30 + hash(i * 11 + 1) * 14, 11 + hash(i * 13 + 1) * 6, i % 3 ? '#2a4a24' : '#1e3a1c', 9, i * 7 + 4);
+      } else {      // 里の土手・田んぼ・木
+        g.fillStyle = i % 2 ? '#6e9a52' : '#4e7a3c'; g.fillRect(sx, T(wx) - 26 - hash(i * 3) * 10, 14, 3); g.fillRect(sx + 6, B(wx) + 22 + hash(i * 3 + 1) * 10, 14, 3);
+        if (i % 3 === 0) { blob(g, sx, T(wx) - 20, 8 + hash(i) * 4, '#2e5c2a', 9, i * 7 + 5); blob(g, sx + 6, B(wx) + 22, 8 + hash(i + 1) * 4, '#3a6a30', 9, i * 7 + 6); }
+        g.fillStyle = '#c8b88a'; g.fillRect(sx, T(wx) - 4, 22, 4); g.fillRect(sx, B(wx), 22, 4);      // 川原の砂
+      }
+    }
+    // 水
+    var gr = g.createLinearGradient(0, 40, 0, 250);
+    if (gorge) { gr.addColorStop(0, '#16806e'); gr.addColorStop(0.5, '#1fa48c'); gr.addColorStop(1, '#126a62'); } else { gr.addColorStop(0, '#2488a0'); gr.addColorStop(0.5, '#34a8b8'); gr.addColorStop(1, '#1c7890'); }
+    g.fillStyle = gr; g.beginPath();
+    for (sx = -8; sx <= W + 8; sx += 8) { if (sx === -8) g.moveTo(sx, T(cx + sx)); else g.lineTo(sx, T(cx + sx)); }
+    for (sx = W + 8; sx >= -8; sx -= 8) g.lineTo(sx, B(cx + sx));
+    g.closePath(); g.fill();
+    // 岸の白い波
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    for (sx = 0; sx < W; sx += 4) { wx = cx + sx; if (hash((wx >> 2) + (t >> 3)) > 0.45) { g.fillRect(sx, T(wx) + 1, 3, 1); g.fillRect(sx, B(wx) - 2, 3, 1); } }
+    // 流れのすじ
+    for (i = 0; i < 46; i++) {
+      var u = hash(i * 17 + 3), spd = 0.9 + hash(i * 5) * 1.2; sx = W + 30 - ((t * spd * (S.cur + (Z.state === 'play' || Z.state === 'boss' ? Z.vx - S.cur : 0) * 0.6) + hash(i * 29) * (W + 60)) % (W + 60)); wx = cx + sx;
+      var yy = T(wx) + 5 + (B(wx) - T(wx) - 10) * u; g.fillStyle = 'rgba(210,250,255,' + (0.12 + 0.2 * hash(i * 7)) + ')'; g.fillRect(sx | 0, yy | 0, 6 + (hash(i * 3) * 12 | 0), 1);
+    }
+    // 速い流れ（白いすじ）
+    CC.streaks.forEach(function (L) {
+      if (L[1] < cx - 10 || L[0] > cx + W + 10) return;
+      for (var x0 = Math.max(L[0], cx - 8); x0 < Math.min(L[1], cx + W + 8); x0 += 10) { var ph = ((x0 - t * 2.4) % 20 + 20) % 20; g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x0 - cx - ph, L[2] + oy - 9 + (hash(x0) * 4 | 0), 8, 1); g.fillRect(x0 - cx - ph + 4, L[2] + oy + 7 - (hash(x0 + 1) * 4 | 0), 8, 1); }
+    });
+    // 小びんをかざしている間: 星砂が、よい流れ筋をしめす
+    if (Z.kz > 0 && !Z.boss) {
+      for (i = 0; i < 30; i++) { wx = Z.x + 16 + i * 11 + ((t * 1.5) % 11); if (wx > S.len + 200) break; var ly = C.laneAt(wx) + oy, a = Math.min(1, Z.kz / 30) * (1 - i / 34); g.fillStyle = 'rgba(191,246,255,' + a + ')'; g.fillRect(wx - cx, ly + Math.sin(i * 1.3 + t * 0.1) * 2, 2, 2); if (i % 3 === 0) { g.fillStyle = 'rgba(255,255,255,' + a + ')'; g.fillRect(wx - cx + 3, ly - 3 + Math.cos(i + t * 0.07) * 2, 1, 1); } }
+    }
+    // 中州
+    CC.isles.forEach(function (q, k) { sx = q.x - cx; if (sx < -100 || sx > W + 100) return; g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(sx - 4, q.y + oy, q.rx + 5, q.ry + 3, 0, 0, PI * 2); g.fill(); g.fillStyle = '#d6c69a'; g.beginPath(); g.ellipse(sx, q.y + oy, q.rx, q.ry, 0, 0, PI * 2); g.fill(); g.fillStyle = '#6a9a4e'; g.beginPath(); g.ellipse(sx + 6, q.y + oy - 1, q.rx * 0.6, q.ry * 0.5, 0, 0, PI * 2); g.fill(); for (var j = 0; j < 5; j++) blob(g, sx - 30 + j * 16, q.y + oy - 2 + (j % 2) * 3, 5, '#3e6a32', 7, k * 9 + j); });
+    // うず
+    CC.eddies.forEach(function (e) {
+      sx = e.x - cx; if (sx < -40 || sx > W + 40) return;
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1;
+      for (var j = 0; j < 3; j++) { g.beginPath(); for (var a2 = 0; a2 < 5; a2 += 0.3) { var rr = (a2 / 5) * e.r * (0.5 + j * 0.25), aa = a2 + t * 0.09 + j * 2.1, px = sx + Math.cos(aa) * rr, py = e.y + oy + Math.sin(aa) * rr * 0.8; if (a2) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); }
+      g.fillStyle = 'rgba(6,40,50,0.4)'; g.beginPath(); g.ellipse(sx, e.y + oy, 5, 4, 0, 0, PI * 2); g.fill();
+    });
+    // 落ちこみ（川の段。白い波の切れ目が「舌」）
+    Z.chutes.forEach(function (c) {
+      sx = c.x - cx; if (sx < -20 || sx > W + 20) return;
+      var y0 = T(c.x) + 1, y1 = B(c.x) - 1, yy2;
+      for (yy2 = y0; yy2 < y1; yy2 += 2) {
+        var dd = Math.abs(yy2 - (c.y + oy)), inT = dd < c.w / 2;
+        if (inT) { g.fillStyle = 'rgba(10,70,80,0.35)'; g.fillRect(sx - 2, yy2, 14 - dd * 0.3, 2); continue; }
+        g.fillStyle = '#ffffff'; g.fillRect(sx - 1 + (hash(yy2 + (t >> 2)) * 3 | 0), yy2, 5 + (hash(yy2 * 3 + (t >> 2)) * 7 | 0), 2);
+        g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(sx + 8, yy2, 8 + (hash(yy2 * 7 + (t >> 3)) * 10 | 0), 1);
+        if ((yy2 | 0) % 14 < 2) { g.fillStyle = '#4a4650'; g.fillRect(sx - 3, yy2, 4, 3); }
+      }
+      g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(sx + 12, c.y + oy - 1, 16, 1); g.fillRect(sx + 18, c.y + oy - 6, 10, 1); g.fillRect(sx + 18, c.y + oy + 5, 10, 1);
+    });
+    // 岩
+    Z.rocks.forEach(function (q, k) {
+      sx = q.x - cx; if (sx < -30 || sx > W + 30) return;
+      if (q.broken) { g.fillStyle = '#5a5660'; for (var j = 0; j < 5; j++) g.fillRect(sx - 8 + hash(k * 9 + j) * 16, q.y + oy - 4 + hash(k * 9 + j + 4) * 8, 3, 2); return; }
+      var jx = q.hitT > 0 ? (Math.random() - 0.5) * 2 : 0; rockAt(g, sx + jx, q.y + oy, q.r, k, !q.brk);
+      if (q.brk) { glowOrb(g, sx, q.y + oy, 'rgba(122,243,255,' + (0.45 + 0.25 * Math.sin(t * 0.12 + k)) + ')', 1.3); g.fillStyle = 'rgba(40,30,30,0.6)'; for (var k2 = 0; k2 < 2 - q.hp; k2++) g.fillRect(sx - 4 + k2 * 3, q.y + oy - 5, 5, 1); }
+    });
+    // しずく
+    Z.drops.forEach(function (d) { if (d.got) return; sx = d.x - cx; if (sx < -10 || sx > W + 10) return; glowOrb(g, sx, d.y + oy + Math.sin(t * 0.1 + d.x) * 1.5, 'rgba(122,243,255,0.75)', 0.7); });
+    // 流木・樽・運び手の小舟（舟の人は、細かい層で描く）
+    Z.objs.forEach(function (o) {
+      sx = o.x - cx; if (sx < -40 || sx > W + 40) return; var yy3 = o.y + oy + Math.sin(o.ph) * 1;
+      if (o.k === 'log') { g.save(); g.translate(sx, yy3); g.rotate(o.a); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(-19, -5, 34, 10); g.fillStyle = o.hitT > 4 ? '#ffffff' : '#6a4a2c'; g.fillRect(-16, -4, 32, 8); g.fillStyle = '#8a6a44'; g.fillRect(-16, -4, 32, 2); g.fillStyle = '#c8a878'; g.fillRect(14, -3, 2, 6); g.fillStyle = '#4a3420'; g.fillRect(-6, -1, 8, 1); g.fillRect(-4, -8, 2, 5); g.restore(); }
+      else if (o.k === 'barrel') { g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.ellipse(sx - 2, yy3 + 1, 8, 6, 0, 0, PI * 2); g.fill(); g.fillStyle = '#5a3a22'; g.beginPath(); g.ellipse(sx, yy3, 6, 5, 0, 0, PI * 2); g.fill(); g.fillStyle = '#8a6238'; g.beginPath(); g.ellipse(sx, yy3 - 1, 4, 3, 0, 0, PI * 2); g.fill(); g.fillStyle = (t >> 3) % 2 ? '#ff5a4a' : '#ffe8a0'; g.fillRect(sx - 1, yy3 - 2, 2, 2); }
+      else hull(g, sx, yy3 + 2, 40, 14, '#2a2430', '#4a4058', 0);
+    });
+    // 先を行く 荷の いかだ
+    if (Z.raftOn && !Z.boss && (Z.state === 'play' || Z.state === 'trans' || Z.state === 'talk')) { raft(g, Z.x + Z.gap - cx, Z.raftY + oy, t, true); }
+    // 隊長の いかだ・樽流しの知らせ
+    var Bs = Z.boss;
+    if (Bs) {
+      if (Bs.tele !== null && Bs.st === 'barrels' && Bs.stT < 46) { g.fillStyle = 'rgba(255,90,106,' + (0.25 + 0.25 * ((Bs.stT >> 2) % 2)) + ')'; g.fillRect(0, T(Bs.x), W, Bs.tele + oy - 24 - T(Bs.x)); g.fillRect(0, Bs.tele + oy + 24, W, B(Bs.x) - Bs.tele - oy - 24); g.fillStyle = 'rgba(191,246,255,0.5)'; g.fillRect(0, Bs.tele + oy - 1, W, 2); }
+      if (Bs.st === 'sweep' && Bs.stT < 34) { g.strokeStyle = 'rgba(255,176,74,' + (0.3 + 0.5 * (Bs.stT / 34)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(Bs.x - 10 - cx, Bs.y + oy, 52, 44, 0, 0, PI * 2); g.stroke(); }
+      raft(g, Bs.x - cx, Bs.y + oy + Math.sin(t * 0.07), t, Bs.st !== 'down' && !Z.ev.pass);
+      if (Bs.shield) { g.save(); g.globalAlpha = 0.3 + 0.1 * Math.sin(t * 0.2); g.strokeStyle = '#ffe8a0'; g.lineWidth = 2; g.beginPath(); g.ellipse(Bs.x - cx, Bs.y + oy - 4, 26, 20, 0, 0, PI * 2); g.stroke(); g.restore(); }
+      if (Z.ev.pass) { var pu = Math.min(1, (Z.sceneT - Z.ev.pass) / 50); glowOrb(g, Bs.x - cx + pu * 260, Bs.y + oy - 10 - Math.sin(pu * PI) * 70, 'rgba(122,243,255,0.9)', 1.6); }
+    }
+    // 二人の舟
+    Z.wake.forEach(function (w) { if (w[2] <= 0) return; g.fillStyle = 'rgba(255,255,255,' + (w[2] / 20 * 0.5) + ')'; g.fillRect(w[0] - cx - 3, w[1] + oy - 5 - (20 - w[2]) * 0.3, 4, 1); g.fillRect(w[0] - cx - 3, w[1] + oy + 5 + (20 - w[2]) * 0.3, 4, 1); });
+    if (Z.state !== 'over' || Z.overT < 40) hull(g, Z.x - cx - 1, Z.y + oy + 2 + Math.sin(t * 0.15) * 0.8, 46, 15, '#6e4a2a', '#a87a48', Z.spin ? Math.sin(Z.spin) * 0.5 : Z.vy * 0.08);
+    // マンタの影（水の上）
+    var M = Z.manta; g.fillStyle = 'rgba(0,20,30,0.22)'; g.beginPath(); g.ellipse(M.x - cx + 6, clamp(M.y + 46, T(M.x) + 6, B(M.x) - 6), 11, 5, 0, 0, PI * 2); g.fill();
+  }
+
+  // ================================================================ 人物（細かい解像度）
+  var AOI_ATK = [1, 4, 3];
+  function heroFrame(who, t, act) {
+    var S = R.SPR[who], u;
+    if (Z.state === 'over') return R.frame(who, 'down', Math.min(2, Z.overT >> 3));
+    if (Z.hurtT > 0) return R.frame(who, 'hurt', 0);
+    if (act && Z.atk > 0) { u = 1 - Z.atk / Z.atkLen; if (who === 'aoi') return R.frame(who, 'atk', AOI_ATK[Math.min(2, u * 3 | 0)]); var L = S.atk.length; return R.frame(who, 'atk', Math.min(L - 1, u * L | 0)); }
+    if (act && Z.kz > 220) return R.frame(who, S.gem ? 'gem' : 'idle', ((260 - Z.kz) / 8 | 0));
+    if (Z.state === 'goal') return R.frame(who, 'stance', (t >> 4) % 3);
+    return R.frame(who, 'idle', ((t >> 4) + (act ? 0 : 2)) % 4);
+  }
+  function drawPeople(F, SCALE) {
+    var cx = Z.cx, t = Z.t + Z.idleT, who = G.pl.who, ow = who === 'kurenai' ? 'aoi' : 'kurenai', bob = Math.sin(t * 0.15) * 0.8;
+    F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.imageSmoothingEnabled = false;
+    // 運び手の小舟の兵
+    Z.objs.forEach(function (o) { if (o.k !== 'boat') return; var sx = o.x - cx; if (sx < -30 || sx > W + 30) return; putK(F, kf('idle', (t >> 4) % 3), sx, o.y + 3, -1, '#3a6ab0', o.hitT > 6); lantern(F, sx - 9, o.y - 12); });
+    // 隊長
+    var B = Z.boss;
+    if (B && !(Z.ev.kusu)) {
+      var grp = B.st === 'sweep' ? 'senpu' : B.st === 'stag' ? 'hurtbig' : B.st === 'down' ? 'kneel' : B.st === 'decoy' ? 'guard' : B.st === 'bolts' ? 'taunt' : 'stance';
+      var fi = B.st === 'sweep' ? (B.stT < 34 ? 0 : Math.min(3, (B.stT - 34) >> 3)) : B.st === 'down' ? 1 : (t >> 4) % 3;
+      putK(F, kf(grp, fi), B.x - cx - 6, B.y + 4, -1, '#b8902a', B.flash > 4);
+      F.strokeStyle = '#3a2a1a'; F.lineWidth = 1; F.beginPath(); F.moveTo(B.x - cx - 10, B.y - 12); F.lineTo(B.x - cx - 22, B.y - 30); F.stroke(); lantern(F, B.x - cx - 22, B.y - 32, B.shield ? 'rgba(255,232,160,1)' : 'rgba(255,240,170,0.8)');
+      if (B.st === 'stag') for (var i = 0; i < 3; i++) { var a = t * 0.1 + i * 2.1; F.fillStyle = '#fff4c0'; F.fillRect(B.x - cx - 6 + Math.cos(a) * 8, B.y - 34 + Math.sin(a) * 2, 1.5, 1.5); }
+    }
+    // 先を行く いかだ の隊長（遠くに小さく見える）
+    if (Z.raftOn && !B && (Z.state === 'play' || Z.state === 'trans' || Z.state === 'talk')) putK(F, kf('stance', (t >> 4) % 3), Z.x + Z.gap - cx - 6, Z.raftY + 4, -1, '#b8902a');
+    // 囮の灯
+    Z.orbs.forEach(function (o) {
+      if (o.dead) return; var X = o.x - cx, Y = o.y;
+      F.save(); F.globalCompositeOperation = 'lighter'; var gr = F.createRadialGradient(X, Y, 0, X, Y, 12); gr.addColorStop(0, 'rgba(255,255,230,0.95)'); gr.addColorStop(0.35, 'rgba(255,220,140,0.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); F.fillStyle = gr; F.beginPath(); F.arc(X, Y, 12, 0, PI * 2); F.fill(); F.restore();
+      F.fillStyle = '#5a3a22'; F.fillRect(X - 4, Y + 3, 8, 2); F.fillStyle = '#fff8e0'; F.fillRect(X - 1.5, Y - 1.5, 3, 3);
+    });
+    // 二人（へさきに、いま動かしている方。ともに、もう一人）
+    if (!(Z.state === 'over' && Z.overT >= 40)) {
+      var blink = Z.inv > 0 && Z.hurtT <= 0 && Z.state !== 'over' && (Z.inv >> 2) % 2, X0 = Z.x - cx, Y0 = Z.y + 3 + bob;
+      if (!blink) {
+        if (R.SPR[ow]) R.drawFrame(F, heroFrame(ow, t, false), X0 - 8, Y0, 0.5, 1);
+        if (Z.dashT > 0) { F.globalAlpha = 0.3; R.drawFrame(F, heroFrame(who, t, true), X0 - 2, Y0, 0.5, 1); F.globalAlpha = 1; }
+        R.drawFrame(F, heroFrame(who, t, true), X0 + 6, Y0, 0.5, 1, Z.hurtT > 10 ? '#ffffff' : null);
+      }
+      if (Z.atk > 0) {
+        var u = 1 - Z.atk / Z.atkLen, P = C.ST[who], sw = Z.atkN ? -1 : 1;
+        F.strokeStyle = COL[who]; F.globalAlpha = Math.max(0, 1 - u * 0.9); F.lineWidth = who === 'kurenai' ? 3 : 2; F.beginPath();
+        F.arc(X0 + 6, Y0 - 8, P.reach - 6, -sw * (P.arc - u * P.arc * 2), sw * (0.2 + u * P.arc), sw < 0); F.stroke(); F.strokeStyle = '#ffffff'; F.lineWidth = 1; F.stroke(); F.globalAlpha = 1;
+      }
+    }
+    // 咲のマンタ（谷の上を飛ぶ）
+    var M = Z.manta; manta(F, M.x - cx, M.y, t, 1); putSaki(F, M.x - cx - 1, M.y + 3, 1, t);
+    if (Z.rescueT > 0) { F.strokeStyle = 'rgba(184,255,208,' + Math.min(1, Z.rescueT / 30) + ')'; F.lineWidth = 1.5; F.beginPath(); F.ellipse(Z.x - cx, Z.y, 24, 14, 0, 0, PI * 2); F.stroke(); }
+    F.restore();
+  }
+
+  // ================================================================ 上の層（橋・弾・つぶ）
+  function drawHigh() {
+    var S = Z.S, cx = Z.cx, t = Z.t + Z.idleT, i;
+    h.setTransform(1, 0, 0, 1, 0, 0); h.globalAlpha = 1; h.clearRect(0, 0, W, H); h.imageSmoothingEnabled = false;
+    Z.bolts.forEach(function (b) { glowOrb(h, b.x - cx, b.y, '#fff4c0', 0.8); });
+    Z.fx.forEach(function (p) { if (p.k) return; h.globalAlpha = Math.min(1, p.t / p.T * 1.5); h.fillStyle = p.c; h.fillRect(Math.round(p.x - cx), Math.round(p.y), p.s, p.s); });
+    h.globalAlpha = 1;
+    if (S.bridge) {      // 瀧見大橋（高い所のアーチ橋。上から見た帯と、水に落ちる影）
+      var bx = S.bridge - cx;
+      if (bx > -160 && bx < W + 60) {
+        h.fillStyle = 'rgba(0,20,24,0.28)'; h.fillRect(bx + 46, 0, 30, H);
+        h.fillStyle = 'rgba(190,196,204,0.9)'; h.fillRect(bx, 0, 30, H); h.fillStyle = 'rgba(232,236,240,0.95)'; h.fillRect(bx, 0, 3, H); h.fillRect(bx + 27, 0, 3, H);
+        h.fillStyle = 'rgba(120,128,138,0.9)'; for (i = 0; i < H; i += 12) h.fillRect(bx + 3, i, 24, 1);
+        h.fillStyle = 'rgba(255,255,255,0.8)'; for (i = 4; i < H; i += 22) h.fillRect(bx + 14, i, 2, 10);
+      }
+    }
+    if (Z.sec === 0 && Z.x < 500) { h.fillStyle = 'rgba(255,255,255,' + clamp(0.5 - Z.x / 900, 0, 0.5) + ')'; h.fillRect(0, 0, clamp(160 - Z.x * 0.5, 0, 160), H); }      // 滝つぼを出た所: うしろに、滝のしぶき
+    if (Z.white > 0) { h.fillStyle = 'rgba(255,255,255,' + Z.white + ')'; h.fillRect(0, 0, W, H); }
+    if (Z.fade > 0) { h.fillStyle = 'rgba(4,3,12,' + Z.fade + ')'; h.fillRect(0, 0, W, H); }
+  }
+  function drawTexts(F, SCALE) {
+    var U = R.UI, k = SCALE / 4, cx = Z.cx, S = Z.S;
+    F.save(); F.setTransform(k, 0, 0, k, 0, 0);
+    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, (q.x - cx) * 4, q.y * 4, q.big ? 40 : 30, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    if (S.bridge && S.bridge - cx > -60 && S.bridge - cx < W + 40) U.T(F, '瀧見大橋', (S.bridge - cx + 15) * 4, 198 * 4, 30, '#ffffff', 'center', U.MIN || U.font, '#120a30', 6);
+    Z.chutes.forEach(function (c) { var sx = c.x - cx; if (!c.done && sx > 150 && sx < W - 10) U.T(F, '▶', (sx - 12) * 4, (c.y + 3) * 4, 30, (Z.t >> 3) % 2 ? '#bff6ff' : '#ffffff', 'center', U.font, '#120a30', 5); });
+    F.restore();
+  }
+
+  // ================================================================ 会話の場面（粗い画面に 1 枚で描く）
+  // 滝つぼの場面: 広い断崖を、水が細いすじで伝い落ちる。下に、エメラルドグリーンの滝つぼ
+  function sceneFalls(F, SCALE) {
+    var t = Z.sceneT, i, x, UP = 52;      // 会話の枠が下を隠すので、絵を上へずらす（人物が枠の上に見えるように）
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#0f7a74'; g.fillRect(0, 0, W, H); g.translate(0, -UP);
+    var sky = g.createLinearGradient(0, 0, 0, 60); sky.addColorStop(0, '#9ad0f0'); sky.addColorStop(1, '#d8f0f8'); g.fillStyle = sky; g.fillRect(0, 0, W, 60);
+    for (i = 0; i < 30; i++) blob(g, i * 17 - 6, 30 + hash(i * 3) * 14, 13 + hash(i * 7) * 8, i % 3 ? '#2e5c2a' : '#3e7434', 10, i + 3);      // 崖の上の森
+    g.fillStyle = '#5a5650'; g.fillRect(0, 44, W, 136);      // 断崖
+    for (i = 0; i < 150; i++) { x = hash(i * 13) * W; var y = 46 + hash(i * 13 + 1) * 128, w2 = 8 + hash(i * 13 + 2) * 22, h2 = 6 + hash(i * 13 + 3) * 16; g.fillStyle = ['#4a4642', '#68645c', '#565248', '#74706a'][i % 4]; g.fillRect(x | 0, y | 0, w2 | 0, h2 | 0); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x | 0, (y + h2 - 1) | 0, w2 | 0, 1); }
+    for (i = 0; i < 26; i++) blob(g, hash(i * 19) * W, 60 + hash(i * 19 + 1) * 100, 4 + hash(i * 19 + 2) * 5, '#3a6030', 8, i + 50);      // 岩についた草
+    // 壁面を伝う細い水（伏流水）
+    for (i = 0; i < 44; i++) { x = 14 + hash(i * 23) * (W - 28); var y0 = 50 + hash(i * 23 + 1) * 40, len = 60 + hash(i * 23 + 2) * 70; g.fillStyle = 'rgba(235,250,255,' + (0.25 + 0.3 * hash(i * 23 + 3)) + ')'; for (var yy = y0; yy < Math.min(180, y0 + len); yy += 3) g.fillRect((x + Math.sin(yy * 0.07 + i) * 2) | 0, yy, 1, 2 + ((hash(i + (yy | 0) + (t >> 2)) * 2) | 0)); }
+    // 本流（右寄りの、太い流れ）
+    for (i = 0; i < 46; i++) { x = 318 + hash(i * 5) * 44; g.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.45 * hash(i * 5 + 1)) + ')'; var off = (t * (2.2 + hash(i) * 1.5) + hash(i * 9) * 140) % 140; g.fillRect(x | 0, 44 + off, 2, 10 + hash(i * 3) * 14); g.fillRect(x | 0, 44, 1, 136); }
+    // 滝つぼ（エメラルドグリーン）
+    var pg = g.createLinearGradient(0, 178, 0, 250); pg.addColorStop(0, '#2ac8a8'); pg.addColorStop(0.5, '#1aa890'); pg.addColorStop(1, '#0f7a74'); g.fillStyle = pg; g.fillRect(0, 178, W, 92);
+    for (i = 0; i < 30; i++) { g.fillStyle = 'rgba(220,255,245,' + (0.2 + 0.25 * Math.sin(t * 0.05 + i)) + ')'; g.fillRect((hash(i * 7) * W + Math.sin(t * 0.02 + i) * 5) | 0, 184 + hash(i * 7 + 1) * 60, 6 + (i % 3) * 4, 1); }
+    g.fillStyle = 'rgba(255,255,255,0.75)'; for (i = 0; i < 26; i++) g.fillRect(304 + hash(i + (t >> 2)) * 72, 176 + hash(i * 3 + (t >> 2)) * 8, 4, 2);      // 落ち口のしぶき
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.ellipse(340, 182, 54 + Math.sin(t * 0.05) * 3, 9, 0, 0, PI * 2); g.fill();
+    // 手前の岩と、展望所
+    for (i = 0; i < 12; i++) blob(g, i * 44 - 10, 262 + hash(i) * 8, 22 + hash(i * 3) * 10, i % 2 ? '#3e3a40' : '#4e4a50', 10, i + 80);
+    g.fillStyle = '#7a6a54'; g.fillRect(34, 240, 150, 30); g.fillStyle = '#9a8a70'; g.fillRect(34, 240, 150, 3); g.fillStyle = '#5a4a3a'; for (i = 0; i < 8; i++) g.fillRect(36 + i * 21, 226, 2, 14); g.fillRect(34, 226, 150, 2);
+    // 小舟（岸に残された舟）
+    hull(g, 236, 250, 46, 15, '#6e4a2a', '#a87a48', -0.05);
+    // 隊長の いかだ（合図 raft で、流れ出す）
+    var ru = Z.ev.raft ? Math.min(1, (t - Z.ev.raft) / 150) : 0;
+    if (ru < 1) { g.globalAlpha = 1 - ru * ru; raft(g, 392 + ru * 120, 222 + ru * 30, t, true); g.globalAlpha = 1; }
+    F.setTransform(1, 0, 0, 1, 0, 0); F.imageSmoothingEnabled = false; F.drawImage(cv, 0, 0, W * SCALE, H * SCALE);
+    F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, -UP * SCALE); F.imageSmoothingEnabled = false;
+    if (ru < 1) { F.globalAlpha = 1 - ru * ru; putK(F, kf('stance', (t >> 4) % 3), 386 + ru * 120, 226 + ru * 30, -1, '#b8902a'); lantern(F, 372 + ru * 120, 196 + ru * 30); F.globalAlpha = 1; }
+    R.drawFrame(F, R.frame('kurenai', 'idle', (t >> 4) % 4), 92, 240, 0.5, 1); R.drawFrame(F, R.frame('aoi', 'idle', ((t >> 4) + 2) % 4), 114, 240, 0.5, 1);
+    if (Z.ev.manta) { var mu = Math.min(1, (t - Z.ev.manta) / 70), e = mu * mu * (3 - 2 * mu), mx = -30 + e * 190, my = 80 + e * 118 + Math.sin(t * 0.06) * 3; manta(F, mx, my, t, 1.5); putSaki(F, mx - 1, my + 3, 1, t); }
+    if (Z.ev.glow) { var gu = Math.min(1, (t - Z.ev.glow) / 30); F.save(); F.globalCompositeOperation = 'lighter'; var gr2 = F.createRadialGradient(104, 224, 0, 104, 224, 26); gr2.addColorStop(0, 'rgba(160,245,255,' + 0.8 * gu + ')'); gr2.addColorStop(1, 'rgba(0,0,0,0)'); F.fillStyle = gr2; F.beginPath(); F.arc(104, 224, 26, 0, PI * 2); F.fill(); F.restore(); }
+    F.restore();
+  }
+  // 大クスの場面: 川の岸に立つ、大きなクスノキ。うしろに橋、遠くに湾
+  function sceneKusu(F, SCALE) {
+    var t = Z.sceneT, i, UP = 48;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#1c6a84'; g.fillRect(0, 0, W, H); g.translate(0, -UP);
+    var sky = g.createLinearGradient(0, 0, 0, 120); sky.addColorStop(0, '#7ab8e8'); sky.addColorStop(1, '#e8f4f0'); g.fillStyle = sky; g.fillRect(0, 0, W, 130);
+    g.fillStyle = '#8aa8c0'; g.beginPath(); g.moveTo(250, 118); g.lineTo(330, 92); g.lineTo(380, 104); g.lineTo(430, 84); g.lineTo(480, 100); g.lineTo(480, 120); g.closePath(); g.fill();      // 湾の向こうの山なみ
+    g.fillStyle = '#6aa8c8'; g.fillRect(230, 116, 250, 14);      // 湾
+    var su = Z.ev.kusu ? (t - Z.ev.kusu) : 0; g.fillStyle = '#2a2430'; g.fillRect(360 + su * 0.05, 114 - su * 0.004, 16, 3); g.fillRect(366 + su * 0.05, 110 - su * 0.004, 5, 4);      // 北へ行く帝国の船
+    g.fillStyle = '#5e8a48'; g.fillRect(0, 124, W, 60);      // 向こう岸と土手
+    for (i = 0; i < 26; i++) blob(g, i * 20 + 240, 128 + hash(i) * 6, 8 + hash(i * 3) * 5, i % 2 ? '#3a6a30' : '#4a7a3a', 9, i + 20);
+    g.fillStyle = '#b0b4ba'; g.fillRect(268, 142, 212, 6); g.fillStyle = '#8a8e94'; g.fillRect(268, 148, 212, 2); for (i = 0; i < 5; i++) { g.fillStyle = '#9a9ea4'; g.fillRect(290 + i * 44, 150, 6, 26); }      // 橋
+    var wg = g.createLinearGradient(0, 160, 0, 270); wg.addColorStop(0, '#3aa0b0'); wg.addColorStop(1, '#1c6a84'); g.fillStyle = wg; g.fillRect(0, 164, W, 106);
+    for (i = 0; i < 30; i++) { g.fillStyle = 'rgba(220,250,255,' + (0.2 + 0.2 * Math.sin(t * 0.05 + i)) + ')'; g.fillRect((hash(i * 7) * W + t * 0.2) % W | 0, 170 + hash(i * 7 + 1) * 96, 8, 1); }
+    g.fillStyle = '#6a9a50'; g.beginPath(); g.moveTo(0, 176); g.lineTo(250, 190); g.lineTo(290, 236); g.lineTo(0, 244); g.closePath(); g.fill(); g.fillStyle = '#c8b88a'; g.beginPath(); g.moveTo(0, 236); g.lineTo(286, 230); g.lineTo(300, 246); g.lineTo(0, 256); g.closePath(); g.fill();      // 手前の岸
+    // 大クス（太い幹・広がる枝・こんもりした葉）
+    g.fillStyle = 'rgba(0,30,10,0.25)'; g.beginPath(); g.ellipse(140, 226, 96, 10, 0, 0, PI * 2); g.fill();
+    g.fillStyle = '#4a3626'; g.beginPath(); g.moveTo(108, 226); g.quadraticCurveTo(122, 190, 112, 150); g.lineTo(168, 150); g.quadraticCurveTo(158, 190, 176, 226); g.closePath(); g.fill();
+    g.fillStyle = '#5e4630'; g.fillRect(124, 150, 10, 74); g.fillStyle = '#3a2a1c'; g.fillRect(146, 156, 4, 66); g.fillRect(118, 196, 3, 28);
+    g.strokeStyle = '#4a3626'; g.lineWidth = 9; g.lineCap = 'round'; [[124, 154, 70, 110], [140, 150, 140, 90], [156, 154, 214, 112], [132, 152, 100, 86], [150, 152, 184, 84]].forEach(function (q) { g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); g.stroke(); });
+    for (i = 0; i < 46; i++) { var a = hash(i * 11) * PI * 2, rr = Math.sqrt(hash(i * 11 + 1)) * 1, px = 140 + Math.cos(a) * rr * 104, py = 96 + Math.sin(a) * rr * 44 + Math.sin(t * 0.03 + i) * 0.6; blob(g, px, py, 15 + hash(i * 11 + 2) * 9, ['#1e4a22', '#2a5e2a', '#3a7434', '#4a8a40'][i % 4], 10, i + 200); }
+    g.fillStyle = '#e8e0c8'; g.fillRect(104, 196, 78, 2); for (i = 0; i < 6; i++) g.fillRect(110 + i * 13, 198, 3, 6);      // 幹のしめ縄ふうの飾りは描かず、木のまわりの低い柵だけ（確かめていない飾りは描かない）
+    g.fillStyle = '#5a3a22'; g.fillRect(208, 204, 2, 16); g.fillStyle = '#c8a878'; g.fillRect(198, 196, 22, 12); g.fillStyle = '#3a2a1a'; for (i = 0; i < 3; i++) g.fillRect(201, 199 + i * 3, 16 - i * 3, 1);      // 立て札
+    hull(g, 304, 252, 46, 15, '#6e4a2a', '#a87a48', 0.03);
+    manta(g, 368, 232 + Math.sin(t * 0.05) * 2, t, 1.6);
+    F.setTransform(1, 0, 0, 1, 0, 0); F.imageSmoothingEnabled = false; F.drawImage(cv, 0, 0, W * SCALE, H * SCALE);
+    F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, -UP * SCALE); F.imageSmoothingEnabled = false;
+    R.drawFrame(F, R.frame('kurenai', 'idle', (t >> 4) % 4), 222, 240, 0.5, -1); R.drawFrame(F, R.frame('aoi', 'idle', ((t >> 4) + 2) % 4), 244, 242, 0.5, -1); putSaki(F, 266, 242, -1, t);
+    if (Z.ev.bottle) { var gu = Math.min(1, (t - Z.ev.bottle) / 30); F.save(); F.globalCompositeOperation = 'lighter'; var gr2 = F.createRadialGradient(234, 224, 0, 234, 224, 34); gr2.addColorStop(0, 'rgba(160,245,255,' + 0.85 * gu + ')'); gr2.addColorStop(1, 'rgba(0,0,0,0)'); F.fillStyle = gr2; F.beginPath(); F.arc(234, 224, 34, 0, PI * 2); F.fill(); F.restore(); }
+    if (Z.fade > 0) { F.fillStyle = 'rgba(4,3,12,' + Z.fade + ')'; F.fillRect(0, -100, W, H + 200); }
+    F.restore();
+  }
+
+  // ================================================================ HUD（1920x1080）
+  function bar(g2, x, y, w, hh, v, c1, c2) {
+    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, hh + 6);
+    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), hh);
+    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, hh + 2);
+  }
+  function star(g2, x, y, r) { g2.beginPath(); for (var i = 0; i < 10; i++) { var a = -PI / 2 + i * PI / 5, rr = i % 2 ? r * 0.45 : r; if (i) g2.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g2.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g2.closePath(); g2.fill(); }
+  function bottle(g2, X, Y, v, t, n) {      // 星砂の小びん（第1話と同じ形）
+    g2.save(); g2.translate(X, Y);
+    if (v > 0.02) { g2.globalCompositeOperation = 'lighter'; var gr = g2.createRadialGradient(0, 10, 0, 0, 10, 120); gr.addColorStop(0, 'rgba(150,240,255,' + (0.55 * v) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = gr; g2.beginPath(); g2.arc(0, 10, 120, 0, PI * 2); g2.fill(); g2.globalCompositeOperation = 'source-over'; }
+    g2.fillStyle = '#8a6a44'; g2.fillRect(-14, -70, 28, 16); g2.fillStyle = '#b08a5a'; g2.fillRect(-14, -70, 28, 4);
+    g2.fillStyle = 'rgba(200,240,255,0.22)'; g2.strokeStyle = 'rgba(230,250,255,0.9)'; g2.lineWidth = 4;
+    g2.beginPath(); g2.moveTo(-12, -54); g2.lineTo(-12, -38); g2.quadraticCurveTo(-46, -26, -46, 10); g2.quadraticCurveTo(-46, 56, 0, 58); g2.quadraticCurveTo(46, 56, 46, 10); g2.quadraticCurveTo(46, -26, 12, -38); g2.lineTo(12, -54); g2.closePath(); g2.fill(); g2.stroke();
+    g2.save(); g2.clip(); g2.fillStyle = '#e8dcc0'; g2.fillRect(-50, 18, 100, 44);
+    for (var i = 0; i < 70; i++) { var sx = -40 + hash(i * 3) * 80, sy = 20 + hash(i * 3 + 1) * 36, tw = Math.sin(t * 0.12 + i * 1.7) * 0.5 + 0.5; g2.fillStyle = 'rgba(' + (v > 0.05 && tw * v > 0.25 ? '191,246,255' : '255,250,230') + ',' + (0.4 + 0.6 * tw * Math.max(0.15, v)) + ')'; star(g2, sx, sy, 2.5 + (v > 0.5 ? tw * 1.5 : 0)); }
+    if (v > 0.05) { g2.globalCompositeOperation = 'lighter'; g2.fillStyle = 'rgba(122,243,255,' + (0.35 * v) + ')'; g2.fillRect(-50, -40, 100, 100); g2.globalCompositeOperation = 'source-over'; }
+    g2.restore(); g2.fillStyle = 'rgba(255,255,255,0.5)'; g2.fillRect(-32, -16, 5, 30); g2.restore();
+    for (var k = 0; k < C.KZMAX; k++) { g2.fillStyle = k < n ? '#bff6ff' : 'rgba(255,255,255,0.18)'; star(g2, X - 40 + k * 40, Y + 86, 9); }
+  }
+  var BTX = 1772, BTY = 880;
+  function sakiFace(g2, x, y, w, hh) {
+    var D = window.REBELL_SAKI; g2.fillStyle = '#103a6a'; g2.fillRect(x, y, w, hh);
+    if (sakiPic && sakiPic.complete && sakiPic.naturalWidth) { g2.drawImage(sakiPic, x, y + (hh - w * 60 / 88) / 2, w, w * 60 / 88); return; }
+    if (!D || !sakiImg || !sakiImg.complete || !D.frames || !D.frames.idle) return;
+    var f = D.frames.idle[0], sw = Math.min(f[2], 40), sh2 = sw * hh / w; g2.save(); g2.imageSmoothingEnabled = false; g2.drawImage(sakiImg, f[0] + (f[2] - sw) / 2, f[1] + 1, sw, sh2, x, y, w, hh); g2.restore();
+  }
+  function hud(g2) {
+    var U = R.UI, p = G.pl, t = Z.t + Z.idleT, S = Z.S;
+    if (G.state === 'talk') { if (Z.ev.glow || Z.ev.bottle) bottle(g2, BTX, BTY, Z.bottle.v, t, Z.kzN); return; }
+    // 左上: 二人の顔と、舟の傷み
+    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 10, 560, 112); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 10, 560, 112);
+    ['kurenai', 'aoi'].forEach(function (k, n) {
+      var on = p.who === k; g2.globalAlpha = on ? 1 : 0.5;
+      if (U.drawFace) U.drawFace(g2, k, Z.hp < 30 ? 'damage' : 'normal', 'hud', 28 + n * 76, 22, 66, 46);
+      g2.strokeStyle = on ? COL[k] : 'rgba(255,255,255,0.3)'; g2.lineWidth = on ? 3 : 1; g2.strokeRect(28 + n * 76, 22, 66, 46); g2.globalAlpha = 1;
+    });
+    U.T(g2, (p.who === 'kurenai' ? '紅　大鎌で一刀・岩をくだく' : '蒼　かじが速い・すばやい剣'), 190, 50, 24, COL[p.who], 'left', U.font, '#120a30', 4);
+    bar(g2, 32, 84, 270, 18, Z.hp / C.HPMAX, Z.hp < 30 ? '#ff4a5e' : '#5aff8a', Z.hp < 30 ? '#ff9a6a' : '#b8ffd0');
+    U.T(g2, '舟 ' + Math.ceil(Z.hp), 314, 102, 22, '#ffffff', 'left', U.font, '#120a30', 4);
+    U.T(g2, Z.saved ? 'マンタの助け ―' : 'マンタの助け ●', 566, 102, 18, Z.saved ? '#8a86a8' : '#b8ffd0', 'right', U.font, '#120a30', 4);
+    // 右上: 区間・進み・荷との間
+    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1300, 10, 606, 112); g2.strokeStyle = '#bff6ff'; g2.lineWidth = 2; g2.strokeRect(1300, 10, 606, 112);
+    U.T(g2, S.name, 1320, 52, 32, '#bff6ff', 'left', U.MIN || U.font, '#120a30', 5);
+    U.T(g2, '光のしずく ' + Z.drop, 1890, 52, 24, '#bff6ff', 'right', U.font, '#120a30', 4);
+    if (Z.boss) U.T(g2, 'こいで近づいて斬る／囮の灯は小びんで', 1320, 96, 24, '#ffe8a0', 'left', U.font, '#120a30', 4);
+    else {
+      var pr = clamp(Z.x / S.len, 0, 1), gp = clamp((Z.x + Z.gap) / S.len, 0, 1.05);
+      g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1320, 86, 400, 8); g2.fillStyle = '#5aff8a'; g2.fillRect(1320, 86, 400 * pr, 8);
+      g2.fillStyle = '#ffffff'; g2.fillRect(1320 + 400 * pr - 3, 78, 6, 24); if (gp <= 1) { g2.fillStyle = '#ffd890'; g2.fillRect(1320 + 400 * gp - 3, 78, 6, 24); }
+      var far = Z.gap > 820; U.T(g2, '荷まで ' + Math.round(Z.gap / 5) + ' m', 1890, 100, 24, far ? ((t >> 3) % 2 ? '#ff5a6a' : '#ffffff') : Z.gap < 380 ? '#b8ffd0' : '#ffffff', 'right', U.font, '#120a30', 4);
+    }
+    // 右下: 星砂の小びん
+    bottle(g2, BTX, BTY, Z.bottle.v, t, Z.kzN);
+    U.T(g2, '星砂の小びん', BTX, BTY + 128, 22, '#bff6ff', 'center', U.font, '#120a30', 4);
+    Z.fx.forEach(function (q) {
+      if (q.k !== 'fly') return; var u = 1 - q.t / q.T, e = u * u * (3 - 2 * u), x0 = q.x * 4, y0 = q.y * 4, mx = (x0 + BTX) / 2, my = Math.min(y0, BTY) - 200;
+      var X = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * mx + e * e * BTX, Y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * my + e * e * (BTY + 10);
+      g2.save(); g2.globalCompositeOperation = 'lighter'; var gr = g2.createRadialGradient(X, Y, 0, X, Y, 22); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.4, 'rgba(122,243,255,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = gr; g2.beginPath(); g2.arc(X, Y, 22, 0, PI * 2); g2.fill(); g2.restore();
+    });
+    // 左下: 操作（はじめだけ）
+    if (Z.tipT > 0 && !Z.boss) {
+      var I = R.input, pad = I.usePad, tch = I.touchOn, rows = pad ? [['かじ', '左スティック ↑↓'], ['こぐ／止める', '→ ／ ←'], ['斬る', 'X'], ['小びんをかざす', 'Y'], ['ひとこぎ', 'B / RT'], ['交代', 'LB / RB']] : tch ? [['かじ', '▲ ▼'], ['こぐ／止める', '▶ ／ ◀'], ['斬る', '斬る'], ['小びんをかざす', 'かざす'], ['ひとこぎ', 'こぐ'], ['交代', '交代']] : [['かじ', '↑ ↓ / W S'], ['こぐ／さおで止める', '→ ／ ←'], ['斬る（流木・樽・小舟）', 'J'], ['小びんをかざす（流れ筋）', 'K'], ['ひとこぎ（急加速）', 'L / Shift'], ['交代', 'Q']];
+      g2.globalAlpha = Math.min(1, Z.tipT / 40); g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 760, 500, 26 + rows.length * 38);
+      rows.forEach(function (r2, i) { U.T(g2, r2[0], 36, 798 + i * 38, 24, '#ffffff', 'left', U.font, '#120a30', 4); U.T(g2, r2[1], 496, 798 + i * 38, 24, '#bff6ff', 'right', U.font, '#120a30', 4); });
+      g2.globalAlpha = 1;
+    }
+    // 隊長の体力
+    var B = Z.boss;
+    if (B && B.st !== 'enter' && Z.state !== 'talk') {
+      g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(420, 970, 1000, 60);
+      U.T(g2, '運び手の隊長', 440, 1010, 28, '#ffd890', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 640, 988, 760, 22, B.hp / B.max, '#ffb04a', '#ffe8a0');
+      if (B.shield) U.T(g2, '光の幕', 1020, 1000, 22, '#120a30', 'center', U.font, '#ffe8a0', 4);
+    }
+    if (Z.banner) {
+      var B2 = Z.banner, u2 = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u2 * 8), sl = (1 - Math.min(1, u2 * 6)) * 300;
+      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 330, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 330, 1920, 4); g2.fillRect(0, 456, 1920, 4);
+      U.T(g2, B2.s, 960 + sl, 416, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 448, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
+    }
+    if (Z.speech) {
+      var Sp = Z.speech, sa = Math.min(1, Sp.t / 12);
+      g2.globalAlpha = sa; g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(540, 840, 1040, 110); g2.strokeStyle = COL[Sp.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(540, 840, 1040, 110);
+      if (Sp.who === 'hakobi') { if (R.SataDraw) R.SataDraw.face(g2, 556, 852, 120, 86, 'normal', t); } else if (Sp.who === 'saki') sakiFace(g2, 556, 852, 120, 86); else if (U.drawFace) U.drawFace(g2, Sp.who, 'normal', 'hud', 556, 852, 120, 86);
+      U.T(g2, NM[Sp.who] || '', 700, 882, 30, COL[Sp.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, Sp.text, 700, 930, Sp.text.length > 24 ? 28 : 32, '#ffffff', 'left', U.font, '#120a30', 5);
+      g2.globalAlpha = 1;
+    }
+    if (Z.state === 'over' && Z.lost) U.T(g2, '荷を、見うしなった……', 960, 520, 56, '#ff9ab0', 'center', U.MIN || U.font, '#120a30', 8);
+    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.45)'; g2.fillRect(0, 0, 1920, 1080); }
+  }
+
+  R.OgawaDraw = {
+    setup: setup,
+    draw: function (F, SCALE) {
+      setup(); Z = R.Ogawa.core.z(); if (!Z || !Z.S) return;
+      F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
+      if (Z.scene === 'falls' && Z.state === 'ready') { sceneFalls(F, SCALE); return; }
+      if (Z.scene === 'kusu') { sceneKusu(F, SCALE); return; }
+      drawRiver();
+      F.drawImage(cv, 0, 0, W * SCALE, H * SCALE);
+      drawPeople(F, SCALE);
+      drawHigh();
+      F.setTransform(1, 0, 0, 1, 0, 0); F.imageSmoothingEnabled = false; F.drawImage(cvHi, 0, 0, W * SCALE, H * SCALE);
+      drawTexts(F, SCALE);
+    },
+    hud: function (g2) { Z = R.Ogawa.core.z(); if (Z && Z.S) hud(g2); }
+  };
+})();
+
+</script>
+<script>
 // ==== 90_main.js ====
 // 起動・メインループ・画面の合成
 (function () {
@@ -48280,7 +49415,7 @@ RB.Shooter = {
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
-    var tkd = stg ? (sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
+    var tkd = stg ? (sh.pad === 'ogawa' ? 15 : sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); tb.classList.toggle('ogawa', tkd === 15); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
