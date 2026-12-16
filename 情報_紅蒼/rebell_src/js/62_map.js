@@ -93,9 +93,9 @@
       INFO: [
         { name: '名瀬', dx: 100, dy: 14, title: '名瀬', sub: 'NAZE  -  PORT TOWN', desc: ['奄美大島でいちばん大きな町。', '本土からの船が、夜の海を渡って朝に着く。'] },
         { name: '大浜海岸', dx: -124, dy: 8, title: '大浜海岸', sub: 'OHAMA BEACH', desc: ['白い砂浜と、サンゴの海。', '東シナ海に沈む夕日で知られる。'] },
-        { name: '金作原', dx: -118, dy: 22, title: '金作原', sub: 'KINSAKUBARU  -  PRIMEVAL FOREST', desc: ['大きなシダの木、ヒカゲヘゴが茂る原生林。', 'めずらしい生きものが、ひっそりと暮らす。'] },
-        { name: 'マングローブ', dx: 146, dy: 30, title: '住用のマングローブ', sub: 'SUMIYO  -  MANGROVE FOREST', desc: ['二つの川が出会う河口に広がる、', 'マングローブの森。水の道が入り組む。'] },
-        { name: '古仁屋', dx: -108, dy: -16, title: '古仁屋', sub: 'KONIYA  -  OSHIMA STRAIT', desc: ['島の南の港町。大島海峡をはさんで、', '加計呂麻島と向かい合う。'] }
+        { name: '金作原', dx: -118, dy: 22, title: '金作原', sub: 'KINSAKUBARU  -  PRIMEVAL FOREST', desc: ['日本一大きなシダ、ヒカゲヘゴが茂る原生林。', 'めずらしい生きものが、ひっそりと暮らす。'] },
+        { name: 'マングローブ', dx: 146, dy: 30, title: '住用のマングローブ', sub: 'SUMIYO  -  MANGROVE FOREST', desc: ['二つの川が出会う河口に広がる、', '日本で二番めに大きいマングローブの森。'] },
+        { name: '古仁屋', dx: -108, dy: -16, title: '古仁屋', sub: 'KONIYA  -  OSHIMA STRAIT', desc: ['島の南の港町。大島海峡をはさんで、', '加計呂麻島と向かい合う。真珠とマグロの海。'] }
       ],
       PLACES: [
         ['東シナ海', 250, 400, 30, '#9fe9ff', 'EAST CHINA SEA'],
