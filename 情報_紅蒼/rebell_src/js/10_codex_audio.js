@@ -209,6 +209,17 @@
       '86 - 87 86 82 - 81 -|79 - 81 82 86 - - -|87 - 86 82 81 - 79 -|81 - 82 81 79 75 74 -|' +
       '86 - 86 87 91 - 87 -|86 87 86 82 81 - 79 -|75 74 70 69 70 74 75 79|74 - - - 74 - - -')
   };
+  // 第5章 第1話（佐多岬。87_sata.js。2026-12-16、私の解釈）: 祭りの朝の岬。D の律（D E G A B）。編曲は misakiArr()（篠笛ふうの旋律・太鼓・鉦・低い持続音）。
+  //   御崎祭りの行列は「笛や太鼓」で浦をめぐる（広報誌）ので、遠くから聞こえる祭りの音のような編曲にした（曲そのものは、祭りの曲ではなく、この物語のための作曲）
+  scores.misaki = {
+    bpm: 92, loop: true,
+    harmony: chords('38,45,50|43,50,55|43,50,55|45,52,57|38,45,50|40,47,52|45,52,57|38,45,50|' +
+      '43,50,55|43,50,55|45,52,57|38,45,50|43,50,55|38,45,50|45,52,57|38,45,50'),
+    melody: rows('74 - 76 - 79 - 81 -|83 - 81 79 76 - - -|79 - 81 - 83 86 83 -|81 - - - 79 - 76 -|' +
+      '74 - 76 79 81 - 79 -|76 - 74 - 71 - 74 -|76 - 79 - 81 - 79 76|74 - - - - - - -|' +
+      '86 - 83 - 86 - 88 -|86 - 83 81 79 - - -|81 - 83 - 86 - 83 81|79 - 76 - 79 - 81 -|' +
+      '83 - 81 79 81 - 83 -|86 - - 83 81 - 79 -|76 - 79 - 81 - 76 -|74 - - - - - - -')
+  };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   // 録音の曲を、音の部品ができたときに一度だけデコードしておく
@@ -652,13 +663,41 @@
     if (bar % 4 === 0 && beat === 0) rin(74);
   }
 
+  // 佐多岬の曲（scores.misaki）の編曲: 篠笛ふうの旋律（しゃくりと息の音）・つまびき・太鼓（ドン・ツ）・鉦（チャンチキ）・低い持続音
+  function misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
+    const k = beat / 2, root = chord[0];
+    if (beat === 0) {
+      voice(g, t, barTime * 1.02, { freq: hz(root), wave: 'triangle', vol: 0.07, attack: 0.25, hold: 0.85, cut: 500 });
+      voice(g, t, barTime * 1.02, { freq: hz(root + 7), wave: 'sine', vol: 0.03, attack: 0.4, hold: 0.85, cut: 700 });
+    }
+    if (beat % 2 === 0 && melody[k] !== null) {
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k]), d = eighth * len * 0.95;
+      voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.085, attack: 0.03, hold: 0.85, cut: 4200, cutTo: 2600, detune: 3 });
+      voice(g, t, d, { freq: f * 2, wave: 'sine', vol: 0.018, attack: 0.05, hold: 0.8, cut: 6000 });
+      voice(g, t, Math.min(0.09, d), { freq: f * 0.94, to: f, wave: 'triangle', vol: 0.03, attack: 0.01, cut: 3000 });
+      voice(g, t, Math.min(0.2, d), { noise: true, filter: 'bandpass', cut: Math.min(8000, f * 2.5), q: 3, vol: 0.022, attack: 0.02 });
+    }
+    if (beat % 4 === 2) voice(g, t, eighth * 1.8, { freq: hz(chord[(beat / 4 | 0) % 3] + 12), wave: 'triangle', vol: 0.04, attack: 0.003, hold: 0.06, cut: 3000, cutTo: 800 });
+    const don = v => { tone(g, t, 0.36, 96, 0.26 * v, 'triangle', 44, 800); hiss(g, t, 0.06, 0.08 * v, 380, 'lowpass', 120); };
+    const tsu = v => { tone(g, t, 0.07, 320, 0.07 * v, 'triangle', 250, 2000); hiss(g, t, 0.04, 0.05 * v, 2000, 'bandpass', 1200); };
+    const kane = v => { [1, 2.7, 4.1].forEach((m, i) => voice(g, t, 0.18 - i * 0.04, { freq: 1180 * m, wave: 'square', vol: [0.016, 0.009, 0.005][i] * v, attack: 0.001, hold: 0.02, cut: 9000 })); hiss(g, t, 0.05, 0.03 * v, 6000); };
+    if (beat === 0 || beat === 8) don(1);
+    if (b && beat === 12) don(0.6);
+    if (beat === 6 || beat === 14) tsu(0.8);
+    if (b && (beat === 4 || beat === 10)) tsu(0.5);
+    if (beat % 4 === 2) kane(b ? 1 : 0.6);
+    if (bar % 4 === 3 && beat === 12) kane(1.2);
+  }
+
   // スタイルランクが高い間だけ、曲に重なる音（heat = 1: ランク S / 2: 紅蒼。ゲーム側から setHeat で切り替える）。
   //   1: 和音を 16 分音符で駆け上がる高い分散和音と、裏拍の細かいハイハット
   //   2: さらに、旋律を 1 オクターブ上で重ね、2 拍・4 拍に手拍子ふうの音、小節の頭にきらめき
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -679,6 +718,7 @@
     const name = g.name, melody = g.score.melody[bar];
     overdrive(g, bar, beat, chord, melody, eighth, t);
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
+    if (name === 'misaki') { misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第1話 佐多岬
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
     if (name === 'uta_jo') { gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 百合ヶ浜の序の幕（雅楽ふう）
@@ -1155,6 +1195,23 @@
         p(170, 110, 0.05, 0.05, 'triangle'); n(0.34, 0.07, 1900, 0.02, 'bandpass', 650); n(0.14, 0.03, 5200, 0.03, 'highpass', 3200); break;
       case 'uta_chiru':    // 句が花びらになって、月へ: 風と、上から下りてくる鈴
         n(1.3, 0.05, 500, 0, 'bandpass', 2600); [93, 90, 88, 85, 81].forEach((m, i) => p(hz(m), hz(m), 0.8, 0.028, 'sine', 0.12 + i * 0.13)); break;
+      // 2026-12-16 第5章 第1話（佐多岬。87_sata.js）: 星砂の小びん・さがす・見張りの呼子・籠・囮の灯
+      case 'hoshi_rin1': case 'hoshi_rin2': case 'hoshi_rin3': {      // 小びんの鈴（かけらに近いほど高く、速く鳴る）
+        const m = name === 'hoshi_rin1' ? 93 : name === 'hoshi_rin2' ? 98 : 102;
+        p(hz(m), hz(m), 0.45, 0.045, 'sine'); p(hz(m + 12), hz(m + 12), 0.25, 0.015, 'sine', 0.005); break;
+      }
+      case 'hoshi_get':    // かけらを見つけた: 星がのぼるきらめきと、やわらかな和音
+        run([86, 90, 93, 98, 102, 105], 0.045, 0.6, 'triangle', 0.09); [74, 81, 86].forEach(m => p(hz(m), hz(m), 1.1, 0.04, 'sine', 0.05)); n(0.6, 0.03, 7000, 0.05); break;
+      case 'hoshi_kazasu': // 小びんをかざす: 星砂が流れる、さらさら
+        n(0.7, 0.06, 5200, 0, 'bandpass', 2600); run([93, 98, 102], 0.09, 0.4, 'sine', 0.04); break;
+      case 'suna':         // 砂をすくう
+        n(0.16, 0.12, 1800, 0, 'bandpass', 900); n(0.1, 0.05, 4200, 0.08, 'highpass'); break;
+      case 'fue':          // 見張りの呼子（ピーッ、ピーッ）
+        p(2300, 2500, 0.18, 0.06, 'square', 0, 5200); p(2300, 2600, 0.32, 0.06, 'square', 0.22, 5200); break;
+      case 'kago':         // 運び手の籠がこわれる
+        p(320, 140, 0.14, 0.18, 'triangle'); n(0.12, 0.14, 1500, 0, 'bandpass', 600); run([86, 93], 0.05, 0.3, 'sine', 0.05); break;
+      case 'otori':        // 囮の灯がはじける
+        n(0.3, 0.16, 2400, 0, 'highpass', 9000); p(1800, 600, 0.25, 0.08, 'sawtooth', 0, 4000); break;
       case 'drum_kick':    // ドラム缶をける: からっぽの缶の「ゴン」
         p(210, 120, 0.14, 0.22, 'triangle'); p(520, 380, 0.09, 0.08, 'square', 0, 1800);
         n(0.06, 0.14, 2200, 0, 'bandpass'); break;
@@ -1217,7 +1274,8 @@
     'taiko', 'drum_kick', 'firework_up', 'firework', 'drain',
     'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister',
     'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind', 'uta_hyoshi', 'uta_yoin', 'uta_han', 'uta_ku', 'uta_fude', 'uta_chiru',
-    'inori', 'ishi', 'kaeru', 'koku', 'shoku', 'musubi'
+    'inori', 'ishi', 'kaeru', 'koku', 'shoku', 'musubi',
+    'hoshi_rin1', 'hoshi_rin2', 'hoshi_rin3', 'hoshi_get', 'hoshi_kazasu', 'suna', 'fue', 'kago', 'otori'
   ]);
 
   // 斬撃とヒットの音は別モジュール（window.REBELL_SLASH）が担当する。無いときは近い音で代用する。
