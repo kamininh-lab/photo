@@ -7,7 +7,7 @@
   'use strict';
   var R = window.REBELL, G = R.game, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var PI = Math.PI, W = 480, H = 270;
-  var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', hakobi: '#ffd890' }, NM = { kurenai: '紅', aoi: '蒼', hakobi: '隊長' };
+  var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', hakobi: '#ff7a8e' }, NM = { kurenai: '紅', aoi: '蒼', hakobi: '隊長' };
   var cv = null, g = null, cvHi = null, h = null, GR = {}, Z = null, C = null, faceC = {};
   function mk(w, hh) { var c = document.createElement('canvas'); c.width = w; c.height = hh; return c; }
   function hash(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
@@ -97,7 +97,7 @@
   function kf(grp, i) { var S = R.SPR.kcap; if (!S || !S[grp]) return null; var a = S[grp]; return a[i < a.length ? i : a.length - 1]; }
   function putK(F, f, x, y, face, col, white) {
     if (!f) return;
-    var c = white ? R.tinted(f, '#ffffff') : recolor(f, col);
+    var c = white ? R.tinted(f, '#ffffff') : col ? recolor(f, col) : f.c;      // col が無ければ、シートの色のまま（隊長。2026-12-17: 顔グラフィックの銀と紅の鎧に合わせた。前は金色に替えていた）
     F.save(); F.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); F.scale((face < 0 ? -1 : 1) * 0.5, 0.5); F.drawImage(c, -f.ox, -f.oy); F.restore();
   }
 
@@ -338,7 +338,7 @@
     }
     f = kf(grp, i2);
     var fc = B.st === 'thrust' && B.stT >= 34 ? (B.ax >= 0 ? 1 : -1) : B.face;
-    if (f) putK(F, f, X, Y, fc, '#b8902a', B.flash > 4); else fallback(F, X, Y, '#b8902a');
+    if (f) putK(F, f, X, Y, fc, null, B.flash > 4); else fallback(F, X, Y, '#b8902a');
     // 竿の先の灯籠
     var lx = X + fc * 14, ly = Y - 34 + Math.sin(t * 0.06) * 1;
     F.strokeStyle = '#3a2a1a'; F.lineWidth = 1; F.beginPath(); F.moveTo(X + fc * 4, Y - 14); F.lineTo(lx, ly + 3); F.stroke();
@@ -498,7 +498,11 @@
   }
 
   // ================================================================ 隊長の顔（会話の帯と、ひとことの枠。兜の面頬ごしの顔。コードで描くドット絵）
+  var hkPic = {};
+  (function () { var HK = window.REBELL_HAKOBI; if (HK && HK.pics && HK.pics.normal) { hkPic.normal = new Image(); hkPic.normal.src = HK.pics.normal; } })();      // 先に読んでおく（ひとことの枠は normal だけ使う）
   function face(g2, x, y, w, hh, expr, tt) {
+    var HK = window.REBELL_HAKOBI, pk = HK && HK.pics && (HK.pics[expr] ? expr : 'normal'), pim;      // 2026-12-17: ユーザーの顔グラフィック（09_hakobi_art.js）。読めないときは、下のコードの顔
+    if (pk && HK.pics[pk]) { pim = hkPic[pk]; if (!pim) { pim = hkPic[pk] = new Image(); pim.src = HK.pics[pk]; } if (pim.complete && pim.naturalWidth) { var sw = pim.naturalWidth * 0.78, sh2 = sw * hh / w; g2.save(); g2.imageSmoothingEnabled = true; g2.drawImage(pim, (pim.naturalWidth - sw) / 2, Math.max(0, (pim.naturalHeight - sh2) * 0.35), sw, Math.min(sh2, pim.naturalHeight), x, y, w, hh); g2.restore(); return; } }
     var key = expr || 'normal', c = faceC[key];
     if (!c) {
       c = faceC[key] = mk(90, 62); var q = c.getContext('2d');

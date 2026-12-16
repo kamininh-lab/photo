@@ -8,7 +8,7 @@
   'use strict';
   var R = window.REBELL, G = R.game, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var PI = Math.PI, W = 480, H = 270;
-  var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', hakobi: '#ffd890', saki: '#7ad8ff' }, NM = { kurenai: '紅', aoi: '蒼', hakobi: '隊長', saki: '大倉' };
+  var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', hakobi: '#ff7a8e', saki: '#7ad8ff' }, NM = { kurenai: '紅', aoi: '蒼', hakobi: '隊長', saki: '大倉' };
   var cv = null, g = null, cvHi = null, h = null, Z = null, C = null, sakiImg = null, sakiPic = null;
   function mk(w, hh) { var c = document.createElement('canvas'); c.width = w; c.height = hh; return c; }
   function hash(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
@@ -46,8 +46,8 @@
   }
   function kf(grp, i) { var S = R.SPR.kcap; if (!S || !S[grp]) return null; var a = S[grp]; return a[i < a.length ? i : a.length - 1]; }
   function putK(F, f, x, y, face, col, white) {
-    if (!f) { F.fillStyle = col; F.fillRect(x - 4, y - 24, 8, 24); return; }
-    var c = white ? R.tinted(f, '#ffffff') : recolor(f, col);
+    if (!f) { F.fillStyle = col || '#9a9aa6'; F.fillRect(x - 4, y - 24, 8, 24); return; }
+    var c = white ? R.tinted(f, '#ffffff') : col ? recolor(f, col) : f.c;      // col が無ければ、シートの色のまま（隊長。2026-12-17: 顔グラフィックの銀と紅の鎧に合わせた。前は金色に替えていた）
     F.save(); F.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); F.scale((face < 0 ? -1 : 1) * 0.5, 0.5); F.drawImage(c, -f.ox, -f.oy); F.restore();
   }
   function putSaki(F, x, y, face, t) {
@@ -207,12 +207,12 @@
     if (B && !(Z.ev.kusu)) {
       var grp = B.st === 'sweep' ? 'senpu' : B.st === 'stag' ? 'hurtbig' : B.st === 'down' ? 'kneel' : B.st === 'decoy' ? 'guard' : B.st === 'bolts' ? 'taunt' : 'stance';
       var fi = B.st === 'sweep' ? (B.stT < 34 ? 0 : Math.min(3, (B.stT - 34) >> 3)) : B.st === 'down' ? 1 : (t >> 4) % 3;
-      putK(F, kf(grp, fi), B.x - cx - 6, B.y + 4, -1, '#b8902a', B.flash > 4);
+      putK(F, kf(grp, fi), B.x - cx - 6, B.y + 4, -1, null, B.flash > 4);
       F.strokeStyle = '#3a2a1a'; F.lineWidth = 1; F.beginPath(); F.moveTo(B.x - cx - 10, B.y - 12); F.lineTo(B.x - cx - 22, B.y - 30); F.stroke(); lantern(F, B.x - cx - 22, B.y - 32, B.shield ? 'rgba(255,232,160,1)' : 'rgba(255,240,170,0.8)');
       if (B.st === 'stag') for (var i = 0; i < 3; i++) { var a = t * 0.1 + i * 2.1; F.fillStyle = '#fff4c0'; F.fillRect(B.x - cx - 6 + Math.cos(a) * 8, B.y - 34 + Math.sin(a) * 2, 1.5, 1.5); }
     }
     // 先を行く いかだ の隊長（遠くに小さく見える）
-    if (Z.raftOn && !B && (Z.state === 'play' || Z.state === 'trans' || Z.state === 'talk')) putK(F, kf('stance', (t >> 4) % 3), Z.x + Z.gap - cx - 6, Z.raftY + 4, -1, '#b8902a');
+    if (Z.raftOn && !B && (Z.state === 'play' || Z.state === 'trans' || Z.state === 'talk')) putK(F, kf('stance', (t >> 4) % 3), Z.x + Z.gap - cx - 6, Z.raftY + 4, -1, null);
     // 囮の灯
     Z.orbs.forEach(function (o) {
       if (o.dead) return; var X = o.x - cx, Y = o.y;
@@ -297,7 +297,7 @@
     if (ru < 1) { g.globalAlpha = 1 - ru * ru; raft(g, 392 + ru * 120, 222 + ru * 30, t, true); g.globalAlpha = 1; }
     F.setTransform(1, 0, 0, 1, 0, 0); F.imageSmoothingEnabled = false; F.drawImage(cv, 0, 0, W * SCALE, H * SCALE);
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, -UP * SCALE); F.imageSmoothingEnabled = false;
-    if (ru < 1) { F.globalAlpha = 1 - ru * ru; putK(F, kf('stance', (t >> 4) % 3), 386 + ru * 120, 226 + ru * 30, -1, '#b8902a'); lantern(F, 372 + ru * 120, 196 + ru * 30); F.globalAlpha = 1; }
+    if (ru < 1) { F.globalAlpha = 1 - ru * ru; putK(F, kf('stance', (t >> 4) % 3), 386 + ru * 120, 226 + ru * 30, -1, null); lantern(F, 372 + ru * 120, 196 + ru * 30); F.globalAlpha = 1; }
     R.drawFrame(F, R.frame('kurenai', 'idle', (t >> 4) % 4), 92, 240, 0.5, 1); R.drawFrame(F, R.frame('aoi', 'idle', ((t >> 4) + 2) % 4), 114, 240, 0.5, 1);
     if (Z.ev.manta) { var mu = Math.min(1, (t - Z.ev.manta) / 70), e = mu * mu * (3 - 2 * mu), mx = -30 + e * 190, my = 80 + e * 118 + Math.sin(t * 0.06) * 3; manta(F, mx, my, t, 1.5); putSaki(F, mx - 1, my + 3, 1, t); }
     if (Z.ev.glow) { var gu = Math.min(1, (t - Z.ev.glow) / 30); F.save(); F.globalCompositeOperation = 'lighter'; var gr2 = F.createRadialGradient(104, 224, 0, 104, 224, 26); gr2.addColorStop(0, 'rgba(160,245,255,' + 0.8 * gu + ')'); gr2.addColorStop(1, 'rgba(0,0,0,0)'); F.fillStyle = gr2; F.beginPath(); F.arc(104, 224, 26, 0, PI * 2); F.fill(); F.restore(); }
