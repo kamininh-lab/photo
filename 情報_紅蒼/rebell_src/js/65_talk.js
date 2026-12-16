@@ -1622,6 +1622,81 @@
       { who: 'tsuku', face: 'think', text: ['……戻らなくても。', '送ったものは、消えないわ。'] },
       { who: 'kougetsu', face: 'sad', ev: 'turn', text: ['……おまえには、分からん。', '留めるものの、重さが。'] },
       { who: 'tsuku', face: 'sad', text: ['あなたにも、分からないのね。', '帰すものの、さびしさが。'] }
+    ],
+    // 第5章 第1話 佐多岬（87_sata.js。2026-12-16）。ユーザーの答え: 御崎祭りは「祭りの日に重ねる」（行列は遠景と会話だけ・中身は変えない）/ 星砂の小びんでさがす探索 / 敵は光の運び手の部隊（隊長の名前は出さない）。
+    //   実在のこと（出典で確かめたものだけ）: 佐多岬は九州本土の最南端・大輪島の灯台はブラントンの設計・御崎神社は崖の岩屋に建てられたと伝わる・赤い社殿の猪目（ハート形の魔よけ）・縁結び（観光庁 多言語解説文）。
+    //     御崎祭り: 御崎神社の妹神が、年に一度、近津宮神社の姉神へ会いに行く・1 日目は御崎神社から・先払いと鉾が神輿を先導・七浦を笛や太鼓でめぐる・浦ごとに無病息災・鉾の赤と青の旗にさわるとご利益・大泊の浜を行く（広報誌 2014 年 3 月号・県の観光サイト）。
+    //   そのほか（光が かけら に分けられた・芯は先へ・隊長の台詞・祭りの日に上陸したこと）は私の解釈。ev = 87_sata.js の talkScene が見る合図: glow 小びんが光る / bow 神社で礼 / smoke 隊長が煙で消える / boat 舟が出る / bottle かけらが小びんへ / parade 行列が浜へ
+    sata: [
+      { who: 'aoi', face: 'relief', cap: '―― 祭りの日の朝 ――', text: ['着いた……。九州本土の、いちばん南の岬ね。', '沖の小島に、白い灯台が立ってる。'] },
+      { who: 'kurenai', face: 'cheer', text: ['本土の土だー！', '……って、足もと、ぜんぶ岩だね。'] },
+      { who: 'aoi', face: 'normal', text: ['あの灯台は、ブラントンという人が', '設計した、古い灯台なんだって。'] },
+      { who: 'kurenai', face: 'wonder', text: ['ねえ、崖の上から、太鼓の音がしない？'] },
+      { who: 'aoi', face: 'puzzled', text: ['……ほんと。笛の音も。', '何かの、お祭りかな。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'glow', text: ['わっ！　小びんが、光った！', 'ひなたの星砂が、ちかちかしてる！'] },
+      { who: 'aoi', face: 'surprise', text: ['あの光が、近くにあるのね。', '……でも、あちこちで、光がまたたくの。'] },
+      { who: 'kurenai', face: 'wonder', text: ['あちこち？　ひとしずくの光が？'] },
+      { who: 'aoi', face: 'normal', text: ['小さく分けて、運んでいるのかも。', '追いかける人の目を、くらますために。'] },
+      { who: 'aoi', face: 'cool', text: ['岩の上に、ランタンの灯り。帝国の見張りよ。', '灯りの中に入らなければ、気づかれないはず。'] },
+      { who: 'kurenai', face: 'grin', text: ['へへっ、うしろからなら、', 'こつんと一発で、おやすみだね！'] },
+      { who: 'aoi', face: 'cool', text: ['うん。小びんが光るほど、かけらは近い。', '足もとをさがして、拾い集めよう。'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、ぜんぶ取り返す！', '小びんが、あたしたちの道しるべだね！'] }
+    ],
+    sata_mid1: [
+      { who: 'kurenai', face: 'normal', text: ['石の階段の上は、森だね。', '太鼓の音、さっきより近いよ！'] },
+      { who: 'aoi', face: 'puzzled', text: ['……思い出した。咲さんが話してた、', '佐多岬の「御崎祭り」。'] },
+      { who: 'aoi', face: 'smile', text: ['妹の神さまが、年に一度、姉の神さまへ', '会いに行くお祭り。……今日だったのね。'] },
+      { who: 'kurenai', face: 'joy', text: ['じゃあ、この先が、', '妹の神さまの神社？'] },
+      { who: 'aoi', face: 'normal', text: ['うん、御崎神社。崖の岩屋に', '建てられたと伝わる、古いお社よ。'] },
+      { who: 'kurenai', face: 'serious', text: ['お祭りの日に、光どろぼうなんて……。', 'ぜったい、じゃまさせないからね！'] },
+      { who: 'aoi', face: 'cool', text: ['森の岩屋は、真っ暗よ。', '小びんの光を、たよりにしようね。'] }
+    ],
+    sata_jinja: [
+      { who: 'kurenai', face: 'surprise', text: ['わあ……！　まっ赤なお社！'] },
+      { who: 'aoi', face: 'smile', text: ['屋根の下の、ハートの形。「猪目」っていう、', '魔よけのしるしなんだって。'] },
+      { who: 'kurenai', face: 'joy', text: ['ハート……！　かわいいね。'] },
+      { who: 'aoi', face: 'tease', text: ['ふふっ。縁結びの神社としても、', '知られてるのよ。'] },
+      { who: 'kurenai', face: 'shy', text: ['え、縁結び！？　……じゃあ、あたしたちの', '縁も、ほどけませんように！'] },
+      { who: 'aoi', face: 'relief', ev: 'bow', text: ['……うん。旅の無事も、', 'いっしょに、お願いしていこう。'] },
+      { who: 'kurenai', face: 'wonder', text: ['神輿は、もう出ちゃったみたいだね。', '境内に、だれもいないや。'] },
+      { who: 'aoi', face: 'normal', text: ['お祭りは、この神社から出発するの。', '今ごろは、浦の道を進んでるはず。'] },
+      { who: 'aoi', face: 'cool', text: ['ここは静かね。見張りも、入ってこない。', '少し、休んでいこう。'] },
+      { who: 'kurenai', face: 'cheer', text: ['へへっ、元気、まんたん！'] }
+    ],
+    sata_mid2: [
+      { who: 'kurenai', face: 'surprise', text: ['見て、浜の上の道！　行列だよ！'] },
+      { who: 'aoi', face: 'smile', text: ['先払いの人と、鉾が、神輿の前を行くの。', '笛と太鼓で、七つの浦をめぐるんだって。'] },
+      { who: 'kurenai', face: 'wonder', text: ['鉾の先に、赤と青の旗がついてる！'] },
+      { who: 'aoi', face: 'normal', text: ['あの旗にさわると、ご利益があるそうよ。', '浦ごとに、一年の無病息災を祈るの。'] },
+      { who: 'kurenai', face: 'joy', text: ['赤と青……。あたしたちの色だね！'] },
+      { who: 'aoi', face: 'cool', text: ['ふふっ、そうね。……でも、浜の東に、', '帝国の舟。籠を背負った兵が、向かってる。'] },
+      { who: 'kurenai', face: 'resolve', text: ['お祭りのじゃまは、させない。', 'こっそり、すばやく、取り返そう！'] }
+    ],
+    sata_boss: [
+      { who: 'hakobi', face: 'normal', text: ['……星砂のにおいがすると思えば。', '南の島から、追ってきたか。'] },
+      { who: 'kurenai', face: 'anger', text: ['光を返して！　あれは、島の光だよ！'] },
+      { who: 'hakobi', face: 'calm', text: ['光は、細かく分けて運ぶ。', '追う者の目を、くらますためにな。'] },
+      { who: 'hakobi', face: 'scorn', text: ['芯は、もう先へ送った。', 'ここにあるのは、残りのかけらだけだ。'] },
+      { who: 'aoi', face: 'anger', text: ['芯……？　どこへ運んだの？'] },
+      { who: 'hakobi', face: 'normal', text: ['知りたければ、見きわめてみよ。', 'どの灯が、まことの光か。'] },
+      { who: 'aoi', face: 'cool', text: ['……小びんが、教えてくれる。', '紅、本物の光だけを、ねらって。'] },
+      { who: 'kurenai', face: 'grin', text: ['まかせて！　よーし、行っくよー！'] }
+    ],
+    sata_end: [
+      { who: 'hakobi', face: 'pain', text: ['……見事だ。だが、芯は、もう北の道の先だ。', '追いつけるものなら、追ってくるがいい。'] },
+      { who: 'hakobi', face: 'calm', ev: 'smoke', text: ['祭りの浜を、荒らす気はない。', '……退くぞ。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'boat', text: ['あっ、煙の中から、舟で！', '……逃げられちゃった。'] },
+      { who: 'aoi', face: 'normal', text: ['追いかけるのは、あと。', '……見て、紅。小びんが。'] },
+      { who: 'kurenai', face: 'surprise', ev: 'bottle', text: ['取り返したかけらが、小びんに……！', '星砂の中へ、すいこまれていく！'] },
+      { who: 'aoi', face: 'surprise', text: ['砂の光が、一つの向きをさしてる。', '……北。あの光の、芯のある方。'] },
+      { who: 'kurenai', face: 'joy', ev: 'parade', text: ['わあ、行列が、浜へ下りてきた！'] },
+      { who: 'aoi', face: 'smile', text: ['紅、道をあけよう。'] },
+      { who: 'kurenai', face: 'warm', text: ['うん。……神輿の中に、', '妹の神さまが、いるんだね。'] },
+      { who: 'aoi', face: 'relief', text: ['妹の神さまが、姉の神さまへ。', '年に一度、会いに行く道なのね。'] },
+      { who: 'kurenai', face: 'warm', text: ['はなれて暮らしてても、', 'ちゃんと、会いに行くんだ。'] },
+      { who: 'aoi', face: 'sad', text: ['ルイも、言ってたね。', '「分かれても、会いに行く神さま」って。'] },
+      { who: 'kurenai', face: 'resolve', text: ['……あたしたちも、行こう。', '光の芯を、取り返しに。'] },
+      { who: 'aoi', face: 'cool', text: ['うん。小びんが、道をしめしてくれる。', '北へ ―― 行こう、紅。'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
@@ -1687,6 +1762,10 @@
   WHO.hinata.name = 'ひなた'; WHO.hinata.kana = ''; WHO.hinata.en = 'YORON HINATA';
   WHO.himari = { side: -1, col: '#ff9ac8', dark: '#2a0a26', lite: '#8a3a7a', mid: '#5a1c50', plate: '#4a1642', name: 'ひまり', kana: '', en: 'NAKAHASHI HIMARI', icon: null, pics: true };
   WHO.leona = { side: 1, col: '#9aa8ff', dark: '#0a0c30', lite: '#3a48a8', mid: '#1c2468', plate: '#182058', name: 'レオナ', kana: '', en: 'NAKAHASHI LEONA', icon: null, pics: true };
+  // 第5章 第1話 佐多岬（87_sata.js。2026-12-16）: 光の運び手の隊長。名前は出さない（ユーザーの答え）。顔の絵はなく、兜の面頬ごしの顔をコードで描く（paint = 87_sata_draw.js の R.SataDraw.face）。
+  //   表情: normal / calm 落ち着き / scorn あざけり / pain 苦しげ / anger。台詞と見た目は私の解釈
+  WHO.hakobi = { side: 1, col: '#ffd890', dark: '#1a1206', lite: '#6a5020', mid: '#3a2a10', plate: '#3a2a0c', name: '運び手の隊長', kana: '', en: 'CAPTAIN  -  LIGHT BEARERS', icon: null, pics: false,
+    paint: function (g, x, y, w, h, expr, t) { if (R.SataDraw) R.SataDraw.face(g, x, y, w, h, expr, t); } };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
     var D = window.REBELL_SHIKAKU || {}, k, im;
@@ -1848,7 +1927,7 @@
     g.save(); g.translate(fx + fw / 2, y + h / 2); g.scale(pop, pop);
     im = W.pics ? (W.img ? R.IMG[W.img + expr] : (PICS[who + '_' + expr] || PICS[who + '_smile'])) : null;      // 黒瀬・井立の絵は 52_karate.js / 53_idachi.js が読み込む（img = R.IMG の名前の頭）
     if (im && im.complete && im.naturalWidth) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, -fw / 2, -fh / 2, fw, fh); }
-    else if (W.portrait) drawPortrait(g, -fw / 2, -fh / 2, fw, fh); else U.drawFace(g, who, expr, 'hud', -fw / 2, -fh / 2, fw, fh);
+    else if (W.portrait) drawPortrait(g, -fw / 2, -fh / 2, fw, fh); else if (W.paint) W.paint(g, -fw / 2, -fh / 2, fw, fh, expr, pt); else U.drawFace(g, who, expr, 'hud', -fw / 2, -fh / 2, fw, fh);      // paint = コードで描く顔（佐多岬の隊長）
     g.restore();
     // 顔の両端を、帯の色になじませる
     gr = g.createLinearGradient(K ? fx + fw - 150 : fx, 0, K ? fx + fw : fx + 150, 0);
