@@ -1842,9 +1842,11 @@
   WHO.hinata.name = 'ひなた'; WHO.hinata.kana = ''; WHO.hinata.en = 'YORON HINATA';
   WHO.himari = { side: -1, col: '#ff9ac8', dark: '#2a0a26', lite: '#8a3a7a', mid: '#5a1c50', plate: '#4a1642', name: 'ひまり', kana: '', en: 'NAKAHASHI HIMARI', icon: null, pics: true };
   WHO.leona = { side: 1, col: '#9aa8ff', dark: '#0a0c30', lite: '#3a48a8', mid: '#1c2468', plate: '#182058', name: 'レオナ', kana: '', en: 'NAKAHASHI LEONA', icon: null, pics: true };
-  // 第5章 第1話 佐多岬（87_sata.js。2026-12-16）: 光の運び手の隊長。名前は出さない（ユーザーの答え）。顔の絵はなく、兜の面頬ごしの顔をコードで描く（paint = 87_sata_draw.js の R.SataDraw.face）。
-  //   表情: normal / calm 落ち着き / scorn あざけり / pain 苦しげ / anger。台詞と見た目は私の解釈
-  WHO.hakobi = { side: 1, col: '#ffd890', dark: '#1a1206', lite: '#6a5020', mid: '#3a2a10', plate: '#3a2a0c', name: '運び手の隊長', kana: '', en: 'CAPTAIN  -  LIGHT BEARERS', icon: null, pics: false,
+  // 第5章 第1話 佐多岬（87_sata.js。2026-12-16）: 光の運び手の隊長。名前は出さない（ユーザーの答え）。
+  //   2026-12-17 の要望「ステージ１と２で出てくる騎士の顔グラフィックは、下記のものを作成して」で、顔をユーザーの絵（帝国騎士・別鎧の顔グラフィック素材集とカットイン素材集）に替えた
+  //     （pics = 09_hakobi_art.js。tools/make_hakobi.py が切り出す）。前は、兜の面頬ごしの顔をコードで描いていた（paint。絵が読めないときの代わりに残してある）。
+  //   表情: normal 通常 / calm 沈黙 / scorn 嘲笑 / pain 苦悶 / anger 激昂 / glare 威圧 / berserk 暴走 / broken 兜損壊 / cut1〜cut4 カットイン。帯の色は、鎧の紅に合わせた。台詞は私の解釈
+  WHO.hakobi = { side: 1, col: '#ff7a8e', dark: '#1a060c', lite: '#7a2034', mid: '#44101c', plate: '#3a0c18', name: '運び手の隊長', kana: '', en: 'CAPTAIN  -  LIGHT BEARERS', icon: null, pics: true,
     paint: function (g, x, y, w, h, expr, t) { if (R.SataDraw) R.SataDraw.face(g, x, y, w, h, expr, t); } };
   // 四角の絵を読み込んでおく（会話が始まるまでに間に合う）
   (function () {
@@ -1861,6 +1863,9 @@
     var Kn = (window.REBELL_KNIGHT && window.REBELL_KNIGHT.pics) || {};      // 帝国騎士の絵（ない表情は normal で代わる）
     for (k in Kn) { im = new Image(); im.src = Kn[k]; PICS['knight_' + k] = im; }
     if (PICS.knight_normal && !PICS.knight_smile) PICS.knight_smile = PICS.knight_normal;
+    var Hk = (window.REBELL_HAKOBI && window.REBELL_HAKOBI.pics) || {};      // 運び手の隊長（第5章。ない表情は normal で代わる）
+    for (k in Hk) { im = new Image(); im.src = Hk[k]; PICS['hakobi_' + k] = im; }
+    if (PICS.hakobi_normal && !PICS.hakobi_smile) PICS.hakobi_smile = PICS.hakobi_normal;
     for (k in Kn) PICS['kcap_' + k] = PICS['knight_' + k];      // 外伝の追っ手の隊長も、同じ騎士の絵
     var Ao = (window.REBELL_AOKI && window.REBELL_AOKI.pics) || {}, Kk = (window.REBELL_KUROSE_KN && window.REBELL_KUROSE_KN.pics) || {};      // 外伝の終わり: 兜を脱いだ蒼木卿と黒瀬
     for (k in Ao) { im = new Image(); im.src = Ao[k]; PICS['aoki_' + k] = im; }
