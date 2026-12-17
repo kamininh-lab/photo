@@ -1,0 +1,815 @@
+// 第5章 第3話（垂水）: 帝国の浮き艇で、垂水の海岸を駆けぬけて逃げ切るレース。R.Tarumi（入口の形は 72_race.js の R.Race と同じ。50_game.js の R.shooterOf が S.shooter === 'tarumi' で選ぶ）。
+//   2026-12-17 の要望（原文。2 通に分かれて届いた）:「第5章の第3ステージ（垂水）も作成してください。なお、このステージは垂水の海岸をF-zeroみたいにかけていくステージにしてください。
+//     その際に、与論のハイビスカスの髪飾りの女の子を出してください。その女の子が」「帝国の乗り物を乗って、帝国から逃げ切るステージにします。」
+//   ユーザーの答え（同日）: ひなたが運転し、紅と蒼も同じ乗り物に乗る ／ ひなたは帝国に連れ去られて、垂水で逃げ出す ／ うしろから見る 3D ふう ／ ひなたが行き先（鹿屋）を伝えて同行。
+//   「F-ZERO みたいに」は、未来的な高速レースという種類のこと、と受け取った。コース・機体・名前・絵・曲・画面の見た目は、どれもこの物語のために新しく作った（まねていない）。
+//   ・うしろから見て、奥へ走る（道の描き方は、区間ごとに奥へ投影する、よくある疑似 3D のやり方。72_race.js と同じ考え方で、中身はこのファイルで新しく書いた）。
+//   ・道（速い）／ 左の路肩（おそい）と山側の壁 ／ 右の砂浜（少しおそい）／ その先の浅い海（浮き艇なので走れる。おそい・しぶき）／ 沖は深くて入れない。
+//   ・← → かじ ／ ↑ 加速（タッチでは、いつも加速）／ ↓ 減速 ／ Space ホップ（低い柵・機雷をこえる）／ Shift か L ブースト（電池）／ J 斬る（紅が左、蒼が右を、いっしょに払う）／ F 紅蒼交錯 ／ 1 回復薬（修理）。
+//   ・追っ手との距離（m）: 速く走ると開き、ぶつかったりおそく走ったりすると詰まる。0 になると、つかまる（やり直し）。
+//   ・追っ手の浮きバイクは、うしろから来て横に並び、体当たりしてくる（赤く光ったら来る）。並んだ所を斬る。盾つきは 2 回。射手は、うしろから灯の弾（画面の下に知らせ）。
+//   ・帝国の輸送車のすぐうしろを走ると、風よけ（スリップストリーム）で電池がたまり、速くなる。
+//   ・道がふさがれた所は、砂浜や海へ出てよける。海の上は、養殖のいけす・小舟をよける。最後は、こわれた橋の手前のスロープで、川の河口を大きく跳びこえて逃げ切る。
+//   ・区間（南へくだる）: SECS のとおり。区間ごとに、つづきから。
+//   会話のキー: tarumi（スタートの前）/ tarumi_end（逃げ切ったあと）。途中のひとことは SAY。
+//   実在のこと・私の解釈の区別は、65_talk.js の tarumi の上の注記に書いた。絵は、すべてこのファイルの中でコードで描く（新しい画像は使わない。ひなたの顔は 09_hibi_art.js）。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var PI = Math.PI, W = 480, H = 270;
+  var SEGL = 200, ROADW = 1700, CAMH = 760, CAMD = 1 / Math.tan(50 * PI / 180), DRAWD = 150, RUMBLE = 3;
+  var PZ = CAMH * CAMD, CD = CAMD;
+  var GRAV = 2.0, VMAX = 150, VTURBO = 192, VSLIP = 172, VCRUISE = 104, VSLOW = 50, VSHOULDER = 84, VSAND = 128, VSEA = 116;
+  var WALL = -1.5, SAND = 1.95, DEEP = 3.3;      // 山側の壁 ／ 砂浜と海のさかい ／ 沖（これより右へは行けない）
+  var LANE = [-0.64, 0, 0.64, 1.45, 2.5];        // 道の 3 本・砂浜・海
+  var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', hinata: '#ffd84a', oite: '#ff7a8e' }, NM = { kurenai: '紅', aoi: '蒼', saki: '大倉', hinata: 'ひなた', oite: '追っ手' };
+  var Z = null, built = false, rng = Math.random, seedN = null, ckpt = 0;
+  var cv = null, gx = null, SPR = {}, CRAFT = null, FAR = null, FACE = {};
+
+  function can(w, h) { var c = R.mk ? R.mk(w, h) : document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
+  function hash(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(a, b, t) { return a + (b - a) * ((-Math.cos(t * PI) / 2) + 0.5); }
+  function evDone(tk, name) { if (!tk || !tk.lines) return false; for (var i = 0; i <= tk.i && i < tk.lines.length; i++) if (tk.lines[i].ev === name) return true; return false; }
+
+  // ================================================================ 道（区間の列）
+  // 区間: name = 画面に出す名前、zone = 見た目（0 港 / 1 海ぞいの道 / 2 砂浜 / 3 いけすの海 / 4 河口）
+  var SECS = [
+    { key: 'port', name: '海潟の港', sub: 'KAIGATA', zone: 0 },
+    { key: 'coast', name: '垂水の海ぞい', sub: 'TARUMIZU COAST', zone: 1 },
+    { key: 'beach', name: '浜平の浜', sub: 'HAMABIRA', zone: 2 },
+    { key: 'pens', name: 'いけすの海', sub: 'FISH PENS', zone: 3 },
+    { key: 'mouth', name: 'まさかり海岸へ', sub: 'TO MASAKARI BEACH', zone: 4 }
+  ];
+  var SEG = [], LEN = 0, GOAL = 0, M = {}, OBS0 = [], EVT = [], RAMP_I = 0;
+  function lastC() { return SEG.length ? SEG[SEG.length - 1].curve : 0; }
+  function addSeg(curve, y, zone) {
+    var n = SEG.length, y0 = n ? SEG[n - 1].p2.w.y : 0;
+    SEG.push({ i: n, curve: curve, zone: zone, spr: [], p1: { w: { y: y0, z: n * SEGL }, c: {}, s: {} }, p2: { w: { y: y, z: (n + 1) * SEGL }, c: {}, s: {} }, clip: H, closed: false, ramp: false, gap: false });
+  }
+  function road(n, curve, zone) {
+    var e = Math.min(30, Math.floor(n / 4)), i;
+    for (i = 0; i < n; i++) {
+      var c = i < e ? ease(0, curve, i / e) : i >= n - e ? ease(curve, 0, (i - (n - e)) / e) : curve;
+      addSeg(c, Math.sin(SEG.length / 31) * 60 * Math.min(1, i / 20, (n - 1 - i) / 20), zone);
+    }
+  }
+  function ob(kind, seg, x, o) { var e = { kind: kind, z: seg * SEGL + 100, x: x }; for (var k in (o || {})) e[k] = o[k]; OBS0.push(e); return e; }
+  function ev(kind, seg, o) { var e = { kind: kind, s: seg }; for (var k in (o || {})) e[k] = o[k]; EVT.push(e); }
+  function closeRoad(a, b) { for (var i = a; i < b; i++) if (SEG[i]) SEG[i].closed = true; ob('wall', a, -0.25, { w: 1.3, hgt: 9999 }); }
+  // 物の形: w = 横の半分の幅（道の半分 = 1）、hgt = これより高く浮いていれば当たらない、hp = 斬ってこわせる回数（0 = こわせない）
+  var KIND = {
+    truck: { w: 0.3, hgt: 420, hp: 0, dmg: 16 }, barr: { w: 0.34, hgt: 96, hp: 1, dmg: 10 }, mine: { w: 0.2, hgt: 80, hp: 1, dmg: 14 }, cont: { w: 0.36, hgt: 600, hp: 0, dmg: 16 },
+    pen: { w: 0.36, hgt: 60, hp: 0, dmg: 12 }, boat: { w: 0.3, hgt: 260, hp: 0, dmg: 14 }, tetra: { w: 0.3, hgt: 260, hp: 0, dmg: 12 }, drum: { w: 0.2, hgt: 110, hp: 1, dmg: 8 }, wall: { w: 1.3, hgt: 9999, hp: 0, dmg: 18 }
+  };
+  function course() {
+    var r = R.rng ? R.rng(5303) : Math.random, i, s, k;
+    SEG = []; OBS0 = []; EVT = []; M = {};
+    // --- 0 港: まっすぐ出て、ゆるい左右
+    M.port = 0; road(120, 0, 0); road(180, 1.6, 0); road(160, -1.4, 0); road(140, 0.8, 0);
+    // --- 1 海ぞいの道
+    M.coast = SEG.length; road(160, 0, 1); road(260, -2.2, 1); road(200, 2.6, 1); road(240, -1.2, 1); road(220, 2.0, 1); road(180, -2.6, 1);
+    // --- 2 砂浜（道がふさがれて、浜へ出る）
+    M.beach = SEG.length; road(200, 0.6, 2); road(260, -1.8, 2); road(240, 2.4, 2); road(220, -0.8, 2); road(200, 1.4, 2);
+    // --- 3 いけすの海
+    M.pens = SEG.length; road(220, -1.0, 3); road(280, 1.8, 3); road(260, -2.4, 3); road(240, 1.2, 3); road(220, -0.6, 3);
+    // --- 4 河口: 追いこみ → スロープ → 河口を跳びこえる
+    M.mouth = SEG.length; road(240, 1.6, 4); road(220, -2.0, 4); road(200, 0.6, 4); road(120, 0, 4);
+    RAMP_I = SEG.length; var c0 = lastC();
+    for (i = 0; i < 6; i++) { addSeg(c0, 70 * (i + 1), 4); SEG[SEG.length - 1].ramp = true; }
+    for (i = 0; i < 26; i++) { addSeg(0, -30, 4); SEG[SEG.length - 1].gap = true; }
+    M.land = SEG.length; for (i = 0; i < 6; i++) addSeg(0, 0, 4);
+    road(260, 0.5, 4);
+    LEN = SEG.length * SEGL; GOAL = (M.land + 40) * SEGL;
+    SECS[0].a = M.port; SECS[1].a = M.coast; SECS[2].a = M.beach; SECS[3].a = M.pens; SECS[4].a = M.mouth;
+
+    // --- 置くもの。列（row）ごとに、5 本の筋（LANE）のうち、どこをふさぐか。道の 3 本を全部ふさぐ列は作らない（ふさがれた道の区間は別）
+    function rowAt(sg, zone) {
+      var u = r(), l1 = (r() * 3) | 0, l2 = (l1 + 1 + ((r() * 2) | 0)) % 3;
+      if (SEG[sg].closed) {      // 道がふさがれている: 砂浜（1.5）と海（2.25・2.95）の 3 本の筋のうち、1 本か 2 本をふさぐ（かならず 1 本はあく）
+        var CL = [1.5, 2.25, 2.95], c1 = (r() * 3) | 0, c2 = (c1 + 1 + ((r() * 2) | 0)) % 3, two = u < 0.55;
+        [c1, two ? c2 : -1].forEach(function (c, n) {
+          if (c < 0) return;
+          if (c === 0) ob(r() < 0.5 ? 'tetra' : 'drum', sg + n * 3, CL[0] + (r() - 0.5) * 0.2, {});
+          else ob(zone === 3 && r() < 0.7 ? 'pen' : 'boat', sg + n * 3, CL[c] + (r() - 0.5) * 0.1, {});
+        });
+        return;
+      }
+      if (zone === 0) { if (u < 0.5) ob('cont', sg, LANE[l1], {}); else if (u < 0.8) { ob('drum', sg, LANE[l1], {}); ob('drum', sg, LANE[l2], {}); } else ob('barr', sg, LANE[l1], {}); return; }
+      if (u < 0.34) ob('truck', sg, LANE[l1], { v: 96 + r() * 12 });
+      else if (u < 0.56) { ob('barr', sg, LANE[l1], {}); if (r() < 0.6) ob('barr', sg, LANE[l2], {}); }
+      else if (u < 0.74) { ob('mine', sg, LANE[l1], {}); ob('mine', sg + 5, LANE[l2], {}); }
+      else if (u < 0.88) { ob('truck', sg, LANE[l1], { v: 92 + r() * 10 }); ob('drum', sg + 4, LANE[l2], {}); }
+      else ob('drum', sg, LANE[l1], {});
+    }
+    // ふさがれた道（さきに決める）
+    closeRoad(M.beach + 150, M.beach + 420); closeRoad(M.beach + 640, M.beach + 900);
+    closeRoad(M.pens + 120, M.pens + 520); closeRoad(M.pens + 700, M.pens + 1060);
+    closeRoad(M.mouth + 150, M.mouth + 330);
+    var gapN = [46, 40, 36, 34, 34];
+    for (k = 0; k < 5; k++) { var a = SECS[k].a + (k === 0 ? 90 : 40), b = (k < 4 ? SECS[k + 1].a : RAMP_I - 110) - 30; for (s = a; s < b; s += gapN[k] + ((r() * 12) | 0)) rowAt(s, SECS[k].zone); }
+    // ふさがれた道の手前 100 区間は、道の上をあける（浜へ出る間）
+    OBS0 = OBS0.filter(function (o) { if (o.kind === 'wall' || o.x > 1.1) return true; var sg = Math.floor(o.z / SEGL); for (var q = 1; q <= 100; q++) if (SEG[sg + q] && SEG[sg + q].closed && !SEG[sg].closed) return false; return true; });
+    OBS0.forEach(function (o) { var K = KIND[o.kind]; o.w = o.w || K.w; o.hgt = o.hgt || K.hgt; o.hp = K.hp; o.dmg = K.dmg; });
+    OBS0.sort(function (p, q) { return p.z - q.z; });
+    // --- 追っ手（うしろから来る）
+    function pack(sg, list) { list.forEach(function (kd, n) { ev(kd, sg + n * 26, {}); }); }
+    pack(M.port + 300, ['chaser']); pack(M.port + 520, ['chaser', 'chaser']);
+    pack(M.coast + 120, ['chaser', 'gunner']); pack(M.coast + 480, ['shield', 'chaser']); pack(M.coast + 860, ['gunner', 'chaser', 'chaser']);
+    pack(M.beach + 60, ['chaser']); pack(M.beach + 460, ['shield', 'gunner']); pack(M.beach + 940, ['chaser', 'chaser', 'gunner']);
+    pack(M.pens + 60, ['gunner']); pack(M.pens + 560, ['shield', 'chaser']); pack(M.pens + 1090, ['chaser', 'gunner', 'shield']);
+    pack(M.mouth + 30, ['chaser', 'shield']); pack(M.mouth + 360, ['gunner', 'chaser', 'shield', 'chaser']);
+    EVT.sort(function (p, q) { return p.s - q.s; });
+  }
+
+  // ================================================================ 状態
+  var SAY = {
+    go: ['hinata', 'しっかり つかまってて！　とばすよ！'],
+    steer: ['hinata', '← → でかじ、Space で、ぴょんと跳ぶよ！'],
+    chaser: ['saki', 'うしろから、追っ手です！　横に並びます！'],
+    ram: ['aoi', '赤く光ったら、ぶつけてくる。……今よ、斬って！'],
+    kill: ['kurenai', 'よーし、一台、ふりきった！'],
+    shield: ['aoi', '盾つき。……二回、斬るよ。'],
+    gunner: ['saki', 'うしろの射手が、ねらっています！　よけて！'],
+    truck: ['hinata', '輸送車のうしろは、風がないの。ついて行くよ！'],
+    slip: ['kurenai', 'わっ、ぐんぐん速くなる！'],
+    closed: ['saki', 'この先、道がふさがれています！　浜へ！'],
+    sand: ['hinata', '浜なら、あたしの庭みたいなもんだよ！'],
+    sea: ['hinata', 'この艇、海の上も走れるんだから！'],
+    pens: ['saki', '養殖のいけすです！　ぶつからないで！'],
+    far: ['saki', '追っ手が、近いです！　もっと速く！'],
+    hurt: ['aoi', '艇が、きしんでる。……気をつけて、ひなた。'],
+    wall: ['kurenai', 'いたたっ、こすってる、こすってる！'],
+    low: ['hinata', 'まだまだ！　この島育ちを、なめないでよね！'],
+    cross: ['aoi', '紅蒼交錯 ――！'],
+    last: ['hinata', '橋が落ちてる。……スロープで、跳ぶよ！'],
+    jump: ['kurenai', 'と、とんでるーっ！'],
+    goal: ['hinata', 'へへーん、逃げ切り！'],
+    caught: ['hinata', 'うそ、追いつかれた……！']
+  };
+  function newZ() {
+    return {
+      t: 0, idleT: 0, state: 'ready', paused: false, ev: 0, ob: 0, endT: 0, overT: 0, cdT: 0, slashT: 0, slashCd: 0, sec: 0,
+      pos: 0, x: 0, spd: 0, alt: 0, vy: 0, air: false, airT: 0, lean: 0, crashT: 0, inv: 0, boostT: 0, turbo: false, slip: 0, slipN: 0, surf: 0,
+      hp: 100, bat: 50, cross: 0, crossT: 0, kills: 0, hits: 0, score: 0, lead: 400, caught: false, bgX: 0, windT: 0,
+      foes: [], obs: [], shots: [], fx: [], pops: [], speech: null, speechCd: 0, said: {}, flash: 0, shake: 0, banner: null, slowT: 0, scene: '', sceneT: 0, sev: {}, landed: false, why: {}, warnT: 0, slipping: false
+    };
+  }
+  function pz() { return Z.pos + PZ; }
+  function segAt(z) { return SEG[clamp(Math.floor(z / SEGL), 0, SEG.length - 1)]; }
+  function roadY(z) { var s = segAt(z), t = clamp((z % SEGL) / SEGL, 0, 1); return lerp(s.p1.w.y, s.p2.w.y, t); }
+  function say(key, force, dur) { var L = SAY[key]; if (!L) return; if (!force && (Z.speechCd > 0 || Z.speech)) return; Z.speech = { who: L[0], text: L[1], t: dur || 110 }; Z.speechCd = (dur || 110) + 60; }
+  function once(key, force) { if (Z.said[key]) return; if (!force && (Z.speechCd > 0 || Z.speech)) return; Z.said[key] = 1; say(key, true); }
+  function pop(s, c, big) { Z.pops.push({ s: s, c: c || '#ffffff', t: 46, x: 960 + (rng() - 0.5) * 160, y: 640, big: !!big }); }
+  function banner(s, sub, c, t) { Z.banner = { s: s, sub: sub || '', c: c || '#ffe04a', t: t || 120, T: t || 120 }; }
+  function fxSpark(x, alt, c, n, z) { for (var i = 0; i < n; i++) { var a = rng() * PI * 2, s = 0.004 + rng() * 0.012; Z.fx.push({ k: 'spark', z: z || pz(), x: x, alt: alt, vx: Math.cos(a) * s, va: Math.sin(a) * 18 + 10, t: 0, T: 16 + (rng() * 12 | 0), c: c }); } }
+  function fxBoom(z, x, alt, big) { Z.fx.push({ k: 'boom', z: z, x: x, alt: alt, t: 0, T: big ? 30 : 22, big: big }); }
+  function hurt(dmg, why) {
+    if (Z.inv > 0 || Z.state !== 'play' || R.Tarumi.debug.god) return false;
+    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.why[why || 'x'] = (Z.why[why || 'x'] || 0) + 1; Z.inv = 66; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; Z.slip = 0; R.snd('hurt');
+    if (G.stg) G.stg.hurts = (G.stg.hurts || 0) + 1;
+    if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; Z.crashT = 999; R.snd('explosion'); fxBoom(pz(), Z.x, 0, true); }
+    else if (Z.hp < 35) once('low', true); else if (why === 'wall') once('wall'); else once('hurt');
+    return true;
+  }
+  function crash(dmg, why) { if (Z.crashT > 0) return false; if (hurt(dmg || 14, why || 'crash')) { Z.crashT = 34; Z.spd = Math.min(Z.spd, 46); Z.lead = Math.max(0, Z.lead - 26); return true; } return false; }
+
+  // ================================================================ 追っ手
+  function spawn(e) {
+    var side = rng() < 0.5 ? -1 : 1;
+    if (e.kind === 'gunner') Z.foes.push({ kind: 'gunner', z: pz() - 2600, x: clamp(Z.x + side * 0.5, -0.8, 2.6), st: 'come', t: 0, n: 0, hp: 1 });
+    else Z.foes.push({ kind: 'chaser', shield: e.kind === 'shield', hp: e.kind === 'shield' ? 2 : 1, z: pz() - 2400 - rng() * 500, x: clamp(Z.x + side * 0.9, -1.2, 2.8), side: side, st: 'come', t: 0, rams: 0, spd: 0, flash: 0 });
+    if (e.kind === 'gunner') once('gunner', true); else once('chaser', true);
+    R.snd('whoosh');
+  }
+  function killFoe(e) {
+    e.dead = true; Z.kills++; Z.score += e.shield ? 600 : 400; Z.bat = Math.min(100, Z.bat + 12); Z.cross = Math.min(100, Z.cross + 10); Z.lead = Math.min(600, Z.lead + 30);
+    fxBoom(e.z, e.x, 60, false); fxSpark(e.x, 70, '#ff7a8e', 14, e.z); R.snd('explosion'); pop('ふりきった！', '#ffe98a', true); once('kill');
+  }
+  function updFoes() {
+    var P = pz(), play = Z.state === 'play';
+    Z.foes.forEach(function (e) {
+      var dz = e.z - P; e.t++; if (e.flash > 0) e.flash--;
+      if (e.kind === 'gunner') {
+        var want = -1500;
+        e.z += Z.spd + clamp((want - dz) * 0.05, -30, 40);
+        e.x += clamp((clamp(Z.x, -0.8, 2.6) - e.x) * 0.02, -0.01, 0.01);
+        if (play && dz > -1700 && e.t > 50 && e.t % 84 === 0 && e.n < 3) { e.n++; Z.shots.push({ z: e.z + 200, x: e.x, v: 44, t: 0 }); R.snd('enemy_shot'); }
+        if (e.n >= 3 && e.t % 84 === 60) e.leave = true;
+        if (e.leave) { e.z -= 60; if (dz < -3600) e.dead = true; }
+        return;
+      }
+      var tx = Z.x + e.side * 0.62;
+      if (e.st === 'come') { e.z += Z.spd + clamp((-40 - dz) * 0.04, 6, 34); e.x += clamp((tx - e.x) * 0.05, -0.02, 0.02); if (dz > -160) { e.st = 'side'; e.t = 0; if (e.shield) once('shield'); } }
+      else if (e.st === 'side') { e.z += Z.spd + clamp((-20 - dz) * 0.08, -30, 30); e.x += clamp((tx - e.x) * 0.08, -0.03, 0.03); if (e.t > (e.rams ? 50 : 76)) { e.st = 'warn'; e.t = 0; R.snd('lock'); once('ram'); } }
+      else if (e.st === 'warn') { e.z += Z.spd + clamp((-20 - dz) * 0.08, -30, 30); e.x += clamp((tx - e.x) * 0.08, -0.03, 0.03); e.flash = 4; if (e.t > 30) { e.st = 'ram'; e.t = 0; e.vx = -e.side * 0.06; } }
+      else if (e.st === 'ram') {
+        e.z += Z.spd; e.x += e.vx;
+        if (play && Math.abs(e.x - Z.x) < 0.3 && Math.abs(dz) < 420 && Z.alt < 120) { if (hurt(10, 'ram')) { Z.x = clamp(Z.x - e.side * 0.35, WALL + 0.1, DEEP - 0.1); Z.spd *= 0.86; fxSpark(Z.x, 60, '#ffffff', 10); R.snd('hit_heavy'); } e.st = 'back'; e.t = 0; e.rams++; }
+        else if (e.t > 22) { e.st = 'back'; e.t = 0; e.rams++; }
+      }
+      else if (e.st === 'back') { e.z += Z.spd - 8; e.x += clamp((tx + e.side * 0.3 - e.x) * 0.06, -0.03, 0.03); if (e.t > 40) { if (e.rams >= 3) e.leave = true; else { e.st = 'come'; e.t = 0; } } }
+      if (e.leave) { e.z -= 50; if (dz < -3400) e.dead = true; }
+      e.x = clamp(e.x, WALL + 0.2, DEEP);
+      if (Z.spd < 60 && e.st !== 'ram' && dz > 600) e.z = P + 600;      // こちらが止まりかけても、前へ飛んで行かない
+    });
+    Z.foes = Z.foes.filter(function (e) { return !e.dead; });
+  }
+  function updShots() {
+    var P = pz();
+    Z.shots.forEach(function (s) {
+      var z0 = s.z; s.t++; s.z += Z.spd + s.v;
+      if (Z.state === 'play' && z0 <= P && s.z > P && Math.abs(s.x - Z.x) < 0.27 && Z.alt < 90) { s.dead = true; if (hurt(9, 'shot')) fxSpark(Z.x, 60, '#fff4c0', 10); }
+      if (s.z > P + 9000 || s.t > 400) s.dead = true;
+    });
+    Z.shots = Z.shots.filter(function (s) { return !s.dead; });
+  }
+  // ================================================================ 置いてある物
+  function updObs() {
+    var P = pz(), lim = P + DRAWD * SEGL * 0.8, play = Z.state === 'play';
+    while (Z.ob < OBS0.length && OBS0[Z.ob].z < lim) { var o0 = OBS0[Z.ob++], o = {}; for (var k in o0) o[k] = o0[k]; if (o.z > P + 1500) Z.obs.push(o); }
+    Z.slipping = false;
+    Z.obs.forEach(function (o) {
+      var z0 = o.z; if (o.v) { o.z += o.v; if (o.z > (RAMP_I - 50) * SEGL) { o.dead = true; return; } }      // 輸送車は、落ちた橋の手前で止まる（スロープの前はあける）
+      var dz = o.z - P;
+      if (o.kind === 'truck' && play && !Z.air && dz > 260 && dz < 2400 && Math.abs(o.x - Z.x) < 0.3) Z.slipping = true;
+      if (!o.near && play && dz < 0 && dz > -300 && Math.abs(o.x - Z.x) < o.w + 0.5 && Math.abs(o.x - Z.x) >= o.w + 0.24 && Z.spd > 120 && o.kind !== 'wall') { o.near = true; Z.bat = Math.min(100, Z.bat + 5); Z.score += 100; Z.windT = 12; pop('NEAR MISS', '#bff6ff'); }
+      if (play && !o.hit && z0 - (P - Z.spd) > 0 && dz <= 60 && dz > -260) {
+        var hw = o.w + 0.2;
+        if (Math.abs(o.x - Z.x) < hw && Z.alt < o.hgt) {
+          o.hit = true;
+          if (crash(o.dmg, o.kind)) { fxSpark(Z.x, 60, '#ffffff', 12); R.snd('hit_heavy'); if (o.kind === 'mine') { fxBoom(o.z, o.x, 30, true); o.dead = true; R.snd('explosion'); } if (o.kind === 'barr' || o.kind === 'drum') o.dead = true; }
+          if (o.kind === 'wall') { Z.x = 1.25; }      // ふさがれた道の壁: 浜の方へ押し出す
+          else if (o.kind === 'truck' || o.kind === 'cont' || o.kind === 'boat' || o.kind === 'pen' || o.kind === 'tetra') Z.x += (Z.x >= o.x ? 1 : -1) * (hw - Math.abs(o.x - Z.x) + 0.05);
+        }
+      }
+      if (dz < -PZ - 400) o.dead = true;
+    });
+    Z.obs = Z.obs.filter(function (o) { return !o.dead; });
+  }
+  function slash() {
+    var P = pz(), hit = false;
+    Z.slashT = 12; Z.slashCd = 18; R.snd(['slash_red1', 'slash_blue1', 'slash_red2', 'slash_blue2'][Z.t % 4]);
+    Z.foes.forEach(function (e) {
+      var dz = e.z - P; if (e.kind !== 'chaser' || e.dead) return;
+      if (dz > -700 && dz < 700 && Math.abs(e.x - Z.x) < 0.95) {
+        hit = true;
+        if (e.hp > 1) { e.hp--; e.shield = false; e.st = 'back'; e.t = 0; e.x += e.side * 0.25; fxSpark(e.x, 90, '#ffd0d8', 10, e.z); R.snd('guard'); pop('盾をくだいた！', '#ffd0d8'); }
+        else killFoe(e);
+      }
+    });
+    Z.obs.forEach(function (o) {
+      var d = o.z - P; if (!o.hp || o.dead) return;
+      if (d > 0 && d < 1100 && Math.abs(o.x - Z.x) < 0.62) { o.dead = true; hit = true; Z.score += 150; pop('150', '#ffe98a'); if (o.kind === 'mine') { fxBoom(o.z, o.x, 30, false); R.snd('explosion'); } else { fxSpark(o.x, 70, '#ffb070', 12, o.z); R.snd('hit_heavy'); } }
+    });
+    Z.shots.forEach(function (s) { var d = s.z - P; if (d > -500 && d < 300 && Math.abs(s.x - Z.x) < 0.5) { s.dead = true; hit = true; fxSpark(s.x, 60, '#fff4c0', 8, s.z); } });
+    if (hit) Z.cross = Math.min(100, Z.cross + 3);
+  }
+  function useCross() {
+    if (Z.cross < 100) { R.snd('deny'); return; }
+    var P = pz(); Z.cross = 0; Z.crossT = 50; Z.flash = 0.7; Z.shake = 8; R.snd('cross');
+    Z.foes.forEach(function (e) { if (e.kind === 'chaser') killFoe(e); else e.dead = true; });
+    Z.shots.forEach(function (s) { s.dead = true; });
+    Z.obs.forEach(function (o) { if (o.hp && o.z > P && o.z < P + 9000) { o.dead = true; fxSpark(o.x, 60, '#ffb8e6', 8, o.z); } });
+    say('cross', true, 60);
+  }
+  function usePotion() {
+    var p = G.pl; if (!(p.potions > 0) || Z.hp >= 100) { R.snd('deny'); return; }
+    p.potions--; Z.hp = Math.min(100, Z.hp + 50); R.snd('potion'); pop('修理 +50', '#9dffb0');
+  }
+
+  // ================================================================ 浮き艇
+  function surfOf(x, s) { return x < -1.02 ? 1 : x <= 1.02 ? (s.closed ? 5 : 0) : (s.zone === 0 ? 2 : x < SAND ? 2 : 3); }      // 0 道 / 1 路肩 / 2 砂浜（港では岸壁）/ 3 海 / 5 ふさがれた道
+  function updCraft() {
+    var play = Z.state === 'play', target = VCRUISE, steer = 0, seg0 = segAt(pz()), P;
+    if (Z.inv > 0) Z.inv--;
+    if (play && Z.crashT <= 0) {
+      if (I.down.up || (I.touchOn && !I.down.down)) target = VMAX; else if (I.down.down) target = VSLOW;      // タッチでは、いつも加速（▼ で減速。2026-12-07 の決まり）
+      if (I.down.left) steer = -1; else if (I.down.right) steer = 1;
+      if (I.down.dash && Z.bat > 0) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.3); Z.turbo = true; }
+      else { Z.turbo = false; if (Z.spd > VMAX * 0.85 && Z.bat < 100) Z.bat = Math.min(100, Z.bat + 0.025); }
+      if (I.hit.jump && !Z.air) { Z.vy = 27; Z.air = true; Z.airT = 0; R.snd('jump'); }
+      if (I.hit.attack && Z.slashCd <= 0) slash();
+      if (I.hit.cross || I.hit.special) useCross();
+      if (I.hit.potion) usePotion();
+    } else if (!play) { target = Z.state === 'count' ? 0 : 0; Z.turbo = false; }
+    // 風よけ（輸送車のうしろ）
+    if (play && Z.slipping) { Z.slip++; if (Z.slip === 14) { Z.slipN++; pop('SLIPSTREAM', '#bff6ff', true); R.snd('dash'); once('slip'); } if (Z.slip >= 14) { target = Math.max(target, VSLIP); Z.bat = Math.min(100, Z.bat + 0.5); Z.boostT = 30; } else once('truck'); }
+    else Z.slip = Math.max(0, Z.slip - 2);
+    if (Z.boostT > 0) { Z.boostT--; target = Math.max(target, VSLIP); }
+    Z.surf = surfOf(Z.x, seg0);
+    if (!Z.air) {
+      var cap = Z.surf === 1 ? VSHOULDER : Z.surf === 2 ? VSAND : Z.surf === 3 ? VSEA : Z.surf === 5 ? 70 : 999;
+      if (Z.turbo || Z.boostT > 0) cap += 34;
+      target = Math.min(target, cap);
+      if (Z.surf === 5 && Z.spd > 80) Z.shake = Math.max(Z.shake, 2.5);
+    }
+    if (Z.crashT > 0) { Z.crashT--; target = 40; if (Z.crashT === 0) Z.inv = 50; }
+    if (Z.state === 'goal' || Z.state === 'done') target = 0;
+    if (!Z.air) Z.spd += (target - Z.spd) * (target > Z.spd ? (Z.boostT > 0 || Z.turbo ? 0.07 : 0.034) : 0.05);
+    if (Z.state === 'goal' || Z.state === 'done') Z.spd *= 0.95;
+    var k = Z.spd / VMAX, seg = segAt(pz());
+    Z.x += steer * (0.021 + 0.02 * Math.min(1, k)) * (Z.air ? 0.7 : 1);
+    Z.x -= seg.curve * 0.0016 * k * k * 1.5;
+    if (Z.x < WALL) { Z.x = WALL; Z.spd *= 0.97; Z.shake = Math.max(Z.shake, 3); if (play && Z.t % 30 === 0) { hurt(3, 'wall'); fxSpark(Z.x, 40, '#ffd890', 6); } }
+    if (Z.x > DEEP) { Z.x = DEEP; }
+    Z.lean += ((steer * 0.16) + seg.curve * -0.018 * k - Z.lean) * 0.2;
+    Z.bgX -= seg.curve * k * 0.55;
+    var g0 = roadY(pz()); Z.pos += Z.spd; P = pz(); var g1 = roadY(P), sP = segAt(P);
+    var by = g0 + Z.alt + Z.vy; Z.vy -= GRAV;
+    if (by <= g1) {
+      if (Z.air && Z.airT > 40 && !Z.landed && sP.i >= M.land) { Z.landed = true; Z.shake = 8; R.snd('land'); pop('BIG AIR!', '#ff9ae0', true); }
+      else if (Z.air && Z.airT > 10) R.snd('land');
+      Z.alt = 0; Z.air = false; Z.airT = 0; Z.vy = 0;
+      if (sP.ramp && Math.abs(Z.x) < 1.05) { Z.spd = Math.max(Z.spd, 124); Z.vy = 30 + Z.spd * 0.16; Z.air = true; Z.airT = 0; if (!Z.said.jump) { Z.said.jump = 1; say('jump', true); R.snd('rankup'); Z.slowT = 30; } }
+    } else { Z.alt = by - g1; if (Z.alt > 6 && !Z.air) { Z.air = true; Z.airT = 0; } if (Z.air) Z.airT++; }
+    if (Z.air && Z.vy < -60) Z.vy = -60;
+    // 河口: 地面にいると落ちる（スロープの手前へもどる）
+    if (play && !Z.air && sP.gap) { if (crash(15, 'fall')) { Z.flash = 0.6; Z.shake = 10; R.snd('splash'); } Z.pos = (RAMP_I - 60) * SEGL - PZ; Z.x = 0; Z.spd = 90; }
+    if (play && !Z.air && sP.ramp && Math.abs(Z.x) >= 1.05 && sP.i > RAMP_I + 3) { Z.pos = (RAMP_I - 60) * SEGL - PZ; Z.x = 0; Z.spd = 90; crash(10, 'fall'); }
+  }
+  function updFx() {
+    Z.fx.forEach(function (p) { p.t++; p.x += p.vx || 0; p.alt += p.va || 0; if (p.k === 'spark') p.va -= 2.5; });
+    var P = Z.pos; Z.fx = Z.fx.filter(function (p) { return p.t < p.T && p.z > P; });
+    Z.pops.forEach(function (p) { p.t--; p.y -= 1.6; }); Z.pops = Z.pops.filter(function (p) { return p.t > 0; });
+    if (Z.banner && --Z.banner.t <= 0) Z.banner = null;
+  }
+
+  // ================================================================ 1 コマ
+  function hasTalk(k) { var L2 = R.TALKS && R.TALKS[k]; return !!(L2 && L2.length && R.beginTalk); }
+  function clear() { R.bgm('clear'); G.state = 'clear'; G.stateT = 0; }
+  function step() {
+    var P, si, k;
+    Z.t++;
+    if (Z.speech && --Z.speech.t <= 0) Z.speech = null;
+    if (Z.speechCd > 0) Z.speechCd--;
+    if (Z.slashT > 0) Z.slashT--; if (Z.slashCd > 0) Z.slashCd--; if (Z.crossT > 0) Z.crossT--; if (Z.windT > 0) Z.windT--;
+    if (Z.flash > 0) Z.flash = Math.max(0, Z.flash - 0.03);
+    if (Z.shake > 0) Z.shake *= 0.85;
+    if (Z.state === 'count') { Z.cdT++; if (Z.cdT % 50 === 1 && Z.cdT < 150) R.snd('select'); if (Z.cdT === 150) { Z.state = 'play'; R.snd('start'); say('go', true, 90); } }
+    if (Z.state === 'play' || Z.state === 'goal' || Z.state === 'over' || Z.state === 'count') {
+      P = pz();
+      while (Z.ev < EVT.length && EVT[Z.ev].s * SEGL < P) { var e = EVT[Z.ev++]; if (Z.state === 'play') spawn(e); }
+      updCraft(); updFoes(); updShots(); updObs();
+    }
+    updFx();
+    P = pz(); si = P / SEGL;
+    if (Z.state === 'play') {
+      // 追っ手との距離
+      var beside = 0; Z.foes.forEach(function (e2) { if (e2.kind === 'chaser' && e2.st !== 'come' && !e2.leave) beside++; });
+      Z.lead = clamp(Z.lead + (Z.spd - 138) * 0.006 - beside * 0.12, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる
+      if (Z.lead < 130) { if (Z.t % 200 === 1) say('far', true, 80); }
+      if (Z.lead <= 0 && !R.Tarumi.debug.god) { Z.caught = true; Z.state = 'over'; Z.overT = 120; Z.crashT = 999; R.snd('deny'); say('caught', true, 110); }
+      for (k = SECS.length - 1; k > Z.sec; k--) if (si >= SECS[k].a) { Z.sec = k; ckpt = k; banner(SECS[k].name, SECS[k].sub, '#bff6ff'); R.snd('checkpoint'); if (k === 4) { R.bgm('boss'); } break; }
+      if (Z.t === 200) once('steer', true);
+      var ahead = segAt(P + 100 * SEGL);
+      if (ahead.closed && !segAt(P).closed) { if (!Z.warnT) { Z.warnT = 150; R.snd('siren'); say(ahead.zone === 3 ? 'pens' : 'closed', true, 100); } }
+      if (Z.warnT > 0) Z.warnT--;
+      if (Z.surf === 2 && segAt(P).zone === 2) once('sand'); if (Z.surf === 3) once('sea');
+      if (si > RAMP_I - 150) once('last', true);
+      if (si >= M.land + 6 && !Z.air) { Z.state = 'goal'; Z.endT = 80; Z.shots = []; Z.foes = []; Z.flash = 0.8; R.snd('finish'); banner('逃げ切った！', 'ESCAPED', '#ffe04a', 200); say('goal', true, 140); }
+    }
+    if (Z.state === 'goal' && Z.spd < 1.5 && --Z.endT <= 0) {
+      Z.state = 'done'; Z.scene = 'end';
+      if (hasTalk('tarumi_end')) R.beginTalk('tarumi_end', { mid: true, onEnd: clear }); else clear();
+    }
+    if (Z.state === 'over' && --Z.overT <= 0) { Z.state = 'lost'; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); }
+  }
+  function talkScene() {
+    var tk = G.talk, key = tk && tk.key; Z.sceneT++;
+    if (key === 'tarumi') { Z.scene = 'start'; if (evDone(tk, 'alarm') && !Z.sev.alarm) { Z.sev.alarm = Z.sceneT; R.snd('siren'); } if (evDone(tk, 'craft') && !Z.sev.craft) { Z.sev.craft = Z.sceneT; R.snd('whoosh'); } if (evDone(tk, 'ride') && !Z.sev.ride) { Z.sev.ride = Z.sceneT; R.snd('jump'); } }
+    else if (key === 'tarumi_end') { Z.scene = 'end'; if (evDone(tk, 'bottle') && !Z.sev.bottle) { Z.sev.bottle = Z.sceneT; R.snd('hoshi_get'); } }
+  }
+
+  // ================================================================ 絵（小さな物。1 回だけ作る）
+  function paintC(Wd, Hd, f) { var a = can(Wd, Hd); f(a[1]); return a[0]; }
+  function outline(c) {
+    var g2 = c.getContext('2d'), w = c.width, h = c.height, im = g2.getImageData(0, 0, w, h), d = im.data, o = new Uint8ClampedArray(d);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var q = (y * w + x) * 4; if (d[q + 3]) continue; if ((x > 0 && d[q - 1]) || (x < w - 1 && d[q + 7]) || (y > 0 && d[q - w * 4 + 3]) || (y < h - 1 && d[q + w * 4 + 3])) { o[q] = 18; o[q + 1] = 10; o[q + 2] = 28; o[q + 3] = 255; } }
+    im.data.set(o); g2.putImageData(im, 0, 0); return c;
+  }
+  function buildSmall() {
+    function R4(g2, c, x, y, w, h) { g2.fillStyle = c; g2.fillRect(x, y, w, h); }
+    SPR.truck = outline(paintC(40, 40, function (g2) {      // 帝国の輸送車（うしろ姿）
+      R4(g2, '#2a2430', 4, 4, 32, 28); R4(g2, '#3a3444', 6, 6, 28, 12); R4(g2, '#4a4458', 6, 6, 28, 2); R4(g2, '#1a1620', 6, 20, 28, 10); R4(g2, '#8a1c30', 8, 22, 24, 2);
+      R4(g2, '#ff3a4a', 6, 27, 5, 3); R4(g2, '#ff3a4a', 29, 27, 5, 3); R4(g2, '#ffd890', 17, 10, 6, 5); R4(g2, '#16141e', 6, 32, 8, 6); R4(g2, '#16141e', 26, 32, 8, 6); R4(g2, '#7af3ff', 12, 33, 16, 2);
+    }));
+    SPR.chaser = outline(paintC(34, 36, function (g2) {      // 追っ手の浮きバイク（うしろ姿）
+      R4(g2, '#3a3444', 13, 2, 8, 8); R4(g2, '#8a8e9a', 14, 3, 6, 3); R4(g2, '#ff3a4a', 15, 6, 4, 1); R4(g2, '#2a2430', 10, 10, 14, 12); R4(g2, '#5a2030', 11, 12, 12, 4);
+      R4(g2, '#4a4458', 3, 20, 28, 8); R4(g2, '#2a2430', 5, 22, 24, 6); R4(g2, '#ff3a4a', 6, 24, 6, 2); R4(g2, '#ff3a4a', 22, 24, 6, 2); R4(g2, '#ff9ab0', 8, 29, 4, 4); R4(g2, '#ff9ab0', 22, 29, 4, 4);
+    }));
+    SPR.shield = outline(paintC(34, 36, function (g2) { g2.drawImage(SPR.chaser, 0, 0); R4(g2, '#c8ccd8', 1, 8, 7, 16); R4(g2, '#e8ecf4', 2, 9, 2, 14); R4(g2, '#8a1c30', 3, 14, 4, 4); R4(g2, '#c8ccd8', 26, 8, 7, 16); R4(g2, '#e8ecf4', 27, 9, 2, 14); R4(g2, '#8a1c30', 27, 14, 4, 4); }));
+    SPR.gunner = outline(paintC(34, 36, function (g2) { g2.drawImage(SPR.chaser, 0, 0); R4(g2, '#16141e', 15, 0, 4, 8); R4(g2, '#fff4c0', 15, 0, 4, 2); }));
+    SPR.barr = outline(paintC(40, 16, function (g2) { for (var i = 0; i < 5; i++) { R4(g2, i % 2 ? '#ffd040' : '#2a2430', 2 + i * 7, 3, 7, 7); } R4(g2, '#4a4458', 4, 10, 3, 5); R4(g2, '#4a4458', 33, 10, 3, 5); R4(g2, '#ff3a4a', 18, 0, 4, 3); }));
+    SPR.mine = outline(paintC(16, 14, function (g2) { R4(g2, '#3a3444', 3, 5, 10, 7); R4(g2, '#5a5468', 4, 4, 8, 2); R4(g2, '#ff3a4a', 6, 1, 4, 3); R4(g2, '#16141e', 1, 8, 2, 2); R4(g2, '#16141e', 13, 8, 2, 2); }));
+    SPR.mine2 = outline(paintC(16, 14, function (g2) { R4(g2, '#3a3444', 3, 5, 10, 7); R4(g2, '#5a5468', 4, 4, 8, 2); R4(g2, '#ffe0e0', 6, 1, 4, 3); R4(g2, '#16141e', 1, 8, 2, 2); R4(g2, '#16141e', 13, 8, 2, 2); }));
+    SPR.cont = outline(paintC(40, 40, function (g2) { R4(g2, '#7a2030', 2, 2, 36, 36); for (var i = 0; i < 6; i++) R4(g2, '#5a1422', 5 + i * 6, 4, 2, 32); R4(g2, '#9a3040', 2, 2, 36, 3); R4(g2, '#e8d8c0', 14, 16, 12, 8); }));
+    SPR.drum = outline(paintC(14, 18, function (g2) { R4(g2, '#3a5a8a', 2, 2, 10, 14); R4(g2, '#5a7aaa', 2, 2, 10, 2); R4(g2, '#2a3a5a', 2, 8, 10, 1); R4(g2, '#ffd040', 4, 10, 6, 3); }));
+    SPR.boat = outline(paintC(44, 24, function (g2) { R4(g2, '#e8ecf4', 4, 12, 36, 7); R4(g2, '#2a6a9a', 4, 17, 36, 3); R4(g2, '#c8ccd8', 14, 4, 14, 8); R4(g2, '#3a5a7a', 16, 6, 10, 3); R4(g2, '#8a6a4a', 30, 1, 1, 11); R4(g2, '#ff7a3a', 6, 9, 5, 3); }));
+    SPR.tetra = outline(paintC(26, 22, function (g2) { g2.fillStyle = '#a8a8b0'; g2.beginPath(); g2.moveTo(13, 1); g2.lineTo(18, 10); g2.lineTo(25, 20); g2.lineTo(17, 20); g2.lineTo(13, 14); g2.lineTo(9, 20); g2.lineTo(1, 20); g2.lineTo(8, 10); g2.closePath(); g2.fill(); R4(g2, '#c8c8d0', 11, 3, 3, 8); R4(g2, '#88888e', 14, 12, 3, 6); }));
+    SPR.wall = outline(paintC(96, 26, function (g2) { R4(g2, '#4a4458', 0, 2, 96, 22); for (var i = 0; i < 8; i++) R4(g2, i % 2 ? '#ffd040' : '#2a2430', i * 12, 6, 12, 8); R4(g2, '#8a1c30', 0, 16, 96, 3); for (i = 0; i < 4; i++) R4(g2, (i % 2) ? '#ff3a4a' : '#ffe0e0', 8 + i * 26, 0, 4, 3); }));
+    SPR.arrow = outline(paintC(22, 22, function (g2) { R4(g2, '#ffd040', 1, 1, 20, 14); g2.fillStyle = '#16141e'; g2.beginPath(); g2.moveTo(5, 8); g2.lineTo(13, 8); g2.lineTo(13, 4); g2.lineTo(19, 8.5); g2.lineTo(13, 13); g2.lineTo(13, 9.5); g2.lineTo(5, 9.5); g2.closePath(); g2.fill(); R4(g2, '#6a6a74', 10, 15, 2, 7); }));
+    SPR.lamp = outline(paintC(10, 40, function (g2) { R4(g2, '#6a6a74', 6, 4, 2, 36); R4(g2, '#6a6a74', 1, 3, 7, 2); R4(g2, '#fff4c0', 0, 5, 4, 2); }));
+    SPR.post = paintC(4, 8, function (g2) { R4(g2, '#e8ecf4', 0, 0, 4, 8); R4(g2, '#ff7a3a', 0, 1, 4, 2); });
+    SPR.house = outline(paintC(44, 30, function (g2) { R4(g2, '#e8dcc8', 4, 12, 36, 16); g2.fillStyle = '#5a5a6a'; g2.beginPath(); g2.moveTo(0, 13); g2.lineTo(22, 1); g2.lineTo(44, 13); g2.closePath(); g2.fill(); R4(g2, '#6a4a3a', 10, 18, 6, 10); R4(g2, '#ffe8a0', 24, 16, 8, 6); }));
+    SPR.house2 = outline(paintC(50, 26, function (g2) { R4(g2, '#d8d0c0', 2, 10, 46, 14); R4(g2, '#7a4a3a', 0, 6, 50, 5); R4(g2, '#ffe8a0', 8, 14, 6, 5); R4(g2, '#ffe8a0', 22, 14, 6, 5); R4(g2, '#5a4a3a', 36, 14, 6, 10); }));
+    SPR.tree = outline(paintC(30, 40, function (g2) { R4(g2, '#5a4030', 13, 22, 4, 18); g2.fillStyle = '#2e5c2a'; g2.beginPath(); g2.arc(15, 14, 13, 0, PI * 2); g2.fill(); g2.fillStyle = '#3e7434'; g2.beginPath(); g2.arc(12, 11, 7, 0, PI * 2); g2.fill(); }));
+    SPR.crane = outline(paintC(50, 80, function (g2) { R4(g2, '#8a1c30', 20, 10, 5, 70); R4(g2, '#8a1c30', 2, 8, 46, 4); R4(g2, '#5a1422', 22, 0, 2, 10); g2.strokeStyle = '#5a1422'; g2.beginPath(); g2.moveTo(23, 1); g2.lineTo(46, 9); g2.moveTo(23, 1); g2.lineTo(4, 9); g2.stroke(); R4(g2, '#2a2430', 38, 12, 1, 20); R4(g2, '#4a4458', 35, 32, 7, 5); }));
+    SPR.stack = outline(paintC(60, 44, function (g2) { [['#7a2030', 0, 22], ['#2a4a6a', 20, 22], ['#4a4458', 40, 22], ['#2a4a6a', 10, 0], ['#7a2030', 30, 0]].forEach(function (q) { R4(g2, q[0], q[1], q[2], 20, 22); R4(g2, 'rgba(255,255,255,0.15)', q[1], q[2], 20, 2); R4(g2, 'rgba(0,0,0,0.25)', q[1] + 6, q[2] + 3, 1, 18); R4(g2, 'rgba(0,0,0,0.25)', q[1] + 13, q[2] + 3, 1, 18); }); }));
+    SPR.hill = paintC(160, 60, function (g2) { g2.fillStyle = '#2a4a34'; g2.beginPath(); g2.moveTo(0, 60); g2.quadraticCurveTo(30, 8, 70, 14); g2.quadraticCurveTo(110, 0, 160, 60); g2.closePath(); g2.fill(); g2.fillStyle = '#35603e'; g2.beginPath(); g2.moveTo(20, 60); g2.quadraticCurveTo(50, 24, 80, 28); g2.quadraticCurveTo(110, 20, 140, 60); g2.closePath(); g2.fill(); });
+    SPR.gate = outline(paintC(120, 50, function (g2) { R4(g2, '#4a4458', 2, 0, 8, 50); R4(g2, '#4a4458', 110, 0, 8, 50); R4(g2, '#8a1c30', 2, 2, 116, 10); R4(g2, '#ffe0e0', 30, 4, 60, 6); }));
+  }
+  function decorate() {
+    SEG.forEach(function (s) {
+      var i = s.i, z = s.zone;
+      if (s.gap) return;
+      if (i % 10 === 0) s.spr.push({ img: 'lamp', x: -1.16, w: 130 });
+      if (i % 4 === 0 && z !== 0) s.spr.push({ img: 'post', x: 1.06, w: 44 });
+      if (z === 0) { if (i % 26 === 4) s.spr.push({ img: 'stack', x: -2.3 - hash(i) * 0.8, w: 1000 }); if (i % 60 === 30) s.spr.push({ img: 'crane', x: 2.3, w: 900 }); if (i % 34 === 12) s.spr.push({ img: 'stack', x: 1.9, w: 700 }); }
+      else {
+        if (i % 14 === 3) s.spr.push({ img: hash(i * 3) < 0.5 ? 'house' : 'house2', x: -2.0 - hash(i) * 1.2, w: 760 });
+        if (i % 9 === 5) s.spr.push({ img: 'tree', x: -1.75 - hash(i * 7) * 2.2, w: 520 });
+        if (i % 40 === 0) s.spr.push({ img: 'hill', x: -6.5, w: 5200 });
+      }
+      if (s.closed && i % 20 === 0) s.spr.push({ img: 'arrow', x: 1.02, w: 300 });
+    });
+    for (var q = 1; q <= 100; q += 14) { for (var k2 = 0; k2 < SEG.length; k2++) if (SEG[k2].closed && !SEG[k2 - 1].closed && SEG[k2 - q]) SEG[k2 - q].spr.push({ img: 'arrow', x: -1.1, w: 320 }); }
+    if (SEG[RAMP_I - 2]) SEG[RAMP_I - 2].spr.push({ img: 'arrow', x: -1.1, w: 320 });
+  }
+  // 遠くの景色（横に長い帯。カーブで横へ流れる）: 夕方の湾・対岸の山なみ・桜島（右の奥。煙がたなびく）
+  function buildFar() {
+    var a = can(960, 80), g2 = a[1], x;
+    g2.fillStyle = '#5a4a78'; g2.beginPath(); g2.moveTo(0, 80);
+    for (x = 0; x <= 960; x += 8) g2.lineTo(x, 62 - Math.sin(x * 0.013) * 5 - Math.sin(x * 0.041 + 1) * 3 - hash(x) * 2);
+    g2.lineTo(960, 80); g2.closePath(); g2.fill();
+    // 桜島（北岳と南岳の、二つの肩を持つ大きな山。形は、写しではない）
+    [620].forEach(function (cx) {
+      g2.fillStyle = '#3e3460'; g2.beginPath(); g2.moveTo(cx - 150, 80); g2.quadraticCurveTo(cx - 90, 60, cx - 44, 24); g2.lineTo(cx - 26, 20); g2.quadraticCurveTo(cx - 6, 28, cx + 14, 26); g2.lineTo(cx + 34, 30); g2.quadraticCurveTo(cx + 90, 62, cx + 160, 80); g2.closePath(); g2.fill();
+      g2.fillStyle = '#54487a'; g2.beginPath(); g2.moveTo(cx - 44, 24); g2.lineTo(cx - 26, 20); g2.lineTo(cx - 40, 50); g2.lineTo(cx - 80, 62); g2.closePath(); g2.fill();
+      g2.fillStyle = 'rgba(232,220,232,0.75)'; for (var i = 0; i < 9; i++) { g2.beginPath(); g2.arc(cx + 22 + i * 9, 22 - i * 2.2 - Math.sin(i) * 2, 5 + i * 1.1, 0, PI * 2); g2.fill(); }
+    });
+    FAR = a[0];
+  }
+  // 浮き艇と三人（うしろから。2 倍の細かさ、112x112。下のまん中 (56, 108) = 艇の下の光が道に着く所）
+  var RP = { H: '#f0683a', h: '#ffa25a', d: '#b83a2a', P: '#e8408c', p: '#ff8ac0', q: '#a82866', B: '#2f5cf0', b: '#6a9cff', n: '#10249c', V: '#8a4ac8', v: '#c88aff', u: '#5a2a90', E: '#37e6ff',
+    S: '#ffd9b8', s: '#e0a888', D: '#2a1438', G: '#f0c050', g: '#9a7028', L: '#ff5ab8', l: '#ffc4e6', w: '#ffffff', C: '#d8f8ff', Y: '#ffd84a', y: '#fff0a0', o: '#c89a20', R: '#ff3a4a', r: '#ffb0b8', W: '#ffffff', x: '#d8e0f0', A: '#e83a3a', e: '#3a8a4a' };
+  var KURE = ['.....h...h.......', '....hHh.hHh..h...', '..h.hHHhHHHh.hH..', '..HhHHHHHHHHHHH..', '.hHHHhHHHHHHHHHh.', '.HHHhhHHHHHHHdHH.', 'hHHHhHHHHHHHHddHh', '.HHHHHHHHHHHHddH.', '.dHHHHHHHHHHddd..',
+    '..dHHdHHHdHHddd..', '...ddHdHHdHddd...', '....ddSSSSSdd....', '...pPPPPPPPPPp...', '..SpPPPPPPPPPqS..', '..SsqPPPPPPPqsS..', '...DqPPPPPPPqD...', '....qPPPPPPqq....'];
+  var AOI = ['.................', '.....bBBBBBn.....', '...bBBBBBBBBBn...', '..bBBBbBBBBBBBn..', '..BBBbBBEEBBBBn..', '.bBBbBBBbBnBBBBn.', '.BBBBBBBbBnBBBBn.', '.BBBBBBBbBnBBBnn.', '.nBBBBBBbBnBBBnn.', '..nBBBBBbBnBBnn..', '...nnBBBbBnBnn...',
+    '....nnSSbBnSn....', '...vVVVVbBnVVv...', '..SvVVVVbBnVVuS..', '..SsuVVVbBnVusS..', '...DuVVVbBnVuD...', '....uVVVbBnuu....'];
+  // ひなた（金色の長い髪・右にハイビスカスの髪飾り・白いフリルの服・赤い腰布）
+  var HINA = ['.......yy........', '....yYYYYYy.R.R..', '...yYYYYYYYYRrR..', '..yYYYyYYYYYeRRo.', '..YYYyYYYYYYYYYo.', '.yYYYYYYYYYYYYYo.', '.YYYYYYYYYYYYYYo.', '.YYYYyYYYYYYoYYo.', '.oYYYYYYYYYYoYYo.', '.oYYYYYYYYYYoYo..', '..oYYYoYYYoYYYo..',
+    '..oYYYSSSSSYYo...', '..oYxWWWWWWxYo...', '..SxWWWWWWWWxS...', '..SsWWWWWWWWsS...', '...DAAAAAAAAD....', '....AAAAAAAA.....', '...WWWWWWWWWW....', '...xWWxWWWxWx....'];
+  var SCYTHE = ['.gwwww......', '.GLlllww....', '.G.LLlllw...', '.G...LLllw..', '.G.....LLlw.', '.G......LLw.', '.G.......Lw.', '.G.......L..', '.G..........', '.G..........', '.G..........', '.G..........'];
+  var KATANA = ['.......w', '......wC', '......wC', '.....wC.', '.....wC.', '....wC..', '....wC..', '...wC...', '...wC...', '..GGG...', '..g.....', '.g......'];
+  function buildCraft() {
+    var out = {};
+    ['run', 'slash', 'hurt', 'solo'].forEach(function (st) {
+      out[st] = [0, 1].map(function (fr) {
+        var a = can(112, 112), g2 = a[1];
+        function rows(R2, x0, y0, s, flip) { for (var y = 0; y < R2.length; y++) for (var x = 0; x < R2[y].length; x++) { var ch = R2[y].charAt(flip ? R2[y].length - 1 - x : x), c = RP[ch]; if (c) { g2.fillStyle = c; g2.fillRect(x0 + x * s, y0 + y * s, s, s); } } }
+        function R4(c, x, y, w, h) { g2.fillStyle = c; g2.fillRect(x, y, w, h); }
+        // 艇のうしろ（黒い船体・紅い光の線・左右の噴射口・下の浮く光）
+        R4('#2a2430', 6, 64, 100, 26); R4('#3a3444', 10, 60, 92, 8); R4('#4a4458', 14, 58, 84, 3);
+        R4('#16141e', 10, 74, 92, 12); R4('#8a1c30', 12, 70, 88, 3); R4('#ff3a4a', 12, 71, 88, 1);
+        R4('#4a4458', 2, 70, 12, 16); R4('#4a4458', 98, 70, 12, 16); R4('#16141e', 4, 78, 8, 8); R4('#16141e', 100, 78, 8, 8);
+        R4('#e8d8c0', 46, 76, 20, 7); R4('#8a1c30', 50, 78, 12, 3);      // 帝国の札
+        R4(fr ? '#ff9ab0' : '#ffd0d8', 18, 92, 76, 3); R4('rgba(255,90,120,0.5)', 24, 95, 64, 3 + fr);
+        if (st !== 'solo') {
+          // 紅（左うしろ。大鎌）と 蒼（右うしろ。刀）
+          if (st === 'slash') { rows(SCYTHE, 0, 6, 3, true); rows(KATANA, 86, 6, 3, false); } else { rows(SCYTHE, 2, 26 + fr, 2, true); rows(KATANA, 92, 34, 2, false); }
+          rows(KURE, 6, 30 + (st === 'hurt' ? 4 : 0), 2); rows(AOI, 72, 30 + (st === 'hurt' ? 4 : 0), 2);
+        }
+        // ひなた（まん中。かじを持って立つ）
+        R4('#4a4458', 40, 50, 32, 4); R4('#c8ccd8', 38, 48, 4, 6); R4('#c8ccd8', 70, 48, 4, 6);
+        rows(HINA, 39, 14 + (st === 'hurt' ? 3 : 0) + (fr && st !== 'hurt' ? 0 : 0), 2);
+        outline(a[0]);
+        return a[0];
+      });
+    });
+    return out;
+  }
+  function build() {
+    course(); decorate(); buildSmall(); buildFar();
+    var a = can(W, H); cv = a[0]; gx = a[1];
+    var HB = window.REBELL_HIBI, SK = window.REBELL_SAKI;
+    function ld(src) { if (!src) return null; var im = new Image(); im.src = src; return im; }
+    FACE.hinata = ld(HB && HB.pics && (HB.pics.grin || HB.pics.smile)); FACE.saki = ld(SK && SK.pics && SK.pics.normal);
+    built = true;
+  }
+
+  // ================================================================ 描く
+  function project(p, camX, camY, camZ) {
+    p.c.x = -camX; p.c.y = p.w.y - camY; p.c.z = p.w.z - camZ;
+    p.s.scale = CD / p.c.z; p.s.x = Math.round(W / 2 + p.s.scale * p.c.x * W / 2); p.s.y = Math.round(H / 2 - p.s.scale * p.c.y * H / 2); p.s.w = p.s.scale * ROADW * W / 2;
+  }
+  function quad(g2, x1, y1, w1, x2, y2, w2, c) { g2.fillStyle = c; g2.beginPath(); g2.moveTo(x1 - w1, y1); g2.lineTo(x2 - w2, y2); g2.lineTo(x2 + w2, y2); g2.lineTo(x1 + w1, y1); g2.closePath(); g2.fill(); }
+  function quadAt(g2, x1, y1, a1, b1, x2, y2, a2, b2, c) { g2.fillStyle = c; g2.beginPath(); g2.moveTo(x1 + a1, y1); g2.lineTo(x2 + a2, y2); g2.lineTo(x2 + b2, y2); g2.lineTo(x1 + b1, y1); g2.closePath(); g2.fill(); }
+  // 区間の色: 海・山側・路肩・砂浜（港では岸壁）・道（明・暗）
+  var ZC = [
+    { sea: ['#3a5a8a', '#345280'], land: ['#4a4a58', '#44444f'], sh: ['#6a6a78', '#62626e'], sand: ['#8a8a96', '#80808c'], rd: ['#5a5a68', '#52525e'] },
+    { sea: ['#3e6a9a', '#386290'], land: ['#3a6a44', '#34603e'], sh: ['#7a8a5a', '#708052'], sand: ['#e8d8a8', '#dccb9a'], rd: ['#5e5e6c', '#565662'] },
+    { sea: ['#4278a6', '#3c709c'], land: ['#3a6a44', '#34603e'], sh: ['#7a8a5a', '#708052'], sand: ['#f0e0b0', '#e4d4a2'], rd: ['#5e5e6c', '#565662'] },
+    { sea: ['#3a70a0', '#346896'], land: ['#35603e', '#2f5638'], sh: ['#7a8a5a', '#708052'], sand: ['#e8d8a8', '#dccb9a'], rd: ['#5e5e6c', '#565662'] },
+    { sea: ['#4a6a9a', '#446290'], land: ['#3a6a44', '#34603e'], sh: ['#7a8a5a', '#708052'], sand: ['#e0d0a0', '#d4c492'], rd: ['#62626e', '#5a5a66'] }
+  ];
+  function drawSeg(g2, s, light) {
+    var p1 = s.p1.s, p2 = s.p2.s, zc = ZC[s.zone], k = light ? 0 : 1, hh = p1.y - p2.y + 1;
+    g2.fillStyle = zc.sea[k]; g2.fillRect(0, p2.y, W, hh);
+    if (s.gap) {      // 河口: 川の水。左に、落ちた橋のけた
+      g2.fillStyle = light ? '#4a82b0' : '#4278a6'; g2.fillRect(0, p2.y, W, hh);
+      quadAt(g2, p1.x, p1.y + 1, -p1.w * 1.5, -p1.w * 1.25, p2.x, p2.y, -p2.w * 1.5, -p2.w * 1.25, '#6a6a78');
+      return;
+    }
+    g2.fillStyle = zc.land[k]; g2.fillRect(0, p2.y, Math.max(0, Math.max(p1.x - p1.w * 1.5, p2.x - p2.w * 1.5)), hh);
+    quadAt(g2, p1.x, p1.y + 1, -p1.w * 1.56, -p1.w * 1.5, p2.x, p2.y, -p2.w * 1.56, -p2.w * 1.5, '#c8c8d0');      // 山側のへい
+    quadAt(g2, p1.x, p1.y + 1, -p1.w * 1.5, -p1.w, p2.x, p2.y, -p2.w * 1.5, -p2.w, zc.sh[k]);
+    quadAt(g2, p1.x, p1.y + 1, p1.w, p1.w * SAND, p2.x, p2.y, p2.w, p2.w * SAND, zc.sand[k]);
+    if (s.zone !== 0) quadAt(g2, p1.x, p1.y + 1, p1.w * (SAND - 0.05), p1.w * (SAND + 0.12 + (light ? 0.06 : 0)), p2.x, p2.y, p2.w * (SAND - 0.05), p2.w * (SAND + 0.12 + (light ? 0.06 : 0)), 'rgba(255,255,255,0.75)');      // 波打ちぎわ
+    else quadAt(g2, p1.x, p1.y + 1, p1.w * (SAND - 0.06), p1.w * SAND, p2.x, p2.y, p2.w * (SAND - 0.06), p2.w * SAND, '#ffd040');
+    quad(g2, p1.x, p1.y + 1, p1.w * 1.04, p2.x, p2.y, p2.w * 1.04, light ? '#f4f4f8' : '#c8c8d0');
+    quad(g2, p1.x, p1.y + 1, p1.w, p2.x, p2.y, p2.w, s.ramp ? (light ? '#b0a890' : '#a49c84') : s.closed ? (light ? '#4a4450' : '#423c48') : zc.rd[k]);
+    if (s.closed) { if (light) { quadAt(g2, p1.x, p1.y + 1, -p1.w * 0.7, -p1.w * 0.2, p2.x, p2.y, -p2.w * 0.6, -p2.w * 0.3, '#2a2430'); quadAt(g2, p1.x, p1.y + 1, p1.w * 0.1, p1.w * 0.6, p2.x, p2.y, p2.w * 0.2, p2.w * 0.5, '#6a6470'); } }
+    else if (s.ramp) { quad(g2, p1.x, p1.y + 1, p1.w * 0.5, p2.x, p2.y, p2.w * 0.5, (s.i + (Z.t >> 2)) % 2 ? '#ffd040' : '#ffe98a'); }
+    else if (light) { var lw1 = Math.max(1, p1.w / 50), lw2 = Math.max(1, p2.w / 50); [-1 / 3, 1 / 3].forEach(function (f) { quad(g2, p1.x + p1.w * f, p1.y, lw1, p2.x + p2.w * f, p2.y, lw2, 'rgba(244,244,248,0.8)'); }); }
+    // 夕日のきらめき（海の上）
+    if (light && s.zone !== 0) { var gx0 = Math.max(p1.x + p1.w * (SAND + 0.5), W * 0.62 + Z.bgX * 0.1 % 40); if (gx0 < W) { g2.fillStyle = 'rgba(255,210,150,0.35)'; g2.fillRect(gx0 + hash(s.i) * 60, p2.y, 30 + hash(s.i * 3) * 50, Math.max(1, hh >> 1)); } }
+  }
+  function fillBelow(g2, s) {
+    var p1 = s.p1.s, p2 = s.p2.s, k = (H + 2 - p1.y) / Math.max(1, p1.y - p2.y), x0 = p1.x + (p1.x - p2.x) * k, w0 = p1.w + (p1.w - p2.w) * k, zc = ZC[s.zone];
+    g2.fillStyle = zc.sea[1]; g2.fillRect(0, p1.y, W, H - p1.y + 2);
+    g2.fillStyle = zc.land[1]; g2.fillRect(0, p1.y, Math.max(0, Math.max(x0 - w0 * 1.5, p1.x - p1.w * 1.5)), H - p1.y + 2);
+    quadAt(g2, x0, H + 2, -w0 * 1.5, -w0, p1.x, p1.y, -p1.w * 1.5, -p1.w, zc.sh[1]);
+    quadAt(g2, x0, H + 2, w0, w0 * SAND, p1.x, p1.y, p1.w, p1.w * SAND, zc.sand[1]);
+    quad(g2, x0, H + 2, w0, p1.x, p1.y, p1.w, s.closed ? '#423c48' : zc.rd[1]);
+  }
+  function at(s, f, x, alt) {
+    var p1 = s.p1.s, p2 = s.p2.s, sc = lerp(p1.scale, p2.scale, f);
+    return { x: lerp(p1.x, p2.x, f) + sc * x * ROADW * W / 2, y: lerp(p1.y, p2.y, f) - sc * (alt || 0) * H / 2, sc: sc };
+  }
+  function spr(g2, img, wWorld, sx, sy, sc, clip, anchorY) {
+    if (!img || !img.width) return;
+    var dw = wWorld * sc * W / 2, dh = dw * img.height / img.width, dx = sx - dw / 2, dy = sy - dh * (anchorY === undefined ? 1 : anchorY);
+    if (dw < 0.6 || dw > (wWorld > 2000 ? 1400 : wWorld < 150 ? 40 : 460)) return;
+    var cut = Math.max(0, dy + dh - clip); if (cut >= dh) return;
+    var sh = img.height * (1 - cut / dh);
+    g2.drawImage(img, 0, 0, img.width, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh - cut));
+  }
+  function prog() { return clamp(pz() / GOAL, 0, 1); }
+  function sky(g2) {
+    var u = prog(), gr = g2.createLinearGradient(0, 0, 0, 140);
+    gr.addColorStop(0, '#3a3a7a'); gr.addColorStop(0.45, '#b0608a'); gr.addColorStop(0.8, '#ff9a5a'); gr.addColorStop(1, '#ffd890');
+    g2.fillStyle = gr; g2.fillRect(-4, -4, W + 8, 150);
+    var sx = 330 + ((Z.bgX * 0.5) % 960 + 960) % 960 * 0 + clamp(Z.bgX * 0.12, -120, 120), sy = 96 + u * 22;
+    var sg = g2.createRadialGradient(sx, sy, 0, sx, sy, 70); sg.addColorStop(0, 'rgba(255,250,220,0.95)'); sg.addColorStop(0.2, 'rgba(255,220,150,0.6)'); sg.addColorStop(1, 'rgba(255,160,90,0)'); g2.fillStyle = sg; g2.fillRect(sx - 80, sy - 80, 160, 160);
+    g2.fillStyle = '#fff4d0'; g2.beginPath(); g2.arc(sx, sy, 11, 0, PI * 2); g2.fill();
+    for (var i = 0; i < 6; i++) { var cx = ((i * 190 + Z.bgX * 0.3 + Z.t * 0.03) % 1200 + 1200) % 1200 - 200, cy = 22 + (i % 3) * 16; g2.fillStyle = 'rgba(255,190,160,0.5)'; g2.fillRect(cx, cy, 70 + (i % 2) * 40, 3); g2.fillRect(cx + 14, cy + 3, 50, 2); }
+    if (FAR) { var ox = ((Z.bgX * 0.6) % 960 + 960) % 960; g2.drawImage(FAR, -ox, 60); g2.drawImage(FAR, 960 - ox, 60); }
+  }
+  var BK = {};
+  function bucket(list, f) { var b0 = Math.floor(Z.pos / SEGL); list.forEach(function (o) { var i = Math.floor(o.z / SEGL); if (i < b0 || i >= b0 + DRAWD) return; (BK[i] || (BK[i] = [])).push(f(o)); }); }
+  function drawThing(g2, s, q, clip) {
+    var o = q.o, f = clamp((o.z - s.i * SEGL) / SEGL, 0, 1), p, t = Z.t;
+    if (q.t === 'obs') {
+      p = at(s, f, o.x, 0);
+      if (o.kind === 'pen') {      // 養殖のいけす（水の上の、浮きで囲んだ輪）
+        var rw = 0.36 * p.sc * ROADW * W / 2, rh = Math.max(1.5, rw * 0.22); if (rw < 1 || p.y > clip) return;
+        g2.strokeStyle = '#2a2a34'; g2.lineWidth = Math.max(1, rw * 0.08); g2.beginPath(); g2.ellipse(p.x, p.y, rw, rh, 0, 0, PI * 2); g2.stroke();
+        g2.fillStyle = 'rgba(20,50,80,0.45)'; g2.beginPath(); g2.ellipse(p.x, p.y, rw * 0.9, rh * 0.85, 0, 0, PI * 2); g2.fill();
+        for (var i = 0; i < 10; i++) { var a = i / 10 * PI * 2; g2.fillStyle = i % 2 ? '#ff7a3a' : '#ffd040'; g2.fillRect(p.x + Math.cos(a) * rw - rw * 0.05, p.y + Math.sin(a) * rh - rw * 0.09, Math.max(1, rw * 0.1), Math.max(1, rw * 0.1)); }
+        return;
+      }
+      if (o.kind === 'wall') { spr(g2, SPR.wall, ROADW * 2.6, p.x, p.y, p.sc, clip); return; }
+      var img = o.kind === 'mine' ? ((t >> 3) % 2 ? SPR.mine : SPR.mine2) : SPR[o.kind], ww = { truck: 560, barr: 620, mine: 260, cont: 640, drum: 240, boat: 640, tetra: 520 }[o.kind] || 400;
+      if (o.kind === 'truck' && Z.slip > 0 && Math.abs(o.x - Z.x) < 0.3) { g2.globalAlpha = 0.5; g2.fillStyle = '#bff6ff'; var pw = 280 * p.sc * W / 2; g2.fillRect(p.x - pw, p.y - 2, pw * 2, 2); g2.globalAlpha = 1; }
+      spr(g2, img, ww, p.x, p.y, p.sc, clip);
+    } else if (q.t === 'foe') {
+      p = at(s, f, o.x, 20);
+      if (o.flash > 0 && (t >> 1) % 2) { g2.globalAlpha = 0.6; g2.fillStyle = '#ff3a4a'; var fw = 300 * p.sc * W / 2; g2.fillRect(p.x - fw, p.y - fw * 1.8, fw * 2, fw * 1.9); g2.globalAlpha = 1; }
+      spr(g2, o.kind === 'gunner' ? SPR.gunner : o.shield ? SPR.shield : SPR.chaser, 480, p.x, p.y, p.sc, 9999);
+    } else if (q.t === 'shot') {
+      p = at(s, f, o.x, 50); var r0 = Math.max(1.5, 60 * p.sc * W / 2);
+      g2.fillStyle = 'rgba(255,240,170,0.5)'; g2.beginPath(); g2.arc(p.x, p.y, r0 * 1.8, 0, PI * 2); g2.fill(); g2.fillStyle = '#ffffff'; g2.beginPath(); g2.arc(p.x, p.y, r0, 0, PI * 2); g2.fill();
+    } else if (q.t === 'fx') {
+      p = at(s, f, o.x, o.alt);
+      if (o.k === 'spark') { g2.fillStyle = o.c; var z2 = Math.max(1, 30 * p.sc * W / 2); g2.fillRect(p.x, p.y, z2, z2); }
+      else if (o.k === 'boom') { var u = o.t / o.T, rr = (o.big ? 520 : 320) * p.sc * W / 2 * (0.3 + u); g2.globalAlpha = 1 - u; g2.fillStyle = u < 0.3 ? '#ffffff' : u < 0.6 ? '#ffd040' : '#ff7a3a'; g2.beginPath(); g2.arc(p.x, p.y - rr * 0.4, rr, 0, PI * 2); g2.fill(); g2.globalAlpha = 1; }
+    }
+  }
+  var ZB = null;
+  function draw() {
+    var g2 = gx, P = Z.pos, base = segAt(P), bp = (P % SEGL) / SEGL, ply = roadY(pz()), camY = ply + CAMH + Z.alt * 0.5, x = 0, dx = -(base.curve * bp), maxy = H, n, s;
+    CD = CAMD * (1 - 0.26 * clamp((Z.spd - 80) / 130, 0, 1));
+    var shx = Z.shake > 0.5 ? (Math.random() - 0.5) * Z.shake : 0, shy = Z.shake > 0.5 ? (Math.random() - 0.5) * Z.shake : 0;
+    if ((Z.boostT > 0 || Z.turbo) && Z.state === 'play') { shx += (Math.random() - 0.5) * 1.5; shy += (Math.random() - 0.5) * 1.5; }
+    g2.setTransform(1, 0, 0, 1, Math.round(shx), Math.round(shy)); g2.imageSmoothingEnabled = false; g2.globalAlpha = 1;
+    sky(g2);
+    g2.fillStyle = ZC[base.zone].sea[1]; g2.fillRect(-4, 138, W + 8, H);
+    var camX = Z.x * ROADW, list = [];
+    for (n = 0; n < DRAWD; n++) {
+      s = SEG[base.i + n]; if (!s) break;
+      project(s.p1, camX - x, camY, P); project(s.p2, camX - x - dx, camY, P);
+      x += dx; dx += s.curve;
+      s.clip = maxy; list.push(s);
+      if (s.p1.c.z <= CD || s.p2.s.y >= s.p1.s.y || s.p2.s.y >= maxy) continue;
+      if (maxy === H && s.p1.s.y < H) fillBelow(g2, s);
+      drawSeg(g2, s, Math.floor(s.i / RUMBLE) % 2 === 0);
+      maxy = s.p2.s.y;
+    }
+    BK = {};
+    bucket(Z.obs, function (o) { return { t: 'obs', o: o }; }); bucket(Z.foes, function (o) { return { t: 'foe', o: o }; });
+    bucket(Z.shots, function (o) { return { t: 'shot', o: o }; }); bucket(Z.fx, function (o) { return { t: 'fx', o: o }; });
+    for (n = list.length - 1; n >= 0; n--) {
+      s = list[n]; if (s.p1.c.z <= CD) continue;
+      var clip = s.clip;
+      s.spr.forEach(function (d) { var q = at(s, 0, d.x, 0); spr(g2, SPR[d.img], d.w, q.x, q.y, q.sc, d.img === 'hill' ? 9999 : clip); });
+      (BK[s.i] || []).forEach(function (q) { drawThing(g2, s, q, clip); });
+    }
+    g2.fillStyle = 'rgba(255,120,70,0.10)'; g2.fillRect(-4, -4, W + 8, H + 8);      // 夕方の光
+    g2.setTransform(1, 0, 0, 1, 0, 0);
+    var zb = clamp((Z.spd - VMAX * 0.98) / (VTURBO - VMAX * 0.98), 0, 1);
+    if (zb > 0.04 && (Z.state === 'play' || Z.state === 'goal')) {
+      if (!ZB) ZB = can(W, H);
+      ZB[1].clearRect(0, 0, W, H); ZB[1].drawImage(cv, 0, 0);
+      var zx = W / 2, zy = H * 0.44;
+      for (var q = 1; q <= 3; q++) { var zm = 1 + zb * 0.03 * q; g2.globalAlpha = 0.24 * zb; g2.drawImage(ZB[0], zx - zx * zm, zy - zy * zm, W * zm, H * zm); }
+      g2.globalAlpha = 1;
+    }
+  }
+  function drawCraft(F, SCALE) {
+    if (!CRAFT) CRAFT = buildCraft();
+    var fast = Z.spd > VMAX * 0.7 && (Z.state === 'play' || Z.state === 'goal'), i, t = Z.t + Z.idleT;
+    F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    if (fast) {
+      var u0 = clamp((Z.spd - VMAX * 0.7) / (VTURBO - VMAX * 0.7), 0, 1), hot = Z.boostT > 0 || Z.turbo, n = Math.round(6 + u0 * 34 + (Z.windT > 0 ? 10 : 0)), L = 14 + u0 * 70;
+      for (i = 0; i < n; i++) {
+        var a = hash(i * 7 + (t >> 1) * 13) * PI * 2, r1 = 70 + hash(i * 3 + t) * 150;
+        if (Z.windT > 0 && i >= n - 10) a = (i % 2 ? 0 : PI) + (hash(i + t) - 0.5) * 0.5;
+        F.strokeStyle = hot ? 'rgba(255,170,190,' + (0.35 + u0 * 0.45) + ')' : 'rgba(255,255,255,' + (0.18 + u0 * 0.4) + ')'; F.lineWidth = hash(i * 11 + t) < 0.25 ? 2 : 1;
+        F.beginPath(); F.moveTo(240 + Math.cos(a) * r1, 118 + Math.sin(a) * r1 * 0.62); F.lineTo(240 + Math.cos(a) * (r1 + L), 118 + Math.sin(a) * (r1 + L) * 0.62); F.stroke();
+      }
+    }
+    F.restore();
+    var start = Z.scene === 'start' && Z.state === 'ready', riders = !start || !!Z.sev.ride;
+    var UP = G.state === 'talk' ? 56 : 0;      // 会話のあいだは、下が会話の枠でかくれるので、上へずらす
+    if (start && !Z.sev.craft) { drawStand(F, SCALE, 200, 196); return; }
+    if (Z.inv > 0 && (Z.inv >> 2) % 2 && Z.crashT <= 0 && Z.state === 'play') return;
+    var st = !riders ? 'solo' : Z.crashT > 0 || Z.state === 'over' || Z.state === 'lost' ? 'hurt' : Z.slashT > 0 ? 'slash' : 'run';
+    var fr = CRAFT[st][(t >> 2) % 2], bob = Math.sin(t * 0.2) * 1.2;
+    var gy = H / 2 + (CD / PZ) * (CAMH - Z.alt * 0.5) * H / 2;
+    var X = 240, Y = Math.min(266, gy - 8) + bob - UP, slide = start ? clamp(1 - (Z.sceneT - Z.sev.craft) / 40, 0, 1) : 0;
+    F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.imageSmoothingEnabled = false;
+    F.fillStyle = 'rgba(0,0,0,0.3)'; F.beginPath(); F.ellipse(X - slide * 300, Math.min(268, H / 2 + (CD / PZ) * CAMH * H / 2 - 2) - UP, Math.max(8, 30 - Z.alt * 0.03), 4, 0, 0, PI * 2); F.fill();
+    if (Z.surf === 3 && !Z.air && Z.spd > 30) { F.fillStyle = 'rgba(255,255,255,0.8)'; for (i = 0; i < 8; i++) F.fillRect(X - 44 + hash(i + t) * 88, Y - 6 - hash(i * 3 + t) * 14, 2, 2); F.fillStyle = 'rgba(255,255,255,0.5)'; F.fillRect(X - 46, Y - 3, 16, 2); F.fillRect(X + 30, Y - 3, 16, 2); }
+    if (Z.surf === 2 && !Z.air && Z.spd > 30 && segAt(pz()).zone !== 0) { F.fillStyle = 'rgba(240,224,176,0.8)'; for (i = 0; i < 6; i++) F.fillRect(X - 40 + hash(i + t) * 80, Y - 4 - hash(i * 5 + t) * 8, 2, 2); }
+    F.translate(X - slide * 300, Y); F.rotate(Z.lean + (Z.crashT > 0 && Z.crashT < 900 ? Math.sin(Z.crashT / 3) * 0.25 : 0));
+    var jet = (Z.turbo && Z.state === 'play') || Z.boostT > 0;
+    if (jet && Z.crashT <= 0) { F.globalAlpha = 0.22; F.drawImage(fr, -38, -72, 76, 76); F.globalAlpha = 1; }
+    F.drawImage(fr, -35, -68, 70, 70);
+    if (jet) { var jl = 8 + (t % 3) * 2 + (Z.boostT > 0 ? 6 : 0); F.fillStyle = (t >> 1) % 2 ? '#ff9ab0' : '#ffffff'; F.fillRect(-33, -18, 5, jl); F.fillRect(28, -18, 5, jl); }
+    F.restore();
+    if (start && Z.sev.craft && !Z.sev.ride) drawStand(F, SCALE, 330, 198);
+    F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    if (Z.slashT > 0) {
+      var k = 1 - Z.slashT / 12;
+      F.strokeStyle = 'rgba(255,79,176,' + (1 - k * 0.6) + ')'; F.lineWidth = 3; F.beginPath(); F.ellipse(240 - 38, Y - 40, 40 + k * 30, 22 + k * 8, 0, PI * 0.6, PI * 1.5); F.stroke();
+      F.strokeStyle = 'rgba(55,230,255,' + (1 - k * 0.6) + ')'; F.beginPath(); F.ellipse(240 + 38, Y - 40, 40 + k * 30, 22 + k * 8, 0, PI * 1.5, PI * 2.4); F.stroke();
+    }
+    if (Z.crossT > 0) {
+      var q = 1 - Z.crossT / 50;
+      F.lineWidth = 8 * (1 - q) + 1; F.strokeStyle = 'rgba(255,79,176,' + (1 - q) + ')'; F.beginPath(); F.moveTo(60 - q * 40, 30); F.lineTo(420 + q * 40, 230); F.stroke();
+      F.strokeStyle = 'rgba(55,230,255,' + (1 - q) + ')'; F.beginPath(); F.moveTo(420 + q * 40, 30); F.lineTo(60 - q * 40, 230); F.stroke();
+    }
+    if (Z.flash > 0) { F.fillStyle = 'rgba(255,255,255,' + Z.flash + ')'; F.fillRect(0, 0, W, H); }
+    if (Z.lead < 130 && Z.state === 'play') { var va = (1 - Z.lead / 130) * (0.25 + 0.1 * Math.sin(t * 0.3)); var vg = F.createRadialGradient(240, 135, 120, 240, 135, 290); vg.addColorStop(0, 'rgba(255,40,70,0)'); vg.addColorStop(1, 'rgba(255,40,70,' + va + ')'); F.fillStyle = vg; F.fillRect(0, 0, W, H); }
+    F.restore();
+  }
+  // はじめの会話: 艇に乗る前の 紅・蒼（と咲）が、道ばたに立つ
+  function drawStand(F, SCALE, x, y) {
+    var t = Z.sceneT; F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.imageSmoothingEnabled = false;
+    if (R.frame && R.drawFrame) { R.drawFrame(F, R.frame('kurenai', 'idle', (t >> 4) % 4), x, y, 0.5, -1); R.drawFrame(F, R.frame('aoi', 'idle', ((t >> 4) + 2) % 4), x + 22, y + 2, 0.5, -1); }
+    F.restore();
+  }
+
+  // ================================================================ HUD（1920x1080）
+  function bar(g2, x, y, w, h, v, c1, c2) {
+    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
+    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
+    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
+  }
+  function faceBox(g2, who, x, y, w, h) {
+    var U = R.UI, im = FACE[who];
+    if (im && im.complete && im.naturalWidth) { g2.fillStyle = '#1a1030'; g2.fillRect(x, y, w, h); var sw = im.naturalWidth * 0.8, sh = sw * h / w; g2.drawImage(im, (im.naturalWidth - sw) / 2, Math.max(0, (im.naturalHeight - sh) * 0.3), sw, Math.min(sh, im.naturalHeight), x, y, w, h); }
+    else if (U.drawFace && (who === 'kurenai' || who === 'aoi')) U.drawFace(g2, who, 'normal', 'hud', x, y, w, h);
+    else { g2.fillStyle = '#3a2030'; g2.fillRect(x, y, w, h); }
+  }
+  function drawHud(g2) {
+    var U = R.UI, t = Z.t + Z.idleT, i;
+    if (G.state === 'talk') return;
+    // 左上: 艇の傷み・電池・紅蒼交錯
+    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 10, 520, 150); g2.strokeStyle = '#ffd84a'; g2.lineWidth = 3; g2.strokeRect(16, 10, 520, 150);
+    U.T(g2, '浮き艇', 34, 52, 26, '#ffffff', 'left', U.font, '#120a30', 4); bar(g2, 150, 32, 300, 20, Z.hp / 100, Z.hp < 35 ? '#ff4a5e' : '#5aff8a', Z.hp < 35 ? '#ff9a6a' : '#b8ffd0'); U.T(g2, '' + Math.ceil(Z.hp), 466, 52, 24, '#ffffff', 'left', U.font, '#120a30', 4);
+    U.T(g2, '電池', 34, 96, 26, '#ffffff', 'left', U.font, '#120a30', 4); bar(g2, 150, 76, 300, 20, Z.bat / 100, '#ff9ab0', '#ffe0e8');
+    U.T(g2, '交錯', 34, 140, 26, Z.cross >= 100 ? ((t >> 3) % 2 ? '#ffffff' : '#ff4fb0') : '#ffffff', 'left', U.font, '#120a30', 4); bar(g2, 150, 120, 300, 20, Z.cross / 100, '#ff4fb0', '#37e6ff');
+    U.T(g2, '薬 ' + ((G.pl && G.pl.potions) || 0), 466, 140, 22, '#9dffb0', 'left', U.font, '#120a30', 4);
+    // 右上: 区間・道のり・追っ手との距離
+    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1260, 10, 646, 150); g2.strokeStyle = '#bff6ff'; g2.lineWidth = 2; g2.strokeRect(1260, 10, 646, 150);
+    U.T(g2, SECS[Z.sec].name, 1280, 52, 32, '#bff6ff', 'left', U.MIN || U.font, '#120a30', 5);
+    g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1280, 72, 606, 8); g2.fillStyle = '#ffd84a'; g2.fillRect(1280, 72, 606 * prog(), 8);
+    for (i = 1; i < SECS.length; i++) { g2.fillStyle = '#ffffff'; g2.fillRect(1280 + 606 * (SECS[i].a * SEGL / GOAL) - 1, 66, 3, 20); }
+    g2.fillStyle = '#ffffff'; g2.beginPath(); g2.arc(1280 + 606 * prog(), 76, 9, 0, PI * 2); g2.fill(); g2.fillStyle = '#ff3a4a'; g2.beginPath(); g2.arc(1280 + 606 * prog(), 73, 4, 0, PI * 2); g2.fill();
+    var low = Z.lead < 130;
+    U.T(g2, '追っ手との距離', 1280, 138, 24, low ? ((t >> 3) % 2 ? '#ff5a6a' : '#ffffff') : '#ffffff', 'left', U.font, '#120a30', 4);
+    bar(g2, 1500, 118, 280, 20, Z.lead / 600, low ? '#ff4a5e' : '#7af3ff', low ? '#ff9a6a' : '#e0fbff'); U.T(g2, Math.round(Z.lead) + ' m', 1886, 138, 24, '#ffffff', 'right', U.font, '#120a30', 4);
+    // 右下: 速さ
+    var kmh = Math.round(Z.spd * 2.6);
+    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1640, 930, 266, 130); g2.strokeStyle = '#ffd84a'; g2.lineWidth = 2; g2.strokeRect(1640, 930, 266, 130);
+    U.T(g2, '' + kmh, 1820, 1016, 76, Z.turbo || Z.boostT > 0 ? '#ff9ab0' : '#ffffff', 'right', U.MIN || U.font, '#120a30', 8); U.T(g2, 'km/h', 1894, 1016, 22, '#ffd84a', 'right', U.font, '#120a30', 4);
+    U.T(g2, ['道', '路肩', segAt(pz()).zone === 0 ? '岸壁' : '砂浜', '海の上', '', 'ふさがれた道'][Z.surf] || '', 1894, 1048, 22, '#bff6ff', 'right', U.font, '#120a30', 4);
+    // うしろの知らせ（追っ手・灯の弾が、うしろのどこにいるか）
+    var P = pz();
+    Z.foes.forEach(function (e) { var dz = e.z - P; if (dz > -400) return; var X = clamp(960 + (e.x - Z.x) * 560, 120, 1800), a2 = clamp(1 + dz / 3000, 0.25, 1); g2.globalAlpha = a2; g2.fillStyle = e.kind === 'gunner' ? '#ffe98a' : '#ff5a6a'; g2.beginPath(); g2.moveTo(X, 1040); g2.lineTo(X - 26, 1074); g2.lineTo(X + 26, 1074); g2.closePath(); g2.fill(); g2.globalAlpha = 1; });
+    Z.shots.forEach(function (s) { var dz = s.z - P; if (dz > 0) return; var X = clamp(960 + (s.x - Z.x) * 560, 120, 1800); g2.fillStyle = (t >> 2) % 2 ? '#ffffff' : '#ffe98a'; g2.fillRect(X - 5, 980, 10, 90); U.T(g2, '！', X, 972, 40, '#ffe98a', 'center', U.font, '#120a30', 6); });
+    if (Z.warnT > 0 && (t >> 3) % 2) { U.T(g2, '▶▶　浜へ　▶▶', 960, 560, 60, '#ffd040', 'center', U.MIN || U.font, '#120a30', 8); }
+    if (Z.state === 'count') { var c = 3 - Math.floor(Z.cdT / 50); U.T(g2, c > 0 ? '' + c : 'GO!', 960, 470, 160, '#ffe04a', 'center', U.MIN || U.font, '#120a30', 14); }
+    Z.pops.forEach(function (q) { g2.globalAlpha = Math.min(1, q.t / 12); U.T(g2, q.s, q.x, q.y, q.big ? 52 : 36, q.c, 'center', U.font, '#120a30', 7); g2.globalAlpha = 1; });
+    // 左下: 操作（はじめだけ）
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 800)) && !Z.paused) {
+      var rows = I.touchOn ? [['加速', 'いつも（自動）'], ['減速', '減速'], ['かじ', '◀ ▶'], ['ホップ', '跳ぶ'], ['斬る（紅が左・蒼が右）', '斬る'], ['ブースト', 'ターボ'], ['紅蒼交錯', '交錯'], ['修理', '薬']]
+        : I.usePad ? [['加速／減速', '↑ ／ ↓'], ['かじ', '← →'], ['ホップ', 'A'], ['斬る（紅が左・蒼が右）', 'X'], ['ブースト', 'B / RT'], ['紅蒼交錯', 'Y'], ['修理', '薬']]
+        : [['加速／減速', '↑ ／ ↓'], ['かじ', '← →'], ['ホップ（低い柵・機雷）', 'Space'], ['斬る（紅が左・蒼が右）', 'J'], ['ブースト（電池）', 'Shift / L'], ['紅蒼交錯', 'F'], ['修理', '1']];
+      g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 1040 - rows.length * 38, 560, 26 + rows.length * 38);
+      rows.forEach(function (r2, n) { var y = 1078 - (rows.length - n) * 38 + 10; U.T(g2, r2[0], 36, y, 24, '#ffffff', 'left', U.font, '#120a30', 4); U.T(g2, r2[1], 556, y, 24, '#bff6ff', 'right', U.font, '#120a30', 4); });
+    }
+    if (Z.banner) {
+      var B2 = Z.banner, u2 = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u2 * 8), sl = (1 - Math.min(1, u2 * 6)) * 300;
+      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 350, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 350, 1920, 4); g2.fillRect(0, 476, 1920, 4);
+      U.T(g2, B2.s, 960 + sl, 436, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 468, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
+    }
+    if (Z.speech) {
+      var Sp = Z.speech; g2.globalAlpha = Math.min(1, Sp.t / 12); g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(460, 178, 1000, 110); g2.strokeStyle = COL[Sp.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(460, 178, 1000, 110);
+      faceBox(g2, Sp.who, 476, 190, 120, 86);
+      U.T(g2, NM[Sp.who] || '', 620, 220, 30, COL[Sp.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, Sp.text, 620, 268, Sp.text.length > 24 ? 28 : 32, '#ffffff', 'left', U.font, '#120a30', 5); g2.globalAlpha = 1;
+    }
+    if (Z.state === 'over' || Z.state === 'lost') U.T(g2, Z.caught ? 'つかまった……' : '艇が、こわれた……', 960, 540, 64, '#ff9ab0', 'center', U.MIN || U.font, '#120a30', 9);
+    if (Z.paused && !R.drawPauseMenu) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 520, 90, '#ffffff', 'center', U.font, '#3a1470', 10); }
+  }
+
+  // ================================================================ 入口
+  R.Tarumi = {
+    pad: 'race',      // タッチの並びは、開聞岳と同じ（◀▶ かじ・▼ 減速・斬る・跳ぶ・ターボ・交錯・薬。加速はいつも）
+    on: function () { return !!Z && !!G.S && G.S.shooter === 'tarumi'; },
+    paused: function () { return !!(Z && Z.paused); },
+    start: function (fromCheckpoint, talkKey) {
+      if (!built) build();
+      rng = seedN === null ? Math.random : R.rng(seedN);
+      var fromCk = !!fromCheckpoint;
+      G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+      if (!fromCk) ckpt = 0;
+      if (fromCk && !ckpt && G.stg) G.stg.time = 0;
+      Z = newZ();
+      if (fromCk && ckpt) { Z.sec = ckpt; Z.pos = SECS[ckpt].a * SEGL - PZ; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[ckpt].a) Z.ev++; while (Z.ob < OBS0.length && OBS0[Z.ob].z < SECS[ckpt].a * SEGL + 3000) Z.ob++; Z.lead = 320; Z.said = { steer: 1, chaser: 1, ram: 1, truck: 1, gunner: 1 }; }
+      G.state = 'shoot'; G.stateT = 0;
+      var go = function () { G.state = 'shoot'; Z.state = 'count'; Z.cdT = 0; Z.scene = ''; R.bgm(ckpt >= 4 ? 'boss' : ((G.S && G.S.bgm) || 'nagisa')); };
+      if (!fromCk && talkKey && hasTalk(talkKey)) { Z.state = 'ready'; Z.scene = 'start'; R.bgm('misaki'); R.beginTalk(talkKey, { mid: true, onEnd: go }); } else go();
+    },
+    stop: function () { Z = null; if (R.engine) R.engine(0); },
+    update: function () {
+      if (G.fadeDir) { G.fade = clamp(G.fade + G.fadeDir * 0.04, 0, 1); if (G.fade === 0 || G.fade === 1) G.fadeDir = 0; }
+      G.t++;
+      if (!Z) return;
+      if (I.hit.pause && (Z.state === 'play' || Z.state === 'count' || Z.paused)) { Z.paused = !Z.paused; R.snd('select'); } else if (Z.paused && I.hit.ok) { Z.paused = false; R.snd('select'); }
+      if (Z.paused) { if (R.engine) R.engine(0); return; }
+      if (Z.slowT > 0) { Z.slowT--; if (Z.slowT % 2) return; }
+      step();
+      if (G.state === 'shoot' && Z.state === 'play') { G.time++; if (G.stg) G.stg.time++; }
+      if (R.engine) R.engine(Z.state === 'play' ? 1 : Z.state === 'count' ? 0.55 : Z.state === 'goal' && Z.spd > 3 ? 0.8 : 0, Z.spd, Z.boostT > 0 || Z.turbo ? 1 : 0);
+    },
+    idle: function () { if (!Z) return; Z.idleT++; talkScene(); updFx(); if (R.engine) R.engine(0); },
+    draw: function (F, SCALE) {
+      if (!Z) return;
+      draw();
+      F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
+      F.drawImage(cv, 0, 0, W * SCALE, H * SCALE);
+      drawCraft(F, SCALE);
+    },
+    drawHud: function (g2) { if (Z) drawHud(g2); },
+    grade: function () {
+      var s = G.stg || {}, sec = (s.time || 0) / 60, retry = s.retry || 0, k = Z ? Z.kills : 0, n = Z ? Z.slipN : 0, h = Z ? Z.hits : 0;
+      var tp = sec <= 118 ? 3 : sec <= 135 ? 2 : sec <= 160 ? 1 : 0, kp = k >= 16 ? 3 : k >= 11 ? 2 : k >= 6 ? 1 : 0, np = n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+      var hp = Math.max(0, (h <= 4 ? 3 : h <= 9 ? 2 : h <= 15 ? 1 : 0) - retry), total = tp + kp + np + hp, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
+      return { rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), tp], ['ふりきった追っ手', k + ' 台', kp], ['スリップストリーム', n + ' 回', np], ['被弾', h + ' 回' + (retry ? '（やり直し ' + retry + '）' : ''), hp]], total: total, rank: total >= 11 ? 'S' : total >= 8 ? 'A' : total >= 5 ? 'B' : total >= 3 ? 'C' : 'D' };
+    },
+    // 確認用
+    state: function () { return Z ? { t: Z.t, state: Z.state, sec: Z.sec, ckpt: ckpt, seg: Math.floor(pz() / SEGL), x: +Z.x.toFixed(2), alt: Math.round(Z.alt), air: Z.air, spd: Math.round(Z.spd), hp: Z.hp, bat: Math.round(Z.bat), cross: Z.cross, lead: Math.round(Z.lead), kills: Z.kills, hits: Z.hits, slipN: Z.slipN, surf: Z.surf, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, caught: Z.caught, why: Z.why, scene: Z.scene, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused } : null; },
+    seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
+    debug: { god: false, sec: function (i) { if (!Z) return; ckpt = i; Z.sec = i; Z.pos = SECS[i].a * SEGL - PZ; Z.obs = []; Z.foes = []; Z.shots = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; Z.ev = 0; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[i].a) Z.ev++; }, warp: function (seg) { if (!Z) return; Z.pos = seg * SEGL - PZ; Z.obs = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; } },
+    core: { z: function () { return Z; }, pz: function () { return pz(); }, seg: function (z) { return segAt(z); }, SECS: SECS, SAY: SAY, M: M, consts: function () { return { SEGL: SEGL, LANE: LANE, WALL: WALL, SAND: SAND, DEEP: DEEP, RAMP_I: RAMP_I, GOAL: GOAL, LEN: LEN, VMAX: VMAX }; }, obs0: function () { return OBS0; } }
+  };
+
+  // ステージの登録（STAGES[25]）。第5章のマップの 3 つめのマス（62_map.js の CH[4].stages[2]）
+  R.STAGES.push({
+    id: 'tarumi', ch: 5, shooter: 'tarumi', title: '第3話　垂水　なぎさの逃走', sub: 'STAGE 3  -  TARUMIZU : DASH ALONG THE SHORE', bgm: 'nagisa', len: 480,
+    talk: 'tarumi', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10]
+  });
+})();
