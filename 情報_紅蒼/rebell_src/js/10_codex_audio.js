@@ -230,6 +230,18 @@
       '88 - 86 83 88 - 86 83|86 - 83 79 86 - 83 79|85 - 81 85 88 - 85 81|83 - 90 - 87 - 83 -|' +
       '84 - 79 84 88 - 84 -|86 - 81 86 90 - 86 -|88 - - 86 83 - 79 -|76 - - - - - 71 -')
   };
+  // 第5章 第4話（鹿屋。90_kanoya.js。2026-12-18、私の解釈）: 4 人で戦うコマンドバトルの曲。A のマイナー（終わりの和音で G# を使う）。編曲は kanoyaArr()（金管ふうの旋律・8 分の低音・裏の和音・スネア）。
+  //   kanoya_f = 同じ旋律を、会話のあいだに ゆっくり、やわらかく（つまびきと持続音。打楽器なし）。この物語のための作曲
+  scores.kanoya = {
+    bpm: 150, loop: true,
+    harmony: chords('45,52,57|41,48,53|43,50,55|40,47,52|45,52,57|41,48,53|38,45,50|40,47,52|' +
+      '41,48,53|43,50,55|40,47,52|45,52,57|41,48,53|43,50,55|40,47,52|40,47,52'),
+    melody: rows('76 - 81 - 83 84 83 81|77 - 76 - 74 - 72 -|74 - 79 - 81 83 81 79|80 - - 76 - - - -|' +
+      '76 - 81 - 83 84 86 84|84 - 83 - 81 - 77 -|78 - 81 - 86 - 84 83|83 - - - 80 - 83 -|' +
+      '84 - 81 77 84 - 86 -|86 - 83 79 86 - 88 -|88 - 86 83 79 - 83 -|84 - 81 - 76 - - -|' +
+      '81 - 84 - 89 - 88 86|86 - 83 - 91 - 88 86|88 - - 86 83 - 80 -|83 - - - 80 - 76 -')
+  };
+  scores.kanoya_f = { bpm: 76, loop: true, harmony: scores.kanoya.harmony, melody: scores.kanoya.melody };
   // 第5章 第2話（雄川の滝。88_ogawa.js。2026-12-17、私の解釈）: 急流をくだる、速い曲。D の律（D E G A B）。編曲は seiryuArr()（笛ふうの旋律・こまかい水の音・走る低音・太鼓）。この物語のための作曲
   scores.seiryu = {
     bpm: 138, loop: true,
@@ -722,6 +734,41 @@
     if (bar % 4 === 3 && beat >= 12) tone(g, t, 0.1, 160 + (beat - 12) * 30, 0.1, 'triangle', 120, 1400);
   }
 
+  // 鹿屋の曲（scores.kanoya / kanoya_f）の編曲。calm = 会話のあいだ（つまびき・持続音・やわらかい旋律。打楽器なし）
+  function kanoyaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, calm) {
+    const k = beat / 2, root = chord[0];
+    if (calm) {
+      if (beat === 0) {
+        voice(g, t, barTime * 1.02, { freq: hz(root - 12), wave: 'triangle', vol: 0.06, attack: 0.3, hold: 0.85, cut: 500 });
+        [chord[1] + 12, chord[2] + 12].forEach((n, i) => voice(g, t, barTime * 1.01, { freq: hz(n), wave: 'sine', vol: 0.02, attack: 0.6, hold: 0.8, cut: 2000, detune: (i - 0.5) * 6 }));
+      }
+      if (beat % 4 === 0) voice(g, t, eighth * 3, { freq: hz(chord[[0, 1, 2, 1][beat / 4]] + 12), wave: 'triangle', vol: 0.045, attack: 0.003, hold: 0.06, cut: 3000, cutTo: 900 });
+      if (beat % 2 === 0 && melody[k] !== null) {
+        let len = 1;
+        while (k + len < 8 && melody[k + len] === null) len++;
+        const f = hz(melody[k] - 12), d = eighth * len * 0.95;
+        voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.06, attack: 0.06, hold: 0.8, cut: 2600, cutTo: 1600 });
+        voice(g, t, d, { freq: f * 2, wave: 'sine', vol: 0.012, attack: 0.08, hold: 0.8, cut: 5000 });
+      }
+      if (bar % 4 === 0 && beat === 0) [1, 2.76].forEach((m, i) => voice(g, t, 2 - i * 0.6, { freq: hz(81) * m, wave: 'sine', vol: [0.03, 0.012][i], attack: 0.002, hold: 0.03, cut: 9000 }));
+      return;
+    }
+    if (beat % 2 === 0) voice(g, t, eighth * 0.85, { freq: hz(root - 12 + (k % 2 ? 12 : 0)), wave: 'sawtooth', vol: 0.07, attack: 0.004, hold: 0.3, cut: 800, cutTo: 260 });
+    if (beat % 4 === 2) [1, 2].forEach(i => voice(g, t, eighth * 0.6, { freq: hz(chord[i] + 12), wave: 'square', vol: 0.016, attack: 0.003, hold: 0.1, cut: 2400 }));
+    if (beat % 2 === 0 && melody[k] !== null) {
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k]), d = eighth * len * 0.9;
+      voice(g, t, d, { freq: f, wave: 'sawtooth', vol: 0.045, attack: 0.012, hold: 0.75, cut: 3200, cutTo: 1700, detune: 5 });
+      voice(g, t, d, { freq: f, wave: 'square', vol: 0.022, attack: 0.012, hold: 0.75, cut: 2600, detune: -5 });
+      if (b) voice(g, t, d, { freq: f / 2, wave: 'triangle', vol: 0.03, attack: 0.02, hold: 0.7, cut: 1400 });
+    }
+    if (beat % 4 === 0) { tone(g, t, 0.16, 120, 0.25, 'triangle', 44, 900); hiss(g, t, 0.03, 0.05, 400, 'lowpass', 120); }
+    if (beat === 4 || beat === 12) { tone(g, t, 0.09, 260, 0.08, 'triangle', 190, 2200); hiss(g, t, 0.12, 0.11, 2600, 'bandpass', 1500); }
+    if (beat % 2 === 1) hiss(g, t, 0.02, b ? 0.02 : 0.014, 9000, 'highpass', 7000);
+    if (bar % 4 === 3 && beat >= 12 && beat % 2 === 0) { tone(g, t, 0.07, 220 + (beat - 12) * 30, 0.08, 'triangle', 170, 1800); hiss(g, t, 0.05, 0.06, 2200, 'bandpass', 1300); }
+  }
+
   // 佐多岬の曲（scores.misaki）の編曲: 篠笛ふうの旋律（しゃくりと息の音）・つまびき・太鼓（ドン・ツ）・鉦（チャンチキ）・低い持続音
   function misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
     const k = beat / 2, root = chord[0];
@@ -756,7 +803,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu' || g.name === 'nagisa') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu' || g.name === 'nagisa' || g.name === 'kanoya' || g.name === 'kanoya_f') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -780,6 +827,7 @@
     if (name === 'misaki') { misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第1話 佐多岬
     if (name === 'nagisa') { nagisaArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第3話 垂水
     if (name === 'seiryu') { seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第2話 雄川の滝
+    if (name === 'kanoya' || name === 'kanoya_f') { kanoyaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'kanoya_f'); return; }      // 第5章 第4話 鹿屋
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
     if (name === 'uta_jo') { gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 百合ヶ浜の序の幕（雅楽ふう）

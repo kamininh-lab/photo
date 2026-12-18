@@ -135,6 +135,12 @@
   #touch.ogawa button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
   #touch.ogawa button[data-act="special"]::after { content: "かざす"; font-size: 2.0vmin; }
   #touch.ogawa button[data-act="dash"]::after { content: "こぐ"; font-size: 2.2vmin; }
+  /* 第5章 第4話 鹿屋（90_kanoya.js）の間（2026-12-18）: 4 人のコマンドバトル。十字（▲ つき）で選ぶ。「攻撃」= 決定、「特技」= もどる（長押しで早送り）。ほかは使わない（項目や敵は、画面を直接さわっても選べる） */
+  #touch.kanoya button[data-act="up"] { display: block; }
+  #touch.kanoya button[data-act="jump"], #touch.kanoya button[data-act="shot"], #touch.kanoya button[data-act="dash"], #touch.kanoya button[data-act="switch"], #touch.kanoya button[data-act="cross"], #touch.kanoya button[data-act="potion"], #touch.kanoya button[data-act="crystal"] { display: none; }
+  #touch.kanoya button[data-act="attack"], #touch.kanoya button[data-act="special"] { font-size: 0; border-color: rgba(255,228,106,.9); }
+  #touch.kanoya button[data-act="attack"]::after { content: "決定"; font-size: 2.4vmin; }
+  #touch.kanoya button[data-act="special"]::after { content: "もどる"; font-size: 2.0vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
