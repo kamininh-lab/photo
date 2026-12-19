@@ -6,6 +6,11 @@
 切り抜きは make_midboss.py の関数をそのまま使う。ちがうのは技の光の色で、黒瀬は紫、井立は青。
 そこで「光を取り除く」判定（fx_mask）だけを、青い光向けに差し替える（目の青い点は、まわりが体なら残す）。
 1 コマ = [atlas の x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「上半身の中心・足元」。絵の 1 ドット = ゲームの 1 ドット。
+
+  2026-12-19: ドット絵を、ユーザーが用意した 96 コマのシートに差しかえた（表情アイコンと会話の絵は前のまま）。
+    art/source/仲間/井立快晴_ドット絵と動作プレビュー/井立快晴_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+    待機の背丈 75 → 59（前の絵と同じ。K）。組の名前は前のまま（53_idachi.js はそのまま動く）。どのマスを使うかは NEW_CELLS。
+    前の切り出し（古いシートから拾う）は extract() に残した。
 """
 import base64, io, os, sys
 import numpy as np
@@ -16,7 +21,7 @@ import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = 'idate-sprites.png'      # もとの名前は E9752ECD-….png
+SHEET = os.path.join('仲間', 'idate-sprites.png')      # 2026-11-30 の整理で art/source/仲間 に移った。もとの名前は E9752ECD-….png
 # 段の帯（見出しの文字より下）
 BAND = {'A': (108, 173), 'B': (238, 306), 'C': (368, 436), 'D': (495, 574), 'E': (640, 712)}
 
@@ -87,6 +92,69 @@ PICS = {'smile': (20, 70, 320, 274), 'close': (690, 765, 960, 949), 'shout': (93
 PIC_SIZE = (450, 306)
 
 
+NEW_SHEET = os.path.join(SOURCE_ART, '仲間', '井立快晴_ドット絵と動作プレビュー', '井立快晴_96コマ_ゲーム用.png')
+CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
+K = 0.79      # 背丈 75 → 59（前の絵と同じ）
+# シートの動き: 0-3 待機 / 4-7 四方向 / 8-11 歩行 / 12-15 疾走 / 16-19 ダッシュ / 20-23 ジャンプ / 24-27 着地 / 28-31 カメラ撮影 /
+#   32-35 見切りの構え / 36-39 受け流し・反撃 / 40-43 構え崩し / 44-47 復帰 / 48-51 正拳突き / 52-55 打ち上げ / 56-59 三連突き / 60-63 上段蹴り /
+#   64-67 飛び蹴り / 68-71 旋風脚 / 72-75 真・飛燕蹴 / 76-79 後退 / 80-83 青い闘気 / 84-87 連撃突 / 88-91 蒼天破 / 92-95 勝利
+#   使っていない: 四方向・受け流し・反撃（と、歩行の 11、ダッシュの 19、着地の 27、見切りの構えの 32・33・35 など）
+NEW_CELLS = {
+    # --- 基本・移動 ---
+    'idle': [0, 1, 2, 3, 0],
+    'stance': [76, 79, 76, 79],      # 構え（後退のはじめと終わりの、こぶしを上げた構え）
+    'walk': [8, 9, 10],      # 53_idachi.js は 3 コマで回す
+    'run': [12, 13, 14, 15],
+    'dash': [16, 17, 18],
+    # --- ジャンプ・空中 ---
+    'jump': [20, 21, 21, 22, 23],      # 2 = 上がる・3 = ひざを抱える・4 = 降りる
+    'airatk': [64, 65, 66, 67],      # 53_idachi.js では使っていない
+    'airspin': [65, 66, 67],         # 同じく
+    'land': [24, 25, 26],      # 低い着地 → 立ち上がる
+    # --- 通常攻撃 ---
+    'combo1': [51, 56, 49, 50],      # 0 = 戻し・1 = 軽い突き・2 = 引き・3 = 正拳（踏みこんだ突き）
+    'combo2': [52, 53, 54, 55],      # 打ち上げ: 3 = 突き上げ（当たり）
+    'combo3': [63, 60, 62, 60, 61],      # 3 = ひざを上げる・4 = 上段蹴り（当たり）
+    'finish': [64, 65, 66],      # 飛び蹴り: 0 = 助走・1 = 跳ぶ・2 = 蹴り
+    # --- 必殺技 ---
+    'senpu': [69, 70],      # 旋風脚: 0 = 体をひねる・1 = 蹴り（風の弧）
+    'rush': [87],      # 連撃突（突き進む姿。combo1 の 3 と交互に出る）
+    'hien': [72],      # 真・飛燕蹴: 構え
+    'hienair': [73, 66],      #             蹴り上げ → 斜めに蹴り落ちる
+    'souten': [91],      # 蒼天破（地面を打つ。衝撃の柱はゲームの中で描く）
+    # --- 被弾 ---
+    'hurt': [40],
+    'hurtbig': [41],
+    'blown': [41, 42],
+    'down': [43, 44],      # 膝をつく
+    'getup': [46],      # 立ち上がりかけ（倒したあとの会話のあいだも、この姿）
+    'stagger': [42],      # 構えを崩されてよろける・肩で息をする
+    # --- その他 ---
+    'guard': [34],      # 見切りの構え（青い光の弧はゲームの中で描く）
+    'step': [77, 78],      # 後退
+    'kiai': [83],      # 青い闘気
+    'camera': [30],      # 53_idachi.js では使っていない
+    'victory': [94],
+}
+
+
+def new_frames():
+    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    frames, memo = {}, {}
+    for name, ns in NEW_CELLS.items():
+        got = []
+        for n in ns:
+            if n not in memo:      # 同じマスは 1 つのコマを使いまわす（pack が 1 回だけ置く）
+                cell = a[(n // 8) * CH:(n // 8 + 1) * CH, (n % 8) * CW:(n % 8 + 1) * CW].copy()
+                cell[cell[..., 3] < 40] = 0
+                sm = MB.shrink(cell, K); kx, ky = sm.shape[1] / float(CW), sm.shape[0] / float(CH)
+                img, (dx, dy) = T.trim(sm)
+                memo[n] = {'img': img, 'ox': int(round(FOOT_X * kx)) - dx, 'oy': int(round((FOOT_Y + 1) * ky)) - dy}
+            got.append(memo[n])
+        frames[name] = got
+    return frames
+
+
 def extract():
     a = T.load(os.path.join(SOURCE_ART, SHEET))
     frames = {}
@@ -128,12 +196,12 @@ def faces(dev):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    frames = extract()
+    frames = new_frames()      # 2026-12-19: 96 コマのシートから。前は extract()
     n = sum(len(v) for v in frames.values())
-    atlas = MS.pack(frames, 512)
+    atlas, _ = MS.pack(frames, 512)      # make_sprites.pack は (絵, 数) を返す
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_idachi_art.js'), 96, True, False), (os.path.join(HERE, 'dev', 'idachi_dev.js'), 28, False, True)):
-        uri, size, kind = MS.encode(atlas, colors, rare)
+    for path, colors, rare, dev in ((os.path.join(HERE, 'js', '07_idachi_art.js'), 128, True, False), (os.path.join(HERE, 'dev', 'idachi_dev.js'), 40, False, True)):
+        uri, size, kind = MS.encode(atlas, colors)      # encode の 3 つ目の引数はなくなった
         iu, pd, strip, pics = faces(dev)
         W, H = ICON_SIZE
         pl = ',\n    '.join('%s: "%s"' % (k, v) for k, v in pd.items())
