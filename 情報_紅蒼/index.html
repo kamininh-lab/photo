@@ -16140,7 +16140,7 @@ window.REBELL_TAMARIN = {
 // タイトル画面から PV（プロモーション動画）を見る。動画はゲームの HTML に入れず、外から読む。
 //   タイトル画面に「PV を見る」のボタンを出す（クリック・タップ、またはキーボードの V）。
 //   見ている間は G.state = 'pv'（ゲームは止まる）。Esc・閉じるボタン・最後まで見たら、タイトルへ戻る。
-//   動画の場所（2026-12-20 から）: 公開ページでは、GitHub のリリース「pv」の REBELL_PV.mp4 を読む
+//   動画の場所（2026-12-20 から）: 公開ページでは、GitHub のリリース「pv」の REBELL_PV_release.mp4 を読む
 //     （リポジトリに入れると 1 ファイル 100MB までで、版を替えるたびに履歴がふくらむため。リリースは 1 ファイル 2GiB まで）。
 //     読めなければ、となりの PV フォルダーの REBELL_PV_1分_720p.mp4（第 46 版のまま残した予備。もう差しかえない）。
 //   手元（file:// や localhost・LAN）では、となりの PV フォルダー（dev.html 用に ../PV/ も）を先に読む（ネットにつながっていなくても見られる）。
@@ -16149,11 +16149,11 @@ window.REBELL_TAMARIN = {
   'use strict';
   var R = window.REBELL, G = R.game;
   var FILE = 'REBELL_PV_1分_720p.mp4';      // 予備（リポジトリに残した第 46 版）
-  var REL = 'https://github.com/kamininh-lab/photo/releases/download/pv/REBELL_PV.mp4';      // 本番（GitHub のリリース「pv」。新しい版は、同じ名前でここへ差しかえる）
+  var REL = 'https://github.com/kamininh-lab/photo/releases/download/pv/REBELL_PV_release.mp4';      // 本番（GitHub のリリース「pv」。新しい版は、同じ名前でここへ差しかえる）
   var PAGES = 'https://kamininh-lab.github.io/photo/' + encodeURIComponent('情報_紅蒼') + '/PV/' + encodeURIComponent(FILE);
   var h = location.hostname;
   var home = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h) || /\.(localhost|test)$/.test(h) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
-  var SRCS = home ? ['PV/REBELL_PV.mp4', 'PV/' + FILE, '../PV/REBELL_PV.mp4', '../PV/' + FILE, REL, PAGES] : [REL, 'PV/' + FILE, PAGES];
+  var SRCS = home ? ['PV/REBELL_PV_release.mp4', 'PV/' + FILE, '../PV/REBELL_PV_release.mp4', '../PV/' + FILE, REL, PAGES] : [REL, 'PV/' + FILE, PAGES];
   var box = null, video = null, msg = null, btn = null, on = false, tryN = 0, lastT = 0, again = 0;
 
   function css(el, s) { el.setAttribute('style', s); return el; }
