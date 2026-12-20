@@ -141,6 +141,14 @@
   #touch.kanoya button[data-act="attack"], #touch.kanoya button[data-act="special"] { font-size: 0; border-color: rgba(255,228,106,.9); }
   #touch.kanoya button[data-act="attack"]::after { content: "決定"; font-size: 2.4vmin; }
   #touch.kanoya button[data-act="special"]::after { content: "もどる"; font-size: 2.0vmin; }
+  /* 第5章 第5話 内之浦（90_launch.js）の間（2026-12-20）: 1 対 1 の対決。◀ ▶ で歩く（相手と逆へ押すとガード）、▲ ▼ と「強」で対空・必殺技。薬と晶は使わない */
+  #touch.fight button[data-act="up"] { display: block; }
+  #touch.fight button[data-act="potion"], #touch.fight button[data-act="crystal"] { display: none; }
+  #touch.fight button[data-act="attack"], #touch.fight button[data-act="special"], #touch.fight button[data-act="dash"], #touch.fight button[data-act="shot"] { font-size: 0; border-color: rgba(255,228,106,.9); }
+  #touch.fight button[data-act="attack"]::after { content: "弱"; font-size: 2.8vmin; }
+  #touch.fight button[data-act="special"]::after { content: "強"; font-size: 2.8vmin; }
+  #touch.fight button[data-act="dash"]::after { content: "ステップ"; font-size: 1.9vmin; }
+  #touch.fight button[data-act="shot"]::after { content: "援護"; font-size: 2.2vmin; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>

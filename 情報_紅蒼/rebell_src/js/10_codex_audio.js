@@ -242,6 +242,19 @@
       '81 - 84 - 89 - 88 86|86 - 83 - 91 - 88 86|88 - - 86 83 - 80 -|83 - - - 80 - 76 -')
   };
   scores.kanoya_f = { bpm: 76, loop: true, harmony: scores.kanoya.harmony, melody: scores.kanoya.melody };
+  // 第5章 第5話（内之浦。90_launch.js。2026-12-20、私の解釈）: 1 対 1 の対決の曲。B のマイナー（F# の和音で A# を使う）。編曲は uchiArr()（4 つ打ち・8 分の低音・16 分の分散和音・のこぎり波の旋律）。
+  //   uchinoura_f = 同じ旋律を、会話のあいだに ゆっくり（持続音・つまびき・星のような鈴。打楽器なし）。uchinoura_last = 最後の勝負（打ち上げのカウントダウン）。速く、時計の音を足す。この物語のための作曲
+  scores.uchinoura = {
+    bpm: 158, loop: true,
+    harmony: chords('47,54,59|43,50,55|38,45,50|45,52,57|47,54,59|43,50,55|40,47,52|42,49,54|' +
+      '43,50,55|45,52,57|47,54,59|47,54,59|43,50,55|45,52,57|42,49,54|42,49,54'),
+    melody: rows('71 - 74 78 83 - 81 78|79 - 78 - 74 - 71 -|74 - 78 81 86 - 85 83|81 - - 76 73 - - -|' +
+      '71 - 74 78 83 - 85 86|86 - 83 - 79 - 78 79|76 - 79 83 88 - 86 83|82 - - - 78 - 82 -|' +
+      '83 - 86 83 79 - 83 -|85 - 88 85 81 - 85 -|86 - 83 78 86 - 90 -|88 - 86 - 83 - - -|' +
+      '91 - 90 88 86 - 83 -|88 - 86 85 81 - 85 -|82 - 85 - 90 - 85 82|78 - - - 82 - 78 -')
+  };
+  scores.uchinoura_f = { bpm: 78, loop: true, harmony: scores.uchinoura.harmony, melody: scores.uchinoura.melody };
+  scores.uchinoura_last = { bpm: 172, loop: true, harmony: scores.uchinoura.harmony, melody: scores.uchinoura.melody };
   // 第5章 第2話（雄川の滝。88_ogawa.js。2026-12-17、私の解釈）: 急流をくだる、速い曲。D の律（D E G A B）。編曲は seiryuArr()（笛ふうの旋律・こまかい水の音・走る低音・太鼓）。この物語のための作曲
   scores.seiryu = {
     bpm: 138, loop: true,
@@ -769,6 +782,44 @@
     if (bar % 4 === 3 && beat >= 12 && beat % 2 === 0) { tone(g, t, 0.07, 220 + (beat - 12) * 30, 0.08, 'triangle', 170, 1800); hiss(g, t, 0.05, 0.06, 2200, 'bandpass', 1300); }
   }
 
+  // 内之浦の曲（scores.uchinoura / uchinoura_f / uchinoura_last）の編曲。mode 0 = 戦い、1 = 会話のあいだ（打楽器なし）、2 = 最後の勝負（時計の音・高い分散和音・強いキック）
+  function uchiArr(g, bar, beat, b, chord, melody, eighth, barTime, t, mode) {
+    const k = beat / 2, root = chord[0];
+    if (mode === 1) {
+      if (beat === 0) {
+        voice(g, t, barTime * 1.02, { freq: hz(root - 12), wave: 'triangle', vol: 0.06, attack: 0.3, hold: 0.85, cut: 500 });
+        [chord[1] + 12, chord[2] + 12].forEach((n, i) => voice(g, t, barTime * 1.01, { freq: hz(n), wave: 'sine', vol: 0.02, attack: 0.6, hold: 0.8, cut: 2000, detune: (i - 0.5) * 7 }));
+      }
+      if (beat % 4 === 0) voice(g, t, eighth * 3, { freq: hz(chord[[0, 1, 2, 1][beat / 4]] + 12), wave: 'triangle', vol: 0.042, attack: 0.003, hold: 0.06, cut: 3000, cutTo: 900 });
+      if (beat % 2 === 0 && melody[k] !== null) {
+        let len = 1;
+        while (k + len < 8 && melody[k + len] === null) len++;
+        const f = hz(melody[k] - 12), d = eighth * len * 0.95;
+        voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.058, attack: 0.06, hold: 0.8, cut: 2600, cutTo: 1600 });
+        voice(g, t, d, { freq: f * 2, wave: 'sine', vol: 0.012, attack: 0.08, hold: 0.8, cut: 5000 });
+      }
+      if (beat === 6 || (b && beat === 14)) [1, 2.76, 5.4].forEach((m, i) => voice(g, t, 1.6 - i * 0.4, { freq: hz(chord[2] + 24) * m, wave: 'sine', vol: [0.022, 0.009, 0.004][i], attack: 0.002, hold: 0.03, cut: 9000 }));
+      return;
+    }
+    const last = mode === 2;
+    if (beat % 2 === 0) voice(g, t, eighth * 0.8, { freq: hz(root - 12 + (k % 2 ? 12 : 0)), wave: 'sawtooth', vol: 0.07, attack: 0.004, hold: 0.3, cut: 900, cutTo: 260 });
+    const up = [0, 1, 2, 1][beat % 4] , oct = (beat % 8 >= 4 ? 24 : 12) + (last ? 12 : 0);
+    voice(g, t, eighth * 0.45, { freq: hz(chord[up] + oct), wave: 'triangle', vol: last ? 0.03 : 0.024, attack: 0.002, hold: 0.06, cut: 6000, cutTo: 2000 });
+    if (beat % 2 === 0 && melody[k] !== null) {
+      let len = 1;
+      while (k + len < 8 && melody[k + len] === null) len++;
+      const f = hz(melody[k]), d = eighth * len * 0.9;
+      voice(g, t, d, { freq: f, wave: 'sawtooth', vol: 0.042, attack: 0.01, hold: 0.75, cut: 3400, cutTo: 1800, detune: 6 });
+      voice(g, t, d, { freq: f, wave: 'square', vol: 0.02, attack: 0.01, hold: 0.75, cut: 2600, detune: -6 });
+      if (b || last) voice(g, t, d, { freq: f / 2, wave: 'triangle', vol: 0.03, attack: 0.02, hold: 0.7, cut: 1400 });
+    }
+    if (beat % 4 === 0 || (last && beat === 14)) { tone(g, t, 0.16, 120, 0.26, 'triangle', 44, 900); hiss(g, t, 0.03, 0.05, 400, 'lowpass', 120); }
+    if (beat === 4 || beat === 12) { tone(g, t, 0.09, 260, 0.08, 'triangle', 190, 2200); hiss(g, t, 0.12, 0.11, 2600, 'bandpass', 1500); }
+    if (beat % 2 === 1) hiss(g, t, 0.02, b ? 0.022 : 0.015, 9000, 'highpass', 7000);
+    if (last && beat % 4 === 0) voice(g, t, 0.05, { freq: beat === 0 ? 1760 : 1320, wave: 'sine', vol: 0.03, attack: 0.001, hold: 0.02, cut: 9000 });      // 時計の音（カウントダウン）
+    if (bar % 4 === 3 && beat >= 12 && beat % 2 === 0) { tone(g, t, 0.07, 220 + (beat - 12) * 30, 0.08, 'triangle', 170, 1800); hiss(g, t, 0.05, 0.06, 2200, 'bandpass', 1300); }
+  }
+
   // 佐多岬の曲（scores.misaki）の編曲: 篠笛ふうの旋律（しゃくりと息の音）・つまびき・太鼓（ドン・ツ）・鉦（チャンチキ）・低い持続音
   function misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
     const k = beat / 2, root = chord[0];
@@ -803,7 +854,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu' || g.name === 'nagisa' || g.name === 'kanoya' || g.name === 'kanoya_f') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu' || g.name === 'nagisa' || g.name === 'kanoya' || g.name === 'kanoya_f' || g.name === 'uchinoura' || g.name === 'uchinoura_f' || g.name === 'uchinoura_last') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -828,6 +879,7 @@
     if (name === 'nagisa') { nagisaArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第3話 垂水
     if (name === 'seiryu') { seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第2話 雄川の滝
     if (name === 'kanoya' || name === 'kanoya_f') { kanoyaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'kanoya_f'); return; }      // 第5章 第4話 鹿屋
+    if (name === 'uchinoura' || name === 'uchinoura_f' || name === 'uchinoura_last') { uchiArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uchinoura_f' ? 1 : name === 'uchinoura_last' ? 2 : 0); return; }      // 第5章 第5話 内之浦
     if (name === 'midboss') { solemn(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }
     if (name === 'uta' || name === 'uta_kyu') { utaArr(g, bar, beat, b, chord, melody, eighth, barTime, t, name === 'uta_kyu'); return; }
     if (name === 'uta_jo') { gakuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 百合ヶ浜の序の幕（雅楽ふう）

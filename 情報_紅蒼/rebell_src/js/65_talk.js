@@ -1987,6 +1987,94 @@
       { who: 'aoi', face: 'dream', text: ['ルイの言ってた「分かれても、会いに行く」……。', 'ここにも、そんなお話があったのね。'] },
       { who: 'aoi', face: 'cool', ev: 'bow', text: ['お参りして、そっと行こう。', '内之浦へ ―― 光を、取り返しに。'] },
       { who: 'kurenai', face: 'resolve', text: ['うん！　四人で、内之浦へ！'] }
+    ],
+    // 第5章 第5話 内之浦（90_launch.js。2026-12-20）。ユーザーの答え: 1 対 1 の対決（格闘）/ 止めきれず、光は紅い月へ届き、月のふちが青く光る（PV の予告と同じ絵。取り返すのは志布志へ）/
+    //   ボスは野間舌卿（白衣の騎士。打ち上げの筒を作った研究者として待ち受ける）、角崎卿は会話だけ / 角崎卿の歌の「君」は、まだ明かさない / 名所は「内之浦宇宙空間観測所」だけ。
+    //   実在のこと（出典で確かめたものだけ。年の食いちがう開設の年・数の食いちがう打ち上げの数は使っていない）:
+    //     太平洋に面した山の地形を使い、山腹を削った台地に施設が並ぶ（JAXA 宇宙科学研究所・ファンファン JAXA）/ 34m パラボラアンテナ（ISAS の施設の案内）/
+    //     日本で最初の人工衛星「おおすみ」（1970 年、L-4S ロケット 5 号機）・月スイングバイ実験の「ひてん」（1990 年）・小惑星イトカワへ行って帰った「はやぶさ」（2003 年に打ち上げ、2010 年に帰還）が、ここから上がった（ISAS）。
+    //     観測所は今も使われていて、関係者のほかは入れない。帝国が丘を占めること・打ち上げの筒・発射台の戦いは、すべて物語の中の作り話。
+    //   角崎卿の歌: 万葉集 巻 13・3245「天橋も 長くもがも 高山も 高くもがも 月読の 持てるをち水 い取り来て 君に奉りて …」（奈良県立万葉文化館。百合ヶ浜の会話の出典と同じ）。
+    //     百合ヶ浜では「月読の〜君に奉りて」まで。ここでは歌の頭（天への橋・高い山）を足し、結び（と「君」がだれか）は、まだ言わない。蒼が「山の上の発射場＝月への橋」と読むのは私の解釈。
+    //   そのほか（見張り・兵長・野間舌卿の台詞・筒がひとりで飛ぶこと・咲のマンタが追うこと・角崎卿が志布志を告げて去ること）は私の解釈。
+    //   ev = 90_launch.js の talkScene・90_launch_draw.js が見る合図: patrol 見張り・兵長が来る / noma 野間舌卿が歩いてくる / count カウントダウン / roar 出力最大 /
+    //     kneel 野間舌卿がひざをつく / launch 打ち上げ / chase マンタが追う / moon 月のふちが青く光る / petals 角崎卿が花びらの中から / kpoem 歌 / exit 角崎卿が去る
+    uchinoura: [
+      { who: 'saki', face: 'normal', cap: '―― 朝　内之浦の港 ――', text: ['内之浦に、着きました。', '東の海から、朝日がのぼりますね。'] },
+      { who: 'kurenai', face: 'surprise', text: ['山が、海のすぐそばまで来てる！', 'あの山の上の、白いお皿みたいなのは？'] },
+      { who: 'saki', face: 'smile', text: ['内之浦宇宙空間観測所の、', '大きなパラボラアンテナです。'] },
+      { who: 'saki', face: 'normal', text: ['太平洋に面した山の、山腹を削った台地に、', '観測所の施設が、並んでいるんです。'] },
+      { who: 'aoi', face: 'smile', text: ['ひまりの写真の、丘の上の発射場ね。', 'この国ではじめての、人の作った星も……。'] },
+      { who: 'saki', face: 'joy', text: ['はい。人工衛星「おおすみ」は、', 'ここから打ち上げられたんですよ。'] },
+      { who: 'hinata', face: 'smile', text: ['人の作った星、かあ。すごいな。', '……でも、あの赤い旗、なに？'] },
+      { who: 'saki', face: 'trouble', text: ['帝国の旗です……。丘ごと、', '帝国に占められてしまったようです。'] },
+      { who: 'kurenai', face: 'anger', text: ['ひどい！　星へとどく道を、', 'こんなふうに使うなんて！'] },
+      { who: 'hinata', face: 'anger', ev: 'patrol', text: ['げっ、見張りの兵！', '丘への道を、ふさいでる！'] },
+      { who: 'aoi', face: 'cool', text: ['道はせまいね。一人ずつ、', '正面から勝負するしかなさそう。'] },
+      { who: 'saki', face: 'resolve', text: ['わたしとひなたさんは、うしろから援護します！', '呼んでくだされば、すぐに！'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし！　蒼、交代しながら行くよ！'] },
+      { who: 'aoi', face: 'smile', text: ['うん。……ガードも、わすれずにね。'] }
+    ],
+    uchinoura_mid1: [
+      { who: 'kurenai', face: 'joy', cap: '―― 昼　丘への坂道 ――', text: ['やったー、一本目！', '……って、坂、長っ！'] },
+      { who: 'saki', face: 'normal', text: ['観測所は、山の地形を生かして', '作られているそうです。'] },
+      { who: 'aoi', face: 'smile', text: ['この丘からは、月へ向かう「ひてん」も', '上がったのよね。'] },
+      { who: 'saki', face: 'smile', text: ['小惑星イトカワへ行って帰ってきた', '「はやぶさ」も、ここから旅立ちました。'] },
+      { who: 'hinata', face: 'surprise', text: ['月にも、小惑星にも……！', 'ここ、ほんとに星へのとびらなんだ。'] },
+      { who: 'aoi', face: 'puzzled', text: ['その道を、帝国は、紅い月へ……。', '人の夢を、悪いことに使うなんて。'] },
+      { who: 'saki', face: 'trouble', ev: 'patrol', text: ['坂の上に、兵長がいます！', '動きが、とても速そうです！'] },
+      { who: 'hinata', face: 'grin', text: ['次の技は、あたしの星砂の目で見てあげる。', '援護、どんどん呼んでよね！'] },
+      { who: 'kurenai', face: 'resolve', text: ['ゲージがたまったら、必殺技！', '一気に、いくよ！'] }
+    ],
+    uchinoura_boss: [
+      { who: 'aoi', face: 'surprise', cap: '―― 夕方　発射場の台地 ――', text: ['台地に……真っ赤な、筒。', 'あれが、光を打ち上げる……！'] },
+      { who: 'noma', face: 'laugh', ev: 'noma', text: ['ハッハッハ！　よく来たね、', '星砂のお嬢さんたち。'] },
+      { who: 'noma', face: 'smile', text: ['帝国騎士、野間舌。', 'この打ち上げ筒を作った者さ。'] },
+      { who: 'kurenai', face: 'surprise', text: ['白衣の、騎士……！？', 'あなたが、あの筒を！'] },
+      { who: 'noma', face: 'taunt', text: ['芯の光を、紅い月までとどける筒。', 'わたしの、最高の作品だよ。'] },
+      { who: 'aoi', face: 'anger', text: ['光の芯は、わたさない。', '……返してもらうから。'] },
+      { who: 'noma', face: 'smile', ev: 'count', text: ['ほしければ、勝ってみたまえ。', '……打ち上げまでに、ね。'] },
+      { who: 'hinata', face: 'surprise', text: ['あの籠手、すごい力がたまってる！', 'ためてるときは、ガードしちゃだめ！'] },
+      { who: 'saki', face: 'serious', text: ['突進は、跳んでかわしてください。', '壁にぶつかれば、すきができます！'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、打ち上げの前に、勝つ！'] },
+      { who: 'noma', face: 'laugh', text: ['ハッハッハ！　では、', '実験をはじめようか！'] }
+    ],
+    uchinoura_rage: [
+      { who: 'noma', face: 'pain', cap: '―― 夜　発射台 ――', text: ['くっ……。きみたちの力は、', 'わたしの計算に、入っていなかった。'] },
+      { who: 'noma', face: 'anger', ev: 'roar', text: ['だが、筒はもう止まらんよ！', '籠手の出力、最大だ！'] },
+      { who: 'hinata', face: 'panic', ev: 'count', text: ['見て、数字が減ってる！', '打ち上げまで、あと二分！'] },
+      { who: 'aoi', face: 'surprise', text: ['紅い月が、海の上に……。', 'あんなに、大きく。'] },
+      { who: 'kurenai', face: 'resolve', text: ['まだ間にあう！', '野間舌卿をたおして、止めるんだ！'] },
+      { who: 'saki', face: 'resolve', text: ['時間がありません！', '全力で、いきましょう！'] },
+      { who: 'noma', face: 'laugh', text: ['ハッハッハ！　見とどけたまえ、', '歴史が動く、その瞬間を！'] }
+    ],
+    uchinoura_end: [
+      { who: 'noma', face: 'agony', ev: 'kneel', text: ['ば、ばかな……。', '出力最大の、わたしが……。'] },
+      { who: 'kurenai', face: 'resolve', text: ['さあ、打ち上げを止めて！'] },
+      { who: 'noma', face: 'laugh', text: ['……ハッハッハ。止まらんよ。', '筒は、ひとりで飛ぶように作った。'] },
+      { who: 'hinata', face: 'panic', ev: 'count', text: ['うそ、まだ数えてる！', 'あと、十秒もない！'] },
+      { who: 'aoi', face: 'surprise', text: ['まさか、紅い月へ、とどける気なの？'] },
+      { who: 'saki', face: 'trouble', ev: 'launch', text: ['打ち上がります！', 'みんな、伏せて！'] },
+      { who: 'saki', face: 'resolve', ev: 'chase', text: ['マンタさん、追ってください！'] },
+      { who: 'saki', face: 'trouble', text: ['だめです……！　速すぎて、', 'とどきません！'] },
+      { who: 'aoi', face: 'sad', ev: 'moon', text: ['光が……紅い月に、', 'とどいてしまった。'] },
+      { who: 'kurenai', face: 'surprise', text: ['見て！　月のふちが、', '青く光ってる……！'] },
+      { who: 'aoi', face: 'puzzled', text: ['紅い月に、青い光……？', 'どうして……。'] },
+      { who: 'kado', face: 'elegant', ev: 'petals', text: ['――おみごと。', '打ち上げは、つつがなく。'] },
+      { who: 'hinata', face: 'anger', text: ['角崎卿！', 'ぜんぶ、あんたのしわざ！？'] },
+      { who: 'kado', face: 'pleased', text: ['野間舌卿、ごくろうさまでした。', 'あなたの筒は、よい仕事をしました。'] },
+      { who: 'kado', face: 'think', ev: 'kpoem', text: ['「天橋も　長くもがも', '高山も　高くもがも」'] },
+      { who: 'aoi', face: 'puzzled', text: ['天への橋が、もっと長ければ。', '高い山が、もっと高ければ……。'] },
+      { who: 'aoi', face: 'surprise', text: ['だから、山の上の発射場……！', '月へ、橋をかけるみたいに。'] },
+      { who: 'kado', face: 'scheme', text: ['「月読の　持てるをち水　い取り来て', '君に奉りて」――結びは、まだ。'] },
+      { who: 'kurenai', face: 'anger', text: ['「君」って、だれ！？', '光を、だれにとどけたの！'] },
+      { who: 'kado', face: 'elegant', ev: 'exit', text: ['続きは、志布志の海で。', '……では、ごきげんよう。'] },
+      { who: 'noma', face: 'agony', text: ['角崎卿……！　わたしを、', '置いていくのか……！'] },
+      { who: 'kurenai', face: 'sad', text: ['止められなかった……。'] },
+      { who: 'aoi', face: 'cool', text: ['うん。でも、光が紅い月にあるなら、', '取り返す道も、きっとある。'] },
+      { who: 'saki', face: 'resolve', text: ['角崎卿は、志布志へ。', '海ぞいに、北です。'] },
+      { who: 'hinata', face: 'grin', text: ['じゃ、追いかけよ！', '四人なら、どこまでも！'] },
+      { who: 'kurenai', face: 'resolve', text: ['よーし、次は志布志！', 'ぜったい、取り返すよ！'] }
     ]
   };
   // 話し手ごとの見た目。side = カットインがすべり込んでくる側（-1 = 左、1 = 右）。portrait = 顔グラフィックの代わりに、シートの大きな絵を使う
