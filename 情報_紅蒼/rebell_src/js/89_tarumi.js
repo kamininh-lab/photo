@@ -19,6 +19,8 @@
 //     うしろへ遠くはなれると「ふりきった」に数える。並ぶ時間を少し長く・体当たりは 2 回まで。距離のメーターは、並ばれたときの減りを半分に、速く走ったときの開きを大きく、
 //     ぶつかったときの減り 26 → 18、区間のつづきから始めたときの距離 320 → 400。
 //     数字の決め方は私の解釈（ボット dev/tarumi_bot.js で、斬らない・ブーストしない遊び方でも抜けられるかを見て決めた）。
+//   ・同じ日の 2 回めの要望（原文）「いけすの海でも逃げやすくして」: いけすの海だけ、海の上の速さ 138 → 150（VSEA_PEN）、距離のメーターの基準 146 → 128（LEAD_REF_PEN。
+//     うしろの本隊も、いけすと小舟をよけて遠回りする、という見立て）、ふさがれた道のわきの物を 3 つに 1 つほど減らした、追っ手を 5 台 → 3 台。中身は私の解釈。
 //   ・区間（南へくだる）: SECS のとおり。区間ごとに、つづきから。
 //   会話のキー: tarumi（スタートの前）/ tarumi_end（逃げ切ったあと）。途中のひとことは SAY。
 //   実在のこと・私の解釈の区別は、65_talk.js の tarumi の上の注記に書いた。絵は、すべてこのファイルの中でコードで描く（新しい画像は使わない。ひなたの顔は 09_hibi_art.js）。
@@ -30,6 +32,7 @@
   var PZ = CAMH * CAMD, CD = CAMD;
   var GRAV = 2.0, VMAX = 178, VTURBO = 232, VSLIP = 208, VCRUISE = 124, VSLOW = 60, VSHOULDER = 100, VSAND = 152, VSEA = 138;      // 2026-12-17: 疾走感を上げた（前は 150 / 192 / 172）。カメラも低く（CAMH 760 → 600）
   var CHASE_V = 192, PAD_T = 120, SLIP_T = 50;      // 2026-12-22: 追っ手のバイクのいちばんの速さ ／ 加速板の効き目（コマ）／ 風よけの効き目（コマ）
+  var VSEA_PEN = 150, LEAD_REF = 146, LEAD_REF_PEN = 128;      // 2026-12-22（2 回め）: いけすの海の海の上の速さ ／ 距離のメーターが開きも詰まりもしない速さ（ふつう ／ いけすの海）
   var WALL = -1.5, SAND = 1.95, DEEP = 3.3;      // 山側の壁 ／ 砂浜と海のさかい ／ 沖（これより右へは行けない）
   var LANE = [-0.64, 0, 0.64, 1.45, 2.5];        // 道の 3 本・砂浜・海
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', hinata: '#ffd84a', oite: '#ff7a8e' }, NM = { kurenai: '紅', aoi: '蒼', saki: '大倉', hinata: 'ひなた', oite: '追っ手' };
@@ -122,6 +125,8 @@
     for (k = 0; k < 5; k++) { var a = SECS[k].a + (k === 0 ? 90 : 40), b = (k < 4 ? SECS[k + 1].a : RAMP_I - 110) - 30; for (s = a; s < b; s += gapN[k] + ((r() * 12) | 0)) rowAt(s, SECS[k].zone); }
     // ふさがれた道の手前 100 区間は、道の上をあける（浜へ出る間）
     OBS0 = OBS0.filter(function (o) { if (o.kind === 'wall' || o.x > 1.1) return true; var sg = Math.floor(o.z / SEGL); for (var q = 1; q <= 100; q++) if (SEG[sg + q] && SEG[sg + q].closed && !SEG[sg].closed) return false; return true; });
+    // 2026-12-22（2 回め）: いけすの海の、ふさがれた道のわき（砂浜・海）の物を、3 つに 1 つほど減らす（乱数の並びは変えないので、ほかの区間の置き方と加速板の場所はそのまま）
+    OBS0 = OBS0.filter(function (o) { var sg = Math.floor(o.z / SEGL), q = SEG[sg]; return !(q && q.zone === 3 && q.closed && o.x > 1.1 && hash(sg * 7 + 3) < 0.34); });
     OBS0.forEach(function (o) { var K = KIND[o.kind]; o.w = o.w || K.w; o.hgt = o.hgt || K.hgt; o.hp = K.hp; o.dmg = K.dmg; });
     OBS0.sort(function (p, q) { return p.z - q.z; });
     // --- 追っ手（うしろから来る）
@@ -129,7 +134,7 @@
     pack(M.port + 300, ['chaser']); pack(M.port + 520, ['chaser', 'chaser']);
     pack(M.coast + 120, ['chaser', 'gunner']); pack(M.coast + 480, ['shield', 'chaser']); pack(M.coast + 860, ['gunner', 'chaser', 'chaser']);
     pack(M.beach + 60, ['chaser']); pack(M.beach + 460, ['shield', 'gunner']); pack(M.beach + 940, ['chaser', 'chaser', 'gunner']);
-    pack(M.pens + 60, ['gunner']); pack(M.pens + 560, ['shield', 'chaser']); pack(M.pens + 1090, ['chaser', 'gunner', 'shield']);
+    pack(M.pens + 60, ['gunner']); pack(M.pens + 560, ['chaser']); pack(M.pens + 1090, ['chaser', 'gunner']);      // 2026-12-22（2 回め）: いけすの海の追っ手を 2 台へらした（前は 560 に盾つき＋ふつう、1090 にふつう・射手・盾つき）
     pack(M.mouth + 30, ['chaser', 'shield']); pack(M.mouth + 360, ['gunner', 'chaser', 'shield', 'chaser']);
     EVT.sort(function (p, q) { return p.s - q.s; });
     // --- 加速板（道の上の、紅く光る帯。踏むと、しばらく一気に速くなる）
@@ -366,7 +371,7 @@
     if (Z.boostT > 0) { Z.boostT--; target = Math.max(target, Z.padT > 0 ? VTURBO : VSLIP); }
     Z.surf = surfOf(Z.x, seg0);
     if (!Z.air) {
-      var cap = Z.surf === 1 ? VSHOULDER : Z.surf === 2 ? VSAND : Z.surf === 3 ? VSEA : Z.surf === 5 ? 84 : 999;
+      var cap = Z.surf === 1 ? VSHOULDER : Z.surf === 2 ? VSAND : Z.surf === 3 ? (seg0.zone === 3 ? VSEA_PEN : VSEA) : Z.surf === 5 ? 84 : 999;      // いけすの海では、海の上も少し速い
       if (Z.turbo || Z.boostT > 0) cap += 34;
       target = Math.min(target, cap);
       if (Z.surf === 5 && Z.spd > 94) Z.shake = Math.max(Z.shake, 2.5);
@@ -425,7 +430,7 @@
     if (Z.state === 'play') {
       // 追っ手との距離
       var beside = 0; Z.foes.forEach(function (e2) { if (e2.kind === 'chaser' && e2.st !== 'come' && !e2.leave) beside++; });
-      Z.lead = clamp(Z.lead + (Z.spd - 146) * 0.007 - beside * 0.06, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない）
+      Z.lead = clamp(Z.lead + (Z.spd - (segAt(P).zone === 3 ? LEAD_REF_PEN : LEAD_REF)) * 0.007 - beside * 0.06, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない。いけすの海では、うしろの本隊も、いけすと小舟をよけて遠回りする）
       if (Z.lead < 130) { if (Z.t % 200 === 1) say('far', true, 80); }
       if (Z.lead <= 0 && !R.Tarumi.debug.god) { Z.caught = true; Z.state = 'over'; Z.overT = 120; Z.crashT = 999; R.snd('deny'); say('caught', true, 110); }
       for (k = SECS.length - 1; k > Z.sec; k--) if (si >= SECS[k].a) { Z.sec = k; ckpt = k; ckR = Z.rivals.map(function (r) { return { dz: r.z - P, x: r.x, out: r.out }; }); banner(SECS[k].name, SECS[k].sub, '#bff6ff'); R.snd('checkpoint'); if (k === 4) { R.bgm('boss'); } break; }
