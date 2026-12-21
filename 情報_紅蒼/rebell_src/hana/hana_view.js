@@ -21,15 +21,20 @@ var Hana = (function () {
     slot: function (i, n) { var cols = Math.max(8, Math.ceil(n / 2)), pitch = Math.min(134, 944 / (cols - 1)); return [400 + Math.floor(i / 2) * pitch, i % 2 ? 520 : 330]; },
     hand: function (i, n, up) { return [920 - ((n - 1) * 144 + 139) / 2 + i * 144, up ? 816 : 850]; },
     foeHand: function (i, n) { return [920 - ((n - 1) * 56 + 84) / 2 + i * 56, 24]; },
-    cap: function (p, row, i, n) { var pitch = n > 1 ? Math.min(40, 280 / (n - 1)) : 0; return [1574 + i * pitch, (p ? 24 : 740) + row * (p ? 76 : 82)]; }
+    // 取り札: 種類ごとの列（札が多いと、つめて重ねる）。紅と蒼のカスの列（画面の右下）だけ少し短い:
+    //   右下のすみは、REBELL の「×」ボタン（90_m_hana.js。右下 28 × 26 px、指のときは 44 × 36 px）が重なるので、札を置かない（1280x720 の画面で x 1854〜・y 1026〜）
+    cap: function (p, row, i, n) { var span = !p && row === 3 ? 232 : 280, pitch = n > 1 ? Math.min(40, span / (n - 1)) : 0; return [1574 + i * pitch, (p ? 24 : 740) + row * (p ? 76 : 82)]; }
   };
 
   // ---------------------------------------------------------------- 字・枠・ボタン
-  function text(g, s, x, y, size, color, align, stroke) {
+  // maxW = この幅より広くは描かない（はみ出すときだけ、ブラウザーが字を横につめる）
+  function text(g, s, x, y, size, color, align, stroke, maxW) {
     g.font = size + 'px ' + FONT; g.textAlign = align || 'left'; g.textBaseline = 'middle';
-    if (stroke) { g.lineWidth = Math.max(4, size / 6); g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(s, x, y); }
-    g.fillStyle = color || '#fff'; g.fillText(s, x, y);
+    if (stroke) { g.lineWidth = Math.max(4, size / 6); g.strokeStyle = stroke; g.lineJoin = 'round'; if (maxW) g.strokeText(s, x, y, maxW); else g.strokeText(s, x, y); }
+    g.fillStyle = color || '#fff'; if (maxW) g.fillText(s, x, y, maxW); else g.fillText(s, x, y);
   }
+  // 幅 maxW に収まる字の大きさ（size から 1 ずつ小さく。min より小さくは しない）
+  function fitSize(g, s, size, maxW, min) { for (; size > min; size--) { g.font = size + 'px ' + FONT; if (g.measureText(s).width <= maxW) break; } return size; }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
   function panel(g, x, y, w, h, o) {
     o = o || {};
@@ -41,6 +46,20 @@ var Hana = (function () {
     rr(g, x, y, w, h, 10); g.fillStyle = on ? '#b02a2e' : 'rgba(40,16,22,.95)'; g.fill();
     g.lineWidth = on ? 5 : 3; g.strokeStyle = on ? '#ffe08a' : '#c89a3c'; g.stroke();
     text(g, label, x + w / 2, y + h / 2 + 2, size || 36, on ? '#fff' : '#f4dcae', 'center');
+  }
+
+  // 役の箱（卓の右。幅 o.w）: 名前・こいこいの回数と文・できた役（3 つまで）・あと 1 枚の役（3 つまで）
+  //   o = { name, color, koi（こいこいの回数）, yaku: { list, points }, reach: [{ name }], w }
+  //   字が箱に収まらないときだけ、小さくする: 名前が長い（花小路 千鶴）＋ こいこい ＋ 2 けたの文 → 文の字を小さく / 「あと1枚」に長い役が 3 つ → その行を小さく
+  function yakuBox(g, x, y, o) {
+    var w = o.w || 372, line = y + 78, yk = o.yaku, rc = o.reach || [], s, room;
+    text(g, o.name, x, y + 22, 28, o.color);
+    room = w - g.measureText(o.name).width - 12;      // 名前の右に残る幅（text が、字の大きさを 28 にしたまま）
+    s = (o.koi ? 'こいこい×' + o.koi + '　' : '') + yk.points + ' 文';
+    text(g, s, x + w, y + 22, fitSize(g, s, 26, room, 20), '#ffe9b0', 'right', null, room);
+    if (!yk.list.length) text(g, '役は まだ無い', x, line - 22, 24, '#b8a898');
+    yk.list.slice(0, 3).forEach(function (q, i) { text(g, q.name, x, line - 22 + i * 30, 24, '#fff'); text(g, q.pts + '文', x + w, line - 22 + i * 30, 24, '#fff', 'right'); });
+    if (rc.length) { s = 'あと1枚：' + rc.slice(0, 3).map(function (q) { return q.name; }).join('・'); text(g, s, x, y + 150, fitSize(g, s, 22, w, 18), '#ffd24a', 'left', null, w); }
   }
 
   // ---------------------------------------------------------------- 札
@@ -98,5 +117,5 @@ var Hana = (function () {
     return h;
   }
 
-  return { W: W, H: H, FONT: FONT, img: img, ok: ok, TYPES: TYPES, TLABEL: TLABEL, load: load, L: L, text: text, rr: rr, panel: panel, btn: btn, card: card, bg: bg, sprite: sprite, face: face, picture: picture };
+  return { W: W, H: H, FONT: FONT, img: img, ok: ok, TYPES: TYPES, TLABEL: TLABEL, load: load, L: L, text: text, rr: rr, panel: panel, btn: btn, yakuBox: yakuBox, card: card, bg: bg, sprite: sprite, face: face, picture: picture };
 })();

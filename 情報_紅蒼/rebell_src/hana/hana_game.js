@@ -2,9 +2,10 @@
 // 寄り道「桜島桟橋」（花札・こいこい）の画面と進行。
 //   流れ: 出会いの会話 → 遊び方（はじめての回）→ こいこい 3 局 → 結果 → 終わりの会話 → REBELL へ知らせる（postMessage）。
 //   勝負の中身は hana_flow.js が返す「できごと」を、順に動きにして見せるだけ（画面の札 D は、できごとで書きかえる。決まりの中身は直接さわらない）。
-//   操作: クリック・タップ / ← → でえらぶ・Z（Enter・Space）で決める・X でもどる・Esc でメニュー / ゲームパッド。動きの途中の入力は受けない。
+//   操作: クリック・タップ / ← → でえらぶ・Z（Enter・Space）で決める・X でもどる・Esc でメニュー・M で音のオン・オフ / ゲームパッド。動きの途中の入力は受けない。
 //   初心者むけの助け（私の解釈）: 合う札が光る・札の左上に月の数字・右下に種類・「あと 1 枚」の役・こいこいの前に相手のすすみ具合。
 //   知らせ: { type: 'rebell-hana', event: 'clear', mine, hers, win, score, yaku, koikoi, rank } / event: 'result'（結果が決まったとき。中身は clear と同じ）/ 'quit'（マップへ）/ 'title'（タイトルへ）
+//           / 'mute'（M キーで音を切りかえた。muted = 消したか）。REBELL からも、同じ形の 'mute' が届く（本体で M をおしたとき）
 //   確認用: ?seed=N（配りを固定）?auto=1（紅と蒼も自動）?fast=1（動きと間を無くす）?cards=1（札の一覧）?mute=1
 //   REBELL からの合図（- でつなぐ）: #touch（指）/ #named（名前を聞いたあと）/ #met（前に遊んだ）/ #mute（音を消している）
 //     window.__hana = { state(), st(), skipTo(名前, 中身), soak(n), hits(), tap(x, y), press(名前), run(秒) }
@@ -27,6 +28,7 @@
   function knowsName() { return tag('named') || (!EMBED && save.won); }
   function hasMet() { return knowsName() || tag('met') || (!EMBED && save.howto); }
   if (MUTE) A.mute(true);      // REBELL で音を消していたら（M キー）、ここでも鳴らさない
+  var muteOn = MUTE;      // いま音を消しているか。M キーで切りかえる（REBELL と同じキー）
 
   var S = { scene: 'load', t: 0, named: knowsName(), mode: 'anim', sel: 0, menu: null, selKeep: 0, page: 0, howThen: null, talk: null, art: null, torn: false, cap: null,
     banner: null, say: null, cut: null, fx: null, mot: 0, motT: 0, motHold: false, ask: null, rend: null, pendPlay: null, opts: [], sum: null, newBest: false, sent: null, aid: true };
@@ -182,12 +184,20 @@
   }
   // 知らせの中身。結果が決まったら すぐ 'result' で知らせて（REBELL が評価を覚える。このあとメニューや「もどる」ボタンで出ても、結果は消えない）、終わりの会話のあとに同じ中身を 'clear' で
   function sumData() { var s = S.sum; return { mine: s.mine, hers: s.hers, win: s.win, score: s.score, yaku: s.yaku, koikoi: s.koikoi, rank: s.rank }; }
+  function post(msg) { if (EMBED && !quiet) { try { window.parent.postMessage(msg, '*'); } catch (e) { } } }
   function send(event, data) {
     var msg = { type: 'rebell-hana', event: event }, k; for (k in data || {}) msg[k] = data[k];
     S.sent = msg;
-    if (EMBED && !quiet) { try { window.parent.postMessage(msg, '*'); } catch (e) { } }
+    post(msg);
     return msg;
   }
+  // 音のオン・オフ。tell = REBELL にも知らせる（本体の音も合わせる）。S.sent は書きかえない（終わりの画面の「もどる」は、終わりの知らせを送り直す）
+  function setMute(b, tell) { muteOn = !!b; A.mute(muteOn); if (tell) post({ type: 'rebell-hana', event: 'mute', muted: muteOn }); }
+  window.addEventListener('message', function (e) {      // REBELL（90_m_hana.js）からの知らせ: 本体のほうで M をおした
+    var d = e && e.data;
+    if (!EMBED || !e || e.source !== window.parent || !d || d.type !== 'rebell-hana') return;
+    if (d.event === 'mute') setMute(!!d.muted, false);
+  });
   function leave(event) { send(event); if (!EMBED && !quiet) location.href = 'index.html'; }
 
   // ---------------------------------------------------------------- メニュー
@@ -232,7 +242,9 @@
   // ボタン（hits）は、draw() が毎コマ作り直す。1 つ動かしたら、次に描くまでの残りは捨てる:
   //   同じコマに決定が 2 回届いても（キーの 2 つ押し・速い 2 度押し）、前の画面のボタンを動かさない（2026-12-22 のレビュー）
   function hit(x, y, w, h, fn, o) { o = o || {}; hits.push({ x: x, y: y, w: w, h: h, fn: fn, nav: o.nav ? navN++ : -1, direct: !!o.direct }); return hits[hits.length - 1].nav; }
+  var finger = TOUCH;      // さいごの操作が指か（はじめは REBELL の合図 #touch）。うながしの字に使う: 指では「X でもどる」ができない
   function tap(x, y, touch) {
+    finger = !!touch;
     for (var i = hits.length - 1; i >= 0; i--) {
       var h = hits[i];
       if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) {
@@ -245,6 +257,7 @@
   function hover(x, y) { for (var i = hits.length - 1; i >= 0; i--) { var h = hits[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (h.nav >= 0 && S.sel !== h.nav) S.sel = h.nav; return; } } }
   function press(k) {
     var nav = hits.filter(function (h) { return h.nav >= 0; });
+    finger = false;
     if (k === 'menu') { if (S.menu) closeMenu(); else openMenu(); }
     else if (k === 'left' || k === 'up') { if (nav.length) { S.sel = (Math.min(S.sel, nav.length - 1) + nav.length - 1) % nav.length; A.sfx('cursor'); } }
     else if (k === 'right' || k === 'down') { if (nav.length) { S.sel = (Math.min(S.sel, nav.length - 1) + 1) % nav.length; A.sfx('cursor'); } }
@@ -256,8 +269,12 @@
   cv.addEventListener('pointerdown', function (e) { e.preventDefault(); first(); var p = pt(e); tap(p[0], p[1], e.pointerType === 'touch' || e.pointerType === 'pen'); try { window.focus(); } catch (x) { } });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { var p = pt(e); hover(p[0], p[1]); } });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'back', X: 'back', Backspace: 'back', Escape: 'menu' };
-  window.addEventListener('keydown', function (e) { var k = KEYS[e.key]; if (!k || e.repeat && k === 'ok') return; e.preventDefault(); first(); press(k); });
+  var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'back', X: 'back', Backspace: 'back', Escape: 'menu', m: 'mute', M: 'mute' };
+  window.addEventListener('keydown', function (e) {
+    var k = KEYS[e.key]; if (!k || e.repeat && (k === 'ok' || k === 'mute')) return;
+    e.preventDefault(); first();
+    if (k === 'mute') { finger = false; setMute(!muteOn, true); } else press(k);
+  });
   var padPrev = {};
   function pad() {
     var ps = navigator.getGamepads ? navigator.getGamepads() : [], p = null, i, map = { 14: 'left', 15: 'right', 12: 'up', 13: 'down', 0: 'ok', 1: 'back', 9: 'menu' }, b, on;
@@ -282,13 +299,7 @@
       list.forEach(function (c, i) { if (!flying(c)) { var z = L.cap(p, row, i, list.length); V.card(g, c, z[0], z[1], L.MS, { shadow: false }); } });
     });
   }
-  function yakuBox(p, x, y, name) {
-    var yk = R.yaku(D.cap[p]), rc = R.reach(D.cap[p]), line = y + 78, pts = yk.points;
-    text(g, name, x, y + 22, 28, p ? '#ffb0a8' : '#a8d8ff'); text(g, (D.koi[p] ? 'こいこい×' + D.koi[p] + '　' : '') + pts + ' 文', x + 372, y + 22, 26, '#ffe9b0', 'right');
-    if (!yk.list.length) text(g, '役は まだ無い', x, line - 22, 24, '#b8a898');
-    yk.list.slice(0, 3).forEach(function (q, i) { text(g, q.name, x, line - 22 + i * 30, 24, '#fff'); text(g, q.pts + '文', x + 372, line - 22 + i * 30, 24, '#fff', 'right'); });
-    if (rc.length) text(g, 'あと1枚：' + rc.slice(0, 3).map(function (q) { return q.name; }).join('・'), x, y + 150, 22, '#ffd24a');
-  }
+  function yakuBox(p, x, y, name) { V.yakuBox(g, x, y, { name: name, color: p ? '#ffb0a8' : '#a8d8ff', koi: D.koi[p], yaku: R.yaku(D.cap[p]), reach: R.reach(D.cap[p]), w: 372 }); }
   function drawTable() {
     var i, q, id, selId = null, mt, glow, sel, prompt = '', z;
     V.bg(g, 0.6);
@@ -335,7 +346,7 @@
     // ひとこと・うながし
     if (S.say) { i = S.say.text.length * 34 + 56; g.globalAlpha = Math.min(1, (2.4 - S.say.t) * 3); V.panel(g, 352, 196, i, 70, { fill: 'rgba(252,244,228,.96)', line: '#14100d', inner: false, r: 16 }); text(g, S.say.text, 352 + i / 2, 232, 34, '#2a1418', 'center'); g.globalAlpha = 1; }
     if (can && S.mode === 'pick') prompt = mt.length ? '光っている場札と合います。もう一度えらぶと、出します' : 'この札は合う札がありません（出すと、場に残ります）';
-    else if (can && S.mode === 'pickField') prompt = '合う札が 2 枚。取るほうを えらんでください（X でもどる）';
+    else if (can && S.mode === 'pickField') prompt = '合う札が 2 枚。取るほうを えらんでください' + (finger ? '' : '（X でもどる）');
     else if (can && S.mode === 'drawPick') prompt = 'めくった札に合う札が 2 枚。取るほうを えらんでください';
     else if (S.mode === 'foe' || (S.mode === 'anim' && m && m.st && m.st.turn === 1 && !m.roundOver)) prompt = foeName() + 'の番';
     if (prompt) text(g, prompt, 930, 762, 30, '#fff', 'center', 'rgba(10,4,10,.85)');
@@ -528,7 +539,7 @@
         s = S.sent; if (!s || s.event !== 'clear' || s.mine !== S.sum.mine || s.rank !== S.sum.rank) { out.err = 'seed ' + (1000 + i) + ' の知らせが ちがう'; break; }
         out.n++; if (s.win) out.win++; else if (S.sum.draw) out.draw++; else out.lose++; if (S.named) out.named++;
       }
-      save.best = keep.best; save.howto = keep.howto; save.won = keep.won; AUTO = a; speed = sp; quiet = q; A.mute(MUTE); out.shown = shown;
+      save.best = keep.best; save.howto = keep.howto; save.won = keep.won; AUTO = a; speed = sp; quiet = q; A.mute(muteOn); out.shown = shown;
       begin(); return out;
     }
   };

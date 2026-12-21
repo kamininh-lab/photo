@@ -236,7 +236,8 @@ var HanaRules = (function () {
     var left = LIGHTS.filter(function (c) { return cap.indexOf(c) < 0; }), leftDry = left.filter(function (c) { return c !== RAIN; });
     if (nl === 4) out.push({ key: 'goko', name: '五光', need: left });
     else if (dry === 3 && !rain) out.push({ key: 'shiko', name: '四光', need: leftDry });
-    else if (dry === 2 && leftDry.length) out.push({ key: 'sanko', name: '三光', need: leftDry });
+    else if (dry === 2 && rain) out.push({ key: 'ameshiko', name: '雨四光', need: leftDry });      // 柳の光があると、光をもう 1 枚で雨四光（三光には ならない）
+    else if (dry === 2) out.push({ key: 'sanko', name: '三光', need: leftDry });
     for (k = 0; k < FIXED.length; k++) {
       miss = FIXED[k][2].filter(function (c) { return cap.indexOf(c) < 0; });
       if (miss.length === 1) out.push({ key: FIXED[k][0], name: FIXED[k][1], need: miss });
@@ -862,7 +863,7 @@ var HANA_TALK = {
     { title: 'こいこいの遊び方　1 / 4', lines: ['花札は、12 の月（花）の札が 4 枚ずつ、ぜんぶで 48 枚。', '同じ月の札どうしを合わせて、取っていきます。', '取った札で「役」を作ると、文（点）がもらえます。', '札の左上の数字が月。同じ数字の札が、合う札です。'] },
     { title: 'こいこいの遊び方　2 / 4', lines: ['手番では、まず手札から 1 枚を場に出します。', '場に同じ月の札があれば、いっしょに取れます。', '次に、山から 1 枚めくります。これも合えば取れます。', '合う札がなければ、出した札は場に残ります。'] },
     { title: 'こいこいの遊び方　3 / 4', lines: ['役ができたら、「上がり」か「こいこい」を選びます。', '上がり　　＝ いまの文をもらって、その局はおしまい。', 'こいこい　＝ 局を続けて、もっと高い役をねらう。', 'こいこいのあと、相手が先に上がると、相手の文が 2 倍。', '7 文以上で上がったときも、文が 2 倍になります。'] },
-    { title: 'こいこいの遊び方　4 / 4', lines: ['勝負は 3 局。文の合計が多いほうの勝ちです。', 'スコア ＝ 文 × 100 ＋ こいこいで上がった回数 × 300', '　　　　 ＋ 勝ったら 1000', '札を えらぶ: クリック・タップ、または ← → と Z', 'メニュー（役の一覧・遊び方）: 右上の ≡ か Esc'] }
+    { title: 'こいこいの遊び方　4 / 4', lines: ['勝負は 3 局。文の合計が多いほうの勝ちです。', 'スコア ＝ 文 × 100 ＋ こいこいで上がった回数 × 300', '　　　　 ＋ 勝ったら 1000', '札を えらぶ: クリック・タップ、または ← → と Z', 'メニュー（役の一覧・遊び方）: 左の「≡ メニュー」か Esc', '音のオン・オフ: M'] }
   ]
 };
 if (typeof module !== 'undefined') module.exports = HANA_TALK;
@@ -956,15 +957,20 @@ var Hana = (function () {
     slot: function (i, n) { var cols = Math.max(8, Math.ceil(n / 2)), pitch = Math.min(134, 944 / (cols - 1)); return [400 + Math.floor(i / 2) * pitch, i % 2 ? 520 : 330]; },
     hand: function (i, n, up) { return [920 - ((n - 1) * 144 + 139) / 2 + i * 144, up ? 816 : 850]; },
     foeHand: function (i, n) { return [920 - ((n - 1) * 56 + 84) / 2 + i * 56, 24]; },
-    cap: function (p, row, i, n) { var pitch = n > 1 ? Math.min(40, 280 / (n - 1)) : 0; return [1574 + i * pitch, (p ? 24 : 740) + row * (p ? 76 : 82)]; }
+    // 取り札: 種類ごとの列（札が多いと、つめて重ねる）。紅と蒼のカスの列（画面の右下）だけ少し短い:
+    //   右下のすみは、REBELL の「×」ボタン（90_m_hana.js。右下 28 × 26 px、指のときは 44 × 36 px）が重なるので、札を置かない（1280x720 の画面で x 1854〜・y 1026〜）
+    cap: function (p, row, i, n) { var span = !p && row === 3 ? 232 : 280, pitch = n > 1 ? Math.min(40, span / (n - 1)) : 0; return [1574 + i * pitch, (p ? 24 : 740) + row * (p ? 76 : 82)]; }
   };
 
   // ---------------------------------------------------------------- 字・枠・ボタン
-  function text(g, s, x, y, size, color, align, stroke) {
+  // maxW = この幅より広くは描かない（はみ出すときだけ、ブラウザーが字を横につめる）
+  function text(g, s, x, y, size, color, align, stroke, maxW) {
     g.font = size + 'px ' + FONT; g.textAlign = align || 'left'; g.textBaseline = 'middle';
-    if (stroke) { g.lineWidth = Math.max(4, size / 6); g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(s, x, y); }
-    g.fillStyle = color || '#fff'; g.fillText(s, x, y);
+    if (stroke) { g.lineWidth = Math.max(4, size / 6); g.strokeStyle = stroke; g.lineJoin = 'round'; if (maxW) g.strokeText(s, x, y, maxW); else g.strokeText(s, x, y); }
+    g.fillStyle = color || '#fff'; if (maxW) g.fillText(s, x, y, maxW); else g.fillText(s, x, y);
   }
+  // 幅 maxW に収まる字の大きさ（size から 1 ずつ小さく。min より小さくは しない）
+  function fitSize(g, s, size, maxW, min) { for (; size > min; size--) { g.font = size + 'px ' + FONT; if (g.measureText(s).width <= maxW) break; } return size; }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
   function panel(g, x, y, w, h, o) {
     o = o || {};
@@ -976,6 +982,20 @@ var Hana = (function () {
     rr(g, x, y, w, h, 10); g.fillStyle = on ? '#b02a2e' : 'rgba(40,16,22,.95)'; g.fill();
     g.lineWidth = on ? 5 : 3; g.strokeStyle = on ? '#ffe08a' : '#c89a3c'; g.stroke();
     text(g, label, x + w / 2, y + h / 2 + 2, size || 36, on ? '#fff' : '#f4dcae', 'center');
+  }
+
+  // 役の箱（卓の右。幅 o.w）: 名前・こいこいの回数と文・できた役（3 つまで）・あと 1 枚の役（3 つまで）
+  //   o = { name, color, koi（こいこいの回数）, yaku: { list, points }, reach: [{ name }], w }
+  //   字が箱に収まらないときだけ、小さくする: 名前が長い（花小路 千鶴）＋ こいこい ＋ 2 けたの文 → 文の字を小さく / 「あと1枚」に長い役が 3 つ → その行を小さく
+  function yakuBox(g, x, y, o) {
+    var w = o.w || 372, line = y + 78, yk = o.yaku, rc = o.reach || [], s, room;
+    text(g, o.name, x, y + 22, 28, o.color);
+    room = w - g.measureText(o.name).width - 12;      // 名前の右に残る幅（text が、字の大きさを 28 にしたまま）
+    s = (o.koi ? 'こいこい×' + o.koi + '　' : '') + yk.points + ' 文';
+    text(g, s, x + w, y + 22, fitSize(g, s, 26, room, 20), '#ffe9b0', 'right', null, room);
+    if (!yk.list.length) text(g, '役は まだ無い', x, line - 22, 24, '#b8a898');
+    yk.list.slice(0, 3).forEach(function (q, i) { text(g, q.name, x, line - 22 + i * 30, 24, '#fff'); text(g, q.pts + '文', x + w, line - 22 + i * 30, 24, '#fff', 'right'); });
+    if (rc.length) { s = 'あと1枚：' + rc.slice(0, 3).map(function (q) { return q.name; }).join('・'); text(g, s, x, y + 150, fitSize(g, s, 22, w, 18), '#ffd24a', 'left', null, w); }
   }
 
   // ---------------------------------------------------------------- 札
@@ -1033,7 +1053,7 @@ var Hana = (function () {
     return h;
   }
 
-  return { W: W, H: H, FONT: FONT, img: img, ok: ok, TYPES: TYPES, TLABEL: TLABEL, load: load, L: L, text: text, rr: rr, panel: panel, btn: btn, card: card, bg: bg, sprite: sprite, face: face, picture: picture };
+  return { W: W, H: H, FONT: FONT, img: img, ok: ok, TYPES: TYPES, TLABEL: TLABEL, load: load, L: L, text: text, rr: rr, panel: panel, btn: btn, yakuBox: yakuBox, card: card, bg: bg, sprite: sprite, face: face, picture: picture };
 })();
 </script>
 <script>
@@ -1041,9 +1061,10 @@ var Hana = (function () {
 // 寄り道「桜島桟橋」（花札・こいこい）の画面と進行。
 //   流れ: 出会いの会話 → 遊び方（はじめての回）→ こいこい 3 局 → 結果 → 終わりの会話 → REBELL へ知らせる（postMessage）。
 //   勝負の中身は hana_flow.js が返す「できごと」を、順に動きにして見せるだけ（画面の札 D は、できごとで書きかえる。決まりの中身は直接さわらない）。
-//   操作: クリック・タップ / ← → でえらぶ・Z（Enter・Space）で決める・X でもどる・Esc でメニュー / ゲームパッド。動きの途中の入力は受けない。
+//   操作: クリック・タップ / ← → でえらぶ・Z（Enter・Space）で決める・X でもどる・Esc でメニュー・M で音のオン・オフ / ゲームパッド。動きの途中の入力は受けない。
 //   初心者むけの助け（私の解釈）: 合う札が光る・札の左上に月の数字・右下に種類・「あと 1 枚」の役・こいこいの前に相手のすすみ具合。
 //   知らせ: { type: 'rebell-hana', event: 'clear', mine, hers, win, score, yaku, koikoi, rank } / event: 'result'（結果が決まったとき。中身は clear と同じ）/ 'quit'（マップへ）/ 'title'（タイトルへ）
+//           / 'mute'（M キーで音を切りかえた。muted = 消したか）。REBELL からも、同じ形の 'mute' が届く（本体で M をおしたとき）
 //   確認用: ?seed=N（配りを固定）?auto=1（紅と蒼も自動）?fast=1（動きと間を無くす）?cards=1（札の一覧）?mute=1
 //   REBELL からの合図（- でつなぐ）: #touch（指）/ #named（名前を聞いたあと）/ #met（前に遊んだ）/ #mute（音を消している）
 //     window.__hana = { state(), st(), skipTo(名前, 中身), soak(n), hits(), tap(x, y), press(名前), run(秒) }
@@ -1066,6 +1087,7 @@ var Hana = (function () {
   function knowsName() { return tag('named') || (!EMBED && save.won); }
   function hasMet() { return knowsName() || tag('met') || (!EMBED && save.howto); }
   if (MUTE) A.mute(true);      // REBELL で音を消していたら（M キー）、ここでも鳴らさない
+  var muteOn = MUTE;      // いま音を消しているか。M キーで切りかえる（REBELL と同じキー）
 
   var S = { scene: 'load', t: 0, named: knowsName(), mode: 'anim', sel: 0, menu: null, selKeep: 0, page: 0, howThen: null, talk: null, art: null, torn: false, cap: null,
     banner: null, say: null, cut: null, fx: null, mot: 0, motT: 0, motHold: false, ask: null, rend: null, pendPlay: null, opts: [], sum: null, newBest: false, sent: null, aid: true };
@@ -1221,12 +1243,20 @@ var Hana = (function () {
   }
   // 知らせの中身。結果が決まったら すぐ 'result' で知らせて（REBELL が評価を覚える。このあとメニューや「もどる」ボタンで出ても、結果は消えない）、終わりの会話のあとに同じ中身を 'clear' で
   function sumData() { var s = S.sum; return { mine: s.mine, hers: s.hers, win: s.win, score: s.score, yaku: s.yaku, koikoi: s.koikoi, rank: s.rank }; }
+  function post(msg) { if (EMBED && !quiet) { try { window.parent.postMessage(msg, '*'); } catch (e) { } } }
   function send(event, data) {
     var msg = { type: 'rebell-hana', event: event }, k; for (k in data || {}) msg[k] = data[k];
     S.sent = msg;
-    if (EMBED && !quiet) { try { window.parent.postMessage(msg, '*'); } catch (e) { } }
+    post(msg);
     return msg;
   }
+  // 音のオン・オフ。tell = REBELL にも知らせる（本体の音も合わせる）。S.sent は書きかえない（終わりの画面の「もどる」は、終わりの知らせを送り直す）
+  function setMute(b, tell) { muteOn = !!b; A.mute(muteOn); if (tell) post({ type: 'rebell-hana', event: 'mute', muted: muteOn }); }
+  window.addEventListener('message', function (e) {      // REBELL（90_m_hana.js）からの知らせ: 本体のほうで M をおした
+    var d = e && e.data;
+    if (!EMBED || !e || e.source !== window.parent || !d || d.type !== 'rebell-hana') return;
+    if (d.event === 'mute') setMute(!!d.muted, false);
+  });
   function leave(event) { send(event); if (!EMBED && !quiet) location.href = 'index.html'; }
 
   // ---------------------------------------------------------------- メニュー
@@ -1271,7 +1301,9 @@ var Hana = (function () {
   // ボタン（hits）は、draw() が毎コマ作り直す。1 つ動かしたら、次に描くまでの残りは捨てる:
   //   同じコマに決定が 2 回届いても（キーの 2 つ押し・速い 2 度押し）、前の画面のボタンを動かさない（2026-12-22 のレビュー）
   function hit(x, y, w, h, fn, o) { o = o || {}; hits.push({ x: x, y: y, w: w, h: h, fn: fn, nav: o.nav ? navN++ : -1, direct: !!o.direct }); return hits[hits.length - 1].nav; }
+  var finger = TOUCH;      // さいごの操作が指か（はじめは REBELL の合図 #touch）。うながしの字に使う: 指では「X でもどる」ができない
   function tap(x, y, touch) {
+    finger = !!touch;
     for (var i = hits.length - 1; i >= 0; i--) {
       var h = hits[i];
       if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) {
@@ -1284,6 +1316,7 @@ var Hana = (function () {
   function hover(x, y) { for (var i = hits.length - 1; i >= 0; i--) { var h = hits[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (h.nav >= 0 && S.sel !== h.nav) S.sel = h.nav; return; } } }
   function press(k) {
     var nav = hits.filter(function (h) { return h.nav >= 0; });
+    finger = false;
     if (k === 'menu') { if (S.menu) closeMenu(); else openMenu(); }
     else if (k === 'left' || k === 'up') { if (nav.length) { S.sel = (Math.min(S.sel, nav.length - 1) + nav.length - 1) % nav.length; A.sfx('cursor'); } }
     else if (k === 'right' || k === 'down') { if (nav.length) { S.sel = (Math.min(S.sel, nav.length - 1) + 1) % nav.length; A.sfx('cursor'); } }
@@ -1295,8 +1328,12 @@ var Hana = (function () {
   cv.addEventListener('pointerdown', function (e) { e.preventDefault(); first(); var p = pt(e); tap(p[0], p[1], e.pointerType === 'touch' || e.pointerType === 'pen'); try { window.focus(); } catch (x) { } });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { var p = pt(e); hover(p[0], p[1]); } });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'back', X: 'back', Backspace: 'back', Escape: 'menu' };
-  window.addEventListener('keydown', function (e) { var k = KEYS[e.key]; if (!k || e.repeat && k === 'ok') return; e.preventDefault(); first(); press(k); });
+  var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'back', X: 'back', Backspace: 'back', Escape: 'menu', m: 'mute', M: 'mute' };
+  window.addEventListener('keydown', function (e) {
+    var k = KEYS[e.key]; if (!k || e.repeat && (k === 'ok' || k === 'mute')) return;
+    e.preventDefault(); first();
+    if (k === 'mute') { finger = false; setMute(!muteOn, true); } else press(k);
+  });
   var padPrev = {};
   function pad() {
     var ps = navigator.getGamepads ? navigator.getGamepads() : [], p = null, i, map = { 14: 'left', 15: 'right', 12: 'up', 13: 'down', 0: 'ok', 1: 'back', 9: 'menu' }, b, on;
@@ -1321,13 +1358,7 @@ var Hana = (function () {
       list.forEach(function (c, i) { if (!flying(c)) { var z = L.cap(p, row, i, list.length); V.card(g, c, z[0], z[1], L.MS, { shadow: false }); } });
     });
   }
-  function yakuBox(p, x, y, name) {
-    var yk = R.yaku(D.cap[p]), rc = R.reach(D.cap[p]), line = y + 78, pts = yk.points;
-    text(g, name, x, y + 22, 28, p ? '#ffb0a8' : '#a8d8ff'); text(g, (D.koi[p] ? 'こいこい×' + D.koi[p] + '　' : '') + pts + ' 文', x + 372, y + 22, 26, '#ffe9b0', 'right');
-    if (!yk.list.length) text(g, '役は まだ無い', x, line - 22, 24, '#b8a898');
-    yk.list.slice(0, 3).forEach(function (q, i) { text(g, q.name, x, line - 22 + i * 30, 24, '#fff'); text(g, q.pts + '文', x + 372, line - 22 + i * 30, 24, '#fff', 'right'); });
-    if (rc.length) text(g, 'あと1枚：' + rc.slice(0, 3).map(function (q) { return q.name; }).join('・'), x, y + 150, 22, '#ffd24a');
-  }
+  function yakuBox(p, x, y, name) { V.yakuBox(g, x, y, { name: name, color: p ? '#ffb0a8' : '#a8d8ff', koi: D.koi[p], yaku: R.yaku(D.cap[p]), reach: R.reach(D.cap[p]), w: 372 }); }
   function drawTable() {
     var i, q, id, selId = null, mt, glow, sel, prompt = '', z;
     V.bg(g, 0.6);
@@ -1374,7 +1405,7 @@ var Hana = (function () {
     // ひとこと・うながし
     if (S.say) { i = S.say.text.length * 34 + 56; g.globalAlpha = Math.min(1, (2.4 - S.say.t) * 3); V.panel(g, 352, 196, i, 70, { fill: 'rgba(252,244,228,.96)', line: '#14100d', inner: false, r: 16 }); text(g, S.say.text, 352 + i / 2, 232, 34, '#2a1418', 'center'); g.globalAlpha = 1; }
     if (can && S.mode === 'pick') prompt = mt.length ? '光っている場札と合います。もう一度えらぶと、出します' : 'この札は合う札がありません（出すと、場に残ります）';
-    else if (can && S.mode === 'pickField') prompt = '合う札が 2 枚。取るほうを えらんでください（X でもどる）';
+    else if (can && S.mode === 'pickField') prompt = '合う札が 2 枚。取るほうを えらんでください' + (finger ? '' : '（X でもどる）');
     else if (can && S.mode === 'drawPick') prompt = 'めくった札に合う札が 2 枚。取るほうを えらんでください';
     else if (S.mode === 'foe' || (S.mode === 'anim' && m && m.st && m.st.turn === 1 && !m.roundOver)) prompt = foeName() + 'の番';
     if (prompt) text(g, prompt, 930, 762, 30, '#fff', 'center', 'rgba(10,4,10,.85)');
@@ -1567,7 +1598,7 @@ var Hana = (function () {
         s = S.sent; if (!s || s.event !== 'clear' || s.mine !== S.sum.mine || s.rank !== S.sum.rank) { out.err = 'seed ' + (1000 + i) + ' の知らせが ちがう'; break; }
         out.n++; if (s.win) out.win++; else if (S.sum.draw) out.draw++; else out.lose++; if (S.named) out.named++;
       }
-      save.best = keep.best; save.howto = keep.howto; save.won = keep.won; AUTO = a; speed = sp; quiet = q; A.mute(MUTE); out.shown = shown;
+      save.best = keep.best; save.howto = keep.howto; save.won = keep.won; AUTO = a; speed = sp; quiet = q; A.mute(muteOn); out.shown = shown;
       begin(); return out;
     }
   };

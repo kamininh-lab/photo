@@ -54035,6 +54035,8 @@ RB.Shooter = {
 //     名前の順で このファイルと 90_main.js のあいだに置く（90_m_ で始まり、hana より後ろ。例: 90_m_shibushi.js）。前に入ると、枝道が消えて r28 が別のステージの評価になる。
 //   2026-12-22 のレビューの直し: 名乗ったか・前に遊んだか・消音は、本体から合図（#named・#met・#mute）で渡す / 結果は決まったとき（result）に すぐ覚える /
 //     「もどる」のボタンは 2 回おす（16:9 の画面で、花札のページの右下に重なる。会話を送るクリックで 1 回おしても、勝負が終わらないように）。
+//   同じ日の軽い直し: 「もどる」のボタンは、ふだんは「×」だけ（右下のすみ 28 × 26 px、指のときは おしやすいように 44 × 36 px。花札のページは、そこに札や字を置かない: hana_view.js の L.cap）/
+//     音のオン・オフ（M キー）を、花札のページと知らせ合う（mute）。どちらで M をおしても、両方が切りかわる。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
@@ -54042,11 +54044,19 @@ RB.Shooter = {
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-hana';
   var IDX = R.STAGES.length;      // このステージの番号（28）
   var Z = null, box = null, fr = null, btn = null, res = null;
-  var BTN = '× REBELL へもどる', BTN2 = 'もう一度おすと もどります', ARM = 240;      // 「もどる」のボタン: 1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る
+  // 「もどる」のボタン: ふだんは「×」だけ（幅 bw。指で遊んでいるときは大きく）。1 回目で字が変わり（字のぶん広がる）、4 秒（240 コマ）のうちに もう一度おすと戻る
+  var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function named() { var r = G.ranks && G.ranks[IDX]; return r === 'B' || r === 'A' || r === 'S'; }      // もう勝っている ＝ 千鶴は名乗っている
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
-  function tick() { if (!Z) return; Z.t++; if (Z.arm > 0 && --Z.arm === 0 && btn) { btn.textContent = BTN; btn.style.opacity = '.7'; } }
+  function setMuted(b) { try { var A = window.REBELL_AUDIO; if (A && A.setMuted && A.isMuted() !== b) A.setMuted(b); } catch (e) { } }
+  function tell(msg) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(msg, '*'); } catch (e) { } }      // 開いている花札のページへ知らせる
+  function idle() { if (!btn) return; btn.textContent = BTN; btn.style.width = bw + 'px'; btn.style.padding = '0'; btn.style.opacity = '.7'; }
+  function tick() {
+    if (!Z) return;
+    Z.t++; if (Z.arm > 0 && --Z.arm === 0) idle();
+    var mu = muted(); if (mu !== Z.mute) { Z.mute = mu; tell({ type: TYPE, event: 'mute', muted: mu }); }      // 本体のほうで M をおした（キーが本体に届いていたとき）: 花札のページの音も合わせる
+  }
   function open() {
     close();
     box = document.createElement('div');
@@ -54060,12 +54070,14 @@ RB.Shooter = {
     f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0616;';
     box.appendChild(f);
     var b = btn = document.createElement('button');      // 花札のページが読めなかったときにも、もどれるように
-    b.type = 'button'; b.textContent = BTN;
-    b.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:2;font:12px ' + FONT + ';padding:4px 10px;color:#ffe9b0;background:rgba(30,12,40,.8);border:1px solid #8a6a3a;border-radius:4px;cursor:pointer;opacity:.7;';
+    var big = !!I.touchOn, bh = big ? 32 : 22;      // 指のときは 40 × 32、ふだんは 24 × 22（どちらも、右と下に 4 px あける）
+    bw = big ? 40 : 24;
+    b.type = 'button'; b.textContent = BTN; b.title = BTN_TITLE; b.setAttribute('aria-label', BTN_TITLE);
+    b.style.cssText = 'position:absolute;right:4px;bottom:4px;z-index:2;box-sizing:border-box;width:' + bw + 'px;height:' + bh + 'px;padding:0;font:' + (big ? 16 : 12) + 'px/' + (bh - 2) + 'px ' + FONT + ';text-align:center;white-space:nowrap;color:#ffe9b0;background:rgba(30,12,40,.8);border:1px solid #8a6a3a;border-radius:4px;cursor:pointer;opacity:.7;';
     b.onclick = function () {      // 2 回おして戻る（1 回目は、字が変わるだけ。キーが また花札のページへ届くように、ページへ戻す）
       if (!Z) return;
       if (Z.arm > 0) { quit(); return; }
-      Z.arm = ARM; b.textContent = BTN2; b.style.opacity = '1';
+      Z.arm = ARM; b.textContent = BTN2; b.style.width = 'auto'; b.style.padding = '0 8px'; b.style.opacity = '1';
       try { b.blur(); f.focus(); } catch (e) { }
     };
     box.appendChild(b);
@@ -54092,6 +54104,7 @@ RB.Shooter = {
     else if (d.event === 'clear') { res = tidy(d); close(); Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm(res.win ? 'clear' : 'moon'); }
     else if (d.event === 'quit') quit();
     else if (d.event === 'title') { if (R.toTitle) R.toTitle(); else quit(); }      // メニューの「タイトルに戻る」（90_main.js の toTitle が、ここを閉じてタイトルへ）
+    else if (d.event === 'mute') { setMuted(!!d.muted); Z.mute = muted(); }      // 花札のページで M をおした: 本体の音も合わせる（ページへは送り返さない）
   }
   function onMsg(e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); }      // 自分で開いた花札のページからの知らせだけ
   window.addEventListener('message', onMsg);
@@ -54099,7 +54112,7 @@ RB.Shooter = {
   R.Hana = {
     on: function () { return !!Z && !!G.S && G.S.shooter === 'hana'; },
     start: function () {
-      Z = { t: 0, done: false, arm: 0 }; res = null;
+      Z = { t: 0, done: false, arm: 0, mute: muted() }; res = null;      // mute = 花札のページに伝えてある消音（はじめは合図 #mute で）
       G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
       G.state = 'shoot'; G.stateT = 0; R.bgm(null);      // 曲は、花札のページが鳴らす
       open();

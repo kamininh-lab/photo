@@ -158,7 +158,8 @@ var HanaRules = (function () {
     var left = LIGHTS.filter(function (c) { return cap.indexOf(c) < 0; }), leftDry = left.filter(function (c) { return c !== RAIN; });
     if (nl === 4) out.push({ key: 'goko', name: '五光', need: left });
     else if (dry === 3 && !rain) out.push({ key: 'shiko', name: '四光', need: leftDry });
-    else if (dry === 2 && leftDry.length) out.push({ key: 'sanko', name: '三光', need: leftDry });
+    else if (dry === 2 && rain) out.push({ key: 'ameshiko', name: '雨四光', need: leftDry });      // 柳の光があると、光をもう 1 枚で雨四光（三光には ならない）
+    else if (dry === 2) out.push({ key: 'sanko', name: '三光', need: leftDry });
     for (k = 0; k < FIXED.length; k++) {
       miss = FIXED[k][2].filter(function (c) { return cap.indexOf(c) < 0; });
       if (miss.length === 1) out.push({ key: FIXED[k][0], name: FIXED[k][1], need: miss });
