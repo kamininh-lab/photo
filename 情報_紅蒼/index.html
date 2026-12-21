@@ -16140,20 +16140,20 @@ window.REBELL_TAMARIN = {
 // タイトル画面から PV（プロモーション動画）を見る。動画はゲームの HTML に入れず、外から読む。
 //   タイトル画面に「PV を見る」のボタンを出す（クリック・タップ、またはキーボードの V）。
 //   見ている間は G.state = 'pv'（ゲームは止まる）。Esc・閉じるボタン・最後まで見たら、タイトルへ戻る。
-//   動画の場所（2026-12-20 から）: 公開ページでは、GitHub のリリース「pv」の REBELL_PV_release.mp4 を読む
+//   動画の場所（2026-12-20 から）: 公開ページでは、GitHub のリリース「pv」の REBELL_PV_release.mp4 だけを読む
 //     （リポジトリに入れると 1 ファイル 100MB までで、版を替えるたびに履歴がふくらむため。リリースは 1 ファイル 2GiB まで）。
-//     読めなければ、となりの PV フォルダーの REBELL_PV_1分_720p.mp4（第 46 版のまま残した予備。もう差しかえない）。
+//     リポジトリに残していた予備の PV/REBELL_PV_1分_720p.mp4（第 46 版）は、2026-12-21 に履歴ごと消した（ユーザーの依頼）。
 //   手元（file:// や localhost・LAN）では、となりの PV フォルダー（dev.html 用に ../PV/ も）を先に読む（ネットにつながっていなくても見られる）。
+//     手元の PV フォルダーに REBELL_PV_1分_720p.mp4 があれば、それも予備として読む。
 //   リリースの動画は 1 時間だけ有効な一時 URL から届くので、途中で読めなくなったら、同じ所から読みなおす（2 回まで）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game;
-  var FILE = 'REBELL_PV_1分_720p.mp4';      // 予備（リポジトリに残した第 46 版）
+  var FILE = 'REBELL_PV_1分_720p.mp4';      // 手元だけの予備（第 46 版。リポジトリには、もう無い）
   var REL = 'https://github.com/kamininh-lab/photo/releases/download/pv/REBELL_PV_release.mp4';      // 本番（GitHub のリリース「pv」。新しい版は、同じ名前でここへ差しかえる）
-  var PAGES = 'https://kamininh-lab.github.io/photo/' + encodeURIComponent('情報_紅蒼') + '/PV/' + encodeURIComponent(FILE);
   var h = location.hostname;
   var home = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h) || /\.(localhost|test)$/.test(h) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
-  var SRCS = home ? ['PV/REBELL_PV_release.mp4', 'PV/' + FILE, '../PV/REBELL_PV_release.mp4', '../PV/' + FILE, REL, PAGES] : [REL, 'PV/' + FILE, PAGES];
+  var SRCS = home ? ['PV/REBELL_PV_release.mp4', 'PV/' + FILE, '../PV/REBELL_PV_release.mp4', '../PV/' + FILE, REL] : [REL];
   var box = null, video = null, msg = null, btn = null, on = false, tryN = 0, lastT = 0, again = 0;
 
   function css(el, s) { el.setAttribute('style', s); return el; }
@@ -16188,7 +16188,7 @@ window.REBELL_TAMARIN = {
   }
   function play() { var p = video.play(); if (p && p.catch) p.catch(function () { }); }
   function next() {      // 次の場所から読む。ぜんぶだめなら、知らせる
-    if (tryN >= SRCS.length) { msg.style.display = 'block'; msg.textContent = 'PV を読みこめませんでした。インターネットにつながっているか、ゲームと同じフォルダーに「PV」フォルダーがあるかを確かめてください。'; return; }
+    if (tryN >= SRCS.length) { msg.style.display = 'block'; msg.textContent = home ? 'PV を読みこめませんでした。インターネットにつながっているか、ゲームと同じフォルダーに「PV」フォルダーがあるかを確かめてください。' : 'PV を読みこめませんでした。インターネットにつながっているかを確かめて、もう一度ためしてください。'; return; }
     lastT = 0; again = 0;
     video.src = SRCS[tryN++];
     play();
