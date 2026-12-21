@@ -21,9 +21,15 @@ var Hana = (function () {
     slot: function (i, n) { var cols = Math.max(8, Math.ceil(n / 2)), pitch = Math.min(134, 944 / (cols - 1)); return [400 + Math.floor(i / 2) * pitch, i % 2 ? 520 : 330]; },
     hand: function (i, n, up) { return [920 - ((n - 1) * 144 + 139) / 2 + i * 144, up ? 816 : 850]; },
     foeHand: function (i, n) { return [920 - ((n - 1) * 56 + 84) / 2 + i * 56, 24]; },
-    // 取り札: 種類ごとの列（札が多いと、つめて重ねる）。紅と蒼のカスの列（画面の右下）だけ少し短い:
-    //   右下のすみは、REBELL の「×」ボタン（90_m_hana.js。右下 28 × 26 px、指のときは 44 × 36 px）が重なるので、札を置かない（1280x720 の画面で x 1854〜・y 1026〜）
-    cap: function (p, row, i, n) { var span = !p && row === 3 ? 232 : 280, pitch = n > 1 ? Math.min(40, span / (n - 1)) : 0; return [1574 + i * pitch, (p ? 24 : 740) + row * (p ? 76 : 82)]; }
+    // 取り札: 種類ごとの列（札が多いと、つめて重ねる）。右下のすみ（L.corner）に かかる列は、そこを空けて短くする（ふつうは、紅と蒼のカスの列）
+    //   L.corner = REBELL の「×」ボタン（90_m_hana.js。窓の右下のすみ 28 × 26 px、指のときは 44 × 36 px）が、卓に重なる [幅, 高さ]（この画面の px）。
+    //   hana_game.js が、窓と卓の大きさから毎コマ入れる。重ならなければ [0, 0]（窓が 16:9 より横長・縦長で、ボタンが黒い帯の上のとき・単独で開いたとき）
+    corner: [0, 0],
+    cap: function (p, row, i, n) {
+      var y = (p ? 24 : 740) + row * (p ? 76 : 82), span = 280;
+      if (L.corner[0] > 0 && y + 332 * L.MS > H - L.corner[1]) span = Math.max(60, Math.min(280, W - L.corner[0] - 232 * L.MS - 1574 - 2));
+      return [1574 + i * (n > 1 ? Math.min(40, span / (n - 1)) : 0), y];
+    }
   };
 
   // ---------------------------------------------------------------- 字・枠・ボタン

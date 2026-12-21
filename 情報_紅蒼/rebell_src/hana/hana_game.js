@@ -486,7 +486,17 @@
     V.card(g, 'back', 1760, 30, 0.5); text(g, 'タップで、札の印の あり・なし', 1830, 1050, 22, '#fff', 'right');
     hit(0, 0, W, H, function () { S.aid = !S.aid; }, { direct: true });
   }
+  // REBELL の「×」ボタン（窓の右下のすみ。ふだん 28 × 26 px、指のとき 44 × 36 px: 90_m_hana.js）が、卓（canvas）に重なる [幅, 高さ] を、この画面の px で。
+  //   窓が 16:9 より横長・縦長なら、ボタンは卓の外（黒い帯の上）なので [0, 0]。単独で開いたときは、ボタンが無い。取り札の列が、そこを空ける（hana_view.js の L.cap）
+  function corner() {
+    if (!EMBED) return [0, 0];
+    var r = cv.getBoundingClientRect(), s = r.width / W;
+    if (!(s > 0)) return [0, 0];
+    var bw = (TOUCH ? 44 : 28) - (window.innerWidth - (r.left + r.width)), bh = (TOUCH ? 36 : 26) - (window.innerHeight - (r.top + r.height));
+    return bw > 0 && bh > 0 ? [bw / s, bh / s] : [0, 0];
+  }
   function draw() {
+    L.corner = corner();
     hits = []; navN = 0;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
     if (S.scene === 'load') { g.fillStyle = '#140810'; g.fillRect(0, 0, W, H); text(g, 'よみこみ中…', W / 2, H / 2, 44, '#ffe9b0', 'center'); return; }
