@@ -49801,6 +49801,12 @@ RB.Shooter = {
 //     ゴールの線（まさかり海岸の入口。スロープの少し手前）を越えたときの順位が、評価に入る。何位でも、河口を跳べば逃げ切り（クリア）。
 //   ・帝国の輸送車のすぐうしろを走ると、風よけ（スリップストリーム）で電池がたまり、速くなる。
 //   ・道がふさがれた所は、砂浜や海へ出てよける。海の上は、養殖のいけす・小舟をよける。最後は、こわれた橋の手前のスロープで、川の河口を大きく跳びこえて逃げ切る。
+//   ・2026-12-22 の要望（原文）「垂水ステージのレースゲームの、追手が早すぎるため、こちらのブースト持続を上げつつ、追手から逃げやすく調整してください。」
+//     加速板の効き目 64 → 120 コマ、風よけ 30 → 50 コマ（加速板の効き目を切らない）、Shift のブーストは電池の減り 0.3 → 0.2・たまり 0.025 → 0.05。
+//     追っ手のバイクは CHASE_V（192）より速く走れない（前は、こちらがどれだけ速くても、かならず追いついた）。ブーストすれば引きはなせて、
+//     うしろへ遠くはなれると「ふりきった」に数える。並ぶ時間を少し長く・体当たりは 2 回まで。距離のメーターは、並ばれたときの減りを半分に、速く走ったときの開きを大きく、
+//     ぶつかったときの減り 26 → 18、区間のつづきから始めたときの距離 320 → 400。
+//     数字の決め方は私の解釈（ボット dev/tarumi_bot.js で、斬らない・ブーストしない遊び方でも抜けられるかを見て決めた）。
 //   ・区間（南へくだる）: SECS のとおり。区間ごとに、つづきから。
 //   会話のキー: tarumi（スタートの前）/ tarumi_end（逃げ切ったあと）。途中のひとことは SAY。
 //   実在のこと・私の解釈の区別は、65_talk.js の tarumi の上の注記に書いた。絵は、すべてこのファイルの中でコードで描く（新しい画像は使わない。ひなたの顔は 09_hibi_art.js）。
@@ -49811,6 +49817,7 @@ RB.Shooter = {
   var SEGL = 200, ROADW = 1700, CAMH = 600, CAMD = 1 / Math.tan(50 * PI / 180), DRAWD = 150, RUMBLE = 3;
   var PZ = CAMH * CAMD, CD = CAMD;
   var GRAV = 2.0, VMAX = 178, VTURBO = 232, VSLIP = 208, VCRUISE = 124, VSLOW = 60, VSHOULDER = 100, VSAND = 152, VSEA = 138;      // 2026-12-17: 疾走感を上げた（前は 150 / 192 / 172）。カメラも低く（CAMH 760 → 600）
+  var CHASE_V = 192, PAD_T = 120, SLIP_T = 50;      // 2026-12-22: 追っ手のバイクのいちばんの速さ ／ 加速板の効き目（コマ）／ 風よけの効き目（コマ）
   var WALL = -1.5, SAND = 1.95, DEEP = 3.3;      // 山側の壁 ／ 砂浜と海のさかい ／ 沖（これより右へは行けない）
   var LANE = [-0.64, 0, 0.64, 1.45, 2.5];        // 道の 3 本・砂浜・海
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', hinata: '#ffd84a', oite: '#ff7a8e' }, NM = { kurenai: '紅', aoi: '蒼', saki: '大倉', hinata: 'ひなた', oite: '追っ手' };
@@ -49974,7 +49981,7 @@ RB.Shooter = {
     else if (Z.hp < 35) once('low', true); else if (why === 'wall') once('wall'); else once('hurt');
     return true;
   }
-  function crash(dmg, why) { if (Z.crashT > 0) return false; if (hurt(dmg || 14, why || 'crash')) { Z.crashT = 34; Z.spd = Math.min(Z.spd, 46); Z.lead = Math.max(0, Z.lead - 26); return true; } return false; }
+  function crash(dmg, why) { if (Z.crashT > 0) return false; if (hurt(dmg || 14, why || 'crash')) { Z.crashT = 34; Z.spd = Math.min(Z.spd, 46); Z.lead = Math.max(0, Z.lead - 18); return true; } return false; }      // 2026-12-22: 距離の減り 26 → 18
 
   // ================================================================ 追っ手
   function spawn(e) {
@@ -50002,16 +50009,18 @@ RB.Shooter = {
         return;
       }
       var tx = Z.x + e.side * 0.62;
-      if (e.st === 'come') { e.z += Z.spd + clamp((-40 - dz) * 0.04, 6, 34); e.x += clamp((tx - e.x) * 0.05, -0.02, 0.02); if (dz > -160) { e.st = 'side'; e.t = 0; if (e.shield) once('shield'); } }
-      else if (e.st === 'side') { e.z += Z.spd + clamp((-20 - dz) * 0.08, -30, 30); e.x += clamp((tx - e.x) * 0.08, -0.03, 0.03); if (e.t > (e.rams ? 50 : 76)) { e.st = 'warn'; e.t = 0; R.snd('lock'); once('ram'); } }
-      else if (e.st === 'warn') { e.z += Z.spd + clamp((-20 - dz) * 0.08, -30, 30); e.x += clamp((tx - e.x) * 0.08, -0.03, 0.03); e.flash = 4; if (e.t > 30) { e.st = 'ram'; e.t = 0; e.vx = -e.side * 0.06; } }
+      // 2026-12-22: 追っ手は CHASE_V より速く走れない。こちらがブーストすると引きはなせる（並んでいても、うしろへ落ちたら、また追いかけ直し）
+      if (e.st === 'come') { e.z += Math.min(Z.spd + clamp((-40 - dz) * 0.04, 4, 24), CHASE_V); e.x += clamp((tx - e.x) * 0.05, -0.02, 0.02); if (dz > -160) { e.st = 'side'; e.t = 0; if (e.shield) once('shield'); } }
+      else if (e.st === 'side') { e.z += Math.min(Z.spd + clamp((-20 - dz) * 0.08, -30, 30), CHASE_V); e.x += clamp((tx - e.x) * 0.08, -0.03, 0.03); if (dz < -700) { e.st = 'come'; e.t = 0; } else if (e.t > (e.rams ? 64 : 96)) { e.st = 'warn'; e.t = 0; R.snd('lock'); once('ram'); } }
+      else if (e.st === 'warn') { e.z += Math.min(Z.spd + clamp((-20 - dz) * 0.08, -30, 30), CHASE_V); e.x += clamp((tx - e.x) * 0.08, -0.03, 0.03); e.flash = 4; if (dz < -700) { e.st = 'come'; e.t = 0; } else if (e.t > 30) { e.st = 'ram'; e.t = 0; e.vx = -e.side * 0.06; } }
       else if (e.st === 'ram') {
         e.z += Z.spd; e.x += e.vx;
         if (play && Math.abs(e.x - Z.x) < 0.3 && Math.abs(dz) < 420 && Z.alt < 120) { if (hurt(10, 'ram')) { Z.x = clamp(Z.x - e.side * 0.35, WALL + 0.1, DEEP - 0.1); Z.spd *= 0.86; fxSpark(Z.x, 60, '#ffffff', 10); R.snd('hit_heavy'); } e.st = 'back'; e.t = 0; e.rams++; }
         else if (e.t > 22) { e.st = 'back'; e.t = 0; e.rams++; }
       }
-      else if (e.st === 'back') { e.z += Z.spd - 8; e.x += clamp((tx + e.side * 0.3 - e.x) * 0.06, -0.03, 0.03); if (e.t > 40) { if (e.rams >= 3) e.leave = true; else { e.st = 'come'; e.t = 0; } } }
+      else if (e.st === 'back') { e.z += Math.min(Z.spd, CHASE_V) - 8; e.x += clamp((tx + e.side * 0.3 - e.x) * 0.06, -0.03, 0.03); if (e.t > 40) { if (e.rams >= 2) e.leave = true; else { e.st = 'come'; e.t = 0; } } }      // 体当たりは 2 回まで（前は 3 回）
       if (e.leave) { e.z -= 50; if (dz < -3400) e.dead = true; }
+      else if (play && dz < -3600) { e.dead = true; Z.kills++; Z.score += 300; Z.lead = Math.min(600, Z.lead + 20); pop('ふりきった！', '#bff6ff', true); R.snd('dash'); }      // 速さで、うしろへ置き去りにした
       e.x = clamp(e.x, WALL + 0.2, DEEP);
       if (Z.spd < 60 && e.st !== 'ram' && dz > 600) e.z = P + 600;      // こちらが止まりかけても、前へ飛んで行かない
     });
@@ -50130,17 +50139,17 @@ RB.Shooter = {
     if (play && Z.crashT <= 0) {
       if (I.down.up || (I.touchOn && !I.down.down)) target = VMAX; else if (I.down.down) target = VSLOW;      // タッチでは、いつも加速（▼ で減速。2026-12-07 の決まり）
       if (I.down.left) steer = -1; else if (I.down.right) steer = 1;
-      if (I.down.dash && Z.bat > 0) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.3); Z.turbo = true; }
-      else { Z.turbo = false; if (Z.spd > VMAX * 0.85 && Z.bat < 100) Z.bat = Math.min(100, Z.bat + 0.025); }
+      if (I.down.dash && Z.bat > 0) { target = VTURBO; Z.bat = Math.max(0, Z.bat - 0.2); Z.turbo = true; }      // 2026-12-22: 電池の減り 0.3 → 0.2、たまり 0.025 → 0.05
+      else { Z.turbo = false; if (Z.spd > VMAX * 0.85 && Z.bat < 100) Z.bat = Math.min(100, Z.bat + 0.05); }
       if (I.hit.jump && !Z.air) { Z.vy = 27; Z.air = true; Z.airT = 0; R.snd('jump'); }
       if (I.hit.attack && Z.slashCd <= 0) slash();
       if (I.hit.cross || I.hit.special) useCross();
       if (I.hit.potion) usePotion();
     } else if (!play) { target = Z.state === 'count' ? 0 : 0; Z.turbo = false; }
     // 風よけ（輸送車のうしろ）
-    if (play && Z.slipping) { Z.slip++; if (Z.slip === 14) { Z.slipN++; pop('SLIPSTREAM', '#bff6ff', true); R.snd('dash'); once('slip'); } if (Z.slip >= 14) { target = Math.max(target, VSLIP); Z.bat = Math.min(100, Z.bat + 0.5); Z.boostT = 30; } else once('truck'); }
+    if (play && Z.slipping) { Z.slip++; if (Z.slip === 14) { Z.slipN++; pop('SLIPSTREAM', '#bff6ff', true); R.snd('dash'); once('slip'); } if (Z.slip >= 14) { target = Math.max(target, VSLIP); Z.bat = Math.min(100, Z.bat + 0.5); Z.boostT = Math.max(Z.boostT, SLIP_T); } else once('truck'); }
     else Z.slip = Math.max(0, Z.slip - 2);
-    if (play && !Z.air && seg0.boost !== null && !seg0.closed && Math.abs(Z.x - seg0.boost) < 0.3) { if (Z.boostT < 44) { R.snd('dash'); pop('BOOST!', '#ff9ab0', true); Z.padN++; Z.flash = Math.max(Z.flash, 0.22); Z.shake = Math.max(Z.shake, 4); once('pad'); } Z.boostT = 64; Z.padT = 64; }
+    if (play && !Z.air && seg0.boost !== null && !seg0.closed && Math.abs(Z.x - seg0.boost) < 0.3) { if (Z.padT < PAD_T - 20) { R.snd('dash'); pop('BOOST!', '#ff9ab0', true); Z.padN++; Z.flash = Math.max(Z.flash, 0.22); Z.shake = Math.max(Z.shake, 4); once('pad'); } Z.boostT = PAD_T; Z.padT = PAD_T; }      // 2026-12-22: 効き目 64 → 120 コマ
     if (Z.padT > 0) Z.padT--;
     if (Z.boostT > 0) { Z.boostT--; target = Math.max(target, Z.padT > 0 ? VTURBO : VSLIP); }
     Z.surf = surfOf(Z.x, seg0);
@@ -50204,7 +50213,7 @@ RB.Shooter = {
     if (Z.state === 'play') {
       // 追っ手との距離
       var beside = 0; Z.foes.forEach(function (e2) { if (e2.kind === 'chaser' && e2.st !== 'come' && !e2.leave) beside++; });
-      Z.lead = clamp(Z.lead + (Z.spd - 164) * 0.006 - beside * 0.12, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる
+      Z.lead = clamp(Z.lead + (Z.spd - 146) * 0.007 - beside * 0.06, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない）
       if (Z.lead < 130) { if (Z.t % 200 === 1) say('far', true, 80); }
       if (Z.lead <= 0 && !R.Tarumi.debug.god) { Z.caught = true; Z.state = 'over'; Z.overT = 120; Z.crashT = 999; R.snd('deny'); say('caught', true, 110); }
       for (k = SECS.length - 1; k > Z.sec; k--) if (si >= SECS[k].a) { Z.sec = k; ckpt = k; ckR = Z.rivals.map(function (r) { return { dz: r.z - P, x: r.x, out: r.out }; }); banner(SECS[k].name, SECS[k].sub, '#bff6ff'); R.snd('checkpoint'); if (k === 4) { R.bgm('boss'); } break; }
@@ -50634,7 +50643,7 @@ RB.Shooter = {
       if (!fromCk) ckpt = 0;
       if (fromCk && !ckpt && G.stg) G.stg.time = 0;
       Z = newZ();
-      if (fromCk && ckpt) { Z.sec = ckpt; Z.pos = SECS[ckpt].a * SEGL - PZ; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[ckpt].a) Z.ev++; while (Z.ob < OBS0.length && OBS0[Z.ob].z < SECS[ckpt].a * SEGL + 3000) Z.ob++; Z.lead = 320; Z.said = { steer: 1, chaser: 1, ram: 1, truck: 1, gunner: 1 }; }
+      if (fromCk && ckpt) { Z.sec = ckpt; Z.pos = SECS[ckpt].a * SEGL - PZ; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[ckpt].a) Z.ev++; while (Z.ob < OBS0.length && OBS0[Z.ob].z < SECS[ckpt].a * SEGL + 3000) Z.ob++; Z.lead = 400; Z.said ={ steer: 1, chaser: 1, ram: 1, truck: 1, gunner: 1 }; }
       if (!(fromCk && ckpt)) ckR = null;
       initRivals(fromCk && ckpt);
       G.state = 'shoot'; G.stateT = 0;
