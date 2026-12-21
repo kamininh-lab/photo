@@ -6535,7 +6535,7 @@ function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE) || '{}'); visited = new Set(d.v || []); komaSeen = new Set(d.k || []); ST.best = d.best || 0;
     if (d.wi >= 0 && d.wi < WEATHERS.length) ST.wi = d.wi; if (d.q >= 0 && d.q <= 2) RD.q = d.q;      // 時間帯は保存しない（集めた光の数で決まる。前の版の保存データにある ti は使わない）
-    if (d.sty === 0 || d.sty === 1) RD.style = d.sty; if (d.snd === 0 || d.snd === 1) AU.on = !!d.snd;
+    if (d.sty === 0 || d.sty === 1) RD.style = d.sty; if (d.snd === 0 || d.snd === 1) escSndLoad(!!d.snd);
     const c = d.cf;
     if (Array.isArray(c)) {
       if (c[0] === 0 || c[0] === 1 || c[0] === 2) CF.sp = c[0]; if (c[1] === 0 || c[1] === 1 || c[1] === 2) CF.fov = c[1];
@@ -6544,7 +6544,7 @@ function loadSave() {
   } catch (e) { visited = new Set(); komaSeen = new Set(); }
 }
 function save() {
-  try { localStorage.setItem(SAVE, JSON.stringify({ v: [...visited], k: [...komaSeen], best: ST.best || 0, wi: ST.wi, q: RD.q, sty: RD.style, snd: AU.on ? 1 : 0, cf: [CF.sp, CF.fov, CF.sens, CF.calm, CF.small] })); } catch (e) { /* 保存できない環境では何もしない */ }
+  try { localStorage.setItem(SAVE, JSON.stringify({ v: [...visited], k: [...komaSeen], best: ST.best || 0, wi: ST.wi, q: RD.q, sty: RD.style, snd: ESC_SND.own ? 1 : 0, cf: [CF.sp, CF.fov, CF.sens, CF.calm, CF.small] })); } catch (e) { /* 保存できない環境では何もしない */ }
 }
 // ---------- 時間の流れ ----------
 // 時間帯は選べない。集めた光の数で決まる：ひとつも集めていないときが朝、3 分の 1 で昼、3 分の 2 で夕方、すべて集めると夜（残りが少なくなるほど、日が傾いていく）。
@@ -7092,7 +7092,7 @@ function initInput() {
     else if (e.code === 'KeyY') { ST.wi = (ST.wi + 1) % WEATHERS.length; applyEnv('天気：' + WEATHERS[ST.wi].name); }
     else if (e.code === 'KeyQ') { RD.q = (RD.q + 2) % 3; RD.shadowDirty = true; applyEnv('画質：' + QNAMES[RD.q]); }
     else if (e.code === 'KeyV') { RD.style = RD.style ? 0 : 1; applyEnv('画風：' + (RD.style ? 'ファンタジー' : 'もとの画風')); }
-    else if (e.code === 'KeyN') { AU.on = !AU.on; if (AU.on) auStart(); applyEnv('音：' + (AU.on ? 'オン' : 'オフ')); }
+    else if (e.code === 'KeyN') { escSndSet(!AU.on); if (AU.on) auStart(); applyEnv('音：' + (AU.on ? 'オン' : 'オフ')); }
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -7124,7 +7124,7 @@ function initInput() {
   for (const b of document.querySelectorAll('[data-wi]')) b.onclick = () => { ST.wi = +b.dataset.wi; applyEnv(); };
   for (const b of document.querySelectorAll('[data-q]')) b.onclick = () => { RD.q = +b.dataset.q; RD.shadowDirty = true; applyEnv(); };
   for (const b of document.querySelectorAll('[data-sty]')) b.onclick = () => { RD.style = +b.dataset.sty; applyEnv(); };
-  for (const b of document.querySelectorAll('[data-snd]')) b.onclick = () => { AU.on = b.dataset.snd === '1'; if (AU.on && ST.started) auStart(); applyEnv(); };
+  for (const b of document.querySelectorAll('[data-snd]')) b.onclick = () => { escSndSet(b.dataset.snd === '1'); if (AU.on && ST.started) auStart(); applyEnv(); };
   // 地図：ホイールで拡大縮小、ドラッグで移動、クリックでワープ
   $('mapcv').addEventListener('wheel', e => { e.preventDefault(); MAPV.zoom = clamp(MAPV.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 1, 7); drawMap(); }, { passive: false });
   $('mapcv').addEventListener('mousedown', e => { MAPV.drag = { x: e.clientX, y: e.clientY, cx: MAPV.cx, cz: MAPV.cz }; MAPV.moved = false; });
@@ -10244,6 +10244,7 @@ ESC.menu = function () {
 };
 ESC.init = function () {
   ESC.embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
+  escSndInit();                                    // 本体（REBELL）の消音を引きつぐ（esc_sound.js。2026-12-22）
   ESC.load(); ESC.env();
   RD.style = 1; ST.wi = 0;
   document.body.classList.add('esc');
@@ -12426,6 +12427,44 @@ function escAtlasMini(g, X, Z) {
     }
   }
   g.restore();
+}
+
+// ---------- 音のオン・オフ（2026-12-22）----------
+// 外伝の音が鳴るのは、次の 2 つが そろうときだけ:
+//   (1) このページの設定がオン（ESC_SND.own）。N キーと、一時停止の「操作と設定」の「音」で切りかえて、端末に覚える（もとのゲームのまま。SAVE の snd）
+//   (2) REBELL 本体が消音でない（ESC_SND.ext が偽）。本体の M キーの消音。REBELL の中で開いたときだけ、本体の入口（rebell_src/js/79_hime_escape.js）から届く:
+//       開くときは合図 #mute（指のときは #touch-mute）、開いているあいだは mute の知らせ（{ type: 'rebell-escape', event: 'mute', muted }）
+//       このページが知らせを聞けるようになったら、ready を送る（{ type: 'rebell-escape', event: 'ready' }）。本体は、いまの消音を mute の知らせで答える
+//       （合図は開いたときのものなので、「はじめからやり直す」でページを読みこみ直すと古い。答えで合う）
+// AU.on は、その結果（いま鳴らすか）。もとのコード（auStart・auSet・auLive・設定のボタンの表示）は、これまでどおり AU.on だけを見る。
+// このページでオンにしたとき、本体が消音なら、本体の消音も解く（そうしないと、オンにしても鳴らない）。オフにしたときは、本体へ知らせない（このページだけが静かになる。前と同じ）。
+// 本体の消音は、端末には覚えない（覚えるのは own だけ）: 消音のまま開いても、次に消音でなく開けば鳴る。
+// つなぎ目（tools/make_escape.py が、もとのゲームの 4 か所を置きかえる）: loadSave → escSndLoad / save → ESC_SND.own / N キー・設定のボタン → escSndSet。ESC.init → escSndInit。
+// テストは rebell_src/dev/esc_sound_test.js（この断片だけを、にせものの AU・親の窓の上で動かす）
+const ESC_SND = { own: true, ext: false };
+function escSndApply() { AU.on = ESC_SND.own && !ESC_SND.ext; }
+function escSndLoad(v) { ESC_SND.own = !!v; escSndApply(); }      // 端末に覚えていた設定（loadSave から）
+function escSndTell(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { /* 親がいない */ } }      // 本体（親の窓）へ知らせる
+function escSndSet(on) {                                           // このページで切りかえた（N キー・設定のボタン）。呼んだ側が、このあと auStart と applyEnv（表示・音量・保存）をする
+  ESC_SND.own = !!on;
+  if (on && ESC_SND.ext) { ESC_SND.ext = false; escSndTell({ type: 'rebell-escape', event: 'mute', muted: false }); }      // オンにしたとき 本体が消音なら、本体の消音も解く
+  escSndApply();
+}
+function escSndShow() {                                            // 設定の「音」のボタンの表示と音量を、いまの AU.on に合わせる（applyEnv の、音のところだけ。保存はしない）
+  for (const b of document.querySelectorAll('[data-snd]')) b.classList.toggle('sel', (b.dataset.snd === '1') === AU.on);
+  auSet();
+}
+function escSndInit() {                                            // ESC.init から（ESC.embedded が決まったあと。loadSave は、その前に済んでいる）
+  if (!ESC.embedded) return;                                       // 単独で開いたとき: 本体はいない
+  if (/(^|[#&-])mute\b/.test(location.hash)) { ESC_SND.ext = true; escSndApply(); }      // 開いたときの本体の消音。ページを読みこみ直すと（「はじめからやり直す」）古くなるので、下で たずね直す
+  addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window.parent || !d || d.type !== 'rebell-escape' || d.event !== 'mute') return;      // 本体（親の窓）からの知らせだけ
+    ESC_SND.ext = !!d.muted; escSndApply();
+    if (AU.on && ST.started) auStart();                            // 解けた: 鳴らしはじめる（操作の外なので、ブラウザーが止めていたら、次の操作で鳴る: ESC.key）
+    escSndShow();
+  });
+  escSndTell({ type: 'rebell-escape', event: 'ready' });          // 聞けるようになった: 本体が、いまの消音を答える（上の聞き手が受ける）
 }
 
 addEventListener('load', () => setTimeout(boot, 30));

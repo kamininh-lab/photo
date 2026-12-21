@@ -2994,6 +2994,7 @@ ESC.menu = function () {
 };
 ESC.init = function () {
   ESC.embedded = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
+  escSndInit();                                    // 本体（REBELL）の消音を引きつぐ（esc_sound.js。2026-12-22）
   ESC.load(); ESC.env();
   RD.style = 1; ST.wi = 0;
   document.body.classList.add('esc');

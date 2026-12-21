@@ -1,5 +1,5 @@
 # REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
-#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図と各 CSS を差しこみ、
+#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえと各 CSS を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 import io, os, re, sys
@@ -135,11 +135,16 @@ rep("    keys[e.code] = true;", "    if (escSeals.active) { e.preventDefault(); 
 # 指で地図を閉じたとき、マウスをつかむとその後のタップが届かない。縦長では視野を少し広げる。
 rep("else if (ST.started && !ST.menu) lock();", "else if (ST.started && !ST.menu && !ESCT.on && !ESCT.padUsed) lock();")
 rep("P.yaw, P.pitch, CF_FOV[CF.fov], w, h", "P.yaw, P.pitch, CF_FOV[CF.fov] + (CF.calm ? 0 : clamp((.85 - w/h)*.8,0,.32)), w, h")
+# --- 音のオン・オフ（2026-12-22）: 本体（REBELL）の消音を引きつぐ。端末に覚える設定（own）と、いま鳴らすか（AU.on）を分ける（esc_sound.js）---
+rep("if (d.snd === 0 || d.snd === 1) AU.on = !!d.snd;", "if (d.snd === 0 || d.snd === 1) escSndLoad(!!d.snd);")
+rep("snd: AU.on ? 1 : 0", "snd: ESC_SND.own ? 1 : 0")
+rep("else if (e.code === 'KeyN') { AU.on = !AU.on; if (AU.on) auStart();", "else if (e.code === 'KeyN') { escSndSet(!AU.on); if (AU.on) auStart();")
+rep("b.onclick = () => { AU.on = b.dataset.snd === '1';", "b.onclick = () => { escSndSet(b.dataset.snd === '1');")
 # 同一の script でゲームの初期化前に読み込む。
 def extras(*names):
     return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in names)
 
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css') + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:
