@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false;
+  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false;
   R.IMG = {};
 
   function loadImages() {
@@ -119,6 +119,7 @@
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
     var tkd = stg ? (sh.pad === 'fight' ? 17 : sh.pad === 'kanoya' ? 16 : sh.pad === 'ogawa' ? 15 : sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); tb.classList.toggle('ogawa', tkd === 15); tb.classList.toggle('kanoya', tkd === 16); tb.classList.toggle('fight', tkd === 17); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
+    var mup = st === 'map' && !!(R.mapSideUp && R.mapSideUp()); if (mup !== touchMapUp) { touchMapUp = mup; var tbm = document.getElementById('touch'); if (tbm) tbm.classList.toggle('mapup', mup); }      // マップで枝道（寄り道）へ入れるマスにいる間だけ、▲ のボタンを出す（template.html の #touch.mapup。2026-12-22）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
@@ -263,6 +264,7 @@
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
           else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
           else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
+          else if (CS.side && R.openMapSide && R.openMapSide(CS.ch - 1)) { }      // 寄り道（枝道のマス。90_m_hana.js。2026-12-22）: 終わったら、枝道のマスへ戻る（開けなければ、下の決まりで章のマップへ）
           else if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
             var nd = R.mapNode(CS.ch - 1, G.stageIdx);
             if (!(R.mapIsLast && R.mapIsLast(CS.ch - 1, nd) && R.openMapCh(CS.ch, -1))) R.openMapCh(CS.ch - 1, nd, true);

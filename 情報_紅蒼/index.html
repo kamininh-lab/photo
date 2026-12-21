@@ -26,6 +26,8 @@
   /* 見下ろしステージ（第3章 第1話 名瀬。74_topdown.js）の間: 十字のボタン（▲ つき）。「跳ぶ」は忍び足、「遠距離」は小石。交錯は使わない（90_main.js が top を付ける） */
   #touch button[data-act="up"] { display: none; }
   #touch.top button[data-act="up"] { display: block; }
+  /* マップで、枝道（寄り道）へ入れるマスにいる間: ▲ で枝道へ（62_map.js の R.mapSideUp。90_main.js が mapup を付ける。2026-12-22） */
+  #touch.mapup button[data-act="up"] { display: block; }
   #touch.top button[data-act="cross"] { display: none; }
   #touch.top button[data-act="jump"], #touch.top button[data-act="shot"], #touch.top button[data-act="potion"], #touch.top button[data-act="crystal"] { font-size: 0; }
   #touch.top button[data-act="jump"]::after { content: "忍び足"; font-size: 2.2vmin; }
@@ -8359,7 +8361,7 @@ window.REBELL_TAMARIN = {
     } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
   };
   // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
-  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : R.Shooter) || null; };      // 'uchinoura' = 第5章 第5話 内之浦（1 対 1 の対決。90_launch.js。2026-12-20）      // 'kanoya' = 第5章 第4話 鹿屋（4 人のコマンドバトル。90_kanoya.js。2026-12-18）      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
+  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : R.Shooter) || null; };      // 'hana' = 第5章の寄り道「桜島桟橋」（花札。90_m_hana.js。2026-12-22）      // 'uchinoura' = 第5章 第5話 内之浦（1 対 1 の対決。90_launch.js。2026-12-20）      // 'kanoya' = 第5章 第4話 鹿屋（4 人のコマンドバトル。90_kanoya.js。2026-12-18）      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
   // 章の題を出して、ステージの曲を始める
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
@@ -15624,14 +15626,18 @@ window.REBELL_TAMARIN = {
   }
   R.drawClear = function (g) {
     var a = Math.min(1, G.stateT / 30); dim(g, 0.6 * a); g.globalAlpha = a;
+    var hanaLost = !!(G.S && G.S.side && R.Hana && R.Hana.lost && R.Hana.lost());      // 寄り道（90_m_hana.js。2026-12-22）: 負けても先へ進めるが、見出しは GAME SET
     if (G.S && G.S.gaiden3 && R.TwinDraw) R.TwinDraw.clearFaces(g, 96);      // 外伝「月が分かたれた夜」: 女神と神（86_twin_draw.js）
     else if (G.S && G.S.gaiden2) unknownFrame(g, 810, 96, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
     else if (solo()) portrait(g, 'kurenai', 810, 96, 300, 204, true, false);      // 外伝: 黒瀬ひとり
+    else if (hanaLost) ['kurenai', 'aoi'].forEach(function (who, i) {      // 寄り道の花札で負けた・引き分けた: 笑顔にしない（紅はくやしい顔、蒼はいつもの顔）
+      faceFrame(g, who, who === 'kurenai' ? 'sad' : 'normal', 636 + i * 348, 96, 300, 204, who === 'kurenai' ? PINK : CYAN, false, null);
+    });
     else ['kurenai', 'aoi'].forEach(function (who, i) {      // 戦闘不能のままクリアした子は、笑顔にしない（HP は次のステージへ持ち越す）
       var down = G.pl.chars[who].down;
       portrait(g, who, 636 + i * 348, 96, 300, 204, !down, down);
     });
-    T(g, 'STAGE CLEAR', 960, 430, 120, '#ffffff', 'center', SERIF, PINK, 12);
+    T(g, hanaLost ? 'GAME SET' : 'STAGE CLEAR', 960, 430, 120, '#ffffff', 'center', SERIF, PINK, 12);
     g.fillStyle = CYAN; g.fillRect(480, 462, 960, 4);
     var gd = R.stageGrade ? R.stageGrade() : null;
     if (!gd) stats(g, 540);
@@ -15707,7 +15713,7 @@ window.REBELL_TAMARIN = {
   'use strict';
   var R = window.REBELL, G = R.game, U = R.UI, T = U.T, panel = U.panel, PI = Math.PI, clamp = R.clamp;
   var PINK = '#ff4fb0', CYAN = '#37e6ff', GOLD = '#ffd36a';
-  var RANKS = 'DCBAS', SPEED = 4.6, STEP = 21;
+  var RANKS = 'DCBAS', SPEED = 4.6, STEP = 21, SIDEC = '#ff9a4a';      // SIDEC = 枝道（寄り道）のマスと道の色（朱）
 
   // ---- 章ごとの中身 ----
   //   PATH  = 道のり（下絵の座標）、NODE = ステージのマス（PATH の何番目か）
@@ -15865,7 +15871,7 @@ window.REBELL_TAMARIN = {
       INFO: [
         { name: '佐多岬', dx: -112, dy: 14, title: '佐多岬', sub: 'CAPE SATA  -  SOUTHERN TIP OF KYUSHU', desc: ['九州本土の、いちばん南の岬。', '沖の小島に、白い灯台が立つ。'] },
         { name: '雄川の滝', dx: 0, dy: 76, title: '雄川の滝', sub: 'OGAWA FALLS', desc: ['深い谷の奥に落ちる滝。', '滝つぼは、エメラルド色にかがやく。'] },
-        { name: '垂水', dx: -96, dy: 14, title: '垂水', sub: 'TARUMIZU  -  FACING SAKURAJIMA', desc: ['桜島のすぐ東、錦江湾に面した町。', '対岸の鹿児島市と、フェリーで結ばれる。'] },
+        { name: '垂水', dx: -88, dy: 50, title: '垂水', sub: 'TARUMIZU  -  FACING SAKURAJIMA', desc: ['桜島のすぐ東、錦江湾に面した町。', '対岸の鹿児島市と、フェリーで結ばれる。'] },
         { name: '鹿屋', dx: 100, dy: 14, title: '鹿屋', sub: 'KANOYA  -  CENTER OF OSUMI', desc: ['大隅半島で、いちばん大きな町。', '航空基地と、広いばら園で知られる。'] },
         { name: '内之浦', dx: -112, dy: 14, title: '内之浦', sub: 'UCHINOURA  -  SPACE CENTER', desc: ['太平洋に面した、山あいの港町。', '丘の上に、ロケットの発射場がある。'] },
         { name: '志布志', dx: 0, dy: -54, title: '志布志', sub: 'SHIBUSHI  -  BAY PORT', desc: ['志布志湾に面した、大隅の東の港町。', '大阪へ向かう、大きなフェリーが出る。'] }
@@ -15892,6 +15898,13 @@ window.REBELL_TAMARIN = {
         ['種子島・屋久島へ', 600, 1058, 20, '#a8cfe0']
       ],
       GAI: { path: [[632, 138], [672, 156], [715, 174]], stage: null, info: { name: '外伝', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY', desc: ['この章の外伝は、まだ準備中。'] } },      // 志布志の先、湾の沖の外伝のマス（準備中）
+      // 2026-12-22「垂水のレースのステージが終わると、次のステージにつながるのと同時に、分岐で、おまけコースを追加してください」:
+      //   垂水（3 つめのマス）から、桜島の南の海へ出る枝道（SIDE）。マスは 1 つ（寄り道「桜島桟橋」。花札のこいこい。STAGES[28]、90_m_hana.js）。
+      //   垂水をクリアすると開く。物語の道すじの外なので、クリアしても次のマスは開かず、鹿屋へは垂水から今までどおり進める。
+      //   from = もとのマス、path = 枝道の道のり（PATH と同じ座標）、info = マスの名前と説明（場所の紹介だけ。文は私が書いた。badge = 評価の丸を出す側）、forkAt = 分かれ道の案内の位置。
+      //   マスの場所: ↑ で入るので、垂水から上（北西）へ。垂水に立つ二人の絵に隠れず、二人が立っても頭と矢印が画面に収まる高さ（y が 185 より下）にする
+      //   垂水の名前（INFO[2]）は、このマスの真下に来て紛らわしかったので、少し下へずらした（dx -96, dy 14 → dx -88, dy 50）
+      SIDE: { from: 2, path: [[226, 118], [221, 104], [208, 95], [190, 92], [170, 94]], stage: 28, forkAt: [960, 110], info: { name: '桜島桟橋', dx: -106, dy: 14, badge: -1, desc: ['桜島をのぞむ、海の上の木の桟橋。', '夜になると、灯ろうに火がともる。'] } },
       box: [1324, 30, 560], hint: [1856, 190, 'right'], info: [1060, 838, 820, 218], grad: [300, 1000, 1300, 200], newAt: [960, 580]
     }
   ];
@@ -15907,6 +15920,12 @@ window.REBELL_TAMARIN = {
     C.ND = C.NODE.map(function (q) { return C.LEN[q]; });
     C.DOTS = [];      // 小さなマス（ステージのマスの間を、同じ間隔で刻む）
     for (k = 0; k < C.ND.length; k++) { n = Math.max(1, Math.round((C.ND[k] - a) / STEP)); for (j = (k ? 1 : 0); j < n; j++) C.DOTS.push(a + (C.ND[k] - a) * j / n); a = C.ND[k]; }
+    if (C.SIDE) {      // 枝道（2026-12-22）: 道のりの長さと、小さなマス
+      var SP = C.SIDE.path, SL = C.SIDE.LEN = [0];
+      for (i = 1; i < SP.length; i++) SL.push(SL[i - 1] + Math.sqrt(Math.pow(SP[i][0] - SP[i - 1][0], 2) + Math.pow(SP[i][1] - SP[i - 1][1], 2)));
+      C.SIDE.total = SL[SL.length - 1]; C.SIDE.DOTS = [];
+      n = Math.max(1, Math.round(C.SIDE.total / STEP)); for (j = 1; j < n; j++) C.SIDE.DOTS.push(C.SIDE.total * j / n);
+    }
     // 2026-12-07「与論ステージから、奄美ステージに戻るときにも歩いて戻る演出」: 最後のマスの先へ、画面の外までの道（EXIT）をつなぐ。
     //   マス・小さなマスは上で数え終わっているので、ここで足した道には点が出ない（歩くときだけ使う）
     if (C.EXIT) C.EXIT.forEach(function (q) { var e = P[P.length - 1]; P.push(q); C.LEN.push(C.LEN[C.LEN.length - 1] + Math.sqrt(Math.pow(q[0] - e[0], 2) + Math.pow(q[1] - e[1], 2))); });
@@ -15914,8 +15933,9 @@ window.REBELL_TAMARIN = {
   // 走っていく先（道のりの上の距離）。m.to = -1 は、前の章へ戻るために、最初のマスから道の入口（画面の外）へ歩いていくとき
   function goalD(C, m) { return m.to < 0 ? 0 : C.ND[m.to]; }
   // 道のりの上の、入口から d だけ進んだ点（仮想座標）
-  function at(C, d) {
-    var P = C.PATH, L = C.LEN;
+  function at(C, d) { return along(C.PATH, C.LEN, d); }
+  function atSide(C, d) { return along(C.SIDE.path, C.SIDE.LEN, d); }      // 枝道の上の、もとのマスから d だけ進んだ点
+  function along(P, L, d) {
     d = clamp(d, 0, L[L.length - 1]);
     for (var k = 1; k < P.length; k++) if (d <= L[k]) { var u = (d - L[k - 1]) / (L[k] - L[k - 1] || 1); return [(P[k - 1][0] + (P[k][0] - P[k - 1][0]) * u) * 2, (P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u) * 2]; }
     return [P[P.length - 1][0] * 2, P[P.length - 1][1] * 2];
@@ -15931,6 +15951,11 @@ window.REBELL_TAMARIN = {
   // そのマスのステージの番号（ステージが無い「準備中」のマスは null）。
   //   シューティングのステージ（shooter）は、70_shooter.js が読めていない（R.Shooter が無い）ときも、準備中の扱いにする（空のステージに入ってしまわないように）
   function stageAt(C, n) { var v = C.stages[n], S = (v === null || v === undefined) ? null : R.STAGES[v]; return S && (!S.shooter || (R.shooterOf && R.shooterOf(S))) ? v : null; }
+  // 枝道（C.SIDE）が開いていれば、それを返す（開いていなければ null）: もとのマスのステージをクリアしていて、枝道のステージが読めていること
+  function sideOf(C) {
+    var Sd = C && C.SIDE, S = Sd ? R.STAGES[Sd.stage] : null;
+    return Sd && S && S.side && G.ranks && G.ranks[C.stages[Sd.from]] && (!S.shooter || (R.shooterOf && R.shooterOf(S))) ? Sd : null;
+  }
 
   // 第1章のマップを開く。k = いるマス（-1 = はじめから: 道の入口から走ってくる）、cleared = そのステージをクリアして戻ってきた
   R.openMap = function (k, cleared) {
@@ -15953,13 +15978,25 @@ window.REBELL_TAMARIN = {
     var u = unl(C, ch); if (!G.mapSeen) G.mapSeen = {};
     if (k > u) k = u;      // まだ開いていないマスにはいない（前の、どこでも行けた版のセーブから来たとき）
     var m = G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
-    if (cleared && k >= 0 && G.mapSeen[ch] != null && u > G.mapSeen[ch] && u === k + 1) { m.to = k + 1; m.wait = 70; m.newT = 200; }      // 次のマスへの道が開く
+    if (cleared && k >= 0 && G.mapSeen[ch] != null && u > G.mapSeen[ch] && u === k + 1) {      // 次のマスへの道が開く
+      if (C.SIDE && k === C.SIDE.from && sideOf(C)) { m.fork = true; m.wait = 70; m.newT = 200; }      // 分かれ道（次のマスと枝道が同時に開く。2026-12-22）: 自動では走らず、どちらへ行くかを選ばせる
+      else { m.to = k + 1; m.wait = 70; m.newT = 200; }
+    }
     if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
     G.mapSeen[ch] = u;
     G.state = 'map'; G.stateT = 0; R.bgm('title');
     return true;
   };
   R.openMapPreview = function (ch) { return R.openMapCh(ch, -1); };
+  // その章のマップを開いて、枝道のマス（寄り道）に立たせる。寄り道を終えた・やめたとき（90_main.js・90_m_hana.js）。枝道が無ければ false
+  R.openMapSide = function (ch) {
+    var C = CH[ch]; if (!C || !C.SIDE) return false;
+    if (!R.openMapCh(ch, C.SIDE.from)) return false;
+    var m = G.map; if (m && G.state === 'map' && (m.ch || 0) === ch && m.at === C.SIDE.from && sideOf(C)) { m.side = true; m.sd = C.SIDE.total; }
+    return true;
+  };
+  // マップで、いま ↑ を押すと枝道へ入れるか（指の ▲ のボタンを出すかどうか。90_main.js）
+  R.mapSideUp = function () { var m = G.map; if (!m || m.to !== null || m.sideMove || m.side || m.wait > 0) return false; var Sd = sideOf(CH[m.ch || 0]); return !!Sd && m.at === Sd.from; };
   // 外伝（S.gaiden）を始める。もうクリアしていれば false（そのまま第3章へ）
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
@@ -15983,9 +16020,18 @@ window.REBELL_TAMARIN = {
   R.updateMap = function (ok) {
     var m = G.map, I = R.input; if (!m) { R.openMap(0, false); return; }
     var C = CH[m.ch || 0], free = !!C.free, max = unl(C, m.ch || 0);
-    if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
+    if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null && !m.sideMove) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
     m.t++; if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
+    var Sd = sideOf(C);      // 枝道（寄り道。開いていなければ null）
+    if (m.sideMove && C.SIDE) {      // 枝道を歩く（+1 = 寄り道のマスへ、-1 = もとのマスへ）
+      var sg = m.sideMove > 0 ? C.SIDE.total : 0, s0 = atSide(C, m.sd);
+      m.sd += clamp(sg - m.sd, -SPEED, SPEED); m.moveT++;
+      var s1 = atSide(C, m.sd); if (Math.abs(s1[0] - s0[0]) > 0.5) m.face = s1[0] > s0[0] ? 1 : -1;
+      if (m.moveT % 14 === 0) R.snd('select');
+      if (Math.abs(sg - m.sd) < 0.01) { m.side = m.sideMove > 0; m.sideMove = 0; m.moveT = 0; m.face = 1; R.snd('checkpoint'); }
+      return;
+    }
     if (m.to !== null) {      // 道のりに沿って走る
       var goal = goalD(C, m), p0 = at(C, m.d);
       m.d += clamp(goal - m.d, -SPEED, SPEED); m.moveT++;
@@ -16002,8 +16048,19 @@ window.REBELL_TAMARIN = {
       }
       return;
     }
+    if (m.side && C.SIDE) {      // 枝道のマスにいる: ← → ↓ で、もとのマスへ戻る。決定で、寄り道のステージを始める
+      if (I.hit.left || I.hit.right || I.hit.down) { m.sideMove = -1; m.moveT = 0; }
+      else if (I.hit.up) R.snd('deny');
+      else if (ok && m.t > 24) {
+        if (!Sd) R.snd('deny');
+        else { R.snd('start'); G.gaiFrom = null; R.startStage(Sd.stage, false, R.STAGES[Sd.stage].talk); }
+      }
+      return;
+    }
+    if (Sd && m.at === Sd.from && I.hit.up) { m.sideMove = 1; m.sd = 0; m.moveT = 0; m.fork = false; return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
     if (dir) {
+      m.fork = false;
       var k = m.at + dir, ci = m.ch || 0;
       if (k >= 0 && k <= max && k < C.NODE.length) m.to = k;
       else if (k >= C.NODE.length && nextOpen(ci)) { R.snd('select'); R.openMapCh(ci + 1, -1); }      // 章の最後のマスから先へ: 次の章のマップ
@@ -16032,7 +16089,9 @@ window.REBELL_TAMARIN = {
   R.drawMap = function (g) {
     var m = G.map; if (!m) return;
     var C = CH[m.ch || 0], free = !!C.free, ND = C.ND, INFO = C.INFO, img = C.img;
-    var uk = unl(C, m.ch || 0), t = m.t, k, p, lit = ND[Math.min(uk, ND.length - 1)], q, moving = m.to !== null;
+    var uk = unl(C, m.ch || 0), t = m.t, k, p, lit = ND[Math.min(uk, ND.length - 1)], q, moving = m.to !== null || !!m.sideMove;
+    var Sd = sideOf(C), onSide = !!Sd && (!!m.side || !!m.sideMove);      // 枝道（寄り道）が開いているか・二人が枝道の上にいるか
+    function ring(pt, col, u) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, 1 - u * 1.6); g.lineWidth = 6; g.strokeStyle = col; diamond(g, pt[0], pt[1], 40 + u * 240); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     function ready(n) { return stageAt(C, n) !== null; }      // ステージのあるマスか（ないマスは「準備中」で水色）
     g.save();
     g.imageSmoothingEnabled = false;
@@ -16065,9 +16124,18 @@ window.REBELL_TAMARIN = {
       diamond(g, p[0], p[1], on ? 9 : 7); g.fillStyle = on ? (pass ? '#ffffff' : '#2a1a58') : '#1a1236'; g.fill();
       g.lineWidth = 3; g.strokeStyle = on ? (pass ? PINK : '#c9b8ff') : '#4a4270'; g.stroke();
     }
+    if (Sd) {      // 枝道の線と小さなマス（開いているときだけ見える）
+      g.beginPath(); for (k = 0; k <= 24; k++) { q = atSide(C, Sd.total * k / 24); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
+      g.globalCompositeOperation = 'lighter'; g.lineWidth = 22; g.strokeStyle = 'rgba(255,154,74,.16)'; g.stroke(); g.globalCompositeOperation = 'source-over';
+      g.lineWidth = 8; g.strokeStyle = '#1a0f3a'; g.stroke(); g.lineWidth = 4; g.strokeStyle = SIDEC; g.stroke();
+      for (k = 0; k < Sd.DOTS.length; k++) {
+        p = atSide(C, Sd.DOTS[k]); var spass = onSide && Sd.DOTS[k] <= m.sd + 0.01;
+        diamond(g, p[0], p[1], 9); g.fillStyle = spass ? '#ffffff' : '#2a1a58'; g.fill(); g.lineWidth = 3; g.strokeStyle = spass ? SIDEC : '#ffd0a8'; g.stroke();
+      }
+    }
     // ステージのマス
     for (k = 0; k < C.NODE.length; k++) {
-      p = at(C, ND[k]); var open = k <= uk, rank = ready(k) && G.ranks && G.ranks[C.stages[k]], here = !moving && m.at === k, I2 = INFO[k];
+      p = at(C, ND[k]); var open = k <= uk, rank = ready(k) && G.ranks && G.ranks[C.stages[k]], here = !moving && !m.side && m.at === k, I2 = INFO[k];
       var col = !open ? '#5a5280' : rank ? GOLD : ready(k) ? PINK : '#7af3ff', r = 34 + (here ? 3 * Math.sin(t * 0.14) : 0);
       if (open) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = here ? 0.5 + 0.2 * Math.sin(t * 0.14) : 0.25; diamond(g, p[0], p[1], r + 18); g.fillStyle = col; g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       diamond(g, p[0], p[1], r); g.fillStyle = open ? '#1c0f44' : '#141030'; g.fill(); g.lineWidth = 6; g.strokeStyle = col; g.stroke();
@@ -16076,14 +16144,24 @@ window.REBELL_TAMARIN = {
       if (rank) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(p[0] + 34, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, rank, p[0] + 34, p[1] - 21, 28, GOLD, 'center', U.font); }
       T(g, open ? I2.name : '？？？', p[0] + I2.dx, p[1] + I2.dy, 30, open ? '#ffffff' : '#8a82b0', 'center', U.font, '#120a30', 7);
     }
+    if (Sd) {      // 枝道のマス（寄り道）: 字は「寄」、色は朱（ほかのマス・外伝のマスと別）
+      p = atSide(C, Sd.total); var srk = G.ranks && G.ranks[Sd.stage], shere = !moving && !!m.side, sr = 34 + (shere ? 3 * Math.sin(t * 0.14) : 0);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = shere ? 0.5 + 0.2 * Math.sin(t * 0.14) : 0.25; diamond(g, p[0], p[1], sr + 18); g.fillStyle = SIDEC; g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      diamond(g, p[0], p[1], sr); g.fillStyle = '#2a1020'; g.fill(); g.lineWidth = 6; g.strokeStyle = SIDEC; g.stroke();
+      diamond(g, p[0], p[1], sr - 9); g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.stroke();
+      T(g, '寄', p[0], p[1] + 14, 40, '#ffffff', 'center', U.font, '#120a30', 6);
+      var sbx = p[0] + 34 * (Sd.info.badge || 1);      // 評価の丸（と NEW の字）を出す側
+      if (srk) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(sbx, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, srk, sbx, p[1] - 21, 28, GOLD, 'center', U.font); }
+      else T(g, 'NEW', sbx + 8 * (Sd.info.badge || 1), p[1] - 26 + Math.sin(t * 0.16) * 3, 22, SIDEC, 'center', U.font, '#120a30', 5);      // まだ遊んでいない寄り道
+      T(g, Sd.info.name, p[0] + Sd.info.dx, p[1] + Sd.info.dy, 30, '#ffffff', 'center', U.font, '#120a30', 7);
+    }
     // 新しい道が開いたときの光（開いたマスから輪が広がる）
     if (m.newT > 0 && m.wait <= 0) {
-      p = at(C, ND[uk]); var u = 1 - m.newT / 200;
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, 1 - u * 1.6); g.lineWidth = 6; g.strokeStyle = GOLD;
-      diamond(g, p[0], p[1], 40 + u * 240); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      var u = 1 - m.newT / 200; ring(at(C, ND[uk]), GOLD, u);
+      if (m.fork && Sd) ring(atSide(C, Sd.total), SIDEC, u);      // 分かれ道: 枝道のマスにも輪
     }
     // 紅と蒼（蒼が少し後ろをついていく）
-    var pk = at(C, m.d), pa = at(C, m.d - (moving ? 26 : 0));
+    var pk = onSide ? atSide(C, m.sd) : at(C, m.d), pa = onSide ? atSide(C, m.sd - 26 * (m.sideMove || 0)) : at(C, m.d - (moving ? 26 : 0));
     if (!moving) pa = [pk[0] - 46, pk[1] + 6];
     g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1;
     hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t);
@@ -16093,7 +16171,7 @@ window.REBELL_TAMARIN = {
     if (!moving && m.wait <= 0) {      // いまいるマスの上で、はずむ矢印
       var ay = pk[1] - 150 + Math.sin(t * 0.16) * 8;
       g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(pk[0] - 16, ay - 20); g.lineTo(pk[0] + 16, ay - 20); g.lineTo(pk[0], ay); g.closePath(); g.fill();
-      g.lineWidth = 4; g.strokeStyle = ready(m.at) ? PINK : '#7af3ff'; g.stroke();
+      g.lineWidth = 4; g.strokeStyle = m.side ? SIDEC : ready(m.at) ? PINK : '#7af3ff'; g.stroke();
     }
     // 題（第1章は左上、第2章は右上。道とマスにかからない場所と幅）
     var bx = C.box[0], by = C.box[1];
@@ -16106,10 +16184,14 @@ window.REBELL_TAMARIN = {
     var ci = m.ch || 0;      // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
     if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
     else if (!moving && m.at === 0 && ci >= 2) T(g, '← ： ' + CH[ci - 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
+    else if (!moving && Sd && m.side) T(g, '← → ↓ ： ' + INFO[Sd.from].name + 'へもどる', C.hint[0], C.hint[1] + 80, 26, SIDEC, C.hint[2], U.font, '#120a30', 5);      // 枝道のマス
+    else if (!moving && Sd && m.at === Sd.from) T(g, '↑ ： 寄り道へ', C.hint[0], C.hint[1] + 80, 26, SIDEC, C.hint[2], U.font, '#120a30', 5);      // 枝道のもとのマス
     // 下: いまいる（向かっている）ステージ
-    var s = moving && m.to >= 0 ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]];
-    var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(INFO[s].desc);
-    panel(g, ix, iy, iw, ih, 18, 'rgba(14,8,40,.88)', rk ? GOLD : rd ? PINK : '#7af3ff', 5);
+    var s = m.to !== null && m.to >= 0 ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]], inf = INFO[s];
+    var sInfo = !!Sd && (!!m.side || m.sideMove > 0);      // 枝道のマスにいる・向かっている: 寄り道の説明を出す
+    if (sInfo) { inf = Sd.info; rd = true; S = R.STAGES[Sd.stage]; rk = G.ranks && G.ranks[Sd.stage]; }
+    var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(inf.desc);
+    panel(g, ix, iy, iw, ih, 18, 'rgba(14,8,40,.88)', sInfo ? SIDEC : rk ? GOLD : rd ? PINK : '#7af3ff', 5);
     // 題: 右はしの NEW ! / CLEAR・RANK / 準備中 にかからない幅に収める（長い題は字を小さく。第5話「開聞岳　薩摩富士を駆けのぼれ」が NEW ! と重なっていた）
     var tsz = 46, tmax = rx - 200 - (ix + 40); g.font = tsz + 'px ' + U.font; var tw = g.measureText(S.title).width;
     if (tw > tmax) tsz = Math.max(30, Math.floor(tsz * tmax / tw));
@@ -16126,6 +16208,12 @@ window.REBELL_TAMARIN = {
       T(g, '帝国の追っ手が、鹿児島市を見張っている。', 960, 500, 40, '#ffffff', 'center', U.font, '#120a30', 6);
       T(g, 'いまは、第1章へは戻れない。', 960, 562, 36, '#ff9ab8', 'center', U.font, '#120a30', 6);
       g.globalAlpha = 1;
+    }
+    if (m.fork && Sd && !moving && m.wait <= 0) {      // 分かれ道の案内（どちらかへ動くまで出しておく）
+      var fk = Sd.forkAt || [C.newAt[0], C.newAt[1] + 68];      // ほかのマスを隠さない場所（章ごとに決める）
+      panel(g, fk[0] - 350, fk[1] - 38, 700, 76, 16, 'rgba(14,8,40,.88)', SIDEC, 4);
+      T(g, '→ ： ' + INFO[Sd.from + 1].name + 'へ', fk[0] - 170, fk[1] + 14, 38, '#ffffff', 'center', U.font, '#120a30', 6);
+      T(g, '↑ ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
     }
     if (m.newT > 0 && m.wait <= 0 && m.newT > 60) T(g, '新しい道が開いた！', C.newAt[0], C.newAt[1], 54, (t >> 3) % 2 ? '#ffffff' : GOLD, 'center', U.font, '#120a30', 9);
     if (t < 24) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 24) + ')'; g.fillRect(0, 0, 1920, 1080); }      // 暗い画面から現れる
@@ -16285,6 +16373,7 @@ window.REBELL_TAMARIN = {
     var p = G.pl; if (!p) return null;
     // prog: 第5章のマップにいる = 7（2026-12-13）、第4章のマップにいる = 6、第3章のマップにいる = 5、第2章へ進んだ = 4、まだ第1章 = 開いたマスの数（版 4）
     var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 4 ? 7 : ch >= 3 ? 6 : ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
+    // 2026-12-22: 第5章の寄り道（枝道のマス。62_map.js の CH[4].SIDE）にいるときも、いるマスは「もとのマス（垂水）」で残す（G.map.at は変えていない）。寄り道の評価は r28 に入る
     var d = { ver: VER, prog: prog, at: clampI(G.map ? G.map.at : 0, 0, 7),
       lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));
@@ -53932,12 +54021,148 @@ RB.Shooter = {
 
 </script>
 <script>
+// ==== 90_m_hana.js ====
+// 寄り道「桜島桟橋」（第5章 第3話 垂水のあとの枝道）: 花札「こいこい」で、桟橋の渡し守（？？？ ＝ 花小路 千鶴）と 3 局。
+//   R.Hana（50_game.js の R.shooterOf が S.shooter === 'hana' で選ぶ）。
+//   2026-12-22 の要望:「垂水のレースのステージが終わると、次のステージにつながるのと同時に、分岐で、おまけコースを追加してください。
+//   おまけは寄り道のようなコースで、pvで出てくる花札の女の子の出会いです。ここでは花札で遊べるステージにします。主にスコアを目指すステージにしてください。
+//   なお、このファイルはこのみ姫脱出ステージのように別のhtmlファイルで作成してください。」
+//   ユーザーが選んだこと: こいこいで千鶴と 3 局・合計の文がスコア / 物語は出会いと勝負だけ / 勝ったら名乗る（負けたら「？？？」のまま、何度でも挑める）。
+//   ゲームの中身は hanafuda.html（index.html のとなり。rebell_src/hana/ の断片を tools/make_hanafuda.py が 1 つに組む）。千鶴の絵は、そちらにだけ入っている。
+//   ここは入口だけ（79_hime_escape.js と同じ形）: 画面いっぱいの iframe で hanafuda.html を開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 枝道のマスへ戻す。
+//   マップの枝道は 62_map.js の CH[4].SIDE。負けても「クリア」の扱い（評価は C どまり）で、評価 B 以上 ＝ 勝った ＝ 名乗った。
+//   番号の決まり: このステージは STAGES[28] で固定（62_map.js の stage: 28・セーブの r28）。あとから足すステージのファイルは、
+//     名前の順で このファイルと 90_main.js のあいだに置く（90_m_ で始まり、hana より後ろ。例: 90_m_shibushi.js）。前に入ると、枝道が消えて r28 が別のステージの評価になる。
+//   2026-12-22 のレビューの直し: 名乗ったか・前に遊んだか・消音は、本体から合図（#named・#met・#mute）で渡す / 結果は決まったとき（result）に すぐ覚える /
+//     「もどる」のボタンは 2 回おす（16:9 の画面で、花札のページの右下に重なる。会話を送るクリックで 1 回おしても、勝負が終わらないように）。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, I = R.input;
+  var W = 480, H = 270, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+  var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-hana';
+  var IDX = R.STAGES.length;      // このステージの番号（28）
+  var Z = null, box = null, fr = null, btn = null, res = null;
+  var BTN = '× REBELL へもどる', BTN2 = 'もう一度おすと もどります', ARM = 240;      // 「もどる」のボタン: 1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る
+  function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
+  function named() { var r = G.ranks && G.ranks[IDX]; return r === 'B' || r === 'A' || r === 'S'; }      // もう勝っている ＝ 千鶴は名乗っている
+  function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
+  function tick() { if (!Z) return; Z.t++; if (Z.arm > 0 && --Z.arm === 0 && btn) { btn.textContent = BTN; btn.style.opacity = '.7'; } }
+  function open() {
+    close();
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0a0616;';
+    var f = fr = document.createElement('iframe'), tag = [];
+    if (I.touchOn) tag.push('touch');      // 指で遊んでいたら、花札のページも指の操作に（1 回目でえらび、2 回目で出す）
+    if (named()) tag.push('named');      // セーブの評価から: 名乗ったあとの会話にする
+    else if (G.ranks && G.ranks[IDX]) tag.push('met');      // 評価はあるが、まだ勝っていない: 「また来たのね」の会話にする
+    if (muted()) tag.push('mute');      // 花札のページは自分で音を鳴らすので、消音も伝える
+    f.src = 'hanafuda.html' + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen; gamepad'; f.setAttribute('allowfullscreen', '');
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0616;';
+    box.appendChild(f);
+    var b = btn = document.createElement('button');      // 花札のページが読めなかったときにも、もどれるように
+    b.type = 'button'; b.textContent = BTN;
+    b.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:2;font:12px ' + FONT + ';padding:4px 10px;color:#ffe9b0;background:rgba(30,12,40,.8);border:1px solid #8a6a3a;border-radius:4px;cursor:pointer;opacity:.7;';
+    b.onclick = function () {      // 2 回おして戻る（1 回目は、字が変わるだけ。キーが また花札のページへ届くように、ページへ戻す）
+      if (!Z) return;
+      if (Z.arm > 0) { quit(); return; }
+      Z.arm = ARM; b.textContent = BTN2; b.style.opacity = '1';
+      try { b.blur(); f.focus(); } catch (e) { }
+    };
+    box.appendChild(b);
+    document.body.appendChild(box);
+    try { f.focus(); } catch (e) { }
+  }
+  function quit() {      // 途中でやめる: 枝道のマスへ戻る（評価は付かない）
+    if (!Z) return;
+    close(); Z = null;
+    if (!(R.openMapSide && R.openMapSide(R.STAGES[IDX].ch - 1))) { G.state = 'title'; G.stateT = 0; }
+  }
+  function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }      // 数でないもの・負の数は 0
+  // 知らせの中身を整える。花札のページは別のファイルなので、届いた値をそのまま信じない:
+  //   文は 0〜999。勝ち負けは文の数から決める。評価は D〜S のどれかで、勝っていなければ C どまり・勝っていれば B 以上
+  function tidy(d) {
+    var mine = num(d.mine, 999), hers = num(d.hers, 999), win = mine > hers, rank = RANKS.indexOf(d.rank) >= 0 ? d.rank : null;
+    if (win) { if (rank !== 'B' && rank !== 'A' && rank !== 'S') rank = 'B'; }
+    else rank = rank === null || rank === 'D' ? 'D' : 'C';
+    return { mine: mine, hers: hers, win: win, draw: mine === hers, rank: rank, yaku: Array.isArray(d.yaku) ? Math.min(99, d.yaku.length) : 0, koikoi: num(d.koikoi, 99) };
+  }
+  function handle(d) {
+    if (!d || d.type !== TYPE || !Z || Z.done) return;
+    if (d.event === 'result') { var r = tidy(d); if (R.mapRecord) R.mapRecord(IDX, r.rank); if (R.Save && R.Save.now) R.Save.now(); }      // 結果が決まった: 評価を すぐ覚える（このあと どの出方をしても残る）。画面は、花札のまま
+    else if (d.event === 'clear') { res = tidy(d); close(); Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm(res.win ? 'clear' : 'moon'); }
+    else if (d.event === 'quit') quit();
+    else if (d.event === 'title') { if (R.toTitle) R.toTitle(); else quit(); }      // メニューの「タイトルに戻る」（90_main.js の toTitle が、ここを閉じてタイトルへ）
+  }
+  function onMsg(e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); }      // 自分で開いた花札のページからの知らせだけ
+  window.addEventListener('message', onMsg);
+
+  R.Hana = {
+    on: function () { return !!Z && !!G.S && G.S.shooter === 'hana'; },
+    start: function () {
+      Z = { t: 0, done: false, arm: 0 }; res = null;
+      G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+      G.state = 'shoot'; G.stateT = 0; R.bgm(null);      // 曲は、花札のページが鳴らす
+      open();
+    },
+    stop: function () { close(); Z = null; },
+    update: function () { G.t++; tick(); },
+    idle: function () { tick(); },
+    draw: function (F, SCALE) {      // iframe のうしろ（と、クリア画面のうしろ）に出る絵: 赤い月の夜の桟橋（千鶴は描かない）
+      var t = Z ? Z.t : 0, i, w;
+      F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      var gr = F.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, '#120a2c'); gr.addColorStop(0.5, '#43205c'); gr.addColorStop(0.63, '#8a3c62'); gr.addColorStop(0.64, '#1c103e'); gr.addColorStop(1, '#0a0620');
+      F.fillStyle = gr; F.fillRect(0, 0, W, H);
+      F.fillStyle = 'rgba(255,96,64,.16)'; F.beginPath(); F.arc(112, 72, 46, 0, Math.PI * 2); F.fill();      // 赤い月
+      F.fillStyle = '#e44a30'; F.beginPath(); F.arc(112, 72, 30, 0, Math.PI * 2); F.fill();
+      F.fillStyle = 'rgba(255,190,130,.3)'; F.beginPath(); F.arc(104, 64, 15, 0, Math.PI * 2); F.fill();
+      F.fillStyle = '#2a1642';      // 湾のむこうの火の山
+      F.beginPath(); F.moveTo(236, 173); F.lineTo(322, 116); F.lineTo(338, 112); F.lineTo(352, 115); F.lineTo(366, 111); F.lineTo(382, 118); F.lineTo(474, 173); F.closePath(); F.fill();
+      for (i = 0; i < 5; i++) { F.fillStyle = 'rgba(190,140,170,' + (0.22 - i * 0.035) + ')'; F.beginPath(); F.arc(352 + i * 9 + Math.sin(t * 0.01 + i) * 2, 100 - i * 9, 9 + i * 3, 0, Math.PI * 2); F.fill(); }
+      for (i = 0; i < 9; i++) { w = 36 - i * 3 + Math.sin(t * 0.04 + i * 1.3) * 3; F.fillStyle = 'rgba(255,112,80,' + (0.34 - i * 0.032) + ')'; F.fillRect(112 - w / 2, 178 + i * 6, w, 2); }      // 水に映る月
+      F.fillStyle = '#0c0618'; F.fillRect(0, 234, W, H - 234);      // 桟橋の板と杭
+      for (i = 0; i < 12; i++) F.fillRect(10 + i * 42, 224, 5, 12);
+      F.fillStyle = 'rgba(255,255,255,.05)'; for (i = 0; i < 6; i++) F.fillRect(0, 240 + i * 6, W, 1);
+      [[52, 216], [428, 216]].forEach(function (q) {      // 灯ろう
+        F.fillStyle = 'rgba(255,190,90,.2)'; F.beginPath(); F.arc(q[0], q[1], 16 + Math.sin(t * 0.05 + q[0]) * 1.5, 0, Math.PI * 2); F.fill();
+        F.fillStyle = '#1a0c1c'; F.fillRect(q[0] - 2, q[1] + 5, 4, 14); F.fillStyle = '#ffcf7a'; F.fillRect(q[0] - 4, q[1] - 5, 8, 10);
+      });
+      F.setTransform(1, 0, 0, 1, 0, 0);
+    },
+    drawHud: function () { },
+    // クリア画面の評価。行は 文の合計・勝負・できた役・こいこいで上がった回数（◆ は目安）。評価（D〜S）は、花札のページが出したスコアの評価を整えたもの
+    grade: function () {
+      var r = res || { mine: 0, hers: 0, win: false, draw: true, rank: 'D', yaku: 0, koikoi: 0 };
+      var rows = [
+        ['文の合計', r.mine + ' − ' + r.hers, r.mine >= 15 ? 3 : r.mine >= 8 ? 2 : r.mine >= 3 ? 1 : 0],
+        ['勝負', r.win ? '勝ち' : r.draw ? '引き分け' : '負け', r.win ? 3 : r.draw ? 1 : 0],
+        ['できた役', r.yaku, r.yaku >= 4 ? 3 : r.yaku >= 2 ? 2 : r.yaku >= 1 ? 1 : 0],
+        ['こいこい', r.koikoi + ' 回', r.koikoi >= 2 ? 3 : r.koikoi >= 1 ? 2 : 0]
+      ];
+      return { rows: rows, total: rows.reduce(function (a, q) { return a + q[2]; }, 0), rank: r.rank };
+    },
+    lost: function () { return !!res && !res.win; },      // 負けか引き分けで終わった（60_hud.js: クリア画面の見出しを GAME SET に）
+    state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res, src: fr ? fr.src : null } : null; },
+    // 確認用: 終わりの知らせが来たことにする（o = { mine, hers, rank, yaku, koikoi }）
+    debugClear: function (o) { var d = { type: TYPE, event: 'clear', mine: 12, hers: 5, rank: 'B', yaku: [], koikoi: 0 }, k; for (k in (o || {})) d[k] = o[k]; handle(d); }
+  };
+
+  // ステージの登録（STAGES[28]）。第5章のマップの、垂水からの枝道のマス（62_map.js の CH[4].SIDE）。side = 物語の道すじの外（クリアしても、次のマスは開かない）
+  //   場所の名前「桜島桟橋」は、ユーザーの設定シート（「拠点　錦江湾・桜島桟橋」）から
+  R.STAGES.push({
+    id: 'hanafuda', ch: 5, side: true, shooter: 'hana', title: '寄り道　桜島桟橋', sub: 'SIDE TRIP  -  KOI-KOI ON THE PIER', bgm: 'moon', len: 480,
+    ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10]
+  });
+})();
+
+</script>
+<script>
 // ==== 90_main.js ====
 // 起動・メインループ・画面の合成
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false;
+  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false;
   R.IMG = {};
 
   function loadImages() {
@@ -54054,6 +54279,7 @@ RB.Shooter = {
     var st = G.state, sh = R.shooterOf ? R.shooterOf() : R.Shooter, stg = !!sh && (st === 'shoot' || (sh.on() && (st === 'gameover' || st === 'clear' || st === 'talk')));
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
     var tkd = stg ? (sh.pad === 'fight' ? 17 : sh.pad === 'kanoya' ? 16 : sh.pad === 'ogawa' ? 15 : sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); tb.classList.toggle('ogawa', tkd === 15); tb.classList.toggle('kanoya', tkd === 16); tb.classList.toggle('fight', tkd === 17); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
+    var mup = st === 'map' && !!(R.mapSideUp && R.mapSideUp()); if (mup !== touchMapUp) { touchMapUp = mup; var tbm = document.getElementById('touch'); if (tbm) tbm.classList.toggle('mapup', mup); }      // マップで枝道（寄り道）へ入れるマスにいる間だけ、▲ のボタンを出す（template.html の #touch.mapup。2026-12-22）
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
@@ -54198,6 +54424,7 @@ RB.Shooter = {
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
           else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
           else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
+          else if (CS.side && R.openMapSide && R.openMapSide(CS.ch - 1)) { }      // 寄り道（枝道のマス。90_m_hana.js。2026-12-22）: 終わったら、枝道のマスへ戻る（開けなければ、下の決まりで章のマップへ）
           else if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
             var nd = R.mapNode(CS.ch - 1, G.stageIdx);
             if (!(R.mapIsLast && R.mapIsLast(CS.ch - 1, nd) && R.openMapCh(CS.ch, -1))) R.openMapCh(CS.ch - 1, nd, true);

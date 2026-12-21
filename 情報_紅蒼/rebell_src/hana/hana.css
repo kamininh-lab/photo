@@ -1,0 +1,8 @@
+/* 寄り道「桜島桟橋」（花札）。画面は 1920x1080 の canvas 1 枚。窓に合わせて、たて横の比を保って収める */
+html, body { margin: 0; height: 100%; background: #07040a; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; font-family: "DotGothic16", "Yu Gothic UI", "Meiryo", sans-serif;
+       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#cv { display: block; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); background: #0b0610;
+      image-rendering: auto; outline: none; }
+@supports (height: 100dvh) { #cv { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); } }
+#err { position: fixed; left: 6px; bottom: 4px; color: #ff6b6b; font: 12px monospace; pointer-events: none; white-space: pre-wrap; max-width: 90vw; }

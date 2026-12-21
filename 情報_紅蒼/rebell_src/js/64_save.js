@@ -48,6 +48,7 @@
     var p = G.pl; if (!p) return null;
     // prog: 第5章のマップにいる = 7（2026-12-13）、第4章のマップにいる = 6、第3章のマップにいる = 5、第2章へ進んだ = 4、まだ第1章 = 開いたマスの数（版 4）
     var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 4 ? 7 : ch >= 3 ? 6 : ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
+    // 2026-12-22: 第5章の寄り道（枝道のマス。62_map.js の CH[4].SIDE）にいるときも、いるマスは「もとのマス（垂水）」で残す（G.map.at は変えていない）。寄り道の評価は r28 に入る
     var d = { ver: VER, prog: prog, at: clampI(G.map ? G.map.at : 0, 0, 7),
       lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
     for (var k = 0; k < NST; k++) d['r' + k] = Math.max(0, RK.indexOf((G.ranks && G.ranks[k]) || ''));

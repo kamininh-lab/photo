@@ -1737,14 +1737,18 @@
   }
   R.drawClear = function (g) {
     var a = Math.min(1, G.stateT / 30); dim(g, 0.6 * a); g.globalAlpha = a;
+    var hanaLost = !!(G.S && G.S.side && R.Hana && R.Hana.lost && R.Hana.lost());      // 寄り道（90_m_hana.js。2026-12-22）: 負けても先へ進めるが、見出しは GAME SET
     if (G.S && G.S.gaiden3 && R.TwinDraw) R.TwinDraw.clearFaces(g, 96);      // 外伝「月が分かたれた夜」: 女神と神（86_twin_draw.js）
     else if (G.S && G.S.gaiden2) unknownFrame(g, 810, 96, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
     else if (solo()) portrait(g, 'kurenai', 810, 96, 300, 204, true, false);      // 外伝: 黒瀬ひとり
+    else if (hanaLost) ['kurenai', 'aoi'].forEach(function (who, i) {      // 寄り道の花札で負けた・引き分けた: 笑顔にしない（紅はくやしい顔、蒼はいつもの顔）
+      faceFrame(g, who, who === 'kurenai' ? 'sad' : 'normal', 636 + i * 348, 96, 300, 204, who === 'kurenai' ? PINK : CYAN, false, null);
+    });
     else ['kurenai', 'aoi'].forEach(function (who, i) {      // 戦闘不能のままクリアした子は、笑顔にしない（HP は次のステージへ持ち越す）
       var down = G.pl.chars[who].down;
       portrait(g, who, 636 + i * 348, 96, 300, 204, !down, down);
     });
-    T(g, 'STAGE CLEAR', 960, 430, 120, '#ffffff', 'center', SERIF, PINK, 12);
+    T(g, hanaLost ? 'GAME SET' : 'STAGE CLEAR', 960, 430, 120, '#ffffff', 'center', SERIF, PINK, 12);
     g.fillStyle = CYAN; g.fillRect(480, 462, 960, 4);
     var gd = R.stageGrade ? R.stageGrade() : null;
     if (!gd) stats(g, 540);

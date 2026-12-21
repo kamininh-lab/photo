@@ -26,6 +26,8 @@
   /* 見下ろしステージ（第3章 第1話 名瀬。74_topdown.js）の間: 十字のボタン（▲ つき）。「跳ぶ」は忍び足、「遠距離」は小石。交錯は使わない（90_main.js が top を付ける） */
   #touch button[data-act="up"] { display: none; }
   #touch.top button[data-act="up"] { display: block; }
+  /* マップで、枝道（寄り道）へ入れるマスにいる間: ▲ で枝道へ（62_map.js の R.mapSideUp。90_main.js が mapup を付ける。2026-12-22） */
+  #touch.mapup button[data-act="up"] { display: block; }
   #touch.top button[data-act="cross"] { display: none; }
   #touch.top button[data-act="jump"], #touch.top button[data-act="shot"], #touch.top button[data-act="potion"], #touch.top button[data-act="crystal"] { font-size: 0; }
   #touch.top button[data-act="jump"]::after { content: "忍び足"; font-size: 2.2vmin; }

@@ -1,0 +1,102 @@
+// ===== hana_view.js =====
+// 寄り道「桜島桟橋」（花札）の絵の部品: 画像の読みこみ・置き場所・札・枠・ボタン・千鶴のドット絵・顔。状態は持たない（状態は hana_game.js）。
+//   画面は 1920x1080 の canvas（CSS で画面に合わせて縮む）。置き場所の数字は、この大きさでのもの。
+var Hana = (function () {
+  'use strict';
+  var W = 1920, H = 1080, FONT = '"DotGothic16","Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+  var img = {}, TYPES = ['hikari', 'tane', 'tan', 'kasu'], TLABEL = { hikari: '光', tane: 'タネ', tan: 'タン', kasu: 'カス' };
+
+  // ---------------------------------------------------------------- 画像
+  function load(done) {
+    var keys = Object.keys(HANA_ART).filter(function (k) { return k !== 'meta'; }), left = keys.length;
+    function one() { if (--left === 0) { HanaCards.init(img.cards && img.cards.naturalWidth ? img.cards : null); done(); } }
+    keys.forEach(function (k) { var im = new Image(); im.onload = one; im.onerror = one; im.src = HANA_ART[k]; img[k] = im; });
+  }
+  function ok(im) { return im && im.naturalWidth > 0; }
+
+  // ---------------------------------------------------------------- 置き場所（左上の x, y）
+  var L = {
+    CS: 0.5, HS: 0.6, MS: 0.2, FS: 0.36,      // 場・手札・取り札・千鶴の手札の大きさ（232x332 に対する倍率）
+    deck: [60, 410], reveal: [210, 410],
+    slot: function (i, n) { var cols = Math.max(8, Math.ceil(n / 2)), pitch = Math.min(134, 944 / (cols - 1)); return [400 + Math.floor(i / 2) * pitch, i % 2 ? 520 : 330]; },
+    hand: function (i, n, up) { return [920 - ((n - 1) * 144 + 139) / 2 + i * 144, up ? 816 : 850]; },
+    foeHand: function (i, n) { return [920 - ((n - 1) * 56 + 84) / 2 + i * 56, 24]; },
+    cap: function (p, row, i, n) { var pitch = n > 1 ? Math.min(40, 280 / (n - 1)) : 0; return [1574 + i * pitch, (p ? 24 : 740) + row * (p ? 76 : 82)]; }
+  };
+
+  // ---------------------------------------------------------------- 字・枠・ボタン
+  function text(g, s, x, y, size, color, align, stroke) {
+    g.font = size + 'px ' + FONT; g.textAlign = align || 'left'; g.textBaseline = 'middle';
+    if (stroke) { g.lineWidth = Math.max(4, size / 6); g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(s, x, y); }
+    g.fillStyle = color || '#fff'; g.fillText(s, x, y);
+  }
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
+  function panel(g, x, y, w, h, o) {
+    o = o || {};
+    rr(g, x, y, w, h, o.r || 14); g.fillStyle = o.fill || 'rgba(18,8,14,.88)'; g.fill();
+    g.lineWidth = o.lw || 3; g.strokeStyle = o.line || '#c89a3c'; g.stroke();
+    if (o.inner !== false) { rr(g, x + 7, y + 7, w - 14, h - 14, Math.max(2, (o.r || 14) - 5)); g.lineWidth = 1; g.strokeStyle = 'rgba(200,154,60,.45)'; g.stroke(); }
+  }
+  function btn(g, x, y, w, h, label, on, size) {
+    rr(g, x, y, w, h, 10); g.fillStyle = on ? '#b02a2e' : 'rgba(40,16,22,.95)'; g.fill();
+    g.lineWidth = on ? 5 : 3; g.strokeStyle = on ? '#ffe08a' : '#c89a3c'; g.stroke();
+    text(g, label, x + w / 2, y + h / 2 + 2, size || 36, on ? '#fff' : '#f4dcae', 'center');
+  }
+
+  // ---------------------------------------------------------------- 札
+  // o: glow（金のふち）/ dim（暗く）/ aid（月の数字と種類の印）/ rot（かたむき）
+  function card(g, id, x, y, s, o) {
+    o = o || {};
+    var w = 232 * s, h = 332 * s, c = HanaCards.get(id);
+    g.save();
+    if (o.rot) { g.translate(x + w / 2, y + h / 2); g.rotate(o.rot); g.translate(-(x + w / 2), -(y + h / 2)); }
+    g.imageSmoothingEnabled = false;
+    if (o.shadow !== false) { g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, x + 4 * s * 2, y + 6 * s * 2, w, h, 10 * s); g.fill(); }
+    g.drawImage(c, x, y, w, h);
+    if (o.dim) { g.fillStyle = 'rgba(8,4,10,.5)'; rr(g, x, y, w, h, 12 * s); g.fill(); }
+    if (o.aid && id !== 'back') {
+      var cd = HanaRules.CARDS[id], cs = Math.round(44 * s * 1.6);
+      g.fillStyle = 'rgba(20,10,14,.86)'; rr(g, x + 5 * s, y + 5 * s, cs * (cd.m >= 10 ? 1.25 : 0.95), cs, 6); g.fill();
+      text(g, '' + cd.m, x + 5 * s + cs * (cd.m >= 10 ? 0.62 : 0.48), y + 5 * s + cs / 2 + 1, cs * 0.82, '#ffe9b0', 'center');
+      if (cd.t !== 'kasu') {
+        var lab = TLABEL[cd.t], col = cd.t === 'hikari' ? '#b8860b' : cd.t === 'tane' ? '#2f6b3a' : cd.tag === 'ao' ? '#2a4c9a' : '#a5282c', lw = cs * (lab.length > 1 ? 1.75 : 1.0);
+        g.fillStyle = col; rr(g, x + w - lw - 5 * s, y + h - cs - 5 * s, lw, cs, 6); g.fill();
+        text(g, lab, x + w - lw / 2 - 5 * s, y + h - cs / 2 - 5 * s + 1, cs * 0.72, '#fff', 'center');
+      }
+    }
+    if (o.glow) { g.lineWidth = o.glow === 2 ? 8 : 5; g.strokeStyle = o.glow === 2 ? '#fff3b0' : '#ffd24a'; g.shadowColor = '#ffb020'; g.shadowBlur = o.glow === 2 ? 26 : 14; rr(g, x - 2, y - 2, w + 4, h + 4, 12 * s + 2); g.stroke(); }
+    g.restore();
+  }
+
+  // ---------------------------------------------------------------- 背景・千鶴・顔
+  function bg(g, dark) {
+    if (ok(img.bg)) { var s = Math.max(W / img.bg.naturalWidth, H / img.bg.naturalHeight), w = img.bg.naturalWidth * s, h = img.bg.naturalHeight * s; g.imageSmoothingEnabled = true; g.drawImage(img.bg, (W - w) / 2, (H - h) / 2, w, h); }
+    else { var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a1840'); gr.addColorStop(1, '#5a2848'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    if (dark) { g.fillStyle = 'rgba(10,4,14,' + dark + ')'; g.fillRect(0, 0, W, H); }
+  }
+  // 動き m（0〜23。ユーザーのシートの並び）の f コマ目を、足もと (x, y) に
+  function sprite(g, m, f, x, y, sc) {
+    if (!ok(img.sprite)) return;
+    var k = m * 4 + (f & 3), cell = 96;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img.sprite, (k % 8) * cell, Math.floor(k / 8) * cell, cell, cell, Math.round(x - 48 * sc), Math.round(y - 87 * sc), cell * sc, cell * sc);
+  }
+  function faceKey(who, f) { return 'face_' + (who === 'chizuru' ? 'c' : who === 'kurenai' ? 'k' : 'a') + '_' + f; }
+  function face(g, who, f, x, y, size) {
+    var im = img[faceKey(who, f)] || img[faceKey(who, 'normal')];
+    if (!ok(im)) return;
+    var s = Math.min(size / im.naturalWidth, size / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+    g.imageSmoothingEnabled = true; g.drawImage(im, x + (size - w) / 2, y + size - h, w, h);
+  }
+  // 絵を、わくつきで（w に合わせて、高さは絵の形で決まる）。返り値 = 高さ
+  function picture(g, im, x, y, w) {
+    if (!ok(im)) return 0;
+    var h = w * im.naturalHeight / im.naturalWidth;
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + 10, y + 12, w, h);
+    g.imageSmoothingEnabled = true; g.drawImage(im, x, y, w, h);
+    g.lineWidth = 6; g.strokeStyle = '#14100d'; g.strokeRect(x - 3, y - 3, w + 6, h + 6); g.lineWidth = 3; g.strokeStyle = '#e0a83c'; g.strokeRect(x - 8, y - 8, w + 16, h + 16);
+    return h;
+  }
+
+  return { W: W, H: H, FONT: FONT, img: img, ok: ok, TYPES: TYPES, TLABEL: TLABEL, load: load, L: L, text: text, rr: rr, panel: panel, btn: btn, card: card, bg: bg, sprite: sprite, face: face, picture: picture };
+})();
