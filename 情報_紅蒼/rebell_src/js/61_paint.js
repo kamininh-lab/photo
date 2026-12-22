@@ -63,6 +63,14 @@
         return t;
       };
     },
+    // 平らな面（コンクリート・アスファルト・土）: 大きなむら・細かい粒・たてのよごれ。a・b・st = それぞれの濃さ
+    flat: function (o) {
+      var s = o.seed || 1, a = o.a === undefined ? 0.3 : o.a, b = o.b === undefined ? 0.26 : o.b, st = o.st || 0, cell = o.cell || 64;
+      return function (x, y) {
+        var t = 0.52 + (fbm(x, y, cell, cell / 2, s) - 0.5) * a * 1.6 + (h2(x, y, s + 2) - 0.5) * b, k = h2(x >> 1, y, s + 7); if (st) t -= Math.max(0, vn(x, y, 8, 128, s + 5) - 0.56) * st * 2;
+        return k < 0.004 ? t + 0.34 : k > 0.995 ? t - 0.34 : t;
+      };
+    },
     // 石積み: 1 つずつ明るさのちがう石。bw・bh = 石の大きさ
     brick: function (o) {
       var s = o.seed || 1, bw = o.bw || 32, bh = o.bh || 16, nx = Math.round(N / bw), ny = Math.round(N / bh);
@@ -121,7 +129,7 @@
   // 1 本の木・しげみの形（葉の質感で、ふちはぎざぎざ）。canvas を返す
   function bush(w, h, pal, seed) {
     var c = R.mk(w, h), g = c.getContext('2d'), a = data(tex('leaf', pal, h < 24 ? { seed: 1, r: 5, n: 1500 } : { seed: 2, r: 8, n: 760 })), im = g.createImageData(w, h), d = im.data, x, y, i, B = [], n = 5 + Math.floor(w / 14), ox = (seed * 53) % N, oy = (seed * 31) % N, k, m;
-    for (i = 0; i < n; i++) { var u = (i + 0.5) / n; B.push([w * (0.14 + 0.72 * u), h * (0.62 - 0.26 * Math.sin(u * Math.PI) + (h2(i, 5, seed) - 0.5) * 0.16), Math.min(w * 0.2, h * 0.36) * (0.8 + h2(i, 6, seed) * 0.4)]); }
+    for (i = 0; i < n; i++) { var u = (i + 0.5) / n, br = Math.min(w * 0.2, h * 0.36) * (0.8 + h2(i, 6, seed) * 0.4); B.push([Math.max(br, Math.min(w - br, w * (0.14 + 0.72 * u))), Math.max(br, h * (0.62 - 0.26 * Math.sin(u * Math.PI) + (h2(i, 5, seed) - 0.5) * 0.16)), br]); }      // 丸は枠の中におさめる（はみ出すと、まっすぐ切れて見える）
     for (y = 0, k = 0; y < h; y++) for (x = 0; x < w; x++, k += 4) for (i = 0; i < n; i++) {
       var dx = x - B[i][0], dy = y - B[i][1], q = B[i][2] - h2(x >> 1, y >> 1, seed) * 2.4; if (dx * dx + dy * dy >= q * q) continue;
       m = (((y + oy) % N) * N + (x + ox) % N) * 4; d[k] = a[m]; d[k + 1] = a[m + 1]; d[k + 2] = a[m + 2]; d[k + 3] = 255; break;
@@ -172,13 +180,56 @@
     return c;
   }
   // 雲: n 個のかたまり。lit = 明るい色、low = 下の影の色
-  function cloud(wd, n, low, lit, seed, side) {
-    var cw = Math.round(wd + 24), ch = 24, Q = [], q; for (q = 0; q < n; q++) Q.push([12 + wd * (q + 0.5) / n, 17 - Math.sin((q + 0.5) / n * Math.PI) * (4 + h2(q, 1, seed) * 5), 4 + h2(q, 2, seed) * 5]);
-    return bake(cw, ch, ramp(low, lit, 4), function (x, y) { var best = null, d, m; if (y > 18) return null; for (m = 0; m < n; m++) { d = Math.pow(x - Q[m][0], 2) + Math.pow(y - Q[m][1], 2); if (d < Q[m][2] * Q[m][2]) { d = 0.62 - (y - Q[m][1]) / Q[m][2] * 0.5 + (x - Q[m][0]) / Q[m][2] * (side || 0); if (best === null || d > best) best = d; } } return best; }, 0.8);
+  //   k = 大きさ（1 = 高さ 18 点ほど）
+  function cloud(wd, n, low, lit, seed, side, k) {
+    k = k || 1; var cw = Math.round(wd + 24 * k), ch = Math.round(24 * k), Q = [], q; for (q = 0; q < n; q++) Q.push([12 * k + wd * (q + 0.5) / n, (17 - Math.sin((q + 0.5) / n * Math.PI) * (4 + h2(q, 1, seed) * 5)) * k, (4 + h2(q, 2, seed) * 5) * k]);
+    return bake(cw, ch, ramp(low, lit, 4), function (x, y) { var best = null, d, m; if (y > 18 * k) return null; for (m = 0; m < n; m++) { d = Math.pow(x - Q[m][0], 2) + Math.pow(y - Q[m][1], 2); if (d < Q[m][2] * Q[m][2]) { d = 0.62 - (y - Q[m][1]) / Q[m][2] * 0.5 + (x - Q[m][0]) / Q[m][2] * (side || 0); if (best === null || d > best) best = d; } } return best; }, 0.8);
+  }
+  // 空（色の段を、点でつなぐ）・日や月（まるい光の輪を 3 つ重ねる）
+  function sky(g, w, h, cols, seed) { g.drawImage(bake(w, h, cols, function (x, y) { return y / h + (vn(x, y, 128, 16, seed || 3) - 0.5) * 0.07; }, 1), 0, 0); }
+  function disc(g, cx, cy, r) { for (var y = -Math.ceil(r); y <= r; y++) { var q = r * r - y * y; if (q < 0) continue; var w = Math.floor(Math.sqrt(q)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
+  function sun(g, cx, cy, r, core, halo, a) { a = a || 1; [[2.7, 0.12], [2, 0.18], [1.45, 0.28]].forEach(function (k) { g.globalAlpha = k[1] * a; g.fillStyle = halo; disc(g, cx, cy, r * k[0]); }); g.globalAlpha = 1; g.fillStyle = core; disc(g, cx, cy, r); }
+  // 遠くの海（横から見た帯）。cols = 暗い → 明るい。lx・lc = 光の道の中心と色
+  function water(g, x0, y0, w, h, cols, seed, lx, lc) {
+    g.drawImage(bake(w, h, cols, function (X, Y) { return 0.62 - Y / h * 0.34 + (vn(X, Y, 32, 4, seed) - 0.5) * 0.5 + (vn(X, Y, 16, 2, seed + 1) - 0.5) * 0.24 - (Y < 1 ? 0.3 : 0); }, 1), x0, y0);
+    if (lx === undefined || lx === null) return; g.fillStyle = lc; for (var y = 1; y < h; y++) for (var i = 0; i < 4; i++) { var ww = 5 + y * 0.7, X0 = lx + (h2(y, i, seed) - 0.5) * ww * 2; g.globalAlpha = 0.7 * (1 - Math.abs(X0 - lx) / (ww * 1.2)); g.fillRect(X0 | 0, y0 + y, 2 + (h2(y, i, seed + 2) * 5 | 0), 1); } g.globalAlpha = 1;
+  }
+  // 遠くの山（ひだのある山はだ）。top(x) = 尾根の高さ（上から）。絵を返す
+  function peak(w, h, pal, top, seed, mid) {
+    mid = mid === undefined ? w / 2 : mid; var T = [], x; for (x = 0; x < w; x++) T.push(top(x));
+    return bake(w, h, pal, function (X, Y) {
+      var dd = Y - T[X]; if (dd < 0) return null; var sd = Math.max(-1, Math.min(1, (X - mid + (vn(dd, 3, 8, 8, seed + 5) - 0.5) * 16) / 15));
+      return 0.52 + (vn(X - sd * dd * 0.55 + 768, dd * 0.6, 16, 128, seed) - 0.5) * 0.9 + (vn(X - sd * dd * 0.3 + 768, Y, 8, 32, seed + 1) - 0.5) * 0.36 - sd * 0.09 + (dd < 1.5 ? 0.3 : 0) + dd / h * 0.16;
+    }, 1);
+  }
+  // ヤシの木。th = 幹の高さ、L = 葉の長さ、pal = 葉の色の段（暗い → 明るい 5 色）。足もとが (x, base) に来るように描く
+  function palm(g, x, base, th, L, pal, seed, tr) {
+    var q = seed % 5, H0 = Math.round(th / 6) * 6, key = 'palm|' + H0 + '|' + L + '|' + pal[0] + '|' + q, e = CACHE[key], y, k, i;
+    if (!e) {
+      var w = L * 2 + 20, h = H0 + L + 4, c = R.mk(w, h), a = c.getContext('2d'), Tk = tr || ['#4c3622', '#6e5034', '#92704c', '#b89468'], ox = w >> 1, lean = (h2(q, 1, 7) - 0.5) * H0 * 0.16, n = 12;
+      var tx = function (v) { var u = v / H0; return ox + lean * u * u + Math.sin(u * 2.4 + q) * 1.6 - Math.sin(q) * 1.6; };
+      for (y = 0; y < H0; y++) { var X = Math.round(tx(y)), wd = y < 3 ? 6 : 4, rg = y % 5 === 0; a.fillStyle = Tk[rg ? 0 : 1]; a.fillRect(X - (wd >> 1), h - 1 - y, wd, 1); a.fillStyle = Tk[rg ? 1 : 2]; a.fillRect(X - (wd >> 1), h - 1 - y, 2, 1); a.fillStyle = Tk[rg ? 2 : 3]; a.fillRect(X - (wd >> 1), h - 1 - y, 1, 1); }
+      var cx = tx(H0), cy = h - H0, ord = []; for (k = 0; k < n; k++) ord.push(k); ord.sort(function (p, m) { return (p % 3) - (m % 3); });
+      ord.forEach(function (kk) {
+        var an = -Math.PI / 2 + (kk - (n - 1) / 2) * 0.46 + (h2(kk, q, 3) - 0.5) * 0.3, LL = L * (0.78 + h2(kk, q, 4) * 0.3), ly = kk % 3, up = Math.sin(an) < -0.75;
+        for (i = 2; i <= LL; i += 0.7) {
+          var t = i / LL, PX = Math.round(cx + Math.cos(an) * i), PY = Math.round(cy + Math.sin(an) * i * 0.7 + t * t * L * 0.6), ln = Math.round((1 + L * 0.2 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.12))) * (up ? 0.7 : 1));
+          a.fillStyle = pal[ly === 0 ? 0 : 1]; a.fillRect(PX, PY, 1, ln + 1); a.fillStyle = pal[ly === 0 ? 1 : ly === 1 ? 2 : 3]; a.fillRect(PX, PY, 1, Math.max(1, ln >> 1)); if (Math.floor(i) % 3 === 0) { a.fillStyle = pal[0]; a.fillRect(PX, PY + 1, 1, ln); } a.fillStyle = pal[ly === 0 ? 2 : ly === 1 ? 3 : 4]; a.fillRect(PX, PY, 1, 1);
+        }
+      });
+      a.fillStyle = Tk[0]; a.fillRect(Math.round(cx) - 3, cy, 3, 3); a.fillRect(Math.round(cx) + 1, cy + 1, 3, 3); a.fillStyle = Tk[2]; a.fillRect(Math.round(cx) - 3, cy, 1, 1); a.fillRect(Math.round(cx) + 1, cy + 1, 1, 1);      // 実
+      e = CACHE[key] = { c: c, ox: ox, h: h };
+    }
+    g.drawImage(e.c, Math.round(x - e.ox), Math.round(base - e.h));
+  }
+  // 広葉樹（幹と、葉のかたまり）。w・h = 葉の大きさ、th = 幹の見える高さ
+  function tree(g, x, base, w, h, th, pal, seed, tr) {
+    var Tk = tr || ['#3e2c1c', '#5e4630', '#806246'], y; for (y = 0; y < th + h * 0.4; y++) { var k = y < 4 ? 8 - y : 5; g.fillStyle = Tk[1]; g.fillRect(Math.round(x - k / 2), base - 1 - y, k, 1); g.fillStyle = Tk[2]; g.fillRect(Math.round(x - k / 2), base - 1 - y, 2, 1); g.fillStyle = Tk[0]; g.fillRect(Math.round(x + k / 2) - 1, base - 1 - y, 1, 1); }
+    var b = CACHE['tree|' + w + '|' + h + '|' + pal.join() + '|' + seed % 6] || (CACHE['tree|' + w + '|' + h + '|' + pal.join() + '|' + seed % 6] = bush(w, h, pal, seed % 6 + 1)); g.drawImage(b, Math.round(x - w / 2), Math.round(base - th - h * 0.9));
   }
   // 波うちぎわの白い泡: y のまわりに、とぎれた線を n 本
   function foam(g, x0, x1, y, n, col, seed, a) {
     var x, k, Y; for (k = 0; k < n; k++) for (x = x0; x < x1; x += 2) { if (h2(x >> 3, k, seed) < 0.18 + k * 0.2) continue; Y = y + k * 5 + Math.round(Math.sin(x * 0.045 + k * 2) * 1.6 + (vn(x, k * 40, 16, 16, seed) - 0.5) * 5); g.globalAlpha = a * (1 - k * 0.24) * (0.6 + 0.4 * h2(x, k, seed)); g.fillStyle = col; g.fillRect(x, Y, 2, 1); if (h2(x, k, seed + 1) < 0.3) g.fillRect(x, Y + 1, 1, 1); } g.globalAlpha = 1;
   }
-  R.Paint = { tex: tex, put: put, bake: bake, bush: bush, vn: vn, fbm: fbm, hash: h2, N: N, mix: mix, ramp: ramp, inShape: inShape, boulder: boulder, cloud: cloud, foam: foam, sea: sea };
+  R.Paint = { tex: tex, put: put, bake: bake, bush: bush, vn: vn, fbm: fbm, hash: h2, N: N, mix: mix, ramp: ramp, inShape: inShape, boulder: boulder, cloud: cloud, foam: foam, sea: sea, sky: sky, sun: sun, disc: disc, water: water, peak: peak, palm: palm, tree: tree };
 })();

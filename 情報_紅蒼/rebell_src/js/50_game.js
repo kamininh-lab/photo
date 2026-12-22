@@ -1679,7 +1679,7 @@
   R.soloRestore = function () { if (G.pl) soloSetup(G.pl, {}); };      // 外伝のクリア後: 紅と蒼の体力を外伝の前に戻す
   // talk = ステージの前にはさむ会話の名前（65_talk.js の R.TALKS）。会話があるときは、章の題と曲を会話のあとに回す
   R.startStage = function (idx, fromCheckpoint, talk) {
-    var S = R.STAGES[idx], p = G.pl;
+    var S = R.STAGES[idx], p = G.pl; void S.layer;      // 地形の絵は、ここで（はじめて入ったときに 1 回だけ）描く
     G.stageIdx = idx; G.S = S; G.enemies = []; G.shots = []; G.pshots = []; G.items = []; G.fx = []; G.parts = []; G.texts = []; G.ghosts = [];
     G.sakuraOn = false; G.sakuraK = 0; G.sakura = []; G.sakuraCam = undefined;
     G.boss = null; G.arena = null; G.arenaY = null; G.cross = null; G.bossCut = null; G.bossDefeated = false; G.rage = false; G.combo = 0; G.hitstop = 0; G.slow = 0;

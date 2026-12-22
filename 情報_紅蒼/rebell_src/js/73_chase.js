@@ -760,7 +760,7 @@
       var wx = Math.round(c0) + x, top = Math.round(sy(g(wx), 1)) - 17, gp = inGap(wx), near = null; for (q = 0; q < GAPS.length; q++) if (wx > GAPS[q].x - 220 && wx < GAPS[q].x + GAPS[q].L + 160) near = GAPS[q];
       L.push({ wx: wx, top: top, rg: Math.round(top - 40 - Math.sin(wx / 140) * 14 - Math.sin(wx / 47) * 6), k: secAt(Math.max(0, wx + (hash((wx >> 4) + 900) - 0.5) * 90)).k, st: gp ? 'gap' : onRamp(wx) ? 'plank' : near ? 'bridge' : 'road', vb: near ? Math.round(sy(g(near.x + near.L + 30), 1)) - 17 : null });
     }
-    function runs(key, fn) { for (a = 0; a < W; a = b) { for (b = a + 1; b < W && b - a < 256 && L[b].wx % 256 && key(L[b]) === key(L[a]); b++); fn(L[a], a, b - a, L[a].wx % 256); } }
+    function runs(key, fn) { for (a = 0; a < W; a = b) { for (b = a + 1; b < W && b - a < 256 && L[b].wx % 256 && key(L[b]) === key(L[a]); b++); fn(L[a], a, b - a, (L[a].wx % 256 + 256) % 256); } }      // 始まりより左（wx が負）でも、絵の中を切り出す
     // 斜面（湖のほとりには無い。道の奥が、すぐ湖）
     runs(function (o) { return o.k + '|' + o.top + '|' + o.rg; }, function (o, x0, n, u) { if (o.k === 'lake') return; var hh = Math.min(100, o.top - o.rg); gq.drawImage(T.slope[o.k], u, 100 - hh, n, hh, x0, o.top - hh, n, hh); });
     // 尾根の上のかざり: 岩・木・すすき・葦（世界の決まった所に立つ）
