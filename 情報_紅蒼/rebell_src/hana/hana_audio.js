@@ -33,6 +33,18 @@ var HanaAudio = (function () {
     talk: function (t) { pluck(D4 * 3, t, 0.03, 0.05); },
     yaku: function (t) { [0, 2, 3, 5].forEach(function (k, i) { pluck(D4 * 2 * SC[k], t + i * 0.09, 0.2, 0.7); }); },
     koikoi: function (t) { pluck(D4 * SC[3], t, 0.25, 0.5); pluck(D4 * SC[3], t + 0.16, 0.25, 0.5); noise(t + 0.32, 0.12, 0.5, 300); pluck(D4 * 2, t + 0.32, 0.25, 0.9); },
+    petals: function (t) {
+      noise(t,.16,.26,2400);
+      [2,3,5].forEach(function(k,i){ pluck(D4*SC[k]*2,t+.065*i,.14,.52); });
+    },
+    tide: function (t) {
+      noise(t,.28,.36,680);
+      [5,3,2].forEach(function(k,i){ pluck(D4*SC[k]*2,t+.075*i,.15,.68); });
+    },
+    clash: function (t) {
+      noise(t,.16,.44,400); noise(t,.09,.24,3200);
+      pluck(D4/3,t,.42,.72); pluck(D4*2,t,.17,1.1);
+    },
     agari: function (t) { [0, 2, 3, 4, 5, 3, 5].forEach(function (k, i) { pluck(D4 * 2 * SC[k], t + i * 0.1, 0.2, 1.0); }); },
     lose: function (t) { [5, 4, 2, 1, 0].forEach(function (k, i) { pluck(D4 * SC[k], t + i * 0.16, 0.18, 0.9); }); }
   };

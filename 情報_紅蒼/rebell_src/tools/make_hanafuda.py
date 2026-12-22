@@ -9,7 +9,7 @@
 
 絵のもと（どれも公開しないフォルダ。ここで切り出した分だけが hanafuda.html に入る）:
   art/source/仲間/花小路千鶴_ドット絵と動作プレビュー/ … 顔 15・カットイン 3・出会いの絵（上段だけ）・立ち絵・ドット絵・札と白鶴と花の結界・桟橋の背景
-  紅と蒼の顔は、本体に入っているもの（rebell_src/js/05_assets.js）を小さくして使う
+  紅と蒼の顔は本体の絵を、光札と共闘には主人公原案の花札専用カットインを使う。
 使わない絵（了承が無い）: 5A04FF05 の下 2 段・366565DE・C77F2D2E・D6E703B1・騎士の立ち絵。
 """
 import base64, io, os, re, sys, unicodedata
@@ -92,6 +92,11 @@ def make_art():
     assert cut.size == (1254, 1254), cut.size
     for name, y0, y1 in CUT_ROWS:
         put('cut_' + name, uri(cut.crop((0, y0, 1254, y1)), 'WEBP', quality=78, method=6))
+    # 紅と蒼の横長原画。境目を外し、単独・共闘のどちらにも同じ画像を使う。
+    duo = Image.open(os.path.join(SOURCE, '主人公', '主人公原案', 'hanafuda-kurenai-aoi-cutin.png')).convert('RGB')
+    assert duo.size == (1536, 1024), duo.size
+    for name, y in [('kurenai', 0), ('aoi', 512)]:
+        put('cut_' + name, uri(duo.crop((0, y + 4, 1536, y + 508)), 'WEBP', quality=91, method=6))
     # --- 出会いの絵（上段だけ）---
     ev = Image.open(find(folder, '5A04FF05')).convert('RGB')
     assert ev.size == (1254, 1254), ev.size

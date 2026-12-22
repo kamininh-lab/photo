@@ -3,7 +3,7 @@
 //   画面は 1920x1080 の canvas（CSS で画面に合わせて縮む）。置き場所の数字は、この大きさでのもの。
 var Hana = (function () {
   'use strict';
-  var W = 1920, H = 1080, FONT = '"DotGothic16","Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+  var W = 1920, H = 1080, FONT = '"Yu Gothic UI","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
   var img = {}, TYPES = ['hikari', 'tane', 'tan', 'kasu'], TLABEL = { hikari: '光', tane: 'タネ', tan: 'タン', kasu: 'カス' };
 
   // ---------------------------------------------------------------- 画像
@@ -26,7 +26,7 @@ var Hana = (function () {
     //   hana_game.js が、窓と卓の大きさから毎コマ入れる。重ならなければ [0, 0]（窓が 16:9 より横長・縦長で、ボタンが黒い帯の上のとき・単独で開いたとき）
     corner: [0, 0],
     cap: function (p, row, i, n) {
-      var y = (p ? 24 : 740) + row * (p ? 76 : 82), span = 280;
+      var y = (p ? 65 : 782) + row * 69, span = 280;
       if (L.corner[0] > 0 && y + 332 * L.MS > H - L.corner[1]) span = Math.max(60, Math.min(280, W - L.corner[0] - 232 * L.MS - 1574 - 2));
       return [1574 + i * (n > 1 ? Math.min(40, span / (n - 1)) : 0), y];
     }
@@ -44,13 +44,28 @@ var Hana = (function () {
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); }
   function panel(g, x, y, w, h, o) {
     o = o || {};
-    rr(g, x, y, w, h, o.r || 14); g.fillStyle = o.fill || 'rgba(18,8,14,.88)'; g.fill();
-    g.lineWidth = o.lw || 3; g.strokeStyle = o.line || '#c89a3c'; g.stroke();
-    if (o.inner !== false) { rr(g, x + 7, y + 7, w - 14, h - 14, Math.max(2, (o.r || 14) - 5)); g.lineWidth = 1; g.strokeStyle = 'rgba(200,154,60,.45)'; g.stroke(); }
+    var ink = g.createLinearGradient(x, y, x+w*.3, y+h);
+    ink.addColorStop(0,'rgba(41,27,48,.985)'); ink.addColorStop(.46,'rgba(23,20,39,.98)'); ink.addColorStop(1,'rgba(11,15,32,.97)');
+    rr(g, x, y, w, h, o.r || 14); g.fillStyle = o.fill || ink; g.fill();
+    g.lineWidth = o.lw || 2; g.strokeStyle = o.line || '#dbb374'; g.stroke();
+    if (o.inner !== false) {
+      rr(g, x + 7, y + 7, w - 14, h - 14, Math.max(2, (o.r || 14) - 5)); g.lineWidth = 1; g.strokeStyle = 'rgba(235,193,119,.42)'; g.stroke();
+      g.save(); g.fillStyle='#e4bf83';
+      for(var j=0;j<4;j++){
+        g.save();g.translate(x+(j&1?w-10:10),y+(j&2?h-10:10));g.rotate(Math.PI/4);g.fillRect(-4,-4,8,8);g.restore();
+      }
+      g.restore();
+    }
   }
   function btn(g, x, y, w, h, label, on, size) {
-    rr(g, x, y, w, h, 10); g.fillStyle = on ? '#b02a2e' : 'rgba(40,16,22,.95)'; g.fill();
-    g.lineWidth = on ? 5 : 3; g.strokeStyle = on ? '#ffe08a' : '#c89a3c'; g.stroke();
+    var wash = g.createLinearGradient(x,y,x,y+h);
+    wash.addColorStop(0,on?'#ca3f4a':'#39283f'); wash.addColorStop(1,on?'#771530':'#171223');
+    rr(g, x, y, w, h, 10); g.fillStyle = wash; g.fill();
+    g.lineWidth = on ? 4 : 2; g.strokeStyle = on ? '#ffe9a9' : '#bf9967'; g.stroke();
+    if(on){
+      g.fillStyle='#ffdf9c';
+      for(var i=0;i<2;i++){g.save();g.translate(x+(i?w-20:20),y+h/2);g.rotate(Math.PI/4);g.fillRect(-5,-5,10,10);g.restore();}
+    }
     text(g, label, x + w / 2, y + h / 2 + 2, size || 36, on ? '#fff' : '#f4dcae', 'center');
   }
 
@@ -63,7 +78,17 @@ var Hana = (function () {
     room = w - g.measureText(o.name).width - 12;      // 名前の右に残る幅（text が、字の大きさを 28 にしたまま）
     s = (o.koi ? 'こいこい×' + o.koi + '　' : '') + yk.points + ' 文';
     text(g, s, x + w, y + 22, fitSize(g, s, 26, room, 20), '#ffe9b0', 'right', null, room);
-    if (!yk.list.length) text(g, '役は まだ無い', x, line - 22, 24, '#b8a898');
+    if (!yk.list.length) {
+      text(g, '役なし', x, line - 10, 24, '#c9bdc3');
+      if(o.progress){
+        o.progress.forEach(function(v,i){
+          var bx=x+i*127, need=i===2?10:5;
+          text(g,['タネ','タン','カス'][i]+' '+v+'/'+need,bx,y+106,22,'#e5d9c7');
+          g.fillStyle='#473745'; g.fillRect(bx,y+123,108,4);
+          g.fillStyle=o.color;g.fillRect(bx,y+123,Math.min(1,v/need)*108,4);
+        });
+      }
+    }
     yk.list.slice(0, 3).forEach(function (q, i) { text(g, q.name, x, line - 22 + i * 30, 24, '#fff'); text(g, q.pts + '文', x + w, line - 22 + i * 30, 24, '#fff', 'right'); });
     if (rc.length) { s = 'あと1枚：' + rc.slice(0, 3).map(function (q) { return q.name; }).join('・'); text(g, s, x, y + 150, fitSize(g, s, 22, w, 18), '#ffd24a', 'left', null, w); }
   }
@@ -89,7 +114,14 @@ var Hana = (function () {
         text(g, lab, x + w - lw / 2 - 5 * s, y + h - cs / 2 - 5 * s + 1, cs * 0.72, '#fff', 'center');
       }
     }
-    if (o.glow) { g.lineWidth = o.glow === 2 ? 8 : 5; g.strokeStyle = o.glow === 2 ? '#fff3b0' : '#ffd24a'; g.shadowColor = '#ffb020'; g.shadowBlur = o.glow === 2 ? 26 : 14; rr(g, x - 2, y - 2, w + 4, h + 4, 12 * s + 2); g.stroke(); }
+    if (o.glow) {
+      g.lineWidth = o.glow === 2 ? 7 : 4; g.strokeStyle = o.glow === 2 ? '#fff8bd' : '#ffcf60';
+      g.shadowColor = '#ffac26'; g.shadowBlur = o.glow === 2 ? 22 : 9;
+      rr(g, x - 1, y - 1, w + 2, h + 2, 12 * s + 2); g.stroke();
+      if(o.glow===2 && s===L.HS){
+        g.fillStyle='#fff4b1';g.beginPath();g.moveTo(x+w/2-15,y-17);g.lineTo(x+w/2+15,y-17);g.lineTo(x+w/2,y-4);g.fill();
+      }
+    }
     g.restore();
   }
 
