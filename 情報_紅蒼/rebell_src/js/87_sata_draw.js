@@ -28,62 +28,86 @@
     for (var i = 0; i < n; i++) { var px = hash(s + i * 3) * w | 0, py = hash(s + i * 3 + 1) * hh | 0; if (area && !area(px, py)) continue; x.fillStyle = cols[i % cols.length]; x.fillRect(px, py, 1 + (hash(s + i * 3 + 2) * 2 | 0), 1); }
   }
   function inSea(A, x, y) { for (var i = 0; i < A.sea.length; i++) { var q = A.sea[i]; if (x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) return true; } return false; }
-  function pathLine(x, P, w, col, edge) {
-    x.lineCap = 'round'; x.lineJoin = 'round';
-    if (edge) { x.strokeStyle = edge; x.lineWidth = w + 4; x.beginPath(); P.forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.stroke(); }
-    x.strokeStyle = col; x.lineWidth = w; x.beginPath(); P.forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.stroke();
-  }
-  function buildGround(A) {
-    var c = mk(A.w, A.h), x = c.getContext('2d'), i, q;
-    if (A.kind === 'iso') {
-      x.fillStyle = '#7a7480'; x.fillRect(0, 0, A.w, A.h);      // 岩の磯
-      for (i = 0; i < 60; i++) blob(x, c, hash(i * 5) * A.w, 60 + hash(i * 5 + 1) * 300, 14 + hash(i * 5 + 2) * 26, i % 3 ? '#6a6470' : '#86808c', 9, i);
-      [[150, 300, 70], [300, 250, 55], [480, 290, 60], [610, 110, 40], [120, 120, 36], [560, 330, 40]].forEach(function (s, k) { blob(x, c, s[0], s[1], s[2], '#d6c49a', 14, 90 + k); blob(x, c, s[0] + 4, s[1] - 3, s[2] * 0.7, '#e4d4ac', 12, 120 + k); });
-      speck(x, A.w, A.h, ['#5a5460', '#9a94a0', '#c8b890'], 2600, 11);
-      x.fillStyle = '#3a3240'; x.fillRect(0, 0, A.w, 62);      // 崖
-      for (i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#4a4250' : '#2e2834'; x.fillRect(0, 8 + i * 6, A.w, 2); }
-      x.fillStyle = '#5a5262'; x.fillRect(0, 58, A.w, 4);
-      x.fillStyle = '#9a9488'; x.fillRect(596, 0, 56, 64);      // 石の階段
-      for (i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#b0aa9c' : '#8a8478'; x.fillRect(598, 4 + i * 7, 52, 5); }
-    } else if (A.kind === 'forest') {
-      x.fillStyle = '#2c4628'; x.fillRect(0, 0, A.w, A.h);
-      speck(x, A.w, A.h, ['#365a30', '#22381e', '#4a6a34', '#3e5228'], 7000, 21);
-      for (i = 0; i < 40; i++) blob(x, c, hash(i * 9) * A.w, hash(i * 9 + 1) * A.h, 10 + hash(i * 9 + 2) * 18, i % 2 ? '#34522c' : '#283e22', 10, 300 + i);
-      pathLine(x, A.path, 20, '#9a9284', '#5a5448'); pathLine(x, A.path2, 16, '#8a8274', '#4e483e');
-      for (i = 0; i < 260; i++) { var t = hash(i * 13), P = A.path, k = Math.min(P.length - 2, t * (P.length - 1) | 0), u = t * (P.length - 1) - k; x.fillStyle = i % 3 ? '#b0a898' : '#7a7468'; x.fillRect(P[k][0] + (P[k + 1][0] - P[k][0]) * u + (hash(i * 13 + 1) - 0.5) * 16, P[k][1] + (P[k + 1][1] - P[k][1]) * u + (hash(i * 13 + 2) - 0.5) * 16, 3, 2); }
-      A.dark.forEach(function (d) { x.fillStyle = '#2a2428'; x.fillRect(d[0], d[1], d[2], d[3]); speck(x, A.w, A.h, ['#3a3238', '#1e1a1e'], 900, d[0], function (px, py) { return px >= d[0] && px < d[0] + d[2] && py >= d[1] && py < d[1] + d[3]; }); });
-      A.block.forEach(function (b, n) { if (n === A.block.length - 1) return; x.fillStyle = '#5a5258'; x.fillRect(b[0], b[1], b[2], b[3]); x.fillStyle = '#7a7278'; x.fillRect(b[0], b[1], b[2], 2); x.fillStyle = '#3a3438'; x.fillRect(b[0], b[1] + b[3] - 2, b[2], 2); });
-      var S = A.shrine; x.fillStyle = '#a8a090'; x.beginPath(); x.ellipse(S.cx, S.cy, 64, 44, 0, 0, PI * 2); x.fill();      // 境内の石だたみ
-      for (i = 0; i < 120; i++) { x.fillStyle = i % 2 ? '#b8b0a0' : '#948c7c'; x.fillRect(S.cx - 60 + hash(i * 17) * 120, S.cy - 40 + hash(i * 17 + 1) * 80, 5, 3); }
-      (A.cliff || []).forEach(function (q, n) {      // 岬の崖（ごつごつした岩の帯）
-        x.fillStyle = '#3e383e'; x.fillRect(q[0], q[1], q[2], q[3]);
-        for (i = 0; i < q[2]; i += 9) { blob(x, c, q[0] + i + 4, q[1] + q[3] - 2, 8 + hash(n * 50 + i) * 5, '#4a4248', 9, n * 50 + i); blob(x, c, q[0] + i + 4, q[1] + 3, 7 + hash(n * 60 + i) * 4, '#4a4248', 9, n * 60 + i); }
-        for (i = 0; i < q[2]; i += 13) blob(x, c, q[0] + i + 6, q[1] + q[3] / 2, 5 + hash(n * 70 + i) * 4, '#5e5660', 8, n * 70 + i);
-        x.fillStyle = '#2a2428'; x.fillRect(q[0], q[1] + q[3] - 2, q[2], 2);
-      });
-    } else {
-      x.fillStyle = '#e6d4a6'; x.fillRect(0, 0, A.w, A.h);      // 浜
-      speck(x, A.w, A.h, ['#d6c494', '#f2e4bc', '#c8b484', '#fff4d0'], 9000, 31);
-      var gr = x.createLinearGradient(0, 290, 0, 336); gr.addColorStop(0, 'rgba(160,140,100,0)'); gr.addColorStop(1, 'rgba(140,120,84,0.55)'); x.fillStyle = gr; x.fillRect(0, 290, A.w, 46);      // ぬれた砂
-      x.fillStyle = '#5e8a46'; x.fillRect(0, 48, A.w, 30); for (i = 0; i < 300; i++) { x.fillStyle = i % 2 ? '#6e9a52' : '#4a7438'; x.fillRect(hash(i * 7) * A.w, 70 + hash(i * 7 + 1) * 18, 2, 3); }
-      x.fillStyle = '#9a8e78'; x.fillRect(0, 0, A.w, 40);      // 浦の道
-      speck(x, A.w, 40, ['#a89c84', '#8a7e6a'], 1600, 41);
-      x.fillStyle = '#6a6258'; x.fillRect(0, 40, A.w, 8); for (i = 0; i < A.w; i += 12) { x.fillStyle = '#7e766a'; x.fillRect(i + 1, 41, 10, 3); }      // 低い石垣
-      var N = A.net; x.strokeStyle = 'rgba(70,60,50,0.8)'; x.lineWidth = 1;      // 浜に干した網
-      for (i = -14; i <= 14; i += 4) { x.beginPath(); x.moveTo(N[0] + i, N[1] - 10); x.lineTo(N[0] + i + 6, N[1] + 10); x.stroke(); x.beginPath(); x.moveTo(N[0] - 16, N[1] + i * 0.6); x.lineTo(N[0] + 18, N[1] + i * 0.6 + 2); x.stroke(); }
-    }
-    // 海の地（波は毎コマ描く）
-    A.sea.forEach(function (s) { var gr2 = x.createLinearGradient(0, s[1], 0, s[1] + s[3]); gr2.addColorStop(0, '#2a8ab0'); gr2.addColorStop(1, '#14507a'); x.fillStyle = gr2; x.fillRect(s[0], s[1], s[2], s[3]); });
-    // 潮だまり
-    A.pools.forEach(function (p) { x.fillStyle = '#8a8070'; x.beginPath(); x.ellipse(p[0], p[1], p[2] + 3, p[3] + 2, 0, 0, PI * 2); x.fill(); x.fillStyle = '#3a8aa8'; x.beginPath(); x.ellipse(p[0], p[1], p[2], p[3], 0, 0, PI * 2); x.fill(); x.fillStyle = 'rgba(190,240,255,0.5)'; x.fillRect(p[0] - p[2] * 0.5, p[1] - p[3] * 0.4, p[2] * 0.4, 1); });
-    // 動かない岩（上から見た、丸い岩）
-    A.rocks.forEach(function (r, n) { rockAt(x, r[0], r[1], r[2], n, A.kind === 'forest'); });
-    return c;
+  function pathLine(x, P, w) { x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#ffffff'; x.lineWidth = w; x.beginPath(); P.forEach(function (p, i) { if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.stroke(); }
+  // 2026-12-22: 地面・海・木・岩を描きこんだ（質感は 61_paint.js）。どれも 1 度だけ描いておき、毎コマは貼るだけ
+  var ROCKP = ['#2a2632', '#403a48', '#585160', '#726a78', '#8e8692', '#b2aab2'], WARMP = ['#38303a', '#524852', '#6a5f68', '#83777e', '#9c9094', '#bcb0ae'];
+  var LEAFP = [['#10261a', '#183822', '#244e2a', '#346834', '#4c8642', '#78ac54'], ['#142a14', '#20401c', '#325a26', '#4a7832', '#689a42', '#98be5c'], ['#0e2620', '#163a2c', '#225038', '#326a46', '#4a8856', '#74ae6c']];
+  var SEAP = { iso: ['#8ac6bc', '#5cb0b4', '#3e9aae', '#2e84a2', '#246e92', '#1b5a80', '#144a6e'], beach: ['#bfe6cc', '#86d6c8', '#54c0c4', '#36a6bc', '#288cae', '#1f749c', '#185e88'] };
+  var BC = {}, TC = {}, OC = {}, LH = null;
+  function bould(r, n, moss) {      // 岩 1 つ（大きさ・形・こけ）
+    var k = Math.round(r) + '|' + n % 7 + '|' + (moss ? 1 : 0); if (BC[k]) return BC[k];
+    return (BC[k] = R.Paint.boulder(Math.round(r * 2) + 2, Math.round(r * 1.86), ROCKP, n % 7 + 3, moss ? ['#2e4a2a', '#3e6434', '#5a8444', '#7aa45a'] : null));
   }
   function rockAt(x, cx, cy, r, n, moss) {
-    x.fillStyle = 'rgba(0,0,0,0.25)'; x.beginPath(); x.ellipse(cx + 2, cy + r * 0.5, r, r * 0.5, 0, 0, PI * 2); x.fill();
-    blob(x, null, cx, cy, r, '#5a5460', 10, n + 500); blob(x, null, cx - 1, cy - 2, r * 0.82, '#7a7480', 10, n + 600); blob(x, null, cx - r * 0.3, cy - r * 0.35, r * 0.4, '#9a94a0', 8, n + 700);
-    if (moss) blob(x, null, cx + r * 0.2, cy - r * 0.3, r * 0.45, '#4a6a3a', 8, n + 800);
+    var c = bould(r, n, moss); x.fillStyle = 'rgba(10,8,24,0.32)'; x.beginPath(); x.ellipse(cx + 3, cy + r * 0.52, r * 1.04, r * 0.42, 0, 0, PI * 2); x.fill();
+    x.drawImage(c, Math.round(cx - c.width / 2), Math.round(cy - c.height * 0.56));
+  }
+  function tuft(x, X, Y, n, c1, c2) { for (var i = 0; i < n; i++) { x.fillStyle = i % 2 ? c1 : c2; x.fillRect(X + i - (n >> 1), Y - 3 - (hash(X * 7 + i * 3) * 4 | 0), 1, 4 + (hash(X * 5 + i) * 2 | 0)); } }
+  function buildGround(A) {
+    var c = mk(A.w, A.h), x = c.getContext('2d'), P = R.Paint, i, q, k, X, Y, gr;
+    x.imageSmoothingEnabled = false;
+    if (A.kind === 'iso') {      // 岩の磯: 割れた岩の面。海に近いほど、ぬれて色が濃い
+      P.put(x, P.tex('rock', WARMP, { seed: 71, cw: 256 / 5, ch: 256 / 7, crack: 1.5 }), 0, 0, A.w, A.h);
+      P.put(x, P.bake(256, 256, ['#5e5560', '#6e646e', '#80757c', '#92868a'], function (px, py) { var m = P.fbm(px, py, 64, 64, 72); return m > 0.5 + (P.hash(px, py, 3) - 0.5) * 0.05 ? null : 0.3 + (P.vn(px, py, 8, 8, 73) - 0.5) * 0.8 + (P.hash(px, py, 4) - 0.5) * 0.3; }, 1), 0, 0, A.w, A.h);      // 砂利の所
+      var S = [[150, 300, 70], [300, 250, 55], [480, 290, 60], [610, 110, 40], [120, 120, 36], [560, 330, 40]], isl = function (g1) { return function (qx) { S.forEach(function (s, n) { blob(qx, null, s[0], s[1], s[2] + g1, '#ffffff', 14, 90 + n); }); }; };
+      P.inShape(x, P.tex('sand', ['#6e6460', '#83776c', '#9a8c7a'], { seed: 74 }), A.w, A.h, isl(3), 3);
+      P.inShape(x, P.tex('sand', ['#b09a74', '#c2ac82', '#d2bd92', '#dfcca2', '#ead9b4', '#f6eacc'], { seed: 75, amp: 0.1 }), A.w, A.h, isl(-1), 3);
+      gr = x.createLinearGradient(0, 312, 0, 352); gr.addColorStop(0, 'rgba(26,34,60,0)'); gr.addColorStop(1, 'rgba(26,34,60,0.5)'); x.fillStyle = gr; x.fillRect(0, 312, 640, 40);
+      gr = x.createLinearGradient(604, 0, 640, 0); gr.addColorStop(0, 'rgba(26,34,60,0)'); gr.addColorStop(1, 'rgba(26,34,60,0.5)'); x.fillStyle = gr; x.fillRect(604, 120, 36, 232);
+      for (i = 0; i < 120; i++) { X = hash(i * 5 + 2) * 640 | 0; Y = 70 + hash(i * 5 + 3) * 274 | 0; if (i % 4 === 0 && Y > 250) { x.fillStyle = '#2e5a4a'; x.fillRect(X, Y, 5, 1); x.fillStyle = '#4a8264'; x.fillRect(X + 1, Y - 1, 3, 1); x.fillRect(X + 4, Y + 1, 3, 1); } else if (i % 4 === 1) { x.fillStyle = 'rgba(20,16,30,0.35)'; x.fillRect(X, Y + 2, 3, 1); x.fillStyle = i % 8 === 1 ? '#fff2e6' : '#f0b8a8'; x.fillRect(X, Y, 3, 2); } else if (i % 4 === 2 && Y < 230) tuft(x, X, Y, 5, '#567a48', '#7a9e5a'); else rockAt(x, X, Y, 2.4 + hash(i) * 2.6, i, false); }      // 海藻・貝・草・小石
+      P.put(x, P.tex('strata', ['#262030', '#332c3c', '#433a4a', '#554a58', '#6a5e6a', '#867a80'], { seed: 76, band: 256 / 18 }), 0, 0, A.w, 62);      // 崖
+      for (i = 0; i < A.w; i += 7) { k = 10 + hash(i) * 34 | 0; x.fillStyle = 'rgba(12,10,24,0.32)'; x.fillRect(i, 8 + (hash(i + 1) * 20 | 0), 1 + (hash(i + 2) * 2 | 0), k); }
+      x.fillStyle = 'rgba(12,10,24,0.4)'; x.fillRect(0, 62, A.w, 5); for (i = 0; i < 40; i++) rockAt(x, hash(i * 9) * A.w, 60 + hash(i * 3) * 6, 3 + hash(i) * 6, i, i % 5 === 0);      // 崖のすその岩
+      for (i = 0; i < 26; i++) { X = hash(i * 21 + 4) * A.w | 0; if (X > 588 && X < 660) continue; Y = 6 + hash(i * 7) * 40 | 0; x.drawImage(P.bush(16 + (i % 3) * 6, 10 + (i % 3) * 3, LEAFP[i % 3], i + 3), X - 9, Y - 6); }      // 崖にはえた木
+      x.fillStyle = 'rgba(10,8,24,0.45)'; x.fillRect(592, 0, 64, 66);
+      for (i = 0; i < 9; i++) { x.drawImage(P.tex('rock', ['#5e584e', '#787062', '#928a78', '#aca490', '#c4bca6', '#dcd6c0'], { seed: 77, cw: 16, ch: 256 / 20, crack: 1.1 }), 0, i * 9, 56, 7, 596, i * 7, 56, 7); x.fillStyle = '#e6dfc8'; x.fillRect(596, i * 7, 56, 1); x.fillStyle = 'rgba(20,16,36,0.5)'; x.fillRect(596, i * 7 + 5, 56, 2); }      // 石の階段
+      x.fillStyle = '#6e665a'; x.fillRect(592, 0, 4, 64); x.fillRect(652, 0, 4, 64); x.fillStyle = '#b8b09a'; x.fillRect(592, 0, 1, 64); x.fillRect(652, 0, 1, 64);
+    } else if (A.kind === 'forest') {      // 照葉樹の森: 下草・落ち葉・石だたみ
+      P.put(x, P.tex('grass', ['#16281a', '#1e3620', '#284626', '#34582e', '#466e38', '#648c4a'], { seed: 78, h: 4, n: 3000 }), 0, 0, A.w, A.h);
+      P.put(x, P.bake(256, 256, ['#241f16', '#33291c', '#443524', '#58452e'], function (px, py) { var m = P.fbm(px, py, 64, 64, 79); return m < 0.56 + (P.hash(px, py, 3) - 0.5) * 0.12 ? null : 0.36 + (P.hash(px, py, 4) - 0.5) * 0.7; }, 1), 0, 0, A.w, A.h);      // 土と落ち葉
+      for (i = 0; i < 700; i++) { x.fillStyle = ['#7a5a30', '#9a7238', '#6a7a3a', '#4a6a34'][i % 4]; x.fillRect(hash(i * 3 + 9) * A.w | 0, hash(i * 3 + 10) * A.h | 0, 2, 1); }
+      for (i = 0; i < 90; i++) { X = hash(i * 11 + 5) * A.w | 0; Y = hash(i * 11 + 6) * A.h | 0; for (k = 0; k < 9; k++) { var an = -PI * k / 8; x.fillStyle = k % 2 ? '#3e7a40' : '#5a9850'; for (q = 1; q < 7; q++) x.fillRect(X + Math.cos(an) * q | 0, Y + Math.sin(an) * q * 0.7 + q * q * 0.06 | 0, 1, 1); } }      // シダ
+      var road = function (w1, w2) { return function (qx) { pathLine(qx, A.path, w1); pathLine(qx, A.path2, w2); }; }, pave = P.tex('rock', ['#544e44', '#6e675a', '#888070', '#a09886', '#b8b09c', '#d2cab4'], { seed: 81, cw: 256 / 14, ch: 256 / 20, crack: 1.4 });
+      P.inShape(x, P.tex('sand', ['#1e1a16', '#2c261e', '#3a3228'], { seed: 82 }), A.w, A.h, road(27, 22), 3);
+      P.inShape(x, pave, A.w, A.h, road(20, 16), 2.4);
+      P.inShape(x, pave, A.w, A.h, function (qx) { qx.beginPath(); qx.ellipse(A.shrine.cx, A.shrine.cy, 64, 44, 0, 0, PI * 2); qx.fill(); }, 3);      // 境内の石だたみ
+      for (i = 0; i < 90; i++) { var t = hash(i * 13), PT = i % 3 ? A.path : A.path2, m = Math.min(PT.length - 2, t * (PT.length - 1) | 0), u = t * (PT.length - 1) - m, sd = i % 2 ? 1 : -1; X = PT[m][0] + (PT[m + 1][0] - PT[m][0]) * u + sd * (9 + hash(i) * 4); Y = PT[m][1] + (PT[m + 1][1] - PT[m][1]) * u + (hash(i * 7) - 0.5) * 8; tuft(x, X | 0, Y | 0, 4 + i % 3, '#4a7a3c', '#6e9e4c'); }
+      A.dark.forEach(function (d) { P.put(x, P.tex('rock', ['#16121a', '#201a24', '#2c2430', '#3a303e', '#4a3e4c'], { seed: 83, cw: 32, ch: 256 / 11, crack: 1.4 }), d[0], d[1], d[2], d[3]); });
+      A.block.forEach(function (b, n) { if (n === A.block.length - 1) return; x.fillStyle = 'rgba(8,6,16,0.4)'; x.fillRect(b[0] + 2, b[1] + b[3], b[2], 3); P.put(x, P.tex('rock', ROCKP, { seed: 84, cw: 256 / 14, ch: 256 / 20, crack: 1.3 }), b[0], b[1], b[2], b[3]); x.fillStyle = '#b2aab2'; x.fillRect(b[0], b[1], b[2], 1); x.fillStyle = 'rgba(12,10,24,0.5)'; x.fillRect(b[0], b[1] + b[3] - 2, b[2], 2); for (i = 0; i < b[2]; i += 5) if (hash(b[0] + i) < 0.4) { x.fillStyle = i % 2 ? '#3e6434' : '#5a8444'; x.fillRect(b[0] + i, b[1], 5, 2); } });
+      (A.cliff || []).forEach(function (d, n) {      // 岬の崖（ごつごつした岩の帯）
+        P.put(x, P.tex('rock', ['#1e1a22', '#2e2832', '#403844', '#544a58', '#6a5f6c', '#8a7e88'], { seed: 85, cw: 32, ch: 256 / 11, crack: 1.5 }), d[0], d[1], d[2], d[3]);
+        for (i = 0; i < d[2]; i += 9) { rockAt(x, d[0] + i + 4, d[1] + d[3] - 2, 7 + hash(n * 50 + i) * 5, i, hash(i) < 0.4); rockAt(x, d[0] + i + 4, d[1] + 3, 6 + hash(n * 60 + i) * 4, i + 3, false); }
+        x.fillStyle = 'rgba(12,10,24,0.45)'; x.fillRect(d[0], d[1] + d[3] + 4, d[2], 3);
+      });
+    } else {      // 浜: 風のすじのついた砂。上に道・石垣・草地
+      P.put(x, P.tex('sand', ['#c8b07c', '#d6c08e', '#e2cea0', '#ecdab2', '#f4e6c6', '#fff6de'], { seed: 86, amp: 0.1 }), 0, 0, A.w, A.h);
+      gr = x.createLinearGradient(0, 286, 0, 332); gr.addColorStop(0, 'rgba(120,96,70,0)'); gr.addColorStop(0.7, 'rgba(112,96,84,0.4)'); gr.addColorStop(1, 'rgba(84,92,104,0.6)'); x.fillStyle = gr; x.fillRect(0, 286, A.w, 46);      // ぬれた砂
+      for (X = 0; X < A.w; X += 3) { Y = 292 + Math.sin(X * 0.02) * 5 + Math.sin(X * 0.071) * 3; if (hash(X) < 0.55) { x.fillStyle = ['#3e4a30', '#5a5a34', '#2e3c2c'][X % 3]; x.fillRect(X, Y + hash(X + 1) * 4 | 0, 3 + (hash(X + 2) * 3 | 0), 1); } if (hash(X + 5) < 0.04) { x.fillStyle = '#fffaf0'; x.fillRect(X, Y - 3 | 0, 3, 2); x.fillStyle = '#d0a890'; x.fillRect(X + 1, Y - 2 | 0, 1, 1); } }      // 打ちあげられた海藻と貝
+      for (i = 0; i < 46; i++) { X = hash(i * 17 + 3) * A.w | 0; Y = 100 + hash(i * 17 + 4) * 190 | 0; if (i % 3) { x.fillStyle = 'rgba(90,70,50,0.3)'; x.fillRect(X, Y + 1, 5, 1); x.fillStyle = '#fff6de'; x.fillRect(X, Y, 4, 1); } else { x.fillStyle = 'rgba(80,60,40,0.35)'; x.fillRect(X + 1, Y + 3, 14, 2); x.fillStyle = '#8a7258'; x.fillRect(X, Y, 14, 3); x.fillStyle = '#b89e7c'; x.fillRect(X, Y, 13, 1); x.fillRect(X + 9, Y - 3, 2, 3); } }      // 風のあと・流木
+      P.inShape(x, P.tex('grass', ['#3e6632', '#4c7a3a', '#5e9044', '#74a650', '#90bc62', '#b2d47c'], { seed: 87, h: 5, n: 3200, flower: ['#ffffff', '#ffe27a'], fn: 40 }), A.w, 110, function (qx) { qx.fillRect(0, 44, A.w, 36); }, 5);
+      for (i = 0; i < 80; i++) tuft(x, hash(i * 7) * A.w | 0, 82 + hash(i * 7 + 1) * 14 | 0, 4 + i % 4, '#5e9044', '#90bc62');
+      for (i = 0; i < 9; i++) { X = 60 + i * 98 + hash(i) * 30 | 0; if (Math.abs(X - 112) < 40 || Math.abs(X - 380) < 34) continue; for (k = 0; k < 9; k++) { var a1 = -PI * (0.06 + k / 8 * 0.88); for (q = 0; q < 12; q++) { x.fillStyle = q > 7 ? '#a6d070' : k % 2 ? '#4a8a44' : '#6aa850'; x.fillRect(X + Math.cos(a1) * q | 0, 68 + Math.sin(a1) * q * 0.7 + q * q * 0.04 | 0, 2, 1); } } x.fillStyle = '#ffffff'; x.fillRect(X - 2, 55, 5, 3); x.fillRect(X - 1, 53, 1, 6); x.fillRect(X + 1, 53, 1, 6); x.fillStyle = '#ffd2dc'; x.fillRect(X, 56, 1, 1); }      // 浜の草花
+      P.put(x, P.bake(256, 256, ['#7e7464', '#8c8270', '#9a907c', '#aaa08a'], function (px, py) { return 0.5 + (P.vn(px, py, 64, 16, 88) - 0.5) * 0.6 + (P.hash(px, py, 5) - 0.5) * 0.4; }, 1), 0, 0, A.w, 38);      // 浦の道
+      x.fillStyle = 'rgba(60,50,44,0.22)'; x.fillRect(0, 12, A.w, 3); x.fillRect(0, 26, A.w, 3);
+      P.put(x, P.tex('rock', ['#4a443c', '#645c50', '#7e7566', '#988e7c', '#b2a894', '#d0c6b0'], { seed: 89, cw: 16, ch: 256 / 24, crack: 1.1 }), 0, 37, A.w, 11); x.fillStyle = '#ddd4be'; x.fillRect(0, 37, A.w, 1); x.fillStyle = 'rgba(20,16,30,0.35)'; x.fillRect(0, 45, A.w, 3); x.fillStyle = 'rgba(20,30,20,0.35)'; x.fillRect(0, 48, A.w, 4);      // 低い石垣
+      var N = A.net; x.fillStyle = 'rgba(60,46,34,0.25)'; x.fillRect(N[0] - 18, N[1] - 8, 40, 20); x.strokeStyle = 'rgba(58,66,74,0.85)'; x.lineWidth = 1;      // 浜に干した網と、浮き
+      for (i = -14; i <= 14; i += 4) { x.beginPath(); x.moveTo(N[0] + i, N[1] - 10); x.lineTo(N[0] + i + 6, N[1] + 10); x.stroke(); x.beginPath(); x.moveTo(N[0] - 16, N[1] + i * 0.6); x.lineTo(N[0] + 18, N[1] + i * 0.6 + 2); x.stroke(); }
+      [[-18, -10, '#e8703a'], [22, 9, '#e8703a'], [-16, 11, '#f0c040'], [20, -9, '#3a7ac0']].forEach(function (d) { x.fillStyle = 'rgba(40,30,20,0.3)'; x.fillRect(N[0] + d[0], N[1] + d[1] + 4, 5, 1); x.fillStyle = d[2]; x.fillRect(N[0] + d[0], N[1] + d[1], 4, 4); x.fillStyle = 'rgba(255,255,255,0.6)'; x.fillRect(N[0] + d[0], N[1] + d[1], 2, 1); });
+    }
+    // 海の地（岸から遠いほど深い色。波は毎コマ描く）
+    if (A.sea.length) P.sea(x, A.w, A.h, function (px, py) { return inSea(A, px, py); }, A.sea, SEAP[A.kind], A.kind === 'iso' ? 60 : 66, 90);
+    // 潮だまり
+    A.pools.forEach(function (p, n) {
+      function pool(gx, dy) { return function (qx) { qx.beginPath(); qx.ellipse(p[2] + 8, p[3] + 8 + dy, p[2] + gx, p[3] + gx * 0.7, 0, 0, PI * 2); qx.fill(); }; } var w = p[2] * 2 + 16, hh = p[3] * 2 + 16;
+      P.inShape(x, P.tex('rock', WARMP, { seed: 91, cw: 16, ch: 256 / 24, crack: 1 }), w, hh, pool(5, 1), 1.6, p[0] - p[2] - 8, p[1] - p[3] - 8);
+      P.inShape(x, P.tex('sand', ['#1c4a66', '#24607c'], { seed: 92 }), w, hh, pool(1, 0), 1.6, p[0] - p[2] - 8, p[1] - p[3] - 8);
+      P.inShape(x, P.tex('sand', ['#2c7894', '#3c90a6', '#56aab6', '#7cc6c8'], { seed: 93, amp: 0.16 }), w, hh, pool(-1, 1.6), 1.4, p[0] - p[2] - 8, p[1] - p[3] - 8);
+      for (i = 0; i < 5; i++) { X = p[0] + (hash(n * 9 + i) - 0.5) * p[2] * 1.3 | 0; Y = p[1] + (hash(n * 5 + i) - 0.2) * p[3] * 0.8 | 0; x.fillStyle = ['#e87a8a', '#f0b060', '#2e6a50', '#8a6ab0', '#2e6a50'][i]; x.fillRect(X, Y, 3, 1); x.fillRect(X + 1, Y - 1, 1, 3); }
+      x.fillStyle = 'rgba(214,246,255,0.6)'; x.fillRect(p[0] - p[2] * 0.5, p[1] - p[3] * 0.4, p[2] * 0.4, 1); x.fillRect(p[0] - p[2] * 0.3, p[1] - p[3] * 0.4 - 2, p[2] * 0.2, 1);
+    });
+    // 動かない岩（上から見た、丸い岩）
+    A.rocks.forEach(function (r, n) { rockAt(x, r[0], r[1], r[2], n, A.kind === 'forest'); if (A.kind !== 'forest') return; tuft(x, r[0] - r[2] | 0, r[1] + r[2] * 0.7 | 0, 5, '#4a7a3c', '#6e9e4c'); });
+    return c;
   }
 
   // ================================================================ 兵の色（帝国騎士のシートの、色あいだけ替える）
@@ -118,7 +142,8 @@
   }
   function drawLighthouse(x, L, cx, cy, t) {
     var X = L[0] - cx, Y = L[1] - cy;
-    blob(x, null, X, Y + 6, 22, '#4a4450', 12, 901); blob(x, null, X - 2, Y + 3, 16, '#6a6470', 10, 902); blob(x, null, X + 6, Y + 8, 8, '#3e6a3a', 8, 903);
+    if (!LH) { LH = mk(64, 44); var q0 = LH.getContext('2d'), P = R.Paint; q0.fillStyle = 'rgba(220,244,255,0.75)'; q0.beginPath(); q0.ellipse(32, 32, 29, 9, 0, 0, PI * 2); q0.fill(); q0.drawImage(P.boulder(52, 34, ROCKP, 6), 6, 4); q0.drawImage(P.boulder(22, 16, ROCKP, 9), 0, 22); q0.drawImage(P.boulder(20, 14, ROCKP, 11), 42, 24); q0.drawImage(P.bush(24, 13, LEAFP[0], 4), 30, 14); q0.drawImage(P.bush(16, 10, LEAFP[1], 6), 12, 18); }
+    x.drawImage(LH, Math.round(X - 32), Math.round(Y - 14));
     x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(X - 2, Y + 2, 10, 3);
     x.fillStyle = '#f4f4f0'; x.fillRect(X - 4, Y - 24, 8, 26); x.fillStyle = '#c8c8c4'; x.fillRect(X + 2, Y - 24, 2, 26);      // 白い灯台
     x.fillStyle = '#3a3a44'; x.fillRect(X - 5, Y - 30, 10, 6); x.fillStyle = '#ffe8a0'; x.fillRect(X - 3, Y - 29, 6, 3); x.fillStyle = '#3a3a44'; x.fillRect(X - 3, Y - 33, 6, 3);
@@ -239,17 +264,14 @@
     function shadow(x0, y0, r) { g.beginPath(); g.ellipse(x0 - cx, y0 - cy, r, r * 0.32, 0, 0, PI * 2); g.fill(); }
   }
   // 地図の上の外: 磯と参道は岬の崖、浜は道のうしろの丘
-  function outside(x, A, cx, cy, t) {
-    var hgt = -cy, i;
-    if (A.kind === 'beach') {
-      x.fillStyle = '#4a7a3a'; x.fillRect(0, 0, W, hgt);
-      for (i = 0; i < 40; i++) { var tx = ((i * 53) % (A.w + 60)) - 30 - cx, ty = hgt - 10 - hash(i * 7) * Math.max(10, hgt - 14); if (tx < -20 || tx > W + 20) continue; blob(x, null, tx, ty, 9 + hash(i * 3) * 6, i % 2 ? '#2e5428' : '#3e6a32', 9, i + 40); }
-      x.fillStyle = '#6a8a4a'; x.fillRect(0, hgt - 3, W, 3);
-    } else {
-      x.fillStyle = '#3a343a'; x.fillRect(0, 0, W, hgt);
-      for (i = 0; i < 30; i++) { var rx = ((i * 41) % (A.w + 40)) - 20 - cx, ry = hgt - 6 - hash(i * 5) * Math.max(8, hgt - 10); if (rx < -24 || rx > W + 24) continue; blob(x, null, rx, ry, 10 + hash(i * 9) * 10, i % 2 ? '#4a4248' : '#2e2830', 10, i + 70); }
-      if (A.kind === 'forest') for (i = 0; i < 16; i++) { var vx = ((i * 37) % A.w) - cx, vy = hgt - 4 - hash(i * 11) * 30; if (vx > -10 && vx < W + 10) blob(x, null, vx, vy, 5 + hash(i) * 4, '#3a5a2e', 8, i + 90); }      // 崖に生えた草
+  function outside(x, A, cx, cy, t) {      // 1 枚の帯（高さ 120）を作っておいて貼る
+    var hgt = -cy, i, c = OC[A.id], q, P = R.Paint; if (hgt <= 0 && cx >= 0) return;
+    if (!c) {
+      c = OC[A.id] = mk(A.w + 60, 120); q = c.getContext('2d'); q.imageSmoothingEnabled = false;
+      if (A.kind === 'beach') { P.put(q, P.tex('grass', ['#2e5428', '#3a6830', '#4c7e3a', '#629648', '#7eb05c', '#a4cc78'], { seed: 94, h: 5 }), 0, 0, c.width, 120); for (i = 0; i < 70; i++) q.drawImage(P.bush(34 + i % 4 * 6, 26 + i % 3 * 5, LEAFP[i % 3], i % 9 + 2), hash(i * 7) * c.width - 20, i * 1.35 - 14); }
+      else { P.put(q, P.tex('strata', ['#1e1a26', '#2a2432', '#383040', '#483e4c', '#5c505c', '#786c74'], { seed: 95, band: 256 / 16 }), 0, 0, c.width, 120); for (i = 0; i < 46; i++) rockAt(q, hash(i * 5) * c.width, i * 2.6, 8 + hash(i * 9) * 10, i, i % 4 === 0); if (A.kind === 'forest') for (i = 0; i < 24; i++) q.drawImage(P.bush(24, 16, LEAFP[i % 3], i % 7 + 2), hash(i * 11 + 2) * c.width, hash(i * 3) * 104); }
     }
+    x.fillStyle = A.kind === 'beach' ? '#2e5428' : '#1e1a26'; x.fillRect(0, 0, W, Math.max(0, hgt)); x.drawImage(c, -30 - cx, hgt - 120);
   }
   function post(x, X, Y) { x.fillStyle = '#5a3a22'; x.fillRect(Math.round(X) - 1, Math.round(Y) - 6, 3, 7); x.fillStyle = '#8a6a44'; x.fillRect(Math.round(X) - 1, Math.round(Y) - 6, 3, 1); }
   function glowOrb(x, X, Y, col, k) {
@@ -366,8 +388,9 @@
       var X = q[0] - cx, Y = q[1] - cy - 14; if (X < -30 || X > W + 30 || Y < -30 || Y > H + 40) return;
       var under = Math.abs(Z.x - q[0]) < q[2] && Z.y < q[1] + 6 && Z.y > q[1] - q[2] * 1.6;
       h.globalAlpha = under ? 0.45 : 1;
-      h.fillStyle = '#4a3a24'; h.fillRect(X - 2, Y + 6, 4, 10);
-      blob(h, null, X, Y, q[2], '#1e3a1c', 10, n * 3 + 1); blob(h, null, X - 2, Y - 3, q[2] * 0.8, '#2e5428', 10, n * 3 + 2); blob(h, null, X - q[2] * 0.3, Y - q[2] * 0.35, q[2] * 0.4, '#4a7a3a', 8, n * 3 + 3);
+      var tk = Math.round(q[2]) + '|' + n % 3, tc = TC[tk] || (TC[tk] = R.Paint.bush(Math.round(q[2] * 2.5), Math.round(q[2] * 2.2), LEAFP[n % 3], n % 3 * 5 + Math.round(q[2])));
+      h.fillStyle = '#33261a'; h.fillRect(X - 3, Y + 5, 6, 11); h.fillStyle = '#5e4830'; h.fillRect(X - 2, Y + 5, 2, 11); h.fillStyle = '#33261a'; h.fillRect(X - 5, Y + 14, 10, 2);
+      h.drawImage(tc, Math.round(X - tc.width / 2), Math.round(Y - tc.height * 0.56));
       h.globalAlpha = 1;
     });
     // 岩屋の暗がり（小びんの光だけが明かり）

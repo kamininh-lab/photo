@@ -142,8 +142,28 @@
     2: { cap: '#4a86a0', cap2: '#356a86', body: '#2c3860', deep: '#1c2444', dot: '#44508a' },
     3: { cap: '#c4d2f6', cap2: '#93a4dc', body: '#6672ac', deep: '#48528c', dot: '#3a447a' }
   };
+  // 2026-12-22: 地面の質感（61_paint.js）。砂 = 風のすじ → 深い所は地層、岩礁 = 割れた岩の面、遺跡 = 石積み
+  function terTex() {
+    var P = R.Paint;
+    return {
+      1: [P.tex('sand', ['#3c3e6c', '#4c5080', '#5e6496', '#7278aa', '#8a90be', '#aab0d8'], { seed: 11 }), P.tex('strata', ['#26284e', '#303460', '#3c4070', '#4a4f82', '#5c6296', '#7e86b4'], { seed: 12 })],
+      2: [P.tex('rock', ['#131a36', '#1e2a4c', '#2a3a62', '#3a527c', '#52789a', '#7ab0c4'], { seed: 13 }), P.tex('rock', ['#0f1530', '#182244', '#222f58', '#2e426c', '#406084', '#5c8aa4'], { seed: 13 })],
+      3: [P.tex('brick', ['#2a3264', '#3c4680', '#505c96', '#6672ac', '#808ec4', '#a6b6e4'], { seed: 14 }), P.tex('brick', ['#232a58', '#323b72', '#434e88', '#56629c', '#6c7ab2', '#8c9cd0'], { seed: 14 })]
+    };
+  }
+  // 地面の奥ほど暗く: 空気に近いマスまでの遠さを 1 マス 1 点の小さな絵にして、ひきのばして重ねる
+  function depthShade(g) {
+    var c = R.mk(MW, MH), q = c.getContext('2d'), D = new Uint8Array(MW * MH), x, y, k, i, L = [0, 0.1, 0.24, 0.38, 0.5, 0.58];
+    for (i = 0; i < MW * MH; i++) D[i] = M.col[i] ? 5 : 0;
+    for (k = 0; k < 5; k++) for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {
+      i = y * MW + x; if (!M.col[i]) continue;
+      D[i] = Math.min(D[i], 1 + Math.min(y > 0 ? D[i - MW] : 0, y < MH - 1 ? D[i + MW] : 5, x > 0 ? D[i - 1] : 5, x < MW - 1 ? D[i + 1] : 5));
+    }
+    for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) { k = D[y * MW + x]; if (!k) continue; q.fillStyle = 'rgba(6,9,32,' + L[Math.min(5, k - 1)] + ')'; q.fillRect(x, y, 1, 1); }
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, MW, MH, 0, 0, MW * T, MH * T); g.restore(); g.imageSmoothingEnabled = false;
+  }
   function paintTerrain() {
-    var q = mk(MW * T, MH * T), c = q[0], g = q[1], x, y, m, P, d, n, k, i;
+    var q = mk(MW * T, MH * T), c = q[0], g = q[1], x, y, m, P, d, n, k, i, TX = terTex();
     // 遺跡のうしろの柱と「月の門」（かたくない飾り）
     function colm(cx, top, bot, w) { g.fillStyle = '#3a4684'; g.fillRect(cx - w / 2, top, w, bot - top); g.fillStyle = '#56649e'; g.fillRect(cx - w / 2, top, 2, bot - top); g.fillStyle = '#2a3468'; g.fillRect(cx + w / 2 - 2, top, 2, bot - top); g.fillStyle = '#6a78b4'; g.fillRect(cx - w / 2 - 2, top, w + 4, 4); g.fillRect(cx - w / 2 - 2, bot - 4, w + 4, 4); for (var yy = top + 10; yy < bot - 8; yy += 12) { g.fillStyle = '#2a3468'; g.fillRect(cx - w / 2 + 2, yy, w - 4, 1); } }
     [146, 150, 157, 163, 166, 172, A + 2, D + 9, D + 13, E + 2, E + 6, E + 10, E + 27, E + 31].forEach(function (tx, j) { var f = floorRow(tx) * T; colm(tx * T + 8, f - 70 - (j % 3) * 14, f, 10); });
@@ -157,15 +177,31 @@
     g.fillStyle = '#3a4684'; g.fillRect((D + 13) * T + 4, 3 * T, 10, 15 * T); g.fillRect(E * T - 14, 3 * T, 10, 15 * T); g.fillStyle = '#56649e'; g.fillRect((D + 13) * T, 3 * T - 6, (E - D - 13) * T + 4, 8);
     // 月影の洞: 天窓のまわりの石組み（月の形の切りこみ）
     g.fillStyle = '#93a4dc'; for (y = 0; y < 11; y += 2) { g.fillRect((B + 9) * T - 1, y * T + 3, 1, 10); g.fillRect((B + 10) * T, y * T + 3, 1, 10); }
-    // かたまり
+    // かたまり: まず面（質感の絵を貼る。上から 3 マスめより下は、深い所の絵。境目は、列ごとに高さを変えてぎざぎざに）
+    for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {
+      m = M.mat[y * MW + x]; if (!m) continue;
+      for (d = 0; d < 4 && y - d - 1 >= 0 && M.col[(y - d - 1) * MW + x]; d++) { }
+      var sx0 = (x * T) % 256, sy0 = (y * T) % 256;
+      g.drawImage(TX[m][d >= 3 ? 1 : 0], sx0, sy0, T, T, x * T, y * T, T, T);
+      if (d === 3 && m !== 3) for (i = 0; i < T; i += 2) { k = Math.round(6 + Math.sin((x * T + i) * 0.11) * 3 + hash(x * 17 + i) * 5); g.drawImage(TX[m][0], sx0 + i, sy0, 2, k, x * T + i, y * T, 2, k); }
+      if (m === 3 && hash(x * 31 + y * 17) < 0.07) { g.strokeStyle = '#a6b6e4'; g.lineWidth = 1; g.beginPath(); g.arc(x * T + 8, y * T + 8, 4, 0.4, PI * 1.6); g.stroke(); g.fillStyle = '#a6b6e4'; g.fillRect(x * T + 6, y * T + 4, 2, 1); g.fillRect(x * T + 5, y * T + 6, 1, 4); g.fillRect(x * T + 6, y * T + 10, 2, 1); }
+    }
+    depthShade(g);
+    // 潮のとどく高さより下の岩は、ぬれて色が濃い。満ち潮の線に、白い塩のすじ
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,40,70,0.2)'; g.fillRect(20 * T, SURF[2], (MW - 20) * T, MH * T - SURF[2]); g.restore();
     for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {
       m = M.mat[y * MW + x]; if (!m) continue; P = PAL[m];
       for (d = 0; d < 4 && y - d - 1 >= 0 && M.col[(y - d - 1) * MW + x]; d++) { }
-      g.fillStyle = d >= 3 ? P.deep : P.body; g.fillRect(x * T, y * T, T, T);
-      if (m === 3) {      // 石積みの目地
-        g.fillStyle = P.dot; g.fillRect(x * T, y * T + 15, T, 1); g.fillRect(x * T + ((y % 2) ? 7 : 15), y * T, 1, T);
-        if (hash(x * 31 + y * 17) < 0.07) { g.fillStyle = '#93a4dc'; g.beginPath(); g.arc(x * T + 8, y * T + 8, 4, 0.4, PI * 1.6); g.stroke(); g.fillRect(x * T + 6, y * T + 4, 2, 1); g.fillRect(x * T + 5, y * T + 6, 1, 4); g.fillRect(x * T + 6, y * T + 10, 2, 1); }
-      } else for (i = 0; i < 5; i++) { n = hash(x * 53 + y * 97 + i * 11); k = hash(x * 13 + y * 29 + i * 7); g.fillStyle = i % 2 ? P.dot : P.deep; g.fillRect(x * T + (n * 14 | 0), y * T + (k * 14 | 0), 2, 1 + (i % 2)); }
+      if (x > 20 && m !== 1 && y * T === SURF[2] && (!tileSolid(x - 1, y) || !tileSolid(x + 1, y) || !tileSolid(x - 1, y + 1) || !tileSolid(x + 1, y + 1))) { g.fillStyle = 'rgba(190,220,240,0.4)'; for (i = 0; i < T; i += 3) g.fillRect(x * T + i, y * T + (hash(x * 7 + i) * 3 | 0), 2, 1); }
+      if (m === 2 && y * T >= SURF[2] && d < 2) for (i = 0; i < 4; i++) {      // フジツボと海藻のしみ
+        n = hash(x * 53 + y * 97 + i * 11); k = hash(x * 13 + y * 29 + i * 7); if (n > 0.6) continue;
+        if (i < 2) { g.fillStyle = '#8aa4c0'; g.fillRect(x * T + (k * 13 | 0), y * T + 4 + (n * 16 | 0), 2, 2); g.fillStyle = '#1a2444'; g.fillRect(x * T + (k * 13 | 0), y * T + 5 + (n * 16 | 0), 1, 1); }
+        else { g.fillStyle = i % 2 ? '#2a8a72' : '#1e6a60'; g.fillRect(x * T + (k * 13 | 0), y * T + 3, 1 + (i % 2), 2 + (n * 6 | 0)); }
+      }
+      if (m === 3 && d === 0) for (i = 0; i < 5; i++) {      // 遺跡の石の、こけと、たれさがる草
+        n = hash(x * 41 + y * 23 + i * 13); if (n > 0.62) continue;
+        g.fillStyle = i % 2 ? '#3f8a86' : '#2c6a72'; g.fillRect(x * T + i * 3, y * T + 2, 3, 1 + (n * 5 | 0)); if (n < 0.12) { g.fillRect(x * T + i * 3 + 1, y * T + 4, 1, 8 + (n * 60 | 0)); g.fillStyle = '#6ac0ac'; g.fillRect(x * T + i * 3 + 1, y * T + 11 + (n * 60 | 0), 1, 2); }
+      }
       if (!tileSolid(x - 1, y)) { g.fillStyle = P.cap2; g.fillRect(x * T, y * T, 1, T); }
       if (!tileSolid(x + 1, y)) { g.fillStyle = P.deep; g.fillRect(x * T + 15, y * T, 1, T); }
       if (y + 1 < MH && !M.col[(y + 1) * MW + x]) { g.fillStyle = P.deep; g.fillRect(x * T, y * T + 13, T, 3); g.fillStyle = '#0e1430'; g.fillRect(x * T, y * T + 15, T, 1); }
@@ -181,6 +217,9 @@
         if (M.urch[x] === y) for (i = 0; i < 2; i++) urchin(g, x * T + 4 + i * 8, y * T);
       }
     }
+    // 浜の草（ハマヒルガオ）・流木・サンゴのかけら
+    for (i = 0; i < 26; i++) { x = 6 + hash(i * 7 + 3) * 14 * T | 0; n = 2 + (hash(i * 5) * 5 | 0); g.fillStyle = i % 3 ? '#3a7a74' : '#2a5e64'; g.fillRect(x, 17 * T - n, 1, n); g.fillRect(x + 1, 17 * T - n + 1, 1, n - 1); if (i % 7 === 0) { g.fillStyle = '#f0b8e0'; g.fillRect(x - 1, 17 * T - n - 2, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(x, 17 * T - n - 1, 1, 1); } }
+    g.fillStyle = '#6a5c74'; g.fillRect(8 * T, 17 * T - 3, 22, 3); g.fillStyle = '#8c7c92'; g.fillRect(8 * T, 17 * T - 3, 21, 1); g.fillRect(8 * T + 16, 17 * T - 7, 2, 4); g.fillStyle = '#463c54'; g.fillRect(8 * T + 2, 17 * T - 1, 18, 1);
     adan(g, 2 * T, 17 * T, 1); adan(g, 11.5 * T, 17 * T, 0.8); shell(g, 5 * T, 17 * T); shell(g, 13 * T - 4, 17 * T);
     return c;
   }
@@ -226,6 +265,32 @@
     g.fillStyle = '#1c2450'; g.fillRect(1, 4, 20, 26); g.fillRect(3, 1, 16, 3); g.fillStyle = '#3a4684'; g.fillRect(2, 4, 18, 25); g.fillRect(4, 2, 14, 3); g.fillStyle = '#56649e'; g.fillRect(2, 4, 2, 25); g.fillRect(4, 2, 14, 1);
     g.fillStyle = '#26306a'; for (i = 0; i < 5; i++) g.fillRect(6, 9 + i * 4, 10 - (i % 2) * 3, 1);
     g.fillStyle = '#2a3468'; g.fillRect(0, 27, 22, 3); ART.tablet = q[0];
+  }
+  // 遠くの岬: 1 度だけ形を作り（900 x 60 の型）、毎コマは色を塗って貼る
+  var RIDGE = null;
+  function ridge(g, hy, off, k, col, t, lights) {
+    var i, x, y, c, q;
+    if (!RIDGE) {
+      c = R.mk(900, 60); q = c.getContext('2d'); q.fillStyle = '#ffffff';
+      for (x = 0; x < 900; x++) {
+        var h0 = 0; for (i = 0; i < 6; i++) { var u = (x - (i * 190 + 60) % 900 + 900) % 900 / 170; if (u < 1) h0 = Math.max(h0, Math.sin(u * PI) * (18 + hash(i * 5 + 3) * 24) * (0.86 + 0.14 * Math.sin(u * 9 + i))); }
+        if (h0 > 2) h0 += R.Paint.vn(x * 0.28, 9, 4, 4, 3) * 4 + hash(x >> 1) * 1.6; q.fillRect(x, 60 - Math.round(h0), 1, Math.round(h0));      // 木立のぎざぎざ
+      }
+      RIDGE = { shape: c, tint: R.mk(900, 60) };
+    }
+    q = RIDGE.tint.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, 900, 60); q.drawImage(RIDGE.shape, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, 900, 60);
+    x = -Math.round(((off % 900) + 900) % 900); y = Math.round(hy + 2); for (i = 0; i < 2; i++) g.drawImage(RIDGE.tint, 0, 0, 900, 60, x + i * 900, y - Math.round(60 * k), 900, Math.round(60 * k));
+    if (lights > 0.05) for (i = 0; i < 34; i++) { var lx = (((hash(i * 13 + 5) * 900 - off) % 900) + 900) % 900; if (lx > W) continue; g.globalAlpha = lights * (0.35 + 0.4 * hash(i)) * (0.8 + 0.2 * Math.sin(t * 0.06 + i * 2)); g.fillStyle = i % 4 ? '#ffd890' : '#ffb0a0'; g.fillRect(lx | 0, hy - 1 - (hash(i * 3) * 4 | 0), 1, 1); }      // ふもとの家の灯り
+    g.globalAlpha = 1;
+  }
+  // 水の中の光の網（満月ほど明るい）
+  var CAUS = null;
+  function caustic() {
+    if (CAUS) return CAUS;
+    var P = R.Paint, N = P.N, t = P.tex('rock', ['#000000', '#ffffff'], { seed: 21, cw: 32, ch: 256 / 11, crack: 1.1, di: 0 }), g = t.getContext('2d'), a = g.getImageData(0, 0, N, N).data, c = R.mk(N, N), q = c.getContext('2d'), x, y; q.fillStyle = '#bfe8ff';
+    var tone = function (X, Y) { return a[(((Y + N) % N) * N + ((X + N) % N)) * 4]; };
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) if (!tone(x, y) && !(tone(x, y - 1) === 0 && tone(x, y + 1) === 0 && tone(x - 1, y) === 0 && tone(x + 1, y) === 0)) q.fillRect(x, y, 1, 1);
+    CAUS = c; return c;
   }
   // 月（満ち欠けつき）。f = 0（新月）〜 1（満月）。右から満ちる
   function moonShape(g, cx, cy, r, f, lit, dark, darkA) {
@@ -703,9 +768,11 @@
       }
     }
     g.restore();
-    // 遠くの岬と、沖の遺跡の影
+    // 遠くの岬と、沖の遺跡の影（岬は 2 枚。木立のぎざぎざと、ふもとの灯り。うしろの 1 枚は、うすく遠く）
+    ridge(g, hy, cx * 0.045 + 90, 0.62, mix(c1, [16, 26, 66], 0.5), t, 0);
     g.fillStyle = mix(c1, [6, 10, 34], 0.72);
-    for (i = 0; i < 5; i++) { x = ((i * 190 + 60 - cx * 0.08) % 900 + 900) % 900 - 160; var hh = 16 + hash(i * 5 + 3) * 22; g.beginPath(); g.moveTo(x, hy + 2); g.quadraticCurveTo(x + 50, hy - hh, x + 90, hy - hh * 0.7); g.quadraticCurveTo(x + 130, hy - hh * 0.9, x + 170, hy + 2); g.fill(); }
+    ridge(g, hy, cx * 0.08, 1, mix(c1, [6, 10, 34], 0.72), t, (1 - dk) * 0.9);
+    g.fillStyle = mix(c1, [6, 10, 34], 0.72);
     x = 1150 - cx * 0.3; if (x > -120 && x < W + 40) { g.fillRect(x, hy - 46, 8, 48); g.fillRect(x + 40, hy - 46, 8, 48); g.fillRect(x - 6, hy - 52, 60, 7); g.fillRect(x + 70, hy - 30, 6, 32); g.fillRect(x - 30, hy - 22, 6, 24); }
     // 沖の立石（海に立つ石の環）。月が満ちると、刻まれた紋がかすかに光る
     for (k = 0; k < 3; k++) {
@@ -819,6 +886,21 @@
         h.fillStyle = 'rgba(210,235,255,0.85)'; h.fillRect(x, ss + wv, T, 1); h.fillStyle = 'rgba(90,160,235,0.6)'; h.fillRect(x, ss + wv + 1, T, 1);
         if (hash(i * 3 + (t >> 4)) < 0.2 * f + 0.05) { h.fillStyle = '#ffffff'; h.fillRect(x + (hash(i + (t >> 3)) * 12 | 0), ss + wv, 3, 1); }
       }
+      // 月の光が水の中へさしこむ: 光の網（岩や砂の上でゆれる）と、斜めの光のすじ
+      var lt = (0.25 + 0.75 * f) * (1 - dk * 0.6), cz = caustic();
+      h.save(); h.beginPath(); h.rect(0, top + 3, W, H - top); h.clip(); h.globalCompositeOperation = 'lighter';
+      for (k = 0; k < 2; k++) { h.globalAlpha = lt * (k ? 0.07 : 0.1); var ox = (cx + (k ? -1 : 1) * t * 0.12 + Math.sin(t * 0.01 + k) * 6), oy = (cy + (k ? 40 : 0) + Math.sin(t * 0.013 + k * 2) * 5); R.Paint.put(h, cz, 0, top, W, Math.min(H - top, 150), ox, top + oy); }
+      for (i = 0; i < 6; i++) { x = ((i * 97 + 30 - cx * 0.6) % 620 + 620) % 620 - 70; h.globalAlpha = lt * (0.05 + 0.03 * Math.sin(t * 0.02 + i * 1.7)); h.fillStyle = '#9fd4ff'; h.beginPath(); h.moveTo(x, top); h.lineTo(x + 14 + i * 2, top); h.lineTo(x - 26 + i * 2, H); h.lineTo(x - 62, H); h.closePath(); h.fill(); }
+      h.restore(); h.globalAlpha = 1;
+      // 地面や岩の中には、水の色をほとんどかけない（前は、地面までまるごと青くなっていた）
+      h.save(); h.globalCompositeOperation = 'destination-out'; h.fillStyle = 'rgba(0,0,0,0.78)';
+      for (var ry = Math.floor((cy + top) / T); ry <= Math.floor((cy + H) / T); ry++) for (i = tx0; i <= tx0 + 30; i++) if (tileSolid(i, ry)) { k = i; while (i < tx0 + 30 && tileSolid(i + 1, ry)) i++; h.fillRect(k * T - cx, Math.max(top, ry * T - cy), (i - k + 1) * T, ry * T - cy + T - Math.max(top, ry * T - cy)); }
+      h.restore();
+      // 小さな魚の群れ（深い所だけ）
+      if (H - top > 46) for (k = 0; k < 2; k++) { var fx0 = ((k * 410 + t * (k ? -0.35 : 0.5) - cx * 0.8) % 760 + 760) % 760 - 100, fy0 = ss + 34 + k * 22 + Math.sin(t * 0.02 + k) * 5; for (i = 0; i < 7; i++) { x = Math.round(fx0 + (i % 4) * 9 + hash(i + k * 9) * 5); y = Math.round(fy0 + (i >> 1) * 5 + Math.sin(t * 0.05 + i) * 1.2); if (x < 2 || x > W - 6 || y > H - 4 || tileSolid(Math.floor((x + cx) / T), Math.floor((y + cy) / T))) continue; h.fillStyle = i % 3 ? 'rgba(170,215,255,0.55)' : 'rgba(225,240,255,0.7)'; h.fillRect(x, y, 4, 2); h.fillRect(k ? x + 4 : x - 1, y - 1 + ((t >> 3) + i) % 2, 1, 2); } }
+      // 岸に寄せる泡
+      for (i = tx0; i <= tx0 + 30; i++) { if (tileSolid(i, ty) || gateAt(i, ty)) continue; for (k = -1; k < 2; k += 2) if (tileSolid(i + k, ty)) { var ex = k < 0 ? i * T - cx : i * T - cx + T - 1; for (var fo = 0; fo < 5; fo++) { h.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.09 + fo + i); h.fillStyle = '#f0f8ff'; h.fillRect(ex - k * Math.round(fo * 1.6 + Math.sin(t * 0.06 + fo) * 1.5), ss - 1 + (fo % 2), 2, 1); } } }
+      h.globalAlpha = 1;
       if (Z.moonUp > 0.5) for (i = 0; i < 14; i++) { x = mx + (hash(i * 11 + (t >> 4)) - 0.5) * 60; y = ss + 4 + hash(i * 17 + (t >> 5)) * 50; h.globalAlpha = f * 0.5 * hash(i + (t >> 3)); h.fillStyle = '#bfe4ff'; h.fillRect(x | 0, y | 0, 3, 1); }
       // 夜光虫（波打ちぎわで青く光る。暗い夜ほど、よく見える）
       for (i = tx0; i <= tx0 + 30; i++) {

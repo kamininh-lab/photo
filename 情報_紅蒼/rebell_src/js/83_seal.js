@@ -640,42 +640,116 @@
   }
   var SKY = [['#f0a860', '#ffe2a8', '#e8c890'], ['#d86a5a', '#ffc088', '#d8a880'], ['#6a4494', '#f08a70', '#b07a90'], ['#24246a', '#8a5aa0', '#5a4a88'], ['#080a2c', '#2a2a74', '#2c2c66']];
   var DARK = [0, 0.1, 0.22, 0.36, 0.5];
+  // ---- 絵の部品（2026-12-22 に描きこんだ。質感は 61_paint.js）
+  var LIME = ['#38362e', '#5a5646', '#7a745e', '#989078', '#b4ac92', '#d2caae', '#efe8cf'], CELLS = null;
+  // マスの石。cov = 開けていない石（こけむした石だたみ）、open = 開いた床、rock = 岩。はじめに 1 度だけ描いて、毎コマは貼るだけ
+  function cellArt() {
+    if (CELLS) return CELLS;
+    var P = R.Paint, c = { cov: [], open: [], rock: [] }, i;
+    function slab(s, pal, lo, hi, n) {
+      return P.bake(CS, CS, pal, function (x, y) {
+        var t = 0.5 + (P.vn(x + s * 31, y + s * 17, 8, 8, s) - 0.5) * n + (P.hash(x, y, s) - 0.5) * 0.12;
+        if (x === CS - 1 || y === CS - 1) return lo; if (x === 0 || y === 0) return hi; if (x === CS - 2 || y === CS - 2) return lo + 0.2; if (x === 1 || y === 1) t += 0.1;
+        return t;
+      }, 1);
+    }
+    function crack(g, s, col) { var x = 4 + (P.hash(s, 1, 7) * 11 | 0), y = 2, k; g.fillStyle = col; for (k = 0; k < 9; k++) { g.fillRect(x, y, 1, 1); y++; if (P.hash(s, k, 8) < 0.6) x += P.hash(s, k, 9) < 0.5 ? -1 : 1; } }
+    for (i = 0; i < 6; i++) {
+      var k = slab(i + 1, ['#37423a', '#4a564a', '#5a6858', '#687664', '#768472', '#8a9884', '#a4b09a'], 0, 0.92, 0.5), g = k.getContext('2d');
+      g.drawImage(P.bake(CS, CS, ['#3f5a40', '#4c6e48', '#5e8652'], (function (s) { return function (x, y) { var m = P.vn(x + s * 23, y + s * 41, 8, 8, s + 40); return x < 1 || y < 1 || x > 17 || y > 17 || m < 0.62 + P.hash(x, y, s) * 0.08 ? null : (m - 0.6) * 3.2; }; })(i + 1), 1), 0, 0);
+      if (i % 3 === 1) crack(g, i, '#3a463c');
+      c.cov.push(k);
+    }
+    for (i = 0; i < 4; i++) { k = slab(i + 21, ['#1a1828', '#232137', '#2b2942', '#33304c', '#3d3a5a'], 0.02, 0.62, 0.62); g = k.getContext('2d'); if (i === 2) crack(g, i + 5, '#1c1a2c'); c.open.push(k); }
+    for (i = 0; i < 3; i++) (function (s) {      // 岩: 角ばった形。面ごとに明るさがちがう
+      var poly = [[[2, 17], [3, 9], [7, 3], [13, 3], [17, 8], [18, 17]], [[1, 17], [4, 7], [10, 2], [15, 5], [18, 12], [18, 17]], [[2, 17], [2, 11], [6, 5], [12, 4], [16, 7], [18, 17]]][s], mx = [9, 10, 10][s], my = [8, 7, 9][s];
+      function inside(x, y) { var c0 = false, m, n; for (m = 0, n = poly.length - 1; m < poly.length; n = m++) if ((poly[m][1] > y) !== (poly[n][1] > y) && x < (poly[n][0] - poly[m][0]) * (y - poly[m][1]) / (poly[n][1] - poly[m][1]) + poly[m][0]) c0 = !c0; return c0; }
+      k = P.bake(CS, CS, ['#26241f', '#403d33', '#5a5647', '#746f5c', '#8e8872', '#aaa38a'], function (x, y) {
+        if (!inside(x + 0.5, y + 0.5)) return null;
+        var t = y < my - Math.abs(x - mx) * 0.35 ? 0.86 : x < mx + (y - my) * 0.25 ? 0.58 : 0.3; t += (P.hash(x, y, s) - 0.5) * 0.18 - (y > 15 ? 0.16 : 0);
+        return !inside(x + 1.5, y + 0.5) || !inside(x + 0.5, y + 1.5) ? 0.06 : t;
+      }, 1); var c1 = c.rock[s] = R.mk(CS, CS); g = c1.getContext('2d'); g.fillStyle = 'rgba(8,6,20,0.55)'; g.fillRect(2, 16, 17, 3); g.drawImage(k, 0, 0); g.fillStyle = '#3f6440'; g.fillRect(11, 14, 5, 2); g.fillStyle = '#5a8650'; g.fillRect(12, 13, 3, 1); g.fillRect(3, 15, 3, 1);
+    })(i);
+    CELLS = c; return c;
+  }
   function shrine(g, x, y) {      // 小さな社（2x2 マスのぶん。x, y = 左上）
-    g.fillStyle = '#3a3448'; g.fillRect(x + 4, y + 30, 32, 8); g.fillStyle = '#8a8478'; g.fillRect(x + 6, y + 31, 28, 2); g.fillRect(x + 8, y + 34, 24, 2);
-    g.fillStyle = '#5a3a2a'; g.fillRect(x + 10, y + 14, 20, 17); g.fillStyle = '#2a1a16'; g.fillRect(x + 16, y + 19, 8, 12); g.fillStyle = '#e8d8a0'; g.fillRect(x + 17, y + 20, 2, 2); g.fillRect(x + 21, y + 20, 2, 2);
-    g.fillStyle = '#a83a3a'; g.beginPath(); g.moveTo(x + 2, y + 15); g.lineTo(x + 20, y + 2); g.lineTo(x + 38, y + 15); g.closePath(); g.fill();
-    g.fillStyle = '#d85a4a'; g.fillRect(x + 4, y + 13, 32, 2); g.fillStyle = '#ffd24a'; g.fillRect(x + 19, y + 3, 2, 3);
+    var i; g.fillStyle = 'rgba(8,6,20,0.4)'; g.fillRect(x + 1, y + 35, 38, 5);
+    R.Paint.put(g, R.Paint.tex('rock', LIME, { seed: 34, cw: 16, ch: 256 / 24, crack: 1 }), x + 3, y + 30, 34, 8); g.fillStyle = '#efe8cf'; g.fillRect(x + 3, y + 30, 34, 1);      // 石の台
+    g.fillStyle = '#5a3a2a'; g.fillRect(x + 9, y + 14, 22, 17); g.fillStyle = '#7a5238'; for (i = 0; i < 4; i++) g.fillRect(x + 9 + i * 7, y + 14, 1, 17); g.fillStyle = '#3e261c'; g.fillRect(x + 9, y + 14, 22, 2);
+    g.fillStyle = '#1e1210'; g.fillRect(x + 15, y + 18, 10, 13); g.fillStyle = '#8a5a3a'; g.fillRect(x + 19, y + 18, 2, 13); g.fillStyle = '#ffdc8a'; g.fillRect(x + 16, y + 20, 2, 3); g.fillRect(x + 22, y + 20, 2, 3);
+    for (i = 0; i < 13; i++) { var w = 4 + i * 2.9; g.fillStyle = i % 3 === 0 ? '#d8604e' : i % 3 === 1 ? '#b84440' : '#983438'; g.fillRect(Math.round(x + 20 - w / 2), y + 2 + i, Math.round(w), 1); }      // かわら屋根
+    g.fillStyle = '#6a2228'; g.fillRect(x + 1, y + 15, 38, 1); g.fillStyle = '#f0a080'; g.fillRect(x + 1, y + 14, 38, 1); g.fillStyle = '#ffd24a'; g.fillRect(x + 18, y + 1, 4, 2); g.fillRect(x + 1, y + 13, 2, 2); g.fillRect(x + 37, y + 13, 2, 2);
+    g.fillStyle = '#e8dcb0'; g.fillRect(x + 12, y + 16, 16, 1); g.fillStyle = '#ffffff'; g.fillRect(x + 14, y + 17, 1, 3); g.fillRect(x + 25, y + 17, 1, 3);      // しめなわ
   }
   function paintBg(l) {
-    var g = gBg, b = Z.b, rnd = R.rng(300 + l * 17), S = SKY[l], i, x, y, gr, x0 = b.x0, y0 = b.y0, bw = b.w * CS, bh = b.h * CS;
+    var g = gBg, b = Z.b, rnd = R.rng(300 + l * 17), S = SKY[l], P = R.Paint, i, x, y, k, gr, x0 = b.x0, y0 = b.y0, bw = b.w * CS, bh = b.h * CS, HY = 50, GY = 66, sunX = [368, 344, 320, 0, 240][l], sunY = [28, 36, 46, 0, 26][l], day = l < 3, SEA = P.mix(S[2], '#1c4a80', [0.5, 0.42, 0.4, 0.5, 0.45][l]);
+    var wall = P.tex('rock', LIME, { seed: 31, cw: 16, ch: 256 / 24, crack: 1.1 }), grass = P.tex('grass', ['#2a4228', '#365230', '#446438', '#547840', '#6a924e', '#8cb062'], { seed: 32, h: 4, n: 3000, flower: ['#f6e27a', '#ffffff', '#f4a8c8'], fn: 34 });
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
-    gr = g.createLinearGradient(0, 0, 0, 66); gr.addColorStop(0, S[0]); gr.addColorStop(1, S[1]); g.fillStyle = gr; g.fillRect(0, 0, W, 66);
-    if (l >= 3) for (i = 0; i < 50; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.3 + rnd() * 0.6) + ')'; g.fillRect(rnd() * W | 0, rnd() * 56 | 0, 1, 1); }
-    if (l === 4) { gr = g.createRadialGradient(240, 26, 4, 240, 26, 60); gr.addColorStop(0, 'rgba(160,210,255,0.7)'); gr.addColorStop(1, 'rgba(160,210,255,0)'); g.fillStyle = gr; g.fillRect(170, 0, 140, 90); g.fillStyle = '#cfe8ff'; g.beginPath(); g.arc(240, 26, 20, 0, PI * 2); g.fill(); g.fillStyle = '#a8cff0'; g.beginPath(); g.arc(233, 21, 5, 0, PI * 2); g.arc(247, 31, 3, 0, PI * 2); g.fill(); }
-    else if (l < 3) { x = 380 - l * 24; y = 30 + l * 13; gr = g.createRadialGradient(x, y, 2, x, y, 46); gr.addColorStop(0, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(x - 50, y - 50, 100, 100); g.fillStyle = '#fff6da'; g.beginPath(); g.arc(x, y, 9, 0, PI * 2); g.fill(); }
-    for (i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,255,255,' + (l < 3 ? 0.35 : 0.1) + ')'; x = rnd() * W; y = 8 + rnd() * 30; g.fillRect(x, y, 30 + rnd() * 40, 2); g.fillRect(x + 8, y - 2, 20 + rnd() * 20, 2); }
-    g.fillStyle = S[2]; g.fillRect(0, 58, W, 10);      // 海
-    g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 58, W, 1); for (i = 0; i < 40; i++) g.fillRect(rnd() * W | 0, 60 + (rnd() * 7 | 0), 2 + (rnd() * 5 | 0), 1);
-    g.fillStyle = l < 2 ? '#4a6a5a' : '#2a3a4a'; g.beginPath(); g.moveTo(20, 60); g.lineTo(60, 54); g.lineTo(110, 57); g.lineTo(150, 60); g.closePath(); g.fill();      // 遠くの島かげ
-    gr = g.createLinearGradient(0, 66, 0, H); gr.addColorStop(0, '#5a7a4a'); gr.addColorStop(1, '#3a5236'); g.fillStyle = gr; g.fillRect(0, 66, W, H - 66);      // 城跡の草地
-    for (i = 0; i < 520; i++) { x = rnd() * W | 0; y = 68 + (rnd() * (H - 70) | 0); g.fillStyle = rnd() < 0.5 ? '#6a8c52' : rnd() < 0.5 ? '#44603a' : '#7a9a5a'; g.fillRect(x, y, 1, 2 + (rnd() * 2 | 0)); }
-    for (i = 0; i < 26; i++) { x = rnd() * W | 0; y = 72 + (rnd() * (H - 80) | 0); g.fillStyle = '#b8b09a'; g.fillRect(x, y, 4 + (rnd() * 4 | 0), 2); g.fillStyle = '#7a745e'; g.fillRect(x, y + 2, 4, 1); }
-    // 石垣（盤のまわり）
-    g.fillStyle = '#4a4638'; g.fillRect(x0 - 9, y0 - 9, bw + 18, bh + 18);
-    for (y = y0 - 8; y < y0 + bh + 8; y += 6) for (x = x0 - 8 - ((y / 6 | 0) % 2) * 5; x < x0 + bw + 8; x += 10) {
-      if (x > x0 - 2 && x + 9 < x0 + bw + 2 && y > y0 - 2 && y + 5 < y0 + bh + 2) continue;
-      var xa = Math.max(x, x0 - 8), xb = Math.min(x + 9, x0 + bw + 8), hh = rnd();
-      g.fillStyle = hh < 0.3 ? '#b8b09a' : hh < 0.7 ? '#a8a08a' : '#c4bca6'; g.fillRect(xa, y, xb - xa, 5); g.fillStyle = '#e0d8c0'; g.fillRect(xa, y, xb - xa, 1); if (hh < 0.2) { g.fillStyle = '#5a8a52'; g.fillRect(xa + 1, y + 3, 3, 2); }
+    g.drawImage(P.bake(W, HY, P.ramp(S[0], S[1], 10), function (px, py) { return py / (HY - 1); }, 1.3), 0, 0);      // 空
+    if (l >= 3) for (i = 0; i < 70; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.3 + rnd() * 0.6) + ')'; x = rnd() * W | 0; y = rnd() * 44 | 0; g.fillRect(x, y, 1, 1); if (i % 12 === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }
+    if (l === 4) { gr = g.createRadialGradient(240, 26, 4, 240, 26, 60); gr.addColorStop(0, 'rgba(160,210,255,0.7)'); gr.addColorStop(1, 'rgba(160,210,255,0)'); g.fillStyle = gr; g.fillRect(170, 0, 140, HY); g.fillStyle = '#d8eeff'; g.beginPath(); g.arc(240, 26, 20, 0, PI * 2); g.fill(); g.fillStyle = '#a8cff0'; [[233, 21, 5], [247, 31, 3], [246, 17, 2], [236, 35, 2], [228, 29, 2]].forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], q[2], 0, PI * 2); g.fill(); }); }
+    else if (day) { gr = g.createRadialGradient(sunX, sunY, 2, sunX, sunY, 60); gr.addColorStop(0, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(sunX - 60, 0, 120, HY); g.fillStyle = '#fff6da'; g.beginPath(); g.arc(sunX, sunY, 9, 0, PI * 2); g.fill(); }
+    // 雲（日の当たる側が明るい）
+    function cloud(cx, cy, n, wd, a) {
+      var Q = [], q, cw = wd + 24, ch = 22, lit = P.mix(S[1], '#ffffff', day ? 0.62 : 0.16), mid = P.mix(S[0], S[1], day ? 0.7 : 0.55), low = P.mix(S[0], S[1], 0.32);
+      for (q = 0; q < n; q++) Q.push([12 + wd * (q + 0.5) / n, 15 - Math.sin((q + 0.5) / n * PI) * (4 + rnd() * 4), 4 + rnd() * 4.5]);
+      g.globalAlpha = a; g.drawImage(P.bake(cw, ch, [low, mid, P.mix(mid, lit, 0.55), lit], function (px, py) { var best = null, d, m; if (py > 16) return null; for (m = 0; m < n; m++) { d = Math.pow(px - Q[m][0], 2) + Math.pow(py - Q[m][1], 2); if (d < Q[m][2] * Q[m][2]) { d = 0.62 - (py - Q[m][1]) / Q[m][2] * 0.5 + (px - Q[m][0]) / Q[m][2] * (day ? 0.16 : 0); if (best === null || d > best) best = d; } } return best; }, 0.8), Math.round(cx - cw / 2), Math.round(cy - 11)); g.globalAlpha = 1;
     }
-    g.fillStyle = '#1a1826'; g.fillRect(x0 - 1, y0 - 1, bw + 2, bh + 2);
-    // ガジュマル・灯ろう・帝国の荷
-    function tree(tx, ty) { g.fillStyle = '#3a2a22'; g.fillRect(tx - 3, ty - 20, 6, 20); g.fillRect(tx - 8, ty - 12, 2, 12); g.fillRect(tx + 6, ty - 14, 2, 14); g.fillStyle = '#2c5a34'; g.beginPath(); g.arc(tx, ty - 28, 16, 0, PI * 2); g.arc(tx - 12, ty - 22, 10, 0, PI * 2); g.arc(tx + 12, ty - 22, 10, 0, PI * 2); g.fill(); g.fillStyle = '#3f7a44'; g.beginPath(); g.arc(tx - 4, ty - 32, 8, 0, PI * 2); g.arc(tx + 9, ty - 26, 5, 0, PI * 2); g.fill(); }
-    function crate(tx, ty) { g.fillStyle = '#2a2438'; g.fillRect(tx, ty - 12, 14, 12); g.fillStyle = '#4a4266'; g.fillRect(tx, ty - 12, 14, 2); g.fillRect(tx + 6, ty - 12, 2, 12); g.fillStyle = '#c070ff'; g.fillRect(tx + 3, ty - 7, 2, 2); g.fillRect(tx + 10, ty - 7, 2, 2); }
-    function lantern(tx, ty) { g.fillStyle = '#8a8478'; g.fillRect(tx - 2, ty - 14, 4, 14); g.fillRect(tx - 5, ty - 2, 10, 2); g.fillRect(tx - 5, ty - 20, 10, 6); g.fillStyle = '#b8b09a'; g.fillRect(tx - 6, ty - 22, 12, 2); g.fillStyle = '#ffd24a'; g.fillRect(tx - 2, ty - 18, 4, 3); }
-    tree(34, 118); tree(452, 104); lantern(x0 - 22, y0 + 20); lantern(x0 + bw + 22, y0 + 20); crate(16, 244); crate(34, 250); crate(448, 246);
-    if (l === 3) LV[3].holes.forEach(function (q) { g.fillStyle = '#3a5236'; g.fillRect(x0 + q[0] * CS, y0 + q[1] * CS, q[2] * CS, q[3] * CS); shrine(g, x0 + q[0] * CS, y0 + q[1] * CS); });
-    if (l === 4) { g.fillStyle = '#241a36'; g.fillRect(x0 + 5 * CS, y0, 4 * CS, 2 * CS); g.fillStyle = '#3a2a56'; for (i = 0; i < 16; i++) g.fillRect(x0 + 5 * CS + (rnd() * 78 | 0), y0 + (rnd() * 38 | 0), 3, 1); }
-    if (DARK[l]) { g.fillStyle = 'rgba(14,8,50,' + DARK[l] + ')'; g.fillRect(0, 66, W, H - 66); }
+    cloud(150, 34, 7, 70, day ? 0.9 : 0.5); cloud(262, 41, 6, 52, day ? 0.8 : 0.4); cloud(430, 38, 6, 60, day ? 0.85 : 0.45); cloud(36, 40, 6, 58, day ? 0.8 : 0.4); if (l < 2) cloud(206, 19, 5, 40, 0.7);
+    // 海: 沖ほど空の色、手前は深い色。太陽と月の光の道、リーフの白い波
+    g.drawImage(P.bake(W, GY - HY, P.ramp(P.mix(SEA, S[1], 0.5), SEA, 6), function (px, py) { return py / (GY - HY) * 0.9 + (P.vn(px, py * 6, 16, 8, 5) - 0.5) * 0.5; }, 1), 0, HY);
+    if (sunY) for (i = 0; i < 190; i++) { y = HY + 1 + (rnd() * 14 | 0); x = sunX + (rnd() - 0.5) * (14 + (y - HY) * 5) | 0; g.fillStyle = day ? (rnd() < 0.5 ? '#fff4d0' : '#ffd890') : (rnd() < 0.5 ? '#eaf6ff' : '#9cc4f0'); g.fillRect(x, y, 2 + (rnd() * 4 | 0), 1); }
+    for (i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,' + (day ? 0.4 : 0.2) + ')'; g.fillRect(rnd() * W | 0, HY + 2 + (rnd() * 13 | 0), 2 + (rnd() * 5 | 0), 1); }
+    for (x = 0; x < W; x += 2) { y = 60 + Math.round(Math.sin(x * 0.05) * 1.2 + Math.sin(x * 0.013) * 1.4); g.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * rnd()) * (day ? 1 : 0.6) + ')'; if (rnd() < 0.8) g.fillRect(x, y, 2, 1); }
+    g.fillStyle = P.mix(SEA, S[0], 0.42); for (x = 96; x < 236; x++) { y = Math.sin((x - 96) / 140 * PI) * (5 + 3 * Math.sin(x * 0.07)) + P.vn(x, 3, 8, 8, 2) * 1.6; g.fillRect(x, HY + 1 - Math.round(y), 1, Math.round(y)); }      // 沖の島かげ
+    // 城跡の草地（遠くは空の色が少しまざる）
+    P.put(g, grass, 0, GY, W, H - GY, 0, 0);
+    gr = g.createLinearGradient(0, GY, 0, 150); gr.addColorStop(0, S[1] + '66'); gr.addColorStop(1, S[1] + '00'); g.fillStyle = gr; g.fillRect(0, GY, W, 84);
+    gr = g.createLinearGradient(0, 170, 0, H); gr.addColorStop(0, 'rgba(10,20,24,0)'); gr.addColorStop(1, 'rgba(10,20,24,0.42)'); g.fillStyle = gr; g.fillRect(0, 170, W, H - 170);
+    // 石垣: (xa, ya) から (xb, yb) まで。y は下のはし、hh は高さ
+    function seg(xa, ya, xb, yb, hh, jag) {
+      var X, Y, h1; for (X = xa; X < xb; X++) {
+        Y = Math.round(ya + (yb - ya) * (X - xa) / (xb - xa)); h1 = Math.round(hh + (P.vn(X, 7, 32, 32, 9) - 0.5) * (jag || 0)); if (h1 < 2) continue;
+        g.fillStyle = 'rgba(8,14,20,0.35)'; g.fillRect(X, Y, 1, 3); g.drawImage(wall, X % 256, 64, 1, h1, X, Y - h1, 1, h1);
+        g.fillStyle = 'rgba(20,18,40,0.3)'; g.fillRect(X, Y - Math.round(h1 * 0.35), 1, Math.round(h1 * 0.35)); g.fillStyle = '#efe8cf'; g.fillRect(X, Y - h1, 1, 1); if (P.hash(X >> 2, Y, 4) < 0.3) { g.fillStyle = '#5a8a4c'; g.fillRect(X, Y - h1 - 1, 1, 2); }
+      }
+    }
+    function shrub(cx, cy, w1, h1, col, sd) { var c = P.bush(w1, h1, ['#16301f', '#1f4428', '#2c5c32', '#3e7a3e', '#5a9a4c', '#86bc5c'], sd), j; g.fillStyle = 'rgba(8,14,20,0.32)'; g.beginPath(); g.ellipse(cx, cy, w1 * 0.42, 3, 0, 0, PI * 2); g.fill(); g.drawImage(c, Math.round(cx - w1 / 2), Math.round(cy - h1 + 2)); if (col) for (j = 0; j < w1 / 4; j++) { x = cx + (P.hash(j, sd, 1) - 0.5) * w1 * 0.66 | 0; y = cy - h1 * (0.25 + P.hash(j, sd, 2) * 0.45) | 0; g.fillStyle = col; g.fillRect(x - 1, y, 3, 2); g.fillRect(x, y - 1, 1, 4); g.fillStyle = '#ffe89a'; g.fillRect(x, y, 1, 1); } }
+    function tree(tx, ty, w1, h1, sd) {      // ガジュマル: 太い幹と、たれさがる根
+      var j, X; g.fillStyle = 'rgba(8,14,20,0.34)'; g.beginPath(); g.ellipse(tx + 4, ty, w1 * 0.46, 5, 0, 0, PI * 2); g.fill();
+      [[-7, 3, 0.3], [-3, 5, 0], [3, 4, -0.1], [8, 2, -0.35]].forEach(function (q, m) { for (j = 0; j < 26; j++) { X = tx + q[0] + q[2] * (j - 13) * 0.7 + Math.sin(j * 0.5 + m) * 0.8; g.fillStyle = '#2c1f1c'; g.fillRect(X | 0, ty - j, q[1] + (j < 3 ? 2 : 0), 1); g.fillStyle = m === 1 ? '#7a5e4c' : '#5a4438'; g.fillRect(X | 0, ty - j, Math.max(1, q[1] - 2), 1); } });
+      for (j = 0; j < 9; j++) { X = tx - w1 * 0.36 + j * w1 * 0.09 | 0; g.fillStyle = '#4a382e'; g.fillRect(X, ty - 24, 1, 8 + (P.hash(j, sd, 6) * 15 | 0)); }
+      g.drawImage(P.bush(w1, h1, ['#12281c', '#1a3a24', '#26502c', '#366c38', '#4e8c46', '#7cb458'], sd), Math.round(tx - w1 / 2), Math.round(ty - 18 - h1 * 0.76));
+    }
+    function sotetsu(tx, ty, k1) {      // ソテツ
+      var j, m, X, Y; g.fillStyle = 'rgba(8,14,20,0.32)'; g.beginPath(); g.ellipse(tx, ty, 9 * k1, 2.6, 0, 0, PI * 2); g.fill();
+      for (j = 0; j < 9 * k1; j++) { g.fillStyle = j % 2 ? '#5a4634' : '#3c2e24'; g.fillRect(tx - 3, ty - j, 6, 1); } Y = ty - 9 * k1;
+      for (m = 0; m < 11; m++) { var an = -PI * (0.02 + m / 10 * 0.96), L1 = (14 + P.hash(m, tx, 3) * 5) * k1; for (j = 0; j < L1; j++) { X = tx + Math.cos(an) * j; var Y1 = Y + Math.sin(an) * j * 0.8 + j * j * 0.03 / k1; g.fillStyle = j > L1 * 0.6 ? '#7ab050' : m % 2 ? '#3c7a40' : '#2a5a34'; g.fillRect(X | 0, Y1 | 0, 1, 1); if (j % 2) g.fillRect(X | 0, (Y1 | 0) + 1, 1, 1); } }
+    }
+    function crate(tx, ty) { g.fillStyle = 'rgba(8,6,20,0.45)'; g.fillRect(tx - 1, ty - 1, 18, 3); g.fillStyle = '#241e34'; g.fillRect(tx, ty - 13, 15, 13); g.fillStyle = '#37304e'; g.fillRect(tx + 1, ty - 12, 13, 10); g.fillStyle = '#5a5078'; g.fillRect(tx, ty - 13, 15, 2); g.fillRect(tx, ty - 13, 1, 13); g.fillStyle = '#1a1526'; g.fillRect(tx + 6, ty - 11, 3, 10); g.fillStyle = '#8a7ab0'; g.fillRect(tx + 1, ty - 11, 1, 1); g.fillRect(tx + 13, ty - 11, 1, 1); g.fillStyle = '#d890ff'; g.fillRect(tx + 3, ty - 7, 2, 2); g.fillRect(tx + 11, ty - 7, 2, 2); }
+    function lantern(tx, ty) { g.fillStyle = 'rgba(8,14,20,0.35)'; g.beginPath(); g.ellipse(tx, ty, 8, 2.4, 0, 0, PI * 2); g.fill(); g.fillStyle = '#7a745e'; g.fillRect(tx - 2, ty - 13, 5, 12); g.fillStyle = '#b4ac92'; g.fillRect(tx - 2, ty - 13, 2, 12); g.fillStyle = '#989078'; g.fillRect(tx - 5, ty - 3, 11, 3); g.fillStyle = '#d2caae'; g.fillRect(tx - 5, ty - 3, 11, 1); g.fillStyle = '#989078'; g.fillRect(tx - 5, ty - 21, 11, 8); g.fillStyle = '#5a5646'; g.fillRect(tx - 5, ty - 14, 11, 1); g.fillStyle = '#ffd86a'; g.fillRect(tx - 3, ty - 19, 6, 4); g.fillStyle = '#fff6cc'; g.fillRect(tx - 1, ty - 18, 2, 2); g.fillStyle = '#d2caae'; g.fillRect(tx - 7, ty - 23, 15, 2); g.fillRect(tx - 4, ty - 25, 9, 2); g.fillRect(tx - 1, ty - 27, 3, 2); }
+    seg(0, GY + 3, W, GY + 3, 9, 12);      // 崖のふちの石垣（ところどころ くずれている）
+    for (i = 0; i < 7; i++) shrub(20 + i * 74 + (rnd() * 20 | 0), GY + 7 + (rnd() * 5 | 0), 24 + (rnd() * 12 | 0), 12 + (rnd() * 5 | 0), i % 3 === 0 ? '#e8508a' : null, 60 + i);
+    // 左右の一段高い所と、その石垣
+    tree(30, 112, 66, 40, 71); tree(456, 110, 62, 38, 72); sotetsu(74, 104, 1); sotetsu(408, 104, 0.9);
+    k = [14, 18, 20, 20, 22][l]; seg(0, 136, 88, 118, k, 5); seg(392, 118, 480, 136, k, 5);
+    shrub(10, 140, 26, 14, '#ff5a5a', 81); shrub(70, 128, 22, 11, null, 82); shrub(402, 127, 22, 11, '#ff5a5a', 83); shrub(466, 141, 28, 14, null, 84);
+    for (i = 0; i < 16; i++) { x = rnd() * W | 0; y = 150 + (rnd() * 110 | 0); if (x > x0 - 14 && x < x0 + bw + 12 && y < y0 + bh + 20) continue; k = 5 + (rnd() * 6 | 0); g.fillStyle = 'rgba(8,14,20,0.32)'; g.fillRect(x, y + 3, k + 2, 1); g.drawImage(wall, (i * 16) % 240, (i * 21) % 230, k, 4, x, y - 1, k, 4); g.fillStyle = '#efe8cf'; g.fillRect(x + 1, y - 1, k - 2, 1); }
+    // 石だたみの道（第 1 面は石段）
+    if (l === 0) for (i = 0; y0 + bh + 16 + i * 9 < H; i++) { y = y0 + bh + 16 + i * 9; k = 34 + i * 3; g.drawImage(wall, 0, 100 + i * 9, k * 2, 9, 240 - k, y, k * 2, 9); g.fillStyle = '#efe8cf'; g.fillRect(240 - k, y, k * 2, 1); g.fillStyle = 'rgba(20,18,40,0.42)'; g.fillRect(240 - k, y + 5, k * 2, 4); }
+    else for (y = y0 + bh + 14; y < H; y++) { k = Math.round(26 + (y - y0 - bh) * 0.35 + (P.hash(1, y >> 1, 3) - 0.5) * 4); g.drawImage(P.tex('rock', ['#3e3c34', '#5a5648', '#746e5a', '#8a846c', '#a49c82', '#c4bca0'], { seed: 35, cw: 32, ch: 256 / 20, crack: 1.4 }), 0, y - 60, k * 2, 1, 240 - k, y, k * 2, 1); }
+    // 盤の台（石垣の上に、石だたみの盤がのっている）
+    g.fillStyle = 'rgba(8,14,20,0.4)'; g.fillRect(x0 - 12, y0 + bh + 17, bw + 26, 4); g.fillRect(x0 + bw + 10, y0 - 4, 4, bh + 22);
+    P.put(g, wall, x0 - 10, y0 - 10, bw + 20, bh + 28, 0, 0); g.fillStyle = 'rgba(20,18,40,0.44)'; g.fillRect(x0 - 10, y0 + bh + 10, bw + 20, 8);
+    g.fillStyle = '#efe8cf'; g.fillRect(x0 - 10, y0 - 10, bw + 20, 1); g.fillRect(x0 - 10, y0 - 10, 1, bh + 20); g.fillRect(x0 - 10, y0 + bh + 9, bw + 20, 1); g.fillStyle = 'rgba(20,18,40,0.5)'; g.fillRect(x0 + bw + 9, y0 - 9, 1, bh + 27);
+    for (i = 0; i < 26; i++) { x = x0 - 9 + (rnd() * (bw + 14) | 0); y = rnd() < 0.5 ? y0 - 9 + (rnd() * 5 | 0) : y0 + bh + 3 + (rnd() * 6 | 0); g.fillStyle = i % 2 ? '#5a8a4c' : '#78a85a'; g.fillRect(x, y, 3 + (rnd() * 4 | 0), 1); g.fillRect(x + 1, y + 1, 2, 1); }
+    g.fillStyle = '#14121e'; g.fillRect(x0 - 2, y0 - 2, bw + 4, bh + 4);
+    lantern(x0 - 24, y0 + 24); lantern(x0 + bw + 24, y0 + 24); crate(8, 252); crate(26, 256); crate(450, 254);
+    if (l === 3) LV[3].holes.forEach(function (q) { P.put(g, grass, x0 + q[0] * CS, y0 + q[1] * CS, q[2] * CS, q[3] * CS); shrine(g, x0 + q[0] * CS, y0 + q[1] * CS); });
+    if (l === 4) P.put(g, P.tex('rock', ['#120c1e', '#1c1430', '#281c42', '#362856', '#48386e'], { seed: 36, cw: 16, ch: 256 / 20, crack: 1.2 }), x0 + 5 * CS, y0, 4 * CS, 2 * CS);
+    if (DARK[l]) { g.fillStyle = 'rgba(14,8,50,' + DARK[l] + ')'; g.fillRect(0, GY - 8, W, H - GY + 8); }
+    // 灯ろうの明かり（暗くしたあとに重ねる）
+    if (l > 0) [[x0 - 24, y0 + 8], [x0 + bw + 24, y0 + 8]].concat(l === 3 ? LV[3].holes.map(function (q) { return [x0 + (q[0] + 1) * CS, y0 + q[1] * CS + 22]; }) : []).forEach(function (q) { var a = 0.16 + DARK[l] * 0.7; gr = g.createRadialGradient(q[0], q[1], 1, q[0], q[1], 34); gr.addColorStop(0, 'rgba(255,214,120,' + a + ')'); gr.addColorStop(1, 'rgba(255,180,80,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(q[0] - 34, q[1] - 34, 68, 68); g.restore(); });
   }
   function drawBoss(g, t) {
     var B = Z.boss, bx = bossX(), by = bossY(), sw = Math.sin(t * 0.03) * 2, a = B.a, k, ang, ex, ey, rage = B.act === 'claw', fin = Z.state === 'finish' || Z.state === 'sealing', i;
@@ -705,7 +779,9 @@
     var g = gLo, h = gHi, b = Z.b, t = Z.t + Z.idleT, i, x, y, s, hs, open, B = Z.boss, c, u, k;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
     h.setTransform(1, 0, 0, 1, 0, 0); h.globalAlpha = 1; h.clearRect(0, 0, W, H); h.imageSmoothingEnabled = false;
-    g.drawImage(cvBg, 0, 0);
+    g.drawImage(cvBg, 0, 0); var CA = cellArt();
+    for (i = 0; i < 16; i++) { u = Math.sin(t * 0.05 + i * 2.3); if (u < 0.2) continue; g.fillStyle = 'rgba(255,255,255,' + u * (Z.lv < 3 ? 0.8 : 0.5) + ')'; g.fillRect((hash(i * 7 + (t >> 6) * 31) * W) | 0, 52 + (hash(i * 13 + (t >> 6)) * 12 | 0), 2 + (i % 3), 1); }      // 海のきらめき
+    if (Z.lv >= 2) for (i = 0; i < 12; i++) { u = Math.sin(t * 0.04 + i * 1.9); if (u < 0) continue; x = (i % 2 ? 396 + hash(i * 5) * 76 : 6 + hash(i * 5) * 78) + Math.sin(t * 0.013 + i) * 8; y = 146 + hash(i * 9) * 90 + Math.cos(t * 0.017 + i * 2) * 6; g.fillStyle = 'rgba(214,255,130,' + 0.22 * u + ')'; g.fillRect((x | 0) - 1, (y | 0) - 1, 3, 3); g.fillStyle = 'rgba(240,255,190,' + u + ')'; g.fillRect(x | 0, y | 0, 1, 1); }      // ほたる
     if (Z.rootA > 0) {      // 源泉の「根」: 南東（赤崎）のほうへ続く光のすじ
       g.save(); g.globalAlpha = Z.rootA * (0.6 + 0.3 * Math.sin(t * 0.1)); g.strokeStyle = '#c070ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x0 + b.w * CS + 8, b.y0 + 4 * CS);
       for (i = 1; i <= 8; i++) g.lineTo(b.x0 + b.w * CS + 8 + i * 12, b.y0 + 4 * CS + i * 7 + Math.sin(i * 1.7) * 4); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 0.6; g.stroke(); g.restore();
@@ -715,21 +791,16 @@
       if (b.hole[i]) continue;
       x = b.x0 + (i % b.w) * CS; y = b.y0 + (i / b.w | 0) * CS; hs = hash(i * 7 + b.seed); s = b.st[i]; open = Z.pre ? (b.rock[i] || i === Z.cy * b.w + Z.cx || i === Z.part.cy * b.w + Z.part.cx) : ((s === 1 && Z.t >= b.rt[i]) || s === 4 || b.rock[i]);      // pre = はじめの会話のあいだ（まだ 1 歩めを踏んだだけ）
       if (open) {
-        g.fillStyle = hs < 0.5 ? '#2b2940' : '#302d47'; g.fillRect(x, y, CS, CS); g.fillStyle = '#1d1b2c'; g.fillRect(x, y + CS - 1, CS, 1); g.fillRect(x + CS - 1, y, 1, CS);
-        g.fillStyle = '#3a3754'; g.fillRect(x + 2 + (hs * 12 | 0), y + 3 + ((hs * 53 | 0) % 12), 2, 1);
+        g.drawImage(CA.open[(hs * 4) | 0], x, y);
         if (b.rock[i]) {      // 岩（通れない。数にも入らない）
-          g.fillStyle = '#6e6a5c'; g.beginPath(); g.moveTo(x + 2, y + 17); g.lineTo(x + 4, y + 7); g.lineTo(x + 9, y + 3); g.lineTo(x + 15, y + 5); g.lineTo(x + 18, y + 12); g.lineTo(x + 17, y + 17); g.closePath(); g.fill();
-          g.fillStyle = '#a8a08a'; g.beginPath(); g.moveTo(x + 5, y + 8); g.lineTo(x + 9, y + 4); g.lineTo(x + 14, y + 6); g.lineTo(x + 10, y + 10); g.closePath(); g.fill();
-          g.fillStyle = '#3e3a32'; g.fillRect(x + 3, y + 16, 14, 2); g.fillStyle = '#5a8a52'; g.fillRect(x + 12, y + 12, 3, 2);
+          g.drawImage(CA.rock[(hs * 3) | 0], x, y);
           continue;
         }
         if (b.num[i]) digit(g, b.num[i], x + 5, y + 3, 2, s === 4 ? '#6a6488' : NUMC[b.num[i]]);
         if (s === 4) { g.fillStyle = 'rgba(120,60,200,' + (0.42 + 0.1 * Math.sin(t * 0.08 + hs * 9)) + ')'; g.fillRect(x, y, CS, CS); g.fillStyle = 'rgba(210,160,255,0.5)'; u = t * 0.06 + hs * 20; g.fillRect(x + 9 + Math.cos(u) * 6, y + 9 + Math.sin(u) * 6, 2, 2); g.fillRect(x + 9 - Math.cos(u) * 5, y + 9 - Math.sin(u) * 5, 2, 1); }
         else if (Z.t - b.rt[i] < 6 && b.rt[i]) { g.fillStyle = 'rgba(255,255,255,' + (0.5 - (Z.t - b.rt[i]) * 0.08) + ')'; g.fillRect(x, y, CS, CS); }
       } else {
-        g.fillStyle = hs < 0.33 ? '#6c7a66' : hs < 0.66 ? '#667460' : '#72806c'; g.fillRect(x, y, CS, CS);
-        g.fillStyle = '#98a690'; g.fillRect(x, y, CS, 1); g.fillRect(x, y, 1, CS); g.fillStyle = '#39443a'; g.fillRect(x, y + CS - 1, CS, 1); g.fillRect(x + CS - 1, y, 1, CS); g.fillStyle = '#4c584a'; g.fillRect(x + 1, y + CS - 2, CS - 2, 1); g.fillRect(x + CS - 2, y + 1, 1, CS - 2);
-        g.fillStyle = '#4f8a52'; g.fillRect(x + 3 + (hs * 11 | 0), y + 3 + ((hs * 37 | 0) % 11), 2, 2); g.fillRect(x + 4 + ((hs * 71 | 0) % 11), y + 5 + ((hs * 19 | 0) % 10), 1, 1);
+        g.drawImage(CA.cov[(hs * 6) | 0], x, y);
         u = Math.max(0, Math.sin(t * 0.04 + hs * 40)) * 0.14; if (u > 0.01) { g.fillStyle = 'rgba(150,80,220,' + u + ')'; g.fillRect(x + 2, y + 2, CS - 4, CS - 4); }      // 瘴気のゆらぎ（どのマスも同じ。源泉の場所は教えない）
         if (s === 3) { u = 0.35 + 0.2 * Math.sin(t * 0.1 + hs * 6); g.fillStyle = 'rgba(122,243,255,' + u + ')'; g.fillRect(x + 1, y + 1, CS - 2, CS - 2); g.strokeStyle = '#7af3ff'; g.lineWidth = 1; g.beginPath(); g.arc(x + 10, y + 10, 7.5, 0, PI * 2); g.stroke(); }
         if (s === 2 || s === 3) {      // 札

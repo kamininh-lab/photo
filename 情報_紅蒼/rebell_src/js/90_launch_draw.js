@@ -34,43 +34,81 @@
   }
 
   // ================================================================ 背景の部品（粗い画面）
-  function grad(x, y0, y1, st) { var gr = x.createLinearGradient(0, y0, 0, y1); st.forEach(function (s) { gr.addColorStop(s[0], s[1]); }); return gr; }
-  function ridge(x, base, amp, col, seed, x0, x1, step) {
-    x.fillStyle = col; x.beginPath(); x.moveTo(x0 === undefined ? 0 : x0, H);
-    for (var i = (x0 || 0); i <= (x1 === undefined ? W : x1); i += (step || 6)) x.lineTo(i, base - amp * (0.5 + 0.5 * Math.sin(i * 0.021 + seed) * Math.cos(i * 0.013 + seed * 2)) - hash(i + seed * 97) * 3);
-    x.lineTo(x1 === undefined ? W : x1, H); x.closePath(); x.fill();
+  // 2026-12-22: 山の木・海・町・床を描きこんだ（質感は 61_paint.js）。どの層も 1 度だけ描き、あとは貼るだけ（重さは前と同じ）
+  var WOOD = { day: ['#122c1d', '#1b3f28', '#285632', '#3a6e3e', '#548c4e', '#82b268'], noon: ['#15321b', '#204823', '#31622d', '#467c39', '#649a49', '#98c268'], far: ['#33594e', '#3f6a5a', '#4d7b68', '#5f8d77', '#77a189', '#9abca2'], dusk: ['#120e22', '#1b152f', '#271f3e', '#362a4e', '#4c3960', '#7a5474'], night: ['#07050d', '#0c0917', '#120e21', '#1a142c', '#261c38', '#3c2b48'] };
+  function stars(x, n, y1, seed, dim) { for (var i = 0; i < n; i++) { var a = hash(i * 13 + seed), b = hash(i * 31 + seed * 7), X = (a * W) | 0, Y = (b * y1) | 0; x.fillStyle = (i % 5 ? 'rgba(255,255,255,' : i % 10 ? 'rgba(170,200,255,' : 'rgba(255,200,180,') + ((dim || 0.5) + hash(i + seed) * 0.4) + ')'; x.fillRect(X, Y, 1, 1); if (i % 17 === 0) { x.fillRect(X - 1, Y, 3, 1); x.fillRect(X, Y - 1, 1, 3); } } }
+  function skyArt(x, cols, y1) { x.drawImage(R.Paint.bake(W, y1, cols, function (X, Y) { return Y / y1 + (R.Paint.vn(X, Y, 128, 16, 3) - 0.5) * 0.07; }, 1), 0, 0); }
+  function sunArt(x, cx, cy, r, disc, halo) { [[2.6, 0.14], [1.9, 0.2], [1.4, 0.3]].forEach(function (k) { x.globalAlpha = k[1]; x.fillStyle = halo; for (var y = -Math.round(r * k[0]); y < 0; y++) { var w = Math.floor(Math.sqrt(r * r * k[0] * k[0] - y * y)); x.fillRect(cx - w, cy + y, w * 2, 1); } }); x.globalAlpha = 1; x.fillStyle = disc; for (var y2 = -r; y2 < 0; y2++) { var w2 = Math.floor(Math.sqrt(r * r - y2 * y2)); x.fillRect(cx - w2, cy + y2, w2 * 2, 1); } }
+  // 海: cols = 暗い → 明るい。lx = 光の道の中心（無ければ null）
+  function seaArt(x, y0, y1, cols, lx, lc) {
+    var P = R.Paint, h = y1 - y0, i, y; x.drawImage(P.bake(W, h, cols, function (X, Y) { return 0.62 - Y / h * 0.34 + (P.vn(X, Y, 32, 4, 5) - 0.5) * 0.5 + (P.vn(X, Y, 16, 2, 6) - 0.5) * 0.24 - (Y < 1 ? 0.3 : 0); }, 1), 0, y0);
+    if (lx !== null && lx !== undefined) for (y = 1; y < h; y++) for (i = 0; i < 4; i++) { var w = 5 + y * 0.7, X0 = lx + (hash(y * 7 + i * 31) - 0.5) * w * 2; x.fillStyle = lc; x.globalAlpha = 0.7 * (1 - Math.abs(X0 - lx) / (w * 1.2)); x.fillRect(X0 | 0, y0 + y, 2 + (hash(y + i) * 5 | 0), 1); } x.globalAlpha = 1;
   }
-  function stars(x, n, y1, seed, dim) { for (var i = 0; i < n; i++) { var a = hash(i * 13 + seed), b = hash(i * 31 + seed * 7); x.fillStyle = 'rgba(255,255,255,' + ((dim || 0.5) + hash(i + seed) * 0.4) + ')'; x.fillRect((a * W) | 0, (b * y1) | 0, 1, 1); } }
   // 山：x0〜x1 に、てっぺん top の山（左右で高さのちがう、急な斜面）
-  function mount(x, x0, x1, top, peakX, col) { x.fillStyle = col; x.beginPath(); x.moveTo(x0, H); x.lineTo(x0, top + 70); x.quadraticCurveTo(peakX - 40, top + 6, peakX, top); x.quadraticCurveTo(peakX + 50, top + 4, x1, top + 64); x.lineTo(x1, H); x.closePath(); x.fill(); }
+  function mount(x, x0, x1, top, peakX) { x.beginPath(); x.moveTo(x0, H); x.lineTo(x0, top + 70); x.quadraticCurveTo(peakX - 40, top + 6, peakX, top); x.quadraticCurveTo(peakX + 50, top + 4, x1, top + 64); x.lineTo(x1, H); x.closePath(); x.fill(); }
   // 山すそ: 山のはし（X, Y）から、（x1, y1）まで なだらかに下ろす（mount と ridge は、はしが まっすぐ下へ切れるので、見える所には これを足す）
-  function foot(x, X, Y, x1, y1, col) { x.fillStyle = col; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + (x1 - X) * 0.42, Y + (y1 - Y) * 0.36, x1, y1); x.lineTo(X, y1); x.closePath(); x.fill(); }
-  // 山腹を削った台地（平らな段と、白っぽい切り通しの壁）
-  function terrace(x, x0, x1, y, col, wall) { x.fillStyle = wall || '#b8b0a0'; x.fillRect(x0, y - 4, x1 - x0, 4); x.fillStyle = col || '#8a9a7a'; x.fillRect(x0 - 2, y, x1 - x0 + 4, 3); }
+  function foot(x, X, Y, x1, y1) { x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + (x1 - X) * 0.42, Y + (y1 - Y) * 0.36, x1, y1); x.lineTo(X, y1); x.closePath(); x.fill(); }
+  function ridge(x, base, amp, seed, x0, x1) { x.beginPath(); x.moveTo(x0, H); for (var i = x0; i <= x1; i += 6) x.lineTo(i, base - amp * (0.5 + 0.5 * Math.sin(i * 0.021 + seed) * Math.cos(i * 0.013 + seed * 2)) - hash(i + seed * 97) * 3); x.lineTo(x1, H); x.closePath(); x.fill(); }
+  // 木におおわれた山: 形（draw が白で塗る）に葉を敷き、谷のかげと、尾根の光を足す。side = 光の来る向き（-1 左 / 1 右）
+  function wood(x, pal, draw, seed, side, dark) {
+    var P = R.Paint, c = P.inShape(null, P.tex('leaf', pal, { seed: 1, r: 5, n: 1500 }), W, H, draw, 4), q = c.getContext('2d'); q.globalCompositeOperation = 'source-atop';
+    function fold(X, Y) { return P.vn(X - Y * 0.55 * side + 768, Y, 64, 256, seed) * 0.6 + P.vn(X - Y * 0.4 * side + 768, Y, 32, 64, seed + 1) * 0.4 + (P.hash(X >> 1, Y >> 1, seed) - 0.5) * 0.1; }
+    q.globalAlpha = 0.5; q.drawImage(P.bake(W, H, [pal[0]], function (X, Y) { return fold(X, Y) < 0.44 ? 0 : null; }, 0), 0, 0); q.globalAlpha = 0.24; q.drawImage(P.bake(W, H, [pal[5]], function (X, Y) { return fold(X, Y) > 0.6 ? 0 : null; }, 0), 0, 0); q.globalAlpha = 1;
+    if (dark) { var gr = q.createLinearGradient(0, dark[0], 0, dark[1]); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, dark[2]); q.fillStyle = gr; q.fillRect(0, 0, W, H); }
+    x.drawImage(c, 0, 0);
+  }
+  // 山腹を削った台地: うしろの切り通し・平らな段・手前の、ます目の土どめ・柵。物は y の線の上に立つ
+  function terrace(x, x0, x1, y, o) {
+    var P = R.Paint, w = x1 - x0, i; o = o || { cut: ['#6e604e', '#8c7c64', '#aa997c', '#c8b896'], flat: '#9aa38c', lit: '#c8d0b4', wall: ['#7e8078', '#989a90', '#b4b6aa', '#d2d4c8'] };
+    x.drawImage(P.bake(w, 17, o.cut, function (X, Y) { var e = 3 + P.vn(X, 0, 32, 32, y) * 8 + Math.max(0, 9 - X) + Math.max(0, X - w + 9); return Y < e ? null : 0.46 + (P.vn(X, Y, 8, 4, y + 1) - 0.5) * 0.9 + (Y < e + 1.4 ? 0.36 : 0) - (Y > 14 ? 0.16 : 0); }, 1), x0, y - 17);
+    x.fillStyle = o.flat; x.fillRect(x0 - 2, y, w + 4, 3); x.fillStyle = o.lit; x.fillRect(x0 - 2, y, w + 4, 1);
+    x.drawImage(P.bake(w + 4, 11, o.wall, function (X, Y) { if (Y > 10 - Math.max(0, 7 - X) - Math.max(0, X - w + 3)) return null; return (X + Y) % 9 === 0 || Y % 5 === 4 ? 0.95 : 0.2 + (P.vn(X, Y, 8, 8, y + 2) - 0.5) * 0.5 - Y * 0.02; }, 0.8), x0 - 2, y + 3);
+    x.globalAlpha = 0.6; x.fillStyle = o.lit; x.fillRect(x0, y - 3, w, 1); for (i = x0; i < x1; i += 4) x.fillRect(i, y - 3, 1, 3); x.globalAlpha = 1;
+  }
+  // 白い建物（窓の列・ひさし・屋上の箱）
+  function block(x, X, Y, w, h, o) {
+    o = o || { wall: '#ece8de', shade: '#c4c2bc', roof: '#ffffff', win: '#5e7ea6', glow: '#8fb0d2' }; x.fillStyle = 'rgba(10,20,20,0.3)'; x.fillRect(X + 2, Y - 1, w + 3, 2); x.fillStyle = o.wall; x.fillRect(X, Y - h, w, h); x.fillStyle = o.shade; x.fillRect(X + w - 3, Y - h, 3, h); x.fillRect(X, Y - 1, w, 1); x.fillStyle = o.roof; x.fillRect(X - 1, Y - h, w + 2, 1);
+    for (var j = Y - h + 3; j < Y - 2; j += 4) for (var i = X + 2; i < X + w - 4; i += 4) { x.fillStyle = hash(i * 7 + j) < 0.4 ? o.glow : o.win; x.fillRect(i, j, 2, 2); }
+    x.fillStyle = o.shade; x.fillRect(X + (w >> 2), Y - h - 3, Math.max(3, w >> 2), 3); x.fillStyle = o.roof; x.fillRect(X + (w >> 2), Y - h - 3, Math.max(3, w >> 2), 1);
+  }
   // 大きなパラボラアンテナ（皿を斜め上へ向けた形。私の解釈の形）
-  function dish(x, cx, by, s, col) {
-    col = col || '#f0f2f4';
-    x.fillStyle = '#8a8e96'; x.fillRect(cx - 2 * s, by - 10 * s, 4 * s, 10 * s); x.fillRect(cx - 6 * s, by - 2 * s, 12 * s, 2 * s);
-    x.save(); x.translate(cx, by - 13 * s); x.rotate(-0.55);
-    x.fillStyle = col; x.beginPath(); x.ellipse(0, 0, 13 * s, 5 * s, 0, PI, PI * 2); x.closePath(); x.fill();
-    x.fillStyle = 'rgba(120,130,150,0.55)'; x.beginPath(); x.ellipse(0, -0.5 * s, 10 * s, 3 * s, 0, PI, PI * 2); x.closePath(); x.fill();
-    x.strokeStyle = '#b8bcc4'; x.lineWidth = Math.max(1, s * 0.8); x.beginPath(); x.moveTo(-9 * s, -1 * s); x.lineTo(0, -10 * s); x.lineTo(9 * s, -1 * s); x.stroke();
-    x.restore();
+  function dish(x, cx, by, s, dim) {
+    var w = Math.ceil(40 * s), h = Math.ceil(40 * s), c = mk(w, h), q = c.getContext('2d'), i, C = dim ? ['#4c4560', '#7e7592', '#a89eb8', '#d6cce0', '#5a5270'] : ['#5e646e', '#98a0aa', '#c4cad2', '#f6f8fa', '#7a828e']; q.translate(w / 2, h);
+    q.fillStyle = C[1]; q.fillRect(-9 * s, -4 * s, 18 * s, 4 * s); q.fillStyle = C[2]; q.fillRect(-9 * s, -4 * s, 18 * s, Math.max(1, s * 0.8)); q.fillStyle = C[0]; q.fillRect(-6 * s, -2.6 * s, 2 * s, 1.4 * s); q.fillRect(3 * s, -2.6 * s, 2 * s, 1.4 * s);
+    q.fillStyle = C[1]; q.beginPath(); q.moveTo(-4 * s, -4 * s); q.lineTo(-2.4 * s, -13 * s); q.lineTo(2.4 * s, -13 * s); q.lineTo(4 * s, -4 * s); q.fill(); q.fillStyle = C[2]; q.fillRect(-2.4 * s, -13 * s, 1.6 * s, 9 * s); q.fillStyle = C[0]; q.fillRect(1.4 * s, -13 * s, 1.4 * s, 9 * s); q.fillRect(-4 * s, -14 * s, 8 * s, 2 * s);
+    q.translate(0, -15 * s); q.rotate(-0.55);
+    q.fillStyle = C[4]; q.beginPath(); q.ellipse(0, 0.6 * s, 13.6 * s, 6.4 * s, 0, 0, PI); q.fill();      // 皿のうら
+    q.strokeStyle = C[0]; q.lineWidth = Math.max(0.8, s * 0.5); for (i = -4; i <= 4; i++) { q.beginPath(); q.moveTo(i * 3 * s, 0.6 * s); q.lineTo(i * 0.9 * s, 6 * s); q.stroke(); }
+    q.fillStyle = C[2]; q.beginPath(); q.ellipse(0, 0, 13.6 * s, 4.4 * s, 0, 0, PI * 2); q.fill(); q.fillStyle = C[3]; q.beginPath(); q.ellipse(0, -0.3 * s, 13 * s, 3.8 * s, 0, 0, PI * 2); q.fill(); q.fillStyle = C[2]; q.beginPath(); q.ellipse(1.6 * s, 0.5 * s, 9 * s, 2.5 * s, 0, 0, PI * 2); q.fill(); q.fillStyle = C[1]; q.beginPath(); q.ellipse(2.6 * s, 0.9 * s, 5 * s, 1.4 * s, 0, 0, PI * 2); q.fill();
+    q.strokeStyle = C[1]; q.lineWidth = Math.max(1, s * 0.7); q.beginPath(); q.moveTo(-9 * s, 0); q.lineTo(0, -11 * s); q.lineTo(9 * s, 0); q.moveTo(0, 2 * s); q.lineTo(0, -11 * s); q.stroke(); q.fillStyle = C[3]; q.fillRect(-1.6 * s, -12.4 * s, 3.2 * s, 2.2 * s);
+    q.setTransform(1, 0, 0, 1, 0, 0); var im = q.getImageData(0, 0, w, h), d = im.data; for (i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0; q.putImageData(im, 0, 0);
+    x.drawImage(c, Math.round(cx - w / 2), Math.round(by - h));
   }
-  function house(x, X, Y, w, h, roof, wall) { x.fillStyle = wall || '#d8d0c0'; x.fillRect(X, Y - h, w, h); x.fillStyle = roof || '#6a5a7a'; x.beginPath(); x.moveTo(X - 1, Y - h); x.lineTo(X + w / 2, Y - h - 3); x.lineTo(X + w + 1, Y - h); x.closePath(); x.fill(); }
+  // 港町の家（かわら屋根・窓）。n で色と形が変わる
+  function house(x, X, Y, w, h, n) {
+    var RF = [['#38404e', '#525c6e', '#788699'], ['#6a342a', '#8e4c3c', '#b87058'], ['#2c4868', '#42658a', '#6c8eb2'], ['#4c4a44', '#6c6a62', '#908e84']][n % 4], WL = [['#ece2cc', '#c4b698'], ['#d8dce0', '#acb4be'], ['#e8d2b4', '#bea080']][n % 3], rh = Math.max(3, h * 0.5 | 0), i; x.fillStyle = WL[0]; x.fillRect(X, Y - h, w, h); x.fillStyle = WL[1]; x.fillRect(X + w - 3, Y - h, 3, h); x.fillRect(X, Y - h, w, 1);
+    for (i = X + 2; i < X + w - 4; i += 5) { x.fillStyle = '#48607e'; x.fillRect(i, Y - h + 3, 3, 3); x.fillStyle = '#a8c8e4'; x.fillRect(i, Y - h + 3, 1, 1); } if (h > 8) { x.fillStyle = '#5a4030'; x.fillRect(X + 2 + n % 3 * 2, Y - 4, 3, 4); }
+    for (i = 0; i < rh; i++) { var in0 = Math.round(i * (n % 2 ? 0.9 : 0.35)); x.fillStyle = i === rh - 1 ? RF[2] : (i + X) % 2 ? RF[1] : RF[0]; x.fillRect(X - 1 + in0, Y - h - i, w + 2 - in0 * 2, 1); }
+  }
+  function pline(x, x0, y0, x1, y1, col) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; x.fillStyle = col; for (var i = 0; i <= n; i++) x.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); }
   // 帝国の打ち上げ台（足場の塔。作り話）。灯りは動く絵（gantryLights）で
-  function gantry(x, cx, by, h) {
-    x.fillStyle = '#2a1a2e'; x.fillRect(cx + 16, by - h, 8, h); x.fillRect(cx - 24, by - h * 0.55, 6, h * 0.55);
-    x.strokeStyle = '#4a2a3e'; x.lineWidth = 1;
-    for (var y = by - h; y < by; y += 8) { x.beginPath(); x.moveTo(cx + 16, y); x.lineTo(cx + 24, y + 8); x.moveTo(cx + 24, y); x.lineTo(cx + 16, y + 8); x.stroke(); }
-    for (var y2 = by - 6; y2 > by - h; y2 -= 18) { x.fillStyle = '#3a2232'; x.fillRect(cx + 4, y2, 12, 2); }
-    x.fillStyle = '#1e1420'; x.fillRect(cx - 34, by - 6, 68, 6);
-    x.fillStyle = '#8a1428'; x.fillRect(cx + 17, by - h + 4, 6, 8); x.fillStyle = '#e0b040'; x.fillRect(cx + 19, by - h + 7, 2, 2);
+  function gantry(x, cx, by, h, big) {
+    var y, L = big ? '#6e4c64' : '#6a465c', M = '#47304a', D = '#2a1b30'; x.fillStyle = 'rgba(20,8,24,0.7)'; x.fillRect(cx + 16, by - h, 10, h);
+    for (y = by - h; y < by; y += 9) { pline(x, cx + 17, y, cx + 24, y + 8, M); pline(x, cx + 24, y, cx + 17, y + 8, M); x.fillStyle = L; x.fillRect(cx + 15, y, 12, 1); }
+    x.fillStyle = L; x.fillRect(cx + 15, by - h, 2, h); x.fillStyle = M; x.fillRect(cx + 17, by - h, 1, h); x.fillStyle = D; x.fillRect(cx + 25, by - h, 2, h);
+    for (y = by - 8; y > by - h + 8; y -= 18) { x.fillStyle = M; x.fillRect(cx + 3, y, 13, 3); x.fillStyle = L; x.fillRect(cx + 3, y, 13, 1); x.fillStyle = '#d8a840'; x.fillRect(cx + 3, y + 1, 2, 1); pline(x, cx + 8, y + 3, cx + 15, y + 9, M); x.fillStyle = L; x.fillRect(cx + 27, y, 5, 1); x.fillRect(cx + 31, y - 3, 1, 4); }      // 腕と、裏の足場
+    x.fillStyle = D; x.fillRect(cx - 25, by - h * 0.55, 8, h * 0.55); x.fillStyle = L; x.fillRect(cx - 25, by - h * 0.55, 1, h * 0.55); x.fillRect(cx - 26, by - h * 0.55, 10, 1); for (y = by - h * 0.55 + 6; y < by; y += 8) { x.fillStyle = M; x.fillRect(cx - 24, y, 6, 1); }      // 燃料の柱
+    pline(x, cx - 17, by - h * 0.5, cx - 6, by - h * 0.4, M); pline(x, cx + 20, by - h, cx + 44, by, 'rgba(110,76,100,0.5)'); pline(x, cx + 16, by - h, cx - 40, by, 'rgba(110,76,100,0.35)');
+    x.fillStyle = D; x.fillRect(cx - 38, by - 7, 76, 7); x.fillStyle = L; x.fillRect(cx - 38, by - 7, 76, 1); x.fillStyle = M; for (y = cx - 36; y < cx + 36; y += 6) x.fillRect(y, by - 5, 4, 4); x.fillStyle = D; x.fillRect(cx - 46, by - 3, 92, 3); x.fillStyle = L; x.fillRect(cx - 46, by - 3, 92, 1);
+    x.fillStyle = '#8a1428'; x.fillRect(cx + 17, by - h + 3, 8, 13); x.fillStyle = '#b82a40'; x.fillRect(cx + 17, by - h + 3, 2, 13); x.fillStyle = '#e0b040'; x.fillRect(cx + 20, by - h + 6, 2, 3); x.fillRect(cx + 19, by - h + 10, 4, 1);
   }
-  function sea(x, y0, y1, c0, c1, glint) {
-    x.fillStyle = grad(x, y0, y1, [[0, c0], [1, c1]]); x.fillRect(0, y0, W, y1 - y0);
-    for (var i = 0; i < 70; i++) { var yy = y0 + 2 + hash(i * 7) * (y1 - y0 - 3), xx = hash(i * 11) * W; x.fillStyle = glint || 'rgba(255,255,255,0.18)'; x.fillRect(xx | 0, yy | 0, 3 + (hash(i) * 6 | 0), 1); }
+  // 床: cols = 暗い → 明るい。line = 目地（奥の一点へ集まる線）の間かく
+  function floorArt(x, y0, cols, line, joint, seed) {
+    var P = R.Paint, h = H - y0, k, y; x.drawImage(P.bake(W, h, cols, function (X, Y) { var m = P.vn(X, Y * 2, 64, 32, seed), t = 0.6 - Y / h * 0.24 + (m - 0.5) * 0.34 + (P.hash(X, Y, seed + 1) - 0.5) * 0.3; return Y < 1 ? 1 : Y < 3 ? 0.86 : m > 0.76 ? t - 0.16 : t; }, 1), 0, y0);
+    if (line) { x.globalAlpha = 0.5; for (k = -14; k <= 14; k++) { var X0 = 240 + k * line, X1 = 240 + k * line * 1.9; pline(x, X0, y0 + 3, X1, H, joint); } [0.16, 0.42, 0.82].forEach(function (u) { x.fillStyle = joint; x.fillRect(0, y0 + 3 + (h - 3) * u | 0, W, 1); }); x.globalAlpha = 1; }
+    for (k = 0; k < 9; k++) { var cx = hash(k * 17 + seed) * W, cy = y0 + 6 + hash(k * 19 + seed) * (h - 12); for (y = 0; y < 16; y++) { cx += (hash(k * 31 + y + seed) - 0.4) * 4; cy += (hash(k * 37 + y + seed) - 0.5) * 2; x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(cx | 0, cy | 0, 2, 1); } }      // ひび
   }
+  function shrub(x, X, Y, w, h, pal, n) { x.drawImage(R.Paint.bush(w, h, pal, n), Math.round(X - w / 2), Math.round(Y - h * 0.86)); }
 
   // ================================================================ 背景（遠景 far・中景 mid・近景 near の 3 枚。寄ると、奥ほどゆっくりずれる）
   var FAC = { far: 0.2, mid: 0.55, near: 1 };
@@ -78,86 +116,90 @@
     // 朝の内之浦の港。東の海から日がのぼる。左の山の山腹に、削った台地とアンテナ（観測所を外から見た姿）。手前は岸壁
     minato: {
       far: function (x) {
-        x.fillStyle = grad(x, 0, 150, [[0, '#6c9ee0'], [0.6, '#bcd2ee'], [1, '#f8dcb4']]); x.fillRect(0, 0, W, 150);
-        x.fillStyle = 'rgba(255,240,200,0.9)'; x.beginPath(); x.arc(330, 146, 12, PI, PI * 2); x.fill();
-        x.fillStyle = 'rgba(255,230,170,0.25)'; x.beginPath(); x.arc(330, 146, 26, PI, PI * 2); x.fill();
-        sea(x, 146, 214, '#4a7ab8', '#2a4a7a', 'rgba(255,240,210,0.35)'); x.fillStyle = '#2a4a7a'; x.fillRect(0, 214, W, H - 214);
+        skyArt(x, ['#5a8fd8', '#7eaae2', '#a4c5ec', '#cadcee', '#f0e2cc', '#fcdcaa'], 150); sunArt(x, 330, 147, 12, '#fff6d8', '#ffe6a8');
+        seaArt(x, 146, 216, ['#274a80', '#345f98', '#4777b0', '#6493c6', '#90b6da', '#c8dcec'], 330, '#fff0cc'); x.fillStyle = '#274a80'; x.fillRect(0, 214, W, H - 214);
       },
       mid: function (x) {
-        mount(x, 0, 250, 54, 92, '#3e6a48'); foot(x, 249, 117, 372, 186, '#3e6a48'); mount(x, 380, W, 92, 450, '#456e4e'); foot(x, 381, 161, 352, 186, '#456e4e');      // 山すそは、町の うしろまで下ろす
-        ridge(x, 150, 20, '#2e5a3c', 2.1, 0, 240); foot(x, 239, 134, 306, 186, '#2e5a3c');
-        terrace(x, 46, 112, 120, '#9aa88a'); terrace(x, 120, 178, 136, '#9aa88a'); terrace(x, 70, 130, 100, '#9aa88a');
-        x.fillStyle = '#e8e4dc'; x.fillRect(76, 92, 14, 8); x.fillRect(132, 128, 18, 8); x.fillRect(150, 130, 8, 6);
-        dish(x, 100, 120, 1.0);
-        for (var i = 0; i < 26; i++) house(x, 8 + i * 17 + (hash(i) * 6 | 0), 172 + (hash(i * 3) * 6 | 0), 10 + (hash(i * 5) * 5 | 0), 6 + (hash(i * 9) * 4 | 0), ['#6a5a7a', '#7a4a4a', '#4a5a7a'][i % 3]);
-        x.fillStyle = '#5a6a7a'; x.fillRect(0, 178, W, 4);
-        sea(x, 182, 222, '#2e5a8a', '#1e3a62', 'rgba(255,255,255,0.22)'); x.fillStyle = '#1e3a62'; x.fillRect(0, 222, W, H - 222);
+        wood(x, WOOD.far, function (q) { mount(q, 380, W, 92, 450); foot(q, 381, 161, 352, 186); }, 21, 1);
+        wood(x, WOOD.day, function (q) { mount(q, 0, 250, 54, 92); foot(q, 249, 117, 372, 186); }, 23, 1);      // 山すそは、町の うしろまで下ろす
+        terrace(x, 70, 130, 100); block(x, 76, 100, 20, 9); block(x, 112, 100, 10, 6);
+        wood(x, WOOD.day.map(function (c) { return R.Paint.mix(c, '#0c2a20', 0.16); }), function (q) { ridge(q, 156, 14, 2.1, 0, 240); foot(q, 239, 140, 306, 186); }, 27, 1);
+        terrace(x, 46, 112, 120); terrace(x, 120, 178, 136); block(x, 52, 120, 24, 9); block(x, 130, 136, 22, 9); block(x, 156, 136, 12, 7); dish(x, 100, 120, 1.05);
+        var i, n; for (i = 0; i < 30; i++) { n = i * 3 + 1; house(x, 2 + i * 16 + (hash(n) * 6 | 0), 171 + (hash(n + 1) * 3 | 0), 11 + (hash(n + 2) * 5 | 0), 7 + (hash(n + 3) * 3 | 0), i * 5 + 2); if (i % 4 === 1) shrub(x, 10 + i * 16, 174, 16, 11, WOOD.day, i); }
+        for (i = 0; i < 22; i++) { n = i * 7 + 90; house(x, 4 + i * 22 + (hash(n) * 7 | 0), 179, 15 + (hash(n + 2) * 6 | 0), 9 + (hash(n + 3) * 4 | 0), i * 3 + 1); if (i % 5 === 3) shrub(x, 22 * i, 180, 18, 12, WOOD.noon, i); }
+        for (i = 0; i < 9; i++) { x.fillStyle = '#4a4238'; x.fillRect(24 + i * 54, 156, 1, 24); x.fillRect(21 + i * 54, 159, 7, 1); } for (i = 0; i < 8; i++) for (n = 0; n < 54; n += 2) { x.fillStyle = 'rgba(50,44,40,0.6)'; x.fillRect(24 + i * 54 + n, 160 + Math.round(Math.sin(n / 54 * PI) * 3), 2, 1); }      // 電柱と電線
+        x.drawImage(R.Paint.bake(W, 6, ['#4c5866', '#667484', '#8896a4', '#aeb8c2'], function (X, Y) { return Y < 1 ? 1 : X % 30 < 1 ? 0 : 0.6 - Y * 0.1 + (R.Paint.vn(X, Y, 8, 4, 31) - 0.5) * 0.5; }, 1), 0, 178); for (i = 0; i < 16; i++) { x.fillStyle = '#20242c'; x.fillRect(14 + i * 30, 180, 4, 4); }      // 向こうの岸壁と、古タイヤ
+        seaArt(x, 184, 224, ['#16305a', '#1e4070', '#2a5488', '#3c6ca0', '#5a8aba', '#9cc0de'], null); x.fillStyle = '#16305a'; x.fillRect(0, 222, W, H - 222);
+        for (i = 0; i < 60; i++) { x.fillStyle = ['rgba(236,226,204,0.3)', 'rgba(142,76,60,0.3)', 'rgba(20,36,60,0.4)'][i % 3]; x.fillRect(hash(i * 9) * W | 0, 185 + (hash(i * 5) * 9 | 0), 4 + (hash(i) * 9 | 0), 1); }      // 町のうつりこみ
       },
       near: function (x) {
-        x.fillStyle = '#8a8c90'; x.fillRect(0, 222, W, 48); x.fillStyle = '#a6a8ac'; x.fillRect(0, 222, W, 3); x.fillStyle = '#6a6c70';
-        for (var j = 0; j < W; j += 40) x.fillRect(j, 225, 1, 45);
-        x.fillStyle = '#3a3c40'; [40, 200, 380].forEach(function (b) { x.fillRect(b, 228, 8, 5); x.fillRect(b + 2, 226, 4, 2); });
-        x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(0, 252, W, 18);
+        floorArt(x, 222, ['#5e6066', '#74767c', '#8a8c90', '#a0a2a6', '#c0c2c4'], 34, '#4e5056', 41); var i;
+        for (i = 0; i < W; i += 12) { x.fillStyle = '#e0b030'; x.fillRect(i, 223, 6, 2); x.fillStyle = '#2c2c34'; x.fillRect(i + 6, 223, 6, 2); }      // 岸壁のふち（しま模様）
+        [40, 200, 380].forEach(function (b) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(b - 1, 233, 14, 2); x.fillStyle = '#2c2e34'; x.fillRect(b, 227, 10, 7); x.fillRect(b - 2, 225, 14, 3); x.fillStyle = '#5e626c'; x.fillRect(b - 2, 225, 14, 1); x.fillRect(b + 1, 228, 2, 5); });      // 舟をつなぐ柱
+        [[8, 0], [444, 1]].forEach(function (b) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(b[0], 235, 30, 2); [[0, 226, '#2c6cae', '#5294d2'], [15, 226, '#d8a024', '#f0c456'], [7, 217, '#2c6cae', '#5294d2']].forEach(function (k) { x.fillStyle = k[2]; x.fillRect(b[0] + k[0], k[1], 14, 9); x.fillStyle = k[3]; x.fillRect(b[0] + k[0], k[1], 14, 2); x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(b[0] + k[0] + 3, k[1] + 4, 8, 2); }); });      // 魚の箱
+        for (i = 0; i < 26; i++) { x.fillStyle = i % 2 ? '#c8b48a' : '#8e7c58'; x.fillRect(250 + Math.cos(i * 0.5) * (7 - i * 0.1) | 0, 230 + Math.sin(i * 0.5) * 2.4 | 0, 2, 1); }      // 巻いたロープ
       }
     },
     // 昼の坂道。左は山腹の切り通しと台地、右の下に内之浦湾。アンテナが近い
     saka: {
       far: function (x) {
-        x.fillStyle = grad(x, 0, 160, [[0, '#4a86d8'], [1, '#bcdcf6']]); x.fillRect(0, 0, W, 160);
-        sea(x, 150, 200, '#3a72b8', '#2a5a96', 'rgba(255,255,255,0.3)'); x.fillStyle = '#2a5a96'; x.fillRect(0, 200, W, H - 200);
+        skyArt(x, ['#3a78d2', '#5690de', '#7cabe8', '#a4c8f2', '#cce2f8', '#e8f2f8'], 156);
+        seaArt(x, 150, 206, ['#1e4c8c', '#2a60a4', '#3a78bc', '#5494d0', '#7eb4e2', '#c0def2'], null); x.fillStyle = '#1e4c8c'; x.fillRect(0, 200, W, H - 200);
       },
       mid: function (x) {
-        mount(x, 0, 300, 40, 120, '#3a6644');
-        x.fillStyle = '#3a6644'; x.beginPath(); x.moveTo(299, 104); x.quadraticCurveTo(328, 146, 380, 206); x.lineTo(299, 206); x.closePath(); x.fill();      // 山すそ（湾へ下る）
-        terrace(x, 20, 140, 132, '#a0ae90'); terrace(x, 150, 270, 150, '#a0ae90'); terrace(x, 60, 180, 104, '#a0ae90');
-        x.fillStyle = '#e6e2da'; x.fillRect(40, 122, 30, 10); x.fillRect(80, 126, 12, 6); x.fillRect(176, 140, 26, 10); x.fillRect(90, 96, 20, 8);
-        dish(x, 226, 150, 1.6);
-        x.fillStyle = '#5a8a5e'; x.beginPath(); x.moveTo(300, 206); x.quadraticCurveTo(360, 166, 480, 168); x.lineTo(480, 210); x.lineTo(300, 210); x.closePath(); x.fill();
-        for (var k = 0; k < 14; k++) house(x, 306 + k * 12, 198 - (k % 3) - Math.max(0, 6 - k) * 2, 7, 4 + (k % 2) * 2, '#7a5a6a');
+        wood(x, WOOD.noon, function (q) { mount(q, 0, 300, 40, 120); q.beginPath(); q.moveTo(299, 104); q.quadraticCurveTo(328, 146, 380, 206); q.lineTo(299, 206); q.closePath(); q.fill(); }, 33, 1);      // 山すそ（湾へ下る）
+        terrace(x, 60, 180, 104); block(x, 90, 104, 28, 10); block(x, 146, 104, 14, 7); terrace(x, 20, 140, 132); block(x, 40, 132, 34, 13); block(x, 82, 132, 16, 8);
+        for (var i = 0; i < 40; i++) { x.fillStyle = '#c4beae'; x.fillRect(142 + i * 1.2 | 0, 122 + i * 0.7 | 0, 2, 2); x.fillStyle = '#8e8878'; x.fillRect(142 + i * 1.2 | 0, 124 + i * 0.7 | 0, 2, 1); }      // 台地をつなぐ坂道
+        terrace(x, 150, 270, 150); block(x, 170, 150, 30, 12); dish(x, 226, 150, 1.7);
+        wood(x, WOOD.day, function (q) { q.beginPath(); q.moveTo(296, 212); q.quadraticCurveTo(360, 166, 480, 168); q.lineTo(480, 214); q.lineTo(296, 214); q.closePath(); q.fill(); }, 37, -1);
+        for (i = 0; i < 17; i++) house(x, 306 + i * 11, 200 - (i % 3) - Math.max(0, 6 - i) * 1.4 | 0, 9 + i % 3, 6 + i % 2 * 2, i * 3 + 1); for (i = 0; i < 6; i++) shrub(x, 316 + i * 30, 204, 18, 11, WOOD.noon, i + 2);
       },
       near: function (x) {
-        x.fillStyle = '#6a6e72'; x.fillRect(0, 200, W, 70); x.fillStyle = '#7e8286'; x.fillRect(0, 200, W, 3);
-        x.fillStyle = '#d8dce0'; for (var j = 0; j < W; j += 24) x.fillRect(j, 206, 2, 12); x.fillRect(0, 208, W, 2); x.fillRect(0, 213, W, 2);
-        x.fillStyle = '#f0f0e0'; for (var m = 0; m < W; m += 46) x.fillRect(m, 250, 22, 2);
-        x.fillStyle = 'rgba(0,0,0,0.15)'; x.fillRect(0, 256, W, 14);
+        var i, k; for (i = 0; i < 26; i++) shrub(x, i * 20 - 6 + hash(i) * 8, 206, 20 + (i % 3) * 5, 13 + (i % 2) * 3, i % 2 ? WOOD.noon : WOOD.day, i % 4 + 1);
+        for (i = 0; i < 120; i++) { x.fillStyle = i % 2 ? '#649a49' : '#98c268'; x.fillRect(hash(i * 7) * W | 0, 199 + hash(i * 3) * 4 | 0, 1, 5); if (i % 9 === 0) { x.fillStyle = i % 2 ? '#ffffff' : '#ffe070'; x.fillRect(hash(i * 7) * W | 0, 198, 2, 2); } }
+        floorArt(x, 204, ['#46494e', '#54575c', '#64676c', '#767a7e', '#9a9ea0'], 0, '', 43);
+        x.fillStyle = 'rgba(0,0,0,0.26)'; x.fillRect(0, 217, W, 3); for (k = 0; k < W; k += 28) { x.fillStyle = '#8e969e'; x.fillRect(k, 204, 3, 14); x.fillStyle = '#eef2f4'; x.fillRect(k, 204, 1, 14); }
+        [[205, 0], [212, 1]].forEach(function (b) { x.fillStyle = '#f2f5f6'; x.fillRect(0, b[0], W, 1); x.fillStyle = '#d2d8dc'; x.fillRect(0, b[0] + 1, W, 2); x.fillStyle = '#98a2aa'; x.fillRect(0, b[0] + 3, W, 1); });      // ガードレール
+        x.fillStyle = 'rgba(240,240,232,0.85)'; x.fillRect(0, 224, W, 2); for (k = 6; k < W; k += 46) { x.fillStyle = '#ece8d4'; x.fillRect(k, 250, 24, 3); x.fillStyle = 'rgba(70,72,76,0.5)'; x.fillRect(k + (hash(k) * 16 | 0), 250, 3, 1); x.fillRect(k + (hash(k + 1) * 16 | 0), 252, 4, 1); }
       }
     },
     // 夕方の発射場の台地。東の海の上に紅い月がのぼる。奥の台地に帝国の打ち上げ台
     dai: {
       far: function (x) {
-        x.fillStyle = grad(x, 0, 170, [[0, '#1c1440'], [0.55, '#5a2e66'], [1, '#e08a6a']]); x.fillRect(0, 0, W, 170);
-        stars(x, 40, 90, 3, 0.3);
-        sea(x, 166, 208, '#3a2a5a', '#1e1a3a', 'rgba(255,140,140,0.28)'); x.fillStyle = '#1e1a3a'; x.fillRect(0, 208, W, H - 208);
+        skyArt(x, ['#181236', '#2c1c4e', '#4a2862', '#74386e', '#a8546e', '#d8806c', '#f0a878'], 170); stars(x, 50, 84, 3, 0.3);
+        seaArt(x, 166, 212, ['#181432', '#241c44', '#342656', '#4c3468', '#744a78', '#c07a88'], 400, '#ff7a84'); x.fillStyle = '#181432'; x.fillRect(0, 208, W, H - 208);
       },
       mid: function (x) {
-        mount(x, 0, 150, 96, 40, '#2a2a3e'); foot(x, 149, 159, 206, 184, '#2a2a3e'); ridge(x, 176, 14, '#26243a', 4.2, 0, 480);
-        terrace(x, 150, 330, 170, '#5a5a6a', '#7a7480'); terrace(x, 0, 140, 160, '#5a5a6a', '#7a7480');
-        dish(x, 60, 160, 1.2, '#d8d0e0');
-        gantry(x, 250, 170, 74);
+        var o = { cut: ['#2c2440', '#3a3050', '#4c3e60', '#665272'], flat: '#4e465e', lit: '#8a7690', wall: ['#2e283e', '#3c344c', '#4e445e', '#6c5c76'] }, B = { wall: '#554c68', shade: '#383050', roof: '#8a7a98', win: '#2a2440', glow: '#ffcf7a' };
+        wood(x, WOOD.dusk, function (q) { mount(q, 0, 150, 96, 40); foot(q, 149, 159, 206, 184); }, 51, 1); terrace(x, 0, 140, 160, o); block(x, 84, 160, 34, 12, B); block(x, 14, 160, 22, 9, B); dish(x, 60, 160, 1.25, true);
+        wood(x, WOOD.dusk.map(function (c) { return R.Paint.mix(c, '#0c0818', 0.3); }), function (q) { ridge(q, 180, 12, 4.2, 0, 480); }, 55, 1);
+        terrace(x, 150, 330, 170, o); block(x, 162, 170, 20, 9, B); block(x, 300, 170, 22, 10, B); gantry(x, 250, 170, 74);
+        for (var i = 0; i < 9; i++) { x.fillStyle = 'rgba(255,207,122,0.8)'; x.fillRect(156 + i * 21, 172, 2, 1); }      // 台地のふちの灯り
       },
       near: function (x) {
-        x.fillStyle = '#5c5a66'; x.fillRect(0, 208, W, 62); x.fillStyle = '#76747e'; x.fillRect(0, 208, W, 3);
-        x.fillStyle = '#d8b040'; for (var j = 10; j < W; j += 30) { x.fillRect(j, 214, 14, 2); }
-        x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = 1; for (var k = 0; k < W; k += 60) { x.beginPath(); x.moveTo(k, 211); x.lineTo(k - 30, 270); x.stroke(); }
-        x.fillStyle = 'rgba(0,0,0,0.2)'; x.fillRect(0, 254, W, 16);
+        var i, k; x.fillStyle = 'rgba(16,10,30,0.86)'; for (k = 0; k < W; k += 40) { x.fillRect(k, 188, 2, 21); pline(x, k, 188, k - 4, 184, 'rgba(16,10,30,0.86)'); } x.fillStyle = 'rgba(24,16,40,0.5)'; for (i = 0; i < W; i += 4) for (k = 190; k < 208; k += 4) { x.fillRect(i, k, 2, 1); x.fillRect(i + 2, k + 2, 2, 1); x.fillRect(i + 1, k + 1, 1, 1); x.fillRect(i + 3, k + 3, 1, 1); } x.fillStyle = 'rgba(140,110,140,0.6)'; x.fillRect(0, 188, W, 1);      // 金あみの柵
+        [96, 384].forEach(function (b) { x.fillStyle = '#1c1428'; x.fillRect(b, 150, 3, 58); x.fillStyle = '#5a4660'; x.fillRect(b, 150, 1, 58); x.fillStyle = '#1c1428'; x.fillRect(b - 6, 146, 15, 5); [0, 5, 10].forEach(function (d) { x.fillStyle = '#ffeab0'; x.fillRect(b - 5 + d, 147, 3, 3); }); x.globalAlpha = 0.12; x.fillStyle = '#ffe6a0'; for (k = 0; k < 58; k++) x.fillRect(b + 1 - 6 - k * 0.7 | 0, 151 + k, 12 + k * 1.4 | 0, 1); x.globalAlpha = 1; });      // 投光器の柱
+        floorArt(x, 208, ['#3a3648', '#4a4658', '#5a5668', '#6c687a', '#8a8494'], 38, '#2e2a3c', 45);
+        for (i = -10; i < W; i += 14) for (k = 0; k < 4; k++) { x.fillStyle = '#d8a838'; x.fillRect(i + k, 214 + 3 - k, 7, 1); x.fillStyle = '#241e30'; x.fillRect(i + 7 + k, 214 + 3 - k, 7, 1); }      // 黄と黒の帯
+        x.fillStyle = 'rgba(255,140,110,0.1)'; x.fillRect(0, 208, W, 24);
       }
     },
     // 夜の発射台。紅い月は、東の海の低い所に大きく。打ち上げ筒は、場面ごとに動かすので、ここには描かない
     pad: {
       far: function (x) {
-        x.fillStyle = grad(x, 0, 180, [[0, '#06041a'], [0.7, '#1a1240'], [1, '#3a1a3a']]); x.fillRect(0, 0, W, 180);
-        stars(x, 140, 170, 9, 0.45);
-        sea(x, 168, 204, '#20183e', '#100c24', 'rgba(255,90,110,0.3)'); x.fillStyle = '#100c24'; x.fillRect(0, 204, W, H - 204);
+        skyArt(x, ['#05030f', '#0a071c', '#130d2c', '#1f143e', '#30194a', '#4a2048'], 180);
+        x.globalAlpha = 0.2; x.drawImage(R.Paint.bake(W, 170, ['#4a3a80', '#7a6ab0', '#b8a8d8'], function (X, Y) { var d = Math.abs(Y - (30 + X * 0.22)) / 34, m = R.Paint.fbm(X, Y, 64, 32, 61) * (1.2 - d); return m < 0.46 ? null : (m - 0.44) * 2.6; }, 1), 0, 0); x.globalAlpha = 1; stars(x, 170, 170, 9, 0.45);      // 天の川
+        seaArt(x, 168, 208, ['#0c081c', '#140e2a', '#1e153a', '#2c1c48', '#4a2658', '#8a3c60'], 404, '#ff4a62'); x.fillStyle = '#0c081c'; x.fillRect(0, 204, W, H - 204);
       },
       mid: function (x) {
-        ridge(x, 178, 10, '#140e24', 7.1, 0, 480);
-        gantry(x, 226, 204, 120);
+        wood(x, WOOD.night, function (q) { ridge(q, 182, 12, 7.1, 0, 480); }, 63, 1); for (var i = 0; i < 14; i++) { x.fillStyle = i % 3 ? 'rgba(255,190,110,0.7)' : 'rgba(120,220,255,0.7)'; x.fillRect(hash(i * 13) * W | 0, 186 + hash(i * 7) * 12 | 0, 1, 1); }
+        gantry(x, 226, 204, 120, true);
       },
       near: function (x) {
-        x.fillStyle = '#2a2632'; x.fillRect(0, 204, W, 66); x.fillStyle = '#4a4656'; x.fillRect(0, 204, W, 3);
-        x.strokeStyle = 'rgba(160,150,190,0.22)'; x.lineWidth = 1; for (var j = 0; j < W; j += 12) { x.beginPath(); x.moveTo(j, 208); x.lineTo(j, 270); x.stroke(); } for (var k = 212; k < 270; k += 10) { x.beginPath(); x.moveTo(0, k); x.lineTo(W, k); x.stroke(); }
-        x.fillStyle = '#d8b040'; x.fillRect(0, 230, W, 1);
-        x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 254, W, 16);
+        var P = R.Paint, i, k; [[0, '#241c34', '#4a3c5c'], [5, '#5a1424', '#92283c']].forEach(function (b) { x.fillStyle = b[1]; x.fillRect(0, 195 + b[0], W, 4); x.fillStyle = b[2]; x.fillRect(0, 195 + b[0], W, 1); }); for (i = 20; i < W; i += 60) { x.fillStyle = '#3a2e4c'; x.fillRect(i, 193, 5, 12); x.fillStyle = '#6a5a7a'; x.fillRect(i, 193, 1, 12); }      // 奥の配管
+        x.drawImage(P.bake(W, 66, ['#16121e', '#201b2a', '#2c2638', '#3a3448', '#524a62'], function (X, Y) { var py = Y < 20 ? Y % 10 : (Y - 20) % 15, sx = Math.floor((X - 240) / (1 + Y / 90) + 480), px = sx % 24, t = 0.5 - Y / 66 * 0.16 + (P.vn(X, Y, 32, 16, 65) - 0.5) * 0.34 + (P.hash(X, Y, 66) - 0.5) * 0.16; if (Y < 1) return 1; if (py === 0 || px === 0) return 0; if (py === 1 || px === 1) return t + 0.24; if ((px === 4 || px === 20) && py === 3) return 0.95; return (Math.floor((sx + (Math.floor(Y / 10) % 2) * 12) / 24) % 3 === 0) && Y % 3 === 0 ? t - 0.26 : t; }, 1), 0, 204);      // 鉄板と格子の床
+        for (i = -10; i < W; i += 16) for (k = 0; k < 4; k++) { x.fillStyle = '#d8a838'; x.fillRect(i + k, 229 + 3 - k, 8, 1); x.fillStyle = '#16121e'; x.fillRect(i + 8 + k, 229 + 3 - k, 8, 1); }
+        var ml = x.createRadialGradient(404, 204, 6, 404, 204, 130); ml.addColorStop(0, 'rgba(255,80,100,0.2)'); ml.addColorStop(1, 'rgba(255,80,100,0)'); x.fillStyle = ml; x.fillRect(240, 204, 240, 66);      // 床にうつる月の光
       }
     }
   };
@@ -169,15 +211,14 @@
   // 雲・カモメ・帝国の紋は、先に小さな絵にしておいて貼る（毎コマ なめらかな曲線を塗ると、窓が小さいとき、Intel の内蔵 GPU で描画が落ちて、画面が まっ黒になった。2026-12-22）
   var SPC = {};
   function sprOf(key, w, h, k, fn) { var c = SPC[key]; if (c) return c; c = SPC[key] = mk(Math.ceil(w * k), Math.ceil(h * k)); var x = c.getContext('2d'); x.scale(k, k); fn(x); return c; }
-  function clouds(F, t, n, y0, y1, sp, col, seed) {
-    var sm = F.imageSmoothingEnabled; F.imageSmoothingEnabled = true;
-    for (var i = 0; i < n; i++) (function (w) {
-      var x = ((hash(i * 13 + seed) * (W + 140) + t * sp * (0.6 + hash(i + seed) * 0.6)) % (W + 140)) - 70, y = y0 + hash(i * 29 + seed) * (y1 - y0), sw = w * 2 + 4, sh = w * 0.72 + 4;
-      F.drawImage(sprOf('c' + w.toFixed(3) + col, sw, sh, 5, function (g) {
-        g.translate(w + 2, w * 0.42 + 2); g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, w, w * 0.26, 0, 0, PI * 2); g.ellipse(w * 0.4, -w * 0.14, w * 0.5, w * 0.24, 0, 0, PI * 2); g.ellipse(-w * 0.45, 1, w * 0.4, w * 0.18, 0, 0, PI * 2); g.fill();
-      }), x - w - 2, y - w * 0.42 - 2, sw, sh);
-    })(18 + hash(i * 7 + seed) * 26);
-    F.imageSmoothingEnabled = sm;
+  var CLP = { day: ['#b4cbe8', '#ffffff', 1], dusk: ['#4a2a5c', '#c8708a', 0.8] };
+  function clouds(F, t, n, y0, y1, sp, pal, seed) {
+    var C = CLP[pal]; F.globalAlpha = C[2];
+    for (var i = 0; i < n; i++) {
+      var w = 34 + (hash(i * 7 + seed) * 4 | 0) * 16, key = 'c' + pal + w + '|' + i % 4, c = SPC[key] || (SPC[key] = R.Paint.cloud(w, Math.round(w / 7), C[0], C[1], i % 4 + 5, 0.2)), x = ((hash(i * 13 + seed) * (W + 160) + t * sp * (0.6 + hash(i + seed) * 0.6)) % (W + 160)) - 80;
+      F.drawImage(c, Math.round(x - c.width / 2), Math.round(y0 + hash(i * 29 + seed) * (y1 - y0) - 12));
+    }
+    F.globalAlpha = 1;
   }
   function gulls(F, t, n, y0, y1, seed, col) {
     col = col || '#f4f6fa'; var sm = F.imageSmoothingEnabled; F.imageSmoothingEnabled = true;
@@ -238,7 +279,7 @@
   function boats(F, t) {
     [[60, 206], [300, 210], [410, 204]].forEach(function (b, n) {
       var X = Math.round(b[0] + Math.sin(t * 0.004 + n) * 6), Y = b[1] + Math.round(Math.sin(t * 0.045 + n * 2) * 1.2);
-      F.fillStyle = '#f0f0f0'; F.fillRect(X, Y, 24, 5); F.fillStyle = '#2a4a8a'; F.fillRect(X + 2, Y + 4, 20, 2); F.fillStyle = '#d8d8d8'; F.fillRect(X + 14, Y - 6, 6, 6); F.fillStyle = '#8a8a8a'; F.fillRect(X + 6, Y - 12, 1, 12);
+      F.fillStyle = 'rgba(8,20,44,0.4)'; F.fillRect(X + 1, Y + 6, 26, 3); F.fillStyle = '#c4ccd6'; F.fillRect(X, Y, 26, 5); F.fillStyle = '#ffffff'; F.fillRect(X - 2, Y - 1, 29, 2); F.fillStyle = '#2a4a8a'; F.fillRect(X + 1, Y + 3, 24, 1); F.fillStyle = '#a03028'; F.fillRect(X + 2, Y + 5, 22, 1); F.fillStyle = '#e8ecf0'; F.fillRect(X + 13, Y - 8, 9, 7); F.fillStyle = '#ffffff'; F.fillRect(X + 12, Y - 9, 11, 1); F.fillStyle = '#4a6a90'; F.fillRect(X + 14, Y - 6, 3, 3); F.fillRect(X + 18, Y - 6, 3, 3); F.fillStyle = '#e88a30'; F.fillRect(X + 3, Y - 2, 3, 2); F.fillStyle = '#8a8a8a'; F.fillRect(X + 6, Y - 12, 1, 12);
       F.fillStyle = '#c8243a'; F.fillRect(X + 7, Y - 12 + Math.round(Math.sin(t * 0.2 + n)), 4, 2);
       F.fillStyle = 'rgba(255,255,255,0.4)'; F.fillRect(X - 3 + ((t >> 3) % 3), Y + 6, 30, 1);
     });
@@ -256,7 +297,7 @@
   var ANIM = {
     minato: {
       far: function (F, Z, t) {
-        clouds(F, t, 5, 18, 90, 0.05, 'rgba(255,255,255,0.75)', 3);
+        clouds(F, t, 6, 18, 96, 0.05, 'day', 3);
         glints(F, t, 148, 212, 46, 'rgba(255,244,214,0.85)', 1);
         gulls(F, t, 4, 60, 120, 5);
       },
@@ -269,12 +310,12 @@
       near: function (F, Z, t) { F.fillStyle = 'rgba(255,255,255,0.5)'; for (var i = 0; i < 8; i++) F.fillRect(((i * 61 + t * 0.4) % (W + 20) - 10) | 0, 221, 8, 1); }      // 岸壁に寄せる波の白
     },
     saka: {
-      far: function (F, Z, t) { clouds(F, t, 7, 14, 96, 0.07, 'rgba(255,255,255,0.82)', 7); glints(F, t, 152, 198, 36, 'rgba(255,255,255,0.7)', 4); gulls(F, t, 3, 110, 150, 9); },
+      far: function (F, Z, t) { clouds(F, t, 8, 14, 112, 0.07, 'day', 7); glints(F, t, 152, 198, 36, 'rgba(255,255,255,0.7)', 4); gulls(F, t, 3, 110, 150, 9); },
       mid: function (F, Z, t) { lamp(F, 225, 126, '#ff5a6a', 0.3 + 0.7 * (((t / 30) | 0) % 2)); },      // アンテナの先の灯り
       near: function (F, Z, t) { [30, 170, 330, 450].forEach(function (b, n) { flag(F, b, 206, 30, t, n * 1.7); }); }
     },
     dai: {
-      far: function (F, Z, t) { redMoon(F, 400, 150, 15, t, 0); twinkle(F, t, 18, 90, 4); clouds(F, t, 3, 70, 120, 0.04, 'rgba(255,160,170,0.18)', 2); },
+      far: function (F, Z, t) { redMoon(F, 400, 150, 15, t, 0); twinkle(F, t, 18, 90, 4); clouds(F, t, 6, 62, 136, 0.04, 'dusk', 2); },
       mid: function (F, Z, t) {
         crowd(F, [168, 184, 300, 316], 170, t, 0.42);
         rocket(F, 250, 170, 0.6, t, true, false); steam(F, 244, 168, t, 1, 4, '230,220,240', 26);
@@ -314,15 +355,15 @@
   function rocket(x, cx, by, s, t, core, fire) {
     x.save(); x.translate(cx, by); x.scale(s, s);
     if (fire) { for (var i = 0; i < 6; i++) { x.fillStyle = ['rgba(255,240,180,0.9)', 'rgba(255,160,80,0.8)', 'rgba(255,90,60,0.6)'][i % 3]; x.beginPath(); x.ellipse(0, 8 + i * 5 + Math.sin(t * 0.9 + i) * 2, 6 - i * 0.6, 8 + i * 2, 0, 0, PI * 2); x.fill(); } }
-    x.fillStyle = '#5a1020'; x.fillRect(-7, -70, 14, 70); x.fillStyle = '#7a1a2c'; x.fillRect(-7, -70, 5, 70);
-    x.fillStyle = '#d8a840'; x.fillRect(-8, -12, 16, 3); x.fillRect(-8, -52, 16, 2);
+    ['#4a0c1a', '#7a1a2c', '#a83446', '#8e2436', '#6c1626', '#4e0e1c', '#360814'].forEach(function (c, n) { x.fillStyle = c; x.fillRect(-7 + n * 2, -70, 2, 70); });
+    [-12, -52, -24, -66].forEach(function (y, n) { ['#8a6420', '#e8bc54', '#fff0b0', '#e0b040', '#b08430', '#8a6420', '#5e4414'].forEach(function (c, m) { x.fillStyle = c; x.fillRect(-8 + m * 2.3, y, 2.4, n < 2 ? 3 : 1); }); }); x.fillStyle = 'rgba(255,220,150,0.5)'; x.fillRect(-1, -21, 2, 7); x.fillRect(-3, -19, 6, 1);
     x.fillStyle = '#3a0a16'; x.beginPath(); x.moveTo(-7, -4); x.lineTo(-14, 4); x.lineTo(-7, 0); x.closePath(); x.fill(); x.beginPath(); x.moveTo(7, -4); x.lineTo(14, 4); x.lineTo(7, 0); x.closePath(); x.fill();
     // 光の芯のかご
     x.fillStyle = '#2a0a14'; x.fillRect(-6, -46, 12, 18);
     if (core) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(120,220,255,' + (0.7 + 0.3 * Math.sin(t * 0.2)) + ')'; x.beginPath(); x.arc(0, -37, 5, 0, PI * 2); x.fill(); x.fillStyle = 'rgba(160,240,255,0.3)'; x.beginPath(); x.arc(0, -37, 10, 0, PI * 2); x.fill(); x.restore(); }
     x.strokeStyle = '#d8a840'; x.lineWidth = 1; for (var j = -46; j <= -28; j += 6) { x.beginPath(); x.moveTo(-6, j); x.lineTo(6, j); x.stroke(); }
     x.fillStyle = '#d8a840'; x.beginPath(); x.moveTo(-7, -70); x.lineTo(0, -86); x.lineTo(7, -70); x.closePath(); x.fill();
-    x.fillStyle = '#8a1428'; x.beginPath(); x.moveTo(-5, -70); x.lineTo(0, -82); x.lineTo(5, -70); x.closePath(); x.fill();
+    x.fillStyle = '#a83446'; x.beginPath(); x.moveTo(-5, -70); x.lineTo(0, -82); x.lineTo(0, -70); x.closePath(); x.fill(); x.fillStyle = '#5a1020'; x.beginPath(); x.moveTo(5, -70); x.lineTo(0, -82); x.lineTo(0, -70); x.closePath(); x.fill();
     x.restore();
   }
   // 横から見たマンタ（左が頭。face で向き）と、乗っている咲
