@@ -1,5 +1,5 @@
 # REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
-#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえと各 CSS を差しこみ、
+#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえ・手引きをする人（3D モデル）と各 CSS を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 import io, os, re, sys
@@ -45,7 +45,13 @@ rep("rgba(38,120,170,.80)", "rgba(120,8,18,.88)")
 # --- 城の飾り ---
 rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build(); escAtmosphere.collect();\n  buildGrid();")
 # --- 描画：見張りなど、毎コマ作り直す立体 ---
-rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G);")
+rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G); escKjDraw(P, E, time, vp, eye);")
+# 手引きをする人（esc_kinji.js。2026-12-22）：城を描く前に、姿勢と自分の影
+#   仕上げで付く「奥行きの輪かく線」と「すみの影」は、この人の点（絵の不透明度を負の数で書いてある）と、となりの点には掛けない（自分の輪かく線を持っているので、二重になる）
+rep("  vec3 c = texture(uScene, uv).rgb;\n  if(uQ.w > 0.5){", "  vec4 s0 = texture(uScene, uv); vec3 c = s0.rgb;\n  if(uQ.w > 0.5){")
+rep("(1.0 - smoothstep(40.0, 150.0, zn)) * uF.y;\n", "(1.0 - smoothstep(40.0, 150.0, zn)) * uF.y;\n    if(ol > 0.0 && min(s0.a, min(min(texture(uScene, uv - ox).a, texture(uScene, uv + ox).a), min(texture(uScene, uv + oy).a, texture(uScene, uv - oy).a))) < 0.004) ol = 0.0;\n")
+rep("  float ao = texture(uAO, uv).r;\n", "  float ao = s0.a < 0.004 ? 1.0 : texture(uAO, uv).r;\n")
+rep("  if (RD.shadowDirty) renderShadow();", "  if (RD.shadowDirty) renderShadow(); escKjPre(eye, yaw, pitch, fov, w / h);")
 # 煙玉の煙：校舎の半透明のあとに、半透明の板として描く
 rep("  pass('blend');\n", "  pass('blend'); escAtmosphere.draw(vp, eye, E, time); ESC.fx(vp, eye, E, time);\n")
 # --- 方位の帯：2 倍の細かさで描き、大きい画面では広げる（esc_size.css の #cmp。2026-12-22）。小さい字（北東など）も 13px に ---
@@ -148,7 +154,7 @@ rep("b.onclick = () => { AU.on = b.dataset.snd === '1';", "b.onclick = () => { e
 def extras(*names):
     return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in names)
 
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js', 'esc_kinji_data.js', 'esc_kinji.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css', 'esc_size.css') + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:

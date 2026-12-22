@@ -44,13 +44,20 @@ function escSfx2(kind, v, pan) {
 }
 
 // ---------- 字幕（画面の下のほうに、うすく出る。音を消していても、気配が分かるように）----------
-const ESC_CAP = { el: null, T: 0 };
+const ESC_CAP = { el: null, T: 0, up: 0 };
 function escDreadUi() { const d = document.createElement('div'); d.id = 'escDread'; document.body.appendChild(d); ESC_CAP.el = d; }
 // strong = 1 … 数える声　2 … みつけた・かぞえた・帝王の声
+// strong: 1 = 大きめ　2 = 門の声など（短く、大きく）　3 = 人の言葉（長いので、折り返す）
 function escDreadCap(text, strong) {
   const e = ESC_CAP.el; if (!e) return;
-  e.textContent = text; e.className = 'on' + (strong ? ' s' + strong : '');
-  clearTimeout(ESC_CAP.T); ESC_CAP.T = setTimeout(() => { e.className = ''; }, strong === 2 ? 3400 : 2700);
+  e.textContent = text; if (strong === 3) e.innerHTML = e.innerHTML.replace(/。――/g, '。<wbr>――\u2060'); e.className = 'on' + (strong ? ' s' + strong : ''); e.style.bottom = ''; ESC_CAP.up = 0; escCapPlace();
+  clearTimeout(ESC_CAP.T); ESC_CAP.T = setTimeout(() => { e.className = ''; }, strong > 1 ? 3400 : 2700);
+}
+// 札（#toast）やひとりごと（#memo）が出ているときは、字幕をその上へよける。出ているあいだは、下げもどさない
+function escCapPlace() {
+  const e = ESC_CAP.el; if (!e || !e.classList.contains('on')) return; let t = 1e9;
+  for (const id of ['toast', 'memo']) { const q = $(id); if (q.classList.contains('on')) t = Math.min(t, q.getBoundingClientRect().top); }
+  const b = Math.round(innerHeight - t + 22); if (t < 1e9 && b > innerHeight * 0.29 && b > ESC_CAP.up) { ESC_CAP.up = b; e.style.bottom = b + 'px'; }
 }
 
 // ---------- 灯り ----------
@@ -113,7 +120,7 @@ function escAmbTick(dt, PS) {
   if (A.slit > 0) A.slit -= dt;
   if (D.out > 0) D.out -= dt;
   if (D.flT > 0) D.flT -= dt;
-  if (ESC.alert || ESC.lv >= 3 || ESC_WR.st === 'hunt' || (ESC.phase === 3 && ESC_GT.st !== 'open')) return;      // 追われているあいだは、鳴らさない
+  if (ESC.alert || ESC.lv >= 3 || ESC_WR.st === 'hunt' || (ESC.phase === 3 && ESC_GT.st !== 'open') || escKjStage()) return;      // 追われているあいだと、「あの人」の場面のあいだは、鳴らさない
   A.t -= dt; if (A.t > 0) return;
   const bell = ESC.ev & 1, rp = () => (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.55);
   A.t = bell ? 9 + Math.random() * 11 : 14 + Math.random() * 13;
@@ -327,7 +334,7 @@ function escWinchNear() {
 // 毎コマ（鍵が三つそろってから）。門をくぐりぬけたら true
 function escGateTick(dt) {
   const G = ESC_GT, low = P.y < -2;
-  if (G.st === 'open') { if (low && ((P.z > 106 && P.x > 60 && P.x < 98) || Math.hypot(P.x - 79.5, P.z - 108.5) < 5.6)) escGateDrop(); }
+  if (G.st === 'open') { if (low && !(ESC_KJ.hush > 0) && ((P.z > 106 && P.x > 60 && P.x < 98) || Math.hypot(P.x - 79.5, P.z - 108.5) < 5.6)) escGateDrop(); }
   else {
     const crank = !!keys.KeyE && !ESC.hidden && !ESC.carry && escWinchNear() !== null;
     G.cranking = crank;
@@ -424,7 +431,7 @@ function escDreadHud(g, W, H, cx, cy, R) {
     gr.addColorStop(0, 'rgba(2,2,6,0)'); gr.addColorStop(0.3, 'rgba(2,2,6,.96)'); gr.addColorStop(0.7, 'rgba(2,2,6,.96)'); gr.addColorStop(1, 'rgba(2,2,6,0)');
     g.fillStyle = gr; g.fillRect(x, cy - a, bw, a * 2);
   }
-  if (WR.st !== 'away' && WR.fade > 0.2 && WR.d < 16 && WR.dy < 4) {      // 「何か」のいる向き（壁ごしでも分かる。小地図には出ない）
+  if (!ESC.talk && WR.st !== 'away' && WR.fade > 0.2 && WR.d < 16 && WR.dy < 4) {      // 「何か」のいる向き（壁ごしでも分かる。小地図には出ない）
     const a = angD(Math.atan2(WR.x - P.x, -(WR.z - P.z)), P.yaw) - Math.PI / 2, hunt = WR.st === 'hunt', kk = hunt ? 1 : WR.aw, w = 0.1 + 0.4 * kk, RR = R * 0.86;
     const al = (0.35 + 0.65 * (1 - WR.d / 16)) * WR.fade * (Math.abs(a + Math.PI / 2) < 0.32 ? 0.3 : 1);      // 正面に見えているときは、うすく（頭に重なる）
     g.lineCap = 'round';
@@ -433,7 +440,7 @@ function escDreadHud(g, W, H, cx, cy, R) {
     g.beginPath(); g.arc(cx, cy, RR, a - w, a + w); g.stroke();
   }
   if (ESC.phase === 3 && G.st !== 'open' && P.y < -2 && Math.hypot(P.x - 79.5, P.z - 112) < 36) {      // 落とし格子の高さ
-    const u = escU(), w = 240 * u, h = 9 * u, x0 = cx - w / 2, y0 = 210 * u, f = G.gap / GT_GAP;      // 上の赤い帯のすぐ下（下のほうは、知らせや字幕と重なる）
+    const u = escU(), w = 240 * u, h = 9 * u, x0 = cx - w / 2, y0 = escGateY(u), f = G.gap / GT_GAP;      // 上の赤い帯のすぐ下（下のほうは、知らせや字幕と重なる）
     g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
     g.fillStyle = G.gap >= GT_STAND ? '#ffd24a' : G.gap >= GT_CROUCH ? '#ff8a3a' : '#c8202a'; g.fillRect(x0, y0, w * f, h);
     g.font = (13.6 * u).toFixed(1) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
@@ -441,6 +448,8 @@ function escDreadHud(g, W, H, cx, cy, R) {
     g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#ffe9dc'; g.fillText('落とし格子', x0 - 10, y0 + h / 2);
   }
 }
+// 目盛りの高さ。横長の低い画面（スマホ）では、下の札をよけて上がってきた字幕とかさならないように、少し上へ
+function escGateY(u) { return Math.min(210 * u, $('escCv').height * 0.395); }
 // 「何か」の体と、廊下の先をよぎる影（煙と同じ、半透明の板。x_escape.js の ESC.fx から）
 function escDreadFxOn() { return ESC_WR.fade > 0.01 || !!ESC_AM.ph; }
 function escDreadFx(put, eye, time) {

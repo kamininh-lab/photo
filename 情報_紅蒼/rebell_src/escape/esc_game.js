@@ -16,7 +16,7 @@ const ESC = {
   guards: [], t: 0, noiseT: 0, caughtN: 0, sayQ: [], beatT: 0, embedded: false,
   lv: 0, lvT: 0, hp: 3, ifr: 0, hitK: 0, kb: null, hidden: null, carry: null, bag: { s: 0, c: 0 }, cloakT: 0, clouds: [], bomb: null, got: [], pf: 0,
   stat: { al: 0, dn: 0, sm: 0, ck: 0, ps: 0, wr: 0, pr: 0 }, drones: [], spots: [], items: [], pass: [], lastSeen: null,      // pr = 短刀で受け流した回数（2026-12-08）
-  tk: 0, ev: 0, talk: null, p3T: 0, rushT: 0,      // tk = 話した相手（ビット）　ev = 起きた出来事（1 = 亥の刻の鐘）　p3T = 鍵が三つそろってからの秒数　rushT = 工房へ駆けつけてくるまでの知らせ
+  tk: 0, ev: 0, talk: null, p3T: 0, rushT: 0,      // tk = 話した相手（ビット）　ev = 起きた出来事（1 = 亥の刻の鐘・2 = 廊下で「あの人」を見た・4 = 倉で手を引かれた。esc_kinji.js）　p3T = 鍵が三つそろってからの秒数　rushT = 工房へ駆けつけてくるまでの知らせ
 };
 const ESC_SAVE = 'rebell_hime_escape_v1';
 // 城としての呼び名（表札・地図・現在地の表示に使う。当たり判定や部屋の区別には、もとの名前をそのまま使う）
@@ -1002,6 +1002,15 @@ function escWallAt(x, y, z) {
   }
   return wall;
 }
+// 布のかかる広さ（幅 1m・高さ 0.4〜2.2m）で、いちばん手前の壁の面までのへだたり（5mm きざみ）。escWallAt の d は 5cm きざみなので、そのまま使うと布が壁の中へ入る。壁から 10cm より出ている棚や槍立ては、数えない
+function escWallFace(x, y, z, w) {
+  let f = w.d;
+  for (let u = -0.5; u <= 0.51; u += 0.25) for (let v = 0.4; v <= 2.21; v += 0.2) {
+    const hit = s => escSolidAt(x - w.uz * u + w.ux * s, y + v, z + w.ux * u + w.uz * s); if (hit(w.d - 0.1)) continue;
+    for (let s = w.d - 0.095; s < f; s += 0.005) if (hit(s)) { f = s; break; }
+  }
+  return f;
+}
 function escPassInit() {
   ESC.pass = [];
   ESC_PASS.forEach((d, k) => {
@@ -1020,7 +1029,7 @@ function escPassInit() {
         }
         if (best) { i = best.j; wall = best.w; }
       }
-      const x = NV.x[i], y = NV.y[i], z = NV.z[i];
+      const x = NV.x[i], y = NV.y[i], z = NV.z[i]; if (wall) wall.f = escWallFace(x, y, z, wall);
       ends.push({ x, y, z, node: i, kind: wall ? 'tap' : 'grate', wall, yaw: wall ? Math.atan2(-wall.ux, wall.uz) : null, bit: 1 << (k * 2 + side) });
     }
     const p = { a: ends[0], b: ends[1], k };
@@ -1055,9 +1064,10 @@ function escPassUse(e) {
   setTimeout(() => {
     tp(o.x, o.y, o.z, o.yaw === null ? P.yaw : o.yaw); ST.room = undefined; ESC.crouch = o.kind === 'grate';
     f.classList.remove('on'); ESC.busy = false;
-    if (!ESC.passSaid) { ESC.passSaid = 1; toast('隠し通路をぬけた', '追っ手は、入ったところで見失う。見つけた通路は、小地図に金の四角で出る'); }
+    if (ESC_KJ.sc !== 2) escPassSay();           // 「あの人」に手を引かれてくぐったときは、姿が消えてから（esc_kinji.js）
   }, 450);
 }
+function escPassSay() { if (ESC.passSaid) return; ESC.passSaid = 1; toast('隠し通路をぬけた', '追っ手は、入ったところで見失う。見つけた通路は、小地図に金の四角で出る'); }
 
 // ---------- 監視ドローン ----------
 // 歩ける網の上を、宙にういて見まわる（屋内は床から 2.35m、外は 4.2m）。前の床を照らす光の輪に入りつづけると、警報を鳴らす
@@ -1191,10 +1201,11 @@ function escInvHTML() {
   return h;
 }
 function escHudSlow() {
+  escCapPlace();                                   // 字幕を、札の上へよける（esc_dread.js）
   const set = (id, html, cls) => { const e = $(id); if (!e) return; if (e._h !== html) { e._h = html; e.innerHTML = html; } if (cls !== undefined && e.className !== cls) e.className = cls; };
   set('escPhase', ESC.lv ? ESC_LV[ESC.lv].n + '<small>' + Math.max(0, Math.ceil(ESC.lvT)) + '</small>' : '', ESC.lv ? 'on l' + ESC.lv : '');
   set('escInv', escInvHTML());
-  const a = ST.started && !ST.menu && !ST.map ? escActFind() : null;
+  const a = ST.started && !ST.menu && !ST.map && !(ESC_KJ.sc === 2 && ESC_KJ.ph > 2) ? escActFind() : null;      // 倉をぬけた先で「あの人」がふり返るあいだは、案内を重ねない（E は、いつもどおりきく）
   const act = a ? a.t.replace(/^E：/, ESCT.on ? '◇　' : ESCT.padUsed ? 'X　' : 'E　') : '';
   set('escAct', act, a ? 'on' : '');
   document.body.classList.toggle('canAct', !!a);
@@ -1481,7 +1492,7 @@ function escDrawBody(time) {
     if (Math.abs(e.y - P.y) > 6 || Math.hypot(e.x - P.x, e.z - P.z) > 45) continue;
     const a = ex(e.x, e.y, e.z);
     if (e.kind === 'tap') {                                // 壁の垂れ幕（裏に穴）
-      const w = e.wall, fx = e.x + w.ux * (w.d - 0.025), fz = e.z + w.uz * (w.d - 0.025), yw = Math.atan2(w.ux, -w.uz);
+      const w = e.wall, fx = e.x + w.ux * (w.f - 0.025), fz = e.z + w.uz * (w.f - 0.025), yw = Math.atan2(w.ux, -w.uz);
       dynBox(fx, e.y + 1.3, fz, 0.55, 0.95, 0.012, yw, [92, 12, 22], a);
       dynBox(fx - w.ux * 0.008, e.y + 1.55, fz - w.uz * 0.008, 0.22, 0.26, 0.012, yw, [150, 110, 50], a);
       dynBox(fx - w.ux * 0.012, e.y + 1.55, fz - w.uz * 0.012, 0.13, 0.17, 0.012, yw, [92, 12, 22], a);
@@ -1599,7 +1610,7 @@ function escDrawGlow(time) {
     const d = Math.hypot(e.x - P.x, e.z - P.z), found = ESC.pf & e.bit; if (d > 45 || (!found && d > 7)) continue;
     const fl = 0.5 + 0.5 * Math.sin(time * 3 + e.x), c = found ? [255, 196, 90] : [Math.round(150 + 60 * fl), 70, 30];
     if (e.kind === 'tap') {
-      const w = e.wall, fx = e.x + w.ux * (w.d - 0.04), fz = e.z + w.uz * (w.d - 0.04), yw = Math.atan2(w.ux, -w.uz);
+      const w = e.wall, fx = e.x + w.ux * (w.f - 0.04), fz = e.z + w.uz * (w.f - 0.04), yw = Math.atan2(w.ux, -w.uz);
       if (found) dynBox(fx, e.y + 1.55, fz, 0.05, 0.1, 0.005, yw, c, 255);
       dynBox(fx, e.y + 0.34, fz, 0.5, 0.008, 0.004, yw, c, 255);              // すその下から、もれる光（風の通り道）
     } else {
@@ -1636,7 +1647,7 @@ ESC.eyeH = function () { return ESC.crouchK === undefined ? 1.6 : 1.6 - 0.62 * E
 ESC.speed = function (run, S) { if (ESC.busy || ESC.hidden) return 0; const v = ESC.crouch ? 1.45 : run ? S[1] : S[0]; return ESC.carry ? Math.min(v, S[0] * 0.6) : v; };
 ESC.say = function (who, text, foot) { ESC.sayQ.push([who, text, foot || '']); if (!ESC.sayT) ESC._sayNext(); };
 ESC._sayNext = function () {
-  if (ESC.talk || ST.menu || ST.map) { ESC.sayT = setTimeout(ESC._sayNext, 400); return; }      // 会話のあいだは、ひとりごとを待たせる
+  if (ESC.talk || ST.menu || ST.map || escKjStage()) { ESC.sayT = setTimeout(ESC._sayNext, 400); return; }      // 会話のあいだと、「あの人」の場面のあいだは、ひとりごとを待たせる
   const s = ESC.sayQ.shift();
   if (!s) { ESC.sayT = 0; return; }
   ESC.speaker = s[0]; memoNext = ''; speak(s[1], s[2]);
@@ -1664,7 +1675,8 @@ ESC.begin = function () {
   ESC_BL.got = ESC.phase > 0 ? 1 : 0;            // お守りの短刀：幽閉の間から始めるときは、はじまりの会話の中で手にする
   if (ESC.phase === 1 && !(ESC.ev & 1)) ESC.voiceT = 1.5;  // 印章を取った直後に閉じていても、玉座の声を届ける
   if (ESC.phase >= 2) ESC.ev |= 1;
-  escDreadReset(true);
+  if (ESC.phase === 0) ESC.ev &= ~2;             // ひとりごとから始めるときは、廊下の「あの人」も、もう一度
+  escDreadReset(true); escKjReset(true);
   ESC.orbs(); ESC.objText();
   if (ESC.phase===0 && innerWidth < innerHeight*.7) P.yaw=.16;
   if (ESC.phase > 0) toast('つづきから', '鍵 ' + ESC.phase + ' / 3　' + ESC.objLine());
@@ -1696,7 +1708,7 @@ ESC.respawn = function () {
   for (const g of ESC.guards) escResetGuard(g);
   escStealthReset();
   ESC.p3T = 0; ESC.rushT = 0;
-  escDreadReset(false);
+  escDreadReset(false); escKjReset(false);
 };
 // why = 「つかまった」のかわりに出す文（闇にのまれた、など）
 function escCaught(g, why) {
@@ -1739,7 +1751,7 @@ function escWin() {
   const o = $('escOver');
   o.className = 'on win';
   o.innerHTML = '<div class="escDawn" aria-hidden="true"></div><b>城の外へ、ぬけ出した</b>' +
-    '<span>門の外には、夜明け前の風が吹いていた。<br>扉の鍵を開けたのは、だれだったのか。――それは、まだ分からない。</span>' +
+    '<span>門の外には、夜明け前の風が吹いていた。<br>扉の鍵を開けたのは、あの人だった。――名前は、聞けなかった。</span>' +
     escWinStats() + '<button id="escEnd">' + (ESC.embedded ? '物語へもどる' : 'もう一度、はじめから') + '</button>';
   $('escEnd').onclick = ESC.finish;
 }
@@ -1785,6 +1797,7 @@ ESC.tick = function (dt) {
   ESC.crouchK = (ESC.crouchK || 0) + ((ESC.crouch ? 1 : 0) - (ESC.crouchK || 0)) * Math.min(1, dt * 9);
   if (!ESC.ready) return;
   escLight(dt);                                  // 灯りの明るさ（会話のあいだも、ゆれつづける）
+  escKjTick(dt);                                 // 扉の鍵を開けた「あの人」（esc_kinji.js。会話のあいだも動く。2026-12-22）
   // 城の外へは出られない。鍵がそろうまで、正門は結界で閉じている
   const B = ESC_BOUND;
   P.x = clamp(P.x, B.x0, B.x1); P.z = clamp(P.z, B.z0, B.z1);
@@ -1802,6 +1815,7 @@ ESC.tick = function (dt) {
   let al = 0, ms = 0;
   for (const g of ESC.guards) {
     if (escOff(g)) continue;
+    if (escKjHold(g, dt)) continue;              // 正門で「あの人」が止めている機兵（esc_kinji.js）
     if (g.late && !g.woke) {                     // 閲兵場の機兵が、ひとつ、目をさます
       g.woke = 1; escSfx('wake');
       const n = ESC.guards.filter(q => q.hunter && q.woke).length;
@@ -1863,7 +1877,7 @@ ESC.hud = function () {
   escHudBlade(g, W, H);                          // お守りの短刀（右下。ふちの暗がりより下に描く。2026-12-08）
   escHudUnder(g, W, H, cx, cy);
   escDreadHud(g, W, H, cx, cy, R);               // 冷たいふち・「何か」のいる向き・落とし格子の残り
-  for (const q of ESC.guards) {
+  if (!ESC.talk) for (const q of ESC.guards) {      // 会話のあいだは、相手の姿に重なるので描かない
     if (escOff(q)) continue;
     if (q.susp < 0.02 && q.st !== 'chase' && q.st !== 'search' && !q.hunter) continue;
     if (Math.abs(q.y - P.y) > 6 || Math.hypot(q.x - P.x, q.z - P.z) > 40) continue;
@@ -1874,7 +1888,7 @@ ESC.hud = function () {
     g.beginPath(); g.arc(cx, cy, R, a - w, a + w); g.stroke();
     if (ch) { g.fillStyle = '#ff2a2a'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('！', cx + Math.cos(a) * (R + 20), cy + Math.sin(a) * (R + 20)); }
   }
-  escHudDrones(g, cx, cy, R);
+  if (!ESC.talk) escHudDrones(g, cx, cy, R);
   escHudBladeTop(g, W, H);                       // 火花・お守りの光・「受け流す」の案内
 };
 // 小地図に、近くの見張りと目標を描く
@@ -2943,7 +2957,7 @@ ESC.draw = function (Pm, E, time, sty, G) {
     dynBox(d.px, d.py + 1.0 + Math.sin(time * 1.4 + d.bit) * 0.05, d.pz, 0.11, 0.15, 0.006, time * 0.9, [150, 215, 255], 255);
   }
   escDrawGlow(time);
-  escNpcGlow(time); escDreadGlow(time);          // 話せるしるし・「何か」の目・機兵の列の目
+  escNpcGlow(time); escDreadGlow(time); escKjGlow();      // 話せるしるし・「何か」の目・機兵の列の目
   const o = ESC_OBJ[ESC.phase];
   if (o && ESC.phase < 3 && o.px !== undefined && !ESC.won) {                    // 鍵：台の上で、ゆっくり回る
     const t = CF.calm ? 0 : time, y = o.py + 1.10 + Math.sin(t * 1.6) * .045;
@@ -3036,8 +3050,10 @@ ESC.init = function () {
   const it = document.createElement('div'); it.id = 'escIntro';
   it.innerHTML = '<u><i id="escIntroP"></i></u>';      // 題も文も出さない。細い線が伸びるだけ
   document.body.appendChild(it);
+  $('area').addEventListener('animationend', e => { if (!e.pseudoElement) $('area').classList.remove('on'); });      // 大きな題字は、出終わったら印を消す（画面を出し入れしても、出なおさない）
   escTalkInit(); escDreadUi();                     // 会話の枠（x_escape_talk.js）・寒気の字幕（x_escape_dread.js）
   escTouchInit();                                  // 指とゲームパッドの操作（esc_touch.js。2026-12-07）
+  escKjInit();                                     // 「あの人」のモデルを、少しずつ読みはじめる（esc_kinji.js。2026-12-22）
   // マウスをつかんで見まわしているときの左クリック＝お守りの短刀（つかむためのクリック・会話を進めるクリックでは振らない。window で先に受ける）
   addEventListener('mousedown', e => { if (e.button === 0 && document.pointerLockElement && !ESC.talk && !ST.menu && !ST.map) escBlade(); }, true);
   const ck2 = document.createElement('div'); ck2.id = 'escClick'; ck2.textContent = '画面をクリックすると、マウスで見まわせます（Esc で一時停止）'; hud.appendChild(ck2);

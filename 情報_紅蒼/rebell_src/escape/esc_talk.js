@@ -5,7 +5,8 @@
 //  ・E で話す。会話のあいだ、城の時間は止まる（見張りも「何か」も動かない。かかった時間にも数えない）
 //  ・相手は、名前のない人たち（書記・懺悔室の声・傷ついた兵・料理番・見習い・教練長・囚人・檻の男）と、声だけの帝王（2026-12-06 のユーザーの答え）
 //  ・主人公の札は「？？？」。相手も、名前や身分では呼ばない（あんた・お嬢さん・おまえ）
-//  ・台詞・置き場所・もらえる物は、作り手の解釈。帝王の正体や、扉の鍵を開けた「誰か」のことは、ここでは決めない
+//  ・台詞・置き場所・もらえる物は、作り手の解釈。帝王の正体は、ここでは決めない
+//  ・扉の鍵を開けた「誰か」は、2026-12-22 から姿を見せる（esc_kinji.js。3 場面で出すのは、ユーザーの答え）。城の人たちは、だれなのかを言わない
 // ============================================================
 
 // ---------- 会話の枠 ----------
@@ -37,7 +38,7 @@ function escTalkStart(o) {
   if (ESC.talk || ESC.busy || !ST.started) return false;
   ESC.busy = true; P.vx = P.vz = 0;
   ESC.talk = { o, lines: typeof o.lines === 'function' ? o.lines() : o.lines, i: -1, n: 0, lt: 0, full: '', turn: o.at ? 0.9 : 0 };
-  document.body.classList.add('escTalking');
+  document.body.classList.add('escTalking'); $('area').classList.remove('on');      // 大きな題字（棟の名前）が、会話のあとで出なおさないように
   escTalkLine();
   return true;
 }

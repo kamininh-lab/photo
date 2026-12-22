@@ -42,6 +42,8 @@ body.esc #cmp { width:340px; height:auto; }      /* 方位の帯（中身は 2 �
   body.esc #memo .mh { font-size:calc(13.6*var(--u)); }
   body.esc #escDread { font-size:calc(15*var(--u)); }
   body.esc #escDread.s1 { font-size:calc(19*var(--u)); }
+  body.esc #escDread.s2 { font-size:calc(32*var(--u)); }
+  body.esc #escDread.s3 { font-size:calc(24*var(--u)); }
   /* 会話 */
   body.esc #escTalk { width:min(calc(910*var(--u)),91vw); min-height:calc(125*var(--u)); padding:calc(24*var(--u)) calc(38*var(--u)) calc(27*var(--u)); }
   body.esc #escTalk:after { right:calc(12*var(--u)); top:calc(7*var(--u)); font-size:calc(20*var(--u)); }

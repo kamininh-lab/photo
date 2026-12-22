@@ -138,7 +138,8 @@
   #escDread.on { opacity: .82; transition: opacity .35s; }
   #escDread.s1 { font-size: 19px; letter-spacing: .5em; color: #d6e2f6; }
   #escDread.s2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: .6em; color: #f2f6ff; text-shadow: 0 0 18px rgba(150,190,255,.6), 0 2px 4px #000; }
-  #escDread.on.s1, #escDread.on.s2 { opacity: 1; }
+  #escDread.s3 { font-size: clamp(17px, 2.3vw, 24px); letter-spacing: .1em; line-height: 1.7; white-space: normal; word-break: keep-all; width: max-content; max-width: 90vw; text-align: center; text-wrap: balance; color: #f2f6ff; text-shadow: 0 0 14px rgba(150,190,255,.5), 0 2px 4px #000, 0 0 3px #000; }      /* 人の言葉（長い） */
+  #escDread.on.s1, #escDread.on.s2, #escDread.on.s3 { opacity: 1; }
   #escOver em.rk { font-size: 24px; letter-spacing: .3em; color: #ffe39a; text-shadow: 0 0 16px rgba(255,200,90,.6); }
   #escOver em.rk small { display: block; margin-top: 4px; font-size: 13px; letter-spacing: .2em; color: #e8c4b4; }
   /* 指で遊ぶとき（esc_touch.js。2026-12-07）：左がわ＝さわった所に出るスティック、右がわ＝なぞって見まわす、右下と右上＝ボタン。
