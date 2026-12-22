@@ -492,7 +492,7 @@
     burst(p.x, p.y - MID, armor ? 4 : 8, ['#ff5a6a', '#ffffff'], 3, 20, 0.1);
     R.snd('hurt');
     if (armor && c.hp > 0) { p.inv = 28; shake(2.5); return true; }
-    p.st = 'hurt'; p.stT = 0; p.hurtBig = !!big; p.flipT = 0; p.entry = false; p.vx = dir * (big ? 4.5 : 3); p.vy = big ? -4.5 : -3; p.inv = 75;
+    p.st = 'hurt'; p.stT = 0; p.ukemi = 0; p.hurtAt = G.t; p.hurtBig = !!big; p.flipT = 0; p.entry = false; p.vx = dir * (big ? 4.5 : 3); p.vy = big ? -4.5 : -3; p.inv = 75;
     if (G.S.sky) p.vx *= 0.35;      // 空のステージ: 足場が細く、下は空なので、のけぞりで足場から弾き出されないように弱める
     shake(big ? 6 : 3.5); G.flash = Math.max(G.flash, 0.25);
     G.combo = 0;
@@ -1210,7 +1210,10 @@
       else if (p.stT >= 11) { p.st = 'free'; p.dashWin = 6; p.vx = p.face * speed * 1.25; }
     } else if (p.st === 'hurt') {
       p.stT++; if (p.ground) p.vx *= 0.85;
-      if (p.stT >= 20) p.st = 'free';
+      // 受け身: 空中でやられても、ジャンプで立て直せる（二段ジャンプが残っているとき）。少し早く押したぶんも覚えておく
+      if (jumpHit) p.ukemi = 9; else if (p.ukemi > 0) p.ukemi--;
+      if (p.ukemi > 0 && !p.ground && p.jumps < 2 && p.stT >= (p.hurtBig ? 14 : 10)) { p.st = 'free'; p.ukemi = 0; p.vx *= 0.4; doJump(p); p.rose = true; G.ukemiKnow = true; text(p.x, p.y - 38, '受け身', '#7af3ff'); }      // rose = 早くボタンをはなしても、低くならない
+      else if (p.stT >= 20) { p.st = 'free'; if (p.ukemi > 0) doJump(p); p.ukemi = 0; }
     } else if (p.st === 'special') {
       p.stT++;
       if (p.spKind && p.spKind !== 'n') grav = K ? updSpecialRed(p, grav, wasGround) : updSpecialBlue(p, grav, wasGround);
@@ -1260,6 +1263,7 @@
     }
     if (grav) p.vy = Math.min(9.6, p.vy + grav);
     var vy0 = p.vy;
+    if (p.st === 'attack') holdEdge(p);
     moveBody(p);
     // ステージ端・ボス部屋
     var lo = 8, hi = G.S.len - 8;
@@ -1282,9 +1286,25 @@
     // ステージから落ちたら、その場でゲームオーバー（つづきは、最後に記録した端末から）。縦のステージでは、画面の下へ消えたら
     if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > deathY(p.x)) && G.state === 'play' && !G.bossDefeated && !(G.S.sky ? skyRescue(p) : easeRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
       p.vx = 0; p.vy = 0; p.st = 'free'; p.flipT = 0; G.combo = 0; G.cross = null;
+      G.ukemiTip = p.hurtAt > 0 && G.t - p.hurtAt < 100;      // やられて、そのまま落ちた（やり直しの始めに、受け身を知らせる）
       toast('落下…', '#ff9db8'); R.snd('hurt');
       G.state = 'gameover'; G.stateT = 0; R.bgm('gameover');
     }
+  }
+  // 攻撃の踏みこみ・飛び道具の反動では、足場のふちから落ちない（2026-12-22。小さな足場の上で攻撃すると、1 回の連続攻撃で押し出されて落ちていた）。
+  //   歩き・ジャンプ・ダッシュと、滑りこむ技（slide）・急降下は、これまでどおり出られる。跳び上がる技は、矢印を押していなければ、跳んだ足場へ戻る
+  var EDGE = 4;      // ふちに残す、体の幅
+  function foothold(x, y) {      // その高さの面に、体の幅のうちどれだけ乗っているか
+    var L = [G.plats || G.S.platRects, G.S.solids], m = 0, i, j, s;
+    for (j = 0; j < 2; j++) for (i = 0; i < L[j].length; i++) { s = L[j][i]; if (!s.gone && Math.abs(s.y - y) < 3) m = Math.max(m, Math.min(x + 5.5, s.x + s.w) - Math.max(x - 5.5, s.x)); }
+    return m;
+  }
+  function holdEdge(p) {
+    var a = p.atk, I = R.input.down, now, next;
+    if (p.ground) p.footY = p.y;
+    if (!p.vx || a.slide || a.dive || (a.kusari && a.kusari.pull) || (!p.ground && (!(a.rise || a.hopAt) || I.left || I.right))) return;
+    now = foothold(p.x, p.footY); next = foothold(p.x + p.vx, p.footY);
+    if (next < EDGE && next < now) p.vx = 0;
   }
   // 空のステージで落ちたとき: 四角のドローンが拾い上げて、画面に映っている足場へ戻す（HP を 20 使う）。
   //   画面は止まらずに進むので、撃ち落とされるたびにゲームオーバーでは厳しすぎるため。HP が足りないとき・戻せる足場がないときは false（ふつうに落下）
@@ -1352,6 +1372,10 @@
   }
   function shoot(o) { o.t = 0; G.shots.push(o); return o; }
 
+  function sameGround(a, b) {      // 2 つの x が、ひとつづきの地面の上にあるか
+    for (var g = G.S.ground, i = 0; i < g.length; i++) if (a >= g[i][0] && a <= g[i][1]) return b >= g[i][0] && b <= g[i][1];
+    return false;
+  }
   function updRobot(e) {
     var p = G.pl, dx = p.x - e.x, ad = Math.abs(dx);
     e.animT++; e.stT++;
@@ -1372,7 +1396,11 @@
         if (ad < 42 && e.cd <= 0) { e.st = 'attack'; e.stT = 0; }
         else if (ad > 34) {
           var ahead = e.x + e.face * 14;
-          e.vx = (G.S.vertical || G.S.sky || G.S.dun || G.S.deep ? e.ground && standAt(ahead, e.y) : groundAt(ahead)) ? e.face * 0.75 : 0; e.st = e.vx ? 'walk' : 'idle';
+          if (G.S.vertical || G.S.sky || G.S.dun || G.S.deep) e.vx = e.ground && standAt(ahead, e.y) ? e.face * 0.75 : 0;
+          else if (sameGround(e.x, p.x)) e.vx = groundAt(ahead) ? e.face * 0.75 : 0;
+          // 穴の向こうにいる相手は、ふちで待ちぶせしない（跳び移る先を空けておく。ふちに居たら、少し下がる）
+          else e.vx = groundAt(e.x + e.face * 48) ? e.face * 0.75 : !groundAt(e.x + e.face * 44) && groundAt(e.x - e.face * 24) ? -e.face * 0.5 : 0;
+          e.st = e.vx ? 'walk' : 'idle';
         } else { e.vx *= 0.8; e.st = 'idle'; }
       } else { e.vx *= 0.8; e.st = 'idle'; }
     }
@@ -1741,6 +1769,9 @@
     ['kurenai', 'aoi'].forEach(function (k) { var c = p.chars[k]; c.down = false; c.hp = c.max; c.sp = Math.max(c.sp, 50); });
     p.who = 'kurenai'; p.potions = Math.max(p.potions, 2);
     R.startStage(G.stageIdx, true);      // 外伝なら、startStage の soloSetup が蒼をまた「いない」にする
+    // 受け身の知らせ: 2 回まで。もう受け身をとったことがある人には出さない
+    if (G.ukemiTip && !G.ukemiKnow && (G.ukemiTold || 0) < 2) { G.ukemiTold = (G.ukemiTold || 0) + 1; toast('はじき飛ばされたら、空中でジャンプ！ ― 受け身で立て直せる', '#7af3ff'); }
+    G.ukemiTip = false; p.hurtAt = 0;
   };
   // 縦のステージのカメラ: 足もとが画面の下から 105 ドット（y = 165）に来る高さ。下の地面より下は映さず、てっぺんより上へも行かない
   function towerCam(y) { return clamp(165 - y, 0, 165 - G.S.goal[1] + 20); }
@@ -1836,11 +1867,13 @@
   // 動く足場: 2 点の間を、ゆっくり往復する。乗っていれば一緒に運ばれる
   function updMovers() {
     var M = G.movers || [], p = G.pl, i, m, ox, oy, u;
+    if (p.ground) p.mover = null;
     for (i = 0; i < M.length; i++) {
       m = M[i]; ox = m.x; oy = m.y; m.py = oy;
       u = 0.5 - 0.5 * Math.cos((G.time + m.ph) / m.per * PI * 2);
       m.x = m.x0 + m.dx * u; m.y = m.y0 + m.dy * u; m.dxl = m.x - ox;      // dxl = このフレームに動いた横の量（落とし物を運ぶ）
-      if (p.ground && !(p.drop > 0) && Math.abs(p.y - oy) < 1.6 && p.x + p.w / 2 > ox && p.x - p.w / 2 < ox + m.w) { p.x += m.x - ox; p.y = m.y; }
+      if (p.ground && !(p.drop > 0) && Math.abs(p.y - oy) < 1.6 && p.x + p.w / 2 > ox && p.x - p.w / 2 < ox + m.w) { p.x += m.x - ox; p.y = m.y; p.mover = m; }
+      else if (p.mover === m && p.st === 'attack' && p.atk.hopAt) p.x += m.x - ox;      // 足場の上で跳ぶ技を出している間も、一緒に運ばれる（足場だけが先へ動いて、落ちないように）
     }
   }
   // バネ: 踏むと高く跳ね上がる（二段ジャンプと空中ダッシュも戻る）

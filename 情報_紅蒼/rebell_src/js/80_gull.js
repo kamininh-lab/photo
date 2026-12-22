@@ -31,7 +31,7 @@
   var PI = Math.PI, W = 480, H = 270, HZ = 148, SEA = 232, PR = 9;
   var QY = SEA - 46, SAKI_K = 0.76;      // 与論港の岸壁の上の高さ（終わりの会話の窓に、二人がかくれないように高い岸壁）・咲の大きさ（本編の絵に対して）
   var SPD = 1.3, BOSS_SPD = 0.5;      // 画面が流れる速さ（ドット / コマ）。ジズと戦うあいだは、ゆっくり
-  var BOSS_X = 10800, GOALX = 12500, CKS = [8000, BOSS_X], FERRY_X = 24;      // 道のり（コースの x）。CKS = 再開の場所（嵐の芯・雷雲の下）
+  var BOSS_X = 10800, GOALX = 12500, CKS = [4800, 8000, BOSS_X], FERRY_X = 24;      // 道のり（コースの x）。CKS = 再開の場所（封鎖線の入口〔2026-12-22 に足した。前半の 100 秒を、毎回やり直さなくてよいように〕・嵐の芯・雷雲の下）
   var SEC = [
     { k: 'dawn', x: 0, name: '嵐の入口' }, { k: 'rocks', x: 2200, name: '岩の海' }, { k: 'block', x: 4800, name: '帝国の封鎖線' },
     { k: 'core', x: 8000, name: '嵐の芯' }, { k: 'boss', x: BOSS_X, name: '雷雲の下で' }
@@ -810,8 +810,7 @@
         if (Z.t % 540 === 270 && rng() < 0.5) flock(false);      // 嵐から逃げる海鳥
         if (Z.storm > 0.9 && rng() < 0.03) wet(1);      // 嵐の芯: 雨つぶが、画面にかかる
       }
-      if (ckpt < 1 && Z.cx >= CKS[0]) ckpt = 1;
-      if (ckpt < 2 && Z.cx >= CKS[1]) ckpt = 2;
+      while (ckpt < CKS.length && Z.cx >= CKS[ckpt]) ckpt++;
       if (!Z.boss && !Z.bossDone && Z.cx >= BOSS_X) startBoss();
       if (Z.bossDone && Z.clearT === 150) R.bgm('gull');      // 曲を、朝の曲へ（ステージの曲は嵐の gull_storm）
       if (Z.bossDone && Z.clearT === 200) { banner('朝の与論', '#ffe9a0', 150); say('saki', '見てください、与論島です！　白い浜と、サンゴの海……！', 130, true); }
@@ -1694,10 +1693,10 @@
       if (!fromCk) { ckpt = 0; bossTalkSeen = false; }
       if (fromCk && !ckpt && G.stg) G.stg.time = 0;
       Z = newZ();
-      if (fromCk && ckpt) {      // 再開: 嵐の芯の入口か、ジズの少し手前から
-        Z.cx = CKS[ckpt - 1] - (ckpt === 2 ? 160 : 0); Z.camX = Z.cx;
-        while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].x < Z.cx + 300) Z.ev++;
-        Z.sec = secI(Z.cx); Z.tut = 9; Z.storm = 1; Z.swA = ckpt === 1 ? 1 : 0.7; Z.day = 0.08 + 0.14 * Z.cx / BOSS_X;
+      if (fromCk && ckpt) {      // 再開: 封鎖線の入口・嵐の芯の入口・ジズの少し手前
+        Z.cx = CKS[ckpt - 1] - (ckpt === 3 ? 160 : 0); Z.camX = Z.cx;
+        while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].x < Z.cx + (ckpt === 1 ? 340 : 300)) Z.ev++;      // 封鎖線は、すぐ前のドローンを置かずに始める
+        Z.sec = secI(Z.cx); Z.tut = 9; Z.storm = ckpt === 1 ? 0.66 : 1; Z.swA = [0.4, 1, 0.7][ckpt - 1]; Z.day = 0.08 + 0.14 * Z.cx / BOSS_X;
         Z.p.sx = 140; Z.p.y = 130; Z.manta.sx = 300; Z.manta.sub = 0; Z.manta.vis = 1; Z.tev = { manta: 0, gulls: 0, ride: 0 };
       }
       for (i = 0; i < 40; i++) Z.trail.push({ x: Z.camX + Z.p.sx - 34, y: Z.p.y + 4 });
