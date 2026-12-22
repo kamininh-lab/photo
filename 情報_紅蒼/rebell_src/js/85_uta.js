@@ -349,7 +349,7 @@
       if (Z.seq === YO.kuSign) R.snd('uta_fude');      // 名
       if (Z.seq === YO.kuSeal) R.snd('uta_han');      // 落款
       if (Z.seq === YO.kuChiru) R.snd('uta_chiru');      // 句が花びらになって、月へ
-      if (Z.seq === YO.end) { Z.state = 'goal'; Z.kado.pose = 'idle'; R.bgm('moon'); if (hasTalk('yurigahama_end')) R.beginTalk('yurigahama_end', { mid: true, onEnd: clear }); else clear(); }
+      if (Z.seq === YO.end) { Z.state = 'goal'; Z.kado.pose = 'idle'; R.bgm('moon'); R.bgmPrep('umi'); if (hasTalk('yurigahama_end')) R.beginTalk('yurigahama_end', { mid: true, onEnd: clear }); else clear(); }
     } else if (Z.state === 'over') { Z.overA++; if (--Z.overT <= 0) { Z.state = 'lost'; G.state = 'gameover'; G.stateT = 0; R.bgm('gameover'); } }
   }
   function talkScene() {
@@ -360,7 +360,7 @@
       if (evDone(tk, 'hold') && !Z.evHold) { Z.evHold = true; R.snd('cross'); Z.white = 0.45; Z.gateHold = 0.32; for (var qj = 0; qj < 40; qj++) Z.fx.push({ x: 300 + (rng() - 0.5) * 70, y: 150 + (rng() - 0.5) * 16, vx: (rng() - 0.5) * 0.9, vy: 0.5 + rng() * 0.9, g: 0.01, t: 50 + rng() * 40, c: ['#8fd0ff', '#ffffff', '#bfe4ff', '#ffd0ee'][(rng() * 4) | 0] }); }      // 二人が手をつなぐ: 残りの光は、海へ帰る
       if (evDone(tk, 'petal')) Z.kado.leave = true;
       if (evDone(tk, 'ebb')) { Z.ebb = true; Z.gateOn = false; }
-      if (evDone(tk, 'rui')) Z.rui.on = !evDone(tk, 'vanish');
+      if (evDone(tk, 'rui')) { Z.rui.on = !evDone(tk, 'vanish'); if (!Z.evRui) { Z.evRui = true; R.bgm('umi'); } }      // ルイの曲「海」（会話の終わりまで）
       if (evDone(tk, 'dawn')) Z.dawnOn = true;
     }
   }

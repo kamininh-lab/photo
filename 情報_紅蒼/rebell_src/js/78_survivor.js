@@ -1490,7 +1490,7 @@
     // ほかのしるし（墨・砲弾）
     Z.marks.forEach(function (m) { if (m.k === 'ink' && m.t === m.T) { Z.inks.push({ x: m.x, y: m.y, r: m.r, t: 0, life: 300 }); spark(m.x, m.y, 10, ['#1a1030', '#4a3a6a'], 1.6); R.snd('land'); once('ink', 'aoi', '墨の上は、足がとられる……。よけて！', 120); } });
   }
-  function goal() { Z.gems.forEach(function (g) { if (Z.motes.length < 300) Z.motes.push({ x: g.x, y: g.y, t: 0, tx: g.x + (rng() - 0.5) * 30, ty: g.y - 120, sp: 1.2 }); }); Z.gems = []; Z.state = 'goal'; Z.goalT = 0; Z.shots = []; Z.marks = Z.marks.filter(function (m) { return m.k !== 'shell'; }); R.snd('finish'); }
+  function goal() { Z.gems.forEach(function (g) { if (Z.motes.length < 300) Z.motes.push({ x: g.x, y: g.y, t: 0, tx: g.x + (rng() - 0.5) * 30, ty: g.y - 120, sp: 1.2 }); }); Z.gems = []; Z.state = 'goal'; Z.goalT = 0; Z.shots = []; Z.marks = Z.marks.filter(function (m) { return m.k !== 'shell'; }); R.snd('finish'); R.bgmPrep('umi'); }
   function clear() { G.state = 'clear'; G.stateT = 0; R.bgm('clear'); }
   function cam() {
     var tx = Z.x - W / 2 + Z.ax * 14, ty = Z.y - 10 - H / 2 + Z.ay * 12;
@@ -2233,7 +2233,7 @@
       var B = Z.boss;
       if (B && B.dead) { B.deadT++; B.sink = Math.min(1, B.deadT / 160); bossParts(); updFw(); }
       if (evDone(tk, 'light') && t % 3 === 0) Z.motes.push({ x: (B ? B.x : Z.x) + (rng() - 0.5) * 200, y: SEA * T + 10 + rng() * 60, t: 0, tx: (B ? B.x : Z.x) + (rng() - 0.5) * 120, ty: Z.camY - 40, sp: 1.6 });
-      if (evDone(tk, 'rui') && !Z.rui) { Z.rui = { x: clamp(Z.x + 50, 20 * T, 85 * T), y: SEA * T + 28, a: 0, face: -1 }; R.snd('seal'); }
+      if (evDone(tk, 'rui') && !Z.rui) { Z.rui = { x: clamp(Z.x + 50, 20 * T, 85 * T), y: SEA * T + 28, a: 0, face: -1 }; R.snd('seal'); R.bgm('umi'); }      // ルイの曲「海」（会話の終わりまで）
       if (Z.rui) { if (!evDone(tk, 'vanish')) Z.rui.a = Math.min(1, Z.rui.a + 0.02); else { if (!Z.ev.vanish) { Z.ev.vanish = 1; for (i = 0; i < 30; i++) Z.fx.push({ x: Z.rui.x + (rng() - 0.5) * 16, y: Z.rui.y - rng() * 40, vx: (rng() - 0.5) * 1.6, vy: -0.4 - rng() * 1.2, t: 50, c: ['#ffd0e8', '#ffffff', '#bfe4ff'][i % 3] }); } Z.rui.a = Math.max(0, Z.rui.a - 0.03); } }
       if (evDone(tk, 'name') && !Z.ev.name) { Z.ev.name = 1; Z.flash = 0.5; R.snd('mirror'); ring(Z.rui ? Z.rui.x : Z.x, Z.rui ? Z.rui.y - 16 : Z.y, 60, '#8fd0ff', 30); }
       if (evDone(tk, 'honoka') && !Z.hon) Z.hon = { x: Z.x - 170, y: Z.y + 6, face: 1, mode: 'walk', t: 0 };

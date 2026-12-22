@@ -274,6 +274,7 @@
   // 音（Codex 担当のモジュール）への安全な窓口
   R.snd = function (name, opt) { try { if (window.REBELL_AUDIO) window.REBELL_AUDIO.sfx(name, opt); } catch (e) { } };
   R.bgm = function (name) { try { if (window.REBELL_AUDIO) { if (name) window.REBELL_AUDIO.playBgm(name); else window.REBELL_AUDIO.stopBgm(); } } catch (e) { } };
+  R.bgmPrep = function (name) { try { if (window.REBELL_AUDIO && window.REBELL_AUDIO.prepBgm) window.REBELL_AUDIO.prepBgm(name); } catch (e) { } };      // もうすぐ鳴らす長い録音の曲を、先に開いておく
   R.onGesture = function () { try { if (window.REBELL_AUDIO) window.REBELL_AUDIO.init(); } catch (e) { } };
   // バイクのエンジンと風の音（レース。on = 0〜1、0 で止める。spd = 速さ、boost = ターボ・加速板）。毎フレーム呼んでよい
   R.engine = function (on, spd, boost) { try { var A = window.REBELL_AUDIO; if (A && A.setEngine) A.setEngine(on, spd || 0, boost || 0); } catch (e) { } };

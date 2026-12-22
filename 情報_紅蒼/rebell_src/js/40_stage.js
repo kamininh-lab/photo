@@ -324,7 +324,8 @@
       //   会話は ohama（スタートの前。夕方の浜 → ほのかが眠る → 夜、青い月が昇って、名前を明かさない少女（月詠 ルイ。話し手 rui、札は「？？？」）が水の上に現れる）と
       //   ohama_end（岬の祭壇。追ってきた機兵を、少女が満ち潮でのみこんで、花びらになって消える）。どちらも R.Tide が出す
       //   2026-12-04 の作りこみ: 沖の遺跡のあとに、軽石の入り江・月影の洞（鏡と月の光）・星の海・月の譜の祭壇と、古い碑文を足した（中身は私の解釈。75_tide.js の頭に説明）
-      id: 'ohama', ch: 3, shooter: 'tide', title: '第2話　大浜海岸　青い月の汀', sub: 'STAGE 2  -  OHAMA BEACH : TIDE OF THE BLUE MOON', bgm: 'moon', len: 480,
+      //   曲は、ユーザーの録音「海」（2026-12-23 の要望「月詠ルイが出てくるステージに、下記のBGMを追加」。09_bgm_umi.js）。はじめの会話から終わりの会話まで。古仁屋と百合ヶ浜では、ルイが現れた所から（78_survivor.js・85_uta.js）
+      id: 'ohama', ch: 3, shooter: 'tide', title: '第2話　大浜海岸　青い月の汀', sub: 'STAGE 2  -  OHAMA BEACH : TIDE OF THE BLUE MOON', bgm: 'umi', len: 480,
       talk: 'ohama', ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, GY, 10]
     },
     {

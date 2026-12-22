@@ -37,7 +37,7 @@
         '81 - - 77 - 74 - -|77 - 76 - 72 - 69 -|' +
         '71 - 76 - 80 - 83 -|80 - 76 - 71 - - -')
     },
-    // 第3章 第2話（大浜海岸。75_tide.js）の曲「月の汀」。ニ短調のゆっくりした曲で、タイトルと同じ静かな鳴らし方（arrange の title の枝）
+    // 静かな月の場面の曲「月の汀」（第3章 第2話 大浜海岸のために作った。2026-12-23 から、大浜海岸は録音の曲「海」= 09_bgm_umi.js）。ニ短調のゆっくりした曲で、タイトルと同じ静かな鳴らし方（arrange の title の枝）
     moon: {
       bpm: 76, loop: true,
       harmony: chords('50,53,57|46,50,53|48,53,57|48,52,55|' +
@@ -267,24 +267,37 @@
   };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
-  // 録音の曲を、音の部品ができたときに一度だけデコードしておく
+  // 録音の曲を、音の部品ができたときに一度だけデコードしておく。
+  // file.lazy の長い曲（「海」は 2 分半で、開くと 50MB ほど）は、鳴らすとき（か prepBgm()）に初めて開き、ほかの曲に替わって 1 分たったら手放す
   function loadFiles(ac) {
-    Object.keys(scores).forEach(name => {
-      const f = scores[name].file;
-      if (!f || !f.src || f.ctx === ac) return;
-      f.ctx = ac; f.buf = null;
-      try {
-        const bin = atob(f.src.slice(f.src.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const done = safe(buf => {
-          if (ctx !== ac || f.ctx !== ac) return;
-          f.buf = buf;
-          if (current && current.name === name && !current.src && !current.retiring) startFile(current);
-        });
-        const p = ac.decodeAudioData(bytes.buffer, done, () => {});
-        if (p && p.catch) p.catch(() => {});
-      } catch (_) {}
-    });
+    Object.keys(scores).forEach(name => { if (scores[name].file && !scores[name].file.lazy) loadFile(ac, name); });
+  }
+  function loadFile(ac, name) {
+    const f = scores[name].file;
+    if (!f || !f.src || f.ctx === ac) return;
+    f.ctx = ac; f.buf = null;
+    try {
+      const bin = atob(f.src.slice(f.src.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const done = safe(buf => {
+        if (ctx !== ac || f.ctx !== ac) return;
+        f.buf = buf;
+        if (current && current.name === name && !current.src && !current.retiring) startFile(current);
+      });
+      const p = ac.decodeAudioData(bytes.buffer, done, () => {});
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
+  }
+  function dropLater(name, ms) {
+    const f = scores[name] && scores[name].file;
+    if (!f || !f.lazy) return;
+    clearTimeout(f.drop);
+    f.drop = setTimeout(() => { if (wanted !== name && !(current && current.name === name)) { f.ctx = null; f.buf = null; } }, ms);
+  }
+  // もうすぐ鳴らす曲を、先に開いておく（会話の途中で替わる曲が、間をおかずに鳴るように）
+  function prepBgm(name) {
+    if (!ctx || !Object.prototype.hasOwnProperty.call(scores, name) || !scores[name].file) return;
+    loadFile(ctx, name); dropLater(name, 300000);      // 会話をゆっくり読んでも残っているように、5 分
   }
 
   // 録音の曲を鳴らす。頭から流し、そのあとは loopStart〜loopEnd をくり返す。止めるのは retire()（ほかの音と同じ）
@@ -308,7 +321,9 @@
       record = { source, end: Infinity, clean };
       voices.add(record); g.voices.add(record); g.src = record;
       source.onended = clean;
-      const now = ctx.currentTime, e = now - g.start;     // デコードが遅れたときは、拍がずれないよう途中から
+      const now = ctx.currentTime;
+      if (f.lazy && now > g.start) g.start = now;         // 長い曲は、開くのを待ってから、頭から鳴らす（重ね音が無いので、拍を合わせる相手がいない）
+      const e = now - g.start;                            // デコードが遅れたときは、拍がずれないよう途中から
       if (e <= 0) source.start(g.start);
       else source.start(now, e < f.loopEnd ? e : f.loopStart + (e - f.loopStart) % (f.loopEnd - f.loopStart));
     } catch (_) { clean(); }
@@ -328,6 +343,7 @@
   function retire(group, seconds) {
     if (!group || group.retiring) return;
     group.retiring = true;
+    dropLater(group.name, 60000);
     ramp(group.bus.gain, 0, seconds);
     const end = ctx.currentTime + Math.max(0.005, seconds) + 0.015;
     for (const v of group.voices) {
@@ -869,6 +885,7 @@
 
   function arrange(g, index, t) {
     if (!g.score.loop) { jingle(g, index, t); return; }
+    if (g.score.file && !g.score.harmony) return;     // 譜の無い録音の曲（「海」）: 重ね音もしない
     const s = index % 256, bar = Math.floor(s / 16), beat = s % 16;
     const b = bar >= 8, chord = g.score.harmony[bar], root = chord[0];
     const eighth = 60 / g.score.bpm / 2, barTime = eighth * 8;
@@ -1020,7 +1037,7 @@
       }
       if (current) retire(current, 0.22);
       current = next;
-      if (score.file) startFile(next);
+      if (score.file) { loadFile(ctx, name); startFile(next); }
     } catch (error) {
       disconnect(bus);
       throw error;
@@ -1474,6 +1491,7 @@
   window.REBELL_AUDIO = Object.freeze({
     init: safe(init),
     playBgm: safe(playBgm),
+    prepBgm: safe(prepBgm),
     stopBgm: safe(stopBgm),
     sfx: safe(sfx),
     setHeat: safe(setHeat),
