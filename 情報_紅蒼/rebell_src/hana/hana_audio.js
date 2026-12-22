@@ -70,6 +70,18 @@ var HanaAudio = (function () {
   }
   function mute(b) { muted = !!b; try { if (master) master.gain.value = muted ? 0 : 0.5; } catch (e) { } }
   function unlock() { try { if (ctx() && ac.state === 'suspended') ac.resume(); } catch (e) { } }
-  return { sfx: sfx, bgm: bgm, mute: mute, unlock: unlock, playing: function () { return !!bgmTimer; } };
+  // 役の主題を都節の音階で鳴らす。上の音域へも同じ音程で折り返す。
+  function role(notes,quick) {
+    try {
+      if(muted || !ctx())return;
+      var t=ac.currentTime+.01, pace=quick ? .056 : .094;
+      pluck(D4/2,t,.23,.64); noise(t,.13,.22,700);
+      notes.forEach(function(n,i){
+        var f=D4*SC[n%5]*Math.pow(2,Math.floor(n/5));
+        pluck(f,t+i*pace,.16,i===notes.length-1?1.14:.55);
+      });
+    } catch(e) { }
+  }
+  return { role:role, sfx: sfx, bgm: bgm, mute: mute, unlock: unlock, playing: function () { return !!bgmTimer; } };
 })();
 if (typeof module !== 'undefined') module.exports = HanaAudio;

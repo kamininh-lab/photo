@@ -87,9 +87,11 @@
     return t1 + hold + t2 + 0.14;
   }
   function apply(e) {
+    if(speed && startRole(e))return;
     var d = 0.2, i, from, deck = [L.deck[0], L.deck[1], L.CS], rev = [L.reveal[0], L.reveal[1], L.CS], y;
     switch (e.type) {
       case 'deal':
+        roleShown=[{},{}];roleClip=null;
         D = { hand: e.hand.slice(), foe: e.foeHand, slots: [], cap: [[], []], deck: e.deck, pend: null, round: e.round, dealer: e.dealer, koi: [0, 0], pts: m.pts.slice() };
         for (i = 0; i < 16; i++) D.slots.push(null);
         e.field.forEach(function (c, k) { D.slots[4 + k] = c; });      // まん中の 4 列に
@@ -181,7 +183,7 @@
 
   // ---------------------------------------------------------------- 進行
   function begin() {
-    evq = []; wait = 0; fly = []; timers = []; D = null; m = null; S.sum = null; S.say = null; S.banner = null; S.cut = null; S.fx = null; S.cap = null; S.menu = null;
+    roleClip=null; evq = []; wait = 0; fly = []; timers = []; D = null; m = null; S.sum = null; S.say = null; S.banner = null; S.cut = null; S.fx = null; S.cap = null; S.menu = null;
     S.named = knowsName();
     talk(S.named ? T.meetNamed : hasMet() ? T.meetAgain : T.meet, function () {
       if (save.howto) { startMatch(); return; }
@@ -218,7 +220,7 @@
   function leave(event) { send(event); if (!EMBED && !quiet) location.href = 'index.html'; }
 
   // ---------------------------------------------------------------- メニュー
-  var MENU = [['つづける', function () { closeMenu(); }], ['役の一覧', function () { S.menu = 'yaku'; S.sel = 0; }], ['遊び方', function () { S.menu = 'howto'; S.page = 0; S.sel = 1; }],
+  var MENU = [['つづける', function () { closeMenu(); }], ['役の一覧・花札絵巻', function () { S.menu = 'yaku'; S.sel = 0; }], ['遊び方', function () { S.menu = 'howto'; S.page = 0; S.sel = 1; }],
     ['札の印：', function () { S.aid = !S.aid; }], ['マップへ戻る', function () { leave('quit'); }], ['タイトルに戻る', function () { leave('title'); }]];
   MENU.splice(4,0,['演出速度　',function(){
     quick=!quick;
@@ -228,6 +230,9 @@
   function openMenu() { if (S.menu || S.scene === 'load' || S.scene === 'cards') return; S.selKeep = S.sel; S.menu = 'menu'; S.sel = 0; A.sfx('ok'); }
   function closeMenu() { S.menu = null; S.sel = S.selKeep; A.sfx('back'); }
   function back() {
+    if(S.menu==='sample'||S.menu==='album'){
+      S.sel=S.menu==='sample'?sampleClip.index:12;S.menu='yaku';A.sfx('back');return;
+    }
     if (S.menu === 'replay') { S.menu='menu'; S.sel=5; A.sfx('back'); return; }
     if (S.menu === 'compare') { closeMenu(); return; }
     if (S.menu === 'menu') closeMenu(); else if (S.menu) { S.menu = 'menu'; S.sel = 0; A.sfx('back'); }
@@ -240,6 +245,7 @@
     if (quick && S.scene === 'play' && !S.menu) dt *= 1.75;
     S.t += dt;
     if (S.menu) {
+      if(S.menu==='sample') sampleClip.t=Math.min(sampleClip.dur*.88,sampleClip.t+dt);
       if(S.menu==='replay'){
         if(reel[replayIndex][1]==='pair' && replayTime<HIT_TIME && replayTime+dt>=HIT_TIME) A.sfx('clash');
         replayTime+=dt;
@@ -251,6 +257,7 @@
     S.motT += dt; if (S.mot !== 0 && !S.motHold && S.motT > 1.25) S.mot = 0;
     if (S.say && (S.say.t += dt) > 2.4) S.say = null;
     if (S.banner && (S.banner.t += dt) > S.banner.dur) S.banner = null;
+    if(roleClip && (roleClip.t+=dt)>=roleClip.dur) roleClip=null;
     if (S.cut && (S.cut.t += dt) > 1.5) S.cut = null;
     if (S.fx && (S.fx.t += dt) > 0.9) S.fx = null;
     if (S.cap) S.cap.t += dt;
@@ -289,8 +296,12 @@
   function press(k) {
     var nav = hits.filter(function (h) { return h.nav >= 0; });
     finger = false;
+    if(k==='ok' && roleClip && !S.menu){skipRole();return;}
     if (k === 'compare') { if(S.menu==='compare') closeMenu(); else compare(); }
     else if (k === 'menu') { if (S.menu) closeMenu(); else openMenu(); }
+    else if (S.menu==='yaku' && (k==='up'||k==='down')){
+      S.sel=(S.sel+(k==='up'?12:2))%14;A.sfx('cursor');
+    }
     else if (k === 'left' || k === 'up') { if (nav.length) { S.sel = (Math.min(S.sel, nav.length - 1) + nav.length - 1) % nav.length; A.sfx('cursor'); } }
     else if (k === 'right' || k === 'down') { if (nav.length) { S.sel = (Math.min(S.sel, nav.length - 1) + 1) % nav.length; A.sfx('cursor'); } }
     else if (k === 'ok') { if (nav.length) { hits = []; nav[Math.min(S.sel, nav.length - 1)].fn(); } else if (S.scene === 'talk') talkOK(); }
@@ -861,19 +872,286 @@
   var YAKU = [['五光', '10文', [0, 8, 28, 40, 44], ''], ['四光', '8文', [0, 8, 28, 44], '柳をのぞく光 4 枚'], ['雨四光', '7文', [40], '柳をふくむ光 4 枚'], ['三光', '5文', [0, 8, 28], '柳をのぞく光 3 枚'],
     ['猪鹿蝶', '5文', [24, 36, 20], ''], ['赤短', '5文', [1, 5, 9], ''], ['青短', '5文', [21, 33, 37], ''], ['花見で一杯', '5文', [8, 32], ''], ['月見で一杯', '5文', [28, 32], ''],
     ['タネ', '1文〜', [4, 12, 16], '5 枚で 1 文。1 枚ふえるごとに +1'], ['タン', '1文〜', [13, 17, 25], '5 枚で 1 文。1 枚ふえるごとに +1'], ['カス', '1文〜', [2, 6, 10], '10 枚で 1 文。1 枚ふえるごとに +1']];
+  // 役成立。役の種類と増えた文数を記録し、上がりの通知では二重に見せない。
+  var roleStyles={
+    goko:['#783214','#ffe390',2.35,[0,2,3,4,5,7,10]],
+    shiko:['#422067','#ffccfa',2,[5,3,5,7,8,10]],
+    ameshiko:['#193667','#88e9ff',2,[0,1,4,3,7]],
+    sanko:['#76263e','#ffb080',1.85,[0,3,5,8]],
+    inoshikacho:['#663422','#ffad56',2,[0,0,3,3,5,7]],
+    akatan:['#85122b','#ff9180',1.75,[0,2,3,7]],
+    aotan:['#153f90','#82eaff',1.75,[7,5,3,5]],
+    hanami:['#83294b','#ffb3d0',1.95,[5,7,5,3,4,5]],
+    tsukimi:['#133461','#e6dcaf',1.95,[8,5,3,0,5]],
+    tane:['#13564b','#92edbb',1.55,[3,2,0,3]],
+    tan:['#643258','#ffc4a0',1.55,[0,1,3,4,5]],
+    kasu:['#23505a','#b5efe7',1.55,[0,2,0,5]]
+  };
+  var roleShown, roleClip=null, sampleClip=null, month=0;
+  function makeClip(q,cards,who,combo){
+    return {key:q.key,name:q.name,pts:q.pts,cards:cards,who:who,combo:combo,t:0,dur:roleStyles[q.key][2]*(combo ? .82 : 1)};
+  }
+  function startRole(e){
+    var p=e.type==='yaku'?1:0,list=[];
+    if(e.type==='askKoi'||e.type==='yaku') list=e.yaku.list;
+    else if(e.type==='roundEnd' && e.result.winner>=0){p=e.result.winner;list=e.result.yaku;}
+    else return false;
+    var added=list.filter(function(q){return q.pts>(roleShown[p][q.key]||0);});
+    if(!added.length)return false;
+    var q=added[0];roleShown[p][q.key]=q.pts;
+    evq.unshift(e);
+    roleClip=makeClip(q,madeCards(q,p),p?foeName(true):'紅と蒼',added.length>1);
+    A.role(roleStyles[q.key][3],quick);
+    wait=roleClip.dur; S.mode='anim';
+    return true;
+  }
+  function skipRole(){
+    if(roleClip && roleClip.t>.25){roleClip=null;wait=0;hits=[];}
+  }
+
+  // 役ごとの舞台。星、円光、雨、枝、短冊を札の後ろに重ねる。
+  function roleBackdrop(key,t,accent) {
+    var pi=Math.PI,i,j,x,y,r,k,h;
+    function line(points,color,width){
+      g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(points[0],points[1]);
+      for(var z=2;z<points.length;z+=2)g.lineTo(points[z],points[z+1]);g.stroke();
+    }
+    function circle(x,y,r,col,w){
+      g.beginPath();g.arc(x,y,r,0,pi*2);
+      if(w){g.lineWidth=w;g.strokeStyle=col;g.stroke();}else{g.fillStyle=col;g.fill();}
+    }
+    function rays(n,bloom){
+      g.save();g.translate(960,458);g.rotate(t*.36);g.fillStyle=bloom;
+      for(var a=0;a<n;a++){
+        g.rotate(2*pi/n);g.beginPath();g.moveTo(0,0);g.lineTo(-10,1240);g.lineTo(15+(a%4)*12,1240);g.fill();
+      }g.restore();
+    }
+    function stars(n){
+      for(var a=0;a<n;a++){
+        var x=(79*a+31*a*a)%1920,y=(a*183+110-t*200%1080+1080)%1080;
+        var s=1+Math.pow(.5+.5*Math.sin(29*a+6*t),6)*8;
+        g.fillStyle=accent;g.fillRect(x-s,y-1,2*s,2);g.fillRect(x-1,y-s,2,2*s);
+      }
+    }
+    function flurry(n,leaf){
+      for(var a=0;a<n;a++){
+        var x=(a*217+t*(470-a*4))%2090-70,y=(a*137+550*t+60*Math.sin(a+t*7))%1150-40;
+        g.save();g.translate(x,y);g.rotate(a+t*4);
+        g.scale(.4+(a%7)/6,.4+.9*Math.abs(Math.sin(a+7*t)));
+        if(leaf){
+          g.fillStyle=['#f7c55a','#ce3d17','#ff781c'][a%3];
+          g.beginPath();
+          for(var z=0;z<14;z++){
+            var rad=z%2?6:15,angle=z*pi/7;g.lineTo(rad*Math.cos(angle),rad*Math.sin(angle));
+          }g.fill();line([0,0,-16,8],'#e49e4a',1.8);
+        }else{
+          g.fillStyle=a%3?'#ffb3cc':'#fff2da';g.beginPath();g.moveTo(-15,0);
+          g.quadraticCurveTo(0,-14,15,-4);g.lineTo(9,0);g.lineTo(15,4);g.quadraticCurveTo(0,14,-15,0);g.fill();
+        }g.restore();
+      }
+    }
+    function silk(j,col,side){
+      g.save();g.translate(960,460);g.rotate(side*(.34+j*.12));
+      var amp=56+j*22,dy=70*j+35*Math.sin(t*8+j);
+      g.beginPath();
+      g.moveTo(-1340,dy); g.bezierCurveTo(-290,dy-5*amp,130,dy+amp*4,1340,dy-amp);
+      g.lineTo(1340,dy-amp+72);g.bezierCurveTo(130,dy+amp*4+72,-290,dy-5*amp+72,-1340,dy+72);
+      g.closePath();g.fillStyle=col;g.fill();g.strokeStyle='#f5cf8cb0';g.lineWidth=3;g.stroke();g.restore();
+    }
+    g.save();
+    if(key==='goko'){
+      rays(75,'#ffcb593d');
+      for(i=0;i<5;i++){
+        var angle=i*2*pi/5+t*.36;
+        circle(960+242*Math.cos(angle),458+242*Math.sin(angle),302,'#ffdc7890',5);
+      }
+      for(i=0;i<4;i++)circle(960,458,530+12*i,'#ffde8b9c',i===2?5:2);
+      stars(150);
+    }else if(key==='shiko'){
+      for(i=0;i<8;i++){
+        r=330+76*i+60*t;
+        line([960,460-r,960+r*1.43,460,960,460+r,960-r*1.43,460,960,460-r],'#ffc6ef77',i%2?2:7);
+      }
+      for(i=0;i<4;i++){
+        x=492+312*i;g.fillStyle='#ffc6ff21';g.fillRect(x-42,0,84,H);line([x,0,x,H],'#fff4dc8c',4);
+      }stars(91);
+    }else if(key==='ameshiko'){
+      for(i=0;i<170;i++){
+        x=(i*193+2230-500*t)%2140;y=(i*83+2250*t)%1240-90;
+        line([x,y,x-17,y+68],'#9ad7ff75',1+i%3);
+      }
+      for(i=0;i<2;i++){
+        g.save();if(i){g.translate(W,H);g.rotate(pi);}
+        g.shadowColor='#58b7ff';g.shadowBlur=24;
+        var bolt=[690,0,337,232,428,233,120,542,264,504,53,911,349,428,225,460,528,187,447,195];
+        g.fillStyle='#d1f6ff';g.beginPath();
+        for(j=0;j<bolt.length;j+=2)g.lineTo(bolt[j]+27*Math.sin(t*4+j),bolt[j+1]);g.fill();g.restore();
+      }
+    }else if(key==='sanko'){
+      rays(29,'#ffaf7024');
+      for(i=0;i<3;i++){
+        x=960+(i-1)*(405+t*46);
+        circle(x,448,273,'#ff774823');circle(x,448,273,'#ffd2a9',6);circle(x,448,286,'#fb8c6999',3);
+      }stars(66);
+    }else if(key==='tsukimi'){
+      stars(78);
+      g.save();g.shadowBlur=85;g.shadowColor='#ffdd81';circle(1410,407-100*t,215,'#fbe3a3');g.restore();
+      circle(1370,353-100*t,58,'#ffeec0');circle(1500,425-100*t,34,'#e7c787');
+      for(i=0;i<155;i++){
+        x=(i*179)%W;y=599+i%47*11;
+        g.fillStyle=Math.abs(x-1410)<205?'#e9cb838a':'#79c4ff45';g.fillRect(x+30*Math.sin(i+t*11),y,33+i%111,3);
+      }
+      for(i=0;i<16;i++){
+        x=30+22*i; y=345+(i*153)%350;
+        g.strokeStyle='#ecd9a2';g.lineWidth=3;g.beginPath();g.moveTo(x+44,975);g.quadraticCurveTo(x+37,y+50,x-47,y);g.stroke();
+        for(j=0;j<11;j++)line([x-47+j*5,y+j*4,x-73+j*5,y+5+j*4],'#ffda85',4);
+      }
+    }else if(key==='hanami'){
+      for(k=0;k<2;k++){
+        g.save();if(k){g.translate(W,0);g.scale(-1,1);}
+        line([0,523,76,314,258,222,357,76,594,0],'#200d26',32);
+        line([36,349,233,128,521,91,772,-26],'#341332',16);
+        for(i=0;i<62;i++){
+          x=i*73%722; y=385*Math.exp(-x/304)+Math.sin(i*9)*100-63;
+          crest(g,x,y,(14+i%33)*Math.min(1,.44+2*t),['#ffadb7','#ed7997','#ffdcd5'][i%3]);
+        }g.restore();
+      }flurry(85,false);
+    }else if(key==='inoshikacho'){
+      flurry(57,true);
+      for(i=0;i<12;i++){
+        x=960+(i%2?1:-1)*(617+237*Math.sin(i+3*t));y=367+257*Math.cos(17*i+t*5);
+        g.save();g.translate(x,y);g.rotate(.5*Math.sin(i+t*6));g.scale(.26+Math.abs(Math.cos(i+t*19)),1);
+        for(j=-1;j<=1;j+=2){
+          g.fillStyle=i%2?'#ffd569':'#ffeccc';g.strokeStyle='#311222';g.lineWidth=4;
+          g.beginPath();g.ellipse(19*j,-11,26,15,-.84*j,0,2*pi);g.fill();g.stroke();circle(11*j,14,11,'#f59b33');
+        }g.restore();
+      }
+    }else if(key==='akatan'){
+      for(i=-2;i<=2;i++)silk(i,i%2?'#b40d28':'#ed3041',-1);flurry(38,false);
+    }else if(key==='aotan'){
+      for(i=0;i<16;i++)circle(i*142,833+42*Math.sin(i+t*9),310,'#8feaff42',6);
+      for(i=-2;i<=2;i++)silk(i,i%2?'#193caa':'#228acf',1);stars(85);
+    }else if(key==='tane'){
+      for(i=0;i<25;i++){
+        x=(i*527+780*t)%2140-110;y=195+(i*147)%720+64*Math.sin(t*5+i);
+        h=53*Math.sin(i+t*14);g.save();g.translate(x,y);g.scale(.46+i%5*.19,.46+i%5*.19);
+        g.beginPath();g.moveTo(-90,h);g.quadraticCurveTo(-20,h-22,0,0);g.quadraticCurveTo(37,h-23,90,h);
+        g.quadraticCurveTo(40,h-2,0,22);g.fillStyle='#daf8dca0';g.fill();g.restore();
+      }stars(48);
+    }else if(key==='tan'){
+      for(i=0;i<19;i++){
+        g.save();g.translate(i*115,0);g.rotate(.07+.105*Math.sin(i+t*6));
+        h=300+i*187%632;g.fillStyle=['#da254e','#2948ac','#bd4851'][i%3];
+        g.fillRect(-29,-30,58,h);g.strokeStyle='#ffe29d';g.lineWidth=2;g.strokeRect(-26,-30,52,h-4);g.restore();
+      }stars(65);
+    }else{
+      for(i=0;i<7;i++)for(j=0;j<10;j++)for(k=0;k<4;k++){
+        g.strokeStyle='#91e5db51';g.lineWidth=3;g.beginPath();
+        g.arc(j*230+(i%2)*115,365+i*122+60*Math.sin(t*5+i),114-k*14,pi,2*pi);g.stroke();
+      }
+      for(i=0;i<119;i++){
+        g.save();g.translate((i*299+440*t)%W,(i*177+790*t)%H);g.rotate(i+t*6);
+        g.fillStyle=['#e97e60','#efd598','#a2e0dc'][i%3];g.fillRect(-8,-13,16,26);g.restore();
+      }
+    }
+    g.restore();
+  }
+  function drawRole(c,preview){
+    var key=c.key,style=roleStyles[key],n=c.cards.length,progress=clamp(c.t/c.dur);
+    var t=reduced ? .63 : progress,alpha=preview?1:clamp(Math.min(progress*10,(1-progress)*8));
+    var scale=Math.min(1.31,6.3/n+.32), spacing=Math.min(273,1360/Math.max(1,n-1));
+    var entry=clamp(t*4.4), burst=Math.pow(1-entry,3);
+    g.save();g.globalAlpha=alpha;
+    var bg=g.createRadialGradient(960,455,69,960,455,1110);
+    bg.addColorStop(0,style[1]);bg.addColorStop(.42,style[0]);bg.addColorStop(1,'#070819');
+    g.fillStyle=bg;g.fillRect(0,0,W,H);
+    roleBackdrop(key,t,style[1]);
+    // 題字にかかる範囲だけ墨色で落とす
+    var ink=g.createLinearGradient(0,0,0,H);
+    ink.addColorStop(0,'#0c0717ed');ink.addColorStop(.23,'#0c071700');
+    ink.addColorStop(.52,'#09041600');ink.addColorStop(.8,'#090416ec');ink.addColorStop(1,'#060613');
+    g.fillStyle=ink;g.fillRect(0,0,W,H);
+    g.fillStyle=style[1];[36,43,1036,1043].forEach(function(y){g.fillRect(0,y,W,2);});
+    hairline(426,163,1068,style[1]);
+    text(g,c.who+'　　◆　　'+(preview?'役の鑑賞':'役成立'),960,112,42,'#fff4db','center','#170e24');
+    for(var i=0;i<n;i++){
+      var j=i-(n-1)/2, f=2*j/Math.max(1,n-1), lag=i/Math.max(n,1);
+      var v=Math.pow(1-clamp((t-lag*.115)*4.2),3);
+      var x=960+j*spacing,y=415+34*f*f,rot=f*.16,sz=scale;
+      switch(key){
+        case 'goko': x+=Math.sin(i*1.257)*v*810;y-=Math.cos(i*1.257)*v*760;rot+=v*2;break;
+        case 'shiko': x+=f*v*1000;y+=(i%2?-1:1)*v*640;break;
+        case 'ameshiko': x+=230*v;y-=870*v;rot-=v*.44;break;
+        case 'sanko': sz*=1+v*1.2;x+=j*580*v;break;
+        case 'inoshikacho': x+=v*[-1290,1290,0][i];y-=(i===2?840:195)*v;rot+=v*(j||1);break;
+        case 'akatan': x-=v*1440;y+=v*400;rot-=.65*v;break;
+        case 'aotan': x+=v*1440;y+=v*400;rot+=.65*v;break;
+        case 'hanami': y-=v*730;x+=Math.sin(i+7*t)*320*v;rot+=v*2;break;
+        case 'tsukimi': y+=v*830; x+=j*370*v; break;
+        case 'tane': x-=v*1200;y-=v*470;rot+=v*.74;break;
+        case 'tan': y+=v*(i%2?820:-820);rot*=.15;break;
+        case 'kasu': x-=j*v*spacing; y+=v*580;rot+=v*f;break;
+      }
+      g.save(); g.translate(x,y);g.rotate(rot);g.globalAlpha=alpha*(1-v);
+      g.shadowColor='#070311';g.shadowOffsetY=14;g.shadowBlur=28;
+      V.card(g,c.cards[i],-116*sz,-166*sz,sz,{shadow:false});g.restore();
+    }
+    g.save();g.translate(960,779+burst*100);g.globalAlpha=alpha*clamp((t-.085)*8);
+    g.scale(1+burst,1+burst);g.shadowColor='#120516';g.shadowBlur=20;
+    var foil=g.createLinearGradient(0,-75,0,66);foil.addColorStop(0,'#fff1b8');foil.addColorStop(.39,'#fffdf4');foil.addColorStop(1,style[1]);
+    g.font='900 152px "Yu Mincho","Hiragino Mincho ProN",serif';g.textAlign='center';g.textBaseline='middle';
+    g.lineWidth=13;g.lineJoin='round';g.strokeStyle='#170d19';g.strokeText(c.name,0,0);
+    g.fillStyle=foil;g.fillText(c.name,0,0);g.restore();
+    hairline(462,870,996,style[1]);crest(g,960,870,16,style[1]);
+    inscription(c.pts+' 文',960,932,67,'#fff0bc');
+    if(!preview)text(g,'決定・タップで次へ',1610,941,25,'#e5dcca','right');
+    g.restore();
+  }
+  var samples=[
+    ['goko',[0,8,28,40,44]],['shiko',[0,8,28,44]],['ameshiko',[0,8,28,40]],['sanko',[0,8,28]],
+    ['inoshikacho',[24,36,20]],['akatan',[1,5,9]],['aotan',[21,33,37]],['hanami',[8,32]],['tsukimi',[28,32]],
+    ['tane',[4,12,16,20,29]],['tan',[1,13,17,25,37]],['kasu',[2,6,10,14,18,22,26,30,34,38]]
+  ];
+  function playSample(i){
+    var sample=samples[i], q=R.yaku(sample[1]).list.find(function(item){return item.key===sample[0];});
+    sampleClip=makeClip(q,sample[1],'見本',false);sampleClip.index=i;
+    S.menu='sample';S.sel=1;A.role(roleStyles[q.key][3],false);
+  }
+  function drawSample(){
+    drawRole(sampleClip,true);
+    buttons([['前の役',function(){playSample((sampleClip.index+11)%12);}],['もう一度',function(){playSample(sampleClip.index);}],['次の役',function(){playSample((sampleClip.index+1)%12);}],['一覧に戻る',back]],984,258,72);
+  }
+  function drawAlbum(){
+    g.fillStyle='#0b0e1c';g.fillRect(0,0,W,H);
+    inscription('花札絵巻',960,111,68);
+    hairline(252,169,1416);crest(g,960,169,20,'#ffb790');
+    text(g,(month+1)+' 月　　'+R.MONTH[month],960,230,42,'#ffdc93','center');
+    for(var i=0;i<4;i++){
+      var id=month*4+i,card=R.CARDS[id],x=336+416*i;
+      V.card(g,id,x-171,309,1.475);
+      text(g,card.name,x,851,36,'#fff4db','center');
+      text(g,card.tag==='aka'?'赤短':card.tag==='ao'?'青短':V.TLABEL[card.t],x,901,29,'#d3ae81','center');
+    }
+    buttons([['前の月',function(){month=(month+11)%12;A.sfx('flip');}],['次の月',function(){month=(month+1)%12;A.sfx('flip');}],['一覧に戻る',back]],955,305,72);
+  }
+
   function drawYaku() {
     V.panel(g, 60, 40, 1800, 1000);
-    text(g, '役の一覧', W / 2, 96, 48, '#ffe9b0', 'center');
+    inscription('役の一覧',960,94,48);text(g,'役を選ぶと演出を再生',1790,96,29,'#efd699','right');
     YAKU.forEach(function (q, i) {
       var x = 110 + (i % 2) * 880, y = 150 + Math.floor(i / 2) * 124;
+      var nav=hit(x-14,y-6,854,116,function(){playSample(i);},{nav:true,direct:true});
+      V.panel(g,x-14,y-6,854,116,{r:9,inner:false,fill:nav===S.sel?'#552339':'#161528',line:nav===S.sel?'#ffc686':'#403044'});
       text(g, q[0], x, y + 34, 38, '#fff'); text(g, q[1], x, y + 82, 30, '#ffd24a');
       q[2].forEach(function (c, k) { V.card(g, c, x + 250 + k * 78, y, 0.31, { shadow: false, aid: true }); });
-      if (q[3]) text(g, q[3], x + 250 + q[2].length * 78 + 14, y + 52, 23, '#d8c4a0');
+      if (q[3]) text(g, q[3], x + 250 + q[2].length * 78 + 14, y + 52, 23, '#d8c4a0','left',null,558-q[2].length*78);
     });
     text(g, '7 文以上で上がると 2 倍。相手がこいこいをしたあとに上がっても 2 倍。菊に盃は、カスにも数えます', W / 2, 912, 26, '#d8c4a0', 'center');
-    buttons([['とじる', function () { S.menu = 'menu'; S.sel = 1; A.sfx('back'); }]], 944, 300, 70);
+    buttons([['花札絵巻　48枚',function(){S.menu='album';S.sel=1;A.sfx('ok');}],['とじる',function(){S.menu='menu'; S.sel=1; A.sfx('back');}]],944,356,70);
   }
   function drawMenu() {
+    if(S.menu==='sample'){drawSample();return;}
+    if(S.menu==='album'){drawAlbum();return;}
     if(S.menu==='replay'){drawReplay();return;}
     if(S.menu==='compare'){g.fillStyle='rgba(5,4,16,.76)';g.fillRect(0,0,W,H);drawCompare();return;}
     g.fillStyle = 'rgba(8,2,8,.62)'; g.fillRect(0, 0, W, H);
@@ -948,6 +1226,10 @@
     if (S.scene === 'cards') { drawCards(); return; }
     if (S.scene === 'talk') drawTalk(); else if (S.scene === 'howto') drawHowto(false); else if (S.scene === 'play' && D) drawTable(); else if (S.scene === 'result') drawResult(); else if (S.scene === 'done') drawDone();
     else { g.fillStyle = '#140810'; g.fillRect(0, 0, W, H); }
+    if(roleClip && S.scene==='play'){
+      hits=[];navN=0;drawRole(roleClip,false);
+      hit(0,0,W,H,skipRole,{direct:true});
+    }
     if (S.menu) { hits = []; navN = 0; drawMenu(); }
     if (navN && S.sel >= navN) S.sel = navN - 1;
   }

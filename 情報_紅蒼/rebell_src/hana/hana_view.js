@@ -9,7 +9,7 @@ var Hana = (function () {
   // ---------------------------------------------------------------- 画像
   function load(done) {
     var keys = Object.keys(HANA_ART).filter(function (k) { return k !== 'meta'; }), left = keys.length;
-    function one() { if (--left === 0) { HanaCards.init(img.cards && img.cards.naturalWidth ? img.cards : null); done(); } }
+    function one() { if (--left === 0) { HanaCards.init(ok(img.cards)?img.cards:null,ok(img.deck)?img.deck:null); done(); } }
     keys.forEach(function (k) { var im = new Image(); im.onload = one; im.onerror = one; im.src = HANA_ART[k]; img[k] = im; });
   }
   function ok(im) { return im && im.naturalWidth > 0; }
@@ -100,7 +100,7 @@ var Hana = (function () {
     var w = 232 * s, h = 332 * s, c = HanaCards.get(id);
     g.save();
     if (o.rot) { g.translate(x + w / 2, y + h / 2); g.rotate(o.rot); g.translate(-(x + w / 2), -(y + h / 2)); }
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true;
     if (o.shadow !== false) { g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, x + 4 * s * 2, y + 6 * s * 2, w, h, 10 * s); g.fill(); }
     g.drawImage(c, x, y, w, h);
     if (o.dim) { g.fillStyle = 'rgba(8,4,10,.5)'; rr(g, x, y, w, h, 12 * s); g.fill(); }
@@ -109,7 +109,7 @@ var Hana = (function () {
       g.fillStyle = 'rgba(20,10,14,.86)'; rr(g, x + 5 * s, y + 5 * s, cs * (cd.m >= 10 ? 1.25 : 0.95), cs, 6); g.fill();
       text(g, '' + cd.m, x + 5 * s + cs * (cd.m >= 10 ? 0.62 : 0.48), y + 5 * s + cs / 2 + 1, cs * 0.82, '#ffe9b0', 'center');
       if (cd.t !== 'kasu') {
-        var lab = TLABEL[cd.t], col = cd.t === 'hikari' ? '#b8860b' : cd.t === 'tane' ? '#2f6b3a' : cd.tag === 'ao' ? '#2a4c9a' : '#a5282c', lw = cs * (lab.length > 1 ? 1.75 : 1.0);
+        var lab = cd.tag==='aka'?'赤短':cd.tag==='ao'?'青短':TLABEL[cd.t], col = cd.t === 'hikari' ? '#92600a' : cd.t === 'tane' ? '#23553c' : cd.tag === 'ao' ? '#223f91' : '#991e27', lw = cs * (lab.length > 1 ? 1.75 : 1.0);
         g.fillStyle = col; rr(g, x + w - lw - 5 * s, y + h - cs - 5 * s, lw, cs, 6); g.fill();
         text(g, lab, x + w - lw / 2 - 5 * s, y + h - cs / 2 - 5 * s + 1, cs * 0.72, '#fff', 'center');
       }

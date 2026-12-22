@@ -1,5 +1,5 @@
 // ===== hana_cards.js =====
-// 花札 48 枚と裏の絵。
+// 花札 48 枚と裏の絵。通常は新しい細密画、読込失敗時とNodeでは下記のドット絵を使用。
 //   松に鶴・芒に月・桜に幕・裏の 4 枚は、ユーザーの絵（HANA_ART.cards。232x332）をそのまま使う。
 //   残りの 45 枚は、ここでドットを打って描く（内がわ 96x144 のドット → 2 倍に拡大。わくは、ユーザーの札のわくを借りる）。
 //   図柄は、昔からの花札の題材（月ごとの草木・短冊・生きものと道具）をもとに、私が描いた（特定のメーカーの札は写していない）。
@@ -230,11 +230,33 @@ var HanaCards = (function () {
 
   // ---------------------------------------------------------------- 画面で使う（ブラウザーだけ）
   var sheet = null, cache = {}, SLOT = { 0: 0, 28: 1, 8: 2, back: 3 };
-  function init(img) { sheet = img || null; cache = {}; }      // img = HANA_ART.cards（232x332 が横に 4 枚）
+  var deck=null;
+  function init(img,faces) { sheet = img || null; deck=faces || null; cache = {}; }
+  function fineCard(g,id){
+    // 3か月（4列×3段）ずつを、春夏秋冬の順で田の字に配置。
+    var sw=deck.naturalWidth/8, sh=deck.naturalHeight/6;
+    var x=id%4+4*(Math.floor(id/12)%2),y=Math.floor(id%12/4)+3*Math.floor(id/24);
+    g.imageSmoothingEnabled=true;
+    g.fillStyle='#100e13';g.fillRect(2,0,W-4,H);g.fillRect(0,2,W,H-4);
+    var foil=g.createLinearGradient(0,0,W,H);
+    foil.addColorStop(0,'#b68a41');foil.addColorStop(.24,'#ffe8a0');foil.addColorStop(.48,'#a46424');foil.addColorStop(.75,'#ffdc85');foil.addColorStop(1,'#b88539');
+    g.strokeStyle=foil;g.lineWidth=3;g.strokeRect(7,7,W-14,H-14);
+    g.drawImage(deck,x*sw+4,y*sh+5,sw-8,sh-10,14,14,W-28,H-28);
+    g.lineWidth=2;g.strokeRect(13,13,W-26,H-26);
+    if(id===1 || id===5 || id===9){
+      var poem=id===9?'みよしの':'あかよろし';
+      g.save();g.translate(116,165);g.rotate(.186);
+      g.font='bold 36px "Yu Mincho","Hiragino Mincho ProN",serif';g.textAlign='center';g.textBaseline='middle';
+      g.fillStyle='#ffedbc'; g.shadowColor='#700d0b';g.shadowBlur=3;
+      for(var i=0;i<poem.length;i++) g.fillText(poem[i],0,40*(i-(poem.length-1)/2));
+      g.restore();
+    }
+  }
   function get(id) {
     if (cache[id]) return cache[id];
     var cv = document.createElement('canvas'), g, r, t; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-    if (sheet && SLOT[id] !== undefined) g.drawImage(sheet, SLOT[id] * W, 0, W, H, 0, 0, W, H);
+    if (deck && id!=='back') fineCard(g,id);
+    else if (sheet && SLOT[id] !== undefined) g.drawImage(sheet, SLOT[id] * W, 0, W, H, 0, 0, W, H);
     else {
       r = raster(id); t = document.createElement('canvas'); t.width = r.w; t.height = r.h; t.getContext('2d').putImageData(new ImageData(r.data, r.w, r.h), 0, 0);
       if (sheet) { g.drawImage(sheet, 0, 0, W, H, 0, 0, W, H); g.drawImage(t, IX, IY, IW, IH, 20, 22, 192, 288); }      // ユーザーの札のわくを借りて、内がわだけ自分の絵

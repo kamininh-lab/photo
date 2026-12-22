@@ -158,9 +158,17 @@ def assemble():
         p = os.path.join(HANA, name)
         if not os.path.exists(p): missing.append(name); continue
         js = read(p)
+        if name == 'hana_art.js':
+            # 48枚を収録した完成シートは --no-art のときも同梱する。
+            with open(os.path.join(SOURCE, '花札', 'hana-deck.webp'), 'rb') as f:
+                deck = f.read()
+            with Image.open(io.BytesIO(deck)) as atlas:
+                assert atlas.format == 'WEBP' and atlas.size == (1568, 1764)
+            js += "HANA_ART.deck='data:image/webp;base64," + base64.b64encode(deck).decode('ascii') + "';\n"
         assert '</script' not in js.lower(), name
         parts.append('<script>\n' + js + '</script>')
     html = shell.replace('/*HANA_CSS*/', css).replace('<!--HANA_SCRIPTS-->', '\n'.join(parts))
+    if len(html.encode('utf-8')) > 5 * 1024 * 1024: sys.exit('hanafuda.html が 5 MB をこえました')
     with io.open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
     size = os.path.getsize(OUT)
