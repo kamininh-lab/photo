@@ -892,93 +892,482 @@ var HANA_TALK = {
 if (typeof module !== 'undefined') module.exports = HANA_TALK;
 </script>
 <script>
-// ===== hana_audio.js =====
-// 寄り道「桜島桟橋」（花札）の音。素材は使わず、その場で作る（Web Audio）。音は私が作った（琴のような はじく音・札を置く音・都節の音階のゆっくりした曲）。
-//   HanaAudio.sfx(名前) / .bgm(true|false) / .mute(true|false) / .unlock()（はじめての操作で呼ぶ）。音が出せない環境では、何もしない。
+// 桜島桟橋「宵の渡し」  Web Audio / 都節音階
+// 原音を一度だけ合成し、同じ音色を移調・強弱・定位を変えて使う。
+//   HanaAudio.unlock()（操作のたびに呼ぶ）/ .bgm(true|false) / .scene(0 会話・1〜2 対局・3 終盤) / .sfx(名前) / .cut(カットインの名前, 高速か)
+//     / .role(役の名前, 音階の番号の列, 秒) / .stopCue() / .mute(true|false) / .volume(0 音楽・1 効果音[, 0〜1]) → 0〜100 / .playing()
+//   音色の計算は、ページを開いたときから少しずつ進める（work）。音が出せないとき・途中で失敗したときは、何もしない（safe。ゲームは止めない）。
 var HanaAudio = (function () {
   'use strict';
-  var ac = null, master = null, muted = false, bgmTimer = null, step = 0, nextT = 0;
-  function ctx() {
-    if (ac || typeof window === 'undefined') return ac;
-    try { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+  var ac, master, music, effects, duck, sum, bank={}, raw={}, muted=false, timer=null;
+  var D=293.6648, scale=[0,1,5,7,8], tau=Math.PI*2;
+  var next=0, step=0, stage=0, accent=null, prefs=[.8,.8], lastTalk=-1;
+  try {
+    var stored=JSON.parse(localStorage.getItem('rebell_hana_mix1'));
+    if(Array.isArray(stored) && stored.length===2 && stored.every(function(n){return typeof n==='number' && n>=0 && n<=1;})) prefs=stored;
+  } catch(ignore){}
+  function pitch(k){
+    return D*Math.pow(2,Math.floor(k/5)+scale[(k%5+5)%5]/12);
+  }
+  function gain(value,to){
+    var g=ac.createGain();g.gain.value=value;g.connect(to);return g;
+  }
+  function random(seed){
+    return function(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;};
+  }
+
+  // 音色の計算は重い（この PC で全部で 0.7 秒ほど）。はじめの操作でまとめて計算すると、そのあいだ画面が止まるので、
+  // ページを開いたときから 1 回に SLICE ミリ秒ずつ進め、あいだの REST ミリ秒は画面にゆずる（計算の途中の yield が、ひと休みできる所）。
+  // まだ用意できていない音色は、計算せずに鳴らさない。曲は、出だしに要る OPENING がそろってから、頭から始める。
+  var SLICE=4, REST=8, RATE=32000, job=null, busy=false;
+  var OPENING=['koto','bass','skin','kane','bow','fue','hall'];
+  var todo=['wood','paper','koto','bass','skin','kane','bow','fue','shami','odaiko','shime','fan','dora','spray','storm'];
+  function clock(){return window.performance?window.performance.now():Date.now();}
+  function work(){
+    var end=clock()+SLICE,r;
+    try{
+      while(todo.length && clock()<end){
+        if(!job)job=todo[0]==='hall'?hall():synth(todo[0]);
+        r=job.next();
+        if(r.done){if(r.value)raw[todo[0]]=r.value;todo.shift();job=null;}
+      }
+    }catch(e){todo.shift();job=null;}      // その音色だけ、あきらめる
+    busy=false;wake();
+  }
+  function wake(){
+    if(busy || !todo.length)return;
+    busy=true;window.setTimeout(work,REST);
+  }
+  function ready(){return !todo.some(function(name){return OPENING.indexOf(name)>=0;});}
+  // 音の不具合で、ゲームを止めない
+  function safe(f){return function(){try{return f.apply(null,arguments);}catch(ignore){}};}
+
+  // 残響。出口（AudioContext）の周波数に合わせるので、出口ができてから、少しずつ計算する。
+  function* hall(){
+    if(!ac.createConvolver)return;
+    var ir=ac.createBuffer(2,Math.floor(ac.sampleRate*1.52),ac.sampleRate);
+    for(var ch=0;ch<2;ch++){
+      var a=ir.getChannelData(ch),rng=random(346+ch),lp=0;
+      for(var i=0;i<a.length;i++){
+        if(!(i&2047))yield;
+        var t=i/ac.sampleRate;lp+=.38*(rng()-lp);
+        if(t>.023)a[i]=lp*Math.exp(-4.25*t)*Math.min(1,(t-.023)*80);
+      }
+      [.029,.043,.068,.092,.15].forEach(function(s,j){
+        a[Math.floor((s+ch*.004)*ac.sampleRate)]+=4/(1+j);
+      });
+    }
+    var reverb=ac.createConvolver();reverb.buffer=ir;
+    reverb.connect(gain(.47,sum));duck.connect(reverb);effects.connect(reverb);
+  }
+  function ctx(){
+    if(ac || typeof window==='undefined')return ac;
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      ac=new AC();master=gain(muted?0:.5,ac.destination);
+      var out=master;
+      if(ac.createDynamicsCompressor){
+        out=ac.createDynamicsCompressor();out.threshold.value=-10;out.knee.value=8;
+        out.ratio.value=5;out.attack.value=.003;out.release.value=.18;out.connect(master);
+      }
+      sum=gain(1.5,out);duck=gain(1,sum);music=gain(prefs[0],duck);effects=gain(prefs[1],sum);
+      todo.splice(job?1:0,0,'hall');wake();
+    }catch(e){ac=null;}
     return ac;
   }
-  function env(t0, dur, vol) { var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); g.connect(master); return g; }
-  function pluck(f, t0, vol, dur) {      // 琴のような音
-    var o = ac.createOscillator(), o2 = ac.createOscillator(), g = env(t0, dur || 0.9, vol);
-    o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.012, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.06);
-    o2.type = 'sine'; o2.frequency.value = f * 2; var g2 = ac.createGain(); g2.gain.value = 0.3; o2.connect(g2); g2.connect(g);
-    o.connect(g); o.start(t0); o2.start(t0); o.stop(t0 + (dur || 0.9) + 0.05); o2.stop(t0 + (dur || 0.9) + 0.05);
-  }
-  function noise(t0, dur, vol, freq) {      // 札を置く音
-    var n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), i;
-    for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = env(t0, dur, vol); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8; s.connect(f); f.connect(g); s.start(t0);
-  }
-  var D4 = 293.66, SC = [1, 1.0595, 1.3348, 1.4983, 1.5874, 2];      // 都節の音階（レ・ミ♭・ソ・ラ・シ♭・レ）
-  var SFX = {
-    card: function (t) { noise(t, 0.07, 0.5, 1800); noise(t, 0.05, 0.3, 500); },
-    take: function (t) { noise(t, 0.06, 0.45, 2400); noise(t + 0.07, 0.06, 0.4, 1600); },
-    flip: function (t) { noise(t, 0.04, 0.3, 3200); },
-    deal: function (t) { for (var i = 0; i < 6; i++) noise(t + i * 0.07, 0.04, 0.25, 2600); },
-    cursor: function (t) { pluck(D4 * 4, t, 0.06, 0.08); },
-    ok: function (t) { pluck(D4 * 2, t, 0.14, 0.25); pluck(D4 * 3, t + 0.07, 0.12, 0.3); },
-    back: function (t) { pluck(D4 * 1.5, t, 0.12, 0.2); },
-    talk: function (t) { pluck(D4 * 3, t, 0.03, 0.05); },
-    yaku: function (t) { [0, 2, 3, 5].forEach(function (k, i) { pluck(D4 * 2 * SC[k], t + i * 0.09, 0.2, 0.7); }); },
-    koikoi: function (t) { pluck(D4 * SC[3], t, 0.25, 0.5); pluck(D4 * SC[3], t + 0.16, 0.25, 0.5); noise(t + 0.32, 0.12, 0.5, 300); pluck(D4 * 2, t + 0.32, 0.25, 0.9); },
-    petals: function (t) {
-      noise(t,.16,.26,2400);
-      [2,3,5].forEach(function(k,i){ pluck(D4*SC[k]*2,t+.065*i,.14,.52); });
-    },
-    tide: function (t) {
-      noise(t,.28,.36,680);
-      [5,3,2].forEach(function(k,i){ pluck(D4*SC[k]*2,t+.075*i,.15,.68); });
-    },
-    clash: function (t) {
-      noise(t,.16,.44,400); noise(t,.09,.24,3200);
-      pluck(D4/3,t,.42,.72); pluck(D4*2,t,.17,1.1);
-    },
-    agari: function (t) { [0, 2, 3, 4, 5, 3, 5].forEach(function (k, i) { pluck(D4 * 2 * SC[k], t + i * 0.1, 0.2, 1.0); }); },
-    lose: function (t) { [5, 4, 2, 1, 0].forEach(function (k, i) { pluck(D4 * SC[k], t + i * 0.16, 0.18, 0.9); }); }
-  };
-  function sfx(name) { try { if (muted || !ctx() || !SFX[name]) return; SFX[name](ac.currentTime + 0.01); } catch (e) { } }
-  // 曲: 32 拍のゆっくりした節を くり返す（-1 = 休み）
-  var TUNE = [0, -1, 2, 3, -1, 4, 3, -1, 2, -1, 1, 0, -1, -1, 0, 2, 3, -1, 5, 4, -1, 3, 2, -1, 1, -1, 0, -1, 2, 1, 0, -1], BEAT = 0.46;
-  function tick() {
-    try {
-      if (!ac || muted) return;
-      while (nextT < ac.currentTime + 0.6) {
-        var k = TUNE[step % TUNE.length];
-        if (k >= 0) pluck(D4 * SC[k], nextT, 0.07, 1.6);
-        if (step % 8 === 0) pluck(D4 / 2, nextT, 0.09, 2.6);
-        if (step % 16 === 12) pluck(D4 * 2 * SC[step % 32 === 12 ? 3 : 1], nextT + BEAT / 2, 0.04, 1.2);
-        step++; nextT += BEAT;
+
+  // 箏・三味線は弦の部分音と撥の摩擦。笛は息の立上がり、しゃくり、揺れをつける。
+  function* synth(name){
+    var lengths={koto:2.8,shami:1.35,bass:3.2,bow:4.2,fue:2.6,kane:3.3,dora:3.6,
+      odaiko:1.75,shime:.56,wood:.24,skin:.88,fan:.54,paper:.13,spray:1.65,storm:2.2};
+    var sr=RATE,N=Math.ceil(lengths[name]*sr),a=new Float32Array(N);
+    var i,t,j,lp=0,lo=0,peak=.001,phase=0,rng=random(name.length*321);
+    var sin=Math.sin,exp=Math.exp,pluck=name==='koto'||name==='shami'||name==='bass';
+    if(pluck||name==='kane'||name==='dora'){
+      var sh=name==='shami',bell=name==='kane',gong=name==='dora',f=gong?115:bell?660:name==='bass'?D/2:D;
+      var ratios=gong?[1,1.47,1.52,2.03,2.72,3.91,5.32,7.71,9.6]:
+        bell?[1,2.013,2.72,4.105,5.44,7.03]:[1,2.003,3.008,4.019,5.042,6.066,7.098,8.11,10.2,12.3];
+      var amps=gong?[1,.65,.44,.53,.34,.26,.15,.09,.045]:bell?[1,.33,.13,.06,.04,.02]:
+        sh?[.78,.75,.21,.48,.28,.25,.2,.14,.12,.09]:[1,.52,.32,.12,.23,.095,.08,.04,.035,.04];
+      // 遅く消える胴鳴りと、速く消える高次倍音
+      for(j=0;j<ratios.length;j++){
+        var rate=tau*f*ratios[j]/sr,amp=amps[j],bend=pluck?(sh ? .042:.018):gong ? .012:.001;
+        var decay=exp(-(gong?1.36+.39*j:bell?1.7+.77*j:sh?5.1+j*2.3:2.2+.81*j)/sr);
+        var stretch=bend,fall=exp(-30/sr);phase=.49*j;
+        for(i=0;i<N && amp>.00008;i++){
+          if(!(i&2047))yield;
+          phase+=rate*(1+stretch);stretch*=fall;a[i]+=amp*sin(phase);amp*=decay;
+        }
       }
-    } catch (e) { }
+      for(i=0;i<N;i++){
+        if(!(i&2047))yield;
+        t=i/sr;
+        a[i]*=Math.min(1,t*(gong?22:750));
+        if(pluck && t<.14){
+          var scratch=rng();lp+=.63*(scratch-lp);
+          a[i]+=lp*(sh ? .86:.34)*exp(-63*t);
+          if(sh)a[i]+=.28*sin(tau*D*4*t)*Math.max(0,sin(tau*D*t))*exp(-18*t);
+        }
+        if(pluck)a[i]+=(.16*sin(tau*f*.996*t)+.095*sin(tau*f*3.014*t))*
+          Math.min(1,t*28)*exp(-(sh?6:2)*t);
+      }
+    }else if(name==='bow'){
+      // 三本の擦弦。わずかに違う調弦と周期でうなり、低弦からゆっくり立ち上がる。
+      for(j=0;j<3;j++){
+        phase=j*1.64;
+        var freq=tau*(D/2)*(1+(j-1)*.005)/sr;
+        for(i=0;i<N;i++){
+          if(!(i&2047))yield;
+          t=i/sr;lp+=.14*(rng()-lp);
+          phase+=freq*(1+.003*sin((25+2*j)*t+j)+.005*lp);
+          var x=sin(phase),y=sin(phase*2),z=sin(phase*3);
+          a[i]+=(x+.49*y+.31*z+.19*sin(phase*4)+.11*sin(phase*5)+.066*lp)*
+            (1+.18*sin(6*t+2*j))*Math.min(1,t*(4-j*.8));
+        }
+      }
+    }else if(name==='fue'){
+      for(i=0;i<N;i++){
+        if(!(i&2047))yield;
+        t=i/sr;lp+=.38*(rng()-lp);lo+=.14*(lp-lo);
+        phase+=tau*D/sr*(1-.092*exp(-23*t)+.006*sin(24*t)*Math.min(1,t*2)+.004*lp);
+        var breath=1+.1*sin(23*t)+.085*sin(13*t)-.12*sin(8*t);
+        var body=sin(phase)+(.15+.22*exp(-6*t))*sin(2*phase+.8)+.095*sin(3*phase+.12)+.04*sin(4*phase);
+        a[i]=(body*Math.min(1,t*11)+(lp-lo)*(.28+.64*exp(-10*t)))*breath*Math.min(1,100*t);
+      }
+    }else if(name==='wood'||name==='odaiko'||name==='shime'||name==='skin'){
+      // 太鼓の皮と胴を別々の共鳴として合成。小さなスピーカー用に中域の打音も残す。
+      var deep=name==='odaiko',wood=name==='wood',rim=name==='shime';
+      var tone=deep?66:wood?835:rim?237:116, speed=deep?3.35:wood?34:rim?14:7.6;
+      for(i=0;i<N;i++){
+        if(!(i&2047))yield;
+        t=i/sr;phase+=tau*tone*(1+(wood ? .04:.72)*exp(-47*t))/sr;
+        lp+=(deep ? .15:.51)*(rng()-lp);
+        a[i]=Math.min(1,t*1200)*(sin(phase)*exp(-speed*t)+.55*sin(phase*1.58)*exp(-1.8*speed*t)+
+          .33*sin(phase*2.17)*exp(-2*speed*t)+.19*sin(phase*3.32)*exp(-3*speed*t)+
+          lp*(deep?2.4:1.2)*exp(-45*t)+.43*sin(phase*5.84)*exp(-105*t));
+        if(deep){
+          lo+=.057*(lp-lo);
+          a[i]+=(.32*sin(phase*1.08)+.18*sin(phase*2.54)+lo*.91)*Math.min(1,t*70)*exp(-4.8*t);
+        }
+      }
+    }else{
+      for(i=0;i<N;i++){
+        if(!(i&2047))yield;
+        t=i/sr;var u=i/N,air=rng();
+        var wind=name==='fan',paper=name==='paper',thunder=name==='storm';
+        lp+=(thunder ? .022:paper ? .7:wind ? .035+.48*exp(-100*(u-.38)*(u-.38)):.105)*(air-lp);
+        lo+=.07*(lp-lo);
+        if(paper)a[i]=(lp-lo)*Math.min(1,t*900)*exp(-35*t);
+        else if(thunder)a[i]=(lo+sin(tau*50*t)*.052)*Math.min(1,45*t)*exp(-2*t)*(1+.28*sin(20*t));
+        else a[i]=(lp-.83*lo)*Math.sin(Math.PI*u)*exp(-1.7*u)*(1+.15*sin(18*t));
+      }
+    }
+    yield;
+    for(i=0;i<N;i++)peak=Math.max(peak,Math.abs(a[i]));
+    yield;
+    for(i=0;i<N;i++)a[i]=a[i]/peak*Math.min(1,(N-i)/400);
+    return a;
   }
-  function bgm(on) {
-    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-    if (!on || !ctx()) return;
-    nextT = ac.currentTime + 0.2; step = 0; bgmTimer = setInterval(tick, 200);
+  function sample(name){      // 計算ずみの音色。まだのときは undefined
+    if(!bank[name] && raw[name]){
+      var buf=ac.createBuffer(1,raw[name].length,RATE);
+      buf.getChannelData(0).set(raw[name]);bank[name]=buf;raw[name]=null;
+    }
+    return bank[name];
   }
-  function mute(b) { muted = !!b; try { if (master) master.gain.value = muted ? 0 : 0.5; } catch (e) { } }
-  function unlock() { try { if (ctx() && ac.state === 'suspended') ac.resume(); } catch (e) { } }
-  // 役の主題を都節の音階で鳴らす。上の音域へも同じ音程で折り返す。
-  function role(notes,quick) {
-    try {
-      if(muted || !ctx())return;
-      var t=ac.currentTime+.01, pace=quick ? .056 : .094;
-      pluck(D4/2,t,.23,.64); noise(t,.13,.22,700);
-      notes.forEach(function(n,i){
-        var f=D4*SC[n%5]*Math.pow(2,Math.floor(n/5));
-        pluck(f,t+i*pace,.16,i===notes.length-1?1.14:.55);
+
+  function voice(to,name,t,rate,level,pan,len){
+    var buf=sample(name);if(!buf)return;
+    var src=ac.createBufferSource();src.buffer=buf;
+    if(src.playbackRate)src.playbackRate.value=rate;
+    var end=Math.min(len||9,src.buffer.duration/rate),amp=ac.createGain();
+    if(!isFinite(end))end=.5;
+    amp.gain.setValueAtTime(level,t);
+    var fade=Math.min(end*.43,name==='bow' ? .46 : name==='fue' ? .23:.07);
+    amp.gain.setValueAtTime(level,t+end-fade);
+    amp.gain.linearRampToValueAtTime(0,t+end);
+    if(pan && ac.createStereoPanner){
+      var p=ac.createStereoPanner();p.pan.value=pan;amp.connect(p);p.connect(to);
+    }else amp.connect(to);
+    src.connect(amp);src.start(t);src.stop(t+end+.01);
+  }
+  function note(to,name,t,k,level,pan,len){
+    voice(to,name,t,pitch(k)/(name==='kane'?660:name==='bass'||name==='bow'?D/2:D),level,pan,len);
+  }
+  function ramp(param,to,at){
+    if(param.cancelScheduledValues)param.cancelScheduledValues(at);
+    param.setValueAtTime(param.value,at);param.linearRampToValueAtTime(to,at+.035);
+  }
+  function stopCue(){
+    if(!ac||!accent)return;
+    var now=ac.currentTime;
+    ramp(accent.gain,0,now);ramp(duck.gain,1,now);accent=null;
+  }
+  function cue(len){
+    stopCue();
+    var t=ac.currentTime;accent=gain(1,effects);
+    var v=duck.gain;
+    if(v.cancelScheduledValues)v.cancelScheduledValues(t);
+    v.setValueAtTime(v.value,t);v.linearRampToValueAtTime(.36,t+.055);
+    v.setValueAtTime(.36,t+len*.72);v.linearRampToValueAtTime(1,t+len+.17);
+    return accent;
+  }
+
+  // 「宵の渡し」一巡32小節。8分音符単位で四つの節をつなぐ。
+  var beat=60/104/2;
+  var bassLine=[-5,-5,-3,-2,-5,-3,-2,-5,-3,-2,-1,-2,-3,-5,-2,-5];
+  // [拍位置,音階,長さ ...]  主旋律の箏と笛が応答する
+  var song=[
+    [0,3,3, 3,4,1, 4,5,3, 7,3,1],[0,2,4, 5,1,1, 6,0,2],
+    [1,2,2, 3,3,1, 4,5,2, 6,7,2],[0,5,3, 3,4,1, 4,3,4],
+    [0,0,2, 2,1,1, 3,2,2, 6,3,2],[0,4,2, 2,3,2, 4,2,3],
+    [0,3,3, 4,1,2, 6,0,1, 7,-2,1],[0,0,6],
+    [0,5,2, 2,7,2, 5,8,3],[0,7,3, 3,5,1, 4,4,2, 6,3,2],
+    [1,4,2, 3,5,1, 4,7,4],[0,5,4, 4,3,2, 7,2,1],
+    [0,2,1, 1,3,2, 4,4,3],[0,3,2, 2,2,2, 4,1,2, 6,0,2],
+    [0,-2,3, 3,0,1, 4,1,3, 7,-2,1],[0,0,5, 6,2,1, 7,3,1],
+    [0,5,3, 4,3,1, 5,4,1, 6,5,2],[0,8,3, 3,7,1, 4,5,4],
+    [0,7,1, 1,5,2, 4,3,2, 6,2,2],[0,3,3, 3,4,1, 4,3,2],
+    [0,5,2, 2,8,2, 4,7,3],[0,5,2, 3,4,1, 4,2,3, 7,3,1],
+    [0,4,1, 1,3,2, 4,1,2, 6,0,2],[0,-2,3, 4,0,3],
+    [0,2,3, 4,3,1, 5,4,1, 6,5,2],[0,3,2, 2,2,2, 4,0,4],
+    [0,1,3, 3,2,1, 4,4,2, 6,5,2],[0,3,5, 6,2,1, 7,0,1],
+    [0,2,2, 2,4,2, 4,3,3],[0,1,1, 1,2,2, 4,0,4],
+    [0,-2,2, 2,0,1, 3,1,2, 6,3,2],[0,0,6]
+  ];
+  function barTick(n,t){
+    var bar=(n>>3)%32, b=n%8, base=bassLine[bar%16], phrase=song[bar];
+    var live=stage>0, tense=stage>=3, bamboo=bar%8<2 || bar%8===5 || bar%8===6;
+    var groove=b%2 ? .012:0, lead=live ? .245:.206;
+    if(!b && (live || bar%4<2)){
+      note(music,'bow',t,base-5,tense ? .164:live ? .126:.082,-.29,beat*9);
+      if(live && (tense || bar%4<2)){
+        note(music,'bow',t+.056,base===-5?-2:-5,.078,.38,beat*8.6);
+      }
+    }
+    if(b===0 || (live && b===4)){
+      note(music,'bass',t,base+(b? (bar%2?0:3):0),b ? .18:.27,-.08,beat*(b?3:6));
+      if(!b)note(music,'koto',t+.024,base+5,.116,-.47);
+    }
+    for(var i=0;i<phrase.length;i+=3){
+      if(phrase[i]!==b)continue;
+      var k=phrase[i+1],len=phrase[i+2];
+      var useFlute=bamboo && len>=2;
+      if(useFlute && k>=6)k-=5;
+      if(b===0 && bar%4===0)note(music,'kane',t,k+5,.068,.61,1.65);
+      if(!useFlute && len>=3)note(music,'koto',t+groove,k-1,.088,-.34,.092);
+      note(music,useFlute?'fue':'koto',t+groove+(!useFlute && len>=3 ? .065:.008),k,
+          useFlute?lead*.62:lead,useFlute ? .18:-.26,beat*len+(useFlute ? .08:.36));
+    }
+    if(!live){
+      if(b===6 && bar%2===0)note(music,'koto',t,base+8,.11,.47);
+      if(b===0 && bar%4===0)voice(music,'skin',t,.85,.13,0);
+      return;
+    }
+    // 掛け合い。終盤は裏拍の撥と締太鼓を重ねる。
+    if(b===0 || b===3 || b===6 || (tense && (b===2||b===7))){
+      note(music,'shami',t+groove,base+[5,5,7,8,5,7,5,8][b],b ? .155:.188,.35,.33);
+    }
+    if(b===0 || (b===4 && (tense || bar%2===1)))voice(music,'odaiko',t,b ? .94:1,b ? .32:.415,0);
+    if(b===3 || b===6)voice(music,'skin',t+groove,b===3?1.12:.94,.217,-.24);
+    if(tense && b===6)voice(music,'odaiko',t+beat*.5,1.14,.264,.14);
+    if(b===2 || b===6)voice(music,'wood',t,1.06,.066,.41);
+    if(stage>=2 && (b===1||b===5||b===7)){
+      voice(music,'shime',t+groove,1+(b%3)*.04,b===5 ? .168:.128,.22);
+      if(tense && b===7)voice(music,'shime',t+beat*.5,.92,.122,-.27);
+    }
+    if(bar%4===3 && b===7){
+      for(var j=0;j<3;j++)voice(music,'skin',t+beat*j/3,1+j*.09,.125+j*.047,.21-j*.18);
+    }
+    if(bar%8===7 && (b===5 || b===6)){
+      voice(music,'skin',t+.018,.91,.145,-.22);
+      voice(music,'skin',t+beat*.5,1.11,.124,.26);
+    }
+    if(tense && bar%2 && b===4)note(music,'koto',t+.08,base+10,.106,.48);
+  }
+  function tick(){
+    if(!ac || muted || ac.state==='suspended')return;
+    var now=ac.currentTime;
+    if(!ready()){next=now+.045;return;}
+    // 一時停止や別タブから復帰したとき、過去の音をまとめて鳴らさない。
+    if(next<now-.06)next=now+.045;
+    while(next<now+.24){
+      if(prefs[0]>0)barTick(step,next);
+      step=(step+1)%256;next+=beat;
+    }
+  }
+  function bgm(on){
+    if(timer!==null){clearInterval(timer);timer=null;}
+    if(!on || !ctx())return;
+    next=ac.currentTime+.14;step=0;timer=setInterval(safe(tick),75);tick();
+  }
+  function scene(n){stage=n;}
+  function unlock(){
+    if(!ctx())return;
+    if(ac.state==='running')return;      // iPhone は、電話や別のアプリのあと 'interrupted' になる
+    var p=ac.resume();if(p && p.catch)p.catch(function(){});
+  }
+  function mute(v){
+    muted=!!v;
+    if(!ac)return;
+    if(muted)stopCue();
+    master.gain.value=muted?0:.5;
+    if(!muted && next<ac.currentTime)next=ac.currentTime+.035;
+  }
+  function volume(i,value){
+    if(value!==undefined){
+      prefs[i]=Math.min(1,Math.max(0,value));
+      if(ac)safe(ramp)((i?effects:music).gain,prefs[i],ac.currentTime);
+      try{localStorage.setItem('rebell_hana_mix1',JSON.stringify(prefs));}catch(ignore){}
+    }
+    return Math.round(prefs[i]*100);
+  }
+
+  // 技と役。数字は演出全体に対する相対位置。高速・複合役でも打点を合わせる。
+  function ensemble(seconds){
+    var to=cue(seconds), start=ac.currentTime+.008;
+    function drum(pos,name,amp,rate,pan,len){
+      voice(to,name,start+pos*seconds,rate||1,amp,pan||0,len);
+    }
+    function play(pos,name,k,amp,pan,len){
+      note(to,name,start+pos*seconds,k,amp,pan||0,len);
+    }
+    function run(pos,span,name,keys,amp,left,right){
+      keys.forEach(function(k,i){
+        var u=i/Math.max(keys.length-1,1);
+        play(pos+span*u,name,k,amp*(.76+.24*u),left+(right-left)*u,u===1?1.2:.44);
       });
-    } catch(e) { }
+    }
+    return {drum:drum,play:play,run:run};
   }
-  return { role:role, sfx: sfx, bgm: bgm, mute: mute, unlock: unlock, playing: function () { return !!bgmTimer; } };
+  function role(key,notes,seconds){
+    if(muted||!prefs[1]||!ctx())return;
+    var a=ensemble(seconds),d=a.drum,p=a.play,r=a.run;
+    var light=/ko$/.test(key);
+    d(0,'fan',.28,1.38,-.42);
+    d(.208,light?'odaiko':'skin',light ? .78:.52,light ? .95:1.06);
+    d(.338,'wood',.18,.84,.22);
+    if(light){
+      p(0,'bow',-10,.34,-.32,seconds*1.09);
+      p(.14,'bow',-2,.21,.42,seconds*.92);
+      p(.34,'bow',0,.15,.06,seconds*.78);
+    }
+    switch(key){
+      case 'goko':
+        d(.015,'skin',.43);d(.085,'skin',.42,1.18);d(.21,'dora',.61,.92);
+        r(.015,.395,'koto',notes,.4,-.85,.85);
+        p(.34,'bass',-5,.5); p(.39,'kane',5,.29,.2);
+        r(.46,.27,'shami',[2,3,5],.31,.57,-.33);d(.72,'odaiko',.58,1.04);
+        p(.47,'fue',5,.21,.22,seconds*.45);
+        p(.72,'kane',8,.19,-.24);break;
+      case 'shiko':
+        r(.02,.45,'koto',notes,.36,.74,-.74);
+        [0,1,2,3].forEach(function(i){p(.2+i*.118,'kane',[3,5,7,8][i],.21,i%2 ? .56:-.56);});
+        d(.56,'skin',.5);break;
+      case 'ameshiko':
+        d(0,'spray',.38,1,-.4);d(.11,'storm',.75,1.16,.25);d(.215,'paper',.38,.55);
+        d(.25,'shime',.45);d(.37,'odaiko',.61,.81);r(.22,.38,'shami',notes,.41,.6,-.6);
+        p(.59,'kane',3,.27);break;
+      case 'sanko':
+        [0,.135,.29].forEach(function(v,i){d(v,'skin',.43,1+i*.18,i*.5-.5);});
+        r(.11,.34,'koto',notes,.45,-.68,.68);p(.45,'kane',5,.22);break;
+      case 'inoshikacho':
+        d(.01,'odaiko',.57);d(.11,'skin',.51,1.08,-.5);d(.335,'shime',.47,1.1,.6);
+        p(.11,'bow',-7,.25,.23,seconds*.78);
+        r(.04,.42,'shami',notes,.38,-.66,.6);r(.46,.18,'koto',[5,7,8,10],.24,.55,-.58);break;
+      case 'akatan':
+        d(.12,'fan',.29,1.65,.76);r(.015,.28,'shami',notes,.42,-.87,.87);
+        r(.37,.15,'shami',[3,3,5],.32,.3,-.4);d(.52,'skin',.49,1.28);break;
+      case 'aotan':
+        d(0,'spray',.33,1.58,.5);r(.01,.38,'koto',notes,.41,.85,-.8);
+        p(.22,'kane',8,.17);p(.45,'fue',3,.22,-.38,seconds*.49);break;
+      case 'hanami':
+        r(.02,.38,'koto',notes,.33,-.72,.53);p(.23,'kane',7,.17,.21);
+        r(.44,.24,'koto',[2,3,5,7,8],.215,.66,-.68);p(.41,'fue',5,.185,.18,seconds*.53);break;
+      case 'tsukimi':
+        d(.01,'spray',.24,1.15,-.42);p(.04,'kane',3,.29,.45);r(.16,.43,'koto',notes,.32,.56,-.72);
+        p(.28,'fue',0,.22,-.1,seconds*.61);p(.58,'bass',-5,.33);break;
+      case 'tane':
+        p(.015,'fue',3,.25,.36,seconds*.34);r(.14,.37,'shami',notes,.35,-.46,.62);
+        d(.51,'shime',.27,1.3);break;
+      case 'tan':
+        r(.016,.44,'koto',notes,.34,-.79,.79);
+        [0,.115,.23,.345,.46].forEach(function(v,i){d(v,'wood',.18,.74+i*.112,i*.35-.7);});break;
+      case 'kasu':
+        d(.02,'spray',.22,1.46);r(.07,.4,'koto',notes,.36,.68,-.66);
+        for(var j=0;j<10;j++)d(.046*j,'paper',.13,.85+j*.063,.81-j*.18);break;
+    }
+  }
+  function cut(key,fast){
+    if(muted||!prefs[1]||!ctx())return;
+    var pair=key==='koikoi'||key==='agari',a=ensemble((pair?1.85:1.5)/(fast?1.75:1));
+    var d=a.drum,p=a.play,r=a.run;
+    if(pair){
+      // 衝突は画面の HIT_TIME で別途鳴らす。
+      p(0,'bow',-10,.33,-.26,fast?1.1:1.95);
+      p(.15,'bow',key==='agari'?-2:-3,.235,.4,fast?.9:1.65);
+      d(0,'fan',.47,1.4,-.78);d(.059,'fan',.48,1.18,.78);
+      p(.01,'shami',0,.46,-.66);p(.067,'koto',3,.46,.66);
+      if(key==='koikoi'){
+        r(.2,.27,'shami',[0,3,3,5],.43,-.42,.47);
+        d(.48,'odaiko',.61);p(.49,'kane',5,.19,.31);
+      }else{
+        r(.18,.47,'koto',[0,2,3,4,5,7,8,10],.33,-.8,.8);
+        d(.34,'skin',.34);d(.46,'skin',.39,1.24);d(.65,'odaiko',.58);
+        p(.35,'fue',5,.23,.05,.87);p(.65,'kane',5,.26);
+      }
+      return;
+    }
+    d(.115,'odaiko',.63,1.1);
+    p(0,'bow',key==='tide'||key==='moon'?-8:-10,.248,.07,fast?.94:1.62);
+    if(key==='petals'){
+      d(0,'fan',.5,1.42,-.73);d(.1,'fan',.35,1.6,.61);
+      r(.015,.17,'shami',[-2,0,2,3],.47,-.8,.74);d(.204,'shime',.39);
+      r(.23,.23,'koto',[5,7,8],.3,.35,-.4);
+    }else if(key==='tide'){
+      d(0,'spray',.47,1.34,.52);p(.055,'kane',8,.27,.66);
+      r(.02,.36,'koto',[8,7,5,3,2,0],.36,.76,-.8);
+      p(.33,'fue',2,.25,-.23,.74);
+    }else if(key==='crane'){
+      d(.01,'fan',.32,.78,-.38);d(.21,'fan',.29,1.21,.48);
+      r(.01,.32,'koto',[0,2,3,5,7],.34,-.53,.72);p(.28,'fue',5,.28,.06,.73);
+    }else if(key==='moon'){
+      d(0,'dora',.54,1.28);p(.16,'kane',3,.34,.42);
+      p(.045,'bass',-5,.43);r(.24,.23,'koto',[5,4,3],.28,.64,-.42);
+    }else{
+      d(.01,'fan',.4,1.75,.71);d(.11,'shime',.35,1.14);d(.17,'wood',.25,.86);
+      r(.025,.28,'shami',[3,4,5,3],.43,.8,-.8);r(.36,.16,'koto',[7,5,4,3],.21,-.6,.64);
+    }
+  }
+  function sfx(name){
+    if(muted||!prefs[1]||!ctx())return;
+    var t=ac.currentTime+.007;
+    function hit(id,vol,rate,dt,pan){voice(effects,id,t+(dt||0),rate||1,vol,pan||0);}
+    function string(k,vol,dt,len){note(effects,'koto',t+(dt||0),k,vol,0,len);}
+    switch(name){
+      case 'flip':hit('paper',.22,1.34);hit('fan',.075,3.4);break;
+      case 'card':hit('paper',.35,.9);hit('wood',.195,.55,.006);hit('shime',.12,1.2);break;
+      case 'take':hit('paper',.21,1.2,0,-.27);hit('paper',.18,1,.048,.2);string(5,.13,.036,.25);break;
+      case 'deal':
+        hit('skin',.39,.98);string(0,.24);string(3,.16,.09);
+        for(var i=0;i<8;i++)hit('paper',.19,.91+.09*(i%3),.035+i*.063,i*.17-.63);break;
+      case 'cursor':hit('wood',.088,1.34);break;
+      case 'back':string(2,.14,0,.23);break;
+      case 'ok':string(3,.16,0,.26);string(5,.135,.06,.33);break;
+      case 'talk':if(t-lastTalk>.084){hit('wood',.039,1.58);lastTalk=t;}break;
+      case 'clash':hit('odaiko',.84,.92);hit('dora',.52,1.12);hit('paper',.27,.78);break;
+      case 'yaku':hit('wood',.14,.7);string(5,.12,.04,.36);break;
+      case 'koikoi':hit('skin',.45);hit('skin',.45,1.17,.12);string(4,.35,.15);string(5,.38,.29);break;
+      case 'agari':hit('odaiko',.5);[0,3,5,7,8,10].forEach(function(k,j){string(k,.29,j*.099);});hit('kane',.22,1,.49);break;
+      case 'lose':hit('dora',.36,.75);[5,4,3,1,0].forEach(function(k,j){string(k,.23,j*.146);});break;
+    }
+  }
+  if(typeof window!=='undefined' && (window.AudioContext||window.webkitAudioContext))wake();
+  return {unlock:safe(unlock),mute:safe(mute),bgm:safe(bgm),scene:scene,sfx:safe(sfx),cut:safe(cut),role:safe(role),
+    stopCue:safe(stopCue),volume:volume,playing:function(){return timer!==null;}};
 })();
-if (typeof module !== 'undefined') module.exports = HanaAudio;
+if(typeof module!=='undefined')module.exports=HanaAudio;
 </script>
 <script>
 // ===== hana_view.js =====
@@ -1045,7 +1434,7 @@ var Hana = (function () {
     wash.addColorStop(0,on?'#ca3f4a':'#39283f'); wash.addColorStop(1,on?'#771530':'#171223');
     rr(g, x, y, w, h, 10); g.fillStyle = wash; g.fill();
     g.lineWidth = on ? 4 : 2; g.strokeStyle = on ? '#ffe9a9' : '#bf9967'; g.stroke();
-    if(on){
+    if(on && w>=120){      // 小さい四角のボタン（音量の －・＋）では、飾りが記号にくっつく
       g.fillStyle='#ffdf9c';
       for(var i=0;i<2;i++){g.save();g.translate(x+(i?w-20:20),y+h/2);g.rotate(Math.PI/4);g.fillRect(-5,-5,10,10);g.restore();}
     }
@@ -1210,10 +1599,10 @@ var Hana = (function () {
       var hero = HERO_SIGN[e.taken.find(function(id){return HERO_SIGN[id];})];
       if (!hero) return 0;
       S.cut = { key:hero, t:-0.7 };
-      later(0.7, sfx(hero === 'cut_aoi' ? 'tide' : 'petals'));
+      later(0.7, function(){A.cut(hero === 'cut_aoi' ? 'tide' : 'petals',quick);});
       return 1.15;
     }
-    for (var i = 0; i < e.taken.length; i++) if (SIGN[e.taken[i]]) { var q = SIGN[e.taken[i]]; S.cut = { key: 'cut_' + q[0], t: -0.7 }; later(0.7, function () { say(q[0]); mot(q[1]); A.sfx('yaku'); }); return 1.5; }
+    for (var i = 0; i < e.taken.length; i++) if (SIGN[e.taken[i]]) { var q = SIGN[e.taken[i]]; S.cut = { key: 'cut_' + q[0], t: -0.7 }; later(0.7, function () { say(q[0]); mot(q[1]); A.cut(q[0],quick); }); return 1.5; }
     return 0;
   }
 
@@ -1371,9 +1760,12 @@ var Hana = (function () {
     try { localStorage.setItem('rebell_hana_quick',quick?'1':'0'); } catch(ignore){}
   }]);
   MENU.splice(5,0,['カットイン鑑賞',function(){replay(0);}]);
+  MENU.splice(6,0,['音量設定',function(){S.menu='mix';S.sel=0;A.sfx('ok');}]);
   function openMenu() { if (S.menu || S.scene === 'load' || S.scene === 'cards') return; S.selKeep = S.sel; S.menu = 'menu'; S.sel = 0; A.sfx('ok'); }
-  function closeMenu() { S.menu = null; S.sel = S.selKeep; A.sfx('back'); }
+  function closeMenu() { if(S.menu==='sample'||S.menu==='replay') A.stopCue(); S.menu = null; S.sel = S.selKeep; A.sfx('back'); }
   function back() {
+    if(S.menu==='mix'){S.menu='menu';S.sel=6;A.sfx('back');return;}
+    if(S.menu==='sample'||S.menu==='replay')A.stopCue();
     if(S.menu==='sample'||S.menu==='album'){
       S.sel=S.menu==='sample'?sampleClip.index:12;S.menu='yaku';A.sfx('back');return;
     }
@@ -1386,6 +1778,7 @@ var Hana = (function () {
   // ---------------------------------------------------------------- 毎コマ
   function update(dt) {
     var i, f, tk;
+    A.scene(S.scene==='play' && D ? (D.koi[0] || D.koi[1] || D.deck<=14 ? 3 : 1+D.round) : 0);
     if (quick && S.scene === 'play' && !S.menu) dt *= 1.75;
     S.t += dt;
     if (S.menu) {
@@ -1443,6 +1836,7 @@ var Hana = (function () {
     if(k==='ok' && roleClip && !S.menu){skipRole();return;}
     if (k === 'compare') { if(S.menu==='compare') closeMenu(); else compare(); }
     else if (k === 'menu') { if (S.menu) closeMenu(); else openMenu(); }
+    else if (S.menu==='mix' && S.sel<2 && (k==='left'||k==='right')) changeLevel(S.sel,k==='left'?-10:10);
     else if (S.menu==='yaku' && (k==='up'||k==='down')){
       S.sel=(S.sel+(k==='up'?12:2))%14;A.sfx('cursor');
     }
@@ -1454,6 +1848,8 @@ var Hana = (function () {
   function first() { A.unlock(); if (!bgmOn && S.scene !== 'load') { bgmOn = true; A.bgm(true); } }
   function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
   cv.addEventListener('pointerdown', function (e) { e.preventDefault(); first(); var p = pt(e); tap(p[0], p[1], e.pointerType === 'touch' || e.pointerType === 'pen'); try { window.focus(); } catch (x) { } });
+  // 指では、ブラウザーが音を許すのは、さわった瞬間ではなく、離したとき。離すたびに、もう一度 音を起こす（無いと、2 回めにさわるまで曲が始まらない）
+  ['pointerup', 'touchend', 'click'].forEach(function (k) { window.addEventListener(k, first); });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { var p = pt(e); hover(p[0], p[1]); } });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'back', X: 'back', Backspace: 'back', Escape: 'menu', m: 'mute', M: 'mute' };
@@ -1718,7 +2114,7 @@ var Hana = (function () {
     if(!speed) return 0;
     banner(title,subtitle,PAIR_TIME);
     S.banner.pair=true;
-    A.sfx(win?'agari':'koikoi');
+    A.cut(win?'agari':'koikoi',quick);
     later(HIT_TIME,sfx('clash'));
     return PAIR_TIME;
   }
@@ -1790,10 +2186,10 @@ var Hana = (function () {
 
   // メニューで再生しても本番の演出、選択中の札、待ち時間は進めない。
   var reel=[['こいこい','pair','koikoi'],['上がり','pair','agari'],['紅','cut_kurenai','petals'],['蒼','cut_aoi','tide'],
-    ['松に鶴','cut_crane','yaku'],['芒に月','cut_moon','yaku'],['桜に幕','cut_curtain','yaku']];
+    ['松に鶴','cut_crane','crane'],['芒に月','cut_moon','moon'],['桜に幕','cut_curtain','curtain']];
   var replayTime=0,replayIndex=0;
   function replay(i){
-    S.menu='replay';S.sel=replayIndex=i; replayTime=0; A.sfx(reel[i][2]);
+    S.menu='replay';S.sel=replayIndex=i; replayTime=0; A.cut(reel[i][2],false);
   }
   function drawReplay(){
     var key=reel[replayIndex][1];
@@ -2052,12 +2448,12 @@ var Hana = (function () {
     var q=added[0];roleShown[p][q.key]=q.pts;
     evq.unshift(e);
     roleClip=makeClip(q,madeCards(q,p),p?foeName(true):'紅と蒼',added.length>1);
-    A.role(roleStyles[q.key][3],quick);
+    A.role(q.key,roleStyles[q.key][3],roleClip.dur/(quick?1.75:1));
     wait=roleClip.dur; S.mode='anim';
     return true;
   }
   function skipRole(){
-    if(roleClip && roleClip.t>.25){roleClip=null;wait=0;hits=[];}
+    if(roleClip && roleClip.t>.25){A.stopCue();roleClip=null;wait=0;hits=[];}
   }
 
   // 役ごとの舞台。星、円光、雨、枝、短冊を札の後ろに重ねる。
@@ -2266,7 +2662,7 @@ var Hana = (function () {
   function playSample(i){
     var sample=samples[i], q=R.yaku(sample[1]).list.find(function(item){return item.key===sample[0];});
     sampleClip=makeClip(q,sample[1],'見本',false);sampleClip.index=i;
-    S.menu='sample';S.sel=1;A.role(roleStyles[q.key][3],false);
+    S.menu='sample';S.sel=1;A.role(q.key,roleStyles[q.key][3],sampleClip.dur);
   }
   function drawSample(){
     drawRole(sampleClip,true);
@@ -2300,7 +2696,34 @@ var Hana = (function () {
     text(g, '7 文以上で上がると 2 倍。相手がこいこいをしたあとに上がっても 2 倍。菊に盃は、カスにも数えます', W / 2, 912, 26, '#d8c4a0', 'center');
     buttons([['花札絵巻　48枚',function(){S.menu='album';S.sel=1;A.sfx('ok');}],['とじる',function(){S.menu='menu'; S.sel=1; A.sfx('back');}]],944,356,70);
   }
+  function changeLevel(i,delta){
+    A.volume(i,(A.volume(i)+delta)/100);S.sel=i;
+    if(i===1)A.sfx('card');
+  }
+  function drawMix(){
+    V.panel(g,415,208,1090,664);
+    inscription('音量設定',960,288,52);hairline(545,344,830);
+    ['音楽','効果音'].forEach(function(label,i){
+      var y=420+i*124, level=A.volume(i);
+      var n=hit(480,y-45,960,90,function(){changeLevel(i,0);},{nav:true,direct:true});
+      text(g,label,495,y,38,S.sel===n?'#ffe0a5':'#cfc5ca');
+      text(g,level+'%',1408,y,36,'#fff0cc','right');
+      g.fillStyle='#4a384b';V.rr(g,750,y-10,428,20,8);g.fill();
+      if(level){g.fillStyle=i?'#ffa189':'#7dd4ed';V.rr(g,750,y-10,4.28*level,20,8);g.fill();}
+      crest(g,750+4.28*level,y,21,'#ffebac');
+      [650,1204].forEach(function(x,j){
+        V.btn(g,x,y-36,72,72,j?'＋':'－',S.sel===n,44);
+        hit(x-4,y-43,80,86,function(){changeLevel(i,j?10:-10);},{direct:true});
+      });
+      for(var k=0;k<=10;k++)(function(v){
+        hit(729+42.8*v,y-42,42.8,84,function(){changeLevel(i,v*10-A.volume(i));},{direct:true});
+      })(k);
+    });
+    text(g,'左右キーまたは目盛りで調整　・　この端末に保存',960,643,28,'#e3cdaf','center');
+    buttons([[muteOn?'消音を解除':'すべて消音',function(){setMute(!muteOn,true);A.sfx('ok');}],['もどる',back]],718,348,80);
+  }
   function drawMenu() {
+    if(S.menu==='mix'){g.fillStyle='rgba(6,4,14,.75)';g.fillRect(0,0,W,H);drawMix();return;}
     if(S.menu==='sample'){drawSample();return;}
     if(S.menu==='album'){drawAlbum();return;}
     if(S.menu==='replay'){drawReplay();return;}
@@ -2308,11 +2731,11 @@ var Hana = (function () {
     g.fillStyle = 'rgba(8,2,8,.62)'; g.fillRect(0, 0, W, H);
     if (S.menu === 'yaku') { drawYaku(); return; }
     if (S.menu === 'howto') { drawHowto(true); return; }
-    V.panel(g, 660, 98, 600, 884);
-    inscription('メニュー',960,169,48);
-    crest(g,793,168,17,'#d78081'); crest(g,1127,168,17,'#8ec9dd');
+    V.panel(g, 660, 54, 600, 970);
+    inscription('メニュー',960,126,48);
+    crest(g,793,125,17,'#d78081'); crest(g,1127,125,17,'#8ec9dd');
     MENU.forEach(function(it,i){
-      var y=226+i*92, n=hit(720,y,480,76,it[1],{nav:true,direct:true});
+      var y=180+i*92, n=hit(720,y,480,76,it[1],{nav:true,direct:true});
       var label=i===4?it[0]+(quick?'速い':'標準'):i===3?it[0]+(S.aid?'あり':'なし'):it[0];
       V.btn(g,720,y,480,76,i===5?'':label,n===S.sel,34);
       if(i===5){

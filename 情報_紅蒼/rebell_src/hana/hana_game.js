@@ -66,10 +66,10 @@
       var hero = HERO_SIGN[e.taken.find(function(id){return HERO_SIGN[id];})];
       if (!hero) return 0;
       S.cut = { key:hero, t:-0.7 };
-      later(0.7, sfx(hero === 'cut_aoi' ? 'tide' : 'petals'));
+      later(0.7, function(){A.cut(hero === 'cut_aoi' ? 'tide' : 'petals',quick);});
       return 1.15;
     }
-    for (var i = 0; i < e.taken.length; i++) if (SIGN[e.taken[i]]) { var q = SIGN[e.taken[i]]; S.cut = { key: 'cut_' + q[0], t: -0.7 }; later(0.7, function () { say(q[0]); mot(q[1]); A.sfx('yaku'); }); return 1.5; }
+    for (var i = 0; i < e.taken.length; i++) if (SIGN[e.taken[i]]) { var q = SIGN[e.taken[i]]; S.cut = { key: 'cut_' + q[0], t: -0.7 }; later(0.7, function () { say(q[0]); mot(q[1]); A.cut(q[0],quick); }); return 1.5; }
     return 0;
   }
 
@@ -227,9 +227,12 @@
     try { localStorage.setItem('rebell_hana_quick',quick?'1':'0'); } catch(ignore){}
   }]);
   MENU.splice(5,0,['カットイン鑑賞',function(){replay(0);}]);
+  MENU.splice(6,0,['音量設定',function(){S.menu='mix';S.sel=0;A.sfx('ok');}]);
   function openMenu() { if (S.menu || S.scene === 'load' || S.scene === 'cards') return; S.selKeep = S.sel; S.menu = 'menu'; S.sel = 0; A.sfx('ok'); }
-  function closeMenu() { S.menu = null; S.sel = S.selKeep; A.sfx('back'); }
+  function closeMenu() { if(S.menu==='sample'||S.menu==='replay') A.stopCue(); S.menu = null; S.sel = S.selKeep; A.sfx('back'); }
   function back() {
+    if(S.menu==='mix'){S.menu='menu';S.sel=6;A.sfx('back');return;}
+    if(S.menu==='sample'||S.menu==='replay')A.stopCue();
     if(S.menu==='sample'||S.menu==='album'){
       S.sel=S.menu==='sample'?sampleClip.index:12;S.menu='yaku';A.sfx('back');return;
     }
@@ -242,6 +245,7 @@
   // ---------------------------------------------------------------- 毎コマ
   function update(dt) {
     var i, f, tk;
+    A.scene(S.scene==='play' && D ? (D.koi[0] || D.koi[1] || D.deck<=14 ? 3 : 1+D.round) : 0);
     if (quick && S.scene === 'play' && !S.menu) dt *= 1.75;
     S.t += dt;
     if (S.menu) {
@@ -299,6 +303,7 @@
     if(k==='ok' && roleClip && !S.menu){skipRole();return;}
     if (k === 'compare') { if(S.menu==='compare') closeMenu(); else compare(); }
     else if (k === 'menu') { if (S.menu) closeMenu(); else openMenu(); }
+    else if (S.menu==='mix' && S.sel<2 && (k==='left'||k==='right')) changeLevel(S.sel,k==='left'?-10:10);
     else if (S.menu==='yaku' && (k==='up'||k==='down')){
       S.sel=(S.sel+(k==='up'?12:2))%14;A.sfx('cursor');
     }
@@ -310,6 +315,8 @@
   function first() { A.unlock(); if (!bgmOn && S.scene !== 'load') { bgmOn = true; A.bgm(true); } }
   function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
   cv.addEventListener('pointerdown', function (e) { e.preventDefault(); first(); var p = pt(e); tap(p[0], p[1], e.pointerType === 'touch' || e.pointerType === 'pen'); try { window.focus(); } catch (x) { } });
+  // 指では、ブラウザーが音を許すのは、さわった瞬間ではなく、離したとき。離すたびに、もう一度 音を起こす（無いと、2 回めにさわるまで曲が始まらない）
+  ['pointerup', 'touchend', 'click'].forEach(function (k) { window.addEventListener(k, first); });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { var p = pt(e); hover(p[0], p[1]); } });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'ok', Z: 'ok', Enter: 'ok', ' ': 'ok', x: 'back', X: 'back', Backspace: 'back', Escape: 'menu', m: 'mute', M: 'mute' };
@@ -574,7 +581,7 @@
     if(!speed) return 0;
     banner(title,subtitle,PAIR_TIME);
     S.banner.pair=true;
-    A.sfx(win?'agari':'koikoi');
+    A.cut(win?'agari':'koikoi',quick);
     later(HIT_TIME,sfx('clash'));
     return PAIR_TIME;
   }
@@ -646,10 +653,10 @@
 
   // メニューで再生しても本番の演出、選択中の札、待ち時間は進めない。
   var reel=[['こいこい','pair','koikoi'],['上がり','pair','agari'],['紅','cut_kurenai','petals'],['蒼','cut_aoi','tide'],
-    ['松に鶴','cut_crane','yaku'],['芒に月','cut_moon','yaku'],['桜に幕','cut_curtain','yaku']];
+    ['松に鶴','cut_crane','crane'],['芒に月','cut_moon','moon'],['桜に幕','cut_curtain','curtain']];
   var replayTime=0,replayIndex=0;
   function replay(i){
-    S.menu='replay';S.sel=replayIndex=i; replayTime=0; A.sfx(reel[i][2]);
+    S.menu='replay';S.sel=replayIndex=i; replayTime=0; A.cut(reel[i][2],false);
   }
   function drawReplay(){
     var key=reel[replayIndex][1];
@@ -908,12 +915,12 @@
     var q=added[0];roleShown[p][q.key]=q.pts;
     evq.unshift(e);
     roleClip=makeClip(q,madeCards(q,p),p?foeName(true):'紅と蒼',added.length>1);
-    A.role(roleStyles[q.key][3],quick);
+    A.role(q.key,roleStyles[q.key][3],roleClip.dur/(quick?1.75:1));
     wait=roleClip.dur; S.mode='anim';
     return true;
   }
   function skipRole(){
-    if(roleClip && roleClip.t>.25){roleClip=null;wait=0;hits=[];}
+    if(roleClip && roleClip.t>.25){A.stopCue();roleClip=null;wait=0;hits=[];}
   }
 
   // 役ごとの舞台。星、円光、雨、枝、短冊を札の後ろに重ねる。
@@ -1122,7 +1129,7 @@
   function playSample(i){
     var sample=samples[i], q=R.yaku(sample[1]).list.find(function(item){return item.key===sample[0];});
     sampleClip=makeClip(q,sample[1],'見本',false);sampleClip.index=i;
-    S.menu='sample';S.sel=1;A.role(roleStyles[q.key][3],false);
+    S.menu='sample';S.sel=1;A.role(q.key,roleStyles[q.key][3],sampleClip.dur);
   }
   function drawSample(){
     drawRole(sampleClip,true);
@@ -1156,7 +1163,34 @@
     text(g, '7 文以上で上がると 2 倍。相手がこいこいをしたあとに上がっても 2 倍。菊に盃は、カスにも数えます', W / 2, 912, 26, '#d8c4a0', 'center');
     buttons([['花札絵巻　48枚',function(){S.menu='album';S.sel=1;A.sfx('ok');}],['とじる',function(){S.menu='menu'; S.sel=1; A.sfx('back');}]],944,356,70);
   }
+  function changeLevel(i,delta){
+    A.volume(i,(A.volume(i)+delta)/100);S.sel=i;
+    if(i===1)A.sfx('card');
+  }
+  function drawMix(){
+    V.panel(g,415,208,1090,664);
+    inscription('音量設定',960,288,52);hairline(545,344,830);
+    ['音楽','効果音'].forEach(function(label,i){
+      var y=420+i*124, level=A.volume(i);
+      var n=hit(480,y-45,960,90,function(){changeLevel(i,0);},{nav:true,direct:true});
+      text(g,label,495,y,38,S.sel===n?'#ffe0a5':'#cfc5ca');
+      text(g,level+'%',1408,y,36,'#fff0cc','right');
+      g.fillStyle='#4a384b';V.rr(g,750,y-10,428,20,8);g.fill();
+      if(level){g.fillStyle=i?'#ffa189':'#7dd4ed';V.rr(g,750,y-10,4.28*level,20,8);g.fill();}
+      crest(g,750+4.28*level,y,21,'#ffebac');
+      [650,1204].forEach(function(x,j){
+        V.btn(g,x,y-36,72,72,j?'＋':'－',S.sel===n,44);
+        hit(x-4,y-43,80,86,function(){changeLevel(i,j?10:-10);},{direct:true});
+      });
+      for(var k=0;k<=10;k++)(function(v){
+        hit(729+42.8*v,y-42,42.8,84,function(){changeLevel(i,v*10-A.volume(i));},{direct:true});
+      })(k);
+    });
+    text(g,'左右キーまたは目盛りで調整　・　この端末に保存',960,643,28,'#e3cdaf','center');
+    buttons([[muteOn?'消音を解除':'すべて消音',function(){setMute(!muteOn,true);A.sfx('ok');}],['もどる',back]],718,348,80);
+  }
   function drawMenu() {
+    if(S.menu==='mix'){g.fillStyle='rgba(6,4,14,.75)';g.fillRect(0,0,W,H);drawMix();return;}
     if(S.menu==='sample'){drawSample();return;}
     if(S.menu==='album'){drawAlbum();return;}
     if(S.menu==='replay'){drawReplay();return;}
@@ -1164,11 +1198,11 @@
     g.fillStyle = 'rgba(8,2,8,.62)'; g.fillRect(0, 0, W, H);
     if (S.menu === 'yaku') { drawYaku(); return; }
     if (S.menu === 'howto') { drawHowto(true); return; }
-    V.panel(g, 660, 98, 600, 884);
-    inscription('メニュー',960,169,48);
-    crest(g,793,168,17,'#d78081'); crest(g,1127,168,17,'#8ec9dd');
+    V.panel(g, 660, 54, 600, 970);
+    inscription('メニュー',960,126,48);
+    crest(g,793,125,17,'#d78081'); crest(g,1127,125,17,'#8ec9dd');
     MENU.forEach(function(it,i){
-      var y=226+i*92, n=hit(720,y,480,76,it[1],{nav:true,direct:true});
+      var y=180+i*92, n=hit(720,y,480,76,it[1],{nav:true,direct:true});
       var label=i===4?it[0]+(quick?'速い':'標準'):i===3?it[0]+(S.aid?'あり':'なし'):it[0];
       V.btn(g,720,y,480,76,i===5?'':label,n===S.sel,34);
       if(i===5){

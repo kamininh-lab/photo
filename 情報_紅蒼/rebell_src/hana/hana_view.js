@@ -62,7 +62,7 @@ var Hana = (function () {
     wash.addColorStop(0,on?'#ca3f4a':'#39283f'); wash.addColorStop(1,on?'#771530':'#171223');
     rr(g, x, y, w, h, 10); g.fillStyle = wash; g.fill();
     g.lineWidth = on ? 4 : 2; g.strokeStyle = on ? '#ffe9a9' : '#bf9967'; g.stroke();
-    if(on){
+    if(on && w>=120){      // 小さい四角のボタン（音量の －・＋）では、飾りが記号にくっつく
       g.fillStyle='#ffdf9c';
       for(var i=0;i<2;i++){g.save();g.translate(x+(i?w-20:20),y+h/2);g.rotate(Math.PI/4);g.fillRect(-5,-5,10,10);g.restore();}
     }
