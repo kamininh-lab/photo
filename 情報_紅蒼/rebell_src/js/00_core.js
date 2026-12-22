@@ -157,6 +157,8 @@
     if (e.target && e.target.id === 'screen') latch.ok = true;      // 画面タップ/クリックでもメニューを進められる
     if (R.onGesture) R.onGesture();
   });
+  // スマホ・タブレット（マウスが無く、指だけの端末）では、はじめから指の画面にする（題の画面に、キーボードの案内を出さないように。2026-12-22）
+  window.addEventListener('DOMContentLoaded', function () { try { if (navigator.maxTouchPoints > 0 && window.matchMedia('(hover: none) and (pointer: coarse)').matches) showTouch(true); } catch (e) { } });
   I.sim = function (a, on) { sim[a] = !!on; if (on) latch[a] = true; };   // 動作確認用
   I.tap = function (a) { latch[a] = true; };
   function readPad() {

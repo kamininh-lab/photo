@@ -200,7 +200,7 @@
     dmg = R.Ease.dmg(dmg); if (!god) Z.hp -= dmg;
     Z.inv = 50; Z.hurtT = 16; Z.shake = 5; Z.vx *= slow === undefined ? 0.4 : slow; Z.hits++;
     if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
-    R.snd('hurt'); burst(Z.x + 8, Z.y, 12, FOAM, 1.6, 18); if (why) pop(Z.x, Z.y - 26, why, '#ff9ab0');
+    R.snd('hurt'); R.Feel.hit(5, true); burst(Z.x + 8, Z.y, 12, FOAM, 1.6, 18); if (why) pop(Z.x, Z.y - 26, why, '#ff9ab0');
     if (Z.hp <= 0) {
       if (!Z.saved) { Z.saved = true; Z.hp = 45; Z.inv = 150; Z.rescueT = 110; R.snd('potion'); say('rescue', true); pop(Z.x, Z.y - 34, 'マンタの助け', '#b8ffd0', true); }      // 咲のマンタが、一度だけ引き上げる
       else { Z.hp = 0; Z.state = 'over'; Z.overT = 0; R.bgm(null); R.snd('boss_die'); }
@@ -272,7 +272,7 @@
       if (B.shield) { R.snd('guard'); burst(B.x - 16, B.y, 6, ['#ffe8a0', '#ffffff'], 1.2, 10); }
       else { var dmg = Math.round(P.dmg * (B.st === 'stag' ? 1.6 : 1)); B.hp -= dmg; B.flash = 8; B.hitN++; n++; R.snd(who === 'kurenai' ? 'hit_heavy' : 'hit'); burst(B.x - 12, B.y - 6, 8, ['#ffffff', '#ffd890'], 1.4, 14); pop(B.x, B.y - 30, String(dmg), '#ffffff'); }
     }
-    if (n) Z.shake = Math.max(Z.shake, 2);
+    if (n) { Z.shake = Math.max(Z.shake, 2); R.Feel.hit(who === 'kurenai' ? 4 : 2); }
   }
   function sink(o) { o.dead = true; Z.cuts++; R.snd('splash'); burst(o.x, o.y, 18, FOAM, 2, 22); say('boatOK'); for (var k = 0; k < 2; k++) Z.drops.push({ x: o.x + 16 + k * 14, y: o.y + (k ? 6 : -6), got: false, pull: true }); }
   function gain(d) {

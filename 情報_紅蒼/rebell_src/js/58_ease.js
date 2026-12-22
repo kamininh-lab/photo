@@ -60,7 +60,7 @@
     var U = R.UI, room = x1 - x0 - 48, sep = 26, w1 = U.tw(g, head, px), w2 = U.tw(g, body, px), two = w1 + sep + w2 > room, q = two ? U.fit(g, body, room, px, 20) : px, w, h, x, cx = (x0 + x1) / 2;
     if (two) w2 = U.tw(g, body, q);
     w = (two ? Math.max(w1, w2) : w1 + sep + w2) + 48; h = two ? px + q + 44 : px + 28; x = cx - w / 2;
-    g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(8,26,30,0.9)'; g.fillRect(x, y, w, h); g.strokeStyle = '#9dffb0'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+    g.save(); g.globalAlpha = a; U.box(g, x, y, w, h, '#9dffb0', { fill: 'rgba(8,26,30,0.92)', in: false });
     if (two) { U.T(g, head, cx, y + px + 10, px, '#9dffb0', 'center', U.font, '#04140c', 5); U.T(g, body, cx, y + px + q + 24, q, '#ffffff', 'center', U.font, '#04140c', 5); }
     else { U.T(g, head, x + 24, y + px + 9, px, '#9dffb0', 'left', U.font, '#04140c', 5); U.T(g, body, x + 24 + w1 + sep, y + px + 9, px, '#ffffff', 'left', U.font, '#04140c', 5); }
     g.restore();

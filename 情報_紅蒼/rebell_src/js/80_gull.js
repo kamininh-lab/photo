@@ -206,7 +206,7 @@
   function hurt(dmg, why) {
     var P = Z.p;
     if (P.inv > 0 || Z.shieldT > 0 || Z.state !== 'play' || P.dead || R.Gull.debug.god) return false;
-    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; P.inv = 80; P.hurtT = 34; Z.shake = 6; Z.flash = 0.28; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; P.inv = 80; P.hurtT = 34; Z.shake = 6; Z.flash = 0.28; R.snd('hurt'); R.Feel.hit(5, true);
     if (why === 'zap') P.vy = Math.max(P.vy, 1.4);      // 上の雲にさわった: 下へはじかれる
     else if (why !== 'sea') { P.vx = -1.4; P.vy = Math.min(P.vy, 0) - 0.6; }
     if (P.rest) P.rest = false;
@@ -688,7 +688,7 @@
   function hitBoss() {
     var B = Z.boss; if (!B || B.dead || B.stun > 0 || B.st === 'enter') return false;
     B.hp--; B.stun = 130; B.inv = 30; B.tel = 0; B.bombs = 0; Z.shake = 12; Z.score += 1000; Z.cross = Math.min(100, Z.cross + 15);
-    pop(B.x, Math.max(70, B.y - 34), '命中！', '#ffe04a', true); R.snd('hit_heavy'); R.snd('explosion');      // 字は、上の表示にかからない高さに
+    pop(B.x, Math.max(70, B.y - 34), '命中！', '#ffe04a', true); R.Feel.hit(7, true); R.snd('hit_heavy'); R.snd('explosion');      // 字は、上の表示にかからない高さに
     for (var i = 0; i < 4; i++) fxBoom(B.x + (rng() - 0.5) * 80, B.y + (rng() - 0.5) * 20, true);
     if (B.hp <= 0) {
       B.dead = true; Z.bossDone = true; Z.bossTime = Z.t - Z.bossT0; Z.score += 3000; Z.shots = []; Z.flak = [];
@@ -1707,11 +1707,6 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   function tw(s, fs) { var w = 0; for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) < 256 ? fs * 0.55 : fs; return w; }      // 字の並びの幅（だいたい）
   function drawHud(g2) {
     var U = R.UI, p = G.pl || {}, P = Z.p, blink = (G.t >> 4) % 2;
@@ -1720,30 +1715,14 @@
       g2.strokeStyle = 'rgba(255,40,64,' + ((0.35 + 0.25 * Math.sin(Z.t * 0.25)) * Math.min(1, Z.alarm / 40)) + ')'; g2.lineWidth = 26; g2.strokeRect(13, 13, 1894, 1054);
     }
     // 左上: 体力・前を飛ぶ子・交錯（風の結界）・薬
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(20, 20, 620, 214); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 20, 620, 214);
-    U.T(g2, '体力', 40, 70, 30, '#ffffff', 'left', U.font, '#120a30', 5); bar(g2, 140, 46, 470, 26, Z.hp / 100, Z.hp < 35 ? '#ff4a5e' : '#5aff8a', Z.hp < 35 ? '#ff9a6a' : '#b8ffd0');
-    U.T(g2, '前', 40, 122, 26, '#c8c0f0', 'left', U.font, '#120a30', 5);
-    U.T(g2, NAME[P.who] + (P.who === 'kurenai' ? '　力強い羽ばたき' : '　軽い羽ばたき'), 96, 122, 28, COL[P.who], 'left', U.font, '#120a30', 5);
-    if (P.rest) U.T(g2, 'マンタでひと休み', 610, 122, 24, '#9dffb0', 'right', U.font, '#120a30', 5);
-    U.T(g2, '交錯', 40, 172, 30, '#ffb8e6', 'left', U.font, '#120a30', 5); bar(g2, 140, 150, 470, 22, Z.shieldT > 0 ? Z.shieldT / 300 : Z.cross / 100, '#ff4fb0', '#37e6ff');
-    if (Z.shieldT > 0) U.T(g2, '風の結界', 610, 172, 26, '#ffffff', 'right', U.font, '#120a30', 5);
-    else if (Z.cross >= 100 && blink) U.T(g2, K('[F] 風の結界！', '[交錯] 風の結界！'), 610, 172, 26, '#ffe04a', 'right', U.font, '#120a30', 5);
-    var sp = R.SPR && R.SPR.items; if (sp && sp.potion) g2.drawImage(sp.potion, 40, 186, 28, 36);
-    U.T(g2, '×' + (p.potions || 0), 78, 218, 28, '#ffffff', 'left', U.font, '#120a30', 5);
-    if (Z.hp < 35 && p.potions > 0 && blink) U.T(g2, K('[1] 回復薬！', '[薬] 回復薬！'), 150, 218, 26, '#9dffb0', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 610, 218, 26, '#ffffff', 'right', U.font, '#120a30', 5);
+    var fix = Z.hp < 35 && p.potions > 0, cr = Z.cross >= 100 && !(Z.shieldT > 0);
+    U.gauges(g2, { x: 24, y: 18, w: 560, c: COL[P.who], head: [P.rest ? 'マンタの背で ひと休み' : '前：' + NAME[P.who] + (P.who === 'kurenai' ? '　力強い羽ばたき' : '　軽い羽ばたき'), P.rest ? '#9dffb0' : COL[P.who]],
+      rows: [['体力', Z.hp / 100, 'hp', Math.ceil(Z.hp)], [Z.shieldT > 0 ? '結界' : '交錯', Z.shieldT > 0 ? Z.shieldT / 300 : Z.cross / 100, 'cross', '薬×' + (p.potions || 0), cr]],
+      foot: [fix ? '[1] 回復薬！' : cr ? '[F] 風の結界！' : 'Lv.' + (p.lv || 1), (fix || cr) && blink ? '#ffe04a' : '#ffffff'] });
     // 右上: 得点・羽根・かすり
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(1440, 20, 460, 150); g2.strokeStyle = '#ffe8a0'; g2.strokeRect(1440, 20, 460, 150);
-    U.T(g2, 'SCORE', 1460, 66, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5); U.T(g2, String(Z.shown), 1880, 70, 40, '#f0f0ff', 'right', U.font, '#120a30', 6);
-    U.T(g2, '羽根', 1460, 140, 26, '#ffffff', 'left', U.font, '#120a30', 5); U.T(g2, Z.feathers + ' / ' + FEATHERS, 1700, 144, 32, '#ffffff', 'right', U.font, '#120a30', 5);
-    U.T(g2, 'かすり ' + Z.graze, 1880, 144, 28, '#bff6ff', 'right', U.font, '#120a30', 5);
+    U.stats(g2, { x: 1500, y: 18, w: 396, c: '#ffe8a0', rows: [['SCORE', Z.shown, '#ffffff', 38], ['羽根', Z.feathers + ' / ' + FEATHERS], ['かすり', Z.graze, '#bff6ff']] });
     // 下のはし: 道のり（フェリー → 与論港）。台詞の帯の下
-    var x0 = 360, x1 = 1400, yy = 1050, pr = prog();
-    g2.fillStyle = 'rgba(10,6,30,0.7)'; g2.fillRect(x0 - 20, yy - 18, x1 - x0 + 150, 36);
-    g2.fillStyle = '#2a3a5a'; g2.fillRect(x0, yy - 4, x1 - x0, 8); g2.fillStyle = '#7ad8ff'; g2.fillRect(x0, yy - 4, Math.round((x1 - x0) * pr), 8);
-    SEC.forEach(function (s, i) { if (!i) return; var X = x0 + (x1 - x0) * s.x / GOALX; g2.fillStyle = Z.cx >= s.x ? '#ffe04a' : '#8a80b0'; g2.fillRect(X - 2, yy - 12, 4, 24); });
-    g2.fillStyle = '#ffffff'; g2.fillRect(x0 - 8, yy - 8, 6, 16); U.T(g2, '与論港', x1 + 16, yy + 9, 22, '#9fe9ff', 'left', U.font, '#120a30', 4);
-    var bxp = x0 + (x1 - x0) * pr; g2.fillStyle = '#ff4fb0'; g2.beginPath(); g2.arc(bxp, yy, 11, 0, PI * 2); g2.fill(); g2.fillStyle = '#37e6ff'; g2.beginPath(); g2.arc(bxp, yy, 5, 0, PI * 2); g2.fill();
+    if (!Z.paused) U.route(g2, { x0: 400, x1: 1340, y: 1050, v: prog(), c: '#7ad8ff', slim: true, to: '与論港', marks: SEC.slice(1).map(function (s) { return [s.x / GOALX, null, Z.cx >= s.x]; }) });
     // 右のふちの「！」: 風で飛んでくる板・帆布の予告（その高さに）
     Z.obs.forEach(function (o) {
       if (o.k !== 'deb' || o.mode !== 'fly' || o.t >= 0 || o.t < -50 || (Z.t >> 2) % 2 === 0) return;
@@ -1753,10 +1732,10 @@
     if (Z.alarm > 0 && G.state === 'shoot' && (Z.t >> 3) % 2) U.T(g2, '！　警報　！', 960, 190, 44, '#ff5a6e', 'center', U.MIN, '#120a30', 8);
     // ジズ
     if (Z.boss && !Z.boss.dead && Z.boss.st !== 'enter') {
-      var BB = Z.boss; g2.fillStyle = 'rgba(18,10,48,0.72)'; g2.fillRect(660, 22, 600, 96); g2.strokeStyle = '#ff8a7a'; g2.lineWidth = 3; g2.strokeRect(660, 22, 600, 96);
-      U.T(g2, '帝国飛空艦　ジズ', 684, 66, 30, '#ffb8a8', 'left', U.MIN, '#120a30', 5);
-      for (var k = 0; k < 3; k++) { var on = k < BB.hp; g2.fillStyle = on ? '#ff6a5a' : 'rgba(90,70,90,0.8)'; g2.fillRect(1100 + k * 48, 40, 36, 28); g2.strokeStyle = '#ffffff'; g2.lineWidth = 2; g2.strokeRect(1100 + k * 48, 40, 36, 28); }
-      U.T(g2, '光る雷雲の下へ誘いこむ', 960, 106, 24, blink ? '#ffe9a0' : '#d8d0ff', 'center', U.font, '#120a30', 4);
+      var BB = Z.boss; U.box(g2, 650, 18, 620, 104, '#ff8a7a');
+      U.T(g2, '帝国飛空艦　ジズ', 680, 64, 32, '#ffb8a8', 'left', U.MIN, '#120a30', 5);
+      U.pips(g2, 1108, 38, BB.hp, 3, { w: 36, h: 28 });
+      U.T(g2, '光る雷雲の下へ誘いこむ', 960, 104, 26, blink ? '#ffe9a0' : '#d8d0ff', 'center', U.font, '#120a30', 4);
     }
     if (Z.banner) U.ribbon(g2, Z.banner, { y: 300, px: 84 });      // 区間の名前の帯。操作の板は、この帯が消えてから出す
     // 台詞: 画面の下のはしの細い帯に、名前と 1 行（長いときは「　」で 2 行に分けて、字を小さく）。マンタと海を、かくさないように。
@@ -1769,12 +1748,12 @@
         fs = Math.max(20, Math.min(30, Math.floor(30 * area / Math.max.apply(null, lines.map(function (l) { return tw(l, 30); })))));
       }
       var lh = fs + 10, hh = lines.length * lh + 14, sy0 = 1020 - hh;
-      g2.fillStyle = 'rgba(18,10,48,0.72)'; g2.fillRect(sx0, sy0, sx1 - sx0, hh); g2.fillStyle = COL[S.who] || '#ffffff'; g2.fillRect(sx0, sy0, 6, hh);
+      U.box(g2, sx0, sy0, sx1 - sx0, hh, COL[S.who] || '#ffffff', { in: false, r: 10, lw: 3 });
       U.T(g2, nm, sx0 + 22, sy0 + 7 + fs, 30, COL[S.who] || '#ffffff', 'left', U.MIN, '#120a30', 5);
       lines.forEach(function (ln, i) { U.T(g2, ln, sx0 + 22 + nw, sy0 + 7 + fs + i * lh, fs, '#ffffff', 'left', U.font, '#120a30', 4); });
     }
     if (Z.state === 'count') { var n2 = 3 - Math.floor(Z.cdT / 50); U.T(g2, n2 > 0 ? String(n2) : 'GO!', 960, 560, 160, n2 > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
-    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 1000 && Z.cx < 1500)) && !Z.paused && !Z.banner) U.keys(g2, { x: 20, y: 250, w: 560, rows: KEYS, px: 26, lh: 42 });      // 始めの操作の板（左）
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 1000 && Z.cx < 1500)) && !Z.paused && !Z.banner) U.keys(g2, { x: 24, y: 232, w: 600, rows: KEYS, px: 26, lh: 44, title: '操作', t: { w: 560, px: 24, lh: 38 } });      // 始めの操作の板（左）
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }

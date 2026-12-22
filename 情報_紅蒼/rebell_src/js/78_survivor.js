@@ -2036,11 +2036,6 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   function icon(g2, b, x, y, s, L, ev, mx) {
     g2.fillStyle = 'rgba(10,6,30,0.85)'; g2.beginPath(); g2.arc(x, y, s / 2, 0, PI * 2); g2.fill();
     g2.strokeStyle = ev ? '#ffe04a' : b.c; g2.lineWidth = ev ? 5 : 3; g2.stroke();
@@ -2062,14 +2057,14 @@
     var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2;
     if (G.state === 'talk') return;
     // 左上: 二人・体力・交錯・レベル
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 10, 700, 150); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 10, 700, 150);
-    if (U.drawFace) { U.drawFace(g2, p.who, Z.hp < Z.max * 0.3 ? 'damage' : 'normal', 'hud', 26, 18, 76, 54); g2.globalAlpha = 0.65; U.drawFace(g2, other(p.who), 'normal', 'hud', 26, 80, 56, 40); g2.globalAlpha = 1; }
-    U.T(g2, '前：' + NM[p.who], 112, 46, 26, COL[p.who], 'left', U.MIN || U.font, '#120a30', 5);
-    bar(g2, 230, 26, 380, 20, Z.hp / Z.max, Z.hp / Z.max < 0.3 ? '#ff4a5e' : '#5aff8a', Z.hp / Z.max < 0.3 ? '#ff9a6a' : '#b8ffd0'); U.T(g2, Math.ceil(Z.hp) + '/' + Z.max, 622, 46, 22, '#ffffff', 'left', U.font, '#120a30', 4);
-    bar(g2, 230, 62, 300, 10, Z.cross / 100, '#ff4fb0', '#37e6ff'); U.T(g2, Z.cross >= 100 ? (blink ? '紅蒼交錯 [K]' : '紅蒼交錯') : '交錯', 540, 74, 20, Z.cross >= 100 ? '#ffe04a' : '#c8c0f0', 'left', U.font, '#120a30', 4);
-    g2.fillStyle = Z.dashCd <= 0 ? '#bfe4ff' : 'rgba(255,255,255,0.2)'; g2.fillRect(230, 82, 40 * (1 - Z.dashCd / dashMax()), 6);
-    U.T(g2, 'Lv ' + Z.lv, 112, 116, 34, '#ffe04a', 'left', U.MIN || U.font, '#120a30', 6);
-    bar(g2, 230, 102, 470, 12, Z.exp / need(Z.lv), '#7ab8ff', '#e0f4ff'); U.T(g2, '月のかけら', 230, 140, 18, '#bfe4ff', 'left', U.font, '#120a30', 3);
+    U.box(g2, 20, 10, 700, 164, COL[p.who]);
+    U.tile(g2, p.who, 36, 24, 96, 66, { expr: Z.hp < Z.max * 0.3 || U.trail('surv', Z.hp / Z.max)[1] < 36 ? 'damage' : 'normal' }); U.tile(g2, other(p.who), 36, 104, 78, 54, { on: false });
+    U.T(g2, '前：' + NM[p.who], 150, 53, 28, COL[p.who], 'left', U.MIN || U.font, '#120a30', 5); U.hp(g2, 266, 30, 430, 24, Z.hp, Z.max, { key: 'surv', num: true, me: true });
+    U.T(g2, '交錯', 150, 91, 26, Z.cross >= 100 && blink ? '#ffe04a' : '#ffd0e8', 'left', U.font, '#120a30', 5); U.bar(g2, 266, 72, 250, 18, Z.cross / 100, '#ff4fb0', '#37e6ff', { side: true, line: Z.cross >= 100 && blink ? '#ffe04a' : '#ffffff' });
+    if (Z.cross >= 100) U.T(g2, '[K] 紅蒼交錯', 391, 90, 24, blink ? '#ffe04a' : '#ffffff', 'center', U.font, '#120a30', 6);      // 合図は帯の上に
+    U.T(g2, 'ダッシュ', 626, 91, 22, Z.dashCd <= 0 ? '#bfe4ff' : '#8a84b0', 'right', U.font, '#120a30', 5); U.bar(g2, 640, 76, 54, 10, 1 - Z.dashCd / dashMax(), '#e0f4ff', '#7ab8ff');
+    U.T(g2, 'Lv ' + Z.lv, 150, 146, 34, '#ffe04a', 'left', U.MIN || U.font, '#120a30', 6);
+    U.bar(g2, 266, 120, 430, 26, Z.exp / need(Z.lv), '#bfe4ff', '#5a9af0'); U.T(g2, '月のかけら', 278, 141, 22, '#ffffff', 'left', U.font, '#120a30', 5);
     // 持っている武器・強化
     var n = 0; Z.wpO.forEach(function (id) { icon(g2, WPI[id], 50 + n * 58, 200, 46, wl(id), evo(id)); if (ul(id)) U.T(g2, '+' + ul(id), 50 + n * 58 + 10, 188, 20, '#ffe04a', 'left', U.font, '#120a30', 5); n++; });      // 右上の +n = 極み
     UNIS.forEach(function (u) { if (un(u.id)) { icon(g2, u, 50 + n * 58, 200, 46, 0, true); n++; } });      // 合わせ技
@@ -2088,19 +2083,15 @@
     if (dk9 > 0.02) {
       g2.fillStyle = 'rgba(30,8,50,' + (0.6 * dk9).toFixed(2) + ')'; g2.beginPath(); g2.arc(mxc, myc, 28, 0, PI * 2); g2.fill(); g2.strokeStyle = '#c8a0ff'; g2.lineWidth = 2;
       for (var m9 = 0; m9 < 3; m9++) { var u9 = 1 - ((G.t * 0.015 + m9 / 3) % 1); g2.globalAlpha = (1 - u9) * dk9 * 0.9; g2.beginPath(); g2.arc(mxc, myc, 28 + u9 * 22, 0, PI * 2); g2.stroke(); }
-      g2.globalAlpha = 1; U.T(g2, '吸われる', mxc, myc + 58, 20, '#c8a0ff', 'center', U.font, '#120a30', 4);
+      g2.globalAlpha = 1; U.T(g2, '吸われる', mxc, myc + 58, 22, '#c8a0ff', 'center', U.font, '#120a30', 4);
     }
     // 上のまん中: 時間
     var left = LIMIT - Z.time;
-    g2.fillStyle = 'rgba(18,10,48,0.6)'; g2.fillRect(810, 10, 300, 100);
+    U.box(g2, 804, 10, 312, 106, Z.boss ? '#ff9a8a' : '#8fd0ff', { in: false });
     U.T(g2, mmss(Z.time), 960, 66, 54, Z.boss ? '#ff9a8a' : '#ffffff', 'center', U.MIN || U.font, '#120a30', 7);
-    U.T(g2, Z.boss ? bossGoal() : '潮が変わるまで あと ' + mmss(left), 960, 98, 22, Z.boss ? '#ffd0c0' : left < 60 * 30 && blink ? '#ffe04a' : '#bfe4ff', 'center', U.font, '#120a30', 4);
+    U.T(g2, Z.boss ? bossGoal() : '潮が変わるまで あと ' + mmss(left), 960, 101, 24, Z.boss ? '#ffd0c0' : left < 60 * 30 && blink ? '#ffe04a' : '#bfe4ff', 'center', U.font, '#120a30', 4);
     // 右上: 倒した数
-    var tw = Z.town.i > 0, ph = tw ? 136 : 100;
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1560, 10, 346, ph); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 2; g2.strokeRect(1560, 10, 346, ph);
-    U.T(g2, '倒した影 ' + Z.kills, 1580, 50, 28, '#8fd0ff', 'left', U.font, '#120a30', 5);
-    if (tw) U.T(g2, '町の人を送った ' + Z.town.saved + ' / 4', 1580, 88, 24, '#ffe0b0', 'left', U.font, '#120a30', 4);
-    U.T(g2, Z.attempt + ' 回目の挑戦' + (Z.attempt > 1 && Z.fromS ? '（' + Z.fromS + 'から）' : ''), 1580, ph - 10, 20, '#ffe8a0', 'left', U.font, '#120a30', 4);
+    U.stats(g2, { x: 1530, y: 10, w: 370, c: '#8fd0ff', rows: [['倒した影', Z.kills]].concat(Z.town.i > 0 ? [['町の人を送った', Z.town.saved + ' / 4', '#ffe0b0']] : []), foot: Z.attempt + ' 回目の挑戦' + (Z.attempt > 1 && Z.fromS ? '（' + Z.fromS + 'から）' : '') });
     // 画面の外の目印（町の人・待合所・神社・灯台）
     if (Z.state === 'play' && !Z.menu && !Z.boss) {
       var wv = null, wd = 1e9, fol = false;
@@ -2112,19 +2103,17 @@
     }
     if (Z.state === 'play' && !Z.menu && lightCan() && !Z.light.on) edgeMark(g2, A.light.x, A.light.y - 10, '#ffe8a0', '灯台');      // 船との戦いのあいだも、灯台をともせる
     // 中ボス・船の体力
-    if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') { g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60); U.T(g2, '影の大ダコ', 480, 1000, 28, '#d8a0ff', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 660, 978, 780, 22, Z.mid.hp / Z.mid.max, Z.mid.rage ? '#ff5a8a' : '#8a5aff', Z.mid.rage ? '#ffb0d0' : '#d8a0ff'); g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.fillRect(660 + 390 - 1, 972, 2, 34); }      // まん中の印 = ここを切ると怒る
-    if (Z.hebi && !Z.hebi.dead && Z.hebi.st !== 'rise') { var hy0 = Z.mid && !Z.mid.dead ? 890 : 960; g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, hy0, 1000, 60); U.T(g2, '影の大ウミヘビ', 480, hy0 + 40, 28, '#7af3ff', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 700, hy0 + 18, 740, 22, Z.hebi.hp / Z.hebi.max, Z.hebi.rage ? '#ff5a6a' : '#2a8aff', Z.hebi.rage ? '#ffb0b8' : '#7af3ff'); g2.fillStyle = 'rgba(255,255,255,0.85)'; g2.fillRect(700 + 370 - 1, hy0 + 12, 2, 34); }
+    if (Z.mid && !Z.mid.dead && Z.mid.st !== 'rise') U.boss(g2, { nm: '影の大ダコ', v: Z.mid.hp / Z.mid.max, cuts: [0.5], c1: Z.mid.rage ? '#ffb0d0' : '#d8a0ff', c2: Z.mid.rage ? '#ff3a70' : '#7a3aff' });      // まん中の印 = ここを切ると怒る
+    if (Z.hebi && !Z.hebi.dead && Z.hebi.st !== 'rise') U.boss(g2, { nm: '影の大ウミヘビ', y: Z.mid && !Z.mid.dead ? 890 : 978, v: Z.hebi.hp / Z.hebi.max, cuts: [0.5], c1: Z.hebi.rage ? '#ffb0b8' : '#7af3ff', c2: Z.hebi.rage ? '#ff3a50' : '#1a7af0' });
     if (Z.boss && Z.boss.st === 'fight') {      // 船の体力: いまの段の帯と、のこりの段（3 つ）
       var Bh = Z.boss, bph = Bh.ph, bc = bph >= 3 ? ['#b05aff', '#ffb0f0'] : bph === 2 ? ['#3aa0ff', '#bfe4ff'] : ['#ff4a5e', '#ffb04a'];
-      g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60); U.T(g2, '帝国の吸光艦', 480, 1000, 28, '#ff8a8a', 'left', U.MIN || U.font, '#120a30', 5);
-      bar(g2, 680, 978, 520, 22, Bh.dead || Bh.fin ? 0 : bossFrac(), bc[0], bc[1]);
-      for (var bi = 1; bi <= 3; bi++) { g2.fillStyle = bi < bph || Bh.dead || Bh.fin ? 'rgba(255,255,255,0.2)' : bi === bph ? bc[1] : '#ffffff'; g2.fillRect(1216 + bi * 22, 980, 16, 18); g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(1216 + bi * 22, 980, 16, 18); }
-      U.T(g2, Bh.dead ? '' : Bh.fin ? 'とどめ！' : ['', '砲台', '光を吸う芯', '月を吸う芯'][bph], 1446, 1000, 24, Bh.fin && blink ? '#ffe04a' : '#ffe8d8', 'right', U.font, '#120a30', 4);
+      var over9 = Bh.dead || Bh.fin; U.boss(g2, { nm: '帝国の吸光艦', sub: Bh.dead ? '' : Bh.fin ? 'とどめ！' : ['', '砲台', '光を吸う芯', '月を吸う芯'][bph], v: over9 ? 0 : bossFrac(), c1: bc[1], c2: bc[0], x: 470 });
+      U.pips(g2, 1392, 981, over9 ? 0 : 4 - bph, 3, { w: 24, h: 24, c: bc[1] });      // のこりの段
       var sbx = Z.boss.x - Z.camX, sby = Z.boss.y - Z.camY;
       if (!Z.boss.dead && (sbx + 110 < 0 || sbx - 110 > W || sby - 50 > H)) {   // 船が画面の外に隠れているときの目印
         var ax = clamp(sbx, 40, W - 40) * 4, ay = clamp(sby, 60, H - 46) * 4, an = Math.atan2(sby * 4 - ay, sbx * 4 - ax) || PI / 2, bo = blink ? 6 : 0;
         g2.save(); g2.translate(ax + Math.cos(an) * bo, ay + Math.sin(an) * bo); g2.rotate(an); g2.fillStyle = '#ff8a8a'; g2.beginPath(); g2.moveTo(30, 0); g2.lineTo(-6, -26); g2.lineTo(-6, 26); g2.closePath(); g2.fill(); g2.restore();
-        U.T(g2, '船はこっち', ax - Math.cos(an) * 60, ay - Math.sin(an) * 60 + 8, 24, '#ffd0c0', 'center', U.font, '#120a30', 4);
+        U.T(g2, '船はこっち', ax - Math.cos(an) * 60, ay - Math.sin(an) * 60 + 8, 26, '#ffd0c0', 'center', U.font, '#120a30', 4);
       }
     }
     // 船への とどめ: 合図と、紅蒼交錯のカットイン
@@ -2141,10 +2130,10 @@
     // ひとこと
     if (Z.speech && !Z.menu && !Z.paused) {
       var up = Z.boss && !Z.boss.dead;      // 船との戦いでは、船が見えるよう上に出す
-      U.say(g2, { x: 440, y: up ? 180 : 820, w: 1040, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, down: up });
+      U.say(g2, { x: 440, y: up ? 180 : Z.mid && !Z.mid.dead && Z.hebi && !Z.hebi.dead ? 732 : 820, w: 1040, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, down: up });
     }
     if (Z.menu) drawMenu(g2);
-    if (Z.state === 'play' && Z.time < 60 * 12 && Z.attempt === 1 && !Z.menu && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 420, w: 600, rows: KEYS, lh: 42, t: 0 });
+    if (Z.state === 'play' && Z.time < 60 * 12 && Z.attempt === 1 && !Z.menu && !Z.paused && !Z.banner) U.keys(g2, { x: 1246, y: 400, w: 650, rows: KEYS, title: '操作', px: 26, lh: 44, t: 0 });
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
     if (Z.flashR > 0) { g2.fillStyle = 'rgba(255,40,60,' + Z.flashR * 0.4 + ')'; g2.fillRect(0, 0, 1920, 1080); }
@@ -2186,10 +2175,10 @@
     var cw = n >= 5 ? 300 : n >= 3 ? 340 : 400, gap = 24, x0 = 960 - (n * cw + (n - 1) * gap) / 2;
     M.items.forEach(function (o, k) {
       var q = chestInfo(o), x = x0 + k * (cw + gap) + cw / 2, ap = clamp((M.t - (R0 + k * RS)) / 10, 0, 1), y = 590 + (1 - ap) * 40, big = o.t === 'ev' || o.t === 'uni';
-      g2.globalAlpha = a * ap; g2.fillStyle = big ? 'rgba(60,40,20,0.95)' : 'rgba(20,12,50,0.92)'; g2.fillRect(x - cw / 2, y, cw, 300); g2.strokeStyle = big ? '#ffe04a' : q.c; g2.lineWidth = big ? 6 : 3; g2.strokeRect(x - cw / 2, y, cw, 300);
+      g2.globalAlpha = a * ap; U.box(g2, x - cw / 2, y, cw, 300, big ? '#ffe04a' : q.c, { fill: big ? 'rgba(66,44,22,0.96)' : 'rgba(20,12,50,0.94)', lw: big ? 6 : 4 });
       icon(g2, q.b, x, y + 82, 100, 0, big);
       U.T(g2, q.nm, x, y + 186, q.nm.length > 6 ? 30 : 36, q.c, 'center', U.MIN || U.font, '#120a30', 5);
-      U.T(g2, q.sub, x, y + 232, q.sub.length > 12 ? 20 : 24, big ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
+      U.T(g2, q.sub, x, y + 232, U.fit(g2, q.sub, cw - 36, 26, 20), big ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
       if (q.L) for (var j = 0; j < 5; j++) { g2.fillStyle = j < q.L ? q.c : 'rgba(255,255,255,0.18)'; g2.fillRect(x - 100 + j * 42, y + 262, 32, 12); }
     });
     g2.globalAlpha = a;
@@ -2205,27 +2194,21 @@
     U.T(g2, shr ? '← → で選んで、J・Enter で祈る（ひとつだけ）' : '← → で選んで、J・Enter で受けとる' + (Z.rer > 0 ? '　／　Q で選びなおし（のこり ' + Z.rer + '）' : ''), 960, 244, 26, '#ffffff', 'center', U.font, '#120a30', 4);
     M.opts.forEach(function (o, i) {
       var q = optInfo(o), x = 960 + (i - (n - 1) / 2) * (cw + 30), y = 290, on = i === M.sel;
-      g2.fillStyle = on ? 'rgba(40,26,90,0.95)' : 'rgba(20,12,50,0.9)'; g2.fillRect(x - cw / 2, y, cw, 540); g2.strokeStyle = on ? q.c : 'rgba(255,255,255,0.35)'; g2.lineWidth = on ? 6 : 2; g2.strokeRect(x - cw / 2, y, cw, 540);
+      U.card(g2, x - cw / 2, y, cw, 540, q.c, on);
       icon(g2, q.b, x, y + 110, 120, 0, o.t === 'ev');
-      if (q.tag) U.T(g2, q.tag, x, y + 196, 22, '#c8c0f0', 'center', U.font, '#120a30', 3);
+      if (q.tag) U.T(g2, q.tag, x, y + 196, U.fit(g2, q.tag, cw - 40, 24, 20), '#d8d0ff', 'center', U.font, '#120a30', 4);
       U.T(g2, q.nm, x, y + 248, q.nm.length > 6 ? 38 : 44, q.c, 'center', U.MIN || U.font, '#120a30', 6);
-      if (q.sub) U.T(g2, q.sub, x, y + 294, 26, q.L ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
-      wrap(g2, q.d, x, y + 350, 28, '#ffffff', cw - 60);
-      if (q.pair && q.pair.length) U.T(g2, '＋ ' + q.pair.join('・') + ' で合わせ技', x, y + 474, 20, '#ffe8a0', 'center', U.font, '#120a30', 3);      // Lv5 どうしで、合わせ技になる相手
+      if (q.sub) U.T(g2, q.sub, x, y + 296, 28, q.L ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
+      U.para(g2, q.d, x, y + 350, cw - 60, 28, '#ffffff', { al: 'center', lh: 40 });
+      if (q.pair && q.pair.length) U.T(g2, '＋ ' + q.pair.join('・') + ' で合わせ技', x, y + 474, U.fit(g2, '＋ ' + q.pair.join('・') + ' で合わせ技', cw - 36, 24, 20), '#ffe8a0', 'center', U.font, '#120a30', 4);      // Lv5 どうしで、合わせ技になる相手
       if (q.mx) for (var k = 0; k < q.mx; k++) { g2.fillStyle = k < q.L ? q.c : k === q.L ? (((G.t >> 3) % 2) ? q.c : 'rgba(255,255,255,0.5)') : 'rgba(255,255,255,0.18)'; g2.fillRect(x - (q.mx * 42 - 10) / 2 + k * 42, y + 494, 32, 12); }
     });
     g2.globalAlpha = 1;
   }
-  function wrap(g2, s, x, y, size, col, maxW) {
-    var U = R.UI, lines = [], cur = ''; g2.font = size + 'px ' + (U.font || 'sans-serif');
-    for (var i = 0; i < s.length; i++) { var nx = cur + s[i]; if (g2.measureText(nx).width > maxW && cur) { lines.push(cur); cur = s[i]; } else cur = nx; }
-    if (cur) lines.push(cur);
-    lines.forEach(function (l, n) { U.T(g2, l, x, y + n * (size + 12), size, col, 'center', U.font, '#120a30', 4); });
-  }
   function overInfo(g2, a) {
     var U = R.UI; if (!Z) return;
-    g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.85)'; g2.fillRect(510, 820, 900, 190); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(510, 820, 900, 190);
-    U.T(g2, '生きのびた時間 ' + mmss(Z.time) + '・倒した影 ' + Z.kills + '・Lv ' + Z.lv, 960, 874, 32, '#8fd0ff', 'center', U.font, '#120a30', 5);
+    g2.globalAlpha = a; U.box(g2, 480, 818, 960, 194, '#8fd0ff');
+    U.T(g2, '生きのびた時間 ' + mmss(Z.time) + '・倒した影 ' + Z.kills + '・Lv ' + Z.lv, 960, 876, 32, '#8fd0ff', 'center', U.font, '#120a30', 5);
     U.T(g2, ckName(CK) ? ckName(CK) + 'の強さから、やりなおせる' : 'はじめから、やりなおし', 960, 930, 26, '#ffffff', 'center', U.font, '#120a30', 4);
     var tips = Z.boss      // 船の前で倒れたときは、船との戦いのヒント（2026-12-05 の強化。私の解釈）
       ? ['赤い印と線の外へ。泡は はじめ ゆっくりなので、扇の外へよける', '船との戦いのあいだも、東の防波堤の灯台を ともせる', '段が変わると、ほのかの黒糖が届く。ドラム缶は、船にも当たる', '船の前から やりなおすたびに、船は少しずつ軽くなる']
@@ -2265,23 +2248,7 @@
     hn.mode = 'walk'; hn.face = -1; hn.x -= 1.4; hn.y += (51 * T + 8 - hn.y) * 0.02; if (hn.x < 26 * T || hn.x < Z.camX - 30) { hn.mode = 'gone'; Z.hon = null; }
   }
 
-  // ================================================================ 第3章の終わり（90_main.js の 'ending3'）
-  R.drawEnding3 = function (F) {
-    var U = R.UI, t = G.stateT, a = Math.min(1, t / 60);
-    F.fillStyle = '#04061a'; F.fillRect(0, 0, 1920, 1080);
-    var gr = F.createRadialGradient(1380, 300, 10, 1380, 300, 520); gr.addColorStop(0, 'rgba(120,180,255,' + 0.35 * a + ')'); gr.addColorStop(1, 'rgba(120,180,255,0)'); F.fillStyle = gr; F.fillRect(0, 0, 1920, 1080);
-    F.fillStyle = 'rgba(190,225,255,' + a + ')'; F.beginPath(); F.arc(1380, 300, 110, 0, PI * 2); F.fill();
-    F.fillStyle = 'rgba(255,90,140,' + 0.8 * a + ')'; F.beginPath(); F.arc(520, 250, 46, 0, PI * 2); F.fill();
-    for (var i = 0; i < 60; i++) { var x = hash(i * 13) * 1920, y = hash(i * 29) * 640; F.fillStyle = 'rgba(255,255,255,' + (0.3 + 0.5 * hash(i + (t >> 4))) * a + ')'; F.fillRect(x, y, 3, 3); }
-    F.fillStyle = 'rgba(20,40,90,' + a + ')'; F.fillRect(0, 760, 1920, 320); for (i = 0; i < 18; i++) { F.fillStyle = 'rgba(160,210,255,' + 0.25 * a + ')'; F.fillRect(1380 - 30 - i * 8 + Math.sin(t * 0.03 + i) * 10, 770 + i * 16, 60 + i * 16, 3); }
-    F.globalAlpha = Math.min(1, Math.max(0, (t - 30) / 50));
-    U.T(F, '第3章　AMAMI OSHIMA', 960, 470, 64, '#bfe4ff', 'center', U.MIN || U.font, '#120a30', 8);
-    U.T(F, '完', 960, 600, 120, '#ffffff', 'center', U.MIN || U.font, '#120a30', 10);
-    F.globalAlpha = Math.min(1, Math.max(0, (t - 100) / 50));
-    U.T(F, '青い月は、二人を見ている。　―― 第4章へ、つづく', 960, 700, 34, '#e0e6ff', 'center', U.SERIF || U.font, '#120a30', 5);
-    if (t > 120 && (t >> 5) % 2) U.T(F, 'ENTER', 960, 1000, 30, '#c8c0f0', 'center', U.font, '#120a30', 4);
-    F.globalAlpha = 1;
-  };
+  // 第3章の終わり（「第3章 完」）の画面は、66_chapter_end.js へ移した（2026-12-22）
 
   // ================================================================ 入口
   R.talkNeed = function (k) {      // 会話の need: 古仁屋の終わりの会話は、待合所へ送った人数で変わる

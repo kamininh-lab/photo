@@ -1822,11 +1822,6 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   function aliveCount() { return Z.en.filter(function (e) { return !e.dead && !e.gone && !e.critter && e.ty !== 'decoy'; }).length + (Z.fi ? Z.fi.q.filter(function (a) { return a.ty !== 'rabbit' && a.ty !== 'bird'; }).length : 0); }
   function objective() {
     var S = curStep() || {}, b = Z.boss;
@@ -1891,55 +1886,41 @@
       g2.globalAlpha = sk;
       var tg = Z.aimTop, hotT = hot(tg, false);
       U.T(g2, tg ? Math.round(tg.rz) + ' m' : '－ m', cx0 + 56, cy0 - 48, 30, hotT ? '#ffb0b8' : '#bfe4ff', 'left', U.font, '#120a30', 5);
-      U.T(g2, 'SCOPE ×' + ZOOM_SCOPE, 960, 1050, 22, '#8fd0ff', 'center', U.font, '#120a30', 4);
+      U.T(g2, 'SCOPE ×' + ZOOM_SCOPE, 960, Z.speech ? 888 : 1050, 24, '#8fd0ff', 'center', U.font, '#120a30', 4);
       g2.globalAlpha = 1;
     }
     // 左上: 二人の体力
     var A1 = ua('lt', 20, 20, 600, 200);
-    g2.globalAlpha = A1; g2.fillStyle = 'rgba(18,10,48,0.66)'; g2.fillRect(20, 20, 600, 200); g2.strokeStyle = COL[who]; g2.lineWidth = 3; g2.strokeRect(20, 20, 600, 200);
-    ['kurenai', 'aoi'].forEach(function (k, n) {
-      var c = p.chars[k], y = 34 + n * 76, on = who === k;
-      g2.globalAlpha = A1 * (on ? 1 : 0.6);
-      if (U.drawFace) U.drawFace(g2, k, 'normal', 'hud', 32, y, 96, 64);
-      U.T(g2, NM[k], 144, y + 30, 30, COL[k], 'left', U.MIN || U.font, '#120a30', 5); if (c.down) U.T(g2, 'DOWN', 144, y + 60, 22, '#ff6a7a', 'left', U.font, '#120a30', 4);
-      bar(g2, 200, y + 8, 390, 20, c.hp / c.max, c.hp / c.max < 0.3 ? '#ff4a5e' : '#5aff8a', c.hp / c.max < 0.3 ? '#ff9a6a' : '#b8ffd0'); bar(g2, 200, y + 40, 300, 12, c.sp / c.maxsp, '#37a6ff', '#7af3ff');
-      if (c.sp >= SP_COST && on) U.T(g2, 'K 矢雨', 590, y + 54, 20, (Z.t >> 4) % 2 ? '#bfe4ff' : '#ffffff', 'right', U.font, '#120a30', 4);
-    });
-    g2.globalAlpha = A1;
-    var sp = R.SPR && R.SPR.items; g2.imageSmoothingEnabled = false;
-    if (sp && sp.potion) g2.drawImage(sp.potion, 36, 184, 22, 28); U.T(g2, '×' + (p.potions || 0), 66, 210, 26, '#ffffff', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 600, 210, 24, '#ffffff', 'right', U.font, '#120a30', 5);
+    var spOk = p.chars[who].sp >= SP_COST;
+    g2.globalAlpha = A1; U.party(g2, { x: 24, y: 18, w: 260, items: [['potion', p.potions || 0, '1']] });
+    if (spOk) { g2.globalAlpha = A1 * ((Z.t >> 4) % 2 ? 1 : 0.8); U.box(g2, 24, 206, 230, 50, '#8fd0ff', { in: false, r: 10 }); U.T(g2, '[K] 青月の矢雨', 139, 241, 26, (Z.t >> 4) % 2 ? '#ffffff' : '#bfe4ff', 'center', U.font, '#120a30', 5); }
     g2.globalAlpha = 1;
     // 上のまん中: 地名と目的。その下に、ボス・部隊長の体力（左上の枠と重ならない幅）
     var b = Z.boss, cap = null; Z.en.forEach(function (e) { if (e.ty === 'captain' && !e.dead) cap = e; });
-    var bossOn = (b && b.on && !b.dead) || cap, A2 = ua('tc', 660, 20, 600, bossOn ? 168 : 100);
-    g2.globalAlpha = A2; g2.fillStyle = 'rgba(12,16,60,0.72)'; g2.fillRect(660, 20, 600, 100); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(660, 20, 600, 100);
-    U.T(g2, zoneAt(Z.cz), 960, 62, 34, '#ffe8a0', 'center', U.MIN || U.font, '#120a30', 6);
-    U.T(g2, '目的: ' + objective(), 960, 104, 24, '#ffffff', 'center', U.font, '#120a30', 5);
+    var bossOn = (b && b.on && !b.dead) || cap, A2 = ua('tc', 660, 18, 600, bossOn ? 176 : 104);
+    g2.globalAlpha = A2; U.box(g2, 660, 18, 600, 104, '#8fd0ff');
+    U.T(g2, zoneAt(Z.cz), 960, 60, 34, '#ffe8a0', 'center', U.MIN || U.font, '#120a30', 6);
+    U.T(g2, '目的: ' + objective(), 960, 103, U.fit(g2, '目的: ' + objective(), 560, 28, 22), '#ffffff', 'center', U.font, '#120a30', 5);
     if (bossOn) {
       var nm = cap ? '狙撃部隊長' : '大型狙撃機兵', v = cap ? cap.hp / cap.max : (b.hp[0] + b.hp[1] + b.hp[2]) / (BOSS_HP[0] + BOSS_HP[1] + BOSS_HP[2]);
-      g2.fillStyle = 'rgba(18,10,48,0.78)'; g2.fillRect(660, 126, 600, 62); U.T(g2, nm, 680, 168, 26, '#ffb0b8', 'left', U.MIN || U.font, '#120a30', 5);
-      bar(g2, 864, 146, 376, 22, v, '#ff4a5e', '#ffb070');
-      if (!cap) { for (i = 1; i < 3; i++) { var sx = 864 + 376 * (1 - (BOSS_HP.slice(i).reduce(function (s, q) { return s + q; }, 0)) / (BOSS_HP[0] + BOSS_HP[1] + BOSS_HP[2])); g2.fillStyle = '#ffffff'; g2.fillRect(Math.round(sx), 144, 3, 26); } }
+      U.box(g2, 660, 132, 600, 62, '#ff8a96', { in: false }); U.T(g2, nm, 682, 174, 28, '#ffb0b8', 'left', U.MIN || U.font, '#120a30', 5);
+      U.bar(g2, 872, 152, 362, 22, v, '#ff9a6a', '#e02a5a');
+      if (!cap) { for (i = 1; i < 3; i++) { var sx = 872 + 362 * (1 - (BOSS_HP.slice(i).reduce(function (s, q) { return s + q; }, 0)) / (BOSS_HP[0] + BOSS_HP[1] + BOSS_HP[2])); g2.fillStyle = '#ffffff'; g2.fillRect(Math.round(sx) - 1, 149, 4, 28); } }
     }
     g2.globalAlpha = 1;
     // 右上: 撃破・命中率・月の種・CHAIN
-    var A3 = ua('rt', 1500, 20, 400, 190);
-    g2.globalAlpha = A3; g2.fillStyle = 'rgba(18,10,48,0.66)'; g2.fillRect(1500, 20, 400, 190); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1500, 20, 400, 190);
-    U.T(g2, '撃破', 1520, 62, 26, '#dff2ff', 'left', U.font, '#120a30', 5); U.T(g2, Z.kills + ' / ' + M.total, 1880, 62, 30, '#ffffff', 'right', U.font, '#120a30', 5);
-    U.T(g2, '命中率', 1520, 104, 26, '#dff2ff', 'left', U.font, '#120a30', 5); U.T(g2, (Z.shots ? Math.round(Z.hits / Z.shots * 100) : 0) + ' %', 1880, 104, 30, '#ffffff', 'right', U.font, '#120a30', 5);
-    U.T(g2, '月の種', 1520, 146, 26, '#dff2ff', 'left', U.font, '#120a30', 5); U.T(g2, Z.seeds + ' / ' + NSEED, 1880, 146, 30, '#ffffff', 'right', U.font, '#120a30', 5);
-    if (Z.chain >= 2) U.T(g2, Z.chain + ' CHAIN', 1880, 192, 28, Z.chain >= 10 ? '#ffe08a' : '#bfe4ff', 'right', U.font, '#120a30', 5); else U.T(g2, 'BEST ' + Z.best + '　急所 ' + Z.crits, 1880, 192, 22, '#8a94c8', 'right', U.font, '#120a30', 4);
+    var A3 = ua('rt', 1500, 18, 396, 194);
+    g2.globalAlpha = A3; U.stats(g2, { x: 1500, y: 18, w: 396, c: '#8fd0ff', rows: [['撃破', Z.kills + ' / ' + M.total], ['命中率', (Z.shots ? Math.round(Z.hits / Z.shots * 100) : 0) + ' %'], ['月の種', Z.seeds + ' / ' + NSEED]], foot: Z.chain >= 2 ? Z.chain + ' CHAIN' : 'BEST ' + Z.best + '　急所 ' + Z.crits });
     g2.globalAlpha = 1;
     // 右下: 弓と矢の数
-    var Wp = WEP[who], ow = other(who), x0 = 1580, y0 = 846, A4 = ua('wp', x0, y0, 320, 214);
-    g2.globalAlpha = A4; g2.fillStyle = 'rgba(18,10,48,0.72)'; g2.fillRect(x0, y0, 320, 214); g2.strokeStyle = COL[who]; g2.lineWidth = 3; g2.strokeRect(x0, y0, 320, 214);
-    U.T(g2, Wp.name, x0 + 20, y0 + 40, 30, COL[who], 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, Wp.en, x0 + 20, y0 + 66, 16, '#bfe4ff', 'left', U.font, '#120a30', 3);
+    var Wp = WEP[who], ow = other(who), x0 = 1566, y0 = 838, A4 = ua('wp', x0, y0, 330, 224);
+    g2.globalAlpha = A4; U.box(g2, x0, y0, 330, 224, COL[who]);
+    U.T(g2, Wp.name, x0 + 24, y0 + 44, 32, COL[who], 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, Wp.en, x0 + 24, y0 + 72, 20, '#bfe4ff', 'left', U.font, '#120a30', 4);
     var n = Wp.ammo, per = who === 'kurenai' ? 5 : 7, pw = who === 'kurenai' ? 46 : 32;
-    for (i = 0; i < n; i++) { var ax = x0 + 24 + (i % per) * (pw + 6), ay = y0 + 84 + Math.floor(i / per) * 30, on2 = i < Z.ammo[who]; g2.fillStyle = on2 ? COL[who] : 'rgba(255,255,255,0.15)'; g2.fillRect(ax, ay + 10, pw - 8, 4); g2.beginPath(); g2.moveTo(ax + pw - 8, ay + 4); g2.lineTo(ax + pw, ay + 12); g2.lineTo(ax + pw - 8, ay + 20); g2.fill(); if (on2) { g2.fillStyle = '#ffffff'; g2.fillRect(ax, ay + 11, pw - 10, 1); } }
-    if (who === 'kurenai') bar(g2, x0 + 24, y0 + 128, 270, 12, Z.chg >= 0 ? Z.chg / Wp.chargeT : 0, '#ff6ac0', Z.chg >= Wp.chargeT ? '#ffffff' : '#ffb0e0');
-    if (Z.coverK >= 0.75 && (Z.ammo[who] < Wp.ammo)) U.T(g2, '込め直し中…', x0 + 300, y0 + 168, 24, '#bfe4ff', 'right', U.font, '#120a30', 4);
-    U.T(g2, 'Q ' + NM[ow] + '  ' + Z.ammo[ow] + ' / ' + WEP[ow].ammo, x0 + 20, y0 + 198, 22, p.chars[ow].down ? '#ff6a7a' : COL[ow], 'left', U.font, '#120a30', 4);
+    for (i = 0; i < n; i++) { var ax = x0 + 28 + (i % per) * (pw + 6), ay = y0 + 88 + Math.floor(i / per) * 30, on2 = i < Z.ammo[who]; g2.fillStyle = on2 ? COL[who] : 'rgba(255,255,255,0.15)'; g2.fillRect(ax, ay + 10, pw - 8, 4); g2.beginPath(); g2.moveTo(ax + pw - 8, ay + 4); g2.lineTo(ax + pw, ay + 12); g2.lineTo(ax + pw - 8, ay + 20); g2.fill(); if (on2) { g2.fillStyle = '#ffffff'; g2.fillRect(ax, ay + 11, pw - 10, 1); } }
+    if (who === 'kurenai') U.bar(g2, x0 + 28, y0 + 132, 274, 12, Z.chg >= 0 ? Z.chg / Wp.chargeT : 0, Z.chg >= Wp.chargeT ? '#ffffff' : '#ffb0e0', '#ff4fb0');
+    if (Z.coverK >= 0.75 && (Z.ammo[who] < Wp.ammo)) U.T(g2, '込め直し中…', x0 + 306, y0 + 174, 26, '#bfe4ff', 'right', U.font, '#120a30', 4);
+    U.T(g2, 'Q ' + NM[ow] + '  ' + Z.ammo[ow] + ' / ' + WEP[ow].ammo, x0 + 24, y0 + 206, 26, p.chars[ow].down ? '#ff6a7a' : COL[ow], 'left', U.font, '#120a30', 4);
     g2.globalAlpha = 1;
     // 狙いの輪・ふちの矢印・遠くの敵の印
     if (aimOn) drawThreats(g2);
@@ -1993,7 +1974,7 @@
     // ひとこと（左下に小さく）
     if (Z.speech && !Z.paused) U.say(g2, { x: 24, y: 948, w: 1180, h: 108, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, npx: 28, a: ua('sp', 24, 904, 1180, 152) });
     // 操作の説明（はじめのうちと、ポーズのあいだ）
-    if (Z.state === 'play' && !ckpt && Z.si <= 1 && Z.shots < 3 && !Z.paused && !Z.banner) U.keys(g2, { x: 1240, y: 260, w: 660, rows: KEYS, c: '#8fd0ff', kc: '#bfe4ff', a: ua('keys', 1240, 260, 660, 340), t: { lh: 36 } });
+    if (Z.state === 'play' && !ckpt && Z.si <= 1 && Z.shots < 3 && !Z.paused && !Z.banner) U.keys(g2, { x: 1206, y: 232, w: 690, rows: KEYS, title: '操作', px: 26, lh: 44, c: '#8fd0ff', kc: '#bfe4ff', a: ua('keys', 1206, 232, 690, 400), t: { px: 24, lh: 35 } });
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }

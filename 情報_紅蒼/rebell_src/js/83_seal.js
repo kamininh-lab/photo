@@ -205,8 +205,7 @@
     U.T(g2, 'ここまでの TIME  ' + mm + ':' + ('0' + ss).slice(-2), 960, 464, 26, '#c8c0f0', 'center', U.font, '#120a30', 5);
     [['第 ' + (P.lv + 1) + ' 面から つづける', LV[P.lv].name], ['はじめから', '第 1 面　' + LV[0].name]].forEach(function (t, i) {
       var on = i === k.sel, x = 470 + i * 500, y = 540, w = 480, h = 140;
-      g2.fillStyle = on ? 'rgba(214,40,140,.94)' : 'rgba(10,6,34,.9)'; g2.fillRect(x, y, w, h);
-      g2.lineWidth = 4; g2.strokeStyle = on ? '#ffffff' : '#7a6cc0'; g2.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      U.box(g2, x, y, w, h, on ? '#ffffff' : '#7a6cc0', { fill: on ? 'rgba(214,40,140,0.94)' : 'rgba(18,12,52,0.92)', in: false });
       U.T(g2, (on ? '▶ ' : '') + t[0], x + w / 2, y + 62, 34, on ? '#ffffff' : '#c8c0f0', 'center', U.font, '#120a30', 6);
       U.T(g2, t[1], x + w / 2, y + 108, 24, on ? '#ffe0f0' : '#9088c0', 'center', U.font, '#120a30', 5);
     });
@@ -271,7 +270,7 @@
   function hurt(dmg, sx) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Seal.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt'); R.Feel.hit(5, true);
     pop(Z.px, Z.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true;
@@ -315,7 +314,7 @@
     return true;
   }
   function hitMon(m, dmg) {
-    m.hp -= dmg; m.flash = 8; R.snd('hit'); spark(m.px, m.py - 6, 6, ['#c070ff', '#ffffff'], 1.6);
+    m.hp -= dmg; m.flash = 8; R.Feel.hit(m.hp <= 0 ? 4 : 2); R.snd('hit'); spark(m.px, m.py - 6, 6, ['#c070ff', '#ffffff'], 1.6);
     if (m.hp <= 0) { m.dead = true; m.deadT = 0; Z.kills++; R.snd('enemy_die'); pop(m.px, m.py - 16, '撃破', '#ffe08a'); }
   }
   function actDig() {
@@ -915,16 +914,7 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
-  function faceIcon(g2, who, x, y) {
-    var U = R.UI, im = ICON[who];
-    if (who === 'kurenai' || who === 'aoi') { if (U.drawFace) U.drawFace(g2, who, 'normal', 'hud', x, y + 14, 88, 60); }
-    else if (im && im.complete && im.naturalWidth) { if (who === 'saki') g2.drawImage(im, x, y + 14, 88, 60); else g2.drawImage(im, x + 4, y, 80, 88); }
-  }
+  function face(who) { return function (g3, x, y, w, h) { if (who === 'kurenai' || who === 'aoi') R.UI.drawFace(g3, who, 'normal', 'hud', x, y, w, h); else R.UI.cover(g3, ICON[who], x, y, w, h); }; }
   // 操作の表（すること・キーボード・タッチ・パッド。null = その遊び方では出さない。61_kit.js の U.keys）
   var KEYS = [['歩く / 向きを変える', '← → ↑ ↓', null, 'スティック'], ['目の前を開ける / 斬る', 'J', null, 'X'], ['札を立てる・はがす', 'K', null, 'Y'], ['まわりをまとめて開ける', 'Space', null, 'A'], ['ひまりの撮影', 'U', null, 'LT'], ['交代', 'Q', null, 'LB / RB'], ['回復薬', '1', null, '十字 ↑'], ['-'],
     ['マスをクリック', '歩いていって開ける', null, null], ['右クリック', '札', null, null], ['Shift + クリック', '撮影', null, null], ['立っているマスをクリック', 'まとめて開ける', null, null],
@@ -934,41 +924,19 @@
     if (G.state === 'talk') return;
     if (Z.state === 'choose' && !Z.paused) { drawPick(g2); return; }
     // 左上: 二人の体力
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 16, 368, 196); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 16, 368, 196);
-    ['kurenai', 'aoi'].forEach(function (k, m) {
-      var c = p.chars[k], y = 28 + m * 70, on = p.who === k;
-      g2.globalAlpha = on ? 1 : 0.6;
-      if (U.drawFace) U.drawFace(g2, k, 'normal', 'hud', 26, y, 84, 56);
-      U.T(g2, NM[k], 122, y + 26, 28, COL[k], 'left', U.MIN || U.font, '#120a30', 5); if (c.down) U.T(g2, 'DOWN', 122, y + 54, 20, '#ff6a7a', 'left', U.font, '#120a30', 4);
-      bar(g2, 172, y + 8, 196, 18, c.hp / c.max, c.hp / c.max < 0.3 ? '#ff4a5e' : '#5aff8a', c.hp / c.max < 0.3 ? '#ff9a6a' : '#b8ffd0');
-      U.T(g2, k === 'kurenai' ? '魔物を一撃' : '歩くのが速い', 172, y + 52, 20, '#c8c0f0', 'left', U.font, '#120a30', 4);
-      g2.globalAlpha = 1;
-    });
-    var sp = R.SPR && R.SPR.items; g2.imageSmoothingEnabled = false;
-    if (sp && sp.potion) g2.drawImage(sp.potion, 30, 174, 22, 28); U.T(g2, '×' + (p.potions || 0), 60, 200, 26, '#ffffff', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 368, 200, 22, '#ffffff', 'right', U.font, '#120a30', 5);
+    var pb = U.party(g2, { x: 20, y: 18, h: 66, w: 190, sp: false, lv: false, back: 4, sub: { kurenai: '魔物を一撃', aoi: '歩くのが速い' } });      // 盤（左のはし x = 400 から）にかからない幅
+    U.itemBox(g2, 20, pb + 16, ['potion', p.potions || 0, '1']); U.T(g2, 'Lv.' + (p.lv || 1), 232, pb + 54, 28, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 6);
     // 上のまん中: 面の名前（5 面めは、主の力 = のこりのマス）
     U.T(g2, '第 ' + (Z.lv + 1) + ' 面　' + L.name, 960, 50, 34, '#ffffff', 'center', U.MIN || U.font, '#120a30', 7);
-    if (Z.boss && Z.boss.a > 0.5 && Z.state !== 'ready') { U.T(g2, '源泉の主', 700, 98, 24, '#ff8ad0', 'right', U.MIN || U.font, '#120a30', 5); bar(g2, 716, 80, 520, 16, Z.safeLeft / b.safe, '#c070ff', '#ff4ad0'); }
-    else U.T(g2, '数字 = まわり 8 マスにある源泉の数', 960, 90, 22, '#c8c0f0', 'center', U.font, '#120a30', 4);
+    if (Z.boss && Z.boss.a > 0.5 && Z.state !== 'ready') { U.T(g2, '源泉の主', 696, 101, 28, '#ff8ad0', 'right', U.MIN || U.font, '#120a30', 5); U.bar(g2, 716, 78, 520, 22, Z.safeLeft / b.safe, '#d8a0ff', '#ff4ad0'); }
+    else U.T(g2, '数字 = まわり 8 マスにある源泉の数', 960, 94, 26, '#d8d0ff', 'center', U.font, '#120a30', 5);
     // 右上: 源泉の残り・姉妹の技・時間
     var sec = ((G.stg && G.stg.time) || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1536, 16, 368, 300); g2.strokeStyle = '#c070ff'; g2.lineWidth = 3; g2.strokeRect(1536, 16, 368, 300);
-    U.T(g2, '源泉　のこり', 1556, 62, 28, '#ffb0e0', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, '' + n.left, 1884, 70, 50, n.left < 0 ? '#ff6a7a' : '#ffffff', 'right', U.font, '#120a30', 7);
-    U.T(g2, '安全なマス　のこり', 1556, 110, 22, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, '' + Math.max(0, Z.safeLeft), 1884, 112, 28, '#dff2ff', 'right', U.font, '#120a30', 5);
-    g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1552, 126, 336, 2);
-    U.T(g2, 'ひまりの撮影（U）', 1556, 168, 24, COL.himari, 'left', U.font, '#120a30', 5); U.T(g2, '×' + Z.photo, 1884, 170, 32, Z.photo ? '#ffffff' : '#7a7498', 'right', U.font, '#120a30', 5);
-    U.T(g2, 'レオナの結界', 1556, 212, 24, COL.leona, 'left', U.font, '#120a30', 5); U.T(g2, '×' + Z.barrier, 1884, 214, 32, Z.barrier ? '#ffffff' : '#7a7498', 'right', U.font, '#120a30', 5);
-    g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1552, 230, 336, 2);
-    U.T(g2, 'TIME', 1556, 270, 22, '#bfe4ff', 'left', U.SERIF || U.font, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1884, 274, 32, '#ffffff', 'right', U.font, '#120a30', 6);
-    U.T(g2, 'やり直し ' + Z.miss, 1556, 304, 20, '#c8c0f0', 'left', U.font, '#120a30', 4);
+    U.stats(g2, { x: 1532, y: 18, w: 370, c: '#c070ff', rows: [['源泉　のこり', n.left, n.left < 0 ? '#ff6a7a' : '#ffffff', 42, '#ffb0e0'], ['安全なマス　のこり', Math.max(0, Z.safeLeft), '#dff2ff'],
+      ['ひまりの撮影（U）', '×' + Z.photo, Z.photo ? '#ffffff' : '#7a7498', 32, COL.himari], ['レオナの結界', '×' + Z.barrier, Z.barrier ? '#ffffff' : '#7a7498', 32, COL.leona], ['TIME', mm + ':' + ('0' + ss).slice(-2)]], foot: 'やり直し ' + Z.miss });
     // ひとこと（画面の下の細い帯）
     if (Z.speech && !Z.paused) {
-      var S = Z.speech, two = S.text.length > 1, c = COL[S.who] || '#ffffff';
-      g2.fillStyle = 'rgba(18,10,48,0.88)'; g2.fillRect(420, 962, 1080, 104); g2.strokeStyle = c; g2.lineWidth = 3; g2.strokeRect(420, 962, 1080, 104);
-      faceIcon(g2, S.who, 430, 970);
-      if (!two) U.T(g2, NM[S.who] || '', 536, 998, 22, c, 'left', U.MIN || U.font, '#120a30', 5);
-      S.text.forEach(function (ln, m) { U.T(g2, ln, 536, (two ? 1006 : 1042) + m * 42, 30, '#ffffff', 'left', U.font, '#120a30', 5); });
+      var S = Z.speech; U.say(g2, { x: 420, y: 966, w: 1080, h: 100, nm: NM[S.who], c: COL[S.who], text: S.text, npx: 28, fw: 92, fh: 80, face: face(S.who) });
     }
     // 操作の説明（1 面めの始めと、ポーズのあいだ）
     if (Z.state === 'play' && Z.lv === 0 && Z.moves < 4 && !Z.miss && !Z.paused && !Z.banner) U.keys(g2, { x: 1380, y: 340, w: 524, rows: KEYS, px: 22, lh: 36, c: '#8fd0ff', kc: '#bfe4ff', t: { y: 330, lh: 34 } });
@@ -994,8 +962,8 @@
     start: function (fromCheckpoint, talkKey) {
       var a, k;
       if (!cvLo) { a = mk(W, H); cvLo = a[0]; gLo = a[1]; a = mk(W, H); cvHi = a[0]; gHi = a[1]; a = mk(W, H); cvBg = a[0]; gBg = a[1]; }
-      if (!himImg && window.REBELL_HIMARI) { himImg = new Image(); himImg.src = window.REBELL_HIMARI.img; k = new Image(); k.src = window.REBELL_HIMARI.icons.normal; ICON.himari = k; }
-      if (!leoImg && window.REBELL_LEONA) { leoImg = new Image(); leoImg.src = window.REBELL_LEONA.img; k = new Image(); k.src = window.REBELL_LEONA.icons.normal; ICON.leona = k; }
+      if (!himImg && window.REBELL_HIMARI) { himImg = new Image(); himImg.src = window.REBELL_HIMARI.img; k = new Image(); k.src = window.REBELL_HIMARI.pics.normal; ICON.himari = k; }
+      if (!leoImg && window.REBELL_LEONA) { leoImg = new Image(); leoImg.src = window.REBELL_LEONA.img; k = new Image(); k.src = window.REBELL_LEONA.pics.normal; ICON.leona = k; }
       if (!sakiImg && window.REBELL_SAKI) { sakiImg = new Image(); sakiImg.src = window.REBELL_SAKI.img; if (window.REBELL_SAKI.pics && window.REBELL_SAKI.pics.normal) { k = new Image(); k.src = window.REBELL_SAKI.pics.normal; ICON.saki = k; } }
       rng = seedN === null ? Math.random : R.rng(seedN);
       var fromCk = !!fromCheckpoint, P = fromCk ? null : loadProg();      // P = 残してある進み（前に途中で戻った）

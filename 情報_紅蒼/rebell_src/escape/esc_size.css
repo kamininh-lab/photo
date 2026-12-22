@@ -1,0 +1,117 @@
+/* 字と札の大きさを、画面の大きさに合わせる（2026-12-22）。
+   本体（REBELL）と同じ決まり = 1920×1080 の画面で 20px より小さい字を出さない。
+   --u = 1280×720 のときの 1px（1920×1080 なら 1.5px。esc_game.js の escU() と同じ式）。
+   せまい画面（幅 1060 まで・高さ 600 まで）は、esc_scene.css の大きさのまま。 */
+body.esc #cmp { width:340px; height:auto; }      /* 方位の帯（中身は 2 倍の細かさで描く） */
+@media (min-width:1061px) and (min-height:601px) {
+  body.esc { --u:max(1px,min(100vw,177.78vh)/1280); }
+  /* 探索の表示 */
+  body.esc #loc { left:calc(14*var(--u)); top:calc(12*var(--u)); padding:calc(7*var(--u)) calc(14*var(--u)); }
+  body.esc #locR { font-size:calc(18*var(--u)); }
+  body.esc #locR:before { font-size:calc(13.4*var(--u)); }
+  body.esc #stamp { right:calc(14*var(--u)); top:calc(12*var(--u)); padding:calc(5*var(--u)) calc(12*var(--u)) calc(7*var(--u)); }
+  body.esc #stamp #escObj { font-size:calc(14*var(--u)); }
+  body.esc #escObj b { font-size:calc(15*var(--u)); }
+  body.esc #compass { top:calc(10*var(--u)); padding:calc(2*var(--u)) calc(8*var(--u)); }
+  body.esc #cmp { width:calc(340*var(--u)); height:auto; }
+  body.esc #escInv { left:calc(14*var(--u)); top:calc(57*var(--u)); gap:calc(3*var(--u)); font-size:calc(13.6*var(--u)); }
+  body.esc #escInv > span { padding:calc(4*var(--u)) calc(8*var(--u)); }
+  body.esc #escInv > .hp { padding:calc(7*var(--u)) calc(10*var(--u)); gap:calc(6*var(--u)); }
+  body.esc #escInv .hp i { width:calc(9*var(--u)); height:calc(9*var(--u)); }
+  body.esc #escInv kbd { font-size:calc(13.4*var(--u)); margin-right:calc(4*var(--u)); padding:0 calc(4*var(--u)); }
+  body.esc #escGoal { top:calc(52*var(--u)); font-size:calc(14.5*var(--u)); padding:calc(4*var(--u)) calc(27*var(--u)); }
+  body.esc.escTouch #escGoal { font-size:calc(13.4*var(--u)); }
+  body.esc #escPhase { top:calc(93*var(--u)); font-size:calc(17*var(--u)); padding:calc(3*var(--u)) calc(16*var(--u)) calc(3*var(--u)) calc(22*var(--u)); }
+  body.esc #escPhase small { font-size:calc(13.6*var(--u)); }
+  body.esc #mission { top:calc(136*var(--u)); font-size:calc(14.5*var(--u)); padding:calc(5*var(--u)) calc(16*var(--u)); }
+  body.esc:not(.escTouch) #mini { width:clamp(124px,23vh,300px); right:calc(22*var(--u)); bottom:calc(32*var(--u)); }
+  body.esc #keys { left:calc(14*var(--u)); bottom:calc(12*var(--u)); padding:calc(8*var(--u)) calc(12*var(--u)); font-size:calc(13.6*var(--u)); }
+  body.esc #keys kbd { padding:0 calc(5*var(--u)); }
+  body.esc #escClick { bottom:calc(72*var(--u)); font-size:calc(14*var(--u)); padding:calc(6*var(--u)) calc(16*var(--u)); }
+  body.esc #escAct { top:calc(50% + 64*var(--u)); font-size:calc(16*var(--u)); padding:calc(7*var(--u)) calc(20*var(--u)); }
+  body.esc #area { font-size:calc(44*var(--u)); }
+  body.esc #toast { max-width:min(86vw,calc(680*var(--u))); padding:calc(10*var(--u)) calc(22*var(--u)); }
+  body.esc #toast b { font-size:calc(18*var(--u)); }
+  body.esc #toast b:before,body.esc #toast b:after { font-size:calc(13.4*var(--u)); }
+  body.esc #toast span { font-size:calc(14*var(--u)); }
+  body.esc #memo { max-width:min(72vw,calc(840*var(--u))); padding:calc(12*var(--u)) calc(24*var(--u)); }
+  body.esc #memo:has(.mf) { padding-left:calc(118*var(--u)); }
+  body.esc #memo .mf { left:calc(14*var(--u)); width:calc(104*var(--u)); }
+  body.esc #memo .mv { font-size:calc(14*var(--u)); }
+  body.esc #memo .mw { font-size:calc(17.5*var(--u)); }
+  body.esc #memo .mh { font-size:calc(13.6*var(--u)); }
+  body.esc #escDread { font-size:calc(15*var(--u)); }
+  body.esc #escDread.s1 { font-size:calc(19*var(--u)); }
+  /* 会話 */
+  body.esc #escTalk { width:min(calc(910*var(--u)),91vw); min-height:calc(125*var(--u)); padding:calc(24*var(--u)) calc(38*var(--u)) calc(27*var(--u)); }
+  body.esc #escTalk:after { right:calc(12*var(--u)); top:calc(7*var(--u)); font-size:calc(20*var(--u)); }
+  body.esc #escTalk .tt { font-size:calc(21*var(--u)); }
+  body.esc #escTalk.nar .tt { font-size:calc(19*var(--u)); }
+  body.esc #escTalk .tn { top:calc(-18*var(--u)); left:calc(30*var(--u)); min-width:calc(94*var(--u)); padding:calc(6*var(--u)) calc(18*var(--u)); font-size:calc(14.5*var(--u)); }
+  body.esc #escTalk .th { right:calc(24*var(--u)); bottom:calc(8*var(--u)); font-size:calc(13.6*var(--u)); }
+  body.esc #escTalk.me { padding-left:calc(182*var(--u)); }
+  body.esc #escTalk.me .tf { width:calc(162*var(--u)); left:calc(8*var(--u)); }
+  body.escTalking #toast { bottom:max(17vh,calc(210*var(--u))) !important; }
+  /* 一時停止 */
+  #escPause .pp { width:min(calc(700*var(--u)),94vw); padding:calc(20*var(--u)) calc(26*var(--u)); }
+  #escPause h1 { font-size:calc(24*var(--u)); }
+  #escPause small { font-size:calc(13.4*var(--u)); }
+  #escPause #escTime { font-size:calc(16*var(--u)); }
+  #escPause #escNext { font-size:calc(16*var(--u)); }
+  #escPause #escPS { font-size:calc(14*var(--u)); gap:calc(3*var(--u)) calc(18*var(--u)); padding:calc(10*var(--u)) 0; }
+  #escPause summary { font-size:calc(14.5*var(--u)); }
+  #escPause #escPages { font-size:calc(14.5*var(--u)); }
+  #escPause button { font-size:calc(14.5*var(--u)); padding:calc(7*var(--u)) calc(14*var(--u)); }
+  #escPause button.main { font-size:calc(17*var(--u)); padding:calc(11*var(--u)) calc(26*var(--u)); }
+  #escPause #escOpt table.k { font-size:calc(14*var(--u)); }
+  #escPause #escOpt :is(.opts,.opts span,.opts em,.opts label) { font-size:calc(14*var(--u)); }
+  #escPause #escOpt .opts button { font-size:calc(14*var(--u)); padding:calc(4*var(--u)) calc(10*var(--u)); }
+  /* 城内見取図 */
+  body.esc #map #mapside { width:calc(300*var(--u)); padding:calc(20*var(--u)); }
+  body.esc #map #atlasSide { gap:min(1.9vh,calc(19*var(--u))); }
+  body.esc #map #atlasSide header strong { font-size:calc(20*var(--u)); }
+  body.esc #map #atlasSide button { font-size:calc(14*var(--u)); padding:calc(8*var(--u)) calc(6*var(--u)); min-height:calc(36*var(--u)); }
+  body.esc #map #atlasSide #mapClose { padding:calc(6*var(--u)) calc(11*var(--u)); min-width:calc(56*var(--u)); }
+  body.esc #map #atlasSide #atlasHere,body.esc #map #atlasSide #atlasGoal { padding:calc(8*var(--u)) calc(12*var(--u)); }
+  body.esc #map #atlasSide #floors button { padding:calc(8*var(--u)) calc(2*var(--u)) calc(12*var(--u)); }
+  body.esc #map #atlasSide b { font-size:calc(13.4*var(--u)); }
+  body.esc #map #atlasSide span { font-size:calc(18.5*var(--u)); }
+  body.esc #map #atlasSide small { font-size:calc(13.6*var(--u)); }
+  body.esc #map #atlasHint { font-size:calc(13.6*var(--u)); }
+  /* 封印 */
+  body.esc .sealFrame { width:min(calc(700*var(--u)),100%); }
+  body.esc .sealFrame header { font-size:calc(13.6*var(--u)); }
+  body.esc .sealFrame h2 { font-size:calc(31*var(--u)); }
+  body.esc .sealLine { font-size:calc(18*var(--u)); }
+  body.esc #escSeal [data-piece] { flex-basis:calc(122*var(--u)); }
+  body.esc #escSeal [data-piece] span { font-size:calc(17*var(--u)); }
+  body.esc #escSeal.seal1 .sealBoard { --cell:clamp(50px,min(10.8vh,20vw),130px); }
+  body.esc .sealScore i { font-size:calc(15*var(--u)); min-width:calc(64*var(--u)); }
+  body.esc .sealStatus { font-size:calc(15*var(--u)); }
+  body.esc #escSeal.unsealed .sealStatus { font-size:calc(19*var(--u)); }
+  body.esc .sealHint { font-size:calc(14*var(--u)); }
+  body.esc #escSeal footer button { font-size:calc(14*var(--u)); min-height:calc(40*var(--u)); padding:calc(8*var(--u)) calc(16*var(--u)); }
+  body.esc #escSeal small { font-size:calc(13.4*var(--u)); }
+  body.esc #escSeal .sealClaim { font-size:calc(18*var(--u)); padding:calc(10*var(--u)) calc(26*var(--u)); }
+  /* つかまった・外へ出た */
+  body.esc #escOver b { font-size:calc(46*var(--u)); }
+  body.esc #escOver span { font-size:calc(19*var(--u)); }
+  body.esc #escOver small { font-size:calc(14*var(--u)); }
+  body.esc #escOver em { font-size:calc(14*var(--u)); }
+  body.esc #escOver em.rk { font-size:calc(24*var(--u)); }
+  body.esc #escOver em.rk small { font-size:calc(13.6*var(--u)); }
+  body.esc #escOver button { font-size:calc(17*var(--u)); padding:calc(10*var(--u)) calc(34*var(--u)); }
+}
+/* タブレットを横にして指で遊ぶとき: 知らせとひとりごとを、左のスティック（35vmin まで）と右のボタン（53.5vmin から）のあいだに収める。
+   前は画面のまん中にそろえていたので、右がわが「石」のボタンの下にかくれていた（2026-12-22） */
+@media (min-width:1000px) and (min-height:601px) and (min-aspect-ratio:13/10) {
+  body.esc.escTouch :is(#toast,#memo) { left:calc(50vw - 9.25vmin); max-width:calc(100vw - 88.5vmin - 24px); }
+  body.esc.escTouch #memo:has(.mf) { padding:12px 18px 12px 92px; }
+  body.esc.escTouch #memo .mf { left:10px; width:76px; }
+  body.esc.escTouch #memo .mh { font-size:max(12px,1.1vw); }
+}
+/* 縦にして指で遊ぶとき: 右下のボタンが画面の下半分をしめるので、知らせとひとりごとは、上の札の下に出す */
+@media (min-height:601px) and (max-aspect-ratio:1/1) {
+  body.esc.escTouch #toast,body.esc.escTouch #memo { bottom:auto; top:206px; max-width:min(90vw,660px); }
+  body.esc.escTouch #hud:has(#memo.on) #toast.on { bottom:auto; top:360px; }
+}

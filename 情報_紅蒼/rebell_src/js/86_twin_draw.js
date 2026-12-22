@@ -563,11 +563,11 @@
     var U = R.UI, n = Z.name, s = Z.sub || '', h = Math.max(n.length * 55, s.length * 100) + 76, y = 150;
     g.globalAlpha = Math.min(1, Z.nameT / 30);
     var ox = Z.nameX || 0;
-    U.panel(g, 836 + ox, y, 248, h, 10, 'rgba(14,8,40,0.84)', '#e8c878', 4); g.strokeStyle = 'rgba(232,200,120,0.5)'; g.lineWidth = 2; g.strokeRect(846 + ox, y + 10, 228, h - 20);
+    U.panel(g, 836 + ox, y, 248, h, 10, 'rgba(14,8,40,0.84)', '#e8c878', 4); U.panel(g, 846 + ox, y + 10, 228, h - 20, 7, null, 'rgba(232,200,120,0.5)', 2);
     vtext(g, n, 1026 + ox, y + 84, 52, '#ffe9a8', U.MIN, OL, 6); vtext(g, s, 912 + ox, y + 122, 94, '#ffffff', U.MIN, OL, 10);
     if (Z.nar) {      // 語りの一行（絵巻と同じ声）。札のあとから、ゆっくり出る
       var a = Math.min(1, Z.nameT / 30) * clamp(((Z.nameD || 190) - Z.nameT - 36) / 40, 0, 1), w, ny = y + h + 74;
-      if (a > 0) { g.globalAlpha = a; g.font = '42px ' + U.MIN; w = g.measureText(Z.nar).width; g.fillStyle = 'rgba(8,4,28,0.55)'; g.fillRect(960 - w / 2 - 120, ny - 44, w + 240, 62); g.fillStyle = 'rgba(232,200,120,0.85)'; g.fillRect(960 - w / 2 - 96, ny - 16, 64, 2); g.fillRect(960 + w / 2 + 32, ny - 16, 64, 2); U.T(g, Z.nar, 960, ny, 42, '#fff4d8', 'center', U.MIN, OL, 8); }
+      if (a > 0) { g.globalAlpha = a; g.font = '42px ' + U.MIN; w = g.measureText(Z.nar).width; U.panel(g, 960 - w / 2 - 120, ny - 44, w + 240, 62, 10, 'rgba(8,4,28,0.6)', null); g.fillStyle = 'rgba(232,200,120,0.85)'; g.fillRect(960 - w / 2 - 96, ny - 16, 64, 2); g.fillRect(960 + w / 2 + 32, ny - 16, 64, 2); U.T(g, Z.nar, 960, ny, 42, '#fff4d8', 'center', U.MIN, OL, 8); }
     }
     g.globalAlpha = 1;
   }
@@ -610,6 +610,7 @@
     if (Z.state !== 'part') {
       sb = play && Z.kB <= 0; sr = play && Z.kR <= 0;
       // 二人の体力
+      R.Feel.hp('tsuku', a.hp / a.max, true); R.Feel.hp('kou', b.hp / b.max, true);
       face(g, ICON.tsuku, 40, 36, 132, COL.tsuku); U.T(g, '月詠', 196, 72, 36, COL.tsuku, 'left', U.font, OL, 8); bar(g, 190, 86, 420, a.hp / a.max, a.down ? '#555a70' : sb ? '#5a6a90' : COL.tsuku, false);
       face(g, ICON.kou, 1748, 36, 132, COL.kou); U.T(g, '紅月', 1724, 72, 36, COL.kou, 'right', U.font, OL, 8); bar(g, 1310, 86, 420, b.hp / b.max, b.down ? '#555a70' : sr ? '#90606a' : COL.kou, true);
       if (sb) U.T(g, '月を喰われた ―― 光と祈りは、封じられている', 190, 152, 26, '#e0d8ff', 'left', U.font, OL, 6);

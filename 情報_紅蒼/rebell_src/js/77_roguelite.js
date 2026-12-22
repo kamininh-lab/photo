@@ -351,7 +351,7 @@
         break;
       case 'abs':
         var alone = !Z.en.some(function (o) { return o !== e && !o.dead && o.ty !== 'mine'; }) && (!Z.waves || Z.wave + 1 >= Z.waves.length);
-        var far = alone ? (d > 16 ? 1 : 0) : d < 100 ? -1 : d > 150 ? 1 : 0;      // 最後の 1 機になったら、逃げずに寄ってくる moveE(e, dx * far + Math.cos(e.ang) * 20, dy * far + Math.sin(e.ang) * 20, 0.5 * sl); e.ang += 0.01;
+        var far = alone ? (d > 16 ? 1 : 0) : d < 100 ? -1 : d > 150 ? 1 : 0; moveE(e, dx * far + Math.cos(e.ang) * 20, dy * far + Math.sin(e.ang) * 20, 0.5 * sl); e.ang += 0.01;      // 最後の 1 機になったら、逃げずに寄ってくる（2026-12-22: 動かす命令がメモの中に入っていて、働いていなかった）
         Z.en.forEach(function (o) { if (o !== e && !o.dead && o.ty !== 'abs' && o.sp <= 0 && Math.hypot(o.x - e.x, o.y - e.y) < 96) o.shT = 6; });
         if (play && d < 58) { var c = ch(); if (c.sp > 0) { c.sp = Math.max(0, c.sp - 0.25); if (e.t % 30 === 0) pop(Z.x, Z.y - 40, 'SP が吸われる', '#b08aff'); } once('abs', 'aoi', 'あの黒いドローン、まわりの敵を守ってる……！　先にたおそう。', 140); }
         break;
@@ -1123,11 +1123,6 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   function icon(g2, b, x, y, s, L) {
     g2.fillStyle = 'rgba(10,6,30,0.85)'; g2.beginPath(); g2.arc(x, y, s / 2, 0, PI * 2); g2.fill();
     g2.strokeStyle = b.c; g2.lineWidth = 3; g2.stroke();
@@ -1141,58 +1136,45 @@
     if (G.state === 'talk') return;
     // 左上: 二人の体力と SP
     if (run) {
-      g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 10, 640, 112); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 10, 640, 112);
-      ['kurenai', 'aoi'].forEach(function (k, n) {
-        var c = run.ch[k], y = 18 + n * 50, on = p.who === k; g2.globalAlpha = on ? 1 : 0.6;
-        if (U.drawFace) U.drawFace(g2, k, c.down ? 'damage' : 'normal', 'hud', 26, y, 60, 42);
-        U.T(g2, NM[k], 100, y + 32, 28, COL[k], 'left', U.MIN || U.font, '#120a30', 5); if (c.down) U.T(g2, 'DOWN', 100, y + 50, 18, '#ff6a7a', 'left', U.font, '#120a30', 4);
-        bar(g2, 150, y + 6, 330, 16, c.hp / c.max, c.hp / c.max < 0.3 ? '#ff4a5e' : '#5aff8a', c.hp / c.max < 0.3 ? '#ff9a6a' : '#b8ffd0'); bar(g2, 150, y + 30, 240, 8, c.sp / c.maxsp, '#37a6ff', '#7af3ff');
-        U.T(g2, Math.ceil(c.hp) + '/' + c.max, 486, y + 22, 18, '#ffffff', 'left', U.font, '#120a30', 4);
-        if (on && c.sp >= spCost()) U.T(g2, '[K]', 400, y + 42, 18, '#7af3ff', 'left', U.font, '#120a30', 4);
-        g2.globalAlpha = 1;
-      });
-      var sp = R.SPR && R.SPR.items; g2.imageSmoothingEnabled = false;
-      if (sp && sp.potion) g2.drawImage(sp.potion, 566, 24, 18, 23); U.T(g2, '×' + run.pot, 590, 44, 22, '#ffffff', 'left', U.font, '#120a30', 4);
-      if (sp && sp.crystal) g2.drawImage(sp.crystal[0], 566, 72, 18, 23); U.T(g2, '×' + run.cry, 590, 92, 22, '#ffffff', 'left', U.font, '#120a30', 4);
-      // ダッシュの残り
-      for (var di = 0; di < 1 + Math.min(2, lv('step')); di++) { g2.fillStyle = di < Z.dashN ? '#bfe4ff' : 'rgba(255,255,255,0.2)'; g2.fillRect(500 + di * 16, 100, 12, 8); }
+      U.party(g2, { x: 20, y: 8, h: 58, w: 250, chars: run.ch, lv: false, items: [['potion', run.pot, '1'], ['crystal', run.cry, '2']] });      // 部屋の上の壁に収まるように、低めに
+      if (run.ch[p.who].sp >= spCost()) U.T(g2, '[K] 特技', 620, 42, 24, blink ? '#ffffff' : '#7af3ff', 'left', U.font, '#120a30', 5);
+      U.T(g2, 'ダッシュ', 620, 104, 22, '#c8c0f0', 'left', U.font, '#120a30', 5); U.pips(g2, 716, 86, Z.dashN, 1 + Math.min(2, lv('step')), { w: 24, h: 18, c: '#7af3ff' });      // ダッシュの残り
     }
     // 上のまん中: 区画・目的
     var zn = Z.where === 'hub' ? '入口の桟橋' : Z.where === 'boss' ? '最奥　月の泉' : '区画' + (run.zone + 1) + '　' + RM.ZONES[run.zone].name;
     var obj = Z.where === 'hub' ? (loadMeta().drops > 0 ? 'ほのかに話して、しずくを使える' : '上の水路から、迷路へ') : Z.where === 'boss' ? '月喰いをたおせ' : Z.locked ? (Z.room.cleared ? '月の加護を選ぶ' : '敵をたおせ ― のこり ' + alive().length + (Z.waves && Z.wave + 1 < Z.waves.length ? '（まだ来る）' : '')) : Z.gate ? '月の水門へ' : '「門」の部屋をさがして進む';
     // （上のまん中は北の戸口なので空けておき、区画と目的は右下の壁の上に書く）
     if (!Z.paused) {      // ポーズのあいだは、メニューのボタンと重なるので しまう
-    g2.fillStyle = 'rgba(18,10,48,0.6)'; g2.fillRect(1080, 1026, 830, 50);
-    U.T(g2, zn, 1100, 1062, 26, '#bfe4ff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, obj, 1896, 1062, 22, '#ffffff', 'right', U.font, '#120a30', 4);
+    U.box(g2, 1070, 1016, 836, 56, '#bfe4ff', { in: false, r: 10 });
+    var zw = U.tw(g2, zn, 28, U.MIN); U.T(g2, zn, 1094, 1055, 28, '#bfe4ff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, obj, 1884, 1054, U.fit(g2, obj, 760 - zw, 26, 20), '#ffffff', 'right', U.font, '#120a30', 5);
     }
     // 右上: 迷路の地図・しずく
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1340, 10, 566, 126); g2.strokeStyle = '#ffe8a0'; g2.lineWidth = 2; g2.strokeRect(1340, 10, 566, 126);
-    var m = loadMeta(); g2.imageSmoothingEnabled = false; g2.drawImage(ART.drop[0], 1356, 22, 25, 30);
-    U.T(g2, 'しずく ' + m.drops, 1390, 48, 28, '#7af3ff', 'left', U.font, '#120a30', 5);
-    if (run) U.T(g2, 'この挑戦 +' + run.drops, 1390, 80, 20, '#bfe4ff', 'left', U.font, '#120a30', 4);
-    U.T(g2, (Z.attempt) + ' 回目の挑戦', 1390, 112, 20, '#ffe8a0', 'left', U.font, '#120a30', 4);
+    U.box(g2, 1326, 8, 580, 130, '#ffe8a0', { in: false, r: 12 });
+    var m = loadMeta(); g2.imageSmoothingEnabled = false; g2.drawImage(ART.drop[0], 1346, 22, 25, 30);
+    U.T(g2, 'しずく ' + m.drops, 1380, 48, 28, '#7af3ff', 'left', U.font, '#120a30', 5);
+    if (run) U.T(g2, 'この挑戦 +' + run.drops, 1380, 84, 24, '#bfe4ff', 'left', U.font, '#120a30', 5);
+    U.T(g2, (Z.attempt) + ' 回目の挑戦', 1380, 120, 24, '#ffe8a0', 'left', U.font, '#120a30', 5);
     if (run && Z.where === 'room') {
       var mz = run.mz[run.zone], ox = 1630, oy = 18, cw = 50, chh = 26;
       mz.rooms.forEach(function (r) {
         if (!r.seen) return; var x = ox + r.gx * cw, y = oy + r.gy * chh, cur = r === Z.room;
         g2.fillStyle = cur ? (blink ? '#ffffff' : '#ffe8a0') : r.visited ? (r.cleared || r.type === 'start' || r.type === 'shrine' || r.type === 'chest' ? '#5a6a8a' : '#8a4a5a') : 'rgba(90,106,138,0.35)'; g2.fillRect(x + 3, y + 3, cw - 6, chh - 6);
         g2.fillStyle = '#ffffff'; if (r.doors.e) g2.fillRect(x + cw - 4, y + chh / 2 - 2, 5, 4); if (r.doors.s) g2.fillRect(x + cw / 2 - 2, y + chh - 4, 4, 5);
-        var tag = { gate: '門', shrine: '祠', chest: '宝', device: '杭', start: '入' }[r.type]; if (tag) U.T(g2, tag, x + cw / 2, y + chh - 6, 17, cur ? '#120a30' : r.type === 'gate' ? '#bfe4ff' : '#ffe8a0', 'center', U.font, cur ? '#ffffff' : '#120a30', 3);
+        var tag = { gate: '門', shrine: '祠', chest: '宝', device: '杭', start: '入' }[r.type]; if (tag) U.T(g2, tag, x + cw / 2, y + chh - 5, 20, cur ? '#120a30' : r.type === 'gate' ? '#bfe4ff' : '#ffe8a0', 'center', U.font, cur ? '#ffffff' : '#120a30', 3);
       });
     }
     // 左下: 加護
     if (run) { var n = 0; BL.forEach(function (b) { var L = lv(b.id); if (!L) return; icon(g2, b, 46 + n * 58, 1028, 46, L); n++; }); }
     // ボスの体力
     if (Z.boss && Z.boss.st !== 'wait' && Z.boss.st !== 'rise') {
-      var b = Z.boss; g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(460, 960, 1000, 60);
-      U.T(g2, '月喰い', 480, 1000, 30, '#ff8a8a', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 600, 978, 840, 22, b.hp / b.max, '#ff4a5e', '#ffb04a');
+      U.boss(g2, { nm: '月喰い', v: Z.boss.hp / Z.boss.max, y: 962 });
     }
     // 題
     if (Z.banner && !Z.menu) U.ribbon(g2, Z.banner);      // 加護・祠・店の画面の間は出さない
     // ひとこと
     if (Z.speech && !Z.paused) U.say(g2, { x: 440, y: 840, w: 1040, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text });
     if (Z.menu) drawMenu(g2);
-    if (Z.state === 'play' && Z.where === 'hub' && Z.attempt === 1 && !Z.menu && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 420, w: 600, rows: KEYS, lh: 42, t: { x: 20, y: 250, w: 520, px: 22, lh: 36 } });
+    if (Z.state === 'play' && Z.where === 'hub' && Z.attempt === 1 && !Z.menu && !Z.paused && !Z.banner) U.keys(g2, { x: 1246, y: 400, w: 650, rows: KEYS, title: '操作', px: 26, lh: 44, t: { x: 20, y: 250, w: 540, px: 24, lh: 38 } });
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
     if (Z.fade > 0) { g2.fillStyle = 'rgba(4,6,14,' + Z.fade + ')'; g2.fillRect(0, 0, 1920, 1080); }
@@ -1200,7 +1182,7 @@
   // ゲームオーバーの画面（60_hud.js の R.drawGameOver）の下に出す、この挑戦の集計。a = 画面の濃さ
   function overInfo(g2, a) {
     var U = R.UI, run = Z && Z.run; if (!run) return;
-    g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.85)'; g2.fillRect(510, 820, 900, 190); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(510, 820, 900, 190);
+    g2.globalAlpha = a; U.box(g2, 510, 818, 900, 194, '#7af3ff');
     U.T(g2, '月のしずく +' + run.drops + '（ほのかが預かる）', 960, 874, 34, '#7af3ff', 'center', U.font, '#120a30', 5);
     U.T(g2, '区画 ' + (run.zone + 1) + '・ぬけた部屋 ' + run.rooms + '・選んだ加護 ' + run.blN, 960, 926, 26, '#ffffff', 'center', U.font, '#120a30', 4);
     U.T(g2, '加護は消えるけれど、しずくで少し強くなれる', 960, 978, 24, '#ffe8a0', 'center', U.font, '#120a30', 4);
@@ -1213,8 +1195,7 @@
     var k = P[expr] ? expr : 'normal', im = HONF[k] || (HONF[k] = new Image()); if (!im.src) im.src = P[k];
     if (!im.complete || !im.naturalWidth) return false;
     var ar = w / h, sw = im.naturalWidth, sh = im.naturalHeight; if (sw / sh > ar) sw = sh * ar; else sh = sw / ar;
-    g.imageSmoothingEnabled = true; g.drawImage(im, (im.naturalWidth - sw) / 2, 0, sw, sh, x, y, w, h);
-    g.strokeStyle = '#ffc0dc'; g.lineWidth = 3; g.strokeRect(x, y, w, h); return true;
+    g.imageSmoothingEnabled = true; g.drawImage(im, (im.naturalWidth - sw) / 2, 0, sw, sh, x, y, w, h); return true;
   }
   function drawMenu(g2) {
     var U = R.UI, M = Z.menu, a = Math.min(1, M.t / 10);
@@ -1223,44 +1204,38 @@
       U.T(g2, M.title, 960, 200, 64, '#bfe4ff', 'center', U.MIN || U.font, '#120a30', 8);
       U.T(g2, '← → で選んで、J で受けとる' + (Z.run.rer > 0 ? '　／　Q で選びなおし（のこり ' + Z.run.rer + '）' : ''), 960, 252, 26, '#ffffff', 'center', U.font, '#120a30', 4);
       M.opts.forEach(function (id, n) {
-        var b = BLI[id], L = lv(id), x = 960 + (n - (M.opts.length - 1) / 2) * 520, y = 300, on = n === M.sel;
-        g2.fillStyle = on ? 'rgba(40,26,90,0.95)' : 'rgba(20,12,50,0.9)'; g2.fillRect(x - 230, y, 460, 520); g2.strokeStyle = on ? b.c : 'rgba(255,255,255,0.35)'; g2.lineWidth = on ? 6 : 2; g2.strokeRect(x - 230, y, 460, 520);
+        var b = BLI[id], L = lv(id), x = 960 + (n - (M.opts.length - 1) / 2) * 520, y = 300, on = n === M.sel, i;
+        U.card(g2, x - 230, y, 460, 520, b.c, on);
         icon(g2, b, x, y + 110, 120, 0);
         U.T(g2, b.nm, x, y + 230, 44, b.c, 'center', U.MIN || U.font, '#120a30', 6);
-        U.T(g2, L ? 'Lv' + L + ' → Lv' + (L + 1) : 'あたらしい加護', x, y + 278, 26, L ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
-        wrap(g2, b.d[L], x, y + 340, 30, '#ffffff', 400);
-        for (var i = 0; i < 3; i++) { g2.fillStyle = i < L ? b.c : i === L ? (((G.t >> 3) % 2) ? b.c : 'rgba(255,255,255,0.5)') : 'rgba(255,255,255,0.18)'; g2.fillRect(x - 60 + i * 44, y + 470, 32, 12); }
+        U.T(g2, L ? 'Lv' + L + ' → Lv' + (L + 1) : 'あたらしい加護', x, y + 280, 28, L ? '#ffe04a' : '#9dffb0', 'center', U.font, '#120a30', 4);
+        U.para(g2, b.d[L], x, y + 342, 396, 30, '#ffffff', { al: 'center', lh: 42 });
+        for (i = 0; i < 3; i++) { g2.fillStyle = i < L ? b.c : i === L ? (((G.t >> 3) % 2) ? b.c : 'rgba(255,255,255,0.5)') : 'rgba(255,255,255,0.18)'; g2.fillRect(x - 60 + i * 44, y + 470, 32, 12); }
       });
     } else if (M.kind === 'shrine') {
       U.T(g2, '月の祠', 960, 300, 64, '#bfe4ff', 'center', U.MIN || U.font, '#120a30', 8);
       var opts = ['体力を 40% 回復（倒れた仲間も起きる）', M.can ? '加護をひとつ強める（Lv +1）' : '（強められる加護がない）'];
-      opts.forEach(function (s, n) { var y = 420 + n * 130, on = n === M.sel; g2.fillStyle = on ? 'rgba(40,26,90,0.95)' : 'rgba(20,12,50,0.9)'; g2.fillRect(560, y, 800, 100); g2.strokeStyle = on ? '#bfe4ff' : 'rgba(255,255,255,0.35)'; g2.lineWidth = on ? 5 : 2; g2.strokeRect(560, y, 800, 100); U.T(g2, s, 960, y + 62, 34, n === 1 && !M.can ? '#888' : '#ffffff', 'center', U.font, '#120a30', 5); });
-      U.T(g2, '↑ ↓ で選んで、J で祈る', 960, 720, 26, '#c8c0f0', 'center', U.font, '#120a30', 4);
+      opts.forEach(function (s, n) { var y = 420 + n * 130, on = n === M.sel; U.card(g2, 560, y, 800, 100, '#bfe4ff', on); U.T(g2, s, 960, y + 62, 34, n === 1 && !M.can ? '#888' : '#ffffff', 'center', U.font, '#120a30', 5); });
+      U.T(g2, '↑ ↓ で選んで、J で祈る', 960, 724, 28, '#c8c0f0', 'center', U.font, '#120a30', 4);
     } else if (M.kind === 'shop') {
       var m = loadMeta();
-      g2.fillStyle = 'rgba(20,12,50,0.94)'; g2.fillRect(360, 120, 1200, 840); g2.strokeStyle = '#ffc0dc'; g2.lineWidth = 4; g2.strokeRect(360, 120, 1200, 840);
-      honFace(g2, M.flash > 0 ? 'joy' : 'happy', 390, 138, 124, 86);
+      U.box(g2, 360, 112, 1200, 856, '#ffc0dc', { fill: 'rgba(20,12,50,0.96)' });
+      U.tile(g2, null, 392, 134, 128, 88, { c: '#ffc0dc', glow: false, draw: function (g, x, y, w, h) { honFace(g, M.flash > 0 ? 'joy' : 'happy', x, y, w, h); } });
       U.T(g2, 'ほのかに預けた「月のしずく」', 540, 186, 40, '#ffc0dc', 'left', U.MIN || U.font, '#120a30', 6);
       U.T(g2, 'しずく ' + m.drops, 1520, 186, 40, '#7af3ff', 'right', U.font, '#120a30', 6);
       U.T(g2, 'この話（住用のマングローブ）の中だけで、少し強くなれます', 960, 240, 24, '#c8c0f0', 'center', U.font, '#120a30', 4);
       UP.forEach(function (u, n) {
         var y = 262 + n * 80, on = n === M.sel, l2 = up(u.id), mx = l2 >= u.max, cost = mx ? '-' : u.cost[l2], can = !mx && m.drops >= u.cost[l2];
-        g2.fillStyle = on ? 'rgba(60,36,110,0.95)' : 'rgba(30,18,64,0.8)'; g2.fillRect(400, y, 1120, 72); if (on) { g2.strokeStyle = '#ffc0dc'; g2.lineWidth = 3; g2.strokeRect(400, y, 1120, 72); }
-        U.T(g2, u.nm, 430, y + 32, 30, mx ? '#9dffb0' : '#ffffff', 'left', U.font, '#120a30', 5); U.T(g2, u.d, 430, y + 60, 20, '#c8c0f0', 'left', U.font, '#120a30', 3);
+        U.card(g2, 400, y, 1120, 74, '#ffc0dc', on);
+        U.T(g2, u.nm, 430, y + 34, 30, mx ? '#9dffb0' : '#ffffff', 'left', U.font, '#120a30', 5); U.T(g2, u.d, 430, y + 62, 24, '#d8d0ff', 'left', U.font, '#120a30', 4);
         for (var i = 0; i < u.max; i++) { g2.fillStyle = i < l2 ? '#ffc0dc' : 'rgba(255,255,255,0.2)'; g2.fillRect(1130 + i * 26, y + 22, 20, 12); }
         U.T(g2, mx ? 'MAX' : 'しずく ' + cost, 1500, y + 44, 28, mx ? '#9dffb0' : can ? '#7af3ff' : '#ff8a9a', 'right', U.font, '#120a30', 4);
       });
-      var yb = 262 + UP.length * 80, onb = M.sel === UP.length; g2.fillStyle = onb ? 'rgba(60,36,110,0.95)' : 'rgba(30,18,64,0.8)'; g2.fillRect(760, yb + 6, 400, 60); if (onb) { g2.strokeStyle = '#ffc0dc'; g2.lineWidth = 3; g2.strokeRect(760, yb + 6, 400, 60); }
-      U.T(g2, 'おわる', 960, yb + 46, 30, '#ffffff', 'center', U.font, '#120a30', 5);
-      U.T(g2, M.msgT > 0 ? M.msg : '↑ ↓ で選んで J で強くする（K・Esc でおわる）', 960, 936, 26, M.msgT > 0 ? '#ffe04a' : '#c8c0f0', 'center', U.font, '#120a30', 4);
+      var yb = 262 + UP.length * 80, onb = M.sel === UP.length; U.card(g2, 760, yb + 6, 400, 62, '#ffc0dc', onb);
+      U.T(g2, 'おわる', 960, yb + 48, 30, '#ffffff', 'center', U.font, '#120a30', 5);
+      U.T(g2, M.msgT > 0 ? M.msg : '↑ ↓ で選んで J で強くする（K・Esc でおわる）', 960, 942, 26, M.msgT > 0 ? '#ffe04a' : '#c8c0f0', 'center', U.font, '#120a30', 4);
     }
     g2.globalAlpha = 1;
-  }
-  function wrap(g2, s, x, y, size, col, maxW) {
-    var U = R.UI, lines = [], cur = ''; g2.font = size + 'px ' + (U.font || 'sans-serif');
-    for (var i = 0; i < s.length; i++) { var nx = cur + s[i]; if (g2.measureText(nx).width > maxW && cur) { lines.push(cur); cur = s[i]; } else cur = nx; }
-    if (cur) lines.push(cur);
-    lines.forEach(function (l, n) { U.T(g2, l, x, y + n * (size + 12), size, col, 'center', U.font, '#120a30', 4); });
   }
 
   // ================================================================ 会話の場面（ev）

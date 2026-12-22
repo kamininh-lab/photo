@@ -140,7 +140,7 @@
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#ffe04a', t: t || 120, T: t || 120 }; }
   function hurt(dmg, why) {
     var b = Z.b; if (b.inv > 0 || Z.state !== 'play' || R.Chase.debug.god) return false;
-    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; b.inv = 70; Z.shake = 8; Z.flash = 0.35; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; b.inv = 70; Z.shake = 8; Z.flash = 0.35; R.snd('hurt'); R.Feel.hit(5, true);
     fxBurst(b.x + 6, b.y + 10, b.lane, '#ffd36a', 10);
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; b.crashT = 999; R.snd('explosion'); fxBoom(b.x, b.y + 6, b.lane, true); say('aoi', '紅っ……！', 90, true); }
     else if (why === 'pack') say('aoi', '追いつかれた……！　紅、もっと速く！', 80);
@@ -184,7 +184,7 @@
   function dropRock(x, lane, T) { Z.shots.push({ kind: 'fall', x: x, lane: lane, T: T, t: 0 }); }
   function laneHit(a, lane, w) { return lane < 0 || Math.abs(a - lane) < (w || 0.55); }
   function killFoe(e) {
-    e.dead = true; Z.kills++; G.kills = (G.kills || 0) + 1; var pts = e.shield ? 700 : e.mode === 'lancer' ? 600 : 400; Z.score += pts; Z.cross = Math.min(100, Z.cross + 6);
+    R.Feel.hit(3); e.dead = true; Z.kills++; G.kills = (G.kills || 0) + 1; var pts = e.shield ? 700 : e.mode === 'lancer' ? 600 : 400; Z.score += pts; Z.cross = Math.min(100, Z.cross + 6);
     fxBoom(e.x, g(e.x) + 8, e.lane, true); pop(e.x, 26, e.lane, String(pts), '#ffe98a'); R.snd('enemy_die');
     if (R.GX && R.GX.gainExp) { var lv = G.pl.lv; R.GX.gainExp(1); G.toast = null; if (G.pl.lv > lv) pop(Z.b.x, 40, Z.b.lane, 'LEVEL UP!', '#ffe04a', true); }
   }
@@ -970,49 +970,27 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   function drawHud(g2) {
     var U = R.UI, p = G.pl, b = Z.b, blink = (G.t >> 4) % 2;
     if (G.state === 'talk') return;
     // 左上: 耐久・エンジンの熱・交錯・薬
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(20, 20, 620, 214); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 20, 620, 214);
-    U.T(g2, '耐久', 40, 70, 30, '#ffffff', 'left', U.font, '#120a30', 5); bar(g2, 140, 46, 470, 26, Z.hp / 100, Z.hp < 35 ? '#ff4a5e' : '#5aff8a', Z.hp < 35 ? '#ff9a6a' : '#b8ffd0');
-    var hot = Z.heat > 75 || Z.ovT > 0;
-    U.T(g2, 'エンジン熱', 40, 122, 24, hot ? '#ff8a5a' : '#ffd0a0', 'left', U.font, '#120a30', 5); bar(g2, 170, 98, 440, 22, Z.ovT > 0 ? 1 : Z.heat / 100, '#ffd36a', hot ? '#ff3a3a' : '#ff8a3a');
-    if (Z.ovT > 0 && blink) U.T(g2, 'OVERHEAT!', 600, 122, 26, '#ff4a5e', 'right', U.font, '#120a30', 5);
-    U.T(g2, '交錯', 40, 172, 30, '#ffb8e6', 'left', U.font, '#120a30', 5); bar(g2, 140, 150, 470, 22, Z.cross / 100, '#ff4fb0', '#37e6ff');
-    if (Z.cross >= 100 && blink) U.T(g2, '[F] 紅蒼交錯！', 610, 172, 26, '#ffe04a', 'right', U.font, '#120a30', 5);
-    var sp = R.SPR && R.SPR.items; if (sp && sp.potion) g2.drawImage(sp.potion, 40, 186, 28, 36);
-    U.T(g2, '×' + (p.potions || 0), 78, 218, 28, '#ffffff', 'left', U.font, '#120a30', 5);
-    if (Z.hp < 35 && p.potions > 0 && blink) U.T(g2, '[1] 薬で修理！', 150, 218, 26, '#9dffb0', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 610, 218, 26, '#ffffff', 'right', U.font, '#120a30', 5);
+    var hot = Z.heat > 75 || Z.ovT > 0, fix = Z.hp < 35 && p.potions > 0, cr = Z.cross >= 100;
+    U.gauges(g2, { x: 24, y: 18, w: 560, c: '#7af3ff', rows: [['耐久', Z.hp / 100, 'hp', Math.ceil(Z.hp)], ['エンジンの熱', Z.ovT > 0 ? 1 : Z.heat / 100, hot ? ['#ffb070', '#ff3a2a'] : ['#ffe8a0', '#ff9a2a'], null, hot], ['交錯', Z.cross / 100, 'cross', '薬×' + (p.potions || 0), cr]],
+      foot: [Z.ovT > 0 ? 'オーバーヒート！' : fix ? '[1] 薬で修理！' : cr ? '[F] 紅蒼交錯！' : 'Lv.' + (p.lv || 1), Z.ovT > 0 ? '#ff8a7a' : (fix || cr) && blink ? '#ffe04a' : '#ffffff'] });
     // 右上: 時間・得点・撃破
     var sec = ((G.stg && G.stg.time) || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(1440, 20, 460, 150); g2.strokeStyle = '#ffe8a0'; g2.strokeRect(1440, 20, 460, 150);
-    U.T(g2, 'TIME', 1460, 66, 26, '#ffe8a0', 'left', U.SERIF, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1880, 70, 40, '#ffffff', 'right', U.font, '#120a30', 6);
-    U.T(g2, 'SCORE', 1460, 140, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5); U.T(g2, String(Z.shown), 1880, 144, 38, '#f0f0ff', 'right', U.font, '#120a30', 6);
-    U.T(g2, '撃破 ' + Z.kills + '　NICE ' + Z.nice, 1880, 206, 28, '#ffe8a0', 'right', U.font, '#120a30', 5);
+    U.stats(g2, { x: 1500, y: 18, w: 396, c: '#ffe8a0', rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), '#ffffff', 38], ['SCORE', Z.shown], ['撃破 / NICE', Z.kills + ' / ' + Z.nice, '#ffe8a0']] });
     // 上のまん中: 追っ手との距離（近いと赤く点滅）
     var dm = Math.max(0, Math.round((b.x - Z.pack.x) / 4)), close = dm < 25;
-    g2.fillStyle = close && blink ? 'rgba(90,10,30,0.72)' : 'rgba(18,10,48,0.66)'; g2.fillRect(700, 22, 520, 96); g2.strokeStyle = close ? '#ff4a5e' : '#ffb8c8'; g2.lineWidth = 3; g2.strokeRect(700, 22, 520, 96);
-    U.T(g2, '追っ手まで', 724, 64, 26, '#ffd0d8', 'left', U.font, '#120a30', 5); U.T(g2, dm + ' m', 1196, 70, 44, close ? '#ff6a7a' : '#ffffff', 'right', U.font, '#120a30', 7);
-    var mx0 = 730, mx1 = 1190, my = 98, fr = clamp(dm / 150, 0, 1);
+    U.box(g2, 700, 18, 520, 108, close ? '#ff4a5e' : '#ffb8c8', { fill: close && blink ? 'rgba(96,12,34,0.88)' : undefined });
+    U.T(g2, '追っ手まで', 728, 64, 28, '#ffd0d8', 'left', U.font, '#120a30', 5); U.T(g2, dm + ' m', 1192, 70, 44, close ? '#ff6a7a' : '#ffffff', 'right', U.font, '#120a30', 7);
+    var mx0 = 740, mx1 = 1180, my = 98, fr = clamp(dm / 150, 0, 1);
     g2.fillStyle = '#3a2a4a'; g2.fillRect(mx0, my - 3, mx1 - mx0, 6);
     g2.fillStyle = '#ff4a5e'; g2.beginPath(); g2.arc(mx0, my, 9, 0, PI * 2); g2.fill();
     g2.fillStyle = '#ff4fb0'; g2.beginPath(); g2.arc(mx0 + (mx1 - mx0) * fr, my, 10, 0, PI * 2); g2.fill(); g2.fillStyle = '#37e6ff'; g2.beginPath(); g2.arc(mx0 + (mx1 - mx0) * fr, my, 4, 0, PI * 2); g2.fill();
-    if (close && Z.state === 'play' && blink) U.T(g2, 'うしろ！', 960, 160, 44, '#ff6a7a', 'center', U.font, '#120a30', 7);
+    if (close && Z.state === 'play' && blink) U.T(g2, 'うしろ！', 960, Z.boss && !Z.boss.dead ? 250 : 176, 44, '#ff6a7a', 'center', U.font, '#120a30', 7);
     // 下: 道のり（山頂 → 池田湖）と区間の名前
-    var x0 = 360, x1 = 1400, yy = 1036;
-    g2.fillStyle = 'rgba(10,6,30,0.7)'; g2.fillRect(x0 - 20, yy - 30, x1 - x0 + 40, 52);
-    g2.fillStyle = '#5a4a3a'; g2.fillRect(x0, yy - 4, x1 - x0, 8); g2.fillStyle = '#ffd36a'; g2.fillRect(x0, yy - 4, Math.round((x1 - x0) * prog()), 8);
-    SEC.forEach(function (s, i) { if (!i) return; var X = x0 + (x1 - x0) * s.x / GOALX; g2.fillStyle = b.x >= s.x ? '#ffe04a' : '#8a80b0'; g2.fillRect(X - 2, yy - 12, 4, 24); });
-    U.T(g2, '山頂', x0 - 8, yy - 16, 20, '#ffffff', 'center', U.font, '#120a30', 4); U.T(g2, '池田湖', x1 + 4, yy - 16, 20, '#9fe9ff', 'center', U.font, '#120a30', 4);
-    var bxp = x0 + (x1 - x0) * prog(); g2.fillStyle = '#ff4fb0'; g2.beginPath(); g2.arc(bxp, yy, 11, 0, PI * 2); g2.fill(); g2.fillStyle = '#37e6ff'; g2.beginPath(); g2.arc(bxp, yy, 5, 0, PI * 2); g2.fill();
-    var px = x0 + (x1 - x0) * clamp(Z.pack.x / GOALX, 0, 1); g2.fillStyle = '#ff4a5e'; g2.fillRect(Math.round(px) - 5, yy - 5, 10, 10);
+    if (!Z.paused) U.route(g2, { x0: 400, x1: 1380, y: 1040, v: prog(), from: '山頂', to: '池田湖', foe: Z.pack.x / GOALX, marks: SEC.slice(1).map(function (s) { return [s.x / GOALX, null, b.x >= s.x]; }) });
     // 速さ（右下）
     var kmh = Math.round(b.spd * 30), hot2 = Z.turbo;
     U.T(g2, String(kmh), 1830, 1010, 80, hot2 ? '#7af3ff' : '#ffffff', 'right', U.font, '#120a30', 9); U.T(g2, 'km/h', 1890, 1010, 26, '#c8c0f0', 'right', U.font, '#120a30', 4);
@@ -1020,13 +998,12 @@
     // 区間の題・部隊長
     if (Z.banner) U.ribbon(g2, Z.banner, { y: 300, px: 84 });
     if (Z.boss && !Z.boss.dead) {
-      var BB = Z.boss; g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(660, 128, 600, 44); g2.strokeStyle = '#c8a0ff'; g2.strokeRect(660, 128, 600, 44);
-      U.T(g2, '部隊長', 660, 162, 28, '#d8b8ff', 'left', U.MIN, '#120a30', 5); bar(g2, 760, 140, 480, 20, BB.hp / BB.maxHp, '#8a4ae8', '#e0c0ff');
+      U.boss(g2, { nm: '部隊長', v: Z.boss.hp / Z.boss.maxHp, x: 660, y: 176, w: 600, h: 22, px: 30, c1: '#c98bff', c2: '#7a2be0' });
     }
     // ひとこと
     if (Z.speech && !Z.paused) U.say(g2, { x: 500, y: 862, w: 920, h: 120, nm: { kurenai: '紅', aoi: '蒼', saki: '大倉', tamarin: 'たまりん', sannomiya: '三ノ宮' }[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, px: 34, npx: 32 });
     if (Z.state === 'count') { var n2 = 3 - Math.floor(Z.cdT / 50); U.T(g2, n2 > 0 ? String(n2) : 'GO!', 960, 560, 160, n2 > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
-    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused && !Z.banner) U.keys(g2, { x: 20, y: 250, w: 520, rows: KEYS, px: 26, lh: 42, t: 0 });
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused && !Z.banner) U.keys(g2, { x: 24, y: 232, w: 560, rows: KEYS, px: 24, lh: 40, title: '操作', t: 0 });
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }

@@ -433,10 +433,10 @@ function escDreadHud(g, W, H, cx, cy, R) {
     g.beginPath(); g.arc(cx, cy, RR, a - w, a + w); g.stroke();
   }
   if (ESC.phase === 3 && G.st !== 'open' && P.y < -2 && Math.hypot(P.x - 79.5, P.z - 112) < 36) {      // 落とし格子の高さ
-    const w = 240, h = 9, x0 = cx - w / 2, y0 = 206, f = G.gap / GT_GAP;      // 上の赤い帯のすぐ下（下のほうは、知らせや字幕と重なる）
+    const u = escU(), w = 240 * u, h = 9 * u, x0 = cx - w / 2, y0 = 210 * u, f = G.gap / GT_GAP;      // 上の赤い帯のすぐ下（下のほうは、知らせや字幕と重なる）
     g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
     g.fillStyle = G.gap >= GT_STAND ? '#ffd24a' : G.gap >= GT_CROUCH ? '#ff8a3a' : '#c8202a'; g.fillRect(x0, y0, w * f, h);
-    g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    g.font = (13.6 * u).toFixed(1) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
     for (const [m, t] of [[GT_CROUCH, 'しゃがめば'], [GT_STAND, '立ったまま']]) { const x = x0 + w * m / GT_GAP; g.fillStyle = '#fff'; g.fillRect(x - 1, y0 - 4, 2, h + 8); g.fillStyle = 'rgba(255,233,220,.9)'; g.fillText(t, x, y0 - 6); }
     g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = '#ffe9dc'; g.fillText('落とし格子', x0 - 10, y0 + h / 2);
   }

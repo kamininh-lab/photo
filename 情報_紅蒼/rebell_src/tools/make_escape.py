@@ -48,6 +48,10 @@ rep("  buildFantasy();\n  buildGrid();", "  buildFantasy();\n  ESC.build(); escA
 rep("  pass('opaque');", "  pass('opaque'); ESC.draw(P, E, time, sty, G);")
 # 煙玉の煙：校舎の半透明のあとに、半透明の板として描く
 rep("  pass('blend');\n", "  pass('blend'); escAtmosphere.draw(vp, eye, E, time); ESC.fx(vp, eye, E, time);\n")
+# --- 方位の帯：2 倍の細かさで描き、大きい画面では広げる（esc_size.css の #cmp。2026-12-22）。小さい字（北東など）も 13px に ---
+rep('<canvas id="cmp" width="340" height="32"></canvas>', '<canvas id="cmp" width="680" height="64"></canvas>')
+rep("const cv = $('cmp'), g = cv.getContext('2d'), W = cv.width, H = cv.height;", "const cv = $('cmp'), g = cv.getContext('2d'), W = cv.width / 2, H = cv.height / 2; g.setTransform(2, 0, 0, 2, 0, 0);")
+rep("g.font = (a % 90 ? '11px' : 'bold 15px')", "g.font = (a % 90 ? '13.4px' : 'bold 16px')")
 # --- 歩く：速さ・目の高さ・落ちたとき ---
 rep("sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : (run ? S[1] : S[0]);", "sp = P.fly ? (run ? 34 : 13) * (CF.calm ? 0.6 : 1) : ESC.speed(run, S);")
 # 指のスティック・パッドの左スティック（esc_touch.js の ESC.ax）を、WASD に足す。倒し方が小さいと、ゆっくり歩く（もとの式は、長さが 1 をこえたときだけ 1 にそろえる）
@@ -145,7 +149,7 @@ def extras(*names):
     return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in names)
 
 rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
-rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css') + "</style>\n</head>")
+rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css', 'esc_size.css') + "</style>\n</head>")
 
 with io.open(OUT, 'w', encoding='utf-8', newline='') as f:
     f.write(html)

@@ -39,7 +39,7 @@
         ['錦江湾', 1380, 640, 32, '#9fe9ff', 'KINKO BAY'],
         ['城山', 716, 436, 24, '#b6f5d8'],
         ['天文館', 822, 716, 24, '#ffd0ee'],
-        ['甲突川', 300, 262, 22, '#9fe9ff'],
+        ['甲突川', 344, 300, 22, '#9fe9ff'],
         ['鹿児島中央駅', 470, 920, 22, '#d8d0ff'],
         ['鹿児島駅', 1000, 420, 22, '#d8d0ff']
       ],
@@ -139,12 +139,12 @@
         ['沖永良部島へ', 790, 44, 20, '#a8cfe0'],
         ['沖縄本島へ', 1040, 1054, 20, '#a8cfe0'],
         ['与論空港', 676, 566, 20, '#d8d0ff'],
-        ['茶花港', 850, 418, 18, '#9fe9ff'],
+        ['茶花港', 850, 418, 20, '#9fe9ff'],
         ['那間', 1290, 300, 22, '#b6f5d8'],
         ['古里', 1500, 440, 22, '#b6f5d8'],
         ['立長', 956, 690, 20, '#b6f5d8'],
         ['寺崎', 1420, 176, 20, '#fff0c8'],
-        ['ミナタ離', 1650, 322, 18, '#fff0c8'],
+        ['ミナタ離', 1650, 322, 20, '#fff0c8'],
         ['大金久海岸', 1676, 500, 20, '#fff0c8'],
         ['赤崎', 1736, 892, 20, '#fff0c8'],
         ['チヂ崎', 1500, 1010, 20, '#fff0c8']
@@ -189,7 +189,7 @@
         ['肝属山地', 944, 692, 22, '#b6f5d8'],
         ['大崎', 1006, 376, 20, '#b6f5d8'],
         ['根占', 506, 632, 20, '#b6f5d8'],
-        ['吾平山上陵', 838, 568, 18, '#fff0c8'],
+        ['吾平山上陵', 838, 568, 20, '#fff0c8'],
         ['鹿児島市街', 150, 100, 20, '#a8cfe0'],
         ['薩摩半島', 112, 500, 24, '#a8cfe0', 'SATSUMA'],
         ['指宿', 326, 652, 20, '#a8cfe0'],
@@ -433,7 +433,7 @@
     for (k = 0; k < C.PLACES.length; k++) {      // 地名（道のりやマスの下になるよう、先に描く）
       p = C.PLACES[k]; g.globalAlpha = 0.92;
       T(g, p[0], p[1], p[2], p[3], p[4], 'center', U.font, '#0a0624', 6);
-      if (p[5]) T(g, p[5], p[1], p[2] + Math.round(p[3] * 0.62), Math.round(p[3] * 0.46), p[4], 'center', U.font, '#0a0624', 4);
+      if (p[5]) T(g, p[5], p[1], p[2] + 25, 20, p[4], 'center', U.font, '#0a0624', 4);      // 英字の名前も、20 より小さくしない（2026-12-22）
       g.globalAlpha = 1;
     }
     // 道のり: 開いているところまでは光る線、その先は暗い点線
@@ -507,13 +507,18 @@
     T(g, C.no, bx + 28, by + 54, 40, GOLD, 'left', U.font, '#120a30', 6);
     T(g, C.name, bx + 164, by + 54, 40, '#ffffff', 'left', U.font, '#120a30', 6);
     T(g, 'REBELL ― 紅蒼交錯', bx + 30, by + 96, 26, '#ffb8e6', 'left', U.font, '#120a30', 5);
-    T(g, R.input.touchOn ? 'マスをさわる ： 移動' : '← → ： マスを移動', C.hint[0], C.hint[1], 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
-    if ((m.ch || 0) >= 1) T(g, 'Esc ： タイトルへ', C.hint[0], C.hint[1] + 40, 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
-    var ci = m.ch || 0;      // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
-    if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
-    else if (!moving && m.at === 0 && ci >= 2) T(g, '← ： ' + CH[ci - 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
-    else if (!moving && Sd && m.side) T(g, '← → ↓ ： ' + INFO[Sd.from].name + 'へもどる', C.hint[0], C.hint[1] + 80, 26, SIDEC, C.hint[2], U.font, '#120a30', 5);      // 枝道のマス
-    else if (!moving && Sd && m.at === Sd.from) T(g, '↑ ： 寄り道へ', C.hint[0], C.hint[1] + 80, 26, SIDEC, C.hint[2], U.font, '#120a30', 5);      // 枝道のもとのマス
+    // 操作の案内（題の枠の下。キー・指・パッドの、いま使っているほうの名前で出る。61_kit.js の U.keys と同じ見た目）
+    var ci = m.ch || 0, KR = [['マスを移動', '← →', 'マスをさわる', '← →', '#e8e0ff']];
+    if (ci >= 1) KR.push(['タイトルへ', 'Esc', 'Ⅱ', 'START', '#e8e0ff']);
+    // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
+    if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
+    else if (!moving && m.at === 0 && ci >= 2) KR.push([CH[ci - 1].no + 'のマップへ', '←', '◀', '←', GOLD]);
+    else if (!moving && Sd && m.side) KR.push([INFO[Sd.from].name + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]);      // 枝道のマス
+    else if (!moving && Sd && m.at === Sd.from) KR.push(['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
+    var kw = 400, kl = R.input.touchOn ? 46 : 40, kp = R.input.touchOn ? 28 : 24, kx = C.hint[2] === 'right' ? bx + C.box[2] - kw : bx, ky = by + 130, kh = KR.length * kl + 20;
+    panel(g, kx, ky, kw, kh, 14, 'rgba(14,8,40,.74)', 'rgba(201,184,255,.7)', 3);
+    for (k = 0; k < KR.length; k++) { var kb = ky + 10 + kl * k + kl / 2 + kp * 0.36; T(g, KR[k][0], kx + 22, kb, kp, KR[k][4], 'left', U.font, '#120a30', 5); U.capRow(g, KR[k][R.input.touchOn ? 2 : R.input.usePad ? 3 : 1], kx + kw - 20, kb, kp - 2, '#7af3ff'); }
+    m.codeAt = [C.hint[2] === 'right' ? bx + C.box[2] : bx, ky + kh + 14, C.hint[2]];      // 「つづきコード」のボタン（64_save.js）は、この下
     // 下: いまいる（向かっている）ステージ
     var s = m.to !== null && m.to >= 0 ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]], inf = INFO[s];
     var sInfo = !!Sd && (!!m.side || m.sideMove > 0);      // 枝道のマスにいる・向かっている: 寄り道の説明を出す
@@ -529,7 +534,7 @@
     if (!rd) T(g, '準備中', rx, iy + 62, 34, '#7af3ff', 'right', U.font, '#120a30', 6);
     else if (rk) { T(g, 'CLEAR', rx, iy + 42, 26, GOLD, 'right', U.font, '#120a30', 5); T(g, 'RANK ' + rk, rx, iy + 86, 44, GOLD, 'right', U.font, '#120a30', 6); }
     else if ((t >> 4) % 2) T(g, 'NEW !', rx, iy + 66, 40, PINK, 'right', U.font, '#120a30', 6);
-    if (!moving && m.wait <= 0 && rd && (t >> 5) % 2 === 0) T(g, R.input.touchOn ? 'ここをさわって 出発' : 'Enter / Space ： 出発', rx, iy + ih - 16, 28, '#ffffff', 'right', U.font, '#120a30', 5);
+    if (!moving && m.wait <= 0 && rd && (t >> 5) % 2 === 0) { if (R.input.touchOn) T(g, 'ここをさわって 出発', rx, iy + ih - 16, 28, '#ffffff', 'right', U.font, '#120a30', 5); else { var gk = R.input.usePad ? 'A' : 'Enter / Space', gw = U.capRow(g, gk, rx, iy + ih - 20, 24, '#7af3ff'); T(g, '出発', rx - gw - 14, iy + ih - 19, 28, '#ffffff', 'right', U.font, '#120a30', 5); } }
     if (m.noBackT > 0) {      // 第2章の最初のマスで ←: 第1章へは戻れない（帝国から追われている）
       var na = Math.min(1, m.noBackT / 20, (150 - m.noBackT) / 8);
       g.globalAlpha = na; panel(g, 460, 430, 1000, 170, 18, 'rgba(14,8,40,.92)', '#ff6a8a', 5);

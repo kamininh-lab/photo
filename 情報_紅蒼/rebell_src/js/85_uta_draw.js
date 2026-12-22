@@ -279,9 +279,7 @@
 
   // ================================================================ HUD（1920x1080）
   function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
+    R.UI.bar(g2, x, y, w, h, v, c1, c2 || c1);      // ほかの面と同じ帯（61_kit.js）
   }
   function faceIcon(g2, who, x, y) {
     var U = R.UI, im = ICON[who], k, w, h;
@@ -581,8 +579,8 @@
     ['kurenai', 'aoi'].forEach(function (k, m) {
       var ch = p.chars[k], y = 26 + m * 62, r = ch.hp / ch.max;
       if (U.drawFace) U.drawFace(g2, k, ch.down ? 'blank' : 'normal', 'hud', 26, y, 78, 52);
-      U.T(g2, NM[k], 116, y + 26, 28, COL[k], 'left', U.MIN || U.font, OL, 5); U.T(g2, ch.down ? 'DOWN' : m ? '下の段' : '上の段', 116, y + 50, 17, ch.down ? '#ff6a7a' : '#c8c0f0', 'left', U.font, OL, 4);
-      bar(g2, 196, y + 12, 172, 18, r, r < 0.3 ? '#ff4a5e' : '#5aff8a', r < 0.3 ? '#ff9a6a' : '#b8ffd0');
+      U.T(g2, NM[k], 116, y + 26, 28, COL[k], 'left', U.MIN || U.font, OL, 5); U.T(g2, ch.down ? 'DOWN' : m ? '下の段' : '上の段', 116, y + 52, 22, ch.down ? '#ff6a7a' : '#d8d0f8', 'left', U.font, OL, 5);
+      bar(g2, 200, y + 14, 166, 18, r, '#ff7a86', '#d82c46'); R.Feel.hp('uta' + k, r, true);      // 二人とも、いつも動かしている
     });
     var sp = R.SPR && R.SPR.items; g2.imageSmoothingEnabled = false;
     if (sp && sp.potion) g2.drawImage(sp.potion, 30, 156, 22, 28); U.T(g2, '×' + (p.potions || 0) + '　（1）', 60, 182, 24, '#ffffff', 'left', U.font, OL, 5);
@@ -599,11 +597,12 @@
     U.T(g2, '潮', 1556, 58, 30, '#8fd0ff', 'left', U.MIN || U.font, OL, 5); U.T(g2, Z.tide + ' / ' + C.TIDE_MAX, 1884, 58, 28, hot ? ((Z.t >> 3) % 2 ? '#ff6a7a' : '#ffffff') : '#dff2ff', 'right', U.font, OL, 5);
     for (i = 0; i < C.TIDE_MAX; i++) { g2.fillStyle = i < Z.tide ? (hot ? '#ff6a9a' : '#37a6ff') : 'rgba(255,255,255,0.16)'; g2.fillRect(1556 + i * 20.5, 70, 17, 14); }
     v = Z.star >= C.WISH;
-    U.T(g2, '星砂', 1556, 126, 26, '#fff0a0', 'left', U.MIN || U.font, OL, 5); x = (Z.star % C.WISH) / C.WISH + (Z.star >= C.WISH * 2 ? 1 : 0); bar(g2, 1640, 108, 244, 16, x, '#ffd36a', '#fff6c0');
-    if (rd && rd.star > 0 && x < 1) { g2.fillStyle = 'rgba(255,246,192,0.45)'; g2.fillRect(1640 + Math.round(244 * x), 108, Math.round(244 * Math.min(1 - x, rd.star / C.WISH)), 16); }      // この番で集めているぶん（番を取ると、手に入る）
-    U.T(g2, v ? (I.touchOn ? '「願い」：潮を押し戻す' : 'Space：星砂の願い（潮を押し戻す）') : '「良」で集め、番を取ると手に入る', 1884, 156, 19, v ? ((Z.t >> 3) % 2 ? '#fff0a0' : '#ffffff') : '#a8a0c8', 'right', U.font, OL, 4);
-    if (v) U.T(g2, '×' + Math.floor(Z.star / C.WISH), 1640, 156, 22, '#fff0a0', 'left', U.font, OL, 4);
-    U.T(g2, 'TIME', 1556, 196, 20, '#bfe4ff', 'left', U.SERIF || U.font, OL, 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1700, 198, 26, '#ffffff', 'left', U.font, OL, 5); U.T(g2, '取られた番 ' + (Z.fails + Z.miss * 2), 1884, 196, 18, '#c8c0f0', 'right', U.font, OL, 4);
+    U.T(g2, '星砂', 1556, 126, 26, '#fff0a0', 'left', U.MIN || U.font, OL, 5); x = (Z.star % C.WISH) / C.WISH + (Z.star >= C.WISH * 2 ? 1 : 0); bar(g2, 1662, 108, 220, 16, x, '#fff6c0', '#ffb82a');
+    if (rd && rd.star > 0 && x < 1) { g2.fillStyle = 'rgba(255,246,192,0.45)'; g2.fillRect(1662 + Math.round(220 * x), 108, Math.round(220 * Math.min(1 - x, rd.star / C.WISH)), 16); }      // この番で集めているぶん（番を取ると、手に入る）
+    var ws = v ? (I.touchOn ? '「願い」：潮を押し戻す' : 'Space：星砂の願い（潮を押し戻す）') : '「良」で集め、番を取ると手に入る';
+    U.T(g2, ws, 1884, 158, U.fit(g2, ws, 332, 22, 20), v ? ((Z.t >> 3) % 2 ? '#fff0a0' : '#ffffff') : '#a8a0c8', 'right', U.font, OL, 4);
+    if (v) U.T(g2, '×' + Math.floor(Z.star / C.WISH), 1613, 126, 24, '#fff0a0', 'left', U.font, OL, 5);      // 願いの字と重なっていたので、名前のとなりへ
+    U.T(g2, 'TIME', 1556, 196, 20, '#bfe4ff', 'left', U.SERIF || U.font, OL, 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1628, 198, 26, '#ffffff', 'left', U.font, OL, 5); U.T(g2, '取られた番 ' + (Z.fails + Z.miss * 2), 1884, 197, 22, '#d8d0f8', 'right', U.font, OL, 5);
     g2.restore();
     // 段と音符
     if (!pre && Z.state !== 'finish' && Z.state !== 'over' && Z.state !== 'lost' && Z.state !== 'flood' && rd) lanes(g2, Z);
@@ -660,21 +659,5 @@
     hud: function (g2) { if (!C) setup(); if (C.z()) hud(g2); }
   };
 
-  // ================================================================ 第4章の終わり（90_main.js の 'ending4'）
-  R.drawEnding4 = function (F) {
-    var U = R.UI, t = G.stateT, a = Math.min(1, t / 60), i, x, y, gr = F.createLinearGradient(0, 0, 0, 760);
-    gr.addColorStop(0, '#0a1238'); gr.addColorStop(0.7, '#3a4a8a'); gr.addColorStop(1, '#ffb48a'); F.fillStyle = '#04061a'; F.fillRect(0, 0, 1920, 1080); F.globalAlpha = a; F.fillStyle = gr; F.fillRect(0, 0, 1920, 760);
-    for (i = 0; i < 50; i++) { x = hash(i * 13) * 1920; y = hash(i * 29) * 420; F.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.4 * hash(i + (t >> 4))) + ')'; F.fillRect(x, y, 3, 3); }
-    F.fillStyle = 'rgba(205,232,255,0.9)'; F.beginPath(); F.arc(1400, 260, 96, 0, PI * 2); F.fill(); F.fillStyle = 'rgba(255,100,150,0.75)'; F.beginPath(); F.arc(500, 220, 40, 0, PI * 2); F.fill();
-    F.fillStyle = '#1c3c78'; F.fillRect(0, 760, 1920, 320);
-    F.fillStyle = '#f2efe2'; F.beginPath(); F.moveTo(300, 1080); F.quadraticCurveTo(700, 800, 960, 800); F.quadraticCurveTo(1220, 800, 1620, 1080); F.fill();      // 百合ヶ浜
-    for (i = 0; i < 30; i++) if ((i + (t >> 4)) % 5 === 0) { F.fillStyle = '#fff6c0'; F.fillRect(520 + hash(i * 7) * 880, 850 + hash(i * 11) * 200, 5, 5); }
-    F.globalAlpha = Math.min(1, Math.max(0, (t - 30) / 50));
-    U.T(F, '第4章　YORON ISLAND', 960, 430, 64, '#bfe4ff', 'center', U.MIN || U.font, OL, 8);
-    U.T(F, '完', 960, 560, 120, '#ffffff', 'center', U.MIN || U.font, OL, 10);
-    F.globalAlpha = Math.min(1, Math.max(0, (t - 100) / 50));
-    U.T(F, '光は、道の島を北へ。　―― 二つの月の物語は、つづく', 960, 660, 34, '#e0e6ff', 'center', U.SERIF || U.font, OL, 5);      // 2026-12-15: 前は「門は、半ば開いた。」。次の章（大隅）へつながる一言に
-    if (t > 120 && (t >> 5) % 2) U.T(F, 'ENTER', 960, 1030, 30, '#6a6490', 'center', U.font, OL, 4);
-    F.globalAlpha = 1;
-  };
+  // 第4章の終わり（「第4章 完」）の画面は、66_chapter_end.js へ移した（2026-12-22）
 })();

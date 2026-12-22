@@ -131,23 +131,15 @@
 
   // ---------------------------------------------------------------- 画面（タイトルのボタン・コード入力・マップのコード表示）
   function css(el, s) { el.setAttribute('style', s); return el; }
-  var BTN = 'position:absolute;height:4.6%;min-height:28px;white-space:nowrap;padding:0 .8em;display:none;z-index:5;cursor:pointer;' +
-    'font:700 max(11px, calc(min(100vw, 100vh * 16 / 9) * 0.0135)) "Yu Gothic UI","Meiryo",sans-serif;letter-spacing:.06em;color:#ffffff;' +
-    'background:rgba(20,10,48,.72);border:2px solid rgba(255,255,255,.8);border-radius:6px;box-shadow:0 0 10px rgba(55,230,255,.5);';
-  var bNew = null, bCode = null, bShow = null, box = null, inp = null, msg = null, panel = null, open = null;
-  function mkBtn(label, style, fn) {
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = label; css(b, BTN + style);
-    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
-    (document.getElementById('wrap') || document.body).appendChild(b); return b;
-  }
+  var box = null, inp = null, msg = null, panel = null, open = null;
   function build() {
     if (box) return;
-    bNew = mkBtn('はじめから', 'left:61.5%;top:63.5%;', function () { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; });
-    bCode = mkBtn('つづきコードを入力', 'left:72%;top:63.5%;', function () { openBox('in'); });
-    bShow = mkBtn('つづきコード', 'left:1.6%;top:9.6%;', function () { openBox('out'); });
+    // 題とマップのボタン（57_title_bar.js）
+    R.Bar.add({ id: 'newBtn', order: 10, label: ['はじめから', 'はじめから'], show: function () { return R.onTitle() && has(); }, click: function () { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; } });
+    R.Bar.add({ id: 'codeBtn', order: 20, label: ['つづきコード', 'コード入力'], show: function () { return R.onTitle(); }, click: function () { openBox('in'); } });
+    R.Bar.add({ id: 'showBtn', order: 50, label: ['つづきコード', 'つづきコード'], show: function () { return !open && G.state === 'map' && !!G.map && G.map.to === null && !!G.map.codeAt; }, click: function () { openBox('out'); }, at: function () { return G.map && G.map.codeAt; } });
     box = css(document.createElement('div'), 'position:fixed;inset:0;z-index:40;background:rgba(4,2,14,.72);display:none;align-items:center;justify-content:center;');
-    panel = css(document.createElement('div'), 'width:min(92vw,620px);padding:22px 24px;background:#120a30;border:3px solid #37e6ff;border-radius:10px;box-shadow:0 0 24px rgba(55,230,255,.5);' +
+    panel = css(document.createElement('div'), 'box-sizing:border-box;width:min(94vw,674px);max-height:94vh;overflow:auto;padding:22px min(24px,4vw);background:#120a30;border:3px solid #37e6ff;border-radius:10px;box-shadow:0 0 24px rgba(55,230,255,.5);' +
       'color:#fff;font:16px "Yu Gothic UI","Meiryo",sans-serif;line-height:1.7;text-align:center;');
     box.appendChild(panel); document.body.appendChild(box);
     box.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target === box) closeBox(); });
@@ -173,7 +165,7 @@
       var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
       css(c, 'font:700 min(26px, 3.9vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
       panel.appendChild(c);
-      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコードを入力」に、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みが入っているので、コードがいつもより 4 文字長くなっています）' : '');
+      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコード」（せまい画面では「コード入力」）を押して、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みが入っているので、コードがいつもより 4 文字長くなっています）' : '');
       css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
       var cp = button('コピーする', function () {
         var done = function () { cp.textContent = 'コピーしました'; };
@@ -200,20 +192,12 @@
     closeBox(); R.onGesture(); R.snd('start'); apply(r.d);
   }
   function closeBox() { if (!box) return; box.style.display = 'none'; open = null; if (I && I.clearHits) I.clearHits(); try { document.getElementById('screen').focus(); } catch (e) { } }
-  // ボタンを出す・しまう。マップに来たら自動セーブ
+  // マップに来たら自動セーブ
   function watch() {
-    var title = !open && G.state === 'title' && !(G.titleFade > 8) && !(R.PV && R.PV.isOpen()), map = !open && G.state === 'map' && G.map && G.map.to === null;
-    if (bNew) { bNew.style.display = title && has() ? 'block' : 'none'; bCode.style.display = title ? 'block' : 'none'; bShow.style.display = map ? 'block' : 'none'; }
-    if (bCode) {      // せまい画面（スマホ）では、PV のボタンの下へずらし、文字を短く
-      var wide = (bCode.parentNode.clientWidth || 1000) >= 760, sv = has();
-      set(bNew, wide ? '61.5%' : '58%', wide ? '63.5%' : '71%', 'はじめから');
-      set(bCode, sv ? (wide ? '72%' : '73%') : (wide ? '66.5%' : '66%'), wide ? '63.5%' : '71%', wide ? 'つづきコードを入力' : 'コード入力');
-    }
     if (G.state === 'prologue2') G.ch2Open = true;
     if (G.state === 'map' && G.pl) autosave();
     requestAnimationFrame(watch);
   }
-  function set(b, l, t, label) { if (b.style.left !== l) b.style.left = l; if (b.style.top !== t) b.style.top = t; if (b.textContent !== label) b.textContent = label; }
   var started = false;
   function start() { if (started || !document.body) return; started = true; build(); watch(); }
   window.addEventListener('DOMContentLoaded', start);

@@ -4723,14 +4723,9 @@ function hudTextRect(g, s, x, y, size, col, font, stroke, sw) {
 }
 // 細い棒（白いふち 2px）。v = 0〜1。c1 → c2 → c1 の縦のグラデーション。横のグラデーション（交錯）のときは horiz = [色, 色, 色]
 function hudBar(g, x, y, w, h, v, c1, c2, horiz) {
-  g.fillStyle = "#ffffff"; g.fillRect(x, y, w, h);
-  g.fillStyle = "#15122e"; g.fillRect(x + 2, y + 2, w - 4, h - 4);
-  const iw = Math.round((w - 6) * clamp(v, 0, 1));
-  if (iw <= 0) return;
-  let gr;
-  if (horiz) { gr = g.createLinearGradient(x + 3, 0, x + w - 3, 0); gr.addColorStop(0, horiz[0]); gr.addColorStop(0.5, horiz[1]); gr.addColorStop(1, horiz[2]); }
-  else { gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c1); gr.addColorStop(0.55, c2); gr.addColorStop(1, c1); }
-  g.fillStyle = gr; g.fillRect(x + 3, y + 3, iw, h - 6);
+  // 白いふちの外がわが x・y・w・h。いつもの画面と同じ帯（61_kit.js）で描く
+  if (horiz) RB.UI.bar(g, x + 3, y + 3, w - 6, h - 6, v, horiz[0], horiz[2], { side: true });
+  else RB.UI.bar(g, x + 3, y + 3, w - 6, h - 6, v, c1, c2);
 }
 
 // 上の帯: 一人ぶん（顔 64x44 ＋ 名前 ＋ HP の棒 176x18）。x = 顔の左はし
@@ -4739,15 +4734,12 @@ function hudChar(g, who, x) {
   if (hudHpSeen[who] >= 0 && c.hp < hudHpSeen[who] - 0.01) hudHurtAt[who] = frameCount;
   hudHpSeen[who] = c.hp;
   const expr = c.down ? "sad" : (frameCount - hudHurtAt[who] < 55 && frameCount >= hudHurtAt[who]) ? "damage" : "normal";
-  g.fillStyle = "#2e2170"; g.fillRect(x, 8, 64, 44);
-  if (U.drawFace) U.drawFace(g, who, expr, "hud", x, 8, 64, 44);
-  g.imageSmoothingEnabled = false;
-  if (c.down) { g.fillStyle = "rgba(40,0,10,0.55)"; g.fillRect(x, 8, 64, 44); }
-  else if (!front) { g.fillStyle = "rgba(8,6,30,0.3)"; g.fillRect(x, 8, 64, 44); }      // 後ろの子は 70% の明るさ
-  if (front && !c.down) { g.lineWidth = 3; g.strokeStyle = "#ffffff"; g.strokeRect(x + 1.5, 9.5, 61, 41); }      // 前にいる子は白い枠
+  U.tile(g, who, x, 7, 66, 46, { on: front, expr: expr, glow: false });      // 前にいる子は明るく、後ろの子は少し暗く
+  if (c.down) { g.fillStyle = "rgba(40,0,10,0.55)"; g.fillRect(x + 3, 10, 60, 40); }
   U.T(g, K ? "紅" : "蒼", x + 72, 43, 26, K ? "#ff4a5e" : "#37e6ff", "left", U.MIN, "#120a30", 5);
   if (c.down) U.T(g, "DOWN", x + 108, 41, 24, "#ff5a6a", "left", U.font, "#120a30", 5);
   else hudBar(g, x + 108, 22, 176, 18, c.max > 0 ? c.hp / c.max : 0, "#ff7a86", "#d82c46");
+  if (G.state === "shoot") RB.Feel.hp(who, c.max > 0 ? c.hp / c.max : 0, front);      // 減ると、画面のふちが赤く光る（57_feel.js）
 }
 // 上の帯（y 0〜60）。fin = クリアの前の 90f（得点は score そのもの。displayScore は止まっている）
 function hudBand(g, fin) {
@@ -4792,7 +4784,7 @@ function hudBand(g, fin) {
   }
   // パワー
   U.T(g, "P", 1280, 43, 26, "#ff9ab8", "left", U.font, "#120a30", 5);
-  for (let i = 0; i < 4; i++) { g.fillStyle = i < power ? "#ff9ab8" : "#4a3050"; g.fillRect(1304 + i * 22, 21, 18, 18); }
+  U.pips(g, 1302, 20, power, 4, { w: 14, h: 20, c: "#ff9ab8" });
   if (kbAutoFire) U.T(g, "AUTO", 1396, 41, 24, "#7cd8a8", "left", U.font, "#120a30", 5);
   // 得点（「SCORE」の字は出さない）
   U.T(g, String(fin ? score : displayScore), 1700, 44, 30, "#f0f0ff", "right", U.font, "#120a30", 6);
@@ -4954,12 +4946,12 @@ function hudOver(g) {
     let n = 0;
     for (const v of meibutsuGot) if (v > 0) n++;
     g.globalAlpha = Math.min(1, (t - 110) / 12);
-    U.T(g, "鹿児島名物 " + n + "/" + MEIBUTSU.length, 960, 880, 26, "#ffe8a0", "center", U.font, "#120a30", 5);
+    U.T(g, "鹿児島名物 " + n + "/" + MEIBUTSU.length, 960, 934, 28, "#ffe8a0", "center", U.font, "#120a30", 5);
     g.imageSmoothingEnabled = false;
     const x0 = 960 - (MEIBUTSU.length * 64 - 16) / 2;
     for (let k = 0; k < MEIBUTSU.length; k++) {
       const m = MEIBUTSU[k], s = meibutsuGot[k] > 0 ? m.spr : m.dark, sc = Math.max(1, Math.floor(48 / Math.max(s.width, s.height)));
-      g.drawImage(s, Math.round(x0 + k * 64 + (48 - s.width * sc) / 2), Math.round(900 + (48 - s.height * sc) / 2), s.width * sc, s.height * sc);
+      g.drawImage(s, Math.round(x0 + k * 64 + (48 - s.width * sc) / 2), Math.round(954 + (48 - s.height * sc) / 2), s.width * sc, s.height * sc);
     }
   }
   if (t > 30) {      // 元の作品の作者への謝辞（消えずに出しておく）

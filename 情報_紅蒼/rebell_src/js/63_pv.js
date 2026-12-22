@@ -15,22 +15,12 @@
   var h = location.hostname;
   var home = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h) || /\.(localhost|test)$/.test(h) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
   var SRCS = home ? ['PV/REBELL_PV_release.mp4', 'PV/' + FILE, '../PV/REBELL_PV_release.mp4', '../PV/' + FILE, REL] : [REL];
-  var box = null, video = null, msg = null, btn = null, on = false, tryN = 0, lastT = 0, again = 0;
+  var box = null, video = null, msg = null, on = false, tryN = 0, lastT = 0, again = 0;
 
   function css(el, s) { el.setAttribute('style', s); return el; }
   function build() {
     if (box) return;
     var wrap = document.getElementById('wrap') || document.body;
-    // タイトル画面のボタン（「サイバーパンク 2D ドットアクション」と「PRESS ENTER」の間。位置は 1920x1080 の画面に合わせた %）
-    btn = document.createElement('button'); btn.type = 'button'; btn.id = 'pvBtn';
-    btn.textContent = '▶  PV を見る（V）';
-    css(btn, 'position:absolute;left:65.8%;top:50%;width:16.3%;height:4.6%;min-width:96px;min-height:28px;white-space:nowrap;padding:0;display:none;z-index:5;cursor:pointer;' +
-      'font:700 max(11px, calc(min(100vw, 100vh * 16 / 9) * 0.0145)) "Yu Gothic UI","Meiryo",sans-serif;letter-spacing:.08em;color:#ffffff;' +
-      'background:linear-gradient(90deg, rgba(255,79,176,.35), rgba(55,230,255,.35));border:2px solid rgba(255,255,255,.85);border-radius:6px;' +
-      'box-shadow:0 0 14px rgba(255,79,176,.7), inset 0 0 12px rgba(55,230,255,.35);text-shadow:0 0 8px #ff4fb0;');
-    btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
-    wrap.appendChild(btn);
     // 動画の幕
     box = css(document.createElement('div'), 'position:fixed;inset:0;z-index:50;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;');
     video = document.createElement('video');
@@ -65,7 +55,7 @@
     build(); if (on) return;
     on = true; tryN = 0; msg.style.display = 'none';
     G.state = 'pv'; G.stateT = 0; R.bgm(null); R.snd('select');
-    btn.style.display = 'none'; box.style.display = 'flex';
+    R.Bar.tick(); box.style.display = 'flex';
     next();
   }
   function close() {
@@ -75,19 +65,11 @@
     G.state = 'title'; G.stateT = 0; G.titleFade = 16; R.bgm('title');
     if (R.input && R.input.clearHits) R.input.clearHits();
   }
-  // タイトル画面の間だけ、ボタンを出す
-  function watch() {
-    if (btn) {
-      btn.style.display = (!on && G.state === 'title' && !(G.titleFade > 8)) ? 'block' : 'none';
-      var wide = (btn.parentNode.clientWidth || 1000) >= 760, label = wide ? '▶  PV を見る（V）' : '▶ PV を見る';      // せまい画面（スマホ）では、キーの案内を省く
-      if (btn.textContent !== label) btn.textContent = label;
-      var top = wide ? '50%' : '60.5%';      // せまい画面では、最小の大きさでも字にかからないよう、「PRESS ENTER」の下へ
-      if (btn.style.top !== top) btn.style.top = top;
-    }
-    requestAnimationFrame(watch);
-  }
+  // 題のボタン（57_title_bar.js の列に並ぶ）
+  R.onTitle = function () { return !on && !(R.Net && R.Net.role === 'guest') && G.state === 'title' && !(G.titleFade > 8) && !(R.Save && R.Save.isOpen()); };
+  R.Bar.add({ id: 'pvBtn', order: 30, label: ['PV を見る', 'PV'], show: function () { return R.onTitle(); }, click: function () { open(); } });
   var started = false;
-  function start() { if (started || !document.body) return; started = true; build(); watch(); }
+  function start() { if (started || !document.body) return; started = true; build(); }
   window.addEventListener('DOMContentLoaded', start);
   if (document.readyState !== 'loading') start();
   R.PV = { open: open, close: close, isOpen: function () { return on; }, srcs: function () { return SRCS.slice(); } };

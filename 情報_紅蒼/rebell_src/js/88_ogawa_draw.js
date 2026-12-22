@@ -473,11 +473,6 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, hh, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, hh + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), hh);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, hh + 2);
-  }
   function star(g2, x, y, r) { g2.beginPath(); for (var i = 0; i < 10; i++) { var a = -PI / 2 + i * PI / 5, rr = i % 2 ? r * 0.45 : r; if (i) g2.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g2.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g2.closePath(); g2.fill(); }
   function bottle(g2, X, Y, v, t, n) {      // 星砂の小びん（第1話と同じ形）
     g2.save(); g2.translate(X, Y);
@@ -502,30 +497,20 @@
     var U = R.UI, p = G.pl, t = Z.t + Z.idleT, S = Z.S;
     if (G.state === 'talk') { if (Z.ev.glow || Z.ev.bottle) bottle(g2, BTX, BTY, Z.bottle.v, t, Z.kzN); return; }
     // 左上: 二人の顔と、舟の傷み
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 10, 560, 112); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 10, 560, 112);
-    ['kurenai', 'aoi'].forEach(function (k, n) {
-      var on = p.who === k; g2.globalAlpha = on ? 1 : 0.5;
-      if (U.drawFace) U.drawFace(g2, k, Z.hp < 30 ? 'damage' : 'normal', 'hud', 28 + n * 76, 22, 66, 46);
-      g2.strokeStyle = on ? COL[k] : 'rgba(255,255,255,0.3)'; g2.lineWidth = on ? 3 : 1; g2.strokeRect(28 + n * 76, 22, 66, 46); g2.globalAlpha = 1;
-    });
-    U.T(g2, (p.who === 'kurenai' ? '紅　大鎌で一刀・岩をくだく' : '蒼　かじが速い・すばやい剣'), 190, 50, 24, COL[p.who], 'left', U.font, '#120a30', 4);
-    bar(g2, 32, 84, 270, 18, Z.hp / C.HPMAX, Z.hp < 30 ? '#ff4a5e' : '#5aff8a', Z.hp < 30 ? '#ff9a6a' : '#b8ffd0');
-    U.T(g2, '舟 ' + Math.ceil(Z.hp), 314, 102, 22, '#ffffff', 'left', U.font, '#120a30', 4);
-    U.T(g2, Z.saved ? 'マンタの助け ―' : 'マンタの助け ●', 566, 102, 18, Z.saved ? '#8a86a8' : '#b8ffd0', 'right', U.font, '#120a30', 4);
+    U.gauges(g2, { x: 20, y: 16, w: 640, who: p.who, c: COL[p.who], head: [p.who === 'kurenai' ? '前：紅　大鎌で一刀・岩をくだく' : '前：蒼　かじが速い・すばやい剣', COL[p.who]], rows: [['舟', Z.hp / C.HPMAX, 'hp', Math.ceil(Z.hp)]], foot: Z.saved ? ['マンタの助け　使った', '#a098c0'] : ['マンタの助け　あと 1 回', '#9dffb0'] });
     // 右上: 区間・進み・荷との間
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1300, 10, 606, 112); g2.strokeStyle = '#bff6ff'; g2.lineWidth = 2; g2.strokeRect(1300, 10, 606, 112);
-    U.T(g2, S.name, 1320, 52, 32, '#bff6ff', 'left', U.MIN || U.font, '#120a30', 5);
-    U.T(g2, '光のしずく ' + Z.drop, 1890, 52, 24, '#bff6ff', 'right', U.font, '#120a30', 4);
-    if (Z.boss) U.T(g2, 'こいで近づいて斬る／囮の灯は小びんで', 1320, 96, 24, '#ffe8a0', 'left', U.font, '#120a30', 4);
+    var sN = '光のしずく ' + Z.drop, bs = 'こいで近づいて斬る／囮の灯は小びんで';
+    U.box(g2, 1276, 16, 624, 112, '#bff6ff');
+    U.T(g2, S.name, 1300, 62, U.fit(g2, S.name, 556 - U.tw(g2, sN, 28), 34, 24, U.MIN), '#bff6ff', 'left', U.MIN || U.font, '#120a30', 6); U.T(g2, sN, 1876, 61, 28, '#bff6ff', 'right', U.font, '#120a30', 5);
+    if (Z.boss) U.T(g2, bs, 1300, 105, U.fit(g2, bs, 576, 28, 22), '#ffe8a0', 'left', U.font, '#120a30', 5);
     else {
-      var pr = clamp(Z.x / S.len, 0, 1), gp = clamp((Z.x + Z.gap) / S.len, 0, 1.05);
-      g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1320, 86, 400, 8); g2.fillStyle = '#5aff8a'; g2.fillRect(1320, 86, 400 * pr, 8);
-      g2.fillStyle = '#ffffff'; g2.fillRect(1320 + 400 * pr - 3, 78, 6, 24); if (gp <= 1) { g2.fillStyle = '#ffd890'; g2.fillRect(1320 + 400 * gp - 3, 78, 6, 24); }
-      var far = Z.gap > 820; U.T(g2, '荷まで ' + Math.round(Z.gap / 5) + ' m', 1890, 100, 24, far ? ((t >> 3) % 2 ? '#ff5a6a' : '#ffffff') : Z.gap < 380 ? '#b8ffd0' : '#ffffff', 'right', U.font, '#120a30', 4);
+      var gp = (Z.x + Z.gap) / S.len, far = Z.gap > 820;
+      U.track(g2, { x0: 1314, x1: 1660, y: 97, v: Z.x / S.len, foe: gp <= 1.05 ? gp : undefined, fc: '#ffb040' });      // 四角 = 光を運ぶ荷
+      U.T(g2, '荷まで ' + Math.round(Z.gap / 5) + ' m', 1876, 106, 28, far ? ((t >> 3) % 2 ? '#ff5a6a' : '#ffffff') : Z.gap < 380 ? '#9dffb0' : '#ffffff', 'right', U.font, '#120a30', 5);
     }
     // 右下: 星砂の小びん
     bottle(g2, BTX, BTY, Z.bottle.v, t, Z.kzN);
-    U.T(g2, '星砂の小びん', BTX, BTY + 128, 22, '#bff6ff', 'center', U.font, '#120a30', 4);
+    U.T(g2, '星砂の小びん', BTX, BTY + 132, 26, '#bff6ff', 'center', U.font, '#120a30', 5);
     Z.fx.forEach(function (q) {
       if (q.k !== 'fly') return; var u = 1 - q.t / q.T, e = u * u * (3 - 2 * u), x0 = q.x * 4, y0 = q.y * 4, mx = (x0 + BTX) / 2, my = Math.min(y0, BTY) - 200;
       var X = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * mx + e * e * BTX, Y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * my + e * e * (BTY + 10);
@@ -536,9 +521,7 @@
     // 隊長の体力
     var B = Z.boss;
     if (B && B.st !== 'enter' && Z.state !== 'talk') {
-      g2.fillStyle = 'rgba(18,10,48,0.75)'; g2.fillRect(420, 970, 1000, 60);
-      U.T(g2, '運び手の隊長', 440, 1010, 28, '#ffd890', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 640, 988, 760, 22, B.hp / B.max, '#ffb04a', '#ffe8a0');
-      if (B.shield) U.T(g2, '光の幕', 1020, 1000, 22, '#120a30', 'center', U.font, '#ffe8a0', 4);
+      U.boss(g2, { nm: '運び手の隊長', y: 1004, sub: B.shield ? '光の幕' : '', v: B.hp / B.max, c1: B.shield ? '#fff6d0' : undefined, c2: B.shield ? '#ffc04a' : undefined });
     }
     if (Z.banner) U.ribbon(g2, Z.banner);
     if (Z.speech && !Z.paused) {

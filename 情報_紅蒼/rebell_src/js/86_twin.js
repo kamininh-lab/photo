@@ -246,6 +246,7 @@
   }
   function kill(e, src) {
     var sent = src === 'blue' && e.held > 0, big = e.k === 'oni' || e.k === 'root' || e.k === 'ude' || e.k === 'me';
+    if (big) R.Feel.hit(5);      // 小さい影は、つぎつぎに祓うので止めない
     e.dead = true; if (e.hold) { e.hold.st = 'walk'; e.hold = null; }
     gain(sent ? 6 : 3);
     if (src === 'blue') Z.motes.push({ x: e.x, y: e.y - 5, t: 0, tx: 150 + rng() * 180, big: sent });      // 青い光で祓った影は、光になって海へ帰る
@@ -348,7 +349,7 @@
   function hurtP(p, dmg, fx, fy) {
     var dx, dy, d, q;
     if (god || p.inv > 0 || p.down || Z.state !== 'play') return;
-    dmg = R.Ease.dmg(dmg); p.hp -= dmg; p.inv = 50; Z.shake = 4; R.snd('hurt'); if (G.stg) { G.stg.hurts++; G.stg.dmg += dmg; }
+    dmg = R.Ease.dmg(dmg); p.hp -= dmg; p.inv = 50; Z.shake = 4; R.snd('hurt'); R.Feel.hit(5, true); if (G.stg) { G.stg.hurts++; G.stg.dmg += dmg; }
     dx = p.x - fx; dy = p.y - fy; d = Math.sqrt(dx * dx + dy * dy) || 1; p.kx = dx / d * 2.6; p.ky = dy / d * 2.6;
     if (p.hp > 0) return;
     p.hp = 0; p.down = true; p.rev = 0; p.pray = 0; q = other(p);

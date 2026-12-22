@@ -1052,16 +1052,7 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
-  function faceIcon(g2, who, x, y) {
-    var U = R.UI, im = ICON[who];
-    if (who === 'kurenai' || who === 'aoi') { if (U.drawFace) U.drawFace(g2, who, 'normal', 'hud', x, y + 14, 88, 60); }
-    else if (im && im.complete && im.naturalWidth) { if (who === 'saki') g2.drawImage(im, x, y + 14, 88, 60); else g2.drawImage(im, x + 4, y, 80, 88); }
-  }
+  function face(who) { return function (g3, x, y, w, h) { if (who === 'kurenai' || who === 'aoi') R.UI.drawFace(g3, who, 'normal', 'hud', x, y, w, h); else R.UI.cover(g3, ICON[who], x, y, w, h); }; }
   function towerIcon(type, lv, br) {      // メニューに出す道具の絵（小さな絵を、あとで大きく写す）
     var k = type + lv + (br || ''), a;
     if (!TICON[k]) { a = mk(28, 32); drawTower(a[1], type, lv, 14, 27, 0, 0, 0, br || null, false, false); TICON[k] = a[0]; }
@@ -1081,7 +1072,7 @@
       nm = it === 'up' ? '強くする' : it === 'sell' ? 'しまう' : it === 'aim' ? '狙い：' + AIMN[tw.aim] : it === 'a' || it === 'b' ? D.br[it].name : D.name;
       lines = it === 'up' ? ['→ 2 段め', UPD[tw.type][0], UPD[tw.type][1]] : it === 'sell' ? ['使ったしずくの 6 割が戻る'] : it === 'aim' ? [AIMD[tw.aim][0], AIMD[tw.aim][1], 'K で ' + AIM.map(function (a) { return AIMN[a]; }).join('→')] : it === 'a' || it === 'b' ? D.br[it].desc : D.desc;
       cl = it === 'a' || it === 'b' ? '#ffe08a' : D.col;
-      g2.fillStyle = on ? 'rgba(30,24,80,0.96)' : 'rgba(18,10,48,0.9)'; g2.fillRect(x, y0, cw, 230); g2.strokeStyle = on ? (m.no > 0 ? '#ff6a7a' : cl) : 'rgba(255,255,255,0.3)'; g2.lineWidth = on ? 5 : 2; g2.strokeRect(x, y0, cw, 230);
+      U.card(g2, x, y0, cw, 230, m.no > 0 ? '#ff6a7a' : cl, on);
       g2.imageSmoothingEnabled = false; g2.globalAlpha = it === 'sell' ? 0.6 : 1;
       if (it === 'aim') { g2.strokeStyle = '#ffe08a'; g2.lineWidth = 5; g2.beginPath(); g2.arc(x + 60, y0 + 66, 34, 0, PI * 2); g2.stroke(); g2.beginPath(); g2.arc(x + 60, y0 + 66, 14, 0, PI * 2); g2.stroke(); g2.beginPath(); g2.moveTo(x + 60, y0 + 20); g2.lineTo(x + 60, y0 + 112); g2.moveTo(x + 14, y0 + 66); g2.lineTo(x + 106, y0 + 66); g2.stroke(); }
       else g2.drawImage(ic, x + 12, y0 + 12, 28 * 3.4, 32 * 3.4);
@@ -1089,8 +1080,8 @@
       U.T(g2, nm, x + 116, y0 + 46, it === 'up' || it === 'sell' || it === 'a' || it === 'b' ? 32 : 26, on ? '#ffffff' : '#c8c0f0', 'left', U.MIN || U.font, '#120a30', 5);
       if (it !== 'aim') U.T(g2, it === 'sell' ? 'しずく +' + c : 'しずく ' + c, x + 116, y0 + 92, 30, it === 'sell' ? '#9dffb0' : ok ? '#9fe9ff' : '#ff6a7a', 'left', U.font, '#120a30', 5);
       else U.T(g2, 'しずく 0', x + 116, y0 + 92, 30, '#9fe9ff', 'left', U.font, '#120a30', 5);
-      lines.forEach(function (ln, k) { U.T(g2, ln, x + 20, y0 + 146 + k * (lines.length > 2 ? 30 : 38), lines.length > 2 && k === 2 ? 18 : 22, k === 0 && it === 'up' ? '#ffe08a' : '#c8c0f0', 'left', U.font, '#120a30', 4); });
-      if (!ok && on) U.T(g2, 'しずくが足りない', x + cw / 2, y0 + 262, 24, '#ff6a7a', 'center', U.font, '#120a30', 5);
+      lines.forEach(function (ln, k) { U.T(g2, ln, x + 20, y0 + 146 + k * (lines.length > 2 ? 31 : 38), U.fit(g2, ln, cw - 36, 24, 20), k === 0 && it === 'up' ? '#ffe08a' : '#d8d0ff', 'left', U.font, '#120a30', 4); });
+      if (!ok && on) U.T(g2, 'しずくが足りない', x + cw / 2, y0 + 264, 26, '#ff6a7a', 'center', U.font, '#120a30', 5);
     }
     if (m.no > 0) m.no--;
     U.T(g2, '← →  えらぶ　　　K / J  決定　　　U / ↓  やめる', 960, y0 + 300, 24, '#bfe4ff', 'center', U.font, '#120a30', 5);
@@ -1104,82 +1095,64 @@
     if (!n) return;
     for (i = 0; i < n; i++) {
       q = a[i]; x = x0 + i * (w + 10);
-      g2.fillStyle = 'rgba(18,10,48,0.8)'; g2.fillRect(x, y0, w, 66); g2.strokeStyle = q[0] === 'boss' ? '#ff4ad0' : 'rgba(255,176,224,0.7)'; g2.lineWidth = 2; g2.strokeRect(x, y0, w, 66);
+      U.box(g2, x, y0, w, 66, q[0] === 'boss' ? '#ff4ad0' : '#ffb0e0', { in: false, r: 10 });
       g2.imageSmoothingEnabled = false; g2.fillStyle = 'rgba(150,140,210,0.28)'; g2.beginPath(); g2.arc(x + 34, y0 + 33, 27, 0, PI * 2); g2.fill();
       if (q[0] === 'boss') bossGlyph(g2, x + 34, y0 + 33, 1.9); else g2.drawImage(enemyIcon(q[0]), 5, 6, 20, 24, x + 10, y0 + 4, 20 * 2.4, 24 * 2.4);
       U.T(g2, (q[0] === 'boss' ? '本体' : '×' + q[1]), x + 70, y0 + (L.paths.length > 1 ? 34 : 44), 28, '#ffffff', 'left', U.font, '#120a30', 5);
-      if (L.paths.length > 1 && L.pname) U.T(g2, L.pname[q[2]] || '', x + 70, y0 + 58, 17, '#ffb0e0', 'left', U.font, '#120a30', 4);
+      if (L.paths.length > 1 && L.pname) U.T(g2, L.pname[q[2]] || '', x + 68, y0 + 59, U.fit(g2, L.pname[q[2]] || '', w - 74, 22, 20), '#ffb0e0', 'left', U.font, '#120a30', 4);
     }
   }
   function drawChart(g2) {      // ポーズのあいだ: 魔物の相性の表
     var U = R.UI, x0 = 830, y0 = 302, i, k, D;
-    g2.fillStyle = 'rgba(18,10,48,0.86)'; g2.fillRect(x0, y0, 900, 500); g2.strokeStyle = '#ffb0e0'; g2.lineWidth = 3; g2.strokeRect(x0, y0, 900, 500);
+    U.box(g2, x0, y0, 900, 500, '#ffb0e0', { fill: 'rgba(18,12,52,0.94)' });
     U.T(g2, '魔物の相性', x0 + 24, y0 + 42, 30, '#ffffff', 'left', U.MIN || U.font, '#120a30', 6);
-    U.T(g2, 'とくちょう', x0 + 268, y0 + 42, 20, '#bfe4ff', 'left', U.font, '#120a30', 4); U.T(g2, 'よく効く', x0 + 578, y0 + 42, 20, '#9dffb0', 'left', U.font, '#120a30', 4);
+    U.T(g2, 'とくちょう', x0 + 268, y0 + 44, 22, '#bfe4ff', 'left', U.font, '#120a30', 4); U.T(g2, 'よく効く', x0 + 578, y0 + 44, 22, '#9dffb0', 'left', U.font, '#120a30', 4);
     for (i = 0; i < ETYPES.length; i++) {
       k = ETYPES[i]; D = EN[k]; var y = y0 + 64 + i * 61;
       g2.fillStyle = i % 2 ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.08)'; g2.fillRect(x0 + 12, y, 876, 56);
       g2.imageSmoothingEnabled = false; g2.fillStyle = 'rgba(150,140,210,0.25)'; g2.beginPath(); g2.arc(x0 + 44, y + 28, 24, 0, PI * 2); g2.fill(); g2.drawImage(enemyIcon(k), 5, 6, 20, 24, x0 + 24, y + 4, 20 * 2, 24 * 2);
-      U.T(g2, D.name, x0 + 80, y + 36, 22, '#ffffff', 'left', U.MIN || U.font, '#120a30', 4);
-      U.T(g2, D.trait, x0 + 268, y + 36, 20, '#dff2ff', 'left', U.font, '#120a30', 4);
-      U.T(g2, D.good, x0 + 578, y + 36, 20, '#9dffb0', 'left', U.font, '#120a30', 4);
+      U.T(g2, D.name, x0 + 80, y + 36, U.fit(g2, D.name, 178, 26, 20, U.MIN), '#ffffff', 'left', U.MIN || U.font, '#120a30', 4);
+      U.T(g2, D.trait, x0 + 268, y + 36, U.fit(g2, D.trait, 300, 24, 20), '#dff2ff', 'left', U.font, '#120a30', 4);
+      U.T(g2, D.good, x0 + 578, y + 36, U.fit(g2, D.good, 300, 24, 20), '#9dffb0', 'left', U.font, '#120a30', 4);
     }
   }
   function drawHud(g2) {
     var U = R.UI, p = G.pl, L = LV[Z.lv], n = L.waves.length, i, B = Z.boss, e;
     if (G.state === 'talk') return;
     // 左上: 二人の体力
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 16, 368, 196); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(16, 16, 368, 196);
-    ['kurenai', 'aoi'].forEach(function (k, m) {
-      var c = p.chars[k], y = 28 + m * 70, on = p.who === k;
-      g2.globalAlpha = on ? 1 : 0.6;
-      if (U.drawFace) U.drawFace(g2, k, 'normal', 'hud', 26, y, 84, 56);
-      U.T(g2, NM[k], 122, y + 26, 28, COL[k], 'left', U.MIN || U.font, '#120a30', 5);
-      U.T(g2, c.down ? 'DOWN' : on ? '操作中' : '持ち場', 122, y + 54, 18, c.down ? '#ff6a7a' : on ? '#ffffff' : COL[k], 'left', U.font, '#120a30', 4);
-      bar(g2, 172, y + 8, 196, 18, c.hp / c.max, c.hp / c.max < 0.3 ? '#ff4a5e' : '#5aff8a', c.hp / c.max < 0.3 ? '#ff9a6a' : '#b8ffd0');
-      U.T(g2, k === 'kurenai' ? 'そばの道具：威力 ↑' : 'そばの道具：速さ ↑', 186, y + 52, 19, '#c8c0f0', 'left', U.font, '#120a30', 4);
-      g2.globalAlpha = 1;
-    });
-    var sp = R.SPR && R.SPR.items; g2.imageSmoothingEnabled = false;
-    if (sp && sp.potion) g2.drawImage(sp.potion, 30, 174, 22, 28); U.T(g2, '×' + (p.potions || 0), 60, 200, 26, '#ffffff', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 368, 200, 22, '#ffffff', 'right', U.font, '#120a30', 5);
+    var now = function (k) { return p.who === k ? '操作中' : '持ち場'; };
+    var pb = U.party(g2, { x: 20, y: 18, h: 66, w: 190, sp: false, lv: false, back: 56, sub: { kurenai: now('kurenai') + '　道具の威力 ↑', aoi: now('aoi') + '　道具の速さ ↑' } });      // そばに立つと、道具が強く（速く）なる
+    U.itemBox(g2, 20, pb + 16, ['potion', p.potions || 0, '1']); U.T(g2, 'Lv.' + (p.lv || 1), 232, pb + 54, 28, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 6);
     // 上のまん中: 面の名前と波
     U.T(g2, '第 ' + (Z.lv + 1) + ' 面　' + L.name, 960, 48, 34, '#ffffff', 'center', U.MIN || U.font, '#120a30', 7);
     e = B && B.walk ? B.ent : null;
-    if (e && !e.dead && Z.state === 'play') { U.T(g2, '根の本体', 700, 98, 24, '#ff8ad0', 'right', U.MIN || U.font, '#120a30', 5); bar(g2, 716, 80, 520, 16, e.hp / e.max, '#c070ff', '#ff4ad0'); }
+    if (e && !e.dead && Z.state === 'play') { U.T(g2, '根の本体', 696, 101, 28, '#ff8ad0', 'right', U.MIN || U.font, '#120a30', 5); U.bar(g2, 716, 78, 520, 22, e.hp / e.max, '#d8a0ff', '#ff4ad0'); }
     else if (Z.state === 'play' || Z.state === 'ready') {
-      for (i = 0; i < n; i++) { g2.fillStyle = i < Z.wave ? '#7af3ff' : i === Z.wave && Z.phase === 'wave' ? '#ff8ad0' : 'rgba(255,255,255,0.25)'; g2.fillRect(960 - n * 22 + i * 44 + 4, 66, 36, 8); }
+      U.pips(g2, 965 - n * 24, 64, Z.wave, n, { w: 38, h: 14, c: '#7af3ff', cur: Z.phase === 'wave' ? Z.wave : -1 });
       if (Z.state === 'play') {
         if (Z.phase === 'prep') {
-          U.T(g2, '第 ' + (Z.wave + 1) + ' 波まで ' + Math.ceil(Z.prepT / 60) + ' 秒　（Space で すぐ呼ぶ）', 960, 110, 24, (Z.t >> 4) % 2 ? '#ffffff' : '#bfe4ff', 'center', U.font, '#120a30', 5);
-          if (!Z.menu && !Z.paused) drawNext(g2, 128);
+          U.T(g2, '第 ' + (Z.wave + 1) + ' 波まで ' + Math.ceil(Z.prepT / 60) + ' 秒　（Space で すぐ呼ぶ）', 960, 114, 26, (Z.t >> 4) % 2 ? '#ffffff' : '#bfe4ff', 'center', U.font, '#120a30', 5);
+          if (!Z.menu && !Z.paused) drawNext(g2, 132);
         }
-        else U.T(g2, '第 ' + (Z.wave + 1) + ' 波 / ' + n + '　　魔物 ' + alive(), 960, 110, 24, '#ffb0e0', 'center', U.font, '#120a30', 5);
+        else U.T(g2, '第 ' + (Z.wave + 1) + ' 波 / ' + n + '　　魔物 ' + alive(), 960, 114, 26, '#ffb0e0', 'center', U.font, '#120a30', 5);
       }
     }
     // 右上: しずく・水の清らかさ・姉妹の技・時間
     var sec = ((G.stg && G.stg.time) || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
-    g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1536, 16, 368, 312); g2.strokeStyle = '#7ad8ff'; g2.lineWidth = 3; g2.strokeRect(1536, 16, 368, 312);
-    g2.fillStyle = '#9fe9ff'; g2.beginPath(); g2.moveTo(1574, 30); g2.quadraticCurveTo(1596, 58, 1574, 70); g2.quadraticCurveTo(1552, 58, 1574, 30); g2.fill(); g2.fillStyle = '#ffffff'; g2.fillRect(1566, 52, 4, 8);
-    U.T(g2, 'しずく', 1606, 62, 28, '#9fe9ff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, '' + Z.drops, 1884, 70, 50, '#ffffff', 'right', U.font, '#120a30', 7);
-    U.T(g2, '水の清らかさ', 1556, 112, 22, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, Z.spring + ' / ' + SPRING, 1884, 112, 24, Z.spring <= 8 ? '#ff6a7a' : '#dff2ff', 'right', U.font, '#120a30', 5);
-    bar(g2, 1556, 124, 328, 14, Z.spring / SPRING, Z.spring <= 8 ? '#c070ff' : '#37e6ff', Z.spring <= 8 ? '#ff4ad0' : '#bff6ff');
-    g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1552, 152, 336, 2);
-    U.T(g2, 'ひまりの大フラッシュ（U）', 1556, 190, 22, COL.himari, 'left', U.font, '#120a30', 5); U.T(g2, '×' + Z.flashN, 1884, 192, 32, Z.flashN ? '#ffffff' : '#7a7498', 'right', U.font, '#120a30', 5);
-    U.T(g2, 'レオナの結界', 1556, 232, 22, COL.leona, 'left', U.font, '#120a30', 5); U.T(g2, '×' + Z.barrier, 1884, 234, 32, Z.barrier ? '#ffffff' : '#7a7498', 'right', U.font, '#120a30', 5);
-    g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1552, 250, 336, 2);
-    U.T(g2, 'TIME', 1556, 288, 22, '#bfe4ff', 'left', U.SERIF || U.font, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1884, 292, 32, '#ffffff', 'right', U.font, '#120a30', 6);
-    U.T(g2, 'やり直し ' + Z.miss, 1556, 318, 18, '#c8c0f0', 'left', U.font, '#120a30', 4);
+    U.box(g2, 1532, 18, 370, 318, '#7ad8ff');
+    g2.fillStyle = '#9fe9ff'; g2.beginPath(); g2.moveTo(1574, 34); g2.quadraticCurveTo(1596, 62, 1574, 74); g2.quadraticCurveTo(1552, 62, 1574, 34); g2.fill(); g2.fillStyle = '#ffffff'; g2.fillRect(1566, 56, 4, 8);
+    U.T(g2, 'しずく', 1606, 68, 30, '#9fe9ff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, '' + Z.drops, 1878, 74, 48, '#ffffff', 'right', U.font, '#120a30', 7);
+    U.T(g2, '水の清らかさ', 1556, 116, 26, '#e8e0ff', 'left', U.font, '#120a30', 5); U.T(g2, Z.spring + ' / ' + SPRING, 1878, 116, 28, Z.spring <= 8 ? '#ff6a7a' : '#dff2ff', 'right', U.font, '#120a30', 5);
+    U.bar(g2, 1558, 130, 318, 18, Z.spring / SPRING, Z.spring <= 8 ? '#d8a0ff' : '#7af3ff', Z.spring <= 8 ? '#ff4ad0' : '#16b6e6', { line: Z.spring <= 8 && (Z.t >> 3) % 2 ? '#ffe04a' : '#ffffff' });
+    [['大フラッシュ（U）', Z.flashN, COL.himari], ['レオナの結界', Z.barrier, COL.leona]].forEach(function (q, k) { U.T(g2, q[0], 1556, 194 + k * 42, U.fit(g2, U.dev(q[0]), 262, 26, 20), q[2], 'left', U.font, '#120a30', 5); U.T(g2, '×' + q[1], 1878, 195 + k * 42, 32, q[1] ? '#ffffff' : '#7a7498', 'right', U.font, '#120a30', 5); });
+    U.T(g2, 'TIME', 1556, 280, 26, '#e8e0ff', 'left', U.font, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1878, 280, 32, '#ffffff', 'right', U.font, '#120a30', 6);
+    U.T(g2, 'やり直し ' + Z.miss, 1878, 318, 24, '#ffe8a0', 'right', U.MIN || U.font, '#120a30', 5);
     // 操作の説明（1 面めの始め）。左下（1 面めは岩だけの所。水脈のそばの人物に かからない）
     var kOn = Z.state === 'play' && Z.lv === 0 && Z.wave === 0 && Z.phase === 'prep' && !Z.miss && !Z.menu && !Z.paused && !Z.banner;
     if (kOn) U.keys(g2, { x: 24, y: 1062, up: true, w: 564, rows: KEYS, px: 23, lh: 37, c: '#8fd0ff', kc: '#bfe4ff', t: { x: 420, y: 340, up: false, w: 560, px: 22, lh: 34 } });
     // ひとこと（画面の下の細い帯）。操作の板が出ているあいだは、その右へずらす
     if (Z.speech && !Z.paused && !Z.menu) {
-      var S = Z.speech, two = S.text.length > 1, c = COL[S.who] || '#ffffff', sx = kOn && !I.touchOn ? 606 : 420;
-      g2.fillStyle = 'rgba(18,10,48,0.88)'; g2.fillRect(sx, 962, 1080, 104); g2.strokeStyle = c; g2.lineWidth = 3; g2.strokeRect(sx, 962, 1080, 104);
-      faceIcon(g2, S.who, sx + 10, 970);
-      if (!two) U.T(g2, NM[S.who] || '', sx + 116, 998, 22, c, 'left', U.MIN || U.font, '#120a30', 5);
-      S.text.forEach(function (ln, m) { U.T(g2, ln, sx + 116, (two ? 1006 : 1042) + m * 42, 30, '#ffffff', 'left', U.font, '#120a30', 5); });
+      var S = Z.speech; U.say(g2, { x: kOn && !I.touchOn ? 606 : 420, y: 966, w: 1080, h: 100, nm: NM[S.who], c: COL[S.who], text: S.text, npx: 28, fw: 92, fh: 80, face: face(S.who) });
     }
     if (Z.menu && !Z.paused) drawMenu(g2);
     if (Z.paused) { U.pause(g2, { rows: KEYS, x: 190, w: 600, px: 24, lh: 52 }); drawChart(g2); }      // 左 = 操作、右 = 魔物の相性の表
@@ -1198,8 +1171,8 @@
     start: function (fromCheckpoint, talkKey) {
       var a, k;
       if (!cvLo) { a = mk(W, H); cvLo = a[0]; gLo = a[1]; a = mk(W, H); cvHi = a[0]; gHi = a[1]; a = mk(W, H); cvDk = a[0]; gDk = a[1]; }
-      if (!himImg && window.REBELL_HIMARI) { himImg = new Image(); himImg.src = window.REBELL_HIMARI.img; k = new Image(); k.src = window.REBELL_HIMARI.icons.normal; ICON.himari = k; }
-      if (!leoImg && window.REBELL_LEONA) { leoImg = new Image(); leoImg.src = window.REBELL_LEONA.img; k = new Image(); k.src = window.REBELL_LEONA.icons.normal; ICON.leona = k; }
+      if (!himImg && window.REBELL_HIMARI) { himImg = new Image(); himImg.src = window.REBELL_HIMARI.img; k = new Image(); k.src = window.REBELL_HIMARI.pics.normal; ICON.himari = k; }
+      if (!leoImg && window.REBELL_LEONA) { leoImg = new Image(); leoImg.src = window.REBELL_LEONA.img; k = new Image(); k.src = window.REBELL_LEONA.pics.normal; ICON.leona = k; }
       if (!sakiImg && window.REBELL_SAKI) { sakiImg = new Image(); sakiImg.src = window.REBELL_SAKI.img; if (window.REBELL_SAKI.pics && window.REBELL_SAKI.pics.normal) { k = new Image(); k.src = window.REBELL_SAKI.pics.normal; ICON.saki = k; } }
       rng = seedN === null ? Math.random : R.rng(seedN);
       var fromCk = !!fromCheckpoint;

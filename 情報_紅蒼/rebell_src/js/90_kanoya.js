@@ -389,7 +389,7 @@
       pop('BREAK!', d.x, d.y - (d.big ? 64 : 44), '#ffe04a', true); R.snd('hit_heavy'); sparks(d.x, d.y - 24, '#ffe04a', 16); once('brk');
     }
   }
-  function killFoe(d) { d.dead = true; d.dieT = 0; d.hp = 0; Z.kills++; R.snd(d.big ? 'boss_die' : 'enemy_die'); sparks(d.x, d.y - 20, '#ffffff', 14); }
+  function killFoe(d) { R.Feel.hit(d.big ? 7 : 4); d.dead = true; d.dieT = 0; d.hp = 0; Z.kills++; R.snd(d.big ? 'boss_die' : 'enemy_die'); sparks(d.x, d.y - 20, '#ffffff', 14); }
   function akariBreak(u, d, viaAll) {
     var cap = Z.foes.filter(function (e) { return e.key === 'hakobi' && !e.dead; })[0];
     if (d.real) {
@@ -417,7 +417,7 @@
   }
   function hurtPal(d, v, src) {
     if (R.Kanoya.debug.god) v = 0; else v = R.Ease.dmg(v);
-    d.hp -= v; d.hurtT = 14; d.flash = 6; Z.hurts++; Z.shake = Math.max(Z.shake, 3);
+    R.Feel.hit(3); d.hp -= v; d.hurtT = 14; d.flash = 6; Z.hurts++; Z.shake = Math.max(Z.shake, 3);
     pop(v, d.x + (rng() - 0.5) * 12, d.y - 46, '#ff9ab0'); addCross(3);
     if (G.stg) G.stg.hurts = (G.stg.hurts || 0) + 1;
     if (d.hp <= 0) { d.hp = 0; d.down = true; d.downT = 0; d.guard = false; d.taunt = 0; d.charged = false; d.mikiri = false; Z.kos++; R.snd('hurt'); once('down', true); }

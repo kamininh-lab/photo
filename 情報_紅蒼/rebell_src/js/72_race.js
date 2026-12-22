@@ -188,7 +188,7 @@
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#ffe04a', t: t || 110, T: t || 110 }; }
   function hurt(dmg, why) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Race.debug.god) return false;
-    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 70; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 70; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; R.snd('hurt'); R.Feel.hit(5, true);
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; Z.crashT = 999; R.snd('explosion'); fxBoom(pz(), Z.x, 0, true); say('aoi', '紅っ……！', 90, true); }
     else if (why === 'crash' || why === 'fall' || Z.hp < 35) say(why === 'fall' ? 'aoi' : why === 'crash' ? 'kurenai' : 'aoi', why === 'fall' ? '紅、崖！　山側へ寄せて！' : why === 'crash' ? 'いったぁ……！　まだまだ！' : 'バイク、もう限界かも……！', 70);
     return true;
@@ -222,7 +222,7 @@
   }
   function drop(kind, z, x, T, from) { Z.shots.push({ kind: kind, z: z, x: x, T: T, t: 0, fz: from ? from.z : z, fx: from ? from.x : x, fa: from ? from.alt : 2400 }); }
   function killFoe(e) {
-    e.dead = true; Z.kills++; G.kills = (G.kills || 0) + 1; var pts = e.kind === 'turret' ? 800 : e.shield ? 700 : 400; Z.score += pts; Z.cross = Math.min(100, Z.cross + 6);
+    R.Feel.hit(3); e.dead = true; Z.kills++; G.kills = (G.kills || 0) + 1; var pts = e.kind === 'turret' ? 800 : e.shield ? 700 : 400; Z.score += pts; Z.cross = Math.min(100, Z.cross + 6);
     fxBoom(e.z, e.x, e.kind === 'drone' ? e.alt : 60, e.kind !== 'drone'); pop(String(pts), '#ffe98a'); R.snd('enemy_die');
     if (R.GX && R.GX.gainExp) { var lv = G.pl.lv; R.GX.gainExp(1); G.toast = null; if (G.pl.lv > lv) pop('LEVEL UP!', '#ffe04a', true); }
   }
@@ -568,7 +568,7 @@
       var a = can(26, 30), g2 = a[1];
       g2.fillStyle = '#1a1220'; g2.fillRect(11, 14, 4, 16); g2.fillStyle = '#5a3a22'; g2.fillRect(12, 14, 2, 16);
       g2.fillStyle = '#1a1220'; g2.fillRect(0, 0, 26, 16); g2.fillStyle = '#c89a62'; g2.fillRect(1, 1, 24, 14);
-      g2.fillStyle = '#3a1e0a'; g2.font = 'bold 11px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(n === 10 ? '頂上' : n + '合目', 13, 8.5);
+      g2.fillStyle = '#3a1e0a'; g2.font = 'bold 11px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(n === 10 ? '頂上' : n + '合目', 13, 8.5, 22);
       SPR['sign' + n] = a[0];
     }
     SPR.knight = KNIGHT_IMG;
@@ -881,41 +881,27 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   // 山をらせんに登る目印（右）。開聞岳の形に、道のらせんと、いまいる所
   function mountainGauge(g2, U) {
-    var cx = 1790, top = 252, bot = 500, hw = 104, pr = prog(), i;
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(1660, 226, 240, 310); g2.strokeStyle = '#9dffb0'; g2.lineWidth = 3; g2.strokeRect(1660, 226, 240, 310);
+    var cx = 1776, top = 232, bot = 478, hw = 100, pr = prog(), i;
+    U.box(g2, 1656, 196, 240, 326, '#9dffb0', { in: false });
     g2.fillStyle = '#3e5a46'; g2.beginPath(); g2.moveTo(cx, top + 14); g2.lineTo(cx + hw, bot); g2.lineTo(cx - hw, bot); g2.closePath(); g2.fill();
     g2.fillStyle = '#6a5a50'; g2.beginPath(); g2.moveTo(cx, top + 14); g2.lineTo(cx + hw * 0.3, top + 14 + (bot - top) * 0.3); g2.lineTo(cx - hw * 0.3, top + 14 + (bot - top) * 0.3); g2.closePath(); g2.fill();
     function pt(t) { var y = bot - 8 - t * (bot - top - 26), w = (hw - 10) * (1 - t * 0.92), a = t * PI * 2 * 2.5; return [cx + Math.sin(a) * w, y + Math.cos(a) * w * 0.12, Math.cos(a)]; }
     g2.lineWidth = 3;
     for (i = 0; i < 60; i++) { var a1 = pt(i / 60), a2 = pt((i + 1) / 60); g2.strokeStyle = i / 60 < pr ? '#ffd36a' : a1[2] < 0 ? 'rgba(200,180,150,0.3)' : 'rgba(230,210,170,0.7)'; g2.beginPath(); g2.moveTo(a1[0], a1[1]); g2.lineTo(a2[0], a2[1]); g2.stroke(); }
     var b = pt(pr); g2.fillStyle = '#ff4fb0'; g2.beginPath(); g2.arc(b[0], b[1], 9, 0, PI * 2); g2.fill(); g2.fillStyle = '#37e6ff'; g2.beginPath(); g2.arc(b[0], b[1], 4, 0, PI * 2); g2.fill();
-    U.T(g2, '山頂 924m', cx, top + 6, 22, '#ffe8a0', 'center', U.font, '#120a30', 4);
-    U.T(g2, Z.gome >= 10 ? '山頂' : Z.gome + ' 合目', cx, 528, 28, '#ffffff', 'center', U.MIN, '#120a30', 5);
+    U.T(g2, '山頂 924m', cx, top + 4, 24, '#ffe8a0', 'center', U.font, '#120a30', 4);
+    U.T(g2, Z.gome >= 10 ? '山頂' : Z.gome + ' 合目', cx, 510, 30, '#ffffff', 'center', U.MIN, '#120a30', 5);
   }
   function drawHud(g2) {
     var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2;
     if (G.state === 'talk') return;
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(20, 20, 620, 214); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 20, 620, 214);
-    U.T(g2, '耐久', 40, 70, 30, '#ffffff', 'left', U.font, '#120a30', 5); bar(g2, 140, 46, 470, 26, Z.hp / 100, Z.hp < 35 ? '#ff4a5e' : '#5aff8a', Z.hp < 35 ? '#ff9a6a' : '#b8ffd0');
-    U.T(g2, 'ターボ', 40, 122, 30, '#7af3ff', 'left', U.font, '#120a30', 5); bar(g2, 140, 98, 470, 22, Z.bat / 100, '#2aa8e0', '#bff6ff');
-    U.T(g2, '交錯', 40, 172, 30, '#ffb8e6', 'left', U.font, '#120a30', 5); bar(g2, 140, 150, 470, 22, Z.cross / 100, '#ff4fb0', '#37e6ff');
-    if (Z.cross >= 100 && blink) U.T(g2, '[F] 紅蒼交錯！', 610, 172, 26, '#ffe04a', 'right', U.font, '#120a30', 5);
-    var sp = R.SPR && R.SPR.items; if (sp && sp.potion) g2.drawImage(sp.potion, 40, 186, 28, 36);
-    U.T(g2, '×' + (p.potions || 0), 78, 218, 28, '#ffffff', 'left', U.font, '#120a30', 5);
-    if (Z.hp < 35 && p.potions > 0 && blink) U.T(g2, '[1] 薬で修理！', 150, 218, 26, '#9dffb0', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 610, 218, 26, '#ffffff', 'right', U.font, '#120a30', 5);
+    var fix = Z.hp < 35 && p.potions > 0, cr = Z.cross >= 100;
+    U.gauges(g2, { x: 24, y: 18, w: 560, c: '#7af3ff', rows: [['耐久', Z.hp / 100, 'hp', Math.ceil(Z.hp)], ['ターボ', Z.bat / 100, 'sp'], ['交錯', Z.cross / 100, 'cross', '薬×' + (p.potions || 0), cr]],
+      foot: [fix ? '[1] 薬で修理！' : cr ? '[F] 紅蒼交錯！' : 'Lv.' + (p.lv || 1), (fix || cr) && blink ? '#ffe04a' : '#ffffff'] });
     var sec = ((G.stg && G.stg.time) || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
-    g2.fillStyle = 'rgba(18,10,48,0.62)'; g2.fillRect(1440, 20, 460, 150); g2.strokeStyle = '#ffe8a0'; g2.strokeRect(1440, 20, 460, 150);
-    U.T(g2, 'TIME', 1460, 66, 26, '#ffe8a0', 'left', U.SERIF, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1880, 70, 40, '#ffffff', 'right', U.font, '#120a30', 6);
-    U.T(g2, 'SCORE', 1460, 140, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5); U.T(g2, String(Z.shown), 1880, 144, 38, '#f0f0ff', 'right', U.font, '#120a30', 6);
-    U.T(g2, '撃破 ' + Z.kills + '　NICE ' + Z.nice, 1880, 206, 28, '#ffe8a0', 'right', U.font, '#120a30', 5);
+    U.stats(g2, { x: 1500, y: 18, w: 396, c: '#ffe8a0', rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), '#ffffff', 38], ['SCORE', Z.shown], ['撃破 / NICE', Z.kills + ' / ' + Z.nice, '#ffe8a0']] });
     mountainGauge(g2, U);
     // 速さ（右下）: 弧のメーター（水色 → 黄 → 桃。ターボと加速板の速さまで振れる）
     var kmh = Math.round(Z.spd * 0.9), hot = Z.boostT > 0 || Z.spd > VMAX + 5, fr2 = clamp(Z.spd / VBOOST, 0, 1);
@@ -928,24 +914,19 @@
     U.T(g2, String(kmh), mx + 34, my + 14, 80, hot ? '#7af3ff' : '#ffffff', 'right', U.font, '#120a30', 9); U.T(g2, 'km/h', mx + 98, my + 14, 26, '#c8c0f0', 'right', U.font, '#120a30', 4);
     if (Z.boostT > 0 && blink) U.T(g2, 'BOOST!', mx, my - mr - 26, 40, '#7af3ff', 'center', U.font, '#120a30', 6);
     else if (Z.turbo && blink) U.T(g2, 'TURBO', mx, my - mr - 26, 34, '#bff6ff', 'center', U.font, '#120a30', 6);
-    var x0 = 360, x1 = 1400, yy = 1040, P = pz(), pr = prog();
-    if (!Z.paused) {      // 道のり（ポーズのあいだは、メニューのボタンと重なるので しまう）
-    g2.fillStyle = 'rgba(10,6,30,0.7)'; g2.fillRect(x0 - 20, yy - 30, x1 - x0 + 40, 52); g2.fillStyle = '#5a4a3a'; g2.fillRect(x0, yy - 4, x1 - x0, 8);
-    g2.fillStyle = '#ffd36a'; g2.fillRect(x0, yy - 4, Math.round((x1 - x0) * pr), 8);
-    GOME.forEach(function (q) { var X = x0 + (x1 - x0) * q.z / LEN; g2.fillStyle = P >= q.z ? '#ffe04a' : '#8a80b0'; g2.fillRect(X - 2, yy - 14, 4, 28); U.T(g2, q.n === 10 ? '山頂' : q.n + '', X, yy - 18, 20, P >= q.z ? '#ffffff' : '#8a80b0', 'center', U.font, '#120a30', 4); });
-    var bxp = x0 + (x1 - x0) * pr; g2.fillStyle = '#ff4fb0'; g2.beginPath(); g2.arc(bxp, yy, 11, 0, PI * 2); g2.fill(); g2.fillStyle = '#37e6ff'; g2.beginPath(); g2.arc(bxp, yy, 5, 0, PI * 2); g2.fill();
-    }
+    var P = pz();
+    if (!Z.paused) U.route(g2, { x0: 380, x1: 1380, y: 1040, v: prog(), marks: GOME.map(function (q) { return [q.z / LEN, q.n === 10 ? '山頂' : q.n + '', P >= q.z]; }) });      // 道のり（ポーズのあいだは、メニューのボタンと重なるので しまう）
     if (Z.gomeT > 0 && Z.gome > 2 && Z.gome < 10) {
       g2.globalAlpha = Math.min(1, Z.gomeT / 20, (150 - Z.gomeT) / 12);
-      g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(760, 34, 400, 120); g2.strokeStyle = '#ffd36a'; g2.lineWidth = 4; g2.strokeRect(760, 34, 400, 120);
-      U.T(g2, Z.gome + ' 合目', 960, 114, 64, '#ffffff', 'center', U.MIN, '#3a1470', 8); g2.globalAlpha = 1;
+      U.box(g2, 760, 30, 400, 124, '#ffd36a');
+      U.T(g2, Z.gome + ' 合目', 960, 115, 64, '#ffffff', 'center', U.MIN, '#3a1470', 8); g2.globalAlpha = 1;
     }
     // 区間の題（帝国の検問・溶岩の原・雲の上へ・LAST SPURT・山頂到達）
     if (Z.banner) U.ribbon(g2, Z.banner, { y: 430, px: 88 });
     U.pops(g2, Z.pops, function (q) { return [q.x, q.y, q.big ? 64 : 40, q.c, q.t / 12, 7]; });
-    if (Z.speech && !Z.paused) U.say(g2, { x: 500, y: 270, w: 920, h: 120, nm: { kurenai: '紅', aoi: '蒼', saki: '大倉', tamarin: 'たまりん', sannomiya: '三ノ宮' }[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, px: 34, npx: 32 });
+    if (Z.speech && !Z.paused) U.say(g2, { x: 610, y: 270, w: 1020, h: 120, nm: { kurenai: '紅', aoi: '蒼', saki: '大倉', tamarin: 'たまりん', sannomiya: '三ノ宮' }[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, px: 34, npx: 32 });
     if (Z.state === 'count') { var n = 3 - Math.floor(Z.cdT / 50); U.T(g2, n > 0 ? String(n) : 'GO!', 960, 560, 160, n > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
-    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused && !Z.banner) U.keys(g2, { x: 20, y: 250, w: 520, rows: KEYS, px: 26, lh: 42, t: { w: 440, px: 24, lh: 36 } });
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused && !Z.banner) U.keys(g2, { x: 24, y: 236, w: 560, rows: KEYS, px: 26, lh: 44, title: '操作', t: { w: 470, px: 24, lh: 38 } });
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }

@@ -475,7 +475,7 @@
   function hurt(dmg, sx, quiet) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Tide.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.dashT = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.dashT = 0; R.snd('hurt'); R.Feel.hit(5, true);
     pop(Z.x, Z.y - 38, '-' + dmg, '#ff6a7a');
     Z.vx = (Z.x >= sx ? 1 : -1) * 2.2; Z.vy = -3.4; Z.ground = false; Z.on = null;
     if (c.hp <= 0) {
@@ -533,7 +533,7 @@
       Z.atkHit[i] = 1; hit = true;
       if (e.st === 'stop' || e.st === 'boot') { e.hp = 0; Z.finish++; pop(e.x, e.y - 50, '一撃！', '#9dffb0', true); }
       else e.hp -= S0.dmg * lvK;
-      e.flash = 10; spark(e.x, e.y - 22, 8, [COL[p.who], '#ffffff'], 1.8);
+      e.flash = 10; R.Feel.hit(e.hp <= 0 ? 4 : 2); spark(e.x, e.y - 22, 8, [COL[p.who], '#ffffff'], 1.8);
       if (e.hp <= 0) { e.dead = true; e.deadT = 0; Z.kills++; R.snd('enemy_die'); spark(e.x, e.y - 20, 16, ['#ffb060', '#ffffff', '#ff6a4a'], 2.2); if (p.chars[p.who]) p.chars[p.who].sp = Math.min(p.chars[p.who].maxsp, p.chars[p.who].sp + 8); }
       else { R.snd(p.who === 'kurenai' ? 'hit_heavy' : 'hit_red'); if (e.st === 'walk') { e.st = 'aim'; e.t = 0; } e.x = clamp(e.x + Z.face * 4, e.x0, e.x1); }
     });
@@ -1049,11 +1049,6 @@
   }
 
   // ================================================================ HUD（1920x1080）
-  function bar(g2, x, y, w, h, v, c1, c2) {
-    g2.fillStyle = 'rgba(10,6,30,0.75)'; g2.fillRect(x - 3, y - 3, w + 6, h + 6);
-    var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
-    g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
   function zoneName() { var x = Z.x / T; return x < 20 ? '大浜海岸の浜辺' : x < 41 ? '立神の岩' : x < 51 ? '岩棚' : x < 67 ? 'ウニの入り江' : x < 91 ? 'いかだの淵' : x < 101 ? '月の祠の岩棚' : x < 119 ? '海食洞' : x < 143 ? '月の道' : x < A ? '沖の遺跡' : x < B ? '軽石の入り江' : x < C - 4 ? '月影の洞' : x < D ? '星の海' : x < E ? '月の譜の祭壇' : '月の門'; }
   function objective() {
     var x = Z.x / T;
@@ -1066,20 +1061,9 @@
     var U = R.UI, p = G.pl, i;
     if (G.state === 'talk') return;
     // 左上: 二人の体力
-    g2.fillStyle = 'rgba(18,10,48,0.66)'; g2.fillRect(20, 20, 600, 200); g2.strokeStyle = COL[p.who]; g2.lineWidth = 3; g2.strokeRect(20, 20, 600, 200);
-    ['kurenai', 'aoi'].forEach(function (k, n) {
-      var c = p.chars[k], y = 34 + n * 76, on = p.who === k;
-      g2.globalAlpha = on ? 1 : 0.6;
-      if (U.drawFace) U.drawFace(g2, k, 'normal', 'hud', 32, y, 96, 64);
-      U.T(g2, NM[k], 144, y + 30, 30, COL[k], 'left', U.MIN || U.font, '#120a30', 5); if (c.down) U.T(g2, 'DOWN', 144, y + 60, 22, '#ff6a7a', 'left', U.font, '#120a30', 4);
-      bar(g2, 200, y + 8, 390, 20, c.hp / c.max, c.hp / c.max < 0.3 ? '#ff4a5e' : '#5aff8a', c.hp / c.max < 0.3 ? '#ff9a6a' : '#b8ffd0'); bar(g2, 200, y + 40, 300, 12, c.sp / c.maxsp, '#37a6ff', '#7af3ff');
-      g2.globalAlpha = 1;
-    });
-    var sp = R.SPR && R.SPR.items; g2.imageSmoothingEnabled = false;
-    if (sp && sp.potion) g2.drawImage(sp.potion, 36, 184, 22, 28); U.T(g2, '×' + (p.potions || 0), 66, 210, 26, '#ffffff', 'left', U.font, '#120a30', 5);
-    U.T(g2, 'Lv.' + (p.lv || 1), 600, 210, 24, '#ffffff', 'right', U.font, '#120a30', 5);
+    U.party(g2, { x: 24, y: 18, items: [['potion', p.potions || 0]] });
     // 上のまん中: 月の満ち欠けと、潮の高さ
-    g2.fillStyle = 'rgba(12,16,60,0.72)'; g2.fillRect(690, 20, 540, 132); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(690, 20, 540, 132);
+    U.box(g2, 690, 18, 540, 136, '#8fd0ff');
     for (i = 0; i < 3; i++) {
       var mx = 800 + i * 160, on = Z.phase === i;
       if (on) { g2.fillStyle = 'rgba(143,208,255,0.22)'; g2.beginPath(); g2.arc(mx, 70, 44, 0, PI * 2); g2.fill(); }
@@ -1087,26 +1071,22 @@
       U.T(g2, PH_NAME[i], mx, 138, 26, on ? '#ffffff' : '#8a94c8', 'center', U.MIN || U.font, '#120a30', 5);
     }
     U.T(g2, '↓', 720, 84, 44, Z.phase > 0 ? '#bfe4ff' : '#4a5488', 'center', U.font, '#120a30', 6); U.T(g2, '↑', 1200, 84, 44, Z.phase < 2 ? '#bfe4ff' : '#4a5488', 'center', U.font, '#120a30', 6);
-    g2.fillStyle = 'rgba(18,10,48,0.6)'; g2.fillRect(630, 160, 660, 44); U.T(g2, '目的: ' + objective(), 960, 192, 26, '#ffffff', 'center', U.font, '#120a30', 5);
+    U.goal(g2, '目的: ' + objective(), 164);
     if (Z.x >= (D + 4) * T && Z.x < E * T && !Z.seal.done) {      // 月の譜: とどめた数と、いまの月がとどまるまで
-      g2.fillStyle = 'rgba(12,16,60,0.72)'; g2.fillRect(760, 214, 400, 96); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 2; g2.strokeRect(760, 214, 400, 96);
-      U.T(g2, '月の譜', 790, 250, 24, '#bfe4ff', 'left', U.MIN || U.font, '#120a30', 4);
-      for (i = 0; i < 4; i++) { var lit2 = i < Z.seal.k; g2.globalAlpha = lit2 ? 1 : 0.45; moonShape(g2, 920 + i * 60, 248, 18, SEQ[i] / 2, lit2 ? '#ffffff' : '#9aa8e8', '#141c50', 1); g2.strokeStyle = lit2 ? '#ffffff' : '#56649e'; g2.lineWidth = 2; g2.beginPath(); g2.arc(920 + i * 60, 248, 19, 0, PI * 2); g2.stroke(); g2.globalAlpha = 1; }
-      var stl = Z.lv === Z.phase ? Math.min(1, Z.settleT / SETTLE) : 0; bar(g2, 790, 286, 340, 10, stl, '#8fd0ff', '#ffffff');
+      U.box(g2, 760, 226, 400, 96, '#8fd0ff', { in: false });
+      U.T(g2, '月の譜', 786, 264, 26, '#bfe4ff', 'left', U.MIN || U.font, '#120a30', 4);
+      for (i = 0; i < 4; i++) { var lit2 = i < Z.seal.k; g2.globalAlpha = lit2 ? 1 : 0.45; moonShape(g2, 920 + i * 60, 260, 18, SEQ[i] / 2, lit2 ? '#ffffff' : '#9aa8e8', '#141c50', 1); g2.strokeStyle = lit2 ? '#ffffff' : '#56649e'; g2.lineWidth = 2; g2.beginPath(); g2.arc(920 + i * 60, 260, 19, 0, PI * 2); g2.stroke(); g2.globalAlpha = 1; }
+      var stl = Z.lv === Z.phase ? Math.min(1, Z.settleT / SETTLE) : 0; U.bar(g2, 790, 296, 340, 12, stl, '#bfe4ff', '#5aa8f0');
     }
     // 右上: 時間・かけら・月を動かした回数
     var sec = ((G.stg && G.stg.time) || 0) / 60, mm = Math.floor(sec / 60), ss = Math.floor(sec % 60);
-    g2.fillStyle = 'rgba(18,10,48,0.66)'; g2.fillRect(1500, 20, 400, 190); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1500, 20, 400, 190);
-    U.T(g2, 'TIME', 1520, 62, 24, '#bfe4ff', 'left', U.SERIF || U.font, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1880, 66, 38, '#ffffff', 'right', U.font, '#120a30', 6);
-    U.T(g2, '月のかけら', 1520, 110, 26, '#dff2ff', 'left', U.font, '#120a30', 5); U.T(g2, Z.got + ' / ' + Z.shards.length, 1880, 110, 30, '#ffffff', 'right', U.font, '#120a30', 5);
-    U.T(g2, '月の満ち欠け', 1520, 152, 26, '#dff2ff', 'left', U.font, '#120a30', 5); U.T(g2, Z.moves + ' 回', 1880, 152, 30, '#ffffff', 'right', U.font, '#120a30', 5);
-    U.T(g2, zoneName(), 1880, 194, 24, '#ffe8a0', 'right', U.MIN || U.font, '#120a30', 5);
+    U.stats(g2, { x: 1500, y: 18, w: 396, c: '#8fd0ff', rows: [['TIME', mm + ':' + ('0' + ss).slice(-2), '#ffffff', 38], ['月のかけら', Z.got + ' / ' + Z.shards.length], ['月の満ち欠け', Z.moves + ' 回']], foot: zoneName() });
     // 題
-    if (Z.banner) U.ribbon(g2, Z.banner, { y: 300, h: 110, px: 66, fill: 'rgba(6,10,40,0.62)' });
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 330, h: 120, px: 66 });
     // ひとこと
     if (Z.speech && !Z.paused) U.say(g2, { x: 360, y: 880, w: 1200, h: 120, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, px: 34, npx: 32 });
     // 操作の説明（始めのうちと、ポーズのあいだ）
-    if (Z.state === 'play' && Z.t < 900 && !ckpt && Z.x < 15 * T && !Z.moves && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 420, w: 600, rows: KEYS, px: 26, lh: 42, c: '#8fd0ff', kc: '#bfe4ff', t: { y: 230, px: 22, lh: 34 } });      // 動きだすか、月を動かしたら消える
+    if (Z.state === 'play' && Z.t < 900 && !ckpt && Z.x < 15 * T && !Z.moves && !Z.paused && !Z.banner) U.keys(g2, { x: 1276, y: 352, w: 620, rows: KEYS, px: 28, lh: 48, title: '操作', c: '#8fd0ff', t: { x: 1130, y: 230, px: 24, lh: 40 } });      // 動きだすか、月を動かしたら消える
     if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }

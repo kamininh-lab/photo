@@ -148,6 +148,7 @@
     var d = DEF[e.kind], mult = 1 + Math.min(7, Math.floor(Z.chain / 8));
     Z.chain++; Z.chainT = 70; Z.maxChain = Math.max(Z.maxChain, Z.chain);
     Z.score += d.pts * mult; pop(e.x, e.y - 6, String(d.pts * mult), '#ffe98a');
+    if (d.big) R.Feel.hit(5);      // 大きい敵だけ。小さい敵は、つぎつぎに落とすので止めない
     ev('kill', { x: e.x, y: e.y, kind: e.kind, big: !!d.big, water: isWater(e.x, e.y) });
     R.snd(e.kind === 'carrier' ? 'explosion' : 'enemy_die');
     if (!byCross) Z.cross = Math.min(200, Z.cross + (e.kind === 'carrier' ? 8 : 1.2));
@@ -353,7 +354,7 @@
     c.hp = Math.max(0, c.hp - R.Ease.dmg(Math.ceil(c.max * 0.25))); Z.hits++; if (G.stg) { G.stg.hurts++; G.stg.dmg = (G.stg.dmg || 0) + 1; }
     Z.inv = 110; Z.eb = Z.eb.filter(function (b) { return Math.hypot(b.x - Z.x, b.y - Z.y) > 40; });
     Z.power = Math.max(Math.min(Z.power, 2), Z.power - 1); Z.shake = 8; Z.chain = 0;
-    R.snd('hurt'); ev('hurt', { x: Z.x, y: Z.y });
+    R.snd('hurt'); R.Feel.hit(6, true); ev('hurt', { x: Z.x, y: Z.y });
     say(p.who, p.who === 'kurenai' ? 'いったぁ！' : 'っ……！', 50, true);
     if (c.hp <= 0) {
       c.down = true; var o = other(p.who); ev('down', { who: p.who });
@@ -506,26 +507,20 @@
   var SAKI_IMG = null, TAM_ICONS = null;
   function img(src) { var m = new Image(); m.src = src; return m; }
   function bar(g, x, y, w, h, v, c1, c2) {
-    g.fillStyle = '#ffffff'; g.fillRect(x, y, w, h); g.fillStyle = '#15122e'; g.fillRect(x + 2, y + 2, w - 4, h - 4);
-    var iw = Math.round((w - 6) * clamp(v, 0, 1)); if (iw <= 0) return;
-    var gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(x + 3, y + 3, iw, h - 6);
+    R.UI.bar(g, x + 3, y + 3, w - 6, h - 6, v, c1, c2, { side: c2 === '#37e6ff' });      // x・y・w・h は、白いふちの外がわ
   }
   function card(g, x, y, w, h, col) {      // うすい板（HUD の区切り）
-    g.fillStyle = 'rgba(10,6,34,0.55)'; g.fillRect(x, y, w, h);
-    g.fillStyle = col; g.fillRect(x, y, w, 3); g.globalAlpha = 0.35; g.fillRect(x, y + h - 2, w, 2); g.fillRect(x, y, 2, h); g.fillRect(x + w - 2, y, 2, h); g.globalAlpha = 1;
+    R.UI.box(g, x, y, w, h, col, { lw: 3 });
   }
   function hudChar(g, who, y) {
     var U = R.UI, c = G.pl.chars[who], K = who === 'kurenai', fr = G.pl.who === who;
     card(g, 16, y - 10, 480, 100, K ? COL.kurenai : COL.aoi);
-    g.fillStyle = '#2e2170'; g.fillRect(28, y, 116, 80);
-    if (U.drawFace) U.drawFace(g, who, c.down ? 'sad' : Z.state === 'done' && !Z.lost ? 'joy' : 'normal', 'hud', 28, y, 116, 80);
-    g.imageSmoothingEnabled = false;
-    if (c.down) { g.fillStyle = 'rgba(40,0,10,0.55)'; g.fillRect(28, y, 116, 80); } else if (!fr) { g.fillStyle = 'rgba(8,6,30,0.35)'; g.fillRect(28, y, 116, 80); }
-    if (fr && !c.down) { g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.strokeRect(30, y + 2, 112, 76); }
+    U.tile(g, who, 28, y, 116, 80, { on: fr, expr: c.down ? 'sad' : Z.state === 'done' && !Z.lost ? 'joy' : U.trail('v' + who, c.max ? c.hp / c.max : 0)[1] < 40 ? 'damage' : 'normal' });
     U.T(g, K ? '紅' : '蒼', 160, y + 38, 38, K ? '#ff4a5e' : '#37e6ff', 'left', U.MIN, '#120a30', 6);
-    if (fr && !c.down) U.T(g, K ? '前（広がる弾）' : '前（まっすぐの弾）', 212, y + 34, 22, '#ffffff', 'left', U.font, '#120a30', 5);
+    if (fr && !c.down) U.T(g, K ? '前（広がる弾）' : '前（まっすぐの弾）', 212, y + 35, 26, '#ffffff', 'left', U.font, '#120a30', 5);
     if (c.down) U.T(g, 'DOWN', 160, y + 76, 28, '#ff5a6a', 'left', U.font, '#120a30', 5);
     else bar(g, 160, y + 50, 322, 24, c.max ? c.hp / c.max : 0, '#ff7a86', '#d82c46');
+    if (G.state === 'shoot') R.Feel.hp(who, c.max ? c.hp / c.max : 0, G.pl.who === who);
   }
   function drawHud(g) {
     var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2, i;
@@ -543,8 +538,8 @@
       U.T(g, '×' + (p.potions || 0), 72, 424, 30, '#ffffff', 'left', U.font, '#120a30', 5);
       if (pinch() && p.potions > 0 && blink) U.T(g, '[1] 薬！', 140, 424, 28, '#9dffb0', 'left', U.font, '#120a30', 5);
       U.T(g, 'P', 262, 424, 30, '#ff9ab8', 'left', U.font, '#120a30', 5);
-      for (i = 0; i < 4; i++) { g.fillStyle = i < Z.power ? '#ff9ab8' : '#4a3050'; g.fillRect(292 + i * 28, 400, 22, 22); }
-      U.T(g, 'Lv.' + (p.lv || 1), 484, 424, 26, '#ffffff', 'right', U.font, '#120a30', 5);
+      U.pips(g, 290, 401, Z.power, 4, { w: 20, h: 22, c: '#ff9ab8' });
+      U.T(g, 'Lv.' + (p.lv || 1), 482, 424, 26, '#ffffff', 'right', U.font, '#120a30', 5);
       // 話の題と、いまいる所（左のまん中）
       card(g, 16, 462, 480, 294, '#ffe8a0');
       U.T(g, '第2章　第4話', 256, 506, 26, '#ffe8a0', 'center', U.MIN, '#120a30', 5);
@@ -554,22 +549,18 @@
       var here = '錦江湾', ms = Bg.marks || [];
       for (i = 0; i < ms.length; i++) if (Z.scroll + FH * 0.5 >= ms[i].w) here = ms[i].name;
       if (Z.boss || Z.bossDone) here = '長崎鼻の沖';
-      U.T(g, 'いまいる所', 256, 686, 22, '#c8c0f0', 'center', U.font, '#120a30', 4);
+      U.T(g, 'いまいる所', 256, 688, 26, '#c8c0f0', 'center', U.font, '#120a30', 4);
       U.T(g, here, 256, 732, 36, '#7af3ff', 'center', U.MIN, '#120a30', 6);
       // 操作の案内（左下）
-      card(g, 16, 770, 480, 286, '#7af3ff');
-      (I.touchOn ? [['移動', '画面をなぞる'], ['ショット', 'さわっている間'], ['切りかえ', '交代'], ['紅蒼交錯', '交錯'], ['回復薬', '薬'], ['ポーズ', 'Ⅱ']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
-        : [['移動', '←→↑↓ / WASD'], ['ショット', 'J / Z（押したまま）'], ['切りかえ', 'Q / E'], ['紅蒼交錯', 'F / V'], ['回復薬', '1 / R'], ['ゆっくり', 'Shift']]).forEach(function (k, n) {
-        U.T(g, k[0], 30, 818 + n * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g, k[1], 180, 818 + n * 42, 24, '#7af3ff', 'left', U.font, '#120a30', 4);
-      });
+      U.keys(g, { x: 16, y: 768, w: 480, px: 24, lh: 44, rows: [['移動', '← → ↑ ↓ / WASD', '画面をなぞる', 'スティック'], ['ショット', 'J / Z 押したまま', 'さわっている間', 'X / A'], ['切りかえ', 'Q / E', '交代', 'LB / RB'], ['紅蒼交錯', 'F / V', '交錯', 'Y'], ['回復薬', '1 / R', '薬', '十字 ↑'], ['ゆっくり動く', 'Shift', 'ゆっくり', 'B / RT']] });
       // 右: 得点・連鎖・咲・たまりん・道のりの地図
       card(g, 1424, 24, 480, 170, '#c8b8ff');
       U.T(g, 'SCORE', 1440, 66, 26, '#c8b8ff', 'left', U.SERIF, '#120a30', 5);
       U.T(g, String(Z.state === 'done' ? Z.score : Z.shown), 1888, 112, 44, '#f0f0ff', 'right', U.font, '#120a30', 6);
       if (Z.chain >= 2) { U.T(g, 'CHAIN x' + Z.chain, 1888, 164, 32, Z.chain >= 25 ? '#ff5a3c' : '#ffe23c', 'right', U.font, '#120a30', 6); g.fillStyle = '#ffe23c'; g.fillRect(1608, 176, Math.round(280 * Z.chainT / 70), 5); }
       card(g, 1424, 206, 480, 150, COL.saki);
-      if (SAKI_IMG && SAKI_IMG.complete && SAKI_IMG.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(SAKI_IMG, 70, 30, 320, 222, 1436, 220, 180, 125); g.imageSmoothingEnabled = false; }
-      U.T(g, '大倉 咲', 1632, 268, 30, COL.saki, 'left', U.MIN, '#120a30', 5); U.T(g, 'マンタを操る', 1632, 312, 22, '#c8c0f0', 'left', U.font, '#120a30', 4);
+      if (SAKI_IMG && SAKI_IMG.complete && SAKI_IMG.naturalWidth) { g.imageSmoothingEnabled = true; U.tile(g, 'saki', 1438, 219, 178, 124, { glow: false, draw: function (g3, x, y, w, h) { g3.imageSmoothingEnabled = true; g3.drawImage(SAKI_IMG, 70, 30, 320, 222, x, y, w, h); } }); g.imageSmoothingEnabled = false; }
+      U.T(g, '大倉 咲', 1632, 268, 30, COL.saki, 'left', U.MIN, '#120a30', 5); U.T(g, 'マンタを操る', 1632, 314, 26, '#c8c0f0', 'left', U.font, '#120a30', 4);
       card(g, 1424, 368, 480, 130, COL.tamarin);
       var D = window.REBELL_TAMARIN;
       if (TAM_ICONS && TAM_ICONS.complete && TAM_ICONS.naturalWidth && D) {
@@ -577,10 +568,10 @@
         g.imageSmoothingEnabled = true; g.drawImage(TAM_ICONS, ix * sz[0], 0, sz[0], sz[1], 1440, 380, 100, 106); g.imageSmoothingEnabled = false;
       }
       U.T(g, 'たまりん', 1560, 424, 30, COL.tamarin, 'left', U.MIN, '#120a30', 5);
-      U.T(g, Z.tam ? '援護中！' : '空で待機', 1560, 468, 22, Z.tam ? '#ffe04a' : '#c8c0f0', 'left', U.font, '#120a30', 4);
+      U.T(g, Z.tam ? '援護中！' : '空で待機', 1560, 468, 26, Z.tam ? '#ffe04a' : '#c8c0f0', 'left', U.font, '#120a30', 4);
       // 道のりの地図（背景ぜんぶを縮めた帯。下 = 北、上 = 南）
       card(g, 1424, 510, 480, 546, '#37e6ff');
-      U.T(g, '指宿　道のり', 1440, 548, 24, '#c8c0f0', 'left', U.font, '#120a30', 4);
+      U.T(g, '指宿　道のり', 1444, 552, 28, '#c8c0f0', 'left', U.font, '#120a30', 4);
       var mx0 = 1812, my0 = 566, mw = 56, mh = 470, prog = Z.bossDone || Z.boss ? 1 : clamp(Z.scroll / (LEN - FH), 0, 1);
       if (THUMB) { g.imageSmoothingEnabled = false; g.drawImage(THUMB, mx0, my0, mw, mh); }
       g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.strokeRect(mx0 - 1.5, my0 - 1.5, mw + 3, mh + 3);
@@ -593,6 +584,7 @@
       g.fillStyle = '#ff4fb0'; g.beginPath(); g.moveTo(mx0 + mw + 4, py); g.lineTo(mx0 + mw + 22, py - 10); g.lineTo(mx0 + mw + 22, py + 10); g.closePath(); g.fill();
       g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.strokeRect(mx0 - 1, py - mh * (FH * 0.85 / LEN), mw + 2, mh * (FH / LEN));
     }
+    if (G.state === 'clear' || G.state === 'gameover') { g.fillStyle = 'rgba(8,4,30,' + (Math.min(1, G.stateT / 30) * 0.8).toFixed(2) + ')'; g.fillRect(0, 0, FX * 4, 1080); g.fillRect((FX + FW) * 4, 0, 1920 - (FX + FW) * 4, 1080); }      // 結果の画面では、左右の板を暗くする
     if (G.state !== 'shoot') { fade(g); return; }
     // 戦場の上（字は HUD の層に）
     var fx0 = FX * 4, fw4 = FW * 4, cxm = fx0 + fw4 / 2;
@@ -638,6 +630,7 @@
   // ---------------------------------------------------------------- 入口（R.Shooter と同じ形）
   var active = false;
   R.VShooter = {
+    field: [FX * 4, FW * 4],      // 戦場の左はしと幅（赤いふちは、この中に出る。57_feel.js）
     hudOnResult: true,      // 縦長の戦場の左右の板は、結果の画面でも残す（90_main.js）
     debug: { god: false, hurt: function () { if (Z && Z.state === 'play') { Z.inv = 0; Z.crossT = 0; hurtPlayer(); } }, z: function () { return Z; }, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
     spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
@@ -726,7 +719,7 @@
       F.drawImage(cvHi, 0, 0, 480 * SCALE, 270 * SCALE);
     },
     drawHud: function (g) { if (Z) drawHud(g); },
-    drawOver: function (g) { if (G.state === 'clear' && G.stateT > 30) R.UI.T(g, 'SpecialThanks Green4', 1896, 1062, 24, '#c8c0f0', 'right', R.UI.font, '#120a30', 4); },
+    drawOver: function (g) { if (G.state === 'clear' && G.stateT > 30) R.UI.T(g, 'SpecialThanks Green4', 960, 1062, 24, '#c8c0f0', 'center', R.UI.font, '#120a30', 4); },
     grade: function () {
       var s = G.stg || {}, sec = (s.time || 0) / 60, retry = s.retry || 0, sc = Z ? Z.score : 0, mc = Z ? Z.maxChain : 0, h = Z ? Z.hits : 0;
       var tp = sec <= 185 ? 3 : sec <= 215 ? 2 : sec <= 255 ? 1 : 0, sp = sc >= 170000 ? 3 : sc >= 130000 ? 2 : sc >= 80000 ? 1 : 0;

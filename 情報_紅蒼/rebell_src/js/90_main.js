@@ -53,20 +53,20 @@
     F.save(); F.setTransform(SCALE, 0, 0, SCALE, 0, 0); F.textBaseline = 'middle'; F.textAlign = 'center';
     (S.posters || []).forEach(function (px) {
       var x = px - cam; if (x < -40 || x > R.W) return;
-      F.font = 'bold 5.6px ' + f; F.fillStyle = '#a00a1e'; F.fillText('WANTED', x + 18, GYv - 60 + oy);
-      F.font = 'bold 3.4px ' + f; F.fillStyle = '#ffffff'; F.fillText('反逆者 REBELL ― 紅・蒼', x + 18, GYv - 40 + oy);
+      F.font = 'bold 5.6px ' + f; F.fillStyle = '#a00a1e'; F.fillText('WANTED', x + 18, GYv - 60 + oy, 30);
+      F.font = 'bold 3.1px ' + f; F.fillStyle = '#ffffff'; F.fillText('反逆者 REBELL ― 紅・蒼', x + 18, GYv - 40 + oy, 33);      // 4 つめ = 板の幅まで（はみ出す字は、横だけ縮める）
     });
     (S.signs || []).forEach(function (q) {      // 動物園の案内板
       var x = q[0] - cam; if (x < -70 || x > R.W) return;
-      F.font = 'bold ' + (q[1].length > 4 ? 7 : 9) + 'px ' + f; F.fillStyle = '#3a2a20'; F.fillText(q[1], x + 31, GYv - 59 + oy);
-      F.font = 'bold 3.6px ' + f; F.fillStyle = '#4a7a4a'; F.fillText(q[2], x + 31, GYv - 49 + oy);
+      F.font = 'bold ' + (q[1].length > 4 ? 7 : 9) + 'px ' + f; F.fillStyle = '#3a2a20'; F.fillText(q[1], x + 31, GYv - 59 + oy, 56);
+      F.font = 'bold 3.6px ' + f; F.fillStyle = '#4a7a4a'; F.fillText(q[2], x + 31, GYv - 49 + oy, 56);
     });
     var gx = S.goal ? S.goal[0] + 30 - cam : 9999;
     if (gx > -150 && gx < R.W) {
       var gs = S.goalSign || ['平川・喜入・指宿', 'HIRAKAWA / KIIRE / IBUSUKI  →', '国道 226 号　R226'];      // goalSign = ステージごとの標識の文字（40_stage.js）
-      F.fillStyle = '#ffffff'; F.font = 'bold 9px ' + f; F.fillText(gs[0], gx + 70, GYv - 92 + oy);
-      F.font = 'bold 5px ' + f; F.fillText(gs[1], gx + 70, GYv - 80 + oy);
-      F.font = '4.4px ' + f; F.fillText(gs[2], gx + 70, GYv - 71 + oy);
+      F.fillStyle = '#ffffff'; F.font = 'bold 9px ' + f; F.fillText(gs[0], gx + 70, GYv - 92 + oy, 116);
+      F.font = 'bold 5px ' + f; F.fillText(gs[1], gx + 70, GYv - 80 + oy, 116);
+      F.font = '4.4px ' + f; F.fillText(gs[2], gx + 70, GYv - 71 + oy, 116);
     }
     F.restore();
   }
@@ -124,6 +124,7 @@
   }
 
   function compose() {
+    R.Feel.snap(cv);      // 画面が入れかわるときは、前の画面を写しておく（57_feel.js）
     resize();
     F.setTransform(1, 0, 0, 1, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; F.imageSmoothingEnabled = false;
     // シューティング（第2章 第3話。R.Shooter = 70_shooter.js）: 世界の絵の代わりに、R.Shooter が全面に描く。その会話・クリア・ゲームオーバーの間も同じ
@@ -148,9 +149,9 @@
     }
     F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0);
     if (st === 'talk') { vignette(); R.drawTalk(F); }      // ステージの前の会話（HUD は出さない）
-    else if (stg) { if (st === 'shoot' || sh.hudOnResult) sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }      // シューティング: 暗幕とポーズの表示。結果の画面は REBELL のもの。drawOver = その上に描く口（いまは何も描かない）
+    else if (stg) { if (st === 'shoot') { var fld = sh.field || [0, 1920]; R.Feel.edge(F, fld[0], fld[1]); } if (st === 'shoot' || sh.hudOnResult) sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }      // シューティング: 暗幕とポーズの表示。結果の画面は REBELL のもの。drawOver = その上に描く口（いまは何も描かない）
     else if (world) {
-      vignette(); R.drawHUD(F); if (R.Stealth && (st === 'play' || st === 'pause')) R.Stealth.drawHud(F);      // 潜入のステージ: ALERT / CAUTION と案内（57_stealth.js）
+      vignette(); if (st === 'play' || st === 'pause') R.Feel.edge(F); R.drawHUD(F); if (R.Stealth && (st === 'play' || st === 'pause')) R.Stealth.drawHud(F);      // 潜入のステージ: ALERT / CAUTION と案内（57_stealth.js）
       if (st === 'pause') R.drawPause(F); else if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F);
     } else if (st === 'logo') R.drawSplash(F);
     else if (st === 'title') {
@@ -168,6 +169,8 @@
     else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
     if (R.Ease && (st === 'play' || st === 'shoot') && !pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Ease.draw(F); }      // 手助けの知らせ（58_ease.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
+    F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Feel.wipe(F);      // 画面の切りかわり（57_feel.js。いちばん上に）
+    R.Bar.tick();      // 題・マップのボタン（57_title_bar.js）
     if (cv !== scr) showSoft();
   }
 
@@ -206,7 +209,8 @@
   R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };      // 確認用
   R.toTitle = toTitle;      // 外伝「このみ姫の脱出」のポーズ画面の「タイトルに戻る」から（79_hime_escape.js）
 
-  function update() {
+  function update() { advance(); R.Feel.frame(); }
+  function advance() {
     I.poll();
     if (pauseMenu()) return;
     if (R.Ease) R.Ease.frame();      // 負けると少しやさしく（58_ease.js）
@@ -221,7 +225,7 @@
     if (G.state !== 'shoot' && I.drag) { I.drag.dx = 0; I.drag.dy = 0; }      // 画面のドラッグ（00_core.js）は、シューティングの間だけ使う。会話や結果の画面でなぞった分は、ためない
     switch (G.state) {
       case 'shoot':      // シューティング。ポーズも R.Shooter の中で扱う（'pause' は 'play' へ戻るので使わない）
-        if (sh) sh.update();
+        if (sh && !R.Feel.hold(sh)) sh.update();      // hold = 当たった瞬間は、ほんの少し時を止める（57_feel.js）
         break;
       case 'logo':      // 起動時のロゴ。キーやクリックで飛ばせる
         G.t++; G.stateT++;

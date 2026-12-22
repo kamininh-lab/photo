@@ -205,6 +205,9 @@
   }
 
   // ================================================================ 区画に入る
+  // 足あと。もう一人は、16 歩うしろを付いてくる。動いたときだけ残す（2026-12-22: 立っている間も残していたので、止まるたびに、もう一人が前の子に重なって、どちらを動かしているのか見えなかった）
+  function mark() { var T = Z.trail, q = T[T.length - 1]; if (q && Math.abs(q[0] - Z.x) + Math.abs(q[1] - Z.y) < 0.4) return; T.push([Z.x, Z.y]); Z.trailT = Z.t + Z.idleT; if (T.length > 40) T.shift(); }
+  function lineUp() { Z.trail = []; for (var k = 16; k >= 0; k--) Z.trail.push([Z.x - Math.cos(Z.dir) * k * 1.15, Z.y - Math.sin(Z.dir) * k * 1.15]); Z.trailT = -99; }
   function enterArea(i, boss) {
     var A = AREAS[i];
     Z.area = i; Z.A = A; ckpt = boss ? 3 : i;
@@ -215,7 +218,7 @@
     Z.cars = A.cars.map(function (q) { return { path: q.path, pi: 1, x: q.path[0][0], y: q.path[0][1], wait: q.wait, st: 'wait', hp: 26, hitT: 0, face: 1, walk: 0, run: false }; });
     Z.loose = []; Z.bolts = []; Z.orbs = []; Z.boss = null; Z.arena = null; Z.sign = null;
     Z.foundA = 0; Z.need = A.need; Z.carStart = false; Z.inv = 60; Z.hurtT = 0; Z.stunT = 0; Z.atk = 0; Z.dashT = 0; Z.srch = 0; Z.kz = 0; Z.kzN = KZMAX; Z.kzT = 0;
-    Z.x = A.start[0]; Z.y = A.start[1]; Z.dir = i === 1 ? -PI / 2 : 0; Z.face = 1; Z.trail = [];
+    Z.x = A.start[0]; Z.y = A.start[1]; Z.dir = i === 1 ? -PI / 2 : 0; Z.face = 1; lineUp();
     Z.proc = { x: 150, y: 24, on: A.id === 'odomari', beach: false, t: 0 };      // 道の上の行列（区画に入ったときは、西の端から少し来た所）
     Z.tipT = i === 0 ? 1400 : 600;
     keep = { found: Z.found, lost: Z.lost, spotted: Z.spotted, said: cp(Z.said), shrine: Z.shrineMet, cave: Z.caveMet };
@@ -237,7 +240,7 @@
     Z.inv = 56; Z.hurtT = 16; Z.shake = 4; if (stun) Z.stunT = stun;
     if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
     var a = Math.atan2(Z.y - fy, Z.x - fx); slide(Z, Math.cos(a) * 6, Math.sin(a) * 6, 5);
-    R.snd('hurt'); burst(Z.x, Z.y - 10, 8, ['#ffffff', '#ff9ab0'], 1.2, 16);
+    R.snd('hurt'); R.Feel.hit(5, true); burst(Z.x, Z.y - 10, 8, ['#ffffff', '#ff9ab0'], 1.2, 16);
     if (Z.hp <= 0) { Z.hp = 0; Z.state = 'over'; Z.overT = 0; R.bgm(null); R.snd('boss_die'); }
     else if (Z.hp < 40) say('hurt');
     return true;
@@ -274,7 +277,7 @@
       Z.moving = Math.abs(Z.x - ox) + Math.abs(Z.y - oy) > 0.05; if (Z.moving) Z.walkA += sp;
     }
     if (Z.atk > 0) { Z.atk--; if (!Z.hitDone && Z.atk <= Z.atkLen - 4) { Z.hitDone = true; strike(); } }
-    Z.trail.push([Z.x, Z.y, Z.moving || Z.dashT > 0]); if (Z.trail.length > 40) Z.trail.shift();
+    mark();
     // 拾う（籠から出た かけら・岩の下から出た かけら）
     Z.loose.forEach(function (f) { if (!f.got && f.t > 14 && hyp(Z.x, Z.y - 4, f.x, f.y) < 12) { f.got = true; gain(f.x, f.y); } });
     Z.loose = Z.loose.filter(function (f) { f.t++; return !f.got; });
@@ -311,7 +314,7 @@
       burst(B.x, B.y - 16, 8, ['#ffffff', '#ffd890'], 1.4, 14); pop(B.x, B.y - 34, String(dmg), '#ffffff');
       if (B.st !== 'stag' && B.st !== 'thrust') slide(B, Math.cos(Z.dir) * 3, Math.sin(Z.dir) * 3, 7);
     } else if (B && B.shield && B.st !== 'down' && inArc(B.x, B.y - 10, 10)) { R.snd('guard'); burst(B.x, B.y - 16, 6, ['#ffe8a0', '#ffffff'], 1.2, 10); }
-    if (n) Z.shake = Math.max(Z.shake, 2);
+    if (n) { Z.shake = Math.max(Z.shake, 2); R.Feel.hit(who === 'kurenai' ? 4 : 2); }
   }
   // さがす: 足もとの砂・潮だまり・落ち葉をすくう
   function search() {
@@ -427,7 +430,7 @@
   // ================================================================ 隊長（浜の東の舟着き場）
   function setBoss() {
     var A = Z.A; Z.arena = A.arena.slice();
-    Z.x = 640; Z.y = 232; Z.face = 1; Z.dir = 0; Z.trail = [];
+    Z.x = 640; Z.y = 232; Z.face = 1; Z.dir = 0; lineUp();
     Z.boss = { x: 790, y: 228, hp: 330, max: 330, st: 'idle', stT: 0, face: -1, shield: false, ph: 1, n: 0, ax: 0, ay: 0, flash: 0, walk: 0, decoys: 0, sweepR: 0 };
     Z.looks = []; Z.cars.forEach(function (c) { if (c.st === 'wait' || c.st === 'walk') c.st = 'gone'; });
     Z.bolts = []; Z.loose = []; cam(true);
@@ -555,7 +558,7 @@
       if (evDone(tk, 'bow') && !Z.ev.bow) { Z.ev.bow = true; Z.bowT = 90; R.snd('musubi'); }
       var gx = Z.A.shrine.x - 18, gy = Z.A.shrine.y + 36, d = hyp(Z.x, Z.y, gx, gy);      // 社殿の前へ（ゆっくり歩く）
       Z.moving = d > 1.5;
-      if (Z.moving) { var a = Math.atan2(gy - Z.y, gx - Z.x); Z.x += Math.cos(a) * Math.min(0.9, d); Z.y += Math.sin(a) * Math.min(0.9, d); Z.walkA += 0.9; Z.dir = a; Z.face = Math.cos(a) >= 0 ? 1 : -1; Z.trail.push([Z.x, Z.y, true]); if (Z.trail.length > 40) Z.trail.shift(); }
+      if (Z.moving) { var a = Math.atan2(gy - Z.y, gx - Z.x); Z.x += Math.cos(a) * Math.min(0.9, d); Z.y += Math.sin(a) * Math.min(0.9, d); Z.walkA += 0.9; Z.dir = a; Z.face = Math.cos(a) >= 0 ? 1 : -1; mark(); }
       else { Z.face = 1; Z.dir = -PI / 2; }
     }
     else if (key === 'sata_end') {

@@ -1851,6 +1851,8 @@ ESC.slow = function () {
   ESC.ambT = (ESC.ambT || 0) - 0.1;
   if (ESC.ambT <= 0) { ESC.ambT = ESC.alert ? 1.3 : 2.6; escSfx('amb'); }
 };
+// 1280×720 のときの 1px が、いまの画面で何 px か（1920×1080 なら 1.5）。esc_size.css の --u と同じ式。カンバスに描く字と札にかける
+function escU() { return innerWidth > 1060 && innerHeight > 600 ? Math.max(1, Math.min(innerWidth, innerHeight * 1.7778) / 1280) : 1; }
 // 画面の上に重ねる表示：気づかれ具合（見張りのいる向きに、弧が伸びる）
 ESC.hud = function () {
   const cv = $('escCv'); if (!cv) return;

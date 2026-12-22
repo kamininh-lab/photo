@@ -109,10 +109,10 @@
   window.addEventListener('blur', function () { if (N.role === 'guest' && N.guest) { phys = {}; gsync(); } });
 
   // ---- 画面（ボタン・接続の手順・子の映像） ----
-  var css = '#netb{position:fixed;top:8px;right:8px;z-index:20;font:13px "DotGothic16","Yu Gothic UI",sans-serif;color:#fff;background:rgba(20,16,60,.6);border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:4px 10px;cursor:pointer}' +
+  var css = '#netb{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:20;writing-mode:vertical-rl;font:12px "DotGothic16","Yu Gothic UI",sans-serif;line-height:1.2;color:#fff;background:rgba(20,16,60,.6);border:1px solid rgba(255,255,255,.4);border-right:0;border-radius:6px 0 0 6px;padding:10px 2px;cursor:pointer}' +
     '#netb.on{background:rgba(40,120,90,.7)}#netb.bad{background:rgba(150,40,70,.75)}' +
     '#netp{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,3,14,.72)}#netp.show{display:flex}' +
-    '#netp .box{width:min(560px,92vw);max-height:92vh;overflow:auto;background:#141032;color:#eee;border:1px solid #6b5cff;border-radius:10px;padding:16px 18px;font:14px "Yu Gothic UI","Meiryo",sans-serif;line-height:1.6}' +
+    '#netp .box{box-sizing:border-box;width:min(598px,94vw);max-height:94vh;overflow:auto;background:#141032;color:#eee;border:1px solid #6b5cff;border-radius:10px;padding:16px 18px;font:14px "Yu Gothic UI","Meiryo",sans-serif;line-height:1.6}' +
     '#netp h3{margin:0 0 8px;font:bold 17px "DotGothic16","Yu Gothic UI",sans-serif;color:#ffc84a}' +
     '#netp button{font:14px "Yu Gothic UI",sans-serif;color:#fff;background:#3a2f8a;border:1px solid #8e80ff;border-radius:6px;padding:6px 12px;margin:4px 6px 4px 0;cursor:pointer}' +
     '#netp button:hover{background:#4d40b0}#netp textarea{width:100%;box-sizing:border-box;height:70px;font:11px monospace;background:#0a0820;color:#bfe;border:1px solid #554;border-radius:4px;word-break:break-all}' +
@@ -138,8 +138,8 @@
   }
   function badge() {
     var b = $('netb'); if (!b) return;
-    var st = N.state, show = N.role || G.state === 'logo' || G.state === 'title';
-    b.style.display = show ? '' : 'none';
+    var st = N.state;
+    b.style.display = N.role ? '' : 'none';      // つないでいる間だけ（題では、57_title_bar.js の列の「LAN 協力プレイ」から開く。2026-12-22。前は右上の青い月に重なっていた）
     b.className = st === 'open' ? 'on' : (st === 'lost' || st === 'failed') ? 'bad' : '';
     b.textContent = N.role === 'host' ? (st === 'open' ? '2P 接続中' : st === 'lost' || st === 'failed' ? '2P 切断' : 'LAN 協力（接続待ち）')
       : N.role === 'guest' ? (st === 'open' ? '2P として参加中' : st === 'lost' || st === 'failed' ? '親との接続が切れました' : 'LAN 協力（接続待ち）') : 'LAN 協力プレイ';
@@ -200,7 +200,7 @@
 
   window.addEventListener('DOMContentLoaded', function () {
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    var b = document.createElement('button'); b.id = 'netb'; b.type = 'button'; document.body.appendChild(b);
+    var b = document.createElement('button'); b.id = 'netb'; b.type = 'button'; b.title = '協力プレイの設定を開く'; document.body.appendChild(b);
     var p = document.createElement('div'); p.id = 'netp'; p.innerHTML = html; document.body.appendChild(p);
     var v = document.createElement('video'); v.id = 'netv'; v.autoplay = true; v.playsInline = true; $('wrap').appendChild(v);
     v.addEventListener('click', function () { v.muted = false; v.play(); });
@@ -215,4 +215,5 @@
     $('np-stop').onclick = stop;
     badge(); setInterval(badge, 500);
   });
+  R.Bar.add({ id: 'lanBtn', order: 40, label: ['LAN 協力プレイ', 'LAN 協力'], show: function () { return !N.role && R.onTitle(); }, click: function () { open(true); } });
 })();

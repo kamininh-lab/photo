@@ -81,7 +81,7 @@ function escAtlasFit() {
   MAPV.cx = (Math.max(...xs) + Math.min(...xs)) / 2;
   MAPV.cz = (Math.max(...zs) + Math.min(...zs)) / 2;
   const sc = Math.min(w / (Math.max(...xs) - Math.min(...xs) + 33), h / (Math.max(...zs) - Math.min(...zs) + 35));
-  MAPV.zoom = clamp(Math.min(13, sc) / escAtlasScale(w, h), 1, 3.5);
+  MAPV.zoom = clamp(Math.min(13 * escU(), sc) / escAtlasScale(w, h), 1, 3.5);
 }
 function escAtlasInit() {
   const side = $('mapside'), cv = $('mapcv'), floors = $('floors'), close = $('mapClose');
@@ -164,8 +164,9 @@ function escAtlasSide() {
 // 画面上の座標とドラッグ・ピンチで使う倍率は CSS ピクセルでそろえる。
 function escAtlasDraw(cv, W, H) {
   if (!W || !H || !ESC_ATLAS.here) return;
-  const a = ESC_ATLAS, g = cv.getContext('2d'), fl = ST.mapFloor;
-  const sc = MAPV.sc = escAtlasScale(W, H) * MAPV.zoom;
+  const a = ESC_ATLAS, g = cv.getContext('2d'), fl = ST.mapFloor, u = escU();
+  MAPV.sc = escAtlasScale(W, H) * MAPV.zoom;
+  const sc = MAPV.sc / u; W /= u; H /= u;      // 絵は 1280×720 の寸法で描き、画面の大きさに合わせて広げる（字・印・線も同じ倍率）
   if (MAPV.zoom === 1) { MAPV.cx = 72.5; MAPV.cz = 45; }
   MAPV.cx = clamp(MAPV.cx, -5, 150);
   MAPV.cz = clamp(MAPV.cz, -29.5, 119.5);
@@ -177,7 +178,7 @@ function escAtlasDraw(cv, W, H) {
     g.fillStyle = fill; g.fillRect(x,y,w,h);
     g.strokeStyle = stroke; g.strokeRect(x,y,w,h);
   };
-  g.save();
+  g.save(); g.scale(u,u);
   const grad = g.createRadialGradient(W*.5, H*.48, 0, W*.5, H*.48, Math.max(W,H)*.67);
   grad.addColorStop(0, '#1b2a32'); grad.addColorStop(1, '#0b1018');
   g.fillStyle = grad; g.fillRect(0,0,W,H);
@@ -203,7 +204,7 @@ function escAtlasDraw(cv, W, H) {
     const outside = isOut(r);
     if (outside && fl !== 1 || x < -100 || y < -100 || x > W + 100 || y > H + 100) continue;
     const label = ESC.name(r.name);
-    const fs = Math.round(clamp(Math.min(Math.max(w,h)/(label.length+.5), Math.min(w,h)*.65), 10.5, outside ? 15 : 13));
+    const fs = Math.round(clamp(Math.min(Math.max(w,h)/(label.length+.5), Math.min(w,h)*.65), 10.5, outside ? 16 : 14));
     if (Math.min(w,h) < fs + 2) continue;
     g.font = fs+'px "Yu Gothic UI",Meiryo,sans-serif';
     const width = g.measureText(label).width;
@@ -246,7 +247,7 @@ function escAtlasDraw(cv, W, H) {
         g.beginPath(); g.arc(x,y,4,0,Math.PI*2); g.fillStyle = aqua; g.fill();
         g.fillStyle = ink; g.fillRect(bx,by,54,24);
         g.strokeStyle = aqua; g.lineWidth = 1; g.strokeRect(bx,by,54,24);
-        g.fillStyle = aqua; g.font = 'bold 12px sans-serif';
+        g.fillStyle = aqua; g.font = 'bold 14px sans-serif';
         g.fillText((seg.next > fl ? '↑ ' : '↓ ') + seg.next + '階',bx+27,by+12);
       }
     }
@@ -280,14 +281,14 @@ function escAtlasDraw(cv, W, H) {
     g.beginPath(); g.moveTo(0,-20); g.lineTo(4,0); g.lineTo(-4,0); g.closePath();
     g.fillStyle = i ? '#948466' : gold; g.fill(); g.rotate(Math.PI/2);
   }
-  g.fillStyle = gold; g.font = 'bold 11px Georgia,serif'; g.fillText('N',0,-26);
+  g.fillStyle = gold; g.font = 'bold 13.4px Georgia,serif'; g.fillText('N',0,-27);
   g.restore();
   g.fillStyle = '#111820e6'; g.fillRect(10,10,56,26);
   g.fillStyle = gold; g.font = 'bold 14px "Yu Mincho",serif'; g.fillText(fl+' 階',38,23);
   const m = sc < 4 ? 20 : sc < 9 ? 10 : sc < 20 ? 5 : 2;
   const x = W-18-m*sc;
   g.fillStyle = '#0e141be6'; g.fillRect(x-8,H-35,m*sc+16,30);
-  g.fillStyle = '#d8c9a7'; g.font = '11px sans-serif'; g.fillText(m+' m',x+m*sc/2,H-24);
+  g.fillStyle = '#d8c9a7'; g.font = '13.4px sans-serif'; g.fillText(m+' m',x+m*sc/2,H-25);
   g.fillRect(x,H-14,m*sc,1); g.fillRect(x,H-17,1,5); g.fillRect(x+m*sc,H-17,1,5);
   g.restore();
 }
