@@ -233,7 +233,7 @@
   // ================================================================ 主人公
   function hurt(dmg, fx, fy, stun) {
     if (Z.inv > 0 || Z.dashT > 0 || Z.state === 'over' || Z.state === 'goal') return false;
-    if (!god) Z.hp -= dmg;
+    dmg = R.Ease.dmg(dmg); if (!god) Z.hp -= dmg;
     Z.inv = 56; Z.hurtT = 16; Z.shake = 4; if (stun) Z.stunT = stun;
     if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
     var a = Math.atan2(Z.y - fy, Z.x - fx); slide(Z, Math.cos(a) * 6, Math.sin(a) * 6, 5);
@@ -595,6 +595,7 @@
   R.Sata = {
     ckText: 'ENTER でこの区画の はじめから',
     pad: 'sata',      // タッチ: 十字（▲ つき）・斬る・さがす・かざす・ダッシュ・交代（90_main.js・template.html の #touch.sata）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'sata'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -643,6 +644,7 @@
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
       god: function (v) { god = !!v; },
+      hurt: function (n) { if (Z) { Z.inv = 0; Z.dashT = 0; hurt(n, Z.x - 1, Z.y); } },
       area: function (i) { if (Z) { Z.state = 'play'; startPlay(Math.min(i, 2), i >= 3, false); } },
       boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },
       hp: function (v) { if (Z) Z.hp = v; },

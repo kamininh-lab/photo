@@ -116,11 +116,11 @@
       var dx = p.x - e.x, adx = Math.abs(dx), near = Math.abs(p.y - e.y) < 30;
       if (adx < 14 && near && !p.hidden) d = 1;      // ぶつかった
       if (d >= 0) {
-        var rate = (d < 50 ? 2.6 : 2.6 - (d - 50) / (len - 50) * 1.6) * (p.sneak ? 0.6 : 1) * (s.alert === 1 ? 1.4 : 1);
+        var rate = (d < 50 ? 2.6 : 2.6 - (d - 50) / (len - 50) * 1.6) * (p.sneak ? 0.6 : 1) * (s.alert === 1 ? 1.4 : 1) * R.Ease.k();
         e.sus = Math.min(100, e.sus + rate); e.lastX = p.x; e.seenT = 0;
       } else {
         var noisy = !p.sneak && p.ground && Math.abs(p.vx) > 0.9 && adx < 56 && near;      // 走る足音
-        if (noisy) { e.sus = Math.min(99, e.sus + 1.4); e.lastX = p.x; if (e.sus > 24) e.face = dx > 0 ? 1 : -1; }
+        if (noisy) { e.sus = Math.min(99, e.sus + 1.4 * R.Ease.k()); e.lastX = p.x; if (e.sus > 24) e.face = dx > 0 ? 1 : -1; }
         else e.sus = Math.max(0, e.sus - 0.35);
         e.seenT++;
       }
@@ -157,7 +157,7 @@
         var cx = e.x + (e.beamX - e.x) * u, hw = 3 + 17 * u;
         if (Math.abs(T[i][0] - cx) < hw + 3) hit = true;
       }
-      if (hit) { e.sus = Math.min(100, e.sus + 3.4 * (p.sneak ? 0.7 : 1)); e.lastX = p.x; } else e.sus = Math.max(0, e.sus - 0.5);
+      if (hit) { e.sus = Math.min(100, e.sus + 3.4 * (p.sneak ? 0.7 : 1) * R.Ease.k()); e.lastX = p.x; } else e.sus = Math.max(0, e.sus - 0.5);
       if (e.sus >= 35 && !e.q) { e.q = true; mark(e, '？', '#ffd36a'); R.snd('select'); }
       if (e.sus < 12) e.q = false;
       if (e.sus >= 100) { alarm(e, 'サーチライトに見つかった！'); return false; }
@@ -185,7 +185,7 @@
       s.cams.forEach(function (c) {
         c.t++;
         if (s.alert === 2) return;
-        if (sees(c.x, c.y, camAng(c), CAM_LEN, CAM_HALF) >= 0) c.sus += 2.8; else c.sus = Math.max(0, c.sus - 0.6);
+        if (sees(c.x, c.y, camAng(c), CAM_LEN, CAM_HALF) >= 0) c.sus += 2.8 * R.Ease.k(); else c.sus = Math.max(0, c.sus - 0.6);
         if (c.sus >= 35 && !c.q) { c.q = true; X.text(c.x, c.y - 8, '？', '#ffd36a', true); R.snd('select'); }
         if (c.sus < 12) c.q = false;
         if (c.sus >= 100) { c.sus = 0; c.q = false; alarm(null, '監視カメラに見つかった！'); }

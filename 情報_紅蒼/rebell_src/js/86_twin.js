@@ -348,7 +348,7 @@
   function hurtP(p, dmg, fx, fy) {
     var dx, dy, d, q;
     if (god || p.inv > 0 || p.down || Z.state !== 'play') return;
-    p.hp -= dmg; p.inv = 50; Z.shake = 4; R.snd('hurt'); if (G.stg) { G.stg.hurts++; G.stg.dmg += dmg; }
+    dmg = R.Ease.dmg(dmg); p.hp -= dmg; p.inv = 50; Z.shake = 4; R.snd('hurt'); if (G.stg) { G.stg.hurts++; G.stg.dmg += dmg; }
     dx = p.x - fx; dy = p.y - fy; d = Math.sqrt(dx * dx + dy * dy) || 1; p.kx = dx / d * 2.6; p.ky = dy / d * 2.6;
     if (p.hp > 0) return;
     p.hp = 0; p.down = true; p.rev = 0; p.pray = 0; q = other(p);
@@ -749,6 +749,7 @@
     hudOnResult: true,      // クリアのとき、巻物の絵の上を黒く塗る（86_twin_draw.js の hud。遊んでいる間の表示は、そこで外す）
     ckText: 'ENTER でこの段から再開',
     pad: 'twin',      // タッチでは、Ⅱ だけ出す（画面の左半分・右半分が、そのままスティックになる。template.html の #touch.twin）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'twin'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -797,6 +798,7 @@
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
       god: function (v) { god = !!v; },
+      hurt: function (n, i) { if (Z) { var p = Z.P[i || 0]; p.inv = 0; hurtP(p, n, p.x - 1, p.y); } },
       act: function (i) { if (Z) startAct(i, false); },
       kill: function () { if (Z) Z.en.slice().forEach(function (e) { hurtE(e, 9999, 'all'); }); },
       boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },

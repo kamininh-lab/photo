@@ -103,7 +103,7 @@
   function actOf(i) { return i >= ACTS[2] ? 2 : i >= ACTS[1] ? 1 : 0; }
   function E() { return 30 / (BPM[Z.song] || 112); }      // 8 分音符の長さ（秒）
   function now() { return Z.clk - ADJ / 1000; }
-  function win() { return Z.song === 'uta_kyu' ? 0.115 : 0.13; }      // 「可」までの幅（秒）
+  function win() { return (Z.song === 'uta_kyu' ? 0.115 : 0.13) * (1 + 0.1 * R.Ease.level()); }      // 「可」までの幅（秒）
   function newZ() {
     return { t: 0, idleT: 0, state: 'ready', paused: false, pre: false, song: 'uta_jo', clk: 0, src: 'f', ri: 0, act: 0, rd: null, cardT: 0, res: null, seq: 0,
       tide: 0, tideV: 0, star: 0, combo: 0, maxCombo: 0, cnt: { ryo: 0, ka: 0, miss: 0 }, fails: 0, miss: 0, first: 0, wishes: 0, qi: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tried: {},
@@ -150,7 +150,7 @@
     var p = G.pl, list = L === 2 ? [['kurenai', 0.6], ['aoi', 0.6]] : [[L ? 'aoi' : 'kurenai', 1]];
     list.forEach(function (q) {
       var w = alive(q[0]) ? q[0] : other(q[0]), c = p.chars[w]; if (c.down) return;
-      c.hp -= Math.max(1, Math.round(c.max * 0.035 * k * q[1])); Z.hero[w].hurt = 14;
+      c.hp -= Math.max(1, Math.round(c.max * 0.035 * k * q[1] * R.Ease.k())); Z.hero[w].hurt = 14;
       if (c.hp <= 0) { c.hp = 0; c.down = true; }
     });
     Z.flash = 0.35; Z.shake = Math.max(Z.shake, 3);
@@ -225,7 +225,7 @@
     } else {
       rd.star = 0; Z.fails++; Z.kado.pose = 'counter'; Z.kado.pt = 0; R.snd('uta_curse'); Z.shake = 7;
       banner(def.kind === 'ju' ? (rd.ans < 0 ? '結びを、返せなかった' : '結びを、まちがえた') : '受けきれなかった……', '#ff8aa8', 100, 'lose');
-      if (!god) ['kurenai', 'aoi'].forEach(function (k) { var c = G.pl.chars[k]; if (c.down) return; c.hp = Math.max(1, c.hp - Math.round(c.max * (def.kind === 'ju' ? 0.1 : 0.08))); Z.hero[k].hurt = 24; });
+      if (!god) ['kurenai', 'aoi'].forEach(function (k) { var c = G.pl.chars[k]; if (c.down) return; c.hp = Math.max(1, c.hp - Math.round(c.max * (def.kind === 'ju' ? 0.1 : 0.08) * R.Ease.k())); Z.hero[k].hurt = 24; });
       Z.flash = 0.5; ['himari', 'leona'].forEach(function (k) { pose(k, 'surprise', 80); });
       if (def.kind === 'ju') { Z.why = [def.who, rd.q.why]; say(def.who, rd.q.why, 260); Z.qi[rd.i]++; }
     }
@@ -328,7 +328,7 @@
     } else if (Z.state === 'flood') {
       Z.seq++; Z.tide = TIDE_MAX; Z.gateOn = true;
       if (Z.seq === 80) Z.fadeTo = 1;
-      if (Z.seq >= 120) { Z.miss++; if (keep) keep.miss = Z.miss; heal(0.6, true); load(ckpt); Z.fadeTo = 0; startAct(ckpt, true); }
+      if (Z.seq >= 120) { R.Ease.lost(); Z.miss++; if (keep) keep.miss = Z.miss; heal(0.6, true); load(ckpt); Z.fadeTo = 0; startAct(ckpt, true); }
     } else if (Z.state === 'finish') {      // 十番を取った → 紅蒼交錯 → 余韻（2026-12-16。YO のコマで進む。絵は 85_uta_draw.js の yoin）
       Z.seq++;
       if (Z.seq === 20) { banner('紅蒼交錯', '#ffffff', 100); R.snd('cross'); Z.white = 0.7; Z.shake = 8; Z.hero.kurenai.atk = 20; Z.hero.aoi.atk = 20; }
@@ -369,6 +369,7 @@
   R.Uta = {
     ckText: 'ENTER でこの幕から再開',
     pad: 'uta',      // タッチでは「紅」「蒼」「願い」と、薬・Ⅱ だけ出す（90_main.js・template.html の #touch.uta）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'uta'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {

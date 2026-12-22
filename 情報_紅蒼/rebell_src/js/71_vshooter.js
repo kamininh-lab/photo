@@ -350,7 +350,7 @@
   function hurtPlayer() {
     if (Z.inv > 0 || Z.crossT > 0 || (R.VShooter.debug && R.VShooter.debug.god)) return;
     var p = G.pl, c = front();
-    c.hp = Math.max(0, c.hp - Math.ceil(c.max * 0.25)); Z.hits++; if (G.stg) { G.stg.hurts++; G.stg.dmg = (G.stg.dmg || 0) + 1; }
+    c.hp = Math.max(0, c.hp - R.Ease.dmg(Math.ceil(c.max * 0.25))); Z.hits++; if (G.stg) { G.stg.hurts++; G.stg.dmg = (G.stg.dmg || 0) + 1; }
     Z.inv = 110; Z.eb = Z.eb.filter(function (b) { return Math.hypot(b.x - Z.x, b.y - Z.y) > 40; });
     Z.power = Math.max(Math.min(Z.power, 2), Z.power - 1); Z.shake = 8; Z.chain = 0;
     R.snd('hurt'); ev('hurt', { x: Z.x, y: Z.y });
@@ -639,7 +639,8 @@
   var active = false;
   R.VShooter = {
     hudOnResult: true,      // 縦長の戦場の左右の板は、結果の画面でも残す（90_main.js）
-    debug: { god: false, z: function () { return Z; }, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
+    debug: { god: false, hurt: function () { if (Z && Z.state === 'play') { Z.inv = 0; Z.crossT = 0; hurtPlayer(); } }, z: function () { return Z; }, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return active && !!G.S && G.S.shooter === 'v'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {

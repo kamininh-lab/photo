@@ -485,6 +485,7 @@
     // 紅は大鎌を振っている間、攻撃を受けてもひるまない（ダメージは 7 割）
     var armor = p.who === 'kurenai' && p.st === 'attack' && !p.atk.dive && p.stT <= p.atk.h1 + 2;
     if (armor) dmg *= 0.7;
+    dmg = R.Ease.dmg(dmg);      // 手助け（58_ease.js）
     c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55; p.battleT = 150; p.rhythm = 0; p.rhythmT = 0;      // やられると、リズムは途切れる
     p.counterT = 0; styleAdd(armor ? -50 : -130); if (G.stg) { G.stg.dmg += dmg; G.stg.hurts++; }      // スタイルランクも大きく下がる
     text(p.x, p.y - 36, '-' + Math.round(dmg), '#ff5a6a');
@@ -1273,12 +1274,13 @@
       }
       p.jumps = 0; p.coyote = 6; p.airAtk = 0; p.airDashed = 0; p.airShot = 0; p.rose = false;
       if (groundAt(p.x - 10) && groundAt(p.x + 10) && p.y < GY + 2) p.safeX = p.x;
+      if (R.Ease.level() && steadyAt(p)) p.steady = { x: p.x, y: p.y };
       if ((G.S.dun || G.S.deep) && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
     }
     else if (p.coyote > 0) p.coyote--;
     if (p.flipT > 0 && p.flipT % 4 === 0) ghost(p, 9);
     // ステージから落ちたら、その場でゲームオーバー（つづきは、最後に記録した端末から）。縦のステージでは、画面の下へ消えたら
-    if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > deathY(p.x)) && G.state === 'play' && !G.bossDefeated && !(G.S.sky && skyRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
+    if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > deathY(p.x)) && G.state === 'play' && !G.bossDefeated && !(G.S.sky ? skyRescue(p) : easeRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
       p.vx = 0; p.vy = 0; p.st = 'free'; p.flipT = 0; G.combo = 0; G.cross = null;
       toast('落下…', '#ff9db8'); R.snd('hurt');
       G.state = 'gameover'; G.stateT = 0; R.bgm('gameover');
@@ -1288,8 +1290,8 @@
   //   画面は止まらずに進むので、撃ち落とされるたびにゲームオーバーでは厳しすぎるため。HP が足りないとき・戻せる足場がないときは false（ふつうに落下）
   var RESCUE_DMG = 20;
   function skyRescue(p) {
-    var c = p.chars[p.who], P = G.plats || [], best = null, bs = 1e9, i, s, sx, sy, sc;
-    if (c.hp <= RESCUE_DMG || G.bossDefeated) return false;
+    var c = p.chars[p.who], P = G.plats || [], best = null, bs = 1e9, i, s, sx, sy, sc, dmg = R.Ease.dmg(RESCUE_DMG);
+    if (c.hp <= dmg || G.bossDefeated) return false;
     for (i = 0; i < P.length; i++) {
       s = P[i]; if (s.gone || s.w < 30 || (s.x === G.S.goal[0] && s.y === G.S.goal[1])) continue;      // ゴールのデッキへは運ばない
       sx = s.x + Math.min(s.w / 2, 24); sy = s.y + G.cam.y;
@@ -1298,11 +1300,34 @@
       if (sc < bs) { bs = sc; best = s; }
     }
     if (!best) return false;
-    c.hp -= RESCUE_DMG; p.hurtFlash = 8; p.hurtFaceT = 55;
+    c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55;
     p.x = best.x + Math.min(best.w / 2, 24); p.y = best.y; p.vx = 0; p.vy = 0; if (!G.cross) p.st = 'free'; p.ground = true; p.inv = 100; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null;
-    text(p.x, p.y - 40, '-' + RESCUE_DMG, '#ff5a6a');
+    text(p.x, p.y - 40, '-' + dmg, '#ff5a6a');
     fx({ type: 'ring', x: p.x, y: p.y - MID, life: 24, r: 46, col: '#ffd36a' }); burst(p.x, p.y - MID, 14, ['#ffd36a', '#7af3ff', '#ffffff'], 2.6, 26);
     toast('四角のドローンが拾い上げた！', '#ffd36a'); R.snd('switch'); shake(3);
+    return true;
+  }
+  // 負けると少しやさしく（58_ease.js）: 同じ所で何度も負けているときだけ、落ちても、相棒が手前の足場へ引き上げる（回数は手助けの数まで。体力を 20 まで使う）
+  //   手前 = 最後に立っていた、動かない・くずれない足場（p.steady）。縦のステージで、もう画面の下なら、落ちた所に近い、見えている足場
+  function steadyAt(p) {
+    function on(L) { for (var i = 0; i < (L || []).length; i++) if (!(L[i].gone > 0) && Math.abs(L[i].y - p.y) < 2 && p.x > L[i].x + 8 && p.x < L[i].x + L[i].w - 8) return true; return false; }
+    return (!G.S.dun && !G.S.deep && Math.abs(p.y - GY) < 2 && groundAt(p.x - 12) && groundAt(p.x + 12)) || on(G.S.platRects) || on(G.S.solids) || on(G.S.blockRects);
+  }
+  function easeRescue(p) {
+    var c = p.chars[p.who], o = p.who === 'kurenai' ? 'aoi' : 'kurenai', dmg = R.Ease.dmg(RESCUE_DMG), q = p.steady, n, bs = 1e9, i, s, sx, sy, sc, L;
+    if (!R.Ease.rescues() || c.hp <= dmg || G.bossDefeated || !q) return false;
+    if (G.S.vertical && !(q.y + G.cam.y > 50 && q.y + G.cam.y < R.H - 24)) {
+      for (q = null, L = G.S.platRects || [], i = 0; i < L.length; i++) {
+        s = L[i]; sy = s.y + G.cam.y; if (s.gone > 0 || s.w < 24 || sy < 70 || sy > R.H - 30) continue;
+        sx = clamp(p.x, s.x + 12, s.x + s.w - 12); sc = Math.abs(sx - p.x) + Math.abs(sy - 200) * 0.6; if (sc < bs) { bs = sc; q = { x: sx, y: s.y }; }
+      }
+      if (!q) return false;
+    }
+    R.Ease.useRescue(); n = R.Ease.rescues();
+    c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55; if (G.stg) { G.stg.dmg += dmg; G.stg.hurts++; } G.combo = 0;
+    p.x = q.x; p.y = q.y; p.vx = 0; p.vy = 0; if (!G.cross) p.st = 'free'; p.atk = null; p.ground = true; p.inv = 110; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; p.entry = false;
+    text(p.x, p.y - 40, '-' + dmg, '#ff5a6a'); fx({ type: 'ring', x: p.x, y: p.y - MID, life: 24, r: 46, col: '#9dffb0' }); burst(p.x, p.y - MID, 14, ['#9dffb0', '#7af3ff', '#ffffff'], 2.6, 26);
+    toast((G.S.solo || p.chars[o].down ? 'ぎりぎりで、ふちに手がとどいた！' : R.NAMES[o] + 'が、引き上げてくれた！') + (n ? '（あと ' + n + ' 回）' : '（次は、落ちたら終わり）'), '#9dffb0'); R.snd('switch'); shake(3);
     return true;
   }
   function onPlat(p) { var P = G.plats || G.S.platRects; for (var i = 0; i < P.length; i++) if (!P[i].gone && Math.abs(p.y - P[i].y) < 1 && p.x > P[i].x - 6 && p.x < P[i].x + P[i].w + 6) return true; return false; }
@@ -1635,6 +1660,7 @@
     if (p) soloSetup(p, S);
     if (!fromCheckpoint || !G.stg || G.stg.stage !== idx) G.stg = { stage: idx, time: 0, combo: 0, dmg: 0, hurts: 0, best: 0, retry: 0 };      // このステージだけの成績（クリアの評価に使う）
     else G.stg.retry++;
+    if (!fromCheckpoint && R.Ease) R.Ease.reset();
     if (!fromCheckpoint) { G.midDone = false; G.midMet = false; G.midHint = null; G.tHint = {}; G.idaMet = false; G.idaHint = null; G.dragonMet = false; G.dragonRageMet = false; }
     if (!fromCheckpoint) { G.guardMet = false; G.makoMet = false; G.kcapMet = false; G.kcapHint = null; G.nomaMet = false; G.nomaHint = null; }
     G.mako = null;      // 助っ人の大森（36_mako.js）は、龍が真の力を解き放つたびに駆けつける
@@ -1666,7 +1692,7 @@
         G.enemies = G.enemies.filter(function (e) { return e.x > sx + 200; });
       }
     } else { G.respawn = { x: sx, y: sy, stage: idx }; }
-    p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.st = 'free'; p.inv = 60; p.face = 1; p.safeX = sx; p.ground = true; p.slammed = false; p.entry = false; p.flipT = 0; p.landT = 0; p.skidT = 0; p.airAtk = 0; p.airDashed = 0; p.landAnim = null; p.battleT = 0; p.angerT = 0; p.hurtFaceT = 0; p.joyT = 0; p.mood = null; p.idleT = 0; p.rhythm = 0; p.rhythmT = 0; p.running = false; p.stopT = 0;
+    p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.st = 'free'; p.inv = 60; p.face = 1; p.safeX = sx; p.steady = { x: sx, y: sy }; p.ground = true; p.slammed = false; p.entry = false; p.flipT = 0; p.landT = 0; p.skidT = 0; p.airAtk = 0; p.airDashed = 0; p.landAnim = null; p.battleT = 0; p.angerT = 0; p.hurtFaceT = 0; p.joyT = 0; p.mood = null; p.idleT = 0; p.rhythm = 0; p.rhythmT = 0; p.running = false; p.stopT = 0;
     G.cam.x = clamp(sx - 180, 0, S.len - R.W); G.cam.y = S.vertical ? towerCam(sy) : 0;
     if (S.sky) { G.cam.x = clamp(sx - 110, 0, S.path[S.path.length - 1][0]); G.cam.y = skyY(G.cam.x); G.skyWait = 100; }      // 空のステージ: 始めてしばらくは、画面を止めておく
     G.goalT = 0;

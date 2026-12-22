@@ -166,6 +166,7 @@
     else if (st === 'ending') R.drawEnding(F);
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
     else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
+    if (R.Ease && (st === 'play' || st === 'shoot') && !pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Ease.draw(F); }      // 手助けの知らせ（58_ease.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
     if (cv !== scr) showSoft();
   }
@@ -208,6 +209,7 @@
   function update() {
     I.poll();
     if (pauseMenu()) return;
+    if (R.Ease) R.Ease.frame();      // 負けると少しやさしく（58_ease.js）
     var gs = G.state; if (R.setSkin) R.setSkin(G.S && G.S.solo && (gs === 'play' || gs === 'pause' || gs === 'talk' || gs === 'clear' || gs === 'gameover'));      // 外伝のあいだだけ、紅の絵を騎士の黒瀬に（20_chars.js）
     var ok = I.hit.ok || I.hit.jump || I.hit.attack;
     if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }

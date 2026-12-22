@@ -251,7 +251,7 @@
     return los(g.x, g.y, x, y) ? 1 - d / range * 0.75 : 0;
   }
   function sight(g) { return Z.state === 'play' ? see(g, Z.x, Z.y, Z.hidden, Z.sneak) : 0; }
-  function susRate(g, v) { return (0.9 + v * v * 4.5) * (Z.caution > 0 ? 1.4 : 1) * (g.kind === 'heavy' ? 1.15 : 1); }      // 見えている強さ → ゲージのたまる速さ（1 コマ。100 で見つかる）
+  function susRate(g, v) { return (0.9 + v * v * 4.5) * (Z.caution > 0 ? 1.4 : 1) * (g.kind === 'heavy' ? 1.15 : 1) * R.Ease.k(); }      // 見えている強さ → ゲージのたまる速さ（1 コマ。100 で見つかる）
   function mark(g, s, c, t) { g.mark = { s: s, c: c }; g.markT = t || 50; }
   function gsay(g, s, force) { if (!force && g.vo && g.vo.t > 40) return; g.vo = { s: s, t: 120 }; }      // 見張りのひとりごと（頭の上に出る）
   var CHAT = ['ピピッ……異常なし。', '巡回、続行。', '……港、異常なし。', '持ち場、確認。'];
@@ -583,7 +583,7 @@
       c.dir = c.base + Math.sin(Z.t * 0.018 + c.i * 2.3) * c.amp;
       var dx = Z.x - c.x, dy = Z.y - c.y, d = Math.hypot(dx, dy);
       var see = Z.state === 'play' && !Z.hidden && !R.TopDown.debug.blind && d < 104 && Math.abs(angDiff(Math.atan2(dy, dx), c.dir)) < 0.4 && !inSmoke(Z.x, Z.y) && los(c.x, c.y, Z.x, Z.y);
-      if (see) { c.sus += Z.sneak ? 2 : 3.2; if (Z.grace > 0) c.sus = Math.min(c.sus, 30); if (c.sus >= 45) caught(c, 'cam'); }
+      if (see) { c.sus += (Z.sneak ? 2 : 3.2) * R.Ease.k(); if (Z.grace > 0) c.sus = Math.min(c.sus, 30); if (c.sus >= 45) caught(c, 'cam'); }
       else c.sus = Math.max(0, c.sus - 1.5);
     });
     if (Z.state !== 'play') return;
@@ -603,7 +603,7 @@
       if (Z.state !== 'play') return;
       var ex = (Z.x - L.x) / L.r, ey = (Z.y - L.y) / (L.r * 0.8);
       if (ex * ex + ey * ey < 1 && !Z.hidden && !inSmoke(Z.x, Z.y) && !R.TopDown.debug.blind) {
-        L.sus += 3.5; if (Z.grace > 0) L.sus = Math.min(L.sus, 30);
+        L.sus += 3.5 * R.Ease.k(); if (Z.grace > 0) L.sus = Math.min(L.sus, 30);
         if (L.sus >= 45) caught({ x: L.x, y: L.y }, 'light');
         once('light', 'aoi', '探照灯……！　照らされたら終わり。物陰で、通りすぎるのを待とう。', 130);
       } else L.sus = Math.max(0, L.sus - 2);
@@ -1049,6 +1049,7 @@
     ckText: 'ENTER でチェックポイントから再開',      // ゲームオーバーの画面の案内（60_hud.js）
     overInfo: function (g, a) { overInfo(g, a); },      // ゲームオーバーの画面の下に出す、見つかった理由とヒント（60_hud.js の R.drawGameOver が呼ぶ）
     pad: true,      // タッチでは、十字のボタン（▲ つき）と攻撃などのボタンを出す（90_main.js・template.html の #touch.top）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'top'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {

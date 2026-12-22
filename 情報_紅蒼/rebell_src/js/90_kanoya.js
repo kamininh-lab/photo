@@ -203,7 +203,7 @@
     Z.foes = b.foes.map(function (k, n) { return mkFoe(k, n, b); });
     // 同じ戦いで負けるたびに、敵の力と体力を少しずつ下げる（攻撃は 1 回 8%・最大 32%、体力は 1 回 5%・最大 20%）。何度も負けて先へ進めなくならないように（私の判断）
     var lost = Z.lossBi === i ? Z.loss || 0 : 0;
-    if (lost) Z.foes.forEach(function (e) { if (e.deco) return; e.atk = Math.round(e.atk * Math.max(0.68, 1 - 0.08 * lost)); e.max = e.hp = Math.round(e.hp * Math.max(0.8, 1 - 0.05 * lost)); });
+    if (lost) Z.foes.forEach(function (e) { if (e.deco) return; e.max = e.hp = Math.round(e.hp * Math.max(0.8, 1 - 0.05 * lost)); });
     Z.veil = 0; Z.drops = 3; Z.anim = null; Z.menu = null; Z.cur = null; Z.msg = null; Z.fx = []; Z.pops = [];
     Z.party.forEach(function (p) { p.t = 100 / p.spd * (0.35 + rng() * 0.3); });
     Z.foes.forEach(function (e) { e.t = 100 / e.spd * (0.6 + rng() * 0.4); e.intent = pickIntent(e); e.itg = previewTarget(e); });
@@ -416,7 +416,7 @@
     if (d.hp <= 0) killFoe(d);
   }
   function hurtPal(d, v, src) {
-    if (R.Kanoya.debug.god) v = 0;
+    if (R.Kanoya.debug.god) v = 0; else v = R.Ease.dmg(v);
     d.hp -= v; d.hurtT = 14; d.flash = 6; Z.hurts++; Z.shake = Math.max(Z.shake, 3);
     pop(v, d.x + (rng() - 0.5) * 12, d.y - 46, '#ff9ab0'); addCross(3);
     if (G.stg) G.stg.hurts = (G.stg.hurts || 0) + 1;
@@ -635,6 +635,7 @@
   R.Kanoya = {
     pad: 'kanoya',      // タッチ: 十字で選ぶ・「攻撃」= 決定・「特技」= もどる（template.html の #touch.kanoya。90_main.js の tkd 16）
     ckText: 'ENTER で、この戦いのはじめから',
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'kanoya'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -682,7 +683,7 @@
         drops: Z.drops, cross: Z.cross, veil: Z.veil, turns: Z.turns, breaks: Z.breaks, justN: Z.justN, jgN: Z.jgN, kos: Z.kos, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, win: function () { if (!Z) return; Z.foes.forEach(function (e) { if (!e.dead) killFoe(e); }); Z.anim = null; checkEnd(); }, battle: function (i) { if (!Z) return; ckpt = i; beginBattle(i); } },
+    debug: { god: false, hurt: function (n) { if (!Z || !alivePals().length) return; alivePals().forEach(function (d) { hurtPal(d, n); }); checkEnd(); }, win: function () { if (!Z) return; Z.foes.forEach(function (e) { if (!e.dead) killFoe(e); }); Z.anim = null; checkEnd(); }, battle: function (i) { if (!Z) return; ckpt = i; beginBattle(i); } },
     core: { z: function () { return Z; }, SK: SK, ET: ET, EA: EA, BT: BT, PB: PB, EL: EL, SAY: SAY, ATK: ATK, slotOf: slotOf, MOVES: MOVES, JW: JW, order: order, aliveFoes: aliveFoes, alivePals: alivePals, crossReady: crossReady }
   };
 

@@ -197,7 +197,7 @@
   // ================================================================ 舟
   function hurt(dmg, slow, why) {
     if (Z.inv > 0 || Z.state === 'over' || Z.state === 'goal') return false;
-    if (!god) Z.hp -= dmg;
+    dmg = R.Ease.dmg(dmg); if (!god) Z.hp -= dmg;
     Z.inv = 50; Z.hurtT = 16; Z.shake = 5; Z.vx *= slow === undefined ? 0.4 : slow; Z.hits++;
     if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
     R.snd('hurt'); burst(Z.x + 8, Z.y, 12, FOAM, 1.6, 18); if (why) pop(Z.x, Z.y - 26, why, '#ff9ab0');
@@ -338,7 +338,7 @@
     });
     // 荷の いかだ との間（画素）。いかだは、流れより少し速い。近づくと、いかだも少し急ぐ（150 より近くへは、寄れない）
     var raftV = S.cur + 0.32 + (Z.gap < 230 ? (230 - Z.gap) / 80 * 0.7 : 0);
-    Z.gap = clamp(Z.gap + raftV - Z.vx, 150, 1300);
+    Z.gap = clamp(Z.gap + (raftV > Z.vx ? (raftV - Z.vx) * R.Ease.chase() : raftV - Z.vx), 150, 1300);      // 手助け（58_ease.js）: 荷に引きはなされる速さ
     Z.raftOn = Z.gap < 380; Z.raftY += (laneAt(Z.x + Z.gap) - Z.raftY) * 0.06;
     if (Z.raftOn) say('near');
     if (Z.gap > 820) { if (++Z.farT % 240 === 1) say('far', true); } else Z.farT = 0;
@@ -504,6 +504,7 @@
   R.Ogawa = {
     ckText: 'ENTER でこの区間の はじめから',
     pad: 'ogawa',      // タッチ: 十字（▲ つき）・斬る・かざす・ひとこぎ・交代（90_main.js・template.html の #touch.ogawa）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'ogawa'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -551,6 +552,7 @@
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
       god: function (v) { god = !!v; },
+      hurt: function (n) { if (Z) { Z.inv = 0; hurt(n, 1); } },
       sec: function (i) { if (Z) { Z.state = 'play'; startPlay(i, false); } },
       warp: function (x) { if (Z) Z.x = x; },
       boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },

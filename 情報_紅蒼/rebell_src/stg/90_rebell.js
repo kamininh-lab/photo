@@ -138,10 +138,12 @@ function rebellGlide(tx, ty) {
 // 確認用: [紅の hp, 蒼の hp]
 function rebellHpPair() { const C = G.pl && G.pl.chars; return C ? [C.kurenai.hp, C.aoi.hp] : null; }
 
+DEBUG.hurt = function () { if (state === "play") { player.inv = 0; killPlayer('bullet'); } };      // 確認用: 1 発ぶんの傷を受ける
 RB.Shooter = {
   hudOnResult: true,      // 結果の画面でも呼ぶ（暗転 G.fade だけを描く。遊んでいる間の表示は、hudDraw が外す）
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
+  spot: function () { return rbCkpt; },      // いまの再開の地点（58_ease.js）
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },
   paused: function () { return rbActive && paused && state === "play"; },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
   // R.startStage の最後から。

@@ -206,7 +206,7 @@
   function hurt(dmg, why) {
     var P = Z.p;
     if (P.inv > 0 || Z.shieldT > 0 || Z.state !== 'play' || P.dead || R.Gull.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; P.inv = 80; P.hurtT = 34; Z.shake = 6; Z.flash = 0.28; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; P.inv = 80; P.hurtT = 34; Z.shake = 6; Z.flash = 0.28; R.snd('hurt');
     if (why === 'zap') P.vy = Math.max(P.vy, 1.4);      // 上の雲にさわった: 下へはじかれる
     else if (why !== 'sea') { P.vx = -1.4; P.vy = Math.min(P.vy, 0) - 0.6; }
     if (P.rest) P.rest = false;
@@ -1683,6 +1683,7 @@
   // ================================================================ 入口
   R.Gull = {
     pad: 'gull',      // タッチでは、羽ばたく（「跳ぶ」）・◀ ▶ ▼・交代・交錯（「特技」）・薬・Ⅱ（90_main.js・template.html の #touch.gull）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gull'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -1747,7 +1748,7 @@
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     jump: function (cx) { if (!Z) return; Z.cx = cx; Z.camX = cx; Z.obs = []; Z.shots = []; Z.flak = []; Z.items = []; Z.gusts = []; Z.ev = 0; while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].x < cx + 200) Z.ev++; Z.sec = secI(cx); Z.trail = []; },
-    debug: { god: false, z: function () { return Z; }, sea: function (x) { return seaAt(x); }, sec: SEC, script: SCRIPT },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.p.inv = 0; Z.shieldT = 0; hurt(n, 'check'); } }, z: function () { return Z; }, sea: function (x) { return seaAt(x); }, sec: SEC, script: SCRIPT },
     consts: { BOSS_X: BOSS_X, GOALX: GOALX, CKS: CKS, SPD: SPD, FEATHERS: FEATHERS }
   };
 })();

@@ -140,7 +140,7 @@
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#ffe04a', t: t || 120, T: t || 120 }; }
   function hurt(dmg, why) {
     var b = Z.b; if (b.inv > 0 || Z.state !== 'play' || R.Chase.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; b.inv = 70; Z.shake = 8; Z.flash = 0.35; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; b.inv = 70; Z.shake = 8; Z.flash = 0.35; R.snd('hurt');
     fxBurst(b.x + 6, b.y + 10, b.lane, '#ffd36a', 10);
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; b.crashT = 999; R.snd('explosion'); fxBoom(b.x, b.y + 6, b.lane, true); say('aoi', '紅っ……！', 90, true); }
     else if (why === 'pack') say('aoi', '追いつかれた……！　紅、もっと速く！', 80);
@@ -197,7 +197,7 @@
     var v = d > 560 ? Math.max(3.6, b.spd + 0.4) : 3.0 + p * 0.55 + (d > 360 ? 0.5 : 0) - (d < 24 ? 0.8 : 0);      // 離れすぎると、こちらの速さに合わせて詰めてくる（見えなくならない）
     if (Z.surgeT > 0) { Z.surgeT--; v = Math.max(v, d < 30 ? 3.6 : 5.0); }      // 追っ手の加速: ターボの速さで迫る（ふつうの最高速では、少しずつ詰められる）
     if (Z.boss && !Z.boss.dead) v = Math.min(v, b.spd - 0.2);      // 部隊長のいるあいだは、群れは少しうしろで見ている
-    P.v += (v - P.v) * 0.05; P.x += P.v;
+    P.v += (v - P.v) * 0.05; P.x += play && P.v > b.spd ? b.spd + (P.v - b.spd) * R.Ease.chase() : P.v;      // 手助け（58_ease.js）: 群れが詰めてくる速さ
     if (P.hitCd > 0) P.hitCd--;
     if (play && d < 26 && P.hitCd <= 0) { P.hitCd = 50; R.snd('hit_heavy'); if (hurt(8, 'pack')) { b.spd = Math.max(b.spd, 2.4); b.x += 10; } fxBurst(b.x - 8, g(b.x) + 10, b.lane, '#ffffff', 8); }
     // 群れから兵が飛び出す（台本の兵とは別に、近いほど多く）
@@ -980,6 +980,7 @@
   // ================================================================ 入口
   R.Chase = {
     pad: 'chase',      // タッチでは、▲▼ 道を移る・◀ 減速（加速はいつも。宙では ◀▶ で前を上げ下げ）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.chase。2026-12-07）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'chase'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -1029,7 +1030,7 @@
     state: function () { return Z ? { t: Z.t, state: Z.state, x: Z.b.x, y: Z.b.y, lane: Z.b.lane, air: Z.b.air, spd: Z.b.spd, hp: Z.hp, heat: Z.heat, ov: Z.ovT, cross: Z.cross, kills: Z.kills, nice: Z.nice, hits: Z.hits, ckpt: ckpt, near: Math.round(Z.b.x - Z.pack.x), foes: Z.foes.length, obs: Z.obs.length, boss: Z.boss ? Z.boss.hp : (Z.bossDone ? 'done' : '-'), sec: Z.sec } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     jump: function (x) { if (!Z) return; Z.b.x = x; Z.b.y = g(x); Z.camH = Z.b.y; Z.camX = x - BX; Z.pack.x = x - 300; Z.foes = []; Z.obs = []; Z.shots = []; Z.items = []; Z.ev = 0; while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].x < x + 200) Z.ev++; Z.sec = secI(x); },
-    debug: { god: false, z: function () { return Z; }, g: function (x) { return g(x); }, slope: function (x) { return slope(x); }, gap: function (x) { return inGap(x); }, ramp: function (x) { return onRamp(x); }, sec: SEC },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.b.inv = 0; hurt(n, 'check'); } }, z: function () { return Z; }, g: function (x) { return g(x); }, slope: function (x) { return slope(x); }, gap: function (x) { return inGap(x); }, ramp: function (x) { return onRamp(x); }, sec: SEC },
     consts: { LEN: LEN, GOALX: GOALX, CK_X: CK_X, VMAX: VMAX, VTURBO: VTURBO }
   };
 })();

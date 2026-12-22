@@ -188,7 +188,7 @@
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#ffe04a', t: t || 110, T: t || 110 }; }
   function hurt(dmg, why) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Race.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 70; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 70; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; R.snd('hurt');
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; Z.crashT = 999; R.snd('explosion'); fxBoom(pz(), Z.x, 0, true); say('aoi', '紅っ……！', 90, true); }
     else if (why === 'crash' || why === 'fall' || Z.hp < 35) say(why === 'fall' ? 'aoi' : why === 'crash' ? 'kurenai' : 'aoi', why === 'fall' ? '紅、崖！　山側へ寄せて！' : why === 'crash' ? 'いったぁ……！　まだまだ！' : 'バイク、もう限界かも……！', 70);
     return true;
@@ -953,6 +953,7 @@
   // ================================================================ 入口
   R.Race = {
     pad: 'race',      // タッチでは、◀▶ ハンドル・▼ 減速（加速はいつも）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.race。2026-12-07）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'race'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -1000,7 +1001,7 @@
     // 確認用
     state: function () { return Z ? { t: Z.t, state: Z.state, z: pz(), x: Z.x, alt: Z.alt, air: Z.air, spd: Z.spd, hp: Z.hp, bat: Z.bat, cross: Z.cross, kills: Z.kills, nice: Z.nice, hits: Z.hits, ckpt: ckpt, gome: Z.gome, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, off: Z.off, seg: Math.floor(pz() / SEGL) } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, far: function () { if (!FAR) build(); return FAR; }, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.inv = 0; hurt(n, 'check'); } }, far: function () { if (!FAR) build(); return FAR; }, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
     consts: { LEN: LEN, CK_Z: CK_Z, SUMMIT: SUMMIT, SEGL: SEGL, LANE: LANE, VMAX: VMAX, CLIFF: CLIFF }
   };
 })();

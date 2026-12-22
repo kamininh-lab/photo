@@ -194,7 +194,7 @@
   function fxBoom(z, x, alt, big) { Z.fx.push({ k: 'boom', z: z, x: x, alt: alt, t: 0, T: big ? 30 : 22, big: big }); }
   function hurt(dmg, why) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Tarumi.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.why[why || 'x'] = (Z.why[why || 'x'] || 0) + 1; Z.inv = 66; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; Z.slip = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.why[why || 'x'] = (Z.why[why || 'x'] || 0) + 1; Z.inv = 66; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; Z.slip = 0; R.snd('hurt');
     if (G.stg) G.stg.hurts = (G.stg.hurts || 0) + 1;
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; Z.crashT = 999; R.snd('explosion'); fxBoom(pz(), Z.x, 0, true); }
     else if (Z.hp < 35) once('low', true); else if (why === 'wall') once('wall'); else once('hurt');
@@ -432,7 +432,7 @@
     if (Z.state === 'play') {
       // 追っ手との距離
       var beside = 0; Z.foes.forEach(function (e2) { if (e2.kind === 'chaser' && e2.st !== 'come' && !e2.leave) beside++; });
-      Z.lead = clamp(Z.lead + (Z.spd - (segAt(P).zone === 3 ? LEAD_REF_PEN : LEAD_REF)) * 0.007 - beside * 0.06, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない。いけすの海では、うしろの本隊も、いけすと小舟をよけて遠回りする）
+      var dl = (Z.spd - (segAt(P).zone === 3 ? LEAD_REF_PEN : LEAD_REF)) * 0.007 - beside * 0.06; Z.lead = clamp(Z.lead + (dl < 0 ? dl * R.Ease.chase() : dl), 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない。いけすの海では、うしろの本隊も、いけすと小舟をよけて遠回りする）
       if (Z.lead < 130) { if (Z.t % 200 === 1) say('far', true, 80); }
       if (Z.lead <= 0 && !R.Tarumi.debug.god) { Z.caught = true; Z.state = 'over'; Z.overT = 120; Z.crashT = 999; R.snd('deny'); say('caught', true, 110); }
       for (k = SECS.length - 1; k > Z.sec; k--) if (si >= SECS[k].a) { Z.sec = k; ckpt = k; ckR = Z.rivals.map(function (r) { return { dz: r.z - P, x: r.x, out: r.out }; }); banner(SECS[k].name, SECS[k].sub, '#bff6ff'); R.snd('checkpoint'); if (k === 4) { R.bgm('boss'); } break; }
@@ -838,6 +838,7 @@
   // ================================================================ 入口
   R.Tarumi = {
     pad: 'race',      // タッチの並びは、開聞岳と同じ（◀▶ かじ・▼ 減速・斬る・跳ぶ・ターボ・交錯・薬。加速はいつも）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tarumi'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -885,7 +886,7 @@
     // 確認用
     state: function () { return Z ? { t: Z.t, state: Z.state, sec: Z.sec, ckpt: ckpt, seg: Math.floor(pz() / SEGL), x: +Z.x.toFixed(2), alt: Math.round(Z.alt), air: Z.air, spd: Math.round(Z.spd), hp: Z.hp, bat: Math.round(Z.bat), cross: Z.cross, lead: Math.round(Z.lead), kills: Z.kills, hits: Z.hits, rank: Z.rank, finRank: Z.finRank, passN: Z.passN, padN: Z.padN, slipN: Z.slipN, surf: Z.surf, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, caught: Z.caught, why: Z.why, scene: Z.scene, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, sec: function (i) { if (!Z) return; ckpt = i; Z.sec = i; Z.pos = SECS[i].a * SEGL - PZ; Z.obs = []; Z.foes = []; Z.shots = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; Z.ev = 0; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[i].a) Z.ev++; }, warp: function (seg) { if (!Z) return; Z.pos = seg * SEGL - PZ; Z.obs = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; } },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.inv = 0; hurt(n, 'check'); } }, sec: function (i) { if (!Z) return; ckpt = i; Z.sec = i; Z.pos = SECS[i].a * SEGL - PZ; Z.obs = []; Z.foes = []; Z.shots = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; Z.ev = 0; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[i].a) Z.ev++; }, warp: function (seg) { if (!Z) return; Z.pos = seg * SEGL - PZ; Z.obs = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; } },
     core: { z: function () { return Z; }, pz: function () { return pz(); }, seg: function (z) { return segAt(z); }, SECS: SECS, SAY: SAY, M: M, consts: function () { return { SEGL: SEGL, LANE: LANE, WALL: WALL, SAND: SAND, DEEP: DEEP, RAMP_I: RAMP_I, GOAL: GOAL, LEN: LEN, VMAX: VMAX }; }, obs0: function () { return OBS0; } }
   };
 

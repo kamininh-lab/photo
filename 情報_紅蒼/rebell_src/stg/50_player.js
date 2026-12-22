@@ -217,7 +217,7 @@ function killPlayer(kind) {
   if (!player.alive || player.inv > 0) return;
   if (DEBUG.god) return; // [REBELL] 確認用の無敵（RB.Shooter.debug.god）
   const p = G.pl, c = p.chars[p.who], ow = partyOther(p.who), o = p.chars[ow];
-  const dmg = Math.ceil(c.max * (kind === 'boss' ? 0.34 : 0.25));
+  const dmg = RB.Ease.dmg(Math.ceil(c.max * (kind === 'boss' ? 0.34 : 0.25))); // [REBELL] 負けると少しやさしく（58_ease.js）
   rebellHit(); // [REBELL] 被弾をかぞえる（クリアの評価。90_rebell.js）
   chain = 0; chainT = 0;
   clearEBullets(false);

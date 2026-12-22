@@ -839,7 +839,7 @@
   function hurt(dmg, kind) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Gun.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.taken++; Z.inv = 50; Z.hurtT = 16; Z.shake = 8; Z.flash = 0.32; Z.chg = -1; Z.chain = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.taken++; Z.inv = 50; Z.hurtT = 16; Z.shake = 8; Z.flash = 0.32; Z.chg = -1; Z.chain = 0; R.snd('hurt');
     pop(W / 2, H * 0.62, '-' + dmg, '#ff6a7a', true);
     if (Z.taken === 1) once('hurt1', other(p.who), ['だいじょうぶ！？', 'あぶないときは、隠れて（Space / 右クリック）！'], 170, true);
     if (c.hp <= 0) {
@@ -2024,6 +2024,7 @@
   R.Gun = {
     ckText: 'ENTER で森の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'gun',      // タッチでは、画面を指でさわって照準・撃つ。ボタンは 隠れる・矢雨・交代・薬・ポーズ（90_main.js・template.html の #touch.gun）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gun'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -2091,7 +2092,7 @@
       zf: Math.round(Z.zf * 100) / 100, sk: Math.round(Z.sk * 100) / 100, crits: Z.crits, ehits: Z.ehits, longest: Z.longest, cam: Z.cam ? 1 : 0, slow: Z.slow ? 1 : 0, en: Z.en.filter(function (e) { return !e.dead; }).map(function (e) { return e.ty[0] + ':' + e.st; }).join(','),
       prj: Z.prj.length, lock: Math.round(Z.lockMax * 100) / 100, boss: Z.boss ? (Z.boss.on ? 'p' + Z.boss.ph + ':' + Z.boss.hp.map(Math.round).join('/') + ':' + Z.boss.st : 'off') + (Z.boss.dead ? '!' : '') : '', hp: G.pl.chars.kurenai.hp + '/' + G.pl.chars.aoi.hp } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, scope: false, z: function () { return Z; }, map: function () { if (!M) build(); return M; },
+    debug: { god: false, auto: false, scope: false, hurt: function (n) { if (Z) { Z.inv = 0; hurt(n); } }, z: function () { return Z; }, map: function () { if (!M) build(); return M; },
       jump: function (si) { if (!Z) return; Z.en = []; Z.prj = []; Z.amb = []; Z.fi = null; Z.si = si; var S = M.steps[si], z0 = 0, i; for (i = 0; i < si; i++) { var q = M.steps[i]; if (q.go !== undefined) z0 = q.go; } Z.cz = z0; Z.intro = 0; Z.trioA = 0; Z.state = 'play'; G.state = 'shoot'; camUpd(true); enterStep(); },
       aim: function (x, y) { if (Z) { Z.aimX = x; Z.aimY = y; } }, proj: function (x, y, z) { return Z ? proj(x, y, z) : null; }, epos: function (e) { return epos(e); }, pick: function (x, y) { return Z ? pick(x, y, false).map(function (c) { return c.k + (c.e ? ':' + c.e.ty : '') + (c.part ? ':' + c.part : '') + (c.o ? ':' + c.o.k + '@' + Math.round(c.o.x * 10) / 10 + ',' + Math.round(c.o.z * 10) / 10 + (c.o.nest ? ':nest' + c.o.nest : '') : '') + ':rz' + Math.round(c.rz * 10) / 10; }) : []; } }
   };

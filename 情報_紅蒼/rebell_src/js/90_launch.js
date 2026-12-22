@@ -246,7 +246,7 @@
     Z.e = mkFoe(b.key); Z.e.x = 350; Z.e.face = -1;
     // 同じ勝負で負けるたびに、相手の力と体力を少しずつ下げる（攻撃は 1 回 8%・最大 40%、体力は 1 回 5%・最大 25%）。何度も負けて先へ進めなくならないように（私の判断）
     var lost = Z.lossBi === i ? Z.loss || 0 : 0;
-    if (lost) { Z.e.atkMul = Math.max(0.6, 1 - 0.08 * lost); Z.e.max = Z.e.hp = Math.round(Z.e.hp * Math.max(0.75, 1 - 0.05 * lost)); }
+    if (lost) { Z.e.max = Z.e.hp = Math.round(Z.e.hp * Math.max(0.75, 1 - 0.05 * lost)); }
     Z.retryEase = lost ? Math.max(0.6, 1 - 0.1 * lost) : 1;      // 負けるたびに、相手のガードも少しあまく
     Z.proj = []; Z.mists = []; Z.fx = []; Z.pops = []; Z.sup = null; Z.cut = null; Z.fire = null; Z.focus = null; Z.stop = 0; Z.slow = 0; Z.combo = 0; Z.comboT = 0; Z.eye = 0; Z.swCd = 0; Z.asCd = { saki: 240, hinata: 240 }; Z.judge = null;
     Z.firstHit = false; Z.pGuardT = -99; Z.cam = { x: 240, z: 1, punch: 0 };
@@ -297,7 +297,7 @@
     if (d.st === 'down' || d.st === 'getup') return false;
     if (d.air && d.jug >= 4) return false;
     var mine = a.side === 'p', blockable = !m.unb, guarding = blockable && isGuarding(d, a);
-    var dmg = m.dmg * (mine ? lvMul() : a.atkMul * ((a.T && a.T.dmg) || 1)), kb = (last && m.kbLast) || m.kb || 1, lift = (last && m.liftLast) || m.lift || 0;
+    var dmg = m.dmg * (mine ? lvMul() : a.atkMul * R.Ease.k() * ((a.T && a.T.dmg) || 1)), kb = (last && m.kbLast) || m.kb || 1, lift = (last && m.liftLast) || m.lift || 0;
     var gx = d.x + (a.x > d.x ? 12 : -12), gy = d.y - 40;
     if (guarding) {
       var just = d.side === 'p' && Z.t - Z.backT <= (Z.eye > 0 ? JW_EYE : JW);
@@ -388,7 +388,7 @@
     if (d.ko || d.out || d.inv > 0 || d.air || d.mv) return false;
     if (!(d.st === 'idle' || d.st === 'walk' || d.st === 'guard' || d.st === 'land')) return false;
     if (Math.abs(d.x - a.x) > m.range) return false;
-    var dmg = Math.round(m.dmg * a.atkMul * (a.T.dmg || 1));
+    var dmg = Math.round(m.dmg * a.atkMul * R.Ease.k() * (a.T.dmg || 1));
     d.hp = Math.max(0, d.hp - dmg); Z.hurt += dmg; d.flash = 10; d.lastHitT = Z.t; d.rec = Math.min(d.max - d.hp, d.rec + dmg * 0.5); addMeter(8);
     pop(dmg, d.x, d.y - d.h - 6, '#ff9ab0', true); pop('つかまれた！', d.x, d.y - d.h - 30, '#ffb0c8');
     hitFx(d.x, d.y - 40, '#ff8ac8', dmg, a.face, true); sparks(d.x, d.y - 36, '#ffd0e8', 10, 1.2);
@@ -490,7 +490,7 @@
     Z.mists.forEach(function (m) {
       m.t++;
       if (!p.ko && !p.out && !p.air && p.inv <= 0 && Math.abs(p.x - m.x) < m.w / 2 + 6 && m.t % 24 === 12) {
-        var d = Math.round(7 * e.atkMul); p.hp = Math.max(1, p.hp - d); Z.hurt += d; p.flash = 6; pop(d, p.x, p.y - p.h - 4, '#ff9ad0'); R.snd('drain');      // 霧だけでは倒れない（体力 1 まで）
+        var d = Math.round(7 * e.atkMul * R.Ease.k()); p.hp = Math.max(1, p.hp - d); Z.hurt += d; p.flash = 6; pop(d, p.x, p.y - p.h - 4, '#ff9ad0'); R.snd('drain');      // 霧だけでは倒れない（体力 1 まで）
       }
     });
     Z.mists = Z.mists.filter(function (m) { return m.t < m.T; });
@@ -858,6 +858,7 @@
   R.Uchinoura = {
     pad: 'fight',      // タッチ: 十字（▲ つき）・弱・強・跳ぶ・ステップ・援護・交代・交錯（template.html の #touch.fight。90_main.js の tkd 17）
     ckText: 'ENTER で、この勝負のはじめから',
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'uchinoura'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -906,7 +907,7 @@
         p: p ? { x: Math.round(p.x), st: p.st, mk: p.mk } : null, e: e ? { key: e.key, x: Math.round(e.x), hp: e.hp, max: e.max, st: e.st, mk: e.mk, ph: phase(e) } : null, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, win: function () { if (!Z || !Z.e) return; Z.e.hp = 1; koFighter(Z.e, hero(), 1); }, bout: function (i) { if (!Z) return; ckpt = i; beginBout(i); } },
+    debug: { god: false, hurt: function (n) { var d = Z && hero(); if (!d || !Z.e || d.ko) return; d.inv = 0; d.st = 'idle'; d.air = false; d.jug = 0; d.mv = null; tryHit(Z.e, d, { dmg: n, kb: 1 }, true); }, win: function () { if (!Z || !Z.e) return; Z.e.hp = 1; koFighter(Z.e, hero(), 1); }, bout: function (i) { if (!Z) return; ckpt = i; beginBout(i); } },
     core: { z: function () { return Z; }, MV: MV, ET: ET, BT: BT, HB: HB, SAY: SAY, GY: GY, AX0: AX0, AX1: AX1, JW: JW, phase: phase, free: free, hero: hero, partner: partner, atkBox: atkBox, hurtBox: hurtBox, grounded: grounded, view: view, fireZoneAt: fireZoneAt }
   };
 

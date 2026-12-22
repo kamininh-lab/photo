@@ -162,7 +162,7 @@
 
   // ---- 毎フレーム ----
   function hurtDirect(dmg, msg) {      // 罠に落ちた: のけぞらせずに削って、手前へ戻す
-    var p = G.pl, c = p.chars[p.who], D = G.dun, s = D.safe || { x: p.x, y: p.y };
+    var p = G.pl, c = p.chars[p.who], D = G.dun, s = D.safe || { x: p.x, y: p.y }; dmg = R.Ease.dmg(dmg);
     p.x = s.x; p.y = s.y; p.vx = 0; p.vy = 0; p.st = 'free'; p.atk = null; p.kusari = null; p.flipT = 0; p.ground = true; p.inv = Math.max(p.inv, 80);
     c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55; if (G.stg) { G.stg.dmg += dmg; G.stg.hurts++; }
     X.text(p.x, p.y - 36, '-' + dmg, '#ff5a6a'); R.snd('hurt'); X.shake(4); G.flash = Math.max(G.flash, 0.2); X.toast(msg, '#ff9db8');

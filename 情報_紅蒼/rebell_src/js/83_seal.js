@@ -225,7 +225,7 @@
     Z.lv = l; Z.b = b; Z.lvT = 0; Z.cx = b.sx; Z.cy = b.sy; Z.px = cpx(b.sx); Z.py = cpy(b.sy); Z.dx = 0; Z.dy = -1; Z.mv = null; Z.raw = 0; Z.rawT = 0; Z.nStep = 0; Z.run = false; Z.atk = 0; Z.lock = 0; Z.buf = null; Z.ord = []; ptr.clicks.length = 0; ptr.hold = null;
     Z.part = { cx: b.sx - 1, cy: b.sy, px: cpx(b.sx - 1), py: cpy(b.sy), mv: null, face: 1 };
     Z.safeLeft = b.safe; Z.fogN = 0; openCell(b.sy * b.w + b.sx, true);
-    Z.photo = L.photo; Z.barrier = L.barrier; Z.mons = []; Z.spawnT = L.gap; Z.boss = L.boss ? { a: 1, t: 0, next: 560, k: 0, n: 0, act: null, actT: 0, actL: 1, cells: null, shown: true, dead: false, deadT: 0 } : null;
+    Z.photo = L.photo; Z.barrier = L.barrier + R.Ease.level(); Z.mons = []; Z.spawnT = L.gap; Z.boss = L.boss ? { a: 1, t: 0, next: 560, k: 0, n: 0, act: null, actT: 0, actL: 1, cells: null, shown: true, dead: false, deadT: 0 } : null;
     Z.pillars = []; Z.show = false; Z.burstAt = -1; Z.sealQ = null; Z.shot = null; Z.claw = null; Z.idleHint = 0; Z.hintN = 0; Z.sq = [];
     paintBg(l);
   }
@@ -271,7 +271,7 @@
   function hurt(dmg, sx) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Seal.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt');
     pop(Z.px, Z.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true;
@@ -587,7 +587,7 @@
       Z.seq++;
       if (Z.seq % 3 === 0 && Z.seq < 90) { i = Z.burstAt; spark(cpx(i % b.w), cpy(i / b.w | 0) - 6, 4, ['#c070ff', '#ff4ad0', '#2a0f4a'], 2.6, -0.03); }
       if (Z.seq === 84) Z.fadeTo = 1;
-      if (Z.seq >= 116) { setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; banner('もう一度　――　' + LV[Z.lv].name, '#ffb0d8', 130); intro(Z.lv, true); }
+      if (Z.seq >= 116) { R.Ease.lost(); setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; banner('もう一度　――　' + LV[Z.lv].name, '#ffb0d8', 130); intro(Z.lv, true); }
     } else if (Z.state === 'sealing') {      // 源泉を、順に封じる
       Z.seq++;
       if (Z.seq > 26 && Z.seq % 5 === 0 && Z.sealQ.length) { i = Z.sealQ.shift(); b.st[i] = 3; x = cpx(i % b.w); y = cpy(i / b.w | 0) - 7; Z.pillars.push({ x: x, y: y, t: 0 }); spark(x, y, 6, ['#7af3ff', '#ffffff'], 1.4, -0.04); if (Z.sealQ.length % 2 === 0) R.snd('seal'); if (!Z.sealQ.length) Z.seq = 1000; }
@@ -917,6 +917,7 @@
   R.Seal = {
     ckText: 'ENTER でこの面から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'seal',      // タッチでは、十字（上下つき）と、開ける・札・まとめ・撮影・交代・薬を出す（90_main.js・template.html の #touch.seal）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'seal'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む
     start: function (fromCheckpoint, talkKey) {

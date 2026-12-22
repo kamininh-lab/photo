@@ -410,7 +410,7 @@
   function hurt(dmg, sx, quiet) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Tide.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.dashT = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.dashT = 0; R.snd('hurt');
     pop(Z.x, Z.y - 38, '-' + dmg, '#ff6a7a');
     Z.vx = (Z.x >= sx ? 1 : -1) * 2.2; Z.vy = -3.4; Z.ground = false; Z.on = null;
     if (c.hp <= 0) {
@@ -1064,6 +1064,7 @@
   R.Tide = {
     ckText: 'ENTER で月の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'moon',      // タッチでは、▲（月を満たす）▼（月を欠けさせる）つきの十字と、跳ぶ・攻撃・ダッシュ・交代・薬を出す（90_main.js・template.html の #touch.moon）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tide'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {

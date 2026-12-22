@@ -2745,7 +2745,7 @@ function killPlayer(kind) {
   if (!player.alive || player.inv > 0) return;
   if (DEBUG.god) return; // [REBELL] 確認用の無敵（RB.Shooter.debug.god）
   const p = G.pl, c = p.chars[p.who], ow = partyOther(p.who), o = p.chars[ow];
-  const dmg = Math.ceil(c.max * (kind === 'boss' ? 0.34 : 0.25));
+  const dmg = RB.Ease.dmg(Math.ceil(c.max * (kind === 'boss' ? 0.34 : 0.25))); // [REBELL] 負けると少しやさしく（58_ease.js）
   rebellHit(); // [REBELL] 被弾をかぞえる（クリアの評価。90_rebell.js）
   chain = 0; chainT = 0;
   clearEBullets(false);
@@ -5133,10 +5133,12 @@ function rebellGlide(tx, ty) {
 // 確認用: [紅の hp, 蒼の hp]
 function rebellHpPair() { const C = G.pl && G.pl.chars; return C ? [C.kurenai.hp, C.aoi.hp] : null; }
 
+DEBUG.hurt = function () { if (state === "play") { player.inv = 0; killPlayer('bullet'); } };      // 確認用: 1 発ぶんの傷を受ける
 RB.Shooter = {
   hudOnResult: true,      // 結果の画面でも呼ぶ（暗転 G.fade だけを描く。遊んでいる間の表示は、hudDraw が外す）
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
+  spot: function () { return rbCkpt; },      // いまの再開の地点（58_ease.js）
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },
   paused: function () { return rbActive && paused && state === "play"; },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
   // R.startStage の最後から。

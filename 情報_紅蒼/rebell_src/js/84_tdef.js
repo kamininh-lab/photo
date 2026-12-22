@@ -198,7 +198,7 @@
     Z.lv = l; Z.M = M; Z.lvT = 0; Z.phase = 'prep'; Z.prepT = L.prep0; Z.wave = 0; Z.waveT = 0; Z.groups = null;
     Z.px = sx - 30; Z.py = sy + 2; Z.dx = -1; Z.dy = 0; Z.face = -1; Z.atk = 0; Z.atkCd = 0; Z.inv = 0; Z.hurtT = 0;
     Z.part = newPart(sx - 20, sy + 14);
-    Z.drops = L.start; Z.spring = SPRING; Z.flashN = L.flash; Z.barrier = L.barrier;
+    Z.drops = L.start + R.Ease.drops(); Z.spring = SPRING; Z.flashN = L.flash; Z.barrier = L.barrier;
     Z.spots = L.spots.map(function (s, i) { return { i: i, x: s[0], y: s[1], tw: null }; });
     Z.ens = []; Z.items = []; Z.dripT = 240; Z.menu = null; Z.beams = []; Z.sq = []; Z.cleanA = 0; Z.sealA = 0;
     Z.him.x = Z.him.tx = sx - 16; Z.him.y = sy + 24; Z.leo.x = Z.leo.tx = sx + 22; Z.leo.y = sy + 5; Z.saki.x = sx + 10; Z.saki.y = sy + 30;
@@ -302,7 +302,7 @@
   function hurt(dmg) {
     if (Z.inv > 0 || Z.state !== 'play' || R.TDef.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; R.snd('hurt');
     pop(Z.px, Z.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true;
@@ -314,7 +314,7 @@
   function hurtPart(dmg) {      // 持ち場の子が、なぐられる（倒れても、ゲームオーバーにはならない）
     var p = G.pl, ow = other(p.who), c = p.chars[ow], q = Z.part;
     if (c.down || q.inv > 0 || Z.state !== 'play' || R.TDef.debug.god) return false;
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; q.inv = 80; q.hurtT = 16; q.atk = 0; Z.shake = 4; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; q.inv = 80; q.hurtT = 16; q.atk = 0; Z.shake = 4; R.snd('hurt');
     pop(q.px, q.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true; pop(q.px, q.py - 46, NM[ow] + ' が倒れた！', '#ff6a7a', true);
@@ -678,7 +678,7 @@
       Z.seq++;
       if (Z.seq % 3 === 0 && Z.seq < 90) spark(sx + (rng() - 0.5) * 24, sy - 2, 3, ['#c070ff', '#ff4ad0', '#2a0f4a'], 2.2, -0.03);
       if (Z.seq === 84) Z.fadeTo = 1;
-      if (Z.seq >= 116) { tend(); setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; stageBgm(); banner('もう一度　――　' + L.name, '#ffb0d8', 130); intro(Z.lv, true); }
+      if (Z.seq >= 116) { tend(); R.Ease.lost(); setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; stageBgm(); banner('もう一度　――　' + L.name, '#ffb0d8', 130); intro(Z.lv, true); }
     } else if (Z.state === 'sealed') {      // 結界が張り終わる
       Z.seq++; Z.sealA = Math.min(1, Z.seq / 50);
       if (Z.seq % 6 === 0 && Z.seq < 100) spark(sx + (rng() - 0.5) * 30, sy - 4, 3, ['#7af3ff', '#ffffff'], 1.4, -0.05);
@@ -1192,6 +1192,7 @@
   R.TDef = {
     ckText: 'ENTER でこの面から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'tdef',      // タッチでは、十字（上下つき）と、斬る・置く・波を呼ぶ・フラッシュ・交代・薬を出す（90_main.js・template.html の #touch.tdef）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tdef'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む
     start: function (fromCheckpoint, talkKey) {

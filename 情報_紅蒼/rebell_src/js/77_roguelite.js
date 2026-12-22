@@ -1353,7 +1353,7 @@
         boss: Z.boss ? Z.boss.st + ':' + Z.boss.hp + ':p' + Z.boss.ph : '', trans: !!Z.trans };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, shop: false, rush: function (v) { BOT.rush = !!v; }, z: function () { return Z; }, meta: function () { return loadMeta(); }, resetMeta: function () { META = { drops: 0, up: {}, runs: 0, best: 0, shopSeen: false }; saveMeta(); },
+    debug: { god: false, auto: false, shop: false, hurt: function (n) { if (Z) { Z.inv = 0; Z.shield = 0; hurt(n, Z.x - 1, Z.y); } }, rush: function (v) { BOT.rush = !!v; }, z: function () { return Z; }, meta: function () { return loadMeta(); }, resetMeta: function () { META = { drops: 0, up: {}, runs: 0, best: 0, shopSeen: false }; saveMeta(); },
       give: function (n) { loadMeta().drops += n; saveMeta(); }, bless: function (id, n) { if (Z && Z.run) Z.run.bl[id] = n || 1; },
       zone: function (z) { if (Z && Z.run) { Z.state = 'play'; Z.menu = null; if (z >= 3) enterBoss(); else enterZone(z); } }, hurt: function (n) { if (Z) hurt(n, Z.x - 1, Z.y); } }
   };

@@ -186,5 +186,5 @@
   }
 
   dev.as = conv; dev.TOUCH = TOUCH; dev.BASE = BASE;      // 確認用
-  U.dev = dev; U.tw = tw; U.fit = fit; U.wrap = wrap; U.say = say; U.ribbon = ribbon; U.keyRows = keyRows; U.keys = keys; U.chip = chip; U.pause = pause; U.pop = pop; U.pops = pops; U.popAdd = popAdd;
+  U.dev = dev; U.tw = tw; U.fit = fit; U.wrap = wrap; U.say = say; U.ribbon = ribbon; U.keyRows = keyRows; U.keys = keys; U.chip = chip; U.pause = pause; U.pop = pop; U.pops = pops; U.popAdd = popAdd; U.gap = gap;
 })();

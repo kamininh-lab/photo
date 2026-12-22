@@ -650,6 +650,7 @@
       if (Z.state === 'play' && Z.inv <= 0 && Math.abs(e.x - tx) < e.r + 6 && Math.abs(e.y - ty) < e.r + 6 && Math.hypot(e.x - tx, (e.y - ty) * 1.2) < e.r + 5) hurt(e.dmg * dK(), e.ty);
     }
     // 押し合い（重ならないように）
+    if (!GRID) gridBuild();      // 1 コマ目で倒れたときは、まだ作っていない
     for (var gi = 0; gi < GRID.length; gi++) {
       var Lc = GRID[gi]; if (Lc.length < 2) continue;
       for (var a2 = 0; a2 < Lc.length; a2++) for (var b2 = a2 + 1; b2 < Lc.length; b2++) {
@@ -1256,7 +1257,7 @@
   // ================================================================ 二人
   function hurt(dmg, src) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Surv.debug.god || Z.crossT > 0) return false;
-    dmg = Math.round(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 40; Z.dmgBy[src || '?'] = (Z.dmgBy[src || '?'] || 0) + dmg; Z.hurtT = 12; Z.shake = 5; Z.flashR = 0.3; R.snd('hurt');
+    dmg = R.Ease.dmg(Math.round(dmg)); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 40; Z.dmgBy[src || '?'] = (Z.dmgBy[src || '?'] || 0) + dmg; Z.hurtT = 12; Z.shake = 5; Z.flashR = 0.3; R.snd('hurt');
     pop(Z.x, Z.y - 36, '-' + dmg, '#ff6a7a', true);
     if (Z.hp < Z.max * 0.3 && Z.hp > 0) once('low', 'aoi', '体力が、あぶない……！　木箱の黒糖をさがそう。', 140);
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 100; Z.overA = 0; R.bgm('gameover'); }
@@ -2297,6 +2298,7 @@
     ckText: 'ENTER で、もう一度',
     overInfo: function (g, a) { overInfo(g, a); },
     pad: 'surv',      // タッチでは、十字（▲ つき）・ダッシュ・交錯（特技のボタン）・交代。決めるのは「攻撃」（90_main.js・template.html の #touch.surv）
+    spot: function () { return CK ? CK.ck : 0; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'surv'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -2369,7 +2371,7 @@
         ult: Z.wpO.filter(function (id) { return ul(id) > 0; }).map(function (id) { return id + '+' + ul(id); }).join(','), un: UNIS.filter(function (u) { return un(u.id); }).map(function (u) { return u.id; }).join(','), sk: Z.sk.kurenai + '/' + Z.sk.aoi, drumN: Z.drumN, taiko: Z.taiko.n };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, z: function () { return Z; }, col: function (x, y) { return colAt(x, y); },
+    debug: { god: false, auto: false, hurt: function (n) { if (Z) { Z.inv = 0; Z.crossT = 0; hurt(n, 'check'); } }, z: function () { return Z; }, col: function (x, y) { return colAt(x, y); },
       time: function (s) { if (Z) { Z.time = Math.round(s * 60); var q = s; Z.evI = 0; while (Z.evI < EVENTS.length && EVENTS[Z.evI][0] <= q) Z.evI++; } },
       give: function (n) { if (Z) gainExp(n); }, wp: function (id, L) { if (!Z) return; if (!wl(id)) { Z.wpO.push(id); Z.cd[id] = 10; } Z.wp[id] = L; }, ps: function (id, L) { if (!Z) return; if (!pl(id)) Z.psO.push(id); Z.ps[id] = L; Z.max = maxHp(); }, evo: function (id) { if (Z) Z.evo[id] = true; },
       mid: function () { if (Z) { Z.midDone = false; spawnMid(); } }, boss: function () { if (Z) { Z.time = LIMIT; } },

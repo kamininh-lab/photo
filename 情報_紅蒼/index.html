@@ -7201,6 +7201,7 @@ window.REBELL_TAMARIN = {
     // 紅は大鎌を振っている間、攻撃を受けてもひるまない（ダメージは 7 割）
     var armor = p.who === 'kurenai' && p.st === 'attack' && !p.atk.dive && p.stT <= p.atk.h1 + 2;
     if (armor) dmg *= 0.7;
+    dmg = R.Ease.dmg(dmg);      // 手助け（58_ease.js）
     c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55; p.battleT = 150; p.rhythm = 0; p.rhythmT = 0;      // やられると、リズムは途切れる
     p.counterT = 0; styleAdd(armor ? -50 : -130); if (G.stg) { G.stg.dmg += dmg; G.stg.hurts++; }      // スタイルランクも大きく下がる
     text(p.x, p.y - 36, '-' + Math.round(dmg), '#ff5a6a');
@@ -7989,12 +7990,13 @@ window.REBELL_TAMARIN = {
       }
       p.jumps = 0; p.coyote = 6; p.airAtk = 0; p.airDashed = 0; p.airShot = 0; p.rose = false;
       if (groundAt(p.x - 10) && groundAt(p.x + 10) && p.y < GY + 2) p.safeX = p.x;
+      if (R.Ease.level() && steadyAt(p)) p.steady = { x: p.x, y: p.y };
       if ((G.S.dun || G.S.deep) && !G.arena && standAt(p.x - 10, p.y) && standAt(p.x + 10, p.y)) { p.dsafeX = p.x; p.dsafeY = p.y; }      // 城の中: 罠に落ちたとき戻る所
     }
     else if (p.coyote > 0) p.coyote--;
     if (p.flipT > 0 && p.flipT % 4 === 0) ghost(p, 9);
     // ステージから落ちたら、その場でゲームオーバー（つづきは、最後に記録した端末から）。縦のステージでは、画面の下へ消えたら
-    if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > deathY(p.x)) && G.state === 'play' && !G.bossDefeated && !(G.S.sky && skyRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
+    if ((G.S.vertical || G.S.sky ? p.y - p.h + G.cam.y > R.H + 6 : p.y > deathY(p.x)) && G.state === 'play' && !G.bossDefeated && !(G.S.sky ? skyRescue(p) : easeRescue(p))) {      // ボスを倒した後・ゴールの後は、落ちてもやり直しにしない
       p.vx = 0; p.vy = 0; p.st = 'free'; p.flipT = 0; G.combo = 0; G.cross = null;
       toast('落下…', '#ff9db8'); R.snd('hurt');
       G.state = 'gameover'; G.stateT = 0; R.bgm('gameover');
@@ -8004,8 +8006,8 @@ window.REBELL_TAMARIN = {
   //   画面は止まらずに進むので、撃ち落とされるたびにゲームオーバーでは厳しすぎるため。HP が足りないとき・戻せる足場がないときは false（ふつうに落下）
   var RESCUE_DMG = 20;
   function skyRescue(p) {
-    var c = p.chars[p.who], P = G.plats || [], best = null, bs = 1e9, i, s, sx, sy, sc;
-    if (c.hp <= RESCUE_DMG || G.bossDefeated) return false;
+    var c = p.chars[p.who], P = G.plats || [], best = null, bs = 1e9, i, s, sx, sy, sc, dmg = R.Ease.dmg(RESCUE_DMG);
+    if (c.hp <= dmg || G.bossDefeated) return false;
     for (i = 0; i < P.length; i++) {
       s = P[i]; if (s.gone || s.w < 30 || (s.x === G.S.goal[0] && s.y === G.S.goal[1])) continue;      // ゴールのデッキへは運ばない
       sx = s.x + Math.min(s.w / 2, 24); sy = s.y + G.cam.y;
@@ -8014,11 +8016,34 @@ window.REBELL_TAMARIN = {
       if (sc < bs) { bs = sc; best = s; }
     }
     if (!best) return false;
-    c.hp -= RESCUE_DMG; p.hurtFlash = 8; p.hurtFaceT = 55;
+    c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55;
     p.x = best.x + Math.min(best.w / 2, 24); p.y = best.y; p.vx = 0; p.vy = 0; if (!G.cross) p.st = 'free'; p.ground = true; p.inv = 100; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null;
-    text(p.x, p.y - 40, '-' + RESCUE_DMG, '#ff5a6a');
+    text(p.x, p.y - 40, '-' + dmg, '#ff5a6a');
     fx({ type: 'ring', x: p.x, y: p.y - MID, life: 24, r: 46, col: '#ffd36a' }); burst(p.x, p.y - MID, 14, ['#ffd36a', '#7af3ff', '#ffffff'], 2.6, 26);
     toast('四角のドローンが拾い上げた！', '#ffd36a'); R.snd('switch'); shake(3);
+    return true;
+  }
+  // 負けると少しやさしく（58_ease.js）: 同じ所で何度も負けているときだけ、落ちても、相棒が手前の足場へ引き上げる（回数は手助けの数まで。体力を 20 まで使う）
+  //   手前 = 最後に立っていた、動かない・くずれない足場（p.steady）。縦のステージで、もう画面の下なら、落ちた所に近い、見えている足場
+  function steadyAt(p) {
+    function on(L) { for (var i = 0; i < (L || []).length; i++) if (!(L[i].gone > 0) && Math.abs(L[i].y - p.y) < 2 && p.x > L[i].x + 8 && p.x < L[i].x + L[i].w - 8) return true; return false; }
+    return (!G.S.dun && !G.S.deep && Math.abs(p.y - GY) < 2 && groundAt(p.x - 12) && groundAt(p.x + 12)) || on(G.S.platRects) || on(G.S.solids) || on(G.S.blockRects);
+  }
+  function easeRescue(p) {
+    var c = p.chars[p.who], o = p.who === 'kurenai' ? 'aoi' : 'kurenai', dmg = R.Ease.dmg(RESCUE_DMG), q = p.steady, n, bs = 1e9, i, s, sx, sy, sc, L;
+    if (!R.Ease.rescues() || c.hp <= dmg || G.bossDefeated || !q) return false;
+    if (G.S.vertical && !(q.y + G.cam.y > 50 && q.y + G.cam.y < R.H - 24)) {
+      for (q = null, L = G.S.platRects || [], i = 0; i < L.length; i++) {
+        s = L[i]; sy = s.y + G.cam.y; if (s.gone > 0 || s.w < 24 || sy < 70 || sy > R.H - 30) continue;
+        sx = clamp(p.x, s.x + 12, s.x + s.w - 12); sc = Math.abs(sx - p.x) + Math.abs(sy - 200) * 0.6; if (sc < bs) { bs = sc; q = { x: sx, y: s.y }; }
+      }
+      if (!q) return false;
+    }
+    R.Ease.useRescue(); n = R.Ease.rescues();
+    c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55; if (G.stg) { G.stg.dmg += dmg; G.stg.hurts++; } G.combo = 0;
+    p.x = q.x; p.y = q.y; p.vx = 0; p.vy = 0; if (!G.cross) p.st = 'free'; p.atk = null; p.ground = true; p.inv = 110; p.flipT = 0; p.jumps = 0; p.airDashed = 0; p.kusari = null; p.entry = false;
+    text(p.x, p.y - 40, '-' + dmg, '#ff5a6a'); fx({ type: 'ring', x: p.x, y: p.y - MID, life: 24, r: 46, col: '#9dffb0' }); burst(p.x, p.y - MID, 14, ['#9dffb0', '#7af3ff', '#ffffff'], 2.6, 26);
+    toast((G.S.solo || p.chars[o].down ? 'ぎりぎりで、ふちに手がとどいた！' : R.NAMES[o] + 'が、引き上げてくれた！') + (n ? '（あと ' + n + ' 回）' : '（次は、落ちたら終わり）'), '#9dffb0'); R.snd('switch'); shake(3);
     return true;
   }
   function onPlat(p) { var P = G.plats || G.S.platRects; for (var i = 0; i < P.length; i++) if (!P[i].gone && Math.abs(p.y - P[i].y) < 1 && p.x > P[i].x - 6 && p.x < P[i].x + P[i].w + 6) return true; return false; }
@@ -8351,6 +8376,7 @@ window.REBELL_TAMARIN = {
     if (p) soloSetup(p, S);
     if (!fromCheckpoint || !G.stg || G.stg.stage !== idx) G.stg = { stage: idx, time: 0, combo: 0, dmg: 0, hurts: 0, best: 0, retry: 0 };      // このステージだけの成績（クリアの評価に使う）
     else G.stg.retry++;
+    if (!fromCheckpoint && R.Ease) R.Ease.reset();
     if (!fromCheckpoint) { G.midDone = false; G.midMet = false; G.midHint = null; G.tHint = {}; G.idaMet = false; G.idaHint = null; G.dragonMet = false; G.dragonRageMet = false; }
     if (!fromCheckpoint) { G.guardMet = false; G.makoMet = false; G.kcapMet = false; G.kcapHint = null; G.nomaMet = false; G.nomaHint = null; }
     G.mako = null;      // 助っ人の大森（36_mako.js）は、龍が真の力を解き放つたびに駆けつける
@@ -8382,7 +8408,7 @@ window.REBELL_TAMARIN = {
         G.enemies = G.enemies.filter(function (e) { return e.x > sx + 200; });
       }
     } else { G.respawn = { x: sx, y: sy, stage: idx }; }
-    p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.st = 'free'; p.inv = 60; p.face = 1; p.safeX = sx; p.ground = true; p.slammed = false; p.entry = false; p.flipT = 0; p.landT = 0; p.skidT = 0; p.airAtk = 0; p.airDashed = 0; p.landAnim = null; p.battleT = 0; p.angerT = 0; p.hurtFaceT = 0; p.joyT = 0; p.mood = null; p.idleT = 0; p.rhythm = 0; p.rhythmT = 0; p.running = false; p.stopT = 0;
+    p.x = sx; p.y = sy; p.vx = 0; p.vy = 0; p.st = 'free'; p.inv = 60; p.face = 1; p.safeX = sx; p.steady = { x: sx, y: sy }; p.ground = true; p.slammed = false; p.entry = false; p.flipT = 0; p.landT = 0; p.skidT = 0; p.airAtk = 0; p.airDashed = 0; p.landAnim = null; p.battleT = 0; p.angerT = 0; p.hurtFaceT = 0; p.joyT = 0; p.mood = null; p.idleT = 0; p.rhythm = 0; p.rhythmT = 0; p.running = false; p.stopT = 0;
     G.cam.x = clamp(sx - 180, 0, S.len - R.W); G.cam.y = S.vertical ? towerCam(sy) : 0;
     if (S.sky) { G.cam.x = clamp(sx - 110, 0, S.path[S.path.length - 1][0]); G.cam.y = skyY(G.cam.x); G.skyWait = 100; }      // 空のステージ: 始めてしばらくは、画面を止めておく
     G.goalT = 0;
@@ -12778,7 +12804,7 @@ window.REBELL_TAMARIN = {
 
   // ---- 毎フレーム ----
   function hurtDirect(dmg, msg) {      // 罠に落ちた: のけぞらせずに削って、手前へ戻す
-    var p = G.pl, c = p.chars[p.who], D = G.dun, s = D.safe || { x: p.x, y: p.y };
+    var p = G.pl, c = p.chars[p.who], D = G.dun, s = D.safe || { x: p.x, y: p.y }; dmg = R.Ease.dmg(dmg);
     p.x = s.x; p.y = s.y; p.vx = 0; p.vy = 0; p.st = 'free'; p.atk = null; p.kusari = null; p.flipT = 0; p.ground = true; p.inv = Math.max(p.inv, 80);
     c.hp -= dmg; p.hurtFlash = 8; p.hurtFaceT = 55; if (G.stg) { G.stg.dmg += dmg; G.stg.hurts++; }
     X.text(p.x, p.y - 36, '-' + dmg, '#ff5a6a'); R.snd('hurt'); X.shake(4); G.flash = Math.max(G.flash, 0.2); X.toast(msg, '#ff9db8');
@@ -13324,11 +13350,11 @@ window.REBELL_TAMARIN = {
       var dx = p.x - e.x, adx = Math.abs(dx), near = Math.abs(p.y - e.y) < 30;
       if (adx < 14 && near && !p.hidden) d = 1;      // ぶつかった
       if (d >= 0) {
-        var rate = (d < 50 ? 2.6 : 2.6 - (d - 50) / (len - 50) * 1.6) * (p.sneak ? 0.6 : 1) * (s.alert === 1 ? 1.4 : 1);
+        var rate = (d < 50 ? 2.6 : 2.6 - (d - 50) / (len - 50) * 1.6) * (p.sneak ? 0.6 : 1) * (s.alert === 1 ? 1.4 : 1) * R.Ease.k();
         e.sus = Math.min(100, e.sus + rate); e.lastX = p.x; e.seenT = 0;
       } else {
         var noisy = !p.sneak && p.ground && Math.abs(p.vx) > 0.9 && adx < 56 && near;      // 走る足音
-        if (noisy) { e.sus = Math.min(99, e.sus + 1.4); e.lastX = p.x; if (e.sus > 24) e.face = dx > 0 ? 1 : -1; }
+        if (noisy) { e.sus = Math.min(99, e.sus + 1.4 * R.Ease.k()); e.lastX = p.x; if (e.sus > 24) e.face = dx > 0 ? 1 : -1; }
         else e.sus = Math.max(0, e.sus - 0.35);
         e.seenT++;
       }
@@ -13365,7 +13391,7 @@ window.REBELL_TAMARIN = {
         var cx = e.x + (e.beamX - e.x) * u, hw = 3 + 17 * u;
         if (Math.abs(T[i][0] - cx) < hw + 3) hit = true;
       }
-      if (hit) { e.sus = Math.min(100, e.sus + 3.4 * (p.sneak ? 0.7 : 1)); e.lastX = p.x; } else e.sus = Math.max(0, e.sus - 0.5);
+      if (hit) { e.sus = Math.min(100, e.sus + 3.4 * (p.sneak ? 0.7 : 1) * R.Ease.k()); e.lastX = p.x; } else e.sus = Math.max(0, e.sus - 0.5);
       if (e.sus >= 35 && !e.q) { e.q = true; mark(e, '？', '#ffd36a'); R.snd('select'); }
       if (e.sus < 12) e.q = false;
       if (e.sus >= 100) { alarm(e, 'サーチライトに見つかった！'); return false; }
@@ -13393,7 +13419,7 @@ window.REBELL_TAMARIN = {
       s.cams.forEach(function (c) {
         c.t++;
         if (s.alert === 2) return;
-        if (sees(c.x, c.y, camAng(c), CAM_LEN, CAM_HALF) >= 0) c.sus += 2.8; else c.sus = Math.max(0, c.sus - 0.6);
+        if (sees(c.x, c.y, camAng(c), CAM_LEN, CAM_HALF) >= 0) c.sus += 2.8 * R.Ease.k(); else c.sus = Math.max(0, c.sus - 0.6);
         if (c.sus >= 35 && !c.q) { c.q = true; X.text(c.x, c.y - 8, '？', '#ffd36a', true); R.snd('select'); }
         if (c.sus < 12) c.q = false;
         if (c.sus >= 100) { c.sus = 0; c.q = false; alarm(null, '監視カメラに見つかった！'); }
@@ -13704,6 +13730,93 @@ window.REBELL_TAMARIN = {
     }
   };
   R.droneState = drone;
+})();
+
+</script>
+<script>
+// ==== 58_ease.js ====
+// 負けると少しやさしく（2026-12-22）。ユーザーの答え: むずかしさは「いまの固定のまま、同じ所で何度も負けた人だけ、受ける傷が減るなどの手助けが入る」。難易度を選ぶ画面は足さない。
+//   同じ再開の地点で負けた回数を数える。1 回目は何も変わらない。2 回目で手助け 1、3 回目で 2、4 回目からは 3（いちばん上）。
+//   先の地点へ進む・クリアする・ステージを最初から始めると、元に戻る。セーブには残さない。評価（S〜D）の「やり直した回数」の決まりは、これまでどおり。
+//   手助けの中身: 受ける傷が 0.8・0.65・0.5 倍。ステージによって、もう 1 つ（下の MORE）。
+//   入っているときは、ゲームオーバーの画面と、やり直しの始めに、字で知らせる（かくさない）。
+//   マングローブ（77_roguelite.js）だけは数えない（倒れるたびに しずくで強くなる決まりが、もとからあるため）。
+//   面の中でやり直すステージ（83 与論城跡・84 赤崎・85 百合ヶ浜）は、面をしくじったときに自分で lost() を呼ぶ。
+//   再開の地点: 自分で画面を描くステージは spot()（中の ckpt）、ふつうのステージは G.respawn。
+//   回数・割合・言い方は私の解釈。数字を変えるときは、ここだけを直す。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game;
+  var DMG = [1, 0.8, 0.65, 0.5], CHASE = [1, 0.9, 0.8, 0.7], SAY = ['', '20% 減', '35% 減', '半分'], MAX = 3, NOTE = 270;
+  var E = { stage: -1, spot: null, n: 0, lv: 0, res: 0, prev: '', note: 0, T: NOTE, head: '', body: '' };
+
+  // ---- ステージごとの、もう 1 つの手助け（n = 手助けの数）。only = 傷のことは言わない（傷を受けないステージ）
+  function fall(n) { return '落ちても ' + n + ' 回は助かる'; }
+  function boss() { return 'ボスの体力も減る'; }
+  function foe() { return '相手の体力も減る'; }
+  var MORE = {
+    city: fall, tower: fall, school: fall, taniyama: fall, hirakawa: fall,      // 落ちても、相棒が引き上げる（50_game.js の easeRescue）
+    escape: function () { return '見張りに気づかれにくい'; },      // 57_stealth.js
+    naze: function (n) { return '見張りに気づかれるまでの時間が ' + ['', '1.3', '1.5', '2'][n] + ' 倍'; },      // 74_topdown.js
+    kiire: boss, ibusuki: boss, koniya: boss, uchinoura: foe, kanoya: foe,      // もとからある決まり（stg/65_boss.js・71・78・90）
+    ikeda: function () { return '追っ手の群れも 少しおそい'; }, ogawa: function () { return '荷に引きはなされにくい'; }, tarumi: function () { return 'うしろの本隊も 少しおそい'; },
+    yoronjo: function (n) { return 'レオナの結界 ＋' + n + ' 枚'; }, akasaki: function (n) { return 'はじめのしずく ＋' + drops(n); }, yurigahama: function () { return '拍が少しずれても 当たる'; }
+  }, ONLY = { naze: 1 };
+  // 知らせの高さ（1920 x 1080。やり直しの始めの 4 秒に、どのステージでも字の出ない所を測って決めた）
+  var NY = { naze: 852, escape: 690, akasaki: 732, sata: 752, ogawa: 752, tarumi: 692, uchinoura: 892, kaimon: 752, yoronjo: 900 };
+
+  function drops(n) { return n * 30; }      // 赤崎: はじめのしずくに足す数（道具 1 つが 30〜45）
+  function shooter() { var s = R.shooterOf ? R.shooterOf() : null; return s && s.on && s.on() ? s : null; }
+  function spot() { var s = shooter(), q = G.respawn; if (s) return s.spot ? s.spot() : 0; return q ? Math.round(q.x) + ',' + Math.round(q.y === undefined ? 0 : q.y) : '0'; }
+  function words(n) { var f = G.S && MORE[G.S.id], m = f ? f(n) : ''; return ONLY[G.S && G.S.id] ? m : '受ける傷 ' + SAY[n] + (m ? '・' + m : ''); }
+  function tell(head, body, T) { E.head = head; E.body = body; E.note = E.T = T; }
+
+  function reset() { E.stage = -1; E.spot = null; E.n = 0; E.lv = 0; E.res = 0; E.note = 0; }
+  // 負けた（ゲームオーバーの 1 コマ目と、面の中のやり直し）
+  function lost() {
+    if (!G.S || G.S.shooter === 'rogue') { reset(); return; }
+    var s = spot(); if (E.stage === G.stageIdx && E.spot === s) E.n++; else { E.stage = G.stageIdx; E.spot = s; E.n = 1; }
+    E.lv = Math.min(MAX, E.n - 1); E.res = E.lv; E.note = 0;
+    if (E.lv) tell('手助け ' + E.lv, words(E.lv), NOTE);
+  }
+  // 毎コマ（90_main.js の update の初め）: 負けた・クリアした・先の地点へ進んだ、を見はる
+  function frame() {
+    var st = G.state;
+    if (st === 'gameover') { if (E.prev !== 'gameover') lost(); }
+    else if (st === 'clear') { if (E.n) reset(); }
+    else if ((st === 'play' || st === 'shoot') && !paused()) {
+      if (E.note > 0) E.note--;
+      if (E.lv && E.stage === G.stageIdx && E.spot !== spot()) { reset(); tell('難所をこえた！', '手助けは、ここまで', 170); }
+    }
+    E.prev = st;
+  }
+  function paused() { var s = shooter(); return !!(s && s.paused && s.paused()); }
+
+  // ---- 字の札（ゲームオーバーの画面と、やり直しの始め）。幅に入らなければ 2 段に
+  function pill(g, head, body, y, a, x0, x1, px) {
+    var U = R.UI, room = x1 - x0 - 48, sep = 26, w1 = U.tw(g, head, px), w2 = U.tw(g, body, px), two = w1 + sep + w2 > room, q = two ? U.fit(g, body, room, px, 20) : px, w, h, x, cx = (x0 + x1) / 2;
+    if (two) w2 = U.tw(g, body, q);
+    w = (two ? Math.max(w1, w2) : w1 + sep + w2) + 48; h = two ? px + q + 44 : px + 28; x = cx - w / 2;
+    g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(8,26,30,0.9)'; g.fillRect(x, y, w, h); g.strokeStyle = '#9dffb0'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+    if (two) { U.T(g, head, cx, y + px + 10, px, '#9dffb0', 'center', U.font, '#04140c', 5); U.T(g, body, cx, y + px + q + 24, q, '#ffffff', 'center', U.font, '#04140c', 5); }
+    else { U.T(g, head, x + 24, y + px + 9, px, '#9dffb0', 'left', U.font, '#04140c', 5); U.T(g, body, x + 24 + w1 + sep, y + px + 9, px, '#ffffff', 'left', U.font, '#04140c', 5); }
+    g.restore();
+  }
+  // やり直しの始め・難所をこえたとき。指で遊ぶときは、左右のボタンの間に収める
+  function draw(g) {
+    if (!(E.note > 0) || paused() || !G.S) return;
+    var U = R.UI, y = NY[G.S.id] || 812, t = R.input.touchOn && U.gap ? U.gap() : [360, 1560], a = Math.max(0, Math.min(1, E.note / 20, (E.T - E.note + 1) / 12));
+    pill(g, E.head, E.body, y - 28, a, t[0], t[1], 28);
+  }
+  function drawOver(g, a) { if (E.lv) pill(g, '手助け ' + E.lv, '次は、' + words(E.lv), 646, a, 200, 1720, 30); }      // 60_hud.js の R.drawGameOver から
+
+  R.Ease = {
+    level: function () { return E.lv; }, k: function () { return DMG[E.lv]; }, chase: function () { return CHASE[E.lv]; },      // chase = 追っ手が詰めてくる速さ・離される速さ
+    dmg: function (d) { return E.lv ? Math.max(1, Math.round(d * DMG[E.lv])) : d; },      // 手助けがないときは、数をまったく変えない
+    drops: function () { return drops(E.lv); },
+    rescues: function () { return E.res; }, useRescue: function () { return E.res > 0 ? E.res-- : 0; },      // 落ちても助かる、のこりの回数（やり直すたびに戻る）
+    lost: lost, reset: reset, frame: frame, draw: draw, drawOver: drawOver, shown: function () { return E.note > 0; }, st: function () { return E; }
+  };
 })();
 
 </script>
@@ -15666,6 +15779,7 @@ window.REBELL_TAMARIN = {
     else faceFrame(g, 'kurenai', 'sad', 636, 150, 300, 204, PINK, false, 'rgba(40,0,10,.25)'), faceFrame(g, 'aoi', 'sad', 984, 150, 300, 204, CYAN, false, 'rgba(40,0,10,.25)');
     T(g, 'GAME OVER', 960, 530, 130, '#ff5a6a', 'center', SERIF, '#2a0818', 12);
     T(g, G.S && G.S.gaiden3 ? '二つの月は、まだ沈んでいない。' : solo() ? '……まだだ。ここで終わるわけにはいかない。' : '二人の色は、まだ消えていない。', 960, 620, 40, '#ffffff', 'center', MIN, '#2a0818', 8);      // 外伝の文は私の解釈
+    if (R.Ease) R.Ease.drawOver(g, a);      // 次の手助け（58_ease.js）
     // シューティング（第2章 第3話）は、再開の地点が「中ボスの後」の 1 つだけ。R.Shooter.state().ckpt（0 = 最初から、1 = 中ボスの後）が読めれば、それに合わせる
     var how = 'ENTER でチェックポイントから再開', sh = R.shooterOf ? R.shooterOf() : R.Shooter, ck;
     if (sh && sh.on && sh.on()) { ck = sh.state ? sh.state().ckpt : undefined; how = ck === undefined ? 'ENTER でやり直す（中ボスの後まで進んでいれば、そこから）' : ck ? (sh.ckText || 'ENTER で中ボスの後から再開') : 'ENTER で最初からやり直す'; }
@@ -15937,7 +16051,7 @@ window.REBELL_TAMARIN = {
   }
 
   dev.as = conv; dev.TOUCH = TOUCH; dev.BASE = BASE;      // 確認用
-  U.dev = dev; U.tw = tw; U.fit = fit; U.wrap = wrap; U.say = say; U.ribbon = ribbon; U.keyRows = keyRows; U.keys = keys; U.chip = chip; U.pause = pause; U.pop = pop; U.pops = pops; U.popAdd = popAdd;
+  U.dev = dev; U.tw = tw; U.fit = fit; U.wrap = wrap; U.say = say; U.ribbon = ribbon; U.keyRows = keyRows; U.keys = keys; U.chip = chip; U.pause = pause; U.pop = pop; U.pops = pops; U.popAdd = popAdd; U.gap = gap;
 })();
 
 </script>
@@ -22015,7 +22129,7 @@ function killPlayer(kind) {
   if (!player.alive || player.inv > 0) return;
   if (DEBUG.god) return; // [REBELL] 確認用の無敵（RB.Shooter.debug.god）
   const p = G.pl, c = p.chars[p.who], ow = partyOther(p.who), o = p.chars[ow];
-  const dmg = Math.ceil(c.max * (kind === 'boss' ? 0.34 : 0.25));
+  const dmg = RB.Ease.dmg(Math.ceil(c.max * (kind === 'boss' ? 0.34 : 0.25))); // [REBELL] 負けると少しやさしく（58_ease.js）
   rebellHit(); // [REBELL] 被弾をかぞえる（クリアの評価。90_rebell.js）
   chain = 0; chainT = 0;
   clearEBullets(false);
@@ -24403,10 +24517,12 @@ function rebellGlide(tx, ty) {
 // 確認用: [紅の hp, 蒼の hp]
 function rebellHpPair() { const C = G.pl && G.pl.chars; return C ? [C.kurenai.hp, C.aoi.hp] : null; }
 
+DEBUG.hurt = function () { if (state === "play") { player.inv = 0; killPlayer('bullet'); } };      // 確認用: 1 発ぶんの傷を受ける
 RB.Shooter = {
   hudOnResult: true,      // 結果の画面でも呼ぶ（暗転 G.fade だけを描く。遊んでいる間の表示は、hudDraw が外す）
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
+  spot: function () { return rbCkpt; },      // いまの再開の地点（58_ease.js）
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },
   paused: function () { return rbActive && paused && state === "play"; },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
   // R.startStage の最後から。
@@ -27754,7 +27870,7 @@ RB.Shooter = {
   function hurtPlayer() {
     if (Z.inv > 0 || Z.crossT > 0 || (R.VShooter.debug && R.VShooter.debug.god)) return;
     var p = G.pl, c = front();
-    c.hp = Math.max(0, c.hp - Math.ceil(c.max * 0.25)); Z.hits++; if (G.stg) { G.stg.hurts++; G.stg.dmg = (G.stg.dmg || 0) + 1; }
+    c.hp = Math.max(0, c.hp - R.Ease.dmg(Math.ceil(c.max * 0.25))); Z.hits++; if (G.stg) { G.stg.hurts++; G.stg.dmg = (G.stg.dmg || 0) + 1; }
     Z.inv = 110; Z.eb = Z.eb.filter(function (b) { return Math.hypot(b.x - Z.x, b.y - Z.y) > 40; });
     Z.power = Math.max(Math.min(Z.power, 2), Z.power - 1); Z.shake = 8; Z.chain = 0;
     R.snd('hurt'); ev('hurt', { x: Z.x, y: Z.y });
@@ -28043,7 +28159,8 @@ RB.Shooter = {
   var active = false;
   R.VShooter = {
     hudOnResult: true,      // 縦長の戦場の左右の板は、結果の画面でも残す（90_main.js）
-    debug: { god: false, z: function () { return Z; }, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
+    debug: { god: false, hurt: function () { if (Z && Z.state === 'play') { Z.inv = 0; Z.crossT = 0; hurtPlayer(); } }, z: function () { return Z; }, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return active && !!G.S && G.S.shooter === 'v'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -28345,7 +28462,7 @@ RB.Shooter = {
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#ffe04a', t: t || 110, T: t || 110 }; }
   function hurt(dmg, why) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Race.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 70; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 70; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; R.snd('hurt');
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; Z.crashT = 999; R.snd('explosion'); fxBoom(pz(), Z.x, 0, true); say('aoi', '紅っ……！', 90, true); }
     else if (why === 'crash' || why === 'fall' || Z.hp < 35) say(why === 'fall' ? 'aoi' : why === 'crash' ? 'kurenai' : 'aoi', why === 'fall' ? '紅、崖！　山側へ寄せて！' : why === 'crash' ? 'いったぁ……！　まだまだ！' : 'バイク、もう限界かも……！', 70);
     return true;
@@ -29110,6 +29227,7 @@ RB.Shooter = {
   // ================================================================ 入口
   R.Race = {
     pad: 'race',      // タッチでは、◀▶ ハンドル・▼ 減速（加速はいつも）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.race。2026-12-07）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'race'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -29157,7 +29275,7 @@ RB.Shooter = {
     // 確認用
     state: function () { return Z ? { t: Z.t, state: Z.state, z: pz(), x: Z.x, alt: Z.alt, air: Z.air, spd: Z.spd, hp: Z.hp, bat: Z.bat, cross: Z.cross, kills: Z.kills, nice: Z.nice, hits: Z.hits, ckpt: ckpt, gome: Z.gome, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, off: Z.off, seg: Math.floor(pz() / SEGL) } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, far: function () { if (!FAR) build(); return FAR; }, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.inv = 0; hurt(n, 'check'); } }, far: function () { if (!FAR) build(); return FAR; }, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
     consts: { LEN: LEN, CK_Z: CK_Z, SUMMIT: SUMMIT, SEGL: SEGL, LANE: LANE, VMAX: VMAX, CLIFF: CLIFF }
   };
 })();
@@ -29307,7 +29425,7 @@ RB.Shooter = {
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#ffe04a', t: t || 120, T: t || 120 }; }
   function hurt(dmg, why) {
     var b = Z.b; if (b.inv > 0 || Z.state !== 'play' || R.Chase.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; b.inv = 70; Z.shake = 8; Z.flash = 0.35; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; b.inv = 70; Z.shake = 8; Z.flash = 0.35; R.snd('hurt');
     fxBurst(b.x + 6, b.y + 10, b.lane, '#ffd36a', 10);
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; b.crashT = 999; R.snd('explosion'); fxBoom(b.x, b.y + 6, b.lane, true); say('aoi', '紅っ……！', 90, true); }
     else if (why === 'pack') say('aoi', '追いつかれた……！　紅、もっと速く！', 80);
@@ -29364,7 +29482,7 @@ RB.Shooter = {
     var v = d > 560 ? Math.max(3.6, b.spd + 0.4) : 3.0 + p * 0.55 + (d > 360 ? 0.5 : 0) - (d < 24 ? 0.8 : 0);      // 離れすぎると、こちらの速さに合わせて詰めてくる（見えなくならない）
     if (Z.surgeT > 0) { Z.surgeT--; v = Math.max(v, d < 30 ? 3.6 : 5.0); }      // 追っ手の加速: ターボの速さで迫る（ふつうの最高速では、少しずつ詰められる）
     if (Z.boss && !Z.boss.dead) v = Math.min(v, b.spd - 0.2);      // 部隊長のいるあいだは、群れは少しうしろで見ている
-    P.v += (v - P.v) * 0.05; P.x += P.v;
+    P.v += (v - P.v) * 0.05; P.x += play && P.v > b.spd ? b.spd + (P.v - b.spd) * R.Ease.chase() : P.v;      // 手助け（58_ease.js）: 群れが詰めてくる速さ
     if (P.hitCd > 0) P.hitCd--;
     if (play && d < 26 && P.hitCd <= 0) { P.hitCd = 50; R.snd('hit_heavy'); if (hurt(8, 'pack')) { b.spd = Math.max(b.spd, 2.4); b.x += 10; } fxBurst(b.x - 8, g(b.x) + 10, b.lane, '#ffffff', 8); }
     // 群れから兵が飛び出す（台本の兵とは別に、近いほど多く）
@@ -30147,6 +30265,7 @@ RB.Shooter = {
   // ================================================================ 入口
   R.Chase = {
     pad: 'chase',      // タッチでは、▲▼ 道を移る・◀ 減速（加速はいつも。宙では ◀▶ で前を上げ下げ）と、斬る・跳ぶ・ターボ・交錯・薬（90_main.js・template.html の #touch.chase。2026-12-07）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'chase'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -30196,7 +30315,7 @@ RB.Shooter = {
     state: function () { return Z ? { t: Z.t, state: Z.state, x: Z.b.x, y: Z.b.y, lane: Z.b.lane, air: Z.b.air, spd: Z.b.spd, hp: Z.hp, heat: Z.heat, ov: Z.ovT, cross: Z.cross, kills: Z.kills, nice: Z.nice, hits: Z.hits, ckpt: ckpt, near: Math.round(Z.b.x - Z.pack.x), foes: Z.foes.length, obs: Z.obs.length, boss: Z.boss ? Z.boss.hp : (Z.bossDone ? 'done' : '-'), sec: Z.sec } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     jump: function (x) { if (!Z) return; Z.b.x = x; Z.b.y = g(x); Z.camH = Z.b.y; Z.camX = x - BX; Z.pack.x = x - 300; Z.foes = []; Z.obs = []; Z.shots = []; Z.items = []; Z.ev = 0; while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].x < x + 200) Z.ev++; Z.sec = secI(x); },
-    debug: { god: false, z: function () { return Z; }, g: function (x) { return g(x); }, slope: function (x) { return slope(x); }, gap: function (x) { return inGap(x); }, ramp: function (x) { return onRamp(x); }, sec: SEC },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.b.inv = 0; hurt(n, 'check'); } }, z: function () { return Z; }, g: function (x) { return g(x); }, slope: function (x) { return slope(x); }, gap: function (x) { return inGap(x); }, ramp: function (x) { return onRamp(x); }, sec: SEC },
     consts: { LEN: LEN, GOALX: GOALX, CK_X: CK_X, VMAX: VMAX, VTURBO: VTURBO }
   };
 })();
@@ -30721,7 +30840,7 @@ RB.Shooter = {
     return los(g.x, g.y, x, y) ? 1 - d / range * 0.75 : 0;
   }
   function sight(g) { return Z.state === 'play' ? see(g, Z.x, Z.y, Z.hidden, Z.sneak) : 0; }
-  function susRate(g, v) { return (0.9 + v * v * 4.5) * (Z.caution > 0 ? 1.4 : 1) * (g.kind === 'heavy' ? 1.15 : 1); }      // 見えている強さ → ゲージのたまる速さ（1 コマ。100 で見つかる）
+  function susRate(g, v) { return (0.9 + v * v * 4.5) * (Z.caution > 0 ? 1.4 : 1) * (g.kind === 'heavy' ? 1.15 : 1) * R.Ease.k(); }      // 見えている強さ → ゲージのたまる速さ（1 コマ。100 で見つかる）
   function mark(g, s, c, t) { g.mark = { s: s, c: c }; g.markT = t || 50; }
   function gsay(g, s, force) { if (!force && g.vo && g.vo.t > 40) return; g.vo = { s: s, t: 120 }; }      // 見張りのひとりごと（頭の上に出る）
   var CHAT = ['ピピッ……異常なし。', '巡回、続行。', '……港、異常なし。', '持ち場、確認。'];
@@ -31053,7 +31172,7 @@ RB.Shooter = {
       c.dir = c.base + Math.sin(Z.t * 0.018 + c.i * 2.3) * c.amp;
       var dx = Z.x - c.x, dy = Z.y - c.y, d = Math.hypot(dx, dy);
       var see = Z.state === 'play' && !Z.hidden && !R.TopDown.debug.blind && d < 104 && Math.abs(angDiff(Math.atan2(dy, dx), c.dir)) < 0.4 && !inSmoke(Z.x, Z.y) && los(c.x, c.y, Z.x, Z.y);
-      if (see) { c.sus += Z.sneak ? 2 : 3.2; if (Z.grace > 0) c.sus = Math.min(c.sus, 30); if (c.sus >= 45) caught(c, 'cam'); }
+      if (see) { c.sus += (Z.sneak ? 2 : 3.2) * R.Ease.k(); if (Z.grace > 0) c.sus = Math.min(c.sus, 30); if (c.sus >= 45) caught(c, 'cam'); }
       else c.sus = Math.max(0, c.sus - 1.5);
     });
     if (Z.state !== 'play') return;
@@ -31073,7 +31192,7 @@ RB.Shooter = {
       if (Z.state !== 'play') return;
       var ex = (Z.x - L.x) / L.r, ey = (Z.y - L.y) / (L.r * 0.8);
       if (ex * ex + ey * ey < 1 && !Z.hidden && !inSmoke(Z.x, Z.y) && !R.TopDown.debug.blind) {
-        L.sus += 3.5; if (Z.grace > 0) L.sus = Math.min(L.sus, 30);
+        L.sus += 3.5 * R.Ease.k(); if (Z.grace > 0) L.sus = Math.min(L.sus, 30);
         if (L.sus >= 45) caught({ x: L.x, y: L.y }, 'light');
         once('light', 'aoi', '探照灯……！　照らされたら終わり。物陰で、通りすぎるのを待とう。', 130);
       } else L.sus = Math.max(0, L.sus - 2);
@@ -31519,6 +31638,7 @@ RB.Shooter = {
     ckText: 'ENTER でチェックポイントから再開',      // ゲームオーバーの画面の案内（60_hud.js）
     overInfo: function (g, a) { overInfo(g, a); },      // ゲームオーバーの画面の下に出す、見つかった理由とヒント（60_hud.js の R.drawGameOver が呼ぶ）
     pad: true,      // タッチでは、十字のボタン（▲ つき）と攻撃などのボタンを出す（90_main.js・template.html の #touch.top）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'top'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -32003,7 +32123,7 @@ RB.Shooter = {
   function hurt(dmg, sx, quiet) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Tide.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.dashT = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.dashT = 0; R.snd('hurt');
     pop(Z.x, Z.y - 38, '-' + dmg, '#ff6a7a');
     Z.vx = (Z.x >= sx ? 1 : -1) * 2.2; Z.vy = -3.4; Z.ground = false; Z.on = null;
     if (c.hp <= 0) {
@@ -32657,6 +32777,7 @@ RB.Shooter = {
   R.Tide = {
     ckText: 'ENTER で月の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'moon',      // タッチでは、▲（月を満たす）▼（月を欠けさせる）つきの十字と、跳ぶ・攻撃・ダッシュ・交代・薬を出す（90_main.js・template.html の #touch.moon）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tide'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -33566,7 +33687,7 @@ RB.Shooter = {
   function hurt(dmg, kind) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Gun.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.taken++; Z.inv = 50; Z.hurtT = 16; Z.shake = 8; Z.flash = 0.32; Z.chg = -1; Z.chain = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.taken++; Z.inv = 50; Z.hurtT = 16; Z.shake = 8; Z.flash = 0.32; Z.chg = -1; Z.chain = 0; R.snd('hurt');
     pop(W / 2, H * 0.62, '-' + dmg, '#ff6a7a', true);
     if (Z.taken === 1) once('hurt1', other(p.who), ['だいじょうぶ！？', 'あぶないときは、隠れて（Space / 右クリック）！'], 170, true);
     if (c.hp <= 0) {
@@ -34751,6 +34872,7 @@ RB.Shooter = {
   R.Gun = {
     ckText: 'ENTER で森の祠から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'gun',      // タッチでは、画面を指でさわって照準・撃つ。ボタンは 隠れる・矢雨・交代・薬・ポーズ（90_main.js・template.html の #touch.gun）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gun'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -34818,7 +34940,7 @@ RB.Shooter = {
       zf: Math.round(Z.zf * 100) / 100, sk: Math.round(Z.sk * 100) / 100, crits: Z.crits, ehits: Z.ehits, longest: Z.longest, cam: Z.cam ? 1 : 0, slow: Z.slow ? 1 : 0, en: Z.en.filter(function (e) { return !e.dead; }).map(function (e) { return e.ty[0] + ':' + e.st; }).join(','),
       prj: Z.prj.length, lock: Math.round(Z.lockMax * 100) / 100, boss: Z.boss ? (Z.boss.on ? 'p' + Z.boss.ph + ':' + Z.boss.hp.map(Math.round).join('/') + ':' + Z.boss.st : 'off') + (Z.boss.dead ? '!' : '') : '', hp: G.pl.chars.kurenai.hp + '/' + G.pl.chars.aoi.hp } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, scope: false, z: function () { return Z; }, map: function () { if (!M) build(); return M; },
+    debug: { god: false, auto: false, scope: false, hurt: function (n) { if (Z) { Z.inv = 0; hurt(n); } }, z: function () { return Z; }, map: function () { if (!M) build(); return M; },
       jump: function (si) { if (!Z) return; Z.en = []; Z.prj = []; Z.amb = []; Z.fi = null; Z.si = si; var S = M.steps[si], z0 = 0, i; for (i = 0; i < si; i++) { var q = M.steps[i]; if (q.go !== undefined) z0 = q.go; } Z.cz = z0; Z.intro = 0; Z.trioA = 0; Z.state = 'play'; G.state = 'shoot'; camUpd(true); enterStep(); },
       aim: function (x, y) { if (Z) { Z.aimX = x; Z.aimY = y; } }, proj: function (x, y, z) { return Z ? proj(x, y, z) : null; }, epos: function (e) { return epos(e); }, pick: function (x, y) { return Z ? pick(x, y, false).map(function (c) { return c.k + (c.e ? ':' + c.e.ty : '') + (c.part ? ':' + c.part : '') + (c.o ? ':' + c.o.k + '@' + Math.round(c.o.x * 10) / 10 + ',' + Math.round(c.o.z * 10) / 10 + (c.o.nest ? ':nest' + c.o.nest : '') : '') + ':rz' + Math.round(c.rz * 10) / 10; }) : []; } }
   };
@@ -36526,7 +36648,7 @@ RB.Shooter = {
         boss: Z.boss ? Z.boss.st + ':' + Z.boss.hp + ':p' + Z.boss.ph : '', trans: !!Z.trans };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, shop: false, rush: function (v) { BOT.rush = !!v; }, z: function () { return Z; }, meta: function () { return loadMeta(); }, resetMeta: function () { META = { drops: 0, up: {}, runs: 0, best: 0, shopSeen: false }; saveMeta(); },
+    debug: { god: false, auto: false, shop: false, hurt: function (n) { if (Z) { Z.inv = 0; Z.shield = 0; hurt(n, Z.x - 1, Z.y); } }, rush: function (v) { BOT.rush = !!v; }, z: function () { return Z; }, meta: function () { return loadMeta(); }, resetMeta: function () { META = { drops: 0, up: {}, runs: 0, best: 0, shopSeen: false }; saveMeta(); },
       give: function (n) { loadMeta().drops += n; saveMeta(); }, bless: function (id, n) { if (Z && Z.run) Z.run.bl[id] = n || 1; },
       zone: function (z) { if (Z && Z.run) { Z.state = 'play'; Z.menu = null; if (z >= 3) enterBoss(); else enterZone(z); } }, hurt: function (n) { if (Z) hurt(n, Z.x - 1, Z.y); } }
   };
@@ -37691,6 +37813,7 @@ RB.Shooter = {
       if (Z.state === 'play' && Z.inv <= 0 && Math.abs(e.x - tx) < e.r + 6 && Math.abs(e.y - ty) < e.r + 6 && Math.hypot(e.x - tx, (e.y - ty) * 1.2) < e.r + 5) hurt(e.dmg * dK(), e.ty);
     }
     // 押し合い（重ならないように）
+    if (!GRID) gridBuild();      // 1 コマ目で倒れたときは、まだ作っていない
     for (var gi = 0; gi < GRID.length; gi++) {
       var Lc = GRID[gi]; if (Lc.length < 2) continue;
       for (var a2 = 0; a2 < Lc.length; a2++) for (var b2 = a2 + 1; b2 < Lc.length; b2++) {
@@ -38297,7 +38420,7 @@ RB.Shooter = {
   // ================================================================ 二人
   function hurt(dmg, src) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Surv.debug.god || Z.crossT > 0) return false;
-    dmg = Math.round(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 40; Z.dmgBy[src || '?'] = (Z.dmgBy[src || '?'] || 0) + dmg; Z.hurtT = 12; Z.shake = 5; Z.flashR = 0.3; R.snd('hurt');
+    dmg = R.Ease.dmg(Math.round(dmg)); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.inv = 40; Z.dmgBy[src || '?'] = (Z.dmgBy[src || '?'] || 0) + dmg; Z.hurtT = 12; Z.shake = 5; Z.flashR = 0.3; R.snd('hurt');
     pop(Z.x, Z.y - 36, '-' + dmg, '#ff6a7a', true);
     if (Z.hp < Z.max * 0.3 && Z.hp > 0) once('low', 'aoi', '体力が、あぶない……！　木箱の黒糖をさがそう。', 140);
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 100; Z.overA = 0; R.bgm('gameover'); }
@@ -39338,6 +39461,7 @@ RB.Shooter = {
     ckText: 'ENTER で、もう一度',
     overInfo: function (g, a) { overInfo(g, a); },
     pad: 'surv',      // タッチでは、十字（▲ つき）・ダッシュ・交錯（特技のボタン）・交代。決めるのは「攻撃」（90_main.js・template.html の #touch.surv）
+    spot: function () { return CK ? CK.ck : 0; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'surv'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -39410,7 +39534,7 @@ RB.Shooter = {
         ult: Z.wpO.filter(function (id) { return ul(id) > 0; }).map(function (id) { return id + '+' + ul(id); }).join(','), un: UNIS.filter(function (u) { return un(u.id); }).map(function (u) { return u.id; }).join(','), sk: Z.sk.kurenai + '/' + Z.sk.aoi, drumN: Z.drumN, taiko: Z.taiko.n };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, auto: false, z: function () { return Z; }, col: function (x, y) { return colAt(x, y); },
+    debug: { god: false, auto: false, hurt: function (n) { if (Z) { Z.inv = 0; Z.crossT = 0; hurt(n, 'check'); } }, z: function () { return Z; }, col: function (x, y) { return colAt(x, y); },
       time: function (s) { if (Z) { Z.time = Math.round(s * 60); var q = s; Z.evI = 0; while (Z.evI < EVENTS.length && EVENTS[Z.evI][0] <= q) Z.evI++; } },
       give: function (n) { if (Z) gainExp(n); }, wp: function (id, L) { if (!Z) return; if (!wl(id)) { Z.wpO.push(id); Z.cd[id] = 10; } Z.wp[id] = L; }, ps: function (id, L) { if (!Z) return; if (!pl(id)) Z.psO.push(id); Z.ps[id] = L; Z.max = maxHp(); }, evo: function (id) { if (Z) Z.evo[id] = true; },
       mid: function () { if (Z) { Z.midDone = false; spawnMid(); } }, boss: function () { if (Z) { Z.time = LIMIT; } },
@@ -39752,7 +39876,7 @@ RB.Shooter = {
   function hurt(dmg, why) {
     var P = Z.p;
     if (P.inv > 0 || Z.shieldT > 0 || Z.state !== 'play' || P.dead || R.Gull.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; P.inv = 80; P.hurtT = 34; Z.shake = 6; Z.flash = 0.28; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; P.inv = 80; P.hurtT = 34; Z.shake = 6; Z.flash = 0.28; R.snd('hurt');
     if (why === 'zap') P.vy = Math.max(P.vy, 1.4);      // 上の雲にさわった: 下へはじかれる
     else if (why !== 'sea') { P.vx = -1.4; P.vy = Math.min(P.vy, 0) - 0.6; }
     if (P.rest) P.rest = false;
@@ -41229,6 +41353,7 @@ RB.Shooter = {
   // ================================================================ 入口
   R.Gull = {
     pad: 'gull',      // タッチでは、羽ばたく（「跳ぶ」）・◀ ▶ ▼・交代・交錯（「特技」）・薬・Ⅱ（90_main.js・template.html の #touch.gull）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'gull'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {
@@ -41293,7 +41418,7 @@ RB.Shooter = {
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     jump: function (cx) { if (!Z) return; Z.cx = cx; Z.camX = cx; Z.obs = []; Z.shots = []; Z.flak = []; Z.items = []; Z.gusts = []; Z.ev = 0; while (Z.ev < SCRIPT.length && SCRIPT[Z.ev].x < cx + 200) Z.ev++; Z.sec = secI(cx); Z.trail = []; },
-    debug: { god: false, z: function () { return Z; }, sea: function (x) { return seaAt(x); }, sec: SEC, script: SCRIPT },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.p.inv = 0; Z.shieldT = 0; hurt(n, 'check'); } }, z: function () { return Z; }, sea: function (x) { return seaAt(x); }, sec: SEC, script: SCRIPT },
     consts: { BOSS_X: BOSS_X, GOALX: GOALX, CKS: CKS, SPD: SPD, FEATHERS: FEATHERS }
   };
 })();
@@ -43199,7 +43324,7 @@ RB.Shooter = {
     Z.lv = l; Z.b = b; Z.lvT = 0; Z.cx = b.sx; Z.cy = b.sy; Z.px = cpx(b.sx); Z.py = cpy(b.sy); Z.dx = 0; Z.dy = -1; Z.mv = null; Z.raw = 0; Z.rawT = 0; Z.nStep = 0; Z.run = false; Z.atk = 0; Z.lock = 0; Z.buf = null; Z.ord = []; ptr.clicks.length = 0; ptr.hold = null;
     Z.part = { cx: b.sx - 1, cy: b.sy, px: cpx(b.sx - 1), py: cpy(b.sy), mv: null, face: 1 };
     Z.safeLeft = b.safe; Z.fogN = 0; openCell(b.sy * b.w + b.sx, true);
-    Z.photo = L.photo; Z.barrier = L.barrier; Z.mons = []; Z.spawnT = L.gap; Z.boss = L.boss ? { a: 1, t: 0, next: 560, k: 0, n: 0, act: null, actT: 0, actL: 1, cells: null, shown: true, dead: false, deadT: 0 } : null;
+    Z.photo = L.photo; Z.barrier = L.barrier + R.Ease.level(); Z.mons = []; Z.spawnT = L.gap; Z.boss = L.boss ? { a: 1, t: 0, next: 560, k: 0, n: 0, act: null, actT: 0, actL: 1, cells: null, shown: true, dead: false, deadT: 0 } : null;
     Z.pillars = []; Z.show = false; Z.burstAt = -1; Z.sealQ = null; Z.shot = null; Z.claw = null; Z.idleHint = 0; Z.hintN = 0; Z.sq = [];
     paintBg(l);
   }
@@ -43245,7 +43370,7 @@ RB.Shooter = {
   function hurt(dmg, sx) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Seal.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; Z.ord.length = 0; R.snd('hurt');
     pop(Z.px, Z.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true;
@@ -43561,7 +43686,7 @@ RB.Shooter = {
       Z.seq++;
       if (Z.seq % 3 === 0 && Z.seq < 90) { i = Z.burstAt; spark(cpx(i % b.w), cpy(i / b.w | 0) - 6, 4, ['#c070ff', '#ff4ad0', '#2a0f4a'], 2.6, -0.03); }
       if (Z.seq === 84) Z.fadeTo = 1;
-      if (Z.seq >= 116) { setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; banner('もう一度　――　' + LV[Z.lv].name, '#ffb0d8', 130); intro(Z.lv, true); }
+      if (Z.seq >= 116) { R.Ease.lost(); setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; banner('もう一度　――　' + LV[Z.lv].name, '#ffb0d8', 130); intro(Z.lv, true); }
     } else if (Z.state === 'sealing') {      // 源泉を、順に封じる
       Z.seq++;
       if (Z.seq > 26 && Z.seq % 5 === 0 && Z.sealQ.length) { i = Z.sealQ.shift(); b.st[i] = 3; x = cpx(i % b.w); y = cpy(i / b.w | 0) - 7; Z.pillars.push({ x: x, y: y, t: 0 }); spark(x, y, 6, ['#7af3ff', '#ffffff'], 1.4, -0.04); if (Z.sealQ.length % 2 === 0) R.snd('seal'); if (!Z.sealQ.length) Z.seq = 1000; }
@@ -43891,6 +44016,7 @@ RB.Shooter = {
   R.Seal = {
     ckText: 'ENTER でこの面から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'seal',      // タッチでは、十字（上下つき）と、開ける・札・まとめ・撮影・交代・薬を出す（90_main.js・template.html の #touch.seal）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'seal'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む
     start: function (fromCheckpoint, talkKey) {
@@ -44177,7 +44303,7 @@ RB.Shooter = {
     Z.lv = l; Z.M = M; Z.lvT = 0; Z.phase = 'prep'; Z.prepT = L.prep0; Z.wave = 0; Z.waveT = 0; Z.groups = null;
     Z.px = sx - 30; Z.py = sy + 2; Z.dx = -1; Z.dy = 0; Z.face = -1; Z.atk = 0; Z.atkCd = 0; Z.inv = 0; Z.hurtT = 0;
     Z.part = newPart(sx - 20, sy + 14);
-    Z.drops = L.start; Z.spring = SPRING; Z.flashN = L.flash; Z.barrier = L.barrier;
+    Z.drops = L.start + R.Ease.drops(); Z.spring = SPRING; Z.flashN = L.flash; Z.barrier = L.barrier;
     Z.spots = L.spots.map(function (s, i) { return { i: i, x: s[0], y: s[1], tw: null }; });
     Z.ens = []; Z.items = []; Z.dripT = 240; Z.menu = null; Z.beams = []; Z.sq = []; Z.cleanA = 0; Z.sealA = 0;
     Z.him.x = Z.him.tx = sx - 16; Z.him.y = sy + 24; Z.leo.x = Z.leo.tx = sx + 22; Z.leo.y = sy + 5; Z.saki.x = sx + 10; Z.saki.y = sy + 30;
@@ -44281,7 +44407,7 @@ RB.Shooter = {
   function hurt(dmg) {
     if (Z.inv > 0 || Z.state !== 'play' || R.TDef.debug.god) return false;
     var p = G.pl, c = p.chars[p.who], o = p.chars[other(p.who)];
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; Z.inv = 80; Z.hurtT = 16; Z.shake = 6; Z.flash = 0.25; Z.atk = 0; R.snd('hurt');
     pop(Z.px, Z.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true;
@@ -44293,7 +44419,7 @@ RB.Shooter = {
   function hurtPart(dmg) {      // 持ち場の子が、なぐられる（倒れても、ゲームオーバーにはならない）
     var p = G.pl, ow = other(p.who), c = p.chars[ow], q = Z.part;
     if (c.down || q.inv > 0 || Z.state !== 'play' || R.TDef.debug.god) return false;
-    c.hp = Math.max(0, c.hp - dmg); Z.hits++; q.inv = 80; q.hurtT = 16; q.atk = 0; Z.shake = 4; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); c.hp = Math.max(0, c.hp - dmg); Z.hits++; q.inv = 80; q.hurtT = 16; q.atk = 0; Z.shake = 4; R.snd('hurt');
     pop(q.px, q.py - 34, '-' + dmg, '#ff6a7a');
     if (c.hp <= 0) {
       c.down = true; pop(q.px, q.py - 46, NM[ow] + ' が倒れた！', '#ff6a7a', true);
@@ -44657,7 +44783,7 @@ RB.Shooter = {
       Z.seq++;
       if (Z.seq % 3 === 0 && Z.seq < 90) spark(sx + (rng() - 0.5) * 24, sy - 2, 3, ['#c070ff', '#ff4ad0', '#2a0f4a'], 2.2, -0.03);
       if (Z.seq === 84) Z.fadeTo = 1;
-      if (Z.seq >= 116) { tend(); setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; stageBgm(); banner('もう一度　――　' + L.name, '#ffb0d8', 130); intro(Z.lv, true); }
+      if (Z.seq >= 116) { tend(); R.Ease.lost(); setLevel(Z.lv); Z.fadeTo = 0; Z.state = 'play'; Z.inv = 0; stageBgm(); banner('もう一度　――　' + L.name, '#ffb0d8', 130); intro(Z.lv, true); }
     } else if (Z.state === 'sealed') {      // 結界が張り終わる
       Z.seq++; Z.sealA = Math.min(1, Z.seq / 50);
       if (Z.seq % 6 === 0 && Z.seq < 100) spark(sx + (rng() - 0.5) * 30, sy - 4, 3, ['#7af3ff', '#ffffff'], 1.4, -0.05);
@@ -45171,6 +45297,7 @@ RB.Shooter = {
   R.TDef = {
     ckText: 'ENTER でこの面から再開',      // ゲームオーバーの画面の案内（60_hud.js）
     pad: 'tdef',      // タッチでは、十字（上下つき）と、斬る・置く・波を呼ぶ・フラッシュ・交代・薬を出す（90_main.js・template.html の #touch.tdef）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tdef'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む
     start: function (fromCheckpoint, talkKey) {
@@ -45362,7 +45489,7 @@ RB.Shooter = {
   function actOf(i) { return i >= ACTS[2] ? 2 : i >= ACTS[1] ? 1 : 0; }
   function E() { return 30 / (BPM[Z.song] || 112); }      // 8 分音符の長さ（秒）
   function now() { return Z.clk - ADJ / 1000; }
-  function win() { return Z.song === 'uta_kyu' ? 0.115 : 0.13; }      // 「可」までの幅（秒）
+  function win() { return (Z.song === 'uta_kyu' ? 0.115 : 0.13) * (1 + 0.1 * R.Ease.level()); }      // 「可」までの幅（秒）
   function newZ() {
     return { t: 0, idleT: 0, state: 'ready', paused: false, pre: false, song: 'uta_jo', clk: 0, src: 'f', ri: 0, act: 0, rd: null, cardT: 0, res: null, seq: 0,
       tide: 0, tideV: 0, star: 0, combo: 0, maxCombo: 0, cnt: { ryo: 0, ka: 0, miss: 0 }, fails: 0, miss: 0, first: 0, wishes: 0, qi: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], tried: {},
@@ -45409,7 +45536,7 @@ RB.Shooter = {
     var p = G.pl, list = L === 2 ? [['kurenai', 0.6], ['aoi', 0.6]] : [[L ? 'aoi' : 'kurenai', 1]];
     list.forEach(function (q) {
       var w = alive(q[0]) ? q[0] : other(q[0]), c = p.chars[w]; if (c.down) return;
-      c.hp -= Math.max(1, Math.round(c.max * 0.035 * k * q[1])); Z.hero[w].hurt = 14;
+      c.hp -= Math.max(1, Math.round(c.max * 0.035 * k * q[1] * R.Ease.k())); Z.hero[w].hurt = 14;
       if (c.hp <= 0) { c.hp = 0; c.down = true; }
     });
     Z.flash = 0.35; Z.shake = Math.max(Z.shake, 3);
@@ -45484,7 +45611,7 @@ RB.Shooter = {
     } else {
       rd.star = 0; Z.fails++; Z.kado.pose = 'counter'; Z.kado.pt = 0; R.snd('uta_curse'); Z.shake = 7;
       banner(def.kind === 'ju' ? (rd.ans < 0 ? '結びを、返せなかった' : '結びを、まちがえた') : '受けきれなかった……', '#ff8aa8', 100, 'lose');
-      if (!god) ['kurenai', 'aoi'].forEach(function (k) { var c = G.pl.chars[k]; if (c.down) return; c.hp = Math.max(1, c.hp - Math.round(c.max * (def.kind === 'ju' ? 0.1 : 0.08))); Z.hero[k].hurt = 24; });
+      if (!god) ['kurenai', 'aoi'].forEach(function (k) { var c = G.pl.chars[k]; if (c.down) return; c.hp = Math.max(1, c.hp - Math.round(c.max * (def.kind === 'ju' ? 0.1 : 0.08) * R.Ease.k())); Z.hero[k].hurt = 24; });
       Z.flash = 0.5; ['himari', 'leona'].forEach(function (k) { pose(k, 'surprise', 80); });
       if (def.kind === 'ju') { Z.why = [def.who, rd.q.why]; say(def.who, rd.q.why, 260); Z.qi[rd.i]++; }
     }
@@ -45587,7 +45714,7 @@ RB.Shooter = {
     } else if (Z.state === 'flood') {
       Z.seq++; Z.tide = TIDE_MAX; Z.gateOn = true;
       if (Z.seq === 80) Z.fadeTo = 1;
-      if (Z.seq >= 120) { Z.miss++; if (keep) keep.miss = Z.miss; heal(0.6, true); load(ckpt); Z.fadeTo = 0; startAct(ckpt, true); }
+      if (Z.seq >= 120) { R.Ease.lost(); Z.miss++; if (keep) keep.miss = Z.miss; heal(0.6, true); load(ckpt); Z.fadeTo = 0; startAct(ckpt, true); }
     } else if (Z.state === 'finish') {      // 十番を取った → 紅蒼交錯 → 余韻（2026-12-16。YO のコマで進む。絵は 85_uta_draw.js の yoin）
       Z.seq++;
       if (Z.seq === 20) { banner('紅蒼交錯', '#ffffff', 100); R.snd('cross'); Z.white = 0.7; Z.shake = 8; Z.hero.kurenai.atk = 20; Z.hero.aoi.atk = 20; }
@@ -45628,6 +45755,7 @@ RB.Shooter = {
   R.Uta = {
     ckText: 'ENTER でこの幕から再開',
     pad: 'uta',      // タッチでは「紅」「蒼」「願い」と、薬・Ⅱ だけ出す（90_main.js・template.html の #touch.uta）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'uta'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -46725,7 +46853,7 @@ RB.Shooter = {
   function hurtP(p, dmg, fx, fy) {
     var dx, dy, d, q;
     if (god || p.inv > 0 || p.down || Z.state !== 'play') return;
-    p.hp -= dmg; p.inv = 50; Z.shake = 4; R.snd('hurt'); if (G.stg) { G.stg.hurts++; G.stg.dmg += dmg; }
+    dmg = R.Ease.dmg(dmg); p.hp -= dmg; p.inv = 50; Z.shake = 4; R.snd('hurt'); if (G.stg) { G.stg.hurts++; G.stg.dmg += dmg; }
     dx = p.x - fx; dy = p.y - fy; d = Math.sqrt(dx * dx + dy * dy) || 1; p.kx = dx / d * 2.6; p.ky = dy / d * 2.6;
     if (p.hp > 0) return;
     p.hp = 0; p.down = true; p.rev = 0; p.pray = 0; q = other(p);
@@ -47126,6 +47254,7 @@ RB.Shooter = {
     hudOnResult: true,      // クリアのとき、巻物の絵の上を黒く塗る（86_twin_draw.js の hud。遊んでいる間の表示は、そこで外す）
     ckText: 'ENTER でこの段から再開',
     pad: 'twin',      // タッチでは、Ⅱ だけ出す（画面の左半分・右半分が、そのままスティックになる。template.html の #touch.twin）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'twin'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -47174,6 +47303,7 @@ RB.Shooter = {
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
       god: function (v) { god = !!v; },
+      hurt: function (n, i) { if (Z) { var p = Z.P[i || 0]; p.inv = 0; hurtP(p, n, p.x - 1, p.y); } },
       act: function (i) { if (Z) startAct(i, false); },
       kill: function () { if (Z) Z.en.slice().forEach(function (e) { hurtE(e, 9999, 'all'); }); },
       boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },
@@ -48078,7 +48208,7 @@ RB.Shooter = {
   // ================================================================ 主人公
   function hurt(dmg, fx, fy, stun) {
     if (Z.inv > 0 || Z.dashT > 0 || Z.state === 'over' || Z.state === 'goal') return false;
-    if (!god) Z.hp -= dmg;
+    dmg = R.Ease.dmg(dmg); if (!god) Z.hp -= dmg;
     Z.inv = 56; Z.hurtT = 16; Z.shake = 4; if (stun) Z.stunT = stun;
     if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
     var a = Math.atan2(Z.y - fy, Z.x - fx); slide(Z, Math.cos(a) * 6, Math.sin(a) * 6, 5);
@@ -48440,6 +48570,7 @@ RB.Shooter = {
   R.Sata = {
     ckText: 'ENTER でこの区画の はじめから',
     pad: 'sata',      // タッチ: 十字（▲ つき）・斬る・さがす・かざす・ダッシュ・交代（90_main.js・template.html の #touch.sata）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'sata'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -48488,6 +48619,7 @@ RB.Shooter = {
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
       god: function (v) { god = !!v; },
+      hurt: function (n) { if (Z) { Z.inv = 0; Z.dashT = 0; hurt(n, Z.x - 1, Z.y); } },
       area: function (i) { if (Z) { Z.state = 'play'; startPlay(Math.min(i, 2), i >= 3, false); } },
       boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },
       hp: function (v) { if (Z) Z.hp = v; },
@@ -49241,7 +49373,7 @@ RB.Shooter = {
   // ================================================================ 舟
   function hurt(dmg, slow, why) {
     if (Z.inv > 0 || Z.state === 'over' || Z.state === 'goal') return false;
-    if (!god) Z.hp -= dmg;
+    dmg = R.Ease.dmg(dmg); if (!god) Z.hp -= dmg;
     Z.inv = 50; Z.hurtT = 16; Z.shake = 5; Z.vx *= slow === undefined ? 0.4 : slow; Z.hits++;
     if (G.stg) { G.stg.hurts = (G.stg.hurts || 0) + 1; G.stg.dmg = (G.stg.dmg || 0) + dmg; }
     R.snd('hurt'); burst(Z.x + 8, Z.y, 12, FOAM, 1.6, 18); if (why) pop(Z.x, Z.y - 26, why, '#ff9ab0');
@@ -49382,7 +49514,7 @@ RB.Shooter = {
     });
     // 荷の いかだ との間（画素）。いかだは、流れより少し速い。近づくと、いかだも少し急ぐ（150 より近くへは、寄れない）
     var raftV = S.cur + 0.32 + (Z.gap < 230 ? (230 - Z.gap) / 80 * 0.7 : 0);
-    Z.gap = clamp(Z.gap + raftV - Z.vx, 150, 1300);
+    Z.gap = clamp(Z.gap + (raftV > Z.vx ? (raftV - Z.vx) * R.Ease.chase() : raftV - Z.vx), 150, 1300);      // 手助け（58_ease.js）: 荷に引きはなされる速さ
     Z.raftOn = Z.gap < 380; Z.raftY += (laneAt(Z.x + Z.gap) - Z.raftY) * 0.06;
     if (Z.raftOn) say('near');
     if (Z.gap > 820) { if (++Z.farT % 240 === 1) say('far', true); } else Z.farT = 0;
@@ -49548,6 +49680,7 @@ RB.Shooter = {
   R.Ogawa = {
     ckText: 'ENTER でこの区間の はじめから',
     pad: 'ogawa',      // タッチ: 十字（▲ つき）・斬る・かざす・ひとこぎ・交代（90_main.js・template.html の #touch.ogawa）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'ogawa'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -49595,6 +49728,7 @@ RB.Shooter = {
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
       god: function (v) { god = !!v; },
+      hurt: function (n) { if (Z) { Z.inv = 0; hurt(n, 1); } },
       sec: function (i) { if (Z) { Z.state = 'play'; startPlay(i, false); } },
       warp: function (x) { if (Z) Z.x = x; },
       boss: function (hp) { if (Z && Z.boss) Z.boss.hp = hp; },
@@ -50248,7 +50382,7 @@ RB.Shooter = {
   function fxBoom(z, x, alt, big) { Z.fx.push({ k: 'boom', z: z, x: x, alt: alt, t: 0, T: big ? 30 : 22, big: big }); }
   function hurt(dmg, why) {
     if (Z.inv > 0 || Z.state !== 'play' || R.Tarumi.debug.god) return false;
-    Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.why[why || 'x'] = (Z.why[why || 'x'] || 0) + 1; Z.inv = 66; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; Z.slip = 0; R.snd('hurt');
+    dmg = R.Ease.dmg(dmg); Z.hp = Math.max(0, Z.hp - dmg); Z.hits++; Z.why[why || 'x'] = (Z.why[why || 'x'] || 0) + 1; Z.inv = 66; Z.shake = 7; Z.flash = 0.35; Z.boostT = 0; Z.slip = 0; R.snd('hurt');
     if (G.stg) G.stg.hurts = (G.stg.hurts || 0) + 1;
     if (Z.hp <= 0) { Z.state = 'over'; Z.overT = 110; Z.crashT = 999; R.snd('explosion'); fxBoom(pz(), Z.x, 0, true); }
     else if (Z.hp < 35) once('low', true); else if (why === 'wall') once('wall'); else once('hurt');
@@ -50486,7 +50620,7 @@ RB.Shooter = {
     if (Z.state === 'play') {
       // 追っ手との距離
       var beside = 0; Z.foes.forEach(function (e2) { if (e2.kind === 'chaser' && e2.st !== 'come' && !e2.leave) beside++; });
-      Z.lead = clamp(Z.lead + (Z.spd - (segAt(P).zone === 3 ? LEAD_REF_PEN : LEAD_REF)) * 0.007 - beside * 0.06, 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない。いけすの海では、うしろの本隊も、いけすと小舟をよけて遠回りする）
+      var dl = (Z.spd - (segAt(P).zone === 3 ? LEAD_REF_PEN : LEAD_REF)) * 0.007 - beside * 0.06; Z.lead = clamp(Z.lead + (dl < 0 ? dl * R.Ease.chase() : dl), 0, 600);      // 並ばれているあいだは、うしろの本隊も詰めてくる（2026-12-22: 前は (Z.spd - 164) * 0.006 - beside * 0.12。いまは砂浜でも少し開き、海の上でもあまり詰まらない。いけすの海では、うしろの本隊も、いけすと小舟をよけて遠回りする）
       if (Z.lead < 130) { if (Z.t % 200 === 1) say('far', true, 80); }
       if (Z.lead <= 0 && !R.Tarumi.debug.god) { Z.caught = true; Z.state = 'over'; Z.overT = 120; Z.crashT = 999; R.snd('deny'); say('caught', true, 110); }
       for (k = SECS.length - 1; k > Z.sec; k--) if (si >= SECS[k].a) { Z.sec = k; ckpt = k; ckR = Z.rivals.map(function (r) { return { dz: r.z - P, x: r.x, out: r.out }; }); banner(SECS[k].name, SECS[k].sub, '#bff6ff'); R.snd('checkpoint'); if (k === 4) { R.bgm('boss'); } break; }
@@ -50892,6 +51026,7 @@ RB.Shooter = {
   // ================================================================ 入口
   R.Tarumi = {
     pad: 'race',      // タッチの並びは、開聞岳と同じ（◀▶ かじ・▼ 減速・斬る・跳ぶ・ターボ・交錯・薬。加速はいつも）
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'tarumi'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -50939,7 +51074,7 @@ RB.Shooter = {
     // 確認用
     state: function () { return Z ? { t: Z.t, state: Z.state, sec: Z.sec, ckpt: ckpt, seg: Math.floor(pz() / SEGL), x: +Z.x.toFixed(2), alt: Math.round(Z.alt), air: Z.air, spd: Math.round(Z.spd), hp: Z.hp, bat: Math.round(Z.bat), cross: Z.cross, lead: Math.round(Z.lead), kills: Z.kills, hits: Z.hits, rank: Z.rank, finRank: Z.finRank, passN: Z.passN, padN: Z.padN, slipN: Z.slipN, surf: Z.surf, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, caught: Z.caught, why: Z.why, scene: Z.scene, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, sec: function (i) { if (!Z) return; ckpt = i; Z.sec = i; Z.pos = SECS[i].a * SEGL - PZ; Z.obs = []; Z.foes = []; Z.shots = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; Z.ev = 0; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[i].a) Z.ev++; }, warp: function (seg) { if (!Z) return; Z.pos = seg * SEGL - PZ; Z.obs = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; } },
+    debug: { god: false, hurt: function (n) { if (Z) { Z.inv = 0; hurt(n, 'check'); } }, sec: function (i) { if (!Z) return; ckpt = i; Z.sec = i; Z.pos = SECS[i].a * SEGL - PZ; Z.obs = []; Z.foes = []; Z.shots = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; Z.ev = 0; while (Z.ev < EVT.length && EVT[Z.ev].s < SECS[i].a) Z.ev++; }, warp: function (seg) { if (!Z) return; Z.pos = seg * SEGL - PZ; Z.obs = []; Z.ob = 0; while (Z.ob < OBS0.length && OBS0[Z.ob].z < Z.pos + PZ + 2000) Z.ob++; } },
     core: { z: function () { return Z; }, pz: function () { return pz(); }, seg: function (z) { return segAt(z); }, SECS: SECS, SAY: SAY, M: M, consts: function () { return { SEGL: SEGL, LANE: LANE, WALL: WALL, SAND: SAND, DEEP: DEEP, RAMP_I: RAMP_I, GOAL: GOAL, LEN: LEN, VMAX: VMAX }; }, obs0: function () { return OBS0; } }
   };
 
@@ -51158,7 +51293,7 @@ RB.Shooter = {
     Z.foes = b.foes.map(function (k, n) { return mkFoe(k, n, b); });
     // 同じ戦いで負けるたびに、敵の力と体力を少しずつ下げる（攻撃は 1 回 8%・最大 32%、体力は 1 回 5%・最大 20%）。何度も負けて先へ進めなくならないように（私の判断）
     var lost = Z.lossBi === i ? Z.loss || 0 : 0;
-    if (lost) Z.foes.forEach(function (e) { if (e.deco) return; e.atk = Math.round(e.atk * Math.max(0.68, 1 - 0.08 * lost)); e.max = e.hp = Math.round(e.hp * Math.max(0.8, 1 - 0.05 * lost)); });
+    if (lost) Z.foes.forEach(function (e) { if (e.deco) return; e.max = e.hp = Math.round(e.hp * Math.max(0.8, 1 - 0.05 * lost)); });
     Z.veil = 0; Z.drops = 3; Z.anim = null; Z.menu = null; Z.cur = null; Z.msg = null; Z.fx = []; Z.pops = [];
     Z.party.forEach(function (p) { p.t = 100 / p.spd * (0.35 + rng() * 0.3); });
     Z.foes.forEach(function (e) { e.t = 100 / e.spd * (0.6 + rng() * 0.4); e.intent = pickIntent(e); e.itg = previewTarget(e); });
@@ -51371,7 +51506,7 @@ RB.Shooter = {
     if (d.hp <= 0) killFoe(d);
   }
   function hurtPal(d, v, src) {
-    if (R.Kanoya.debug.god) v = 0;
+    if (R.Kanoya.debug.god) v = 0; else v = R.Ease.dmg(v);
     d.hp -= v; d.hurtT = 14; d.flash = 6; Z.hurts++; Z.shake = Math.max(Z.shake, 3);
     pop(v, d.x + (rng() - 0.5) * 12, d.y - 46, '#ff9ab0'); addCross(3);
     if (G.stg) G.stg.hurts = (G.stg.hurts || 0) + 1;
@@ -51590,6 +51725,7 @@ RB.Shooter = {
   R.Kanoya = {
     pad: 'kanoya',      // タッチ: 十字で選ぶ・「攻撃」= 決定・「特技」= もどる（template.html の #touch.kanoya。90_main.js の tkd 16）
     ckText: 'ENTER で、この戦いのはじめから',
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'kanoya'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -51637,7 +51773,7 @@ RB.Shooter = {
         drops: Z.drops, cross: Z.cross, veil: Z.veil, turns: Z.turns, breaks: Z.breaks, justN: Z.justN, jgN: Z.jgN, kos: Z.kos, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, win: function () { if (!Z) return; Z.foes.forEach(function (e) { if (!e.dead) killFoe(e); }); Z.anim = null; checkEnd(); }, battle: function (i) { if (!Z) return; ckpt = i; beginBattle(i); } },
+    debug: { god: false, hurt: function (n) { if (!Z || !alivePals().length) return; alivePals().forEach(function (d) { hurtPal(d, n); }); checkEnd(); }, win: function () { if (!Z) return; Z.foes.forEach(function (e) { if (!e.dead) killFoe(e); }); Z.anim = null; checkEnd(); }, battle: function (i) { if (!Z) return; ckpt = i; beginBattle(i); } },
     core: { z: function () { return Z; }, SK: SK, ET: ET, EA: EA, BT: BT, PB: PB, EL: EL, SAY: SAY, ATK: ATK, slotOf: slotOf, MOVES: MOVES, JW: JW, order: order, aliveFoes: aliveFoes, alivePals: alivePals, crossReady: crossReady }
   };
 
@@ -52520,7 +52656,7 @@ RB.Shooter = {
     Z.e = mkFoe(b.key); Z.e.x = 350; Z.e.face = -1;
     // 同じ勝負で負けるたびに、相手の力と体力を少しずつ下げる（攻撃は 1 回 8%・最大 40%、体力は 1 回 5%・最大 25%）。何度も負けて先へ進めなくならないように（私の判断）
     var lost = Z.lossBi === i ? Z.loss || 0 : 0;
-    if (lost) { Z.e.atkMul = Math.max(0.6, 1 - 0.08 * lost); Z.e.max = Z.e.hp = Math.round(Z.e.hp * Math.max(0.75, 1 - 0.05 * lost)); }
+    if (lost) { Z.e.max = Z.e.hp = Math.round(Z.e.hp * Math.max(0.75, 1 - 0.05 * lost)); }
     Z.retryEase = lost ? Math.max(0.6, 1 - 0.1 * lost) : 1;      // 負けるたびに、相手のガードも少しあまく
     Z.proj = []; Z.mists = []; Z.fx = []; Z.pops = []; Z.sup = null; Z.cut = null; Z.fire = null; Z.focus = null; Z.stop = 0; Z.slow = 0; Z.combo = 0; Z.comboT = 0; Z.eye = 0; Z.swCd = 0; Z.asCd = { saki: 240, hinata: 240 }; Z.judge = null;
     Z.firstHit = false; Z.pGuardT = -99; Z.cam = { x: 240, z: 1, punch: 0 };
@@ -52571,7 +52707,7 @@ RB.Shooter = {
     if (d.st === 'down' || d.st === 'getup') return false;
     if (d.air && d.jug >= 4) return false;
     var mine = a.side === 'p', blockable = !m.unb, guarding = blockable && isGuarding(d, a);
-    var dmg = m.dmg * (mine ? lvMul() : a.atkMul * ((a.T && a.T.dmg) || 1)), kb = (last && m.kbLast) || m.kb || 1, lift = (last && m.liftLast) || m.lift || 0;
+    var dmg = m.dmg * (mine ? lvMul() : a.atkMul * R.Ease.k() * ((a.T && a.T.dmg) || 1)), kb = (last && m.kbLast) || m.kb || 1, lift = (last && m.liftLast) || m.lift || 0;
     var gx = d.x + (a.x > d.x ? 12 : -12), gy = d.y - 40;
     if (guarding) {
       var just = d.side === 'p' && Z.t - Z.backT <= (Z.eye > 0 ? JW_EYE : JW);
@@ -52662,7 +52798,7 @@ RB.Shooter = {
     if (d.ko || d.out || d.inv > 0 || d.air || d.mv) return false;
     if (!(d.st === 'idle' || d.st === 'walk' || d.st === 'guard' || d.st === 'land')) return false;
     if (Math.abs(d.x - a.x) > m.range) return false;
-    var dmg = Math.round(m.dmg * a.atkMul * (a.T.dmg || 1));
+    var dmg = Math.round(m.dmg * a.atkMul * R.Ease.k() * (a.T.dmg || 1));
     d.hp = Math.max(0, d.hp - dmg); Z.hurt += dmg; d.flash = 10; d.lastHitT = Z.t; d.rec = Math.min(d.max - d.hp, d.rec + dmg * 0.5); addMeter(8);
     pop(dmg, d.x, d.y - d.h - 6, '#ff9ab0', true); pop('つかまれた！', d.x, d.y - d.h - 30, '#ffb0c8');
     hitFx(d.x, d.y - 40, '#ff8ac8', dmg, a.face, true); sparks(d.x, d.y - 36, '#ffd0e8', 10, 1.2);
@@ -52764,7 +52900,7 @@ RB.Shooter = {
     Z.mists.forEach(function (m) {
       m.t++;
       if (!p.ko && !p.out && !p.air && p.inv <= 0 && Math.abs(p.x - m.x) < m.w / 2 + 6 && m.t % 24 === 12) {
-        var d = Math.round(7 * e.atkMul); p.hp = Math.max(1, p.hp - d); Z.hurt += d; p.flash = 6; pop(d, p.x, p.y - p.h - 4, '#ff9ad0'); R.snd('drain');      // 霧だけでは倒れない（体力 1 まで）
+        var d = Math.round(7 * e.atkMul * R.Ease.k()); p.hp = Math.max(1, p.hp - d); Z.hurt += d; p.flash = 6; pop(d, p.x, p.y - p.h - 4, '#ff9ad0'); R.snd('drain');      // 霧だけでは倒れない（体力 1 まで）
       }
     });
     Z.mists = Z.mists.filter(function (m) { return m.t < m.T; });
@@ -53132,6 +53268,7 @@ RB.Shooter = {
   R.Uchinoura = {
     pad: 'fight',      // タッチ: 十字（▲ つき）・弱・強・跳ぶ・ステップ・援護・交代・交錯（template.html の #touch.fight。90_main.js の tkd 17）
     ckText: 'ENTER で、この勝負のはじめから',
+    spot: function () { return ckpt; },      // いまの再開の地点（58_ease.js）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'uchinoura'; },
     paused: function () { return !!(Z && Z.paused); },
     start: function (fromCheckpoint, talkKey) {
@@ -53180,7 +53317,7 @@ RB.Shooter = {
         p: p ? { x: Math.round(p.x), st: p.st, mk: p.mk } : null, e: e ? { key: e.key, x: Math.round(e.x), hp: e.hp, max: e.max, st: e.st, mk: e.mk, ph: phase(e) } : null, speech: Z.speech ? Z.speech.who + ':' + Z.speech.text : '', paused: Z.paused };
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, win: function () { if (!Z || !Z.e) return; Z.e.hp = 1; koFighter(Z.e, hero(), 1); }, bout: function (i) { if (!Z) return; ckpt = i; beginBout(i); } },
+    debug: { god: false, hurt: function (n) { var d = Z && hero(); if (!d || !Z.e || d.ko) return; d.inv = 0; d.st = 'idle'; d.air = false; d.jug = 0; d.mv = null; tryHit(Z.e, d, { dmg: n, kb: 1 }, true); }, win: function () { if (!Z || !Z.e) return; Z.e.hp = 1; koFighter(Z.e, hero(), 1); }, bout: function (i) { if (!Z) return; ckpt = i; beginBout(i); } },
     core: { z: function () { return Z; }, MV: MV, ET: ET, BT: BT, HB: HB, SAY: SAY, GY: GY, AX0: AX0, AX1: AX1, JW: JW, phase: phase, free: free, hero: hero, partner: partner, atkBox: atkBox, hurtBox: hurtBox, grounded: grounded, view: view, fireZoneAt: fireZoneAt }
   };
 
@@ -54486,6 +54623,7 @@ RB.Shooter = {
     else if (st === 'ending') R.drawEnding(F);
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
     else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
+    if (R.Ease && (st === 'play' || st === 'shoot') && !pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Ease.draw(F); }      // 手助けの知らせ（58_ease.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
     if (cv !== scr) showSoft();
   }
@@ -54528,6 +54666,7 @@ RB.Shooter = {
   function update() {
     I.poll();
     if (pauseMenu()) return;
+    if (R.Ease) R.Ease.frame();      // 負けると少しやさしく（58_ease.js）
     var gs = G.state; if (R.setSkin) R.setSkin(G.S && G.S.solo && (gs === 'play' || gs === 'pause' || gs === 'talk' || gs === 'clear' || gs === 'gameover'));      // 外伝のあいだだけ、紅の絵を騎士の黒瀬に（20_chars.js）
     var ok = I.hit.ok || I.hit.jump || I.hit.attack;
     if (I.hit.mute && window.REBELL_AUDIO) { try { window.REBELL_AUDIO.setMuted(!window.REBELL_AUDIO.isMuted()); } catch (e) { } }
