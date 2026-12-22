@@ -677,6 +677,12 @@
     inscription(b.a,960,487,72,'#fff0c1',534);
     text(g,b.b,960,569,35,'#fff','center',null,1420);g.restore();
   }
+  // 卓の「≡ メニュー」。live = 当たりの四角も置く（1 コマに 1 回、drawTable から）。
+  //   「役ができた！」の枠では、左の絵（紅）がこの所に重なるので、絵の上に もう一度描く（drawDecide から、絵だけ）
+  function menuButton(live) {
+    V.btn(g, 40, 640, 291, 66, '≡ メニュー', false, 30);
+    if (live) hit(40, 640, 291, 66, openMenu, { direct: true });
+  }
   function drawTable() {
     var i, q, id, selId = null, mt, glow, sel, prompt = '', z;
     tableTop();
@@ -694,7 +700,7 @@
       inscription(String(D.deck),262,532,52,'#fff9e6');
     }else text(g,'山札 '+D.deck+' 枚',121,601,26,'#f8dfb5','center','#140920');
     if (D.pend !== null && !flying(D.pend)) V.card(g, D.pend, L.reveal[0], L.reveal[1], L.CS, { glow: 2, aid: S.aid });
-    V.btn(g, 40, 640, 291, 66, '≡ メニュー', false, 30); hit(40, 640, 291, 66, openMenu, { direct: true });
+    menuButton(true);
     roundPlaque();
     // 場
     var can = canInput();
@@ -784,6 +790,7 @@
     var e = S.ask, n = e.yaku.points, notes = [];
     g.fillStyle = 'rgba(8,2,8,.5)'; g.fillRect(0, 0, W, H);
     decisionWings();
+    menuButton(false);
     V.panel(g, 500, 180, 920, 680);
     hairline(524,283,872);
     text(g, '役ができた！', W / 2, 240, 56, '#ffe9b0', 'center');
