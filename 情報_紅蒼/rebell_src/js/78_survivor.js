@@ -1059,7 +1059,7 @@
     B.laser = null; B.cols = null; B.pullT = 0; Z.shots = Z.shots.filter(function (s) { return !s.bub; }); Z.marks = Z.marks.filter(function (m) { return m.k !== 'shell'; });
     B.cd.laser = 130; B.cd.col = 280; B.cd.bub = 90; B.cd.pull = 330; B.cd.rain = 170; B.cd.launch = 120; B.cd.boat = Math.max(B.cd.boat, 300);
     R.snd('drain'); Z.shake = 10; Z.flash = 0.4; banner('月の光まで、吸いはじめた', '#c8a0ff', 150, 'IT DRINKS THE MOON');
-    say('aoi', '月の光まで……！　このままじゃ、月が消える！', 130, true); sayQ('kurenai', 'そんなの、させない！　いくよ、蒼！', 110);
+    say('aoi', '月の光まで……！　このままじゃ、月が消える！', 130, true); sayQ('kurenai', 'そんなの、させない！　行くよ、蒼！', 110);
     honokaGift('もうひとつ、黒糖です～！　まけないでください～！');
   }
   function honokaGift(text) {      // ほのかの差し入れ: 段が変わるたびに、黒糖が 1 つ 二人の近くへ飛んでくる（ふつうの黒糖と同じ。体力の 35%）
@@ -1404,12 +1404,12 @@
     else if (o.t === 'uni') {
       var u0 = UNII[o.id] || UNIS[0]; if (u0.id === 'isen') { Z.uni = true; Z.cd.uni = 90; } else { Z.un[u0.id] = 1; Z.cd[u0.id] = 60; }
       c = u0.c; s = '合わせ技！ ' + u0.nm; banner(u0.nm, u0.c, 130, '― 合わせ技 ―'); Z.flash = 0.5;
-      if (u0.id === 'isen') sayQ('kurenai', 'へへっ……あたしと蒼の、合わせ技！', 120); else onceQ('uni2', 'aoi', '武器と武器が、ひびき合ってる……。ふふっ、きれいね。', 130);
+      if (u0.id === 'isen') sayQ('kurenai', 'へへっ……あたしと蒼の、合わせ技！', 120); else onceQ('uni2', 'aoi', '武器と武器が、ひびき合ってる……。ふふっ、きれいだね。', 130);
     }
     else if (o.t === 'u') {      // 極み
       Z.ult[o.id] = ul(o.id) + 1; c = '#ffd36a'; s = wName(o.id) + ' 極み ' + Z.ult[o.id];
       if (Z.ult[o.id] >= 5) { banner(wName(o.id), '#ffd36a', 110, '― 極み ―'); if (!quiet) R.snd('rankup'); }
-      onceQ('ult', 'aoi', '同じ武器を、もっと深く……。これが「極み」ね。', 130);
+      onceQ('ult', 'aoi', '同じ武器を、もっと深く……。これが「極み」だね。', 130);
     }
     else if (o.t === 'sk') {      // 二人の特技
       Z.sk[o.id] = skl(o.id) + 1; c = SKI[o.id].c; s = SKI[o.id].nm + (Z.sk[o.id] > 1 ? ' ' + Z.sk[o.id] + ' 段め' : '');

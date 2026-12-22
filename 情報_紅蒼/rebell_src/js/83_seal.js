@@ -560,7 +560,7 @@
   function tips() {
     var L = LV[Z.lv];
     if (!Z.speech && Z.speechCd <= 0 && Z.sq.length) { var s = Z.sq.shift(); say(s[0], s[1], s[2] || 190, true); }
-    if (Z.safeLeft > 0 && Z.safeLeft <= 3 && !Z.tut['near' + Z.lv]) { Z.tut['near' + Z.lv] = 1; say(G.pl.who, G.pl.who === 'kurenai' ? 'あと少し！　よーし、一気にいくよ！' : 'あと少しね。……うん、落ちついていこう。', 130); }
+    if (Z.safeLeft > 0 && Z.safeLeft <= 3 && !Z.tut['near' + Z.lv]) { Z.tut['near' + Z.lv] = 1; say(G.pl.who, G.pl.who === 'kurenai' ? 'あと少し！　よーし、一気に行くよ！' : 'あと少しだね。……うん、落ちついていこう。', 130); }
     if (++Z.idleHint > 2700 && Z.hintN < 2 && !Z.speech) { Z.idleHint = 0; Z.hintN++; say(Z.photo > 0 ? 'himari' : 'leona', Z.photo > 0 ? '迷ったら、U で写しますよ。目の前のマスを確かめられます。' : '残りの源泉の数も、手がかりになるわ。右上を見て。', 190); }
     if (L.cap && alive() < L.cap && --Z.spawnT <= 0) { spawnMon(); Z.spawnT = Math.round(L.gap * (0.8 + rng() * 0.4)); }
   }

@@ -1170,7 +1170,7 @@
       for (var i = 0; i < 6; i++) b.plates.push({ x: b.x + (i - 2.5) * 1.1, y: g.hy + 0.6 + (i % 2) * 0.6, z: b.z - 1.4, vx: (i - 2.5) * 0.03, vy: 0.08 + rng() * 0.05, r: 0, vr: (rng() - 0.5) * 0.3 });
       banner('装甲がはがれた', '#ffe08a', 120); say('aoi', ['装甲がはがれた……！', '次は、脚の関節。だいだい色に光っているところ！'], 210, true);
     }
-    if (b.ph === 2 && b.hp[1] <= 0) { b.ph = 3; b.st = 'idle'; b.stT = 140; b.lock = 0; R.snd('explosion'); Z.shake = 12; banner('ひざをついた', '#ffe08a', 110); say('kurenai', ['ひざをついた！　胸の赤く光ってるところ！', '蒼、いっきにいくよ！'], 210, true); }
+    if (b.ph === 2 && b.hp[1] <= 0) { b.ph = 3; b.st = 'idle'; b.stT = 140; b.lock = 0; R.snd('explosion'); Z.shake = 12; banner('ひざをついた', '#ffe08a', 110); say('kurenai', ['ひざをついた！　胸の赤く光ってるところ！', '蒼、いっきに行くよ！'], 210, true); }
     if (b.ph === 3 && b.hp[2] <= 0) bossDown();
   }
   function startRail(b) { b.st = 'rail'; b.lock = 0; b.eyeDmg = 0; b.rail++; b.seed = rng() * 6; R.snd('rail'); once('rail', 'aoi', ['砲が光をためてる……！', '目を射るか、隠れて！'], 170, true); }
@@ -1318,7 +1318,7 @@
     if (Z.cz > 300) once('base', 'kurenai', ['テントに、木箱……帝国の基地だ！', '森の中に、こんなものまで。'], 170, true);
     if (Z.cz > 470) once('mist', 'aoi', ['霧が濃くなってきた……', '見えにくい敵は、矢雨（K）で霧ごとはらえるよ。'], 210, true);
     if (!Z.tut.seed0) for (var i = 0; i < M.seeds.length; i++) { var s = M.seeds[i]; if (Z.seedGot[i]) continue; var p = proj(s.x, s.y, s.z); if (p && p.rz < 40 && p.x > 30 && p.x < W - 30) { once('seed0', 'honoka', ['あっ、木の上に青い実が……！', '月の種です。射ると落ちてきますよ。'], 210, true); break; } }
-    if (Z.cz > 640 && !Z.tut.giant) once('giant', 'honoka', ['この先が、森でいちばん古い木です。'], 140, true);
+    if (Z.cz > 640 && !Z.tut.giant) once('giant', 'honoka', ['この先に、森でいちばん古い木があります。'], 140, true);
     // 2026-12-07: スコープと、狙いの輪
     if (!Z.tut.scope0 && Z.en.some(function (e) { return !e.dead && (e.ty === 'sniper' || e.ty === 'captain') && e.peek > 0.5; }))
       once('scope0', 'aoi', ptr.touch ? ['遠くの狙撃手は、「スコープ」ボタンで大きく見られるよ。', '押したまま、ねらってね。'] : ['遠くの狙撃手は、スコープでのぞこう。', 'Shift か L を押しているあいだ（ホイールでも）、大きく見えるよ。'], 240, true);

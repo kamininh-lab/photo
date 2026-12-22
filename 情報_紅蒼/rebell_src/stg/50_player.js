@@ -276,7 +276,7 @@ function killPlayer(kind) {
 function tryBomb() {
   if (!player.alive || bombT > 0) return;
   const p = G.pl, both = partyBoth();
-  if (crossGauge < 100) { RB.snd('deny'); sayAs(p.who, 'まだ、たまってない', 50); return; }
+  if (crossGauge < 100) { RB.snd('deny'); sayAs(p.who, 'まだ、たまってないよ', 50); return; }
   if (!both && !CROSS_SOLO) { RB.snd('deny'); sayAs('tamarin', 'ふたりで やるの！', 60); return; }
   crossGauge -= 100;
   crossHalf = !both;

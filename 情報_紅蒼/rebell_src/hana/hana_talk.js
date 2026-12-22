@@ -14,7 +14,7 @@ var HANA_TALK = {
   // はじめて会う
   meet: [
     { who: 'kurenai', face: 'wonder', cap: '―― 夜　錦江湾・桜島桟橋 ――', text: ['わあ……。赤い月と、桜と、灯ろう。', 'きれいな桟橋だね、蒼！'] },
-    { who: 'aoi', face: 'smile', text: ['うん。出発は、夜明けだものね。', '少しだけ、寄り道していこう。'] },
+    { who: 'aoi', face: 'smile', text: ['うん。出発は、夜明けだから。', '少しだけ、寄り道していこう。'] },
     { who: 'chizuru', face: 'tease', ev: 'meetArt', text: ['ふふ。こんな夜更けに、', '舟をお探しかしら？'] },
     { who: 'kurenai', face: 'surprise', text: ['わっ！？　い、いつからそこに！？'] },
     { who: 'aoi', face: 'cool', ev: 'artOff', text: ['……帝国の人じゃ、ないみたいね。'] },
@@ -23,7 +23,7 @@ var HANA_TALK = {
     { who: 'chizuru', face: 'tease', text: ['ふふ。名乗るのは、勝ってからね。'] },
     { who: 'chizuru', face: 'normal', text: ['花札は、ご存じ？　こいこいで、三局。', '文を多く取ったほうの、勝ちよ。'] },
     { who: 'kurenai', face: 'cheer', text: ['おもしろそう！　よーし、', 'その勝負、受けて立つよ！'] },
-    { who: 'aoi', face: 'tease', text: ['ふふっ。紅ったら。', '……札を読むのは、わたしも手伝うね。'] },
+    { who: 'aoi', face: 'tease', text: ['ふふっ。紅ったら。', '……札を読むのは、私も手伝うね。'] },
     { who: 'aoi', face: 'puzzled', ev: 'torn', text: ['（……帯に、やぶれた札が一枚。', '　芒に、月……？）'] },
     { who: 'chizuru', face: 'smile', text: ['さあ、お座りなさい。', '月が沈むまで、遊びましょう。'] }
   ],

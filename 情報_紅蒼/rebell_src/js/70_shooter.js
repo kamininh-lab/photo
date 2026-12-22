@@ -2804,7 +2804,7 @@ function killPlayer(kind) {
 function tryBomb() {
   if (!player.alive || bombT > 0) return;
   const p = G.pl, both = partyBoth();
-  if (crossGauge < 100) { RB.snd('deny'); sayAs(p.who, 'まだ、たまってない', 50); return; }
+  if (crossGauge < 100) { RB.snd('deny'); sayAs(p.who, 'まだ、たまってないよ', 50); return; }
   if (!both && !CROSS_SOLO) { RB.snd('deny'); sayAs('tamarin', 'ふたりで やるの！', 60); return; }
   crossGauge -= 100;
   crossHalf = !both;
@@ -4899,7 +4899,7 @@ function hudNotice(g) {
   let y = introT > 0 ? 384 : eruptMsgT > 0 ? 246 : 200;
   if (rbResumeT > 0 && !(rbResumeT < 16 && rbResumeT % 4 < 2)) { hudTextRect(g, "つづきから", 960, y, 40, "#ffffff", U.font, "#3a1470", 8); y += 52; }
   const lt = frameCount - hudLvAt;
-  if (lt >= 0 && lt < 90 && !(lt > 74 && lt % 4 < 2)) hudTextRect(g, "LEVEL UP!　HP かいふく", 960, y, 40, lt % 8 < 4 ? "#ffe04a" : "#ffffff", U.font, "#120a30", 8);
+  if (lt >= 0 && lt < 90 && !(lt > 74 && lt % 4 < 2)) hudTextRect(g, "LEVEL UP!　HP 回復", 960, y, 40, lt % 8 < 4 ? "#ffe04a" : "#ffffff", U.font, "#120a30", 8);
 }
 // 字の四角（まわり 18px を足す）の上にいる敵弾を、6 倍で描きなおす（位置決めは 05_tools.js の blit と同じ丸め）。帯（y 0〜60）は対象にしない
 function hudBullets(g) {
@@ -5069,7 +5069,7 @@ function rebellBossMeet() {
     if (rebellHasTalk('kiire_boss')) { pBullets = []; shake = 0; freezeT = 0; bombT = 0; riderSwapT = 0; player.muzzleT = 0; }
     talked = rebellTalk('kiire_boss', function () { player.inv = Math.max(player.inv, 60); if (b && boss === b) b.invul = 30; });
   }
-  if (!talked) sayAs('kurenai', 'また あの機械兵！', 70, true);
+  if (!talked) sayAs('kurenai', 'また、あの機械兵！', 70, true);
 }
 // 再開の地点（updateBoss から。中ボスを倒したコマ・中ボスが画面の外へ逃げたコマ）: ここまでの成績を覚える
 function checkpointSet() {
