@@ -610,7 +610,7 @@
     if (Z.resumeT > 0) U.T(g, 'つづきから', cxm, 300, 44, '#ffffff', 'center', U.font, '#3a1470', 8);
     // 吹き出し（戦場の中。自機の上か、たまりんの下）
     var spc = Z.speech;
-    if (spc && !(spc.t < 8 && spc.t % 2 === 0)) {
+    if (spc && !Z.paused && !(spc.t < 8 && spc.t % 2 === 0)) {
       var ax = Z.x, ay = Z.y - 24;
       if (spc.who === 'tamarin' && Z.tam) { ax = Z.tam.x; ay = Z.tam.y + 26; }
       g.font = '30px ' + U.font;
@@ -618,7 +618,7 @@
       U.panel(g, bx, by, w, 52, 10, 'rgba(255,250,240,0.9)', COL[spc.who] || COL.tamarin, 4);
       U.T(g, spc.text, bx + w / 2, by + 37, 30, '#2a1a34', 'center', U.font);
     }
-    for (var n = 0; n < Z.pops.length; n++) { var q2 = Z.pops[n]; U.T(g, q2.s, (FX + q2.x) * 4, q2.y * 4, q2.s.length > 5 ? 28 : 24, q2.c, 'center', U.font, '#120a30', 5); }
+    U.pops(g, Z.pops, function (q2) { return [(FX + q2.x) * 4, q2.y * 4, q2.s.length > 5 ? 28 : 24, q2.c, q2.t / 6, 5, fx0, fx0 + fw4]; });
     if (Z.crossT > 0) {
       var ct = 90 - Z.crossT, sp2 = 120 + Math.max(0, 26 - ct) * 18, ch = ['紅', '蒼', '交', '錯'], cc = ['#ff4a5e', '#37e6ff', '#ffffff', '#ffffff'], st2 = ['#ffffff', '#ffffff', '#ff4a5e', '#37e6ff'];
       g.save(); g.globalAlpha = clamp(ct / 10, 0, 1) * (ct > 68 ? clamp((90 - ct) / 22, 0, 1) : 1);
@@ -626,14 +626,10 @@
       g.restore();
     }
     if (Z.paused) {
-      g.fillStyle = 'rgba(6,3,22,0.66)'; g.fillRect(0, 0, 1920, 1080);
-      U.T(g, 'PAUSE', 960, 300, 96, '#ffffff', 'center', U.SERIF, '#ff4fb0', 10);
-      (I.touchOn ? [['画面をなぞる', '移動（指の動きに合わせて動く）'], ['さわっている間', 'ショット'], ['交代', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['交錯', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['薬', '回復薬'], ['Ⅱ', 'ポーズ（画面をさわると、つづける）']]
-        : [['←→↑↓ / W A S D', '移動'], ['J / Z / Space', 'ショット（押したまま）'], ['Q / E', '前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い弾）'], ['F / V（K / X でも）', '紅蒼交錯（ゲージ 1 本・二人そろって。敵の弾を消す）'], ['1 / R', '回復薬'], ['Shift / L / C', 'ゆっくり動く（当たる所が見える）'], ['Esc / P', 'ポーズ']]).forEach(function (k, n2) {
-        U.T(g, k[0], 880, 400 + n2 * 46, 28, '#7af3ff', 'right', U.font, '#120a30', 6); U.T(g, k[1], 910, 400 + n2 * 46, 28, '#ffffff', 'left', U.font, '#120a30', 6);
-      });
-      if (!I.touchOn) U.T(g, 'オート連射: ' + (Z.auto ? 'ON' : 'OFF') + '（J / Z で切りかえ）', 960, 780, 30, Z.auto ? '#7cd8a8' : '#ffffff', 'center', U.font, '#120a30', 6);
-      U.T(g, '当たるのは、マンタのまん中の小さな点だけ', 960, 840, 26, '#c8c0f0', 'center', U.font, '#120a30', 5);
+      var pb = U.pause(g, { rows: [['移動', '← → ↑ ↓ / W A S D', '画面をなぞる', 'スティック'], ['ショット（押したまま）', 'J / Z / Space', 'さわっている間', 'X / A'], ['前に出る子を切りかえ', 'Q / E', '交代', 'LB / RB'], ['紅蒼交錯（敵の弾を消す）', 'F / V / K', '交錯', 'Y'], ['ゆっくり動く（当たる所が見える）', 'Shift / L / C', 'ゆっくり', 'B / RT'], ['回復薬', '1 / R', '薬', '十字 ↑']] });
+      U.T(g, '紅: 広がる重い弾　　蒼: まっすぐ速い弾　　紅蒼交錯は、ゲージ 1 本・二人そろって', 960, pb + 58, 28, '#ffffff', 'center', U.font, '#120a30', 5);
+      U.T(g, '当たるのは、マンタのまん中の小さな点だけ', 960, pb + 106, 28, '#ffe8a0', 'center', U.font, '#120a30', 5);
+      if (!I.touchOn) U.T(g, 'オート連射: ' + (Z.auto ? 'ON' : 'OFF') + '（J で切りかえ）', 960, pb + 156, 28, Z.auto ? '#7cd8a8' : '#c8c0f0', 'center', U.font, '#120a30', 5);
     }
     fade(g);
   }
@@ -642,7 +638,8 @@
   // ---------------------------------------------------------------- 入口（R.Shooter と同じ形）
   var active = false;
   R.VShooter = {
-    debug: { god: false, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
+    hudOnResult: true,      // 縦長の戦場の左右の板は、結果の画面でも残す（90_main.js）
+    debug: { god: false, z: function () { return Z; }, imgs: function () { return { saki: SAKI_IMG, tam: TAM_ICONS }; } },
     on: function () { return active && !!G.S && G.S.shooter === 'v'; },
     paused: function () { return !!(Z && Z.paused); },      // ポーズのメニュー（90_main.js）が読む。2026-12-12
     start: function (fromCheckpoint, talkKey) {

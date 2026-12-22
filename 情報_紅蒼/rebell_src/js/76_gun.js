@@ -1817,7 +1817,7 @@
   function drawTexts(F, SCALE) {
     var U = R.UI, k = SCALE / 4;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, q.x * 4, q.y * 4, q.big ? 44 : 28, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [q.x * 4, q.y * 4, q.big ? 44 : 28, q.c, q.t / 12]; });
     F.restore();
   }
 
@@ -1835,7 +1835,8 @@
     if (S.go !== undefined) return Z.en.some(function (e) { return e.amb && !e.dead; }) ? '通りすがりの敵に気をつけて、林道を進む' : '林道を進む';
     return '森の奥へ';
   }
-  var KEYS = [['照準', 'マウス / 指 / ← → ↑ ↓'], ['スコープ（大きく見る）', 'Shift / L / ホイール'], ['撃つ（紅は長押しでためる）', 'クリック / J / U'], ['隠れる・矢を込める', 'Space / 右クリック'], ['交代', 'Q'], ['青月の矢雨（SP 60）', 'K'], ['回復薬', '1']];
+  // 操作の表（すること・キーボードとマウス・タッチ・パッド。61_kit.js の U.keys）
+  var KEYS = [['照準', 'マウス / ← → ↑ ↓', '画面をなぞる', 'スティック'], ['スコープ（大きく見る）', 'Shift / L / ホイール', 'スコープ 長押し', 'B / RT'], ['撃つ（紅は長押しでためる）', 'クリック / J / U', '画面をさわる', 'X / LT'], ['隠れる・矢を込める', 'Space / 右クリック', '隠れる', 'A'], ['交代', 'Q', '交代', 'LB / RB'], ['青月の矢雨（SP 60）', 'K', '矢雨', 'Y'], ['回復薬', '1', '薬', '十字 ↑']];
   var HMC = { h: '#ffffff', c: '#ffe08a', k: '#ff4a5e', ck: '#ffd040', b: '#8a94a8' };      // 当たった印の色（当たった・急所・倒した・急所で倒した・はじかれた）
   function fitT(g2, s, x, y, size, col, maxW, font) { var U = R.UI, f = font || U.font; g2.font = size + 'px ' + f; var w = g2.measureText(s).width; U.T(g2, s, x, y, w > maxW ? Math.max(16, Math.floor(size * maxW / w)) : size, col, 'left', f, '#120a30', 5); }
   function chevron(g2, x, y, s, col) { g2.fillStyle = 'rgba(10,6,30,0.8)'; g2.beginPath(); g2.moveTo(x - s - 3, y - s - 3); g2.lineTo(x + s + 3, y - s - 3); g2.lineTo(x, y + 4); g2.fill(); g2.fillStyle = col; g2.beginPath(); g2.moveTo(x - s, y - s); g2.lineTo(x + s, y - s); g2.lineTo(x, y); g2.fill(); }
@@ -1988,27 +1989,12 @@
     }
     if (b && b.st === 'sweep' && b.sw && b.sw.t < 90 && Z.state === 'play') { U.T(g2, '横なぎの光！', 960, 780, 48, '#ff6a7a', 'center', U.font, '#120a30', 8); if (Z.coverK < 0.6) U.T(g2, '隠れて！', 960, 824, 28, '#ffffff', 'center', U.font, '#120a30', 6); }
     // 題（敵の頭にかからないよう、下のほうに細く）
-    if (Z.banner) {
-      var B2 = Z.banner, u2 = 1 - B2.t / B2.T, a2 = Math.min(1, B2.t / 20, u2 * 8), sl = (1 - Math.min(1, u2 * 6)) * 300;
-      g2.globalAlpha = a2; g2.fillStyle = 'rgba(6,10,40,0.55)'; g2.fillRect(0, 612, 1920, 80); g2.fillStyle = B2.c; g2.fillRect(0, 612, 1920, 3); g2.fillRect(0, 689, 1920, 3);
-      U.T(g2, B2.s, 960 + sl, 670, 50, B2.c, 'center', U.MIN || U.font, '#120a30', 8); g2.globalAlpha = 1;
-    }
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 612, h: 80, px: 50, fill: 'rgba(6,10,40,0.58)' });
     // ひとこと（左下に小さく）
-    if (Z.speech) {
-      var S = Z.speech, two = S.text.length > 1, sy = two ? 900 : 948, sh = two ? 156 : 108, A5 = ua('sp', 24, sy, 1180, sh);
-      g2.globalAlpha = A5; g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(24, sy, 1180, sh); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(24, sy, 1180, sh);
-      U.T(g2, NM[S.who] || '', 48, sy + 36, 28, COL[S.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5);
-      S.text.forEach(function (ln, n2) { fitT(g2, ln, 48, sy + 80 + n2 * 44, 32, '#ffffff', 1130); });
-      g2.globalAlpha = 1;
-    }
+    if (Z.speech && !Z.paused) U.say(g2, { x: 24, y: 948, w: 1180, h: 108, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, npx: 28, a: ua('sp', 24, 904, 1180, 152) });
     // 操作の説明（はじめのうちと、ポーズのあいだ）
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.5)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 640, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 640, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
-    if ((Z.state === 'play' && !ckpt && Z.si <= 1 && Z.shots < 3) || Z.paused) {
-      var A6 = Z.paused ? 1 : ua('keys', 1240, 260, 660, 340);
-      g2.globalAlpha = A6; g2.fillStyle = 'rgba(18,10,48,0.78)'; g2.fillRect(1240, 260, 660, 340); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1240, 260, 660, 340);
-      KEYS.forEach(function (k2, n2) { U.T(g2, k2[0], 1260, 306 + n2 * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k2[1], 1880, 306 + n2 * 42, 24, '#bfe4ff', 'right', U.font, '#120a30', 4); });
-      g2.globalAlpha = 1;
-    }
+    if (Z.state === 'play' && !ckpt && Z.si <= 1 && Z.shots < 3 && !Z.paused && !Z.banner) U.keys(g2, { x: 1240, y: 260, w: 660, rows: KEYS, c: '#8fd0ff', kc: '#bfe4ff', a: ua('keys', 1240, 260, 660, 340), t: { lh: 36 } });
+    if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 

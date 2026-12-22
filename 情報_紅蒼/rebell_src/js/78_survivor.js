@@ -2023,7 +2023,7 @@
   function drawTexts(F, SCALE) {
     var U = R.UI, k = SCALE / 4, cx = Z.cx, cy = Z.cy;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 10); U.T(F, q.s, (q.x - cx) * 4, (q.y - cy) * 4, q.big ? 40 : 24, q.c, 'center', U.font, '#120a30', q.big ? 6 : 4); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [(q.x - cx) * 4, (q.y - cy) * 4, q.big ? 40 : 24, q.c, q.t / 10, q.big ? 6 : 4]; });
     // 町の人のふきだし（呼ぶ声と、のこり秒数）
     if (Z.state === 'play' && !Z.menu) Z.town.L.forEach(function (v) {
       if (v.st !== 'wait') return; var X = (v.x - cx) * 4, Y = (v.y - cy - 34) * 4, s = Math.ceil(v.left / 60), urg = s <= 10 && (G.t >> 3) % 2; if (X < -120 || X > 2040 || Y < -40 || Y > 1120) return;
@@ -2055,7 +2055,8 @@
     R.UI.T(g2, label, ax - Math.cos(an) * 64, ay - Math.sin(an) * 40 + 8, 22, col, 'center', R.UI.font, '#120a30', 4);
   }
   function bossGoal() { var B = Z.boss; return B.dead ? '' : B.fin ? 'とどめを させ！' : B.trans > 0 ? '月の光が、吸われていく……' : B.ph >= 3 ? '月が消える前に、芯をこわせ' : B.ph === 2 ? '光を吸う芯を、たたけ' : '両側の砲台を、こわせ'; }      // 船との決戦の、いまの目当て
-  var KEYS = [['移動', '← → ↑ ↓'], ['攻撃', '自動'], ['ダッシュ', 'L / Shift'], ['紅蒼交錯（ゲージ満タン）', 'K / F'], ['交代（前に立つほうが強い）', 'Q'], ['選びなおし（レベルの画面）', 'Q'], ['ポーズ', 'Esc']];
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['移動', '← → ↑ ↓', '◀ ▶ ▲ ▼', 'スティック'], ['攻撃', '自動'], ['ダッシュ', 'L / Shift', 'ダッシュ', 'B / RT'], ['紅蒼交錯（ゲージ満タン）', 'K / F', '交錯', 'Y'], ['交代（前に立つほうが強い）', 'Q', '交代', 'LB / RB'], ['選びなおし（レベルの画面）', 'Q', '交代', 'LB / RB'], ['ポーズ', 'Esc', 'Ⅱ', 'START']];
   function drawHud(g2) {
     var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2;
     if (G.state === 'talk') return;
@@ -2135,23 +2136,15 @@
     }
     if (Fn && Fn.go && U.crossCut) U.crossCut(g2, Fn.t);
     // 題
-    if (Z.banner && !Z.menu) {
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 330, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 330, 1920, 4); g2.fillRect(0, 456, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 416, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 448, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
-    }
+    if (Z.banner && !Z.menu) U.ribbon(g2, Z.banner);
     // ひとこと
-    if (Z.speech && !Z.menu) {
-      var S = Z.speech, sy0 = Z.boss && !Z.boss.dead ? 180 : 820;      // 船との戦いでは、船が見えるよう上に出す
-      g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(440, sy0, 1040, 110); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(440, sy0, 1040, 110);
-      U.T(g2, NM[S.who] || '', 468, sy0 + 42, 30, COL[S.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, S.text, 468, sy0 + 90, S.text.length > 30 ? 28 : 32, '#ffffff', 'left', U.font, '#120a30', 5);
+    if (Z.speech && !Z.menu && !Z.paused) {
+      var up = Z.boss && !Z.boss.dead;      // 船との戦いでは、船が見えるよう上に出す
+      U.say(g2, { x: 440, y: up ? 180 : 820, w: 1040, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, down: up });
     }
     if (Z.menu) drawMenu(g2);
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.55)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 640, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 640, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
-    if ((Z.state === 'play' && Z.time < 60 * 12 && Z.attempt === 1 && !Z.menu) || Z.paused) {
-      g2.fillStyle = 'rgba(18,10,48,0.8)'; g2.fillRect(1300, 420, 600, 340); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(1300, 420, 600, 340);
-      KEYS.forEach(function (k, n2) { U.T(g2, k[0], 1320, 466 + n2 * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1890, 466 + n2 * 42, 24, '#7af3ff', 'right', U.font, '#120a30', 4); });
-    }
+    if (Z.state === 'play' && Z.time < 60 * 12 && Z.attempt === 1 && !Z.menu && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 420, w: 600, rows: KEYS, lh: 42, t: 0 });
+    if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
     if (Z.flashR > 0) { g2.fillStyle = 'rgba(255,40,60,' + Z.flashR * 0.4 + ')'; g2.fillRect(0, 0, 1920, 1080); }
     if (Z.fade > 0) { g2.fillStyle = 'rgba(4,6,14,' + Z.fade + ')'; g2.fillRect(0, 0, 1920, 1080); }

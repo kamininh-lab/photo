@@ -960,7 +960,7 @@
   function drawTexts(F, SCALE) {      // 世界の中の文字
     var U = R.UI, k = SCALE / 4, t = Z.t + Z.idleT;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, (q.x - Z.cx) * 4, (q.y - Z.cy) * 4, q.big ? 44 : 30, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [(q.x - Z.cx) * 4, (q.y - Z.cy) * 4, q.big ? 44 : 30, q.c, q.t / 12]; });
     Z.robots.forEach(function (e) { if (e.dead) return; var x = (e.x - Z.cx) * 4, y = (e.y - Z.cy - 60) * 4; if (x < -200 || x > 2120) return; if (e.st === 'boot') U.T(F, '再起動中…', x, y, 26, (t >> 3) % 2 ? '#ffe04a' : '#ffffff', 'center', U.font, '#120a30', 5); else if (e.st === 'stop') U.T(F, '停止', x, y, 24, '#7af3ff', 'center', U.font, '#120a30', 5); });
     if (Z.hon.mode === 'sleep') { var hx = (Z.hon.x - Z.cx + 2) * 4, hy = (Z.hon.y - Z.cy - 16) * 4, u = (t % 120) / 120; if (hx > -100 && hx < 2020) { F.globalAlpha = 1 - u; U.T(F, u < 0.5 ? 'z' : 'Z', hx + u * 40, hy - u * 70, 26 + u * 16, '#ffffff', 'center', U.font, '#120a30', 5); F.globalAlpha = 1; } }
     F.restore();
@@ -978,7 +978,8 @@
     return x < 34 ? '潮を引かせて、岩の下をくぐる' : x < 41 ? '潮を満たして、岩棚へ浮かび上がる' : x < 67 ? '満ち潮のうちに、入り江を泳いで渡る' : x < 77 ? '潮を引かせて、岩のすきまを抜ける' : x < 91 ? 'いかだに乗って、高い岩棚へ' : x < 98 ? '半月の門を開ける' : x < 119 ? '機兵のいる海食洞を抜ける' : x < 143 ? '満月の夜に、月の道を渡る' : x < 170 ? '月のしるしの門を、順に開ける' : x < A ? '満ち潮で、遺跡の岩棚へ'
       : x < B ? '軽石を運んで、高い崖へ' : x < C - 4 ? (Z.crystal ? '開いた扉の先へ' : '鏡で月の光を曲げて、水晶へ') : x < D ? '星の道と月の道で、沖の岩を渡る' : x < E ? (Z.seal.done ? '開いた封印の先へ' : '月の譜のとおりに、月をとどめる') : '月の門で待つ人のところへ';
   }
-  var KEYS = [['移動 / 泳ぐ', '← →'], ['月を満たす（潮が満ちる）', '↑'], ['月を欠けさせる（潮が引く）', '↓'], ['跳ぶ（水面からも）', 'Space'], ['攻撃 / 鏡を回す', 'J'], ['ダッシュ', 'L / Shift'], ['交代', 'Q'], ['回復薬', '1']];
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['移動 / 泳ぐ', '← →', '◀ ▶', 'スティック ← →'], ['月を満たす（潮が満ちる）', '↑', '▲満', 'スティック ↑'], ['月を欠けさせる（潮が引く）', '↓', '▼欠', 'スティック ↓'], ['跳ぶ（水面からも）', 'Space', '跳ぶ', 'A'], ['攻撃 / 鏡を回す', 'J', '攻撃', 'X'], ['ダッシュ', 'L / Shift', 'ダッシュ', 'B / RT'], ['交代', 'Q', '交代', 'LB / RB'], ['回復薬', '1', '薬', '十字 ↑']];
   function drawHud(g2) {
     var U = R.UI, p = G.pl, i;
     if (G.state === 'talk') return;
@@ -1019,24 +1020,12 @@
     U.T(g2, '月の満ち欠け', 1520, 152, 26, '#dff2ff', 'left', U.font, '#120a30', 5); U.T(g2, Z.moves + ' 回', 1880, 152, 30, '#ffffff', 'right', U.font, '#120a30', 5);
     U.T(g2, zoneName(), 1880, 194, 24, '#ffe8a0', 'right', U.MIN || U.font, '#120a30', 5);
     // 題
-    if (Z.banner) {
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(6,10,40,0.6)'; g2.fillRect(0, 300, 1920, 110); g2.fillStyle = B2.c; g2.fillRect(0, 300, 1920, 4); g2.fillRect(0, 406, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 378, 66, B2.c, 'center', U.MIN || U.font, '#120a30', 10); g2.globalAlpha = 1;
-    }
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 300, h: 110, px: 66, fill: 'rgba(6,10,40,0.62)' });
     // ひとこと
-    if (Z.speech) {
-      var S = Z.speech, two = S.text.length > 1;
-      g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(360, two ? 838 : 880, 1200, two ? 162 : 120); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(360, two ? 838 : 880, 1200, two ? 162 : 120);
-      U.T(g2, NM[S.who] || '', 388, two ? 882 : 924, 32, COL[S.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5);
-      S.text.forEach(function (ln, n) { U.T(g2, ln, 388, (two ? 932 : 976) + n * 46, 34, '#ffffff', 'left', U.font, '#120a30', 5); });
-    }
+    if (Z.speech && !Z.paused) U.say(g2, { x: 360, y: 880, w: 1200, h: 120, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, px: 34, npx: 32 });
     // 操作の説明（始めのうちと、ポーズのあいだ）
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.5)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 640, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 640, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
-    if ((Z.state === 'play' && Z.t < 900 && !ckpt && Z.x < 15 * T && !Z.moves) || Z.paused) {      // 動きだすか、月を動かしたら消える
-      g2.fillStyle = 'rgba(18,10,48,0.78)'; g2.fillRect(1300, 420, 600, 372); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1300, 420, 600, 372);
-      KEYS.forEach(function (k, n) { U.T(g2, k[0], 1320, 466 + n * 42, 26, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1720, 466 + n * 42, 26, '#bfe4ff', 'left', U.font, '#120a30', 4); });
-    }
+    if (Z.state === 'play' && Z.t < 900 && !ckpt && Z.x < 15 * T && !Z.moves && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 420, w: 600, rows: KEYS, px: 26, lh: 42, c: '#8fd0ff', kc: '#bfe4ff', t: { y: 230, px: 22, lh: 34 } });      // 動きだすか、月を動かしたら消える
+    if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 

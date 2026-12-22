@@ -139,6 +139,7 @@ function rebellGlide(tx, ty) {
 function rebellHpPair() { const C = G.pl && G.pl.chars; return C ? [C.kurenai.hp, C.aoi.hp] : null; }
 
 RB.Shooter = {
+  hudOnResult: true,      // 結果の画面でも呼ぶ（暗転 G.fade だけを描く。遊んでいる間の表示は、hudDraw が外す）
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },

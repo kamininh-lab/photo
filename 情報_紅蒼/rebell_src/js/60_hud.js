@@ -6,6 +6,7 @@
   var RED = '#ff4a5e', CYAN = '#37e6ff', PINK = '#ff4fb0';
 
   function T(g, s, x, y, size, col, align, font, stroke, sw) {
+    if (R.UI.dev) s = R.UI.dev(s);      // 指・パッドで遊んでいるときは、キーの名前をボタンの名前に（61_kit.js）
     g.font = size + 'px ' + (font || UI); g.textAlign = align || 'left'; g.textBaseline = 'alphabetic';
     if (stroke) { g.lineJoin = 'round'; g.lineWidth = sw || Math.max(4, size * 0.18); g.strokeStyle = stroke; g.strokeText(s, x, y); }
     g.fillStyle = col; g.fillText(s, x, y);
@@ -218,7 +219,8 @@
     g.save(); g.globalAlpha = a;
     panel(g, x, y, w, h, 16, 'rgba(18,12,52,.9)', PINK, 5);
     panel(g, x + 8, y + 8, w - 16, h - 16, 12, null, 'rgba(120,230,255,.7)', 2);
-    keycap(g, x + 46, y + 22, R.input.usePad ? 'LB' : 'Q'); T(g, '/', x + 122, y + 60, 34, '#fff', 'center'); keycap(g, x + 140, y + 22, R.input.usePad ? 'RB' : 'E');
+    if (R.input.touchOn) keycap(g, x + 62, y + 22, '交代', 116);
+    else { keycap(g, x + 46, y + 22, R.input.usePad ? 'LB' : 'Q'); T(g, '/', x + 122, y + 60, 34, '#fff', 'center'); keycap(g, x + 140, y + 22, R.input.usePad ? 'RB' : 'E'); }
     T(g, '：キャラ切り替え', x + 222, y + 60, 34, '#ffffff', 'left', UI, '#120a30', 6);
     // 紅
     panel(g, x + 40, y + 78, 208, 78, 12, 'rgba(60,16,60,.9)', '#ff7a6a', 4);
@@ -235,8 +237,8 @@
     T(g, s, x + w / 2, y + 35, 30, '#ffffff', 'center', UI);
   }
   function keyHints(g, a) {
-    var list = [['←→', '移動'], ['Space', 'ジャンプ'], ['J', '攻撃'], ['U', '遠距離'], ['↓+J', '斬り上げ'], ['L', 'ダッシュ'], ['K', '特技'], ['F', '交錯']], x = solo() ? 22 : 648, i;
-    if (solo()) { list.pop(); if (G.S && G.S.dun) list.push(['Q', 'フラッシュ'], ['F', '構え']); }      // 外伝の城: 黒瀬の新しい技（57_dungeon.js）
+    var list = R.input.usePad ? [['左スティック', '移動'], ['A', 'ジャンプ'], ['X', '攻撃'], ['LT', '遠距離'], ['↓+X', '斬り上げ'], ['B', 'ダッシュ'], ['Y', '特技'], ['LB+RB', '交錯']] : [['←→', '移動'], ['Space', 'ジャンプ'], ['J', '攻撃'], ['U', '遠距離'], ['↓+J', '斬り上げ'], ['L', 'ダッシュ'], ['K', '特技'], ['F', '交錯']], x = solo() ? 22 : 648, i;
+    if (solo()) { list.pop(); if (G.S && G.S.dun) list.push([R.input.usePad ? 'LB' : 'Q', 'フラッシュ'], [R.input.usePad ? 'LB+RB' : 'F', '構え']); }      // 外伝の城: 黒瀬の新しい技（57_dungeon.js）
     g.save(); g.globalAlpha = a;
     for (i = 0; i < list.length; i++) {
       g.font = '24px ' + UI; var kw = Math.max(42, g.measureText(list[i][0]).width + 18);
@@ -386,11 +388,9 @@
   }
   R.drawHUD = function (g) {
     var p = G.pl, i;
+    if (G.state === 'gameover' || G.state === 'clear') { hudVeil(g); return; }      // 結果の画面: 体力やコンボの表示は出さない（白とび・暗転の幕だけ）
     // 文字（ダメージ数字）
-    for (i = 0; i < G.texts.length; i++) {
-      var t = G.texts[i], a = Math.min(1, (1 - t.t / t.life) * 2.2);
-      g.globalAlpha = a; T(g, t.str, (t.x - R.viewCam) * 4, (t.y + (G.cam.y || 0)) * 4, t.big ? 46 : 32, t.col, 'center', UI, '#1a0a30', 7);
-    }
+    R.UI.pops(g, G.texts, function (t) { return [(t.x - R.viewCam) * 4, (t.y + (G.cam.y || 0)) * 4, t.big ? 46 : 32, t.col, (1 - t.t / t.life) * 2.2, 7]; }, 'str');      // 重なる字は、古いほうが上へよける（61_kit.js）
     g.globalAlpha = 1;
     // 左上: 二人の状態
     charBlock(g, 'kurenai', 18, p.who === 'kurenai');
@@ -458,7 +458,7 @@
         T(g, b.name, 960, 584, 78, '#ffffff', 'center', MIN, mid ? '#5a1ea8' : '#a8183c', 10); g.globalAlpha = 1;
       }
     }
-    if (G.helpT > 0 && !G.boss && G.state === 'play') { var ha = Math.min(1, G.helpT / 40); if (!solo()) helpPanel(g, ha); keyHints(g, ha); }      // 外伝: キャラ切り替えの説明は出さない
+    if (G.helpT > 0 && !G.boss && G.state === 'play') { var ha = Math.min(1, G.helpT / 40); if (R.input.touchOn) R.UI.chip(g, ha); else { if (!solo()) helpPanel(g, ha); keyHints(g, ha); } }      // 外伝: キャラ切り替えの説明は出さない
     if (G.cutin) cutin(g);
     if (G.bossCut && G.state === 'play') bossCut(g);
     // 合体技の題字
@@ -471,13 +471,17 @@
       T(g, G.card.title, 960, 540, 74, '#ffffff', 'center', MIN, '#3a1470', 10); T(g, G.card.sub, 960, 598, 28, '#c8b8ff', 'center', SERIF, '#120a30', 5);
       g.globalAlpha = 1;
     }
+    hudVeil(g);
+  };
+  // 画面いっぱいの幕: 目つぶしの光・白とび・色の反転・暗転
+  function hudVeil(g) {
     if (G.dazzle > 0) {      // 中ボスのフラッシュで目がくらんでいる: 画面が白く飛び、だんだん戻る
       g.fillStyle = 'rgba(255,255,255,' + (0.88 * Math.pow(G.dazzle / 84, 1.25)) + ')'; g.fillRect(0, 0, 1920, 1080);
     }
     if (G.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(1, G.flash) + ')'; g.fillRect(0, 0, 1920, 1080); }
     if (G.invert > 0 && G.state === 'play') { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1920, 1080); g.restore(); }      // とどめの一瞬: 色を反転
     if (G.fade > 0) { g.fillStyle = 'rgba(5,4,15,' + G.fade + ')'; g.fillRect(0, 0, 1920, 1080); }
-  };
+  }
   // ---- スタイルランク ----
   //   コンボ数の下に、ランクの大きな文字・次のランクまでの目盛り・いま決めた技の名前（JUST DODGE / CHAIN など）を出す。
   //   S 以上では、画面の端をネオンの光が走る（紅蒼は桃色と水色、S は金色）
@@ -1702,8 +1706,12 @@
         'L / C / Shift': 'ダッシュ（空中は 1 回）　ぎりぎりでかわすとスロー', 'Q / E': 'カメラのフラッシュ: 前の敵の目をくらませ、盾を崩す', 'F / V': '騎士の構え: 受け流して斬り返す・矢を撃ち返す', 'K / X': '特技（SP 30）　黒牙砕', '→ / ↑ / ↓ と K': '黒風旋舞・昇月斬・闇華葬', 'つながる瞬間に押す': 'BEAT: 続くほど SP がたまりやすい（連打は MISS）' };
       rows = rows.filter(function (r) { return !/^(攻撃を当てた直後に交代|テンキー)/.test(r[0]) && (G.S.dun || !/^(Q \/ E|F \/ V)/.test(r[0])); }).map(function (r) { return SOLO[r[0]] ? [r[0], SOLO[r[0]]] : r; });
     }
+    // 指・パッドのときの、左の列（null = その行を出さない）
+    var DEV = { '←→ / A D': ['◀ ▶', 'スティック ← →'], 'Space / W / ↑': ['跳ぶ / ▲', 'A'], 'J / Z': ['攻撃', 'X'], '↓ + 攻撃': ['▼ + 攻撃', '↓ + X'], 'U / G': ['遠距離', 'LT'], '空中で U / G': ['空中で 遠距離', '空中で LT'], 'L / C / Shift': ['ダッシュ', 'B / RT'], 'Q / E': ['交代', 'LB / RB'],
+      'K / X': ['特技', 'Y'], '→ / ↑ / ↓ と K': ['▶ / ▲ / ▼ と 特技', '→ / ↑ / ↓ と Y'], 'F / V': ['交錯', 'LB＋RB'], '1 / 2　　M / B': ['薬 / 晶', '十字 ↑ / ↓'], 'テンキー（2P）': [null, null] }, dc = R.input.touchOn ? 0 : R.input.usePad ? 1 : -1;
+    if (dc >= 0) rows = rows.filter(function (r) { return !DEV[r[0]] || DEV[r[0]][dc] !== null; }).map(function (r) { return !DEV[r[0]] ? r : [DEV[r[0]][dc], /^1/.test(r[0]) ? '薬 / 結晶' : r[1]]; });
     for (var i = 0; i < rows.length; i++) { T(g, rows[i][0], 900, 312 + i * 34, 27, i === rows.length - 1 ? '#ffc84a' : i ? '#7af3ff' : '#ffe04a', 'right', UI, '#120a30', 6); T(g, rows[i][1], 928, 312 + i * 34, 27, '#ffffff', 'left', UI, '#120a30', 6); }      // 左下の操作パネルに重ならないよう、右寄せ
-    blinkText(g, 'Esc / P で再開', 1560, 1010, 32);
+    blinkText(g, 'Esc / P で再開', R.input.touchOn ? 1620 : 1560, 1010, 32);
   };
   // ポーズのメニュー（2026-12-12 の要望:「ステージが始まると、クリアするまでマップ選択画面に行けないため、ポーズメニューからタイトルに戻る項目を追加してほしい」）。
   //   どのステージのポーズでも、同じ場所（下のまん中）に出す。選ぶのと決めるのは 90_main.js の pauseMenu。

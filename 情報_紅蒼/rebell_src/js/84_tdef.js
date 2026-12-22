@@ -211,7 +211,7 @@
   function say(who, text, dur, force) { if (!force && (Z.speechCd > 0 || Z.speech)) return; Z.speech = { who: who, text: typeof text === 'string' ? [text] : text, t: dur || 170 }; Z.speechCd = (dur || 170) + 30; var n = who === 'himari' ? Z.him : who === 'leona' ? Z.leo : null; if (n && !n.pose) { n.pose = 'talk'; n.t = dur || 170; } }
   function once(key, who, text, dur) { if (Z.tut[key]) return false; Z.tut[key] = 1; say(who, text, dur, true); return true; }
   function queue(who, text, dur) { Z.sq.push([who, text, dur]); }
-  function pop(x, y, s, c, big) { Z.pops.push({ x: x, y: y, s: s, c: c || '#ffffff', t: 56, big: !!big }); }
+  function pop(x, y, s, c, big) { R.UI.popAdd(Z.pops, { x: x, y: y, s: s, c: c || '#ffffff', t: 56, big: !!big }); }
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#bfe4ff', t: t || 130, T: t || 130 }; }
   function spark(x, y, n, cols, sp, grav) { for (var i = 0; i < n; i++) { var a = rng() * PI * 2, v = (0.4 + rng()) * (sp || 1.6); Z.fx.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: grav || 0, t: 16 + (rng() * 12 | 0), c: cols[i % cols.length] }); } }
   function ring(x, y, c, r) { Z.rings.push({ x: x, y: y, t: 0, c: c || '#bfe4ff', r: r || 24 }); }
@@ -1030,7 +1030,7 @@
   function drawTexts(F, SCALE) {
     var U = R.UI, k = SCALE / 4, t = Z.t + Z.idleT, s = Z.state === 'play' && !Z.menu && !Z.pre ? nearSpot(18) : null, c;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, q.x * 4, q.y * 4, q.big ? 40 : 28, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [q.x * 4, q.y * 4, q.big ? 40 : 28, q.c, q.t / 12]; });
     Z.ens.forEach(function (e) { if (!e.dead && e.wind > 0) U.T(F, '！', e.x * 4, (e.y - e.D.r * 2 - 12) * 4, 40, (t >> 2) % 2 ? '#ff5a7a' : '#ffffff', 'center', U.font, '#120a30', 6); });
     if (s) {      // 足場のそばの案内
       var tw = s.tw;
@@ -1067,7 +1067,8 @@
     if (!TICON[k]) { a = mk(28, 32); drawTower(a[1], type, lv, 14, 27, 0, 0, 0, br || null, false, false); TICON[k] = a[0]; }
     return TICON[k];
   }
-  var KEYS = [['歩く', '← → ↑ ↓'], ['斬る', 'J'], ['道具（置く・強く・型・狙い）', 'K（足場で）'], ['次の波を呼ぶ', 'Space'], ['ひまりの大フラッシュ', 'U'], ['交代（もう一人は持ち場に）', 'Q'], ['回復薬', '1']];
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['歩く', '← → ↑ ↓', '◀ ▶ ▲ ▼', 'スティック'], ['斬る', 'J', '斬る', 'X'], ['道具（置く・強く・型・狙い）', 'K（足場で）', '道具（足場で）', 'Y（足場で）'], ['次の波を呼ぶ', 'Space', '波を呼ぶ', 'A'], ['ひまりの大フラッシュ', 'U', 'フラッシュ', 'LT'], ['交代（もう一人は持ち場に）', 'Q', '交代', 'LB / RB'], ['回復薬', '1', '薬', '十字 ↑']];
   var UPD = { cam: ['とどく広さ・おそくする時間 ↑', '威力 ↑'], pil: ['威力・速さ ↑', '殻を 1 つ通す'], bat: ['威力・速さ ↑', '羽の魔物には 2 倍'] };
   function drawMenu(g2) {
     var U = R.UI, m = Z.menu, s = m.s, n = m.items.length, cw = 330, x0 = 960 - (n * cw + (n - 1) * 16) / 2, y0 = 690, i, it, D, c, x, on, ok, tw = s.tw, ic, nm, lines, cl;
@@ -1111,7 +1112,7 @@
     }
   }
   function drawChart(g2) {      // ポーズのあいだ: 魔物の相性の表
-    var U = R.UI, x0 = 612, y0 = 432, i, k, D;
+    var U = R.UI, x0 = 830, y0 = 302, i, k, D;
     g2.fillStyle = 'rgba(18,10,48,0.86)'; g2.fillRect(x0, y0, 900, 500); g2.strokeStyle = '#ffb0e0'; g2.lineWidth = 3; g2.strokeRect(x0, y0, 900, 500);
     U.T(g2, '魔物の相性', x0 + 24, y0 + 42, 30, '#ffffff', 'left', U.MIN || U.font, '#120a30', 6);
     U.T(g2, 'とくちょう', x0 + 268, y0 + 42, 20, '#bfe4ff', 'left', U.font, '#120a30', 4); U.T(g2, 'よく効く', x0 + 578, y0 + 42, 20, '#9dffb0', 'left', U.font, '#120a30', 4);
@@ -1169,27 +1170,21 @@
     g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1552, 250, 336, 2);
     U.T(g2, 'TIME', 1556, 288, 22, '#bfe4ff', 'left', U.SERIF || U.font, '#120a30', 5); U.T(g2, mm + ':' + ('0' + ss).slice(-2), 1884, 292, 32, '#ffffff', 'right', U.font, '#120a30', 6);
     U.T(g2, 'やり直し ' + Z.miss, 1556, 318, 18, '#c8c0f0', 'left', U.font, '#120a30', 4);
-    // ひとこと（画面の下の細い帯）
+    // 操作の説明（1 面めの始め）。左下（1 面めは岩だけの所。水脈のそばの人物に かからない）
+    var kOn = Z.state === 'play' && Z.lv === 0 && Z.wave === 0 && Z.phase === 'prep' && !Z.miss && !Z.menu && !Z.paused && !Z.banner;
+    if (kOn) U.keys(g2, { x: 24, y: 1062, up: true, w: 564, rows: KEYS, px: 23, lh: 37, c: '#8fd0ff', kc: '#bfe4ff', t: { x: 420, y: 340, up: false, w: 560, px: 22, lh: 34 } });
+    // ひとこと（画面の下の細い帯）。操作の板が出ているあいだは、その右へずらす
     if (Z.speech && !Z.paused && !Z.menu) {
-      var S = Z.speech, two = S.text.length > 1, c = COL[S.who] || '#ffffff';
-      g2.fillStyle = 'rgba(18,10,48,0.88)'; g2.fillRect(420, 962, 1080, 104); g2.strokeStyle = c; g2.lineWidth = 3; g2.strokeRect(420, 962, 1080, 104);
-      faceIcon(g2, S.who, 430, 970);
-      if (!two) U.T(g2, NM[S.who] || '', 536, 998, 22, c, 'left', U.MIN || U.font, '#120a30', 5);
-      S.text.forEach(function (ln, m) { U.T(g2, ln, 536, (two ? 1006 : 1042) + m * 42, 30, '#ffffff', 'left', U.font, '#120a30', 5); });
+      var S = Z.speech, two = S.text.length > 1, c = COL[S.who] || '#ffffff', sx = kOn && !I.touchOn ? 606 : 420;
+      g2.fillStyle = 'rgba(18,10,48,0.88)'; g2.fillRect(sx, 962, 1080, 104); g2.strokeStyle = c; g2.lineWidth = 3; g2.strokeRect(sx, 962, 1080, 104);
+      faceIcon(g2, S.who, sx + 10, 970);
+      if (!two) U.T(g2, NM[S.who] || '', sx + 116, 998, 22, c, 'left', U.MIN || U.font, '#120a30', 5);
+      S.text.forEach(function (ln, m) { U.T(g2, ln, sx + 116, (two ? 1006 : 1042) + m * 42, 30, '#ffffff', 'left', U.font, '#120a30', 5); });
     }
     if (Z.menu && !Z.paused) drawMenu(g2);
-    // 操作の説明（1 面めの始めと、ポーズのあいだ）
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.5)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 330, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 960, 400, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); drawChart(g2); }
-    if ((Z.state === 'play' && Z.lv === 0 && Z.wave === 0 && Z.phase === 'prep' && !Z.miss && !Z.menu) || Z.paused) {
-      g2.fillStyle = 'rgba(18,10,48,0.82)'; g2.fillRect(24, 776, 564, 284); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(24, 776, 564, 284);      // 左下（1 面めは岩だけの所。水脈のそばの人物に かからない）
-      KEYS.forEach(function (k, m) { U.T(g2, k[0], 42, 814 + m * 37, 23, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 570, 814 + m * 37, 23, '#bfe4ff', 'right', U.font, '#120a30', 4); });
-    }
+    if (Z.paused) { U.pause(g2, { rows: KEYS, x: 190, w: 600, px: 24, lh: 52 }); drawChart(g2); }      // 左 = 操作、右 = 魔物の相性の表
     // 題
-    if (Z.banner && !Z.paused && !Z.menu) {
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(6,10,40,0.66)'; g2.fillRect(0, 460, 1920, 110); g2.fillStyle = B2.c; g2.fillRect(0, 460, 1920, 4); g2.fillRect(0, 566, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 538, 62, B2.c, 'center', U.MIN || U.font, '#120a30', 10); g2.globalAlpha = 1;
-    }
+    if (Z.banner && !Z.paused && !Z.menu) U.ribbon(g2, Z.banner, { y: 460, h: 110, px: 62, fill: 'rgba(6,10,40,0.66)' });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 
@@ -1262,7 +1257,7 @@
     },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
-      god: false, z: function () { return Z; }, LV: LV, TW: TW, EN: EN,
+      god: false, z: function () { return Z; }, pop: function (x, y, s, c) { pop(x, y, s, c); }, LV: LV, TW: TW, EN: EN,
       free: function (x, y) { return Z ? free(x, y) : false; },
       level: function (l) { if (Z) { save(l); setLevel(l); Z.state = 'play'; stageBgm(); } },
       wave: function (n) { if (Z && Z.state === 'play') { Z.ens = []; Z.wave = n; Z.phase = 'prep'; Z.prepT = 120; Z.groups = null; } },

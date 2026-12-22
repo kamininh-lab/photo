@@ -468,11 +468,9 @@
     g2.beginPath(); for (var i = 0; i < 8; i++) { var a = i / 8 * PI * 2 - PI / 2, rr = i % 2 ? r * 0.42 : r; if (i) g2.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g2.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g2.closePath();
     if (fill) { g2.fillStyle = fill; g2.fill(); } if (line) { g2.strokeStyle = line; g2.lineWidth = 2; g2.stroke(); }
   }
-  function keyRows() {
-    if (I.touchOn) return [['選ぶ', '十字・項目をさわる'], ['決める', '決定'], ['もどる', 'もどる'], ['早送り', 'もどる を長押し'], ['JUST', '当たる瞬間に 決定']];
-    if (I.usePad) return [['選ぶ', '十字'], ['決める', 'A'], ['もどる', 'B'], ['早送り', 'B を長押し'], ['JUST', '当たる瞬間に A']];
-    return [['選ぶ', '↑ ↓ ・ マウス'], ['決める', 'J ・ Enter'], ['もどる', 'K ・ Shift'], ['早送り', 'Shift を長押し'], ['JUST', '当たる瞬間に J']];
-  }
+  // 操作の表（すること・キーボードとマウス・タッチ・パッド。61_kit.js の U.keys）
+  var KEYS = [['選ぶ', '↑ ↓ ・ マウス', '項目をさわる', '十字'], ['決める', 'J ・ Enter', '決定', 'A'], ['もどる', 'K ・ Shift', 'もどる', 'B'], ['早送り', 'Shift を長押し', 'もどる を長押し', 'B を長押し'], ['JUST', '当たる瞬間に J', '当たる瞬間に 決定', '当たる瞬間に A']];
+  function keyRows() { return R.UI.keyRows(KEYS); }
   var ALW = { snipe: 1, spin2: 1, h_issen: 1 };
   function hud(g2) {
     var U = R.UI, Z = C.z(); if (!Z) return;
@@ -546,6 +544,7 @@
         }
       }
     }
+    if (Z.paused) { U.pause(g2, { rows: KEYS }); return; }      // ポーズ: 下の枠（コマンド・仲間）は、メニューのボタンと重なるので描かない
     // 右下: 仲間
     box(g2, 1196, 836, 708, 234, '#ff9ae0');
     Z.party.forEach(function (p, n) {
@@ -587,29 +586,15 @@
       if (Z.st === 'act') U.T(g2, I.touchOn ? '「もどる」を長押しで、早送り' : I.usePad ? 'B を長押しで、早送り' : 'K か Shift を長押しで、早送り', 1164, 1020, 22, '#bff6ff', 'right', U.font, '#120a30', 3);
     }
     var kr = keyRows();
-    U.T(g2, kr[1][0] + ' ' + kr[1][1] + '　' + kr[2][0] + ' ' + kr[2][1], 1164, 1054, 20, '#9a9ab8', 'right', U.font, '#120a30', 3);
+    if (!I.touchOn) U.T(g2, kr[1][0] + ' ' + kr[1][1] + '　' + kr[2][0] + ' ' + kr[2][1], 1164, 1054, 20, '#9a9ab8', 'right', U.font, '#120a30', 3);
     // はじめの戦いだけ: 操作の一覧
-    if (Z.bi === 0 && Z.st !== 'win' && Z.st !== 'over') {
-      box(g2, 16, 104, 430, 46 + kr.length * 36, '#bff6ff');
-      U.T(g2, '操作', 34, 138, 24, '#bff6ff', 'left', U.font, '#120a30', 4);
-      kr.forEach(function (r2, n) { var yy = 178 + n * 36; U.T(g2, r2[0], 40, yy, 22, '#ffffff', 'left', U.font, '#120a30', 4); U.T(g2, r2[1], 430, yy, 22, '#ffe98a', 'right', U.font, '#120a30', 4); });
-    }
+    if (Z.bi === 0 && Z.st !== 'win' && Z.st !== 'over' && !Z.banner) U.keys(g2, { x: 16, y: 104, w: 430, rows: KEYS, title: '操作', px: 22, lh: 36, c: '#bff6ff', kc: '#ffe98a', fill: 'rgba(16,10,44,0.85)' });
     // ふき出し（戦いの中のひとこと）
-    if (Z.speech) {
-      var Sp = Z.speech; g2.globalAlpha = Math.min(1, Sp.t / 12); box(g2, 470, 116, 980, 104, COL[Sp.who] || '#ffffff');
-      faceBox(g2, Sp.who, 484, 126, 112, 84, '');
-      U.T(g2, NM[Sp.who] || '', 614, 158, 28, COL[Sp.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5);
-      U.T(g2, Sp.text, 614, 202, Sp.text.length > 26 ? 26 : 30, '#ffffff', 'left', U.font, '#120a30', 5); g2.globalAlpha = 1;
-    }
+    if (Z.speech) { var Sp = Z.speech; U.say(g2, { x: 470, y: 116, w: 980, h: 104, nm: NM[Sp.who], c: COL[Sp.who], text: Sp.text, px: 30, npx: 28, min: 26, a: Math.min(1, Sp.t / 12), down: true, fw: 112, fh: 84, face: function (g3, x, y, w, h) { faceBox(g3, Sp.who, x, y, w, h, ''); } }); }
     // 数字
-    Z.pops.forEach(function (q) { var up = (q.T - q.t) * 1.6; g2.globalAlpha = Math.min(1, q.t / 12); U.T(g2, q.s, q.x * 4, q.y * 4 - up, q.big ? 54 : 40, q.c, 'center', U.font, '#120a30', 7); g2.globalAlpha = 1; });
-    if (Z.banner) {
-      var B2 = Z.banner, u2 = 1 - B2.t / B2.T, a2 = Math.min(1, B2.t / 20, u2 * 8), sl = (1 - Math.min(1, u2 * 6)) * 300;
-      g2.globalAlpha = a2; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 350, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 350, 1920, 4); g2.fillRect(0, 476, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 436, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 468, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
-    }
+    U.pops(g2, Z.pops, function (q) { return [q.x * 4, q.y * 4 - (q.T - q.t) * 1.6, q.big ? 54 : 40, q.c, q.t / 12, 7]; });
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 350 });
     if (Z.st === 'over' || Z.st === 'lost') { g2.fillStyle = 'rgba(10,4,24,' + Math.min(0.6, Z.stT / 80) + ')'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, '四人とも、倒れてしまった……', 960, 540, 60, '#ff9ab0', 'center', U.MIN || U.font, '#120a30', 9); }
-    if (Z.paused && !R.drawPauseMenu) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 520, 90, '#ffffff', 'center', U.font, '#3a1470', 10); }
   }
 
   // ================================================================ 入口

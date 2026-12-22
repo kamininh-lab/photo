@@ -43,6 +43,8 @@
     aoi: { g: 0.06, flap: 1.3, up: 2.1, fall: 1.45, ax: 0.15, mx: 1.85, drag: 0.86, cd: 3, hold: 8 }
   };
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff' }, NAME = { kurenai: '紅', aoi: '蒼', saki: '大倉' };
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['羽ばたく（長押しで続けて）', 'Space / ↑', '羽ばたく', 'A / スティック ↑'], ['前へ / 後ろへ', '→ / ←', '▶ / ◀', 'スティック → / ←'], ['急降下', '↓', '▼', 'スティック ↓'], ['交代（前とうしろ）', 'Q / E', '交代', 'LB / RB'], ['風の結界', 'F', '交錯', 'Y'], ['回復薬', '1', '薬', '十字 ↑'], ['マンタの背に降りる', 'ひと休み']];
   var Z = null, built = false, rng = Math.random, seedN = null, ckpt = 0, bossTalkSeen = false;
   var cvLo = null, gLo = null, cvHi = null, gHi = null, GULL = null, MANTA = null, SAKI = null, FERRY = null, SPR = {};
   var SAKI_IMG = null; if (window.REBELL_SAKI && window.REBELL_SAKI.img) { SAKI_IMG = new Image(); SAKI_IMG.src = window.REBELL_SAKI.img; }
@@ -1591,7 +1593,7 @@
   }
   function drawPops(F, SCALE) {
     F.save(); F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0);
-    Z.pops.forEach(function (p) { F.globalAlpha = Math.min(1, p.t / 12); R.UI.T(F, p.s, (p.x - Z.camX) * 4, p.y * 4, p.big ? 46 : 30, p.c, 'center', R.UI.font, '#120a30', 6); F.globalAlpha = 1; });
+    R.UI.pops(F, Z.pops, function (p) { return [(p.x - Z.camX) * 4, p.y * 4, p.big ? 46 : 30, p.c, p.t / 12]; });
     F.restore();
   }
 
@@ -1647,15 +1649,10 @@
       for (var k = 0; k < 3; k++) { var on = k < BB.hp; g2.fillStyle = on ? '#ff6a5a' : 'rgba(90,70,90,0.8)'; g2.fillRect(1100 + k * 48, 40, 36, 28); g2.strokeStyle = '#ffffff'; g2.lineWidth = 2; g2.strokeRect(1100 + k * 48, 40, 36, 28); }
       U.T(g2, '光る雷雲の下へ誘いこむ', 960, 106, 24, blink ? '#ffe9a0' : '#d8d0ff', 'center', U.font, '#120a30', 4);
     }
-    var keysOn = (Z.state === 'count' || (Z.state === 'play' && Z.t < 1000 && Z.cx < 1500)) && !Z.paused;      // 始めの操作の板（左）が出ているあいだ
-    if (Z.banner) {      // 区間の名前の帯。操作の板が出ているときは、板の右に出す（重ならないように）
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300, bx0 = keysOn ? 600 : 0;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(bx0, 300, 1920 - bx0, 130); g2.fillStyle = B2.c; g2.fillRect(bx0, 300, 1920 - bx0, 4); g2.fillRect(bx0, 426, 1920 - bx0, 4);
-      U.T(g2, B2.s, (bx0 + 1920) / 2 + sl, 392, 84, B2.c, 'center', U.MIN, '#120a30', 10); g2.globalAlpha = 1;
-    }
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 300, px: 84 });      // 区間の名前の帯。操作の板は、この帯が消えてから出す
     // 台詞: 画面の下のはしの細い帯に、名前と 1 行（長いときは「　」で 2 行に分けて、字を小さく）。マンタと海を、かくさないように。
     //   タッチのときは、左右のボタンにかからない幅。クリア・ゲームオーバーの画面の下には出さない
-    if (Z.speech && G.state === 'shoot') {
+    if (Z.speech && G.state === 'shoot' && !Z.paused) {
       var S = Z.speech, tc = I.touchOn, sx0 = tc ? 540 : 380, sx1 = tc ? 1380 : 1540, nm = NAME[S.who] || '', nw = tw(nm, 30) + 26, area = sx1 - sx0 - 44 - nw, lines = [S.text], fs = 30;
       if (tw(S.text, 30) > area) {
         var cut = S.text.indexOf('　');
@@ -1668,14 +1665,8 @@
       lines.forEach(function (ln, i) { U.T(g2, ln, sx0 + 22 + nw, sy0 + 7 + fs + i * lh, fs, '#ffffff', 'left', U.font, '#120a30', 4); });
     }
     if (Z.state === 'count') { var n2 = 3 - Math.floor(Z.cdT / 50); U.T(g2, n2 > 0 ? String(n2) : 'GO!', 960, 560, 160, n2 > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
-    if (keysOn) {
-      g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(20, 250, 560, 330); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 250, 560, 330);
-      (I.touchOn ? [['羽ばたく（長押しで続けて）', '羽ばたく'], ['前へ / 後ろへ', '▶ / ◀'], ['急降下', '▼'], ['交代（前とうしろ）', '交代'], ['風の結界', '交錯'], ['回復薬', '薬'], ['マンタの背に降りる', 'ひと休み']]
-        : [['羽ばたく（長押しで続けて）', 'Space / ↑'], ['前へ / 後ろへ', '→ / ←'], ['急降下', '↓'], ['交代（前とうしろ）', 'Q / E'], ['風の結界', 'F'], ['回復薬', '1'], ['マンタの背に降りる', 'ひと休み']]).forEach(function (k2, i) {
-        U.T(g2, k2[0], 40, 296 + i * 42, 26, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k2[1], 400, 296 + i * 42, 26, '#7af3ff', 'left', U.font, '#120a30', 4);
-      });
-    }
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, I.touchOn ? 'Ⅱ か、画面をさわると再開' : 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 1000 && Z.cx < 1500)) && !Z.paused && !Z.banner) U.keys(g2, { x: 20, y: 250, w: 560, rows: KEYS, px: 26, lh: 42 });      // 始めの操作の板（左）
+    if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 

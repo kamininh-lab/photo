@@ -25,6 +25,8 @@
   var CLIFF = 1.42;                      // 谷側の崖のふち（道の横の位置）
   var LANE = [-0.62, 0, 0.62];           // 台本のレーン（0 = 左、1 = まん中、2 = 右）→ 道の横の位置（-1〜1 が道）
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', tamarin: '#7dffb0', sannomiya: '#8ab8ff' };
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['加速 / 減速', '↑ / ↓', '自動 / 減速', 'スティック ↑ / ↓'], ['ハンドル', '← →', '◀ ▶', 'スティック ← →'], ['ジャンプ', 'Space', '跳ぶ', 'A'], ['蒼の刀', 'J', '斬る', 'X'], ['ターボ', 'Shift', 'ターボ', 'B / RT'], ['紅蒼交錯', 'F', '交錯', 'Y'], ['回復薬', '1', '薬', '十字 ↑']];
   var Z = null, built = false, rng = Math.random, seedN = null, ckpt = 0;
   var cv = null, gx = null, SPR = {}, BIKE = null;
   var KNIGHT_IMG = null;      // 山頂に立つ帝国騎士（09_knight_art.js）。ステージが始まる前に読みこんでおく
@@ -631,7 +633,7 @@
   function buildFar() {
     var a = can(960, 120), g2 = a[1], x, i;
     for (x = 0; x < 960; x++) {
-      var h = 10 + Math.sin(x / 61) * 6 + Math.sin(x / 23) * 3 + (Math.sin(x / 190) > 0.4 ? 14 : 0);
+      var u = x / 960 * PI * 2, k = clamp((Math.sin(u - 0.5) - 0.1) / 0.7, 0, 1), h = 10 + Math.sin(u * 3) * 6 + Math.sin(u * 7) * 3 + 15 * k * k * (3 - 2 * k);      // 960 で一まわりする波だけで作る（つぎ目で段にならない）
       g2.fillStyle = '#7a9ac8'; g2.fillRect(x, 70 - h, 1, h); g2.fillStyle = '#8ab0dc'; g2.fillRect(x, 70 - h, 1, 2);
     }
     var gr = g2.createLinearGradient(0, 70, 0, 120); gr.addColorStop(0, '#8ab8e6'); gr.addColorStop(1, '#2e6ab8'); g2.fillStyle = gr; g2.fillRect(0, 70, 960, 50);
@@ -927,37 +929,24 @@
     if (Z.boostT > 0 && blink) U.T(g2, 'BOOST!', mx, my - mr - 26, 40, '#7af3ff', 'center', U.font, '#120a30', 6);
     else if (Z.turbo && blink) U.T(g2, 'TURBO', mx, my - mr - 26, 34, '#bff6ff', 'center', U.font, '#120a30', 6);
     var x0 = 360, x1 = 1400, yy = 1040, P = pz(), pr = prog();
+    if (!Z.paused) {      // 道のり（ポーズのあいだは、メニューのボタンと重なるので しまう）
     g2.fillStyle = 'rgba(10,6,30,0.7)'; g2.fillRect(x0 - 20, yy - 30, x1 - x0 + 40, 52); g2.fillStyle = '#5a4a3a'; g2.fillRect(x0, yy - 4, x1 - x0, 8);
     g2.fillStyle = '#ffd36a'; g2.fillRect(x0, yy - 4, Math.round((x1 - x0) * pr), 8);
     GOME.forEach(function (q) { var X = x0 + (x1 - x0) * q.z / LEN; g2.fillStyle = P >= q.z ? '#ffe04a' : '#8a80b0'; g2.fillRect(X - 2, yy - 14, 4, 28); U.T(g2, q.n === 10 ? '山頂' : q.n + '', X, yy - 18, 20, P >= q.z ? '#ffffff' : '#8a80b0', 'center', U.font, '#120a30', 4); });
     var bxp = x0 + (x1 - x0) * pr; g2.fillStyle = '#ff4fb0'; g2.beginPath(); g2.arc(bxp, yy, 11, 0, PI * 2); g2.fill(); g2.fillStyle = '#37e6ff'; g2.beginPath(); g2.arc(bxp, yy, 5, 0, PI * 2); g2.fill();
+    }
     if (Z.gomeT > 0 && Z.gome > 2 && Z.gome < 10) {
       g2.globalAlpha = Math.min(1, Z.gomeT / 20, (150 - Z.gomeT) / 12);
       g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(760, 34, 400, 120); g2.strokeStyle = '#ffd36a'; g2.lineWidth = 4; g2.strokeRect(760, 34, 400, 120);
       U.T(g2, Z.gome + ' 合目', 960, 114, 64, '#ffffff', 'center', U.MIN, '#3a1470', 8); g2.globalAlpha = 1;
     }
     // 区間の題（帝国の検問・溶岩の原・雲の上へ・LAST SPURT・山頂到達）
-    if (Z.banner) {
-      var B = Z.banner, u = 1 - B.t / B.T, a = Math.min(1, B.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 430, 1920, 130);
-      g2.fillStyle = B.c; g2.fillRect(0, 430, 1920, 4); g2.fillRect(0, 556, 1920, 4);
-      U.T(g2, B.s, 960 + sl, 522, 88, B.c, 'center', U.MIN, '#120a30', 10); g2.globalAlpha = 1;
-    }
-    Z.pops.forEach(function (q) { g2.globalAlpha = Math.min(1, q.t / 12); U.T(g2, q.s, q.x, q.y, q.big ? 64 : 40, q.c, 'center', U.font, '#120a30', 7); g2.globalAlpha = 1; });
-    if (Z.speech) {
-      var S = Z.speech, nm = { kurenai: '紅', aoi: '蒼', saki: '大倉', tamarin: 'たまりん', sannomiya: '三ノ宮' }[S.who] || '';
-      g2.fillStyle = 'rgba(18,10,48,0.8)'; g2.fillRect(500, 270, 920, 120); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(500, 270, 920, 120);
-      U.T(g2, nm, 528, 314, 32, COL[S.who] || '#ffffff', 'left', U.MIN, '#120a30', 5); U.T(g2, S.text, 528, 366, 34, '#ffffff', 'left', U.font, '#120a30', 5);
-    }
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 430, px: 88 });
+    U.pops(g2, Z.pops, function (q) { return [q.x, q.y, q.big ? 64 : 40, q.c, q.t / 12, 7]; });
+    if (Z.speech && !Z.paused) U.say(g2, { x: 500, y: 270, w: 920, h: 120, nm: { kurenai: '紅', aoi: '蒼', saki: '大倉', tamarin: 'たまりん', sannomiya: '三ノ宮' }[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, px: 34, npx: 32 });
     if (Z.state === 'count') { var n = 3 - Math.floor(Z.cdT / 50); U.T(g2, n > 0 ? String(n) : 'GO!', 960, 560, 160, n > 0 ? '#ffffff' : '#ffe04a', 'center', U.font, '#3a1470', 12); }
-    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused) {
-      g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(20, 250, 520, 330); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(20, 250, 520, 330);
-      (I.touchOn ? [['加速', 'いつも（自動）'], ['減速', '減速'], ['ハンドル', '◀ ▶'], ['ジャンプ', '跳ぶ'], ['蒼の刀', '斬る'], ['ターボ', 'ターボ'], ['紅蒼交錯', '交錯']]      // タッチで遊んでいるときは、ボタンの名前で（2026-12-07）
-        : [['加速 / 減速', '↑ / ↓'], ['ハンドル', '← →'], ['ジャンプ', 'Space'], ['蒼の刀', 'J'], ['ターボ', 'Shift'], ['紅蒼交錯', 'F'], ['回復薬', '1']]).forEach(function (k, i) {
-        U.T(g2, k[0], 40, 296 + i * 42, 26, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 300, 296 + i * 42, 26, '#7af3ff', 'left', U.font, '#120a30', 4);
-      });
-    }
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, I.touchOn ? 'Ⅱ か、画面をさわると再開' : 'Esc / Enter で再開', 960, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 900)) && !Z.paused && !Z.banner) U.keys(g2, { x: 20, y: 250, w: 520, rows: KEYS, px: 26, lh: 42, t: { w: 440, px: 24, lh: 36 } });
+    if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.6 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 
@@ -1011,7 +1000,7 @@
     // 確認用
     state: function () { return Z ? { t: Z.t, state: Z.state, z: pz(), x: Z.x, alt: Z.alt, air: Z.air, spd: Z.spd, hp: Z.hp, bat: Z.bat, cross: Z.cross, kills: Z.kills, nice: Z.nice, hits: Z.hits, ckpt: ckpt, gome: Z.gome, foes: Z.foes.length, obs: Z.obs.length, shots: Z.shots.length, off: Z.off, seg: Math.floor(pz() / SEGL) } : null; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
-    debug: { god: false, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
+    debug: { god: false, far: function () { if (!FAR) build(); return FAR; }, len: function () { return LEN; }, z: function () { return Z; }, seg: function (z) { return segAt(z); }, roadY: roadY, pz: function () { return pz(); }, marks: M },
     consts: { LEN: LEN, CK_Z: CK_Z, SUMMIT: SUMMIT, SEGL: SEGL, LANE: LANE, VMAX: VMAX, CLIFF: CLIFF }
   };
 })();

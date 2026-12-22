@@ -36,6 +36,8 @@
   var WALL = -1.5, SAND = 1.95, DEEP = 3.3;      // 山側の壁 ／ 砂浜と海のさかい ／ 沖（これより右へは行けない）
   var LANE = [-0.64, 0, 0.64, 1.45, 2.5];        // 道の 3 本・砂浜・海
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', saki: '#7ad8ff', hinata: '#ffd84a', oite: '#ff7a8e' }, NM = { kurenai: '紅', aoi: '蒼', saki: '大倉', hinata: 'ひなた', oite: '追っ手' };
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['加速／減速', '↑ ／ ↓', '自動 ／ 減速', 'スティック ↑ ／ ↓'], ['かじ', '← →', '◀ ▶', 'スティック ← →'], ['ホップ（低い柵・機雷）', 'Space', '跳ぶ', 'A'], ['斬る（紅が左・蒼が右）', 'J', '斬る', 'X'], ['ブースト（電池）', 'Shift / L', 'ターボ', 'B / RT'], ['紅蒼交錯', 'F', '交錯', 'Y'], ['修理', '1', '薬', '十字 ↑'], ['紅い帯', '加速板']];
   var Z = null, built = false, rng = Math.random, seedN = null, ckpt = 0, ckR = null, FIN_I = 0;
   var RIV_V = [150, 153, 156, 158, 160, 162, 164], RIV_T = [600, 1400, 2300, 3200, 4100, 5000, 5900], RIV_N = 7;      // 先まわりの隊: 速さと、平均 176 で走ったときに追いつくコマ数
   var cv = null, gx = null, SPR = {}, CRAFT = null, FAR = null, FACE = {};
@@ -824,27 +826,13 @@
     Z.shots.forEach(function (s) { var dz = s.z - P; if (dz > 0) return; var X = clamp(960 + (s.x - Z.x) * 560, 120, 1800); g2.fillStyle = (t >> 2) % 2 ? '#ffffff' : '#ffe98a'; g2.fillRect(X - 5, 980, 10, 90); U.T(g2, '！', X, 972, 40, '#ffe98a', 'center', U.font, '#120a30', 6); });
     if (Z.warnT > 0 && (t >> 3) % 2) { U.T(g2, '▶▶　浜へ　▶▶', 960, 560, 60, '#ffd040', 'center', U.MIN || U.font, '#120a30', 8); }
     if (Z.state === 'count') { var c = 3 - Math.floor(Z.cdT / 50); U.T(g2, c > 0 ? '' + c : 'GO!', 960, 470, 160, '#ffe04a', 'center', U.MIN || U.font, '#120a30', 14); }
-    Z.pops.forEach(function (q) { g2.globalAlpha = Math.min(1, q.t / 12); U.T(g2, q.s, q.x, q.y, q.big ? 52 : 36, q.c, 'center', U.font, '#120a30', 7); g2.globalAlpha = 1; });
+    U.pops(g2, Z.pops, function (q) { return [q.x, q.y, q.big ? 52 : 36, q.c, q.t / 12, 7]; });
     // 左下: 操作（はじめだけ）
-    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 800)) && !Z.paused) {
-      var rows = I.touchOn ? [['加速', 'いつも（自動）'], ['減速', '減速'], ['かじ', '◀ ▶'], ['ホップ', '跳ぶ'], ['斬る（紅が左・蒼が右）', '斬る'], ['ブースト', 'ターボ'], ['紅蒼交錯', '交錯'], ['修理', '薬'], ['紅い帯', '加速板']]
-        : I.usePad ? [['加速／減速', '↑ ／ ↓'], ['かじ', '← →'], ['ホップ', 'A'], ['斬る（紅が左・蒼が右）', 'X'], ['ブースト', 'B / RT'], ['紅蒼交錯', 'Y'], ['修理', '薬']]
-        : [['加速／減速', '↑ ／ ↓'], ['かじ', '← →'], ['ホップ（低い柵・機雷）', 'Space'], ['斬る（紅が左・蒼が右）', 'J'], ['ブースト（電池）', 'Shift / L'], ['紅蒼交錯', 'F'], ['修理', '1'], ['紅い帯', '加速板']];
-      g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 1040 - rows.length * 38, 560, 26 + rows.length * 38);
-      rows.forEach(function (r2, n) { var y = 1078 - (rows.length - n) * 38 + 10; U.T(g2, r2[0], 36, y, 24, '#ffffff', 'left', U.font, '#120a30', 4); U.T(g2, r2[1], 556, y, 24, '#bff6ff', 'right', U.font, '#120a30', 4); });
-    }
-    if (Z.banner) {
-      var B2 = Z.banner, u2 = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u2 * 8), sl = (1 - Math.min(1, u2 * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 350, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 350, 1920, 4); g2.fillRect(0, 476, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 436, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 468, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
-    }
-    if (Z.speech) {
-      var Sp = Z.speech; g2.globalAlpha = Math.min(1, Sp.t / 12); g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(460, 178, 1000, 110); g2.strokeStyle = COL[Sp.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(460, 178, 1000, 110);
-      faceBox(g2, Sp.who, 476, 190, 120, 86);
-      U.T(g2, NM[Sp.who] || '', 620, 220, 30, COL[Sp.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, Sp.text, 620, 268, Sp.text.length > 24 ? 28 : 32, '#ffffff', 'left', U.font, '#120a30', 5); g2.globalAlpha = 1;
-    }
+    if ((Z.state === 'count' || (Z.state === 'play' && Z.t < 800)) && !Z.paused) U.keys(g2, { x: 16, y: 1066, up: true, w: 560, rows: KEYS, lh: 38, c: '#bff6ff', kc: '#bff6ff', t: { y: 310, up: false, w: 520, px: 22, lh: 34 } });
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 350 });
+    if (Z.speech && !Z.paused) { var Sp = Z.speech; U.say(g2, { x: 460, y: 178, w: 1000, nm: NM[Sp.who], c: COL[Sp.who], text: Sp.text, a: Math.min(1, Sp.t / 12), down: true, face: function (g3, x, y, w, h) { faceBox(g3, Sp.who, x, y, w, h); } }); }
     if (Z.state === 'over' || Z.state === 'lost') U.T(g2, Z.caught ? 'つかまった……' : '艇が、こわれた……', 960, 540, 64, '#ff9ab0', 'center', U.MIN || U.font, '#120a30', 9);
-    if (Z.paused && !R.drawPauseMenu) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 520, 90, '#ffffff', 'center', U.font, '#3a1470', 10); }
+    if (Z.paused) U.pause(g2, { rows: KEYS });
   }
 
   // ================================================================ 入口

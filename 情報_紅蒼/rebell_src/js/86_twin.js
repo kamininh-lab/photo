@@ -746,6 +746,7 @@
 
   // ---------------------------------------------------------------- 入口
   R.Twin = {
+    hudOnResult: true,      // クリアのとき、巻物の絵の上を黒く塗る（86_twin_draw.js の hud。遊んでいる間の表示は、そこで外す）
     ckText: 'ENTER でこの段から再開',
     pad: 'twin',      // タッチでは、Ⅱ だけ出す（画面の左半分・右半分が、そのままスティックになる。template.html の #touch.twin）
     on: function () { return !!Z && !!G.S && G.S.shooter === 'twin'; },

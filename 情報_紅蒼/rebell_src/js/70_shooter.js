@@ -4703,15 +4703,14 @@ const HUD_WHO = {
   saki: { col: "#7ad8ff", name: "大倉" }
 };
 // ポーズの画面の操作の表（キーは js\00_core.js の KEYMAP）
-const HUD_KEYS = [
-  ["←→↑↓ / W A S D", "移動"],
-  ["J / Z / Space（押したまま）", "ショット"],
-  ["Q / E", "前に出る子を切りかえ（紅: 広がる重い弾　蒼: まっすぐ速い連射）"],
-  ["F / V（K / X でも）", "紅蒼交錯（ゲージが 1 本たまっていて、二人そろっているとき。敵の弾を消す）"],
-  ["Shift / L / C", "ゆっくり動く（当たる所が見える）"],
-  ["1 / R", "回復薬（倒れた相棒も起きる）"],
-  ["2 / T", "結晶（交錯ゲージ +12）"],
-  ["Esc / P", "ポーズ"]
+const HUD_KEYS = [      // すること・キーボード・タッチ・パッド（61_kit.js の U.keys）
+  ["移動", "← → ↑ ↓ / W A S D", "画面をなぞる", "スティック"],
+  ["ショット（押したまま）", "J / Z / Space", "さわっている間", "X / A"],
+  ["前に出る子を切りかえ", "Q / E", "交代", "LB / RB"],
+  ["紅蒼交錯（敵の弾を消す）", "F / V / K", "交錯", "Y"],
+  ["ゆっくり動く（当たる所が見える）", "Shift / L / C", "ゆっくり", "B / RT"],
+  ["回復薬（倒れた相棒も起きる）", "1 / R", "薬", "十字 ↑"],
+  ["結晶（交錯ゲージ +12）", "2 / T", null, "十字 ↓"]
 ];
 
 // 字の幅（px）
@@ -4839,7 +4838,7 @@ function hudLabels(g) {
 // 吹き出し（speech = { who, text, t, dur }。40_state.js の sayAs が入れる）。1 個だけ
 function hudSpeech(g) {
   const sp = speech;
-  if (!sp || !sp.text) return;
+  if (!sp || !sp.text || paused) return;      // ポーズ中は出さない（ほかのステージと同じ。2026-12-22）
   if (sp.t < 8 && sp.t % 2 === 0) return;      // 消えぎわは点滅
   const who = HUD_WHO[sp.who] ? sp.who : "tamarin", inf = HUD_WHO[who];
   if (who !== "saki" && !player.alive) return;
@@ -4920,16 +4919,10 @@ function hudBullets(g) {
 // ポーズの画面
 function hudPause(g) {
   const U = RB.UI;
-  g.fillStyle = "rgba(6,3,22,0.62)"; g.fillRect(0, 0, 1920, 1080);
-  U.T(g, "PAUSE", 960, 250, 96, "#ffffff", "center", U.SERIF, "#ff4fb0", 10);
-  for (let i = 0; i < HUD_KEYS.length; i++) {
-    const y = 340 + i * 40, w = hudTextW(g, HUD_KEYS[i][1], 27), size = w > 968 ? Math.max(24, Math.floor(27 * 968 / w)) : 27;      // 右の列が画面からはみ出す行は、字を小さくする
-    U.T(g, HUD_KEYS[i][0], 900, y, 27, "#7af3ff", "right", U.font, "#120a30", 6);
-    U.T(g, HUD_KEYS[i][1], 928, y, size, "#ffffff", "left", U.font, "#120a30", 6);
-  }
-  U.T(g, "オート連射: " + (kbAutoFire ? "ON" : "OFF") + "　（J / Z で切りかえ）", 960, 700, 30, kbAutoFire ? "#7cd8a8" : "#ffffff", "center", U.font, "#120a30", 6);
-  U.T(g, "当たるのは竜の頭の小さな点だけ", 960, 1010, 24, "#c8c0f0", "center", U.font, "#120a30", 5);
-  if ((G.t >> 5) % 2 === 0) U.T(g, "Esc / P で再開", 1560, 1010, 32, "#ffffff", "center", U.font, "#3a1470", 8);
+  const b = U.pause(g, { rows: HUD_KEYS });
+  U.T(g, "紅: 広がる重い弾　　蒼: まっすぐ速い連射　　紅蒼交錯は、ゲージ 1 本・二人そろって", 960, b + 54, 28, "#ffffff", "center", U.font, "#120a30", 5);
+  U.T(g, "当たるのは、竜の頭の小さな点だけ", 960, b + 100, 28, "#ffe8a0", "center", U.font, "#120a30", 5);
+  if (!RB.input.touchOn) U.T(g, "オート連射: " + (kbAutoFire ? "ON" : "OFF") + "（J で切りかえ）", 960, b + 146, 28, kbAutoFire ? "#7cd8a8" : "#c8c0f0", "center", U.font, "#120a30", 5);
 }
 
 // RB.Shooter.drawHud から。G.state が 'shoot'・'clear'・'gameover' の間、毎コマ（会話の間は呼ばれない）
@@ -5141,6 +5134,7 @@ function rebellGlide(tx, ty) {
 function rebellHpPair() { const C = G.pl && G.pl.chars; return C ? [C.kurenai.hp, C.aoi.hp] : null; }
 
 RB.Shooter = {
+  hudOnResult: true,      // 結果の画面でも呼ぶ（暗転 G.fade だけを描く。遊んでいる間の表示は、hudDraw が外す）
   debug: DEBUG,      // 確認用。debug.god = true なら被弾しない
   // シューティングの画面を出している間 true（compose と update が見る）。マップなどへ出ると、90_main.js が stop() を呼んで false になる
   on: function () { return rbActive && !!G.S && !!G.S.shooter; },

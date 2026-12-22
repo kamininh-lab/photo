@@ -933,7 +933,7 @@
       U.T(F, s[2], x, y, s[2].length > 4 ? 30 : 38, '#f4f0e0', 'center', U.MIN || U.font, '#12281c', 5);
     });
     Z.guards.forEach(function (e) { if (e.dead || e.markT <= 0 || !e.mark) return; var x = (e.x - Z.cx) * 4, y = (e.y - Z.cy - (e.kind === 'drone' ? 52 : e.kind === 'hound' ? 30 : e.kind === 'heavy' ? 58 : 50)) * 4; F.globalAlpha = Math.min(1, e.markT / 10); U.T(F, e.mark.s, x, y, e.mark.s === '！' ? 76 : 60, e.mark.c, 'center', U.font, '#120a30', 8); F.globalAlpha = 1; });
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, (q.x - Z.cx) * 4, (q.y - Z.cy) * 4, q.big ? 44 : 32, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [(q.x - Z.cx) * 4, (q.y - Z.cy) * 4, q.big ? 44 : 32, q.c, q.t / 12]; });
     Z.guards.forEach(function (e) {      // 見張りのひとりごと
       if (e.dead || !e.vo) return; var x = (e.x - Z.cx) * 4, y = (e.y - Z.cy - (e.kind === 'hound' ? 40 : e.kind === 'heavy' ? 70 : 62)) * 4; if (x < -300 || x > 2220 || y < -60 || y > 1140) return;
       F.globalAlpha = Math.min(1, e.vo.t / 15, (120 - e.vo.t) / 8 + 0.2); U.T(F, e.vo.s, x, y, 26, e.sus >= 100 ? '#ffb0b8' : e.st === 'suspect' || e.st === 'look' ? '#ffe8a0' : '#e8f0ff', 'center', U.font, '#120a30', 5); F.globalAlpha = 1;
@@ -957,7 +957,8 @@
     var gr = g2.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2 || c1); g2.fillStyle = gr; g2.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
     g2.strokeStyle = 'rgba(255,255,255,0.8)'; g2.lineWidth = 2; g2.strokeRect(x - 1, y - 1, w + 2, h + 2);
   }
-  var KEYS = [['移動', '← → ↑ ↓'], ['忍び足（足音が小さい）', 'Space 長押し'], ['背後から一撃 / スる / 配電盤', 'J'], ['ダッシュ（音が大きい）', 'L / Shift'], ['小石 / 壁ぎわでノック', 'U'], ['残骸を引きずる', 'Space + J'], ['煙玉 / 空き缶', '1 / 2'], ['特技（SP 30）', 'K'], ['交代', 'Q']];
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['移動', '← → ↑ ↓', '◀ ▶ ▲ ▼', 'スティック'], ['忍び足（足音が小さい）', 'Space 長押し', '忍び足 長押し', 'A 長押し'], ['背後から一撃 / スる / 配電盤', 'J', '攻撃', 'X'], ['ダッシュ（音が大きい）', 'L / Shift', 'ダッシュ', 'B / RT'], ['小石 / 壁ぎわでノック', 'U', '小石', 'LT'], ['残骸を引きずる', 'Space + J', '忍び足 + 攻撃', 'A + X'], ['煙玉 / 空き缶', '1 / 2', '煙 / 缶', '十字 ↑ / ↓'], ['特技（SP 30）', 'K', '特技', 'Y'], ['交代', 'Q', '交代', 'LB / RB']], NOTE = '見つかったら ゲームオーバー';
   var TRAIT = { kurenai: '投げる力が強い・運ぶのが速い', aoi: '足音が小さい・忍び足が速い' };
   function mmss(f) { var s = f / 60; return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
   function drawHud(g2) {
@@ -1009,11 +1010,7 @@
     g2.fillStyle = '#ffffff'; g2.fillRect(mx + Z.x / T * mk - 5, my + Z.y / T * mk - 5, 10, 10); g2.fillStyle = COL[p.who]; g2.fillRect(mx + Z.x / T * mk - 3, my + Z.y / T * mk - 3, 6, 6);
     g2.strokeStyle = 'rgba(255,255,255,0.7)'; g2.lineWidth = 2; g2.strokeRect(mx + Z.cx / T * mk, my + Z.cy / T * mk, W / T * mk, H / T * mk);
     // 題
-    if (Z.banner) {
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 300, 1920, 120); g2.fillStyle = B2.c; g2.fillRect(0, 300, 1920, 4); g2.fillRect(0, 416, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 386, 78, B2.c, 'center', U.MIN || U.font, '#120a30', 10); g2.globalAlpha = 1;
-    }
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 300, h: 120, px: 78 });
     // 見つかった理由（見つかった直後）
     if (Z.state === 'caught' && Z.why) {      // 下のほうに大きく（見つけた相手の「！」に重ならないように）
       var w2 = WHY[Z.why] || WHY.guard, ca = Math.min(1, Z.caughtT / 10), sc = 1 + Math.max(0, 1 - Z.caughtT / 8) * 0.4;
@@ -1023,18 +1020,10 @@
       g2.globalAlpha = 1;
     }
     // ひとこと
-    if (Z.speech) {
-      var S = Z.speech;
-      g2.fillStyle = 'rgba(18,10,48,0.82)'; g2.fillRect(440, 880, 1040, 120); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(440, 880, 1040, 120);
-      U.T(g2, NM[S.who] || '', 468, 924, 32, COL[S.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, S.text, 468, 976, 30, '#ffffff', 'left', U.font, '#120a30', 5);
-    }
+    if (Z.speech && !Z.paused && Z.state !== 'caught') U.say(g2, { x: 440, y: 880, w: 1040, h: 120, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text, npx: 32 });
     // 操作の説明（始めのうちと、ポーズのあいだ）
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.5)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 640, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 640, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
-    if ((Z.state === 'play' && Z.t < 720 && !ckpt) || Z.paused) {
-      g2.fillStyle = 'rgba(18,10,48,0.8)'; g2.fillRect(1300, 380, 600, 470); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(1300, 380, 600, 470);
-      U.T(g2, '見つかったら ゲームオーバー', 1600, 424, 30, '#ff8a9a', 'center', U.font, '#120a30', 5);
-      KEYS.forEach(function (k, n) { U.T(g2, k[0], 1320, 474 + n * 40, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1700, 474 + n * 40, 24, '#7af3ff', 'left', U.font, '#120a30', 4); });
-    }
+    if (Z.state === 'play' && Z.t < 720 && !ckpt && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 380, w: 600, rows: KEYS, note: NOTE, t: 0 });
+    if (Z.paused) U.pause(g2, { rows: KEYS, note: NOTE });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
     if (caughtNow || Z.caution > 0) { var va = caughtNow ? 0.3 + 0.12 * Math.sin(G.t * 0.3) : 0.1 + 0.06 * Math.sin(G.t * 0.12), vc = caughtNow ? '255,40,70' : '255,160,40'; g2.fillStyle = 'rgba(' + vc + ',' + va + ')'; g2.fillRect(0, 0, 1920, 10); g2.fillRect(0, 1070, 1920, 10); g2.fillRect(0, 0, 10, 1080); g2.fillRect(1910, 0, 10, 1080); }
   }

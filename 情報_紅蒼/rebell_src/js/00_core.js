@@ -266,6 +266,9 @@
     });
   });
 
+  // ボタンをしまうとき（会話やポーズに入ったとき。90_main.js）、押されたままのボタンを放す
+  I.releaseTouch = function () { for (var a in touch) touch[a] = false; Array.prototype.forEach.call(document.querySelectorAll('#touch button.act'), function (b) { b.classList.remove('act'); }); };
+
   // 音（Codex 担当のモジュール）への安全な窓口
   R.snd = function (name, opt) { try { if (window.REBELL_AUDIO) window.REBELL_AUDIO.sfx(name, opt); } catch (e) { } };
   R.bgm = function (name) { try { if (window.REBELL_AUDIO) { if (name) window.REBELL_AUDIO.playBgm(name); else window.REBELL_AUDIO.stopBgm(); } } catch (e) { } };

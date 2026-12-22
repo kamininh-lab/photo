@@ -248,7 +248,7 @@
   function say(who, text, dur, force) { if (!force && (Z.speechCd > 0 || Z.speech)) return; Z.speech = { who: who, text: typeof text === 'string' ? [text] : text, t: dur || 170 }; Z.speechCd = (dur || 170) + 30; var n = who === 'himari' ? Z.him : who === 'leona' ? Z.leo : null; if (n && !n.pose) { n.pose = 'talk'; n.t = dur || 170; } }
   function once(key, who, text, dur) { if (Z.tut[key]) return false; Z.tut[key] = 1; say(who, text, dur, true); return true; }
   function queue(who, text, dur) { Z.sq.push([who, text, dur]); }
-  function pop(x, y, s, c, big) { Z.pops.push({ x: x, y: y, s: s, c: c || '#ffffff', t: 56, big: !!big }); }
+  function pop(x, y, s, c, big) { R.UI.popAdd(Z.pops, { x: x, y: y, s: s, c: c || '#ffffff', t: 56, big: !!big }); }
   function banner(s, c, t) { Z.banner = { s: s, c: c || '#bfe4ff', t: t || 130, T: t || 130 }; }
   function spark(x, y, n, cols, sp, grav) { for (var i = 0; i < n; i++) { var a = rng() * PI * 2, v = (0.4 + rng()) * (sp || 1.6); Z.fx.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: grav || 0, t: 18 + (rng() * 14 | 0), c: cols[i % cols.length] }); } }
   function ring(x, y, c) { Z.rings.push({ x: x, y: y, t: 0, c: c || '#bfe4ff' }); }
@@ -837,7 +837,7 @@
   function drawTexts(F, SCALE) {
     var U = R.UI, k = SCALE / 4, t = Z.t + Z.idleT;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, q.x * 4, q.y * 4, q.big ? 42 : 28, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [q.x * 4, q.y * 4, q.big ? 42 : 28, q.c, q.t / 12]; });
     Z.mons.forEach(function (m) { if (!m.dead && m.st === 'wind') U.T(F, '！', m.px * 4, (m.py - 18) * 4, 40, (t >> 2) % 2 ? '#ff5a7a' : '#ffffff', 'center', U.font, '#120a30', 6); });
     if (Z.fade > 0.01) { F.globalAlpha = Z.fade; F.fillStyle = '#06041a'; F.fillRect(0, 0, 1920, 1080); F.globalAlpha = 1; }
     F.restore();
@@ -854,9 +854,10 @@
     if (who === 'kurenai' || who === 'aoi') { if (U.drawFace) U.drawFace(g2, who, 'normal', 'hud', x, y + 14, 88, 60); }
     else if (im && im.complete && im.naturalWidth) { if (who === 'saki') g2.drawImage(im, x, y + 14, 88, 60); else g2.drawImage(im, x + 4, y, 80, 88); }
   }
-  var KEYS = [['歩く / 向きを変える', '← → ↑ ↓'], ['目の前を開ける / 斬る', 'J'], ['札を立てる・はがす', 'K'], ['まわりをまとめて開ける', 'Space'], ['ひまりの撮影', 'U'], ['交代', 'Q'], ['回復薬', '1']];
-  var KEYS_M = [['マスをクリック', '歩いていって開ける'], ['右クリック', '札'], ['Shift + クリック', '撮影'], ['立っているマスをクリック', 'まとめて開ける']];
-  var KEYS_T = [['マスをタップ', '歩いていって開ける'], ['マスを長押し', '札'], ['立っているマスをタップ', 'まとめて開ける'], ['「撮影」ボタン', '向いているマスを写す'], ['十字とボタン', '今までどおり']];
+  // 操作の表（すること・キーボード・タッチ・パッド。null = その遊び方では出さない。61_kit.js の U.keys）
+  var KEYS = [['歩く / 向きを変える', '← → ↑ ↓', null, 'スティック'], ['目の前を開ける / 斬る', 'J', null, 'X'], ['札を立てる・はがす', 'K', null, 'Y'], ['まわりをまとめて開ける', 'Space', null, 'A'], ['ひまりの撮影', 'U', null, 'LT'], ['交代', 'Q', null, 'LB / RB'], ['回復薬', '1', null, '十字 ↑'], ['-'],
+    ['マスをクリック', '歩いていって開ける', null, null], ['右クリック', '札', null, null], ['Shift + クリック', '撮影', null, null], ['立っているマスをクリック', 'まとめて開ける', null, null],
+    ['マスをタップ', null, '歩いていって開ける', null], ['マスを長押し', null, '札', null], ['立っているマスをタップ', null, 'まとめて開ける', null], ['「撮影」ボタン', null, '向いているマスを写す', null], ['十字と「開ける」「札」', null, '1 マスずつ動かす', null]];
   function drawHud(g2) {
     var U = R.UI, p = G.pl, b = Z.b, n = counts(), L = LV[Z.lv], i;
     if (G.state === 'talk') return;
@@ -899,19 +900,10 @@
       S.text.forEach(function (ln, m) { U.T(g2, ln, 536, (two ? 1006 : 1042) + m * 42, 30, '#ffffff', 'left', U.font, '#120a30', 5); });
     }
     // 操作の説明（1 面めの始めと、ポーズのあいだ）
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.5)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 330, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 960, 400, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
-    if ((Z.state === 'play' && Z.lv === 0 && Z.moves < 4 && !Z.miss) || Z.paused) {
-      var KL = (I.touchOn ? [] : KEYS).concat(I.touchOn ? KEYS_T : KEYS_M), kh = 30 + KL.length * 36 + (I.touchOn ? 0 : 14);
-      g2.fillStyle = 'rgba(18,10,48,0.82)'; g2.fillRect(1380, 340, 524, kh); g2.strokeStyle = '#8fd0ff'; g2.lineWidth = 3; g2.strokeRect(1380, 340, 524, kh);
-      KL.forEach(function (k, m) { var y = 378 + m * 36 + (!I.touchOn && m >= KEYS.length ? 14 : 0); U.T(g2, k[0], 1398, y, 22, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1886, y, 22, m >= KEYS.length || I.touchOn ? '#ffe08a' : '#bfe4ff', 'right', U.font, '#120a30', 4); });
-      if (!I.touchOn) { g2.fillStyle = 'rgba(255,255,255,0.25)'; g2.fillRect(1396, 352 + KEYS.length * 36 + 6, 492, 2); }
-    }
+    if (Z.state === 'play' && Z.lv === 0 && Z.moves < 4 && !Z.miss && !Z.paused && !Z.banner) U.keys(g2, { x: 1380, y: 340, w: 524, rows: KEYS, px: 22, lh: 36, c: '#8fd0ff', kc: '#bfe4ff', t: { y: 330, lh: 34 } });
+    if (Z.paused) U.pause(g2, { rows: KEYS, px: 27, lh: 43 });
     // 題
-    if (Z.banner && !Z.paused) {
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(6,10,40,0.66)'; g2.fillRect(0, 460, 1920, 110); g2.fillStyle = B2.c; g2.fillRect(0, 460, 1920, 4); g2.fillRect(0, 566, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 538, 62, B2.c, 'center', U.MIN || U.font, '#120a30', 10); g2.globalAlpha = 1;
-    }
+    if (Z.banner && !Z.paused) U.ribbon(g2, Z.banner, { y: 460, h: 110, px: 62, fill: 'rgba(6,10,40,0.66)' });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,60,80,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
 
@@ -990,7 +982,7 @@
     state: function () { if (!Z) return null; var n = counts(), B = Z.boss; return { t: Z.t, state: Z.state, lv: Z.lv, w: Z.b.w, h: Z.b.h, cx: Z.cx, cy: Z.cy, dx: Z.dx, dy: Z.dy, moving: !!Z.mv, who: G.pl.who, safeLeft: Z.safeLeft, left: n.left, flags: n.flag, sealed: n.seal, photo: Z.photo, barrier: Z.barrier, miss: Z.miss, hits: Z.hits, helps: Z.helps, kills: Z.kills, ckpt: ckpt, mons: alive(), fog: Z.fogN, boss: B ? (B.act || '-') + ':' + B.next : '', solvable: Z.b.left === 0, tries: Z.b.tries, him: Z.him.mode, speech: Z.speech ? Z.speech.who : '' }; },
     seed: function (n) { seedN = (n === undefined || n === null) ? null : n; },
     debug: {
-      god: false, z: function () { return Z; },
+      god: false, z: function () { return Z; }, pop: function (x, y, s, c) { pop(x, y, s, c); },
       board: function () { var b = Z.b; return { w: b.w, h: b.h, mine: Array.prototype.slice.call(b.mine), st: Array.prototype.slice.call(b.st), num: Array.prototype.slice.call(b.num), rock: Array.prototype.slice.call(b.rock), hole: Array.prototype.slice.call(b.hole) }; },
       gen: function (l, n) { var ok = 0, tr = 0, i, b, t0 = Date.now(); for (i = 0; i < (n || 20); i++) { b = mkBoard(LV[l]); if (!b.left) ok++; tr += b.tries; } return { ok: ok, of: n || 20, tries: tr, ms: Date.now() - t0 }; },      // 盤作りの検査（解ける盤が出る割合と、かかる時間）
       win: function () { if (!Z || Z.state !== 'play') return; var b = Z.b, i; for (i = 0; i < b.n; i++) if (!b.hole[i] && !b.rock[i] && !b.mine[i] && b.st[i] !== 1) { if (b.st[i] === 4) Z.fogN--; b.st[i] = 1; } Z.safeLeft = 0; checkClear(); },

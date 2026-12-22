@@ -43,6 +43,8 @@
   function stars(x, n, y1, seed, dim) { for (var i = 0; i < n; i++) { var a = hash(i * 13 + seed), b = hash(i * 31 + seed * 7); x.fillStyle = 'rgba(255,255,255,' + ((dim || 0.5) + hash(i + seed) * 0.4) + ')'; x.fillRect((a * W) | 0, (b * y1) | 0, 1, 1); } }
   // 山：x0〜x1 に、てっぺん top の山（左右で高さのちがう、急な斜面）
   function mount(x, x0, x1, top, peakX, col) { x.fillStyle = col; x.beginPath(); x.moveTo(x0, H); x.lineTo(x0, top + 70); x.quadraticCurveTo(peakX - 40, top + 6, peakX, top); x.quadraticCurveTo(peakX + 50, top + 4, x1, top + 64); x.lineTo(x1, H); x.closePath(); x.fill(); }
+  // 山すそ: 山のはし（X, Y）から、（x1, y1）まで なだらかに下ろす（mount と ridge は、はしが まっすぐ下へ切れるので、見える所には これを足す）
+  function foot(x, X, Y, x1, y1, col) { x.fillStyle = col; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + (x1 - X) * 0.42, Y + (y1 - Y) * 0.36, x1, y1); x.lineTo(X, y1); x.closePath(); x.fill(); }
   // 山腹を削った台地（平らな段と、白っぽい切り通しの壁）
   function terrace(x, x0, x1, y, col, wall) { x.fillStyle = wall || '#b8b0a0'; x.fillRect(x0, y - 4, x1 - x0, 4); x.fillStyle = col || '#8a9a7a'; x.fillRect(x0 - 2, y, x1 - x0 + 4, 3); }
   // 大きなパラボラアンテナ（皿を斜め上へ向けた形。私の解釈の形）
@@ -82,8 +84,8 @@
         sea(x, 146, 214, '#4a7ab8', '#2a4a7a', 'rgba(255,240,210,0.35)'); x.fillStyle = '#2a4a7a'; x.fillRect(0, 214, W, H - 214);
       },
       mid: function (x) {
-        mount(x, 0, 250, 54, 92, '#3e6a48'); mount(x, 380, W, 92, 450, '#456e4e');
-        ridge(x, 150, 20, '#2e5a3c', 2.1, 0, 240);
+        mount(x, 0, 250, 54, 92, '#3e6a48'); foot(x, 249, 117, 372, 186, '#3e6a48'); mount(x, 380, W, 92, 450, '#456e4e'); foot(x, 381, 161, 352, 186, '#456e4e');      // 山すそは、町の うしろまで下ろす
+        ridge(x, 150, 20, '#2e5a3c', 2.1, 0, 240); foot(x, 239, 134, 306, 186, '#2e5a3c');
         terrace(x, 46, 112, 120, '#9aa88a'); terrace(x, 120, 178, 136, '#9aa88a'); terrace(x, 70, 130, 100, '#9aa88a');
         x.fillStyle = '#e8e4dc'; x.fillRect(76, 92, 14, 8); x.fillRect(132, 128, 18, 8); x.fillRect(150, 130, 8, 6);
         dish(x, 100, 120, 1.0);
@@ -106,7 +108,7 @@
       },
       mid: function (x) {
         mount(x, 0, 300, 40, 120, '#3a6644');
-        x.fillStyle = '#3a6644'; x.beginPath(); x.moveTo(298, 100); x.quadraticCurveTo(326, 150, 380, 206); x.lineTo(298, 206); x.closePath(); x.fill();      // 山すそ（湾へ下る）
+        x.fillStyle = '#3a6644'; x.beginPath(); x.moveTo(299, 104); x.quadraticCurveTo(328, 146, 380, 206); x.lineTo(299, 206); x.closePath(); x.fill();      // 山すそ（湾へ下る）
         terrace(x, 20, 140, 132, '#a0ae90'); terrace(x, 150, 270, 150, '#a0ae90'); terrace(x, 60, 180, 104, '#a0ae90');
         x.fillStyle = '#e6e2da'; x.fillRect(40, 122, 30, 10); x.fillRect(80, 126, 12, 6); x.fillRect(176, 140, 26, 10); x.fillRect(90, 96, 20, 8);
         dish(x, 226, 150, 1.6);
@@ -128,7 +130,7 @@
         sea(x, 166, 208, '#3a2a5a', '#1e1a3a', 'rgba(255,140,140,0.28)'); x.fillStyle = '#1e1a3a'; x.fillRect(0, 208, W, H - 208);
       },
       mid: function (x) {
-        mount(x, 0, 150, 96, 40, '#2a2a3e'); ridge(x, 176, 14, '#26243a', 4.2, 0, 480);
+        mount(x, 0, 150, 96, 40, '#2a2a3e'); foot(x, 149, 159, 206, 184, '#2a2a3e'); ridge(x, 176, 14, '#26243a', 4.2, 0, 480);
         terrace(x, 150, 330, 170, '#5a5a6a', '#7a7480'); terrace(x, 0, 140, 160, '#5a5a6a', '#7a7480');
         dish(x, 60, 160, 1.2, '#d8d0e0');
         gantry(x, 250, 170, 74);
@@ -164,19 +166,26 @@
   function layerT(V, f) { var z = 1 + (V.z - 1) * f, cx = 240 + (V.cx - 240) * f, b = 270 + (V.bottom - 270) * f; return { z: z, left: cx - 240 / z, top: b - 270 / z }; }
 
   // ---------------------------------------------------------------- 背景の動く物
+  // 雲・カモメ・帝国の紋は、先に小さな絵にしておいて貼る（毎コマ なめらかな曲線を塗ると、窓が小さいとき、Intel の内蔵 GPU で描画が落ちて、画面が まっ黒になった。2026-12-22）
+  var SPC = {};
+  function sprOf(key, w, h, k, fn) { var c = SPC[key]; if (c) return c; c = SPC[key] = mk(Math.ceil(w * k), Math.ceil(h * k)); var x = c.getContext('2d'); x.scale(k, k); fn(x); return c; }
   function clouds(F, t, n, y0, y1, sp, col, seed) {
-    F.fillStyle = col;
-    for (var i = 0; i < n; i++) {
-      var w = 18 + hash(i * 7 + seed) * 26, x = ((hash(i * 13 + seed) * (W + 140) + t * sp * (0.6 + hash(i + seed) * 0.6)) % (W + 140)) - 70, y = y0 + hash(i * 29 + seed) * (y1 - y0);
-      F.beginPath(); F.ellipse(x, y, w, w * 0.26, 0, 0, PI * 2); F.ellipse(x + w * 0.4, y - w * 0.14, w * 0.5, w * 0.24, 0, 0, PI * 2); F.ellipse(x - w * 0.45, y + 1, w * 0.4, w * 0.18, 0, 0, PI * 2); F.fill();
-    }
+    var sm = F.imageSmoothingEnabled; F.imageSmoothingEnabled = true;
+    for (var i = 0; i < n; i++) (function (w) {
+      var x = ((hash(i * 13 + seed) * (W + 140) + t * sp * (0.6 + hash(i + seed) * 0.6)) % (W + 140)) - 70, y = y0 + hash(i * 29 + seed) * (y1 - y0), sw = w * 2 + 4, sh = w * 0.72 + 4;
+      F.drawImage(sprOf('c' + w.toFixed(3) + col, sw, sh, 5, function (g) {
+        g.translate(w + 2, w * 0.42 + 2); g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, w, w * 0.26, 0, 0, PI * 2); g.ellipse(w * 0.4, -w * 0.14, w * 0.5, w * 0.24, 0, 0, PI * 2); g.ellipse(-w * 0.45, 1, w * 0.4, w * 0.18, 0, 0, PI * 2); g.fill();
+      }), x - w - 2, y - w * 0.42 - 2, sw, sh);
+    })(18 + hash(i * 7 + seed) * 26);
+    F.imageSmoothingEnabled = sm;
   }
   function gulls(F, t, n, y0, y1, seed, col) {
-    F.strokeStyle = col || '#f4f6fa'; F.lineWidth = 1;
-    for (var i = 0; i < n; i++) {
-      var sp = 0.3 + hash(i * 3 + seed) * 0.35, x = ((hash(i * 17 + seed) * (W + 80) + t * sp) % (W + 80)) - 40, y = y0 + hash(i * 23 + seed) * (y1 - y0) + Math.sin(t * 0.03 + i) * 4, fl = Math.sin(t * 0.25 + i * 1.7) * 2.2, s = 1.6 + hash(i + seed) * 1.4;
-      F.beginPath(); F.moveTo(x - s * 2, y - fl); F.lineTo(x, y); F.lineTo(x + s * 2, y - fl); F.stroke();
-    }
+    col = col || '#f4f6fa'; var sm = F.imageSmoothingEnabled; F.imageSmoothingEnabled = true;
+    for (var i = 0; i < n; i++) (function (s, f) {      // s = 大きさ、f = 羽の上げ下げ（11 とおり）
+      var sp = 0.3 + hash(i * 3 + seed) * 0.35, x = ((hash(i * 17 + seed) * (W + 80) + t * sp) % (W + 80)) - 40, y = y0 + hash(i * 23 + seed) * (y1 - y0) + Math.sin(t * 0.03 + i) * 4, w = s * 4 + 4;
+      F.drawImage(sprOf('g' + s.toFixed(2) + col + f, w, 8, 5, function (g) { var fl = f * 0.44; g.translate(w / 2, 4); g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(-s * 2, -fl); g.lineTo(0, 0); g.lineTo(s * 2, -fl); g.stroke(); }), x - w / 2, y - 4, w, 8);
+    })(1.6 + hash(i + seed) * 1.4, Math.round(Math.sin(t * 0.25 + i * 1.7) * 5));
+    F.imageSmoothingEnabled = sm;
   }
   function glints(F, t, y0, y1, n, col, seed) {
     F.fillStyle = col;
@@ -717,15 +726,16 @@
     crest(g2, x + w / 2, y + h / 2, Math.min(w, h) / 2 - 8, e.T.col);
   }
   function crest(g2, cx, cy, r, col) {
-    g2.fillStyle = '#5a1020'; g2.fillRect(cx - r, cy - r, r * 2, r * 2); g2.fillStyle = '#e0b040';
-    g2.beginPath(); g2.moveTo(cx, cy - r + 8); g2.lineTo(cx + r - 12, cy); g2.lineTo(cx, cy + r - 8); g2.lineTo(cx - r + 12, cy); g2.closePath(); g2.fill();
-    g2.fillStyle = col; g2.fillRect(cx - r * 0.18, cy - r * 0.18, r * 0.36, r * 0.36);
+    var sm = g2.imageSmoothingEnabled; g2.imageSmoothingEnabled = true;
+    g2.drawImage(sprOf('k' + r + col, r * 2, r * 2, 1.25, function (g) {
+      g.translate(r, r); g.fillStyle = '#5a1020'; g.fillRect(-r, -r, r * 2, r * 2); g.fillStyle = '#e0b040';
+      g.beginPath(); g.moveTo(0, -r + 8); g.lineTo(r - 12, 0); g.lineTo(0, r - 8); g.lineTo(-r + 12, 0); g.closePath(); g.fill();
+      g.fillStyle = col; g.fillRect(-r * 0.18, -r * 0.18, r * 0.36, r * 0.36);
+    }), cx - r, cy - r, r * 2, r * 2);
+    g2.imageSmoothingEnabled = sm;
   }
-  function keyRows() {
-    if (I.touchOn) return [['歩く・ガード', '◀ ▶（相手と逆でガード）'], ['弱 ・ 強', '弱 ・ 強'], ['投げ', '近くで ▶ ＋ 強'], ['必殺技', '▼ ＋ 強（ゲージ 1 本）'], ['対空', '▲ ＋ 強'], ['跳ぶ ・ ステップ', '跳ぶ ・ ステップ'], ['交代 ・ 援護 ・ 交錯', '交代 ・ 援護 ・ 交錯']];
-    if (I.usePad) return [['歩く・ガード', '十字 ← →（相手と逆でガード）'], ['弱 ・ 強', 'X ・ Y'], ['投げ', '近くで → ＋ Y'], ['必殺技', '↓ ＋ Y（ゲージ 1 本）'], ['対空', '↑ ＋ Y'], ['跳ぶ ・ ステップ', 'A ・ B'], ['交代 ・ 援護 ・ 交錯', 'LB ・ LT ・ LB＋RB']];
-    return [['歩く・ガード', '← →（相手と逆でガード）'], ['弱 ・ 強', 'J ・ K'], ['投げ', '近くで → ＋ K'], ['必殺技', '↓ ＋ K（ゲージ 1 本）'], ['対空', '↑ ＋ K'], ['跳ぶ ・ ステップ', 'Space ・ L'], ['交代 ・ 援護 ・ 交錯', 'Q ・ U ・ F']];
-  }
+  // 操作の表（すること・キーボード・タッチ・パッド。61_kit.js の U.keys）
+  var KEYS = [['歩く・ガード', '← →（相手と逆でガード）', '◀ ▶（相手と逆でガード）', '十字 ← →（相手と逆でガード）'], ['弱 ・ 強', 'J ・ K', '弱 ・ 強', 'X ・ Y'], ['投げ', '近くで → ＋ K', '近くで ▶ ＋ 強', '近くで → ＋ Y'], ['必殺技', '↓ ＋ K（ゲージ 1 本）', '▼ ＋ 強（ゲージ 1 本）', '↓ ＋ Y（ゲージ 1 本）'], ['対空', '↑ ＋ K', '▲ ＋ 強', '↑ ＋ Y'], ['跳ぶ ・ ステップ', 'Space ・ L', '跳ぶ ・ ステップ', 'A ・ B'], ['交代 ・ 援護 ・ 交錯', 'Q ・ U ・ F', '交代 ・ 援護 ・ 交錯', 'LB ・ LT ・ LB＋RB']];
   // 戦いの場の位置 → HUD の位置（カメラの寄りを入れる）
   function w2s(x, y) { var V = C.view(); return [(x - V.left) * V.z * 4, (y - V.top) * V.z * 4]; }
 
@@ -859,7 +869,7 @@
     if (G.state !== 'shoot' || Z.st === 'talk' || Z.st === 'done') return;
     var t = Z.t, p = C.hero(), q = C.partner(), e = Z.e, B = C.BT[Z.bi];
     if (!p || !e) return;
-    if (Z.st === 'vs') { vsCard(g2, Z); return; }
+    if (Z.st === 'vs') { vsCard(g2, Z); if (Z.paused) U.pause(g2, { rows: KEYS }); return; }
     // 左上: 二人
     var mood = p.ko ? 'sad' : p.hp < p.max * 0.3 || p.st === 'hit' ? 'damage' : Z.st === 'win' ? 'joy' : 'normal';
     box(g2, 16, 14, 150, 104, C.HB[p.key].col); faceBox(g2, p.key, 22, 20, 138, 92, mood);
@@ -892,14 +902,14 @@
     for (var i = 0; i < 3; i++) { var v = clamp((Z.meter - i * 100) / 100, 0, 1); g2.fillStyle = 'rgba(10,6,30,0.85)'; g2.fillRect(126 + i * 156, 980, 150, 26); g2.fillStyle = v >= 1 ? (bars >= 3 && (t >> 3) % 2 ? '#ffffff' : '#ffd84a') : '#8a7a3a'; g2.fillRect(126 + i * 156, 980, Math.round(150 * v), 26); g2.strokeStyle = '#ffffff'; g2.lineWidth = 2; g2.strokeRect(125 + i * 156, 979, 152, 28); }
     var tc = I.touchOn, pd = I.usePad;
     U.T(g2, '必殺技 ' + (tc ? '▼＋強' : pd ? '↓＋Y' : '↓＋K'), 128, 1046, 22, bars >= 1 ? '#ffffff' : '#6a6a8a', 'left', U.font, '#120a30', 3);
-    U.T(g2, '紅蒼交錯 ' + (tc ? '交錯' : pd ? 'LB＋RB' : 'F'), 400, 1046, 22, bars >= 3 && !q.ko ? '#ff9ad0' : '#6a6a8a', 'left', U.font, '#120a30', 3);
+    U.T(g2, tc ? '紅蒼「交錯」' : '紅蒼交錯 ' + (pd ? 'LB＋RB' : 'F'), 400, 1046, 22, bars >= 3 && !q.ko ? '#ff9ad0' : '#6a6a8a', 'left', U.font, '#120a30', 3);
     // 右下: 援護（咲・ひなた）
     ['saki', 'hinata'].forEach(function (k, n) {
       var x = 1560 + n * 170, y = 952, cd = Z.asCd[k], T = k === 'saki' ? 900 : 1200;
       box(g2, x, y, 150, 104, Z.asNext === k && cd <= 0 ? '#ffffff' : COL[k]); faceBox(g2, k, x + 6, y + 6, 138, 92, '');
       if (cd > 0) { g2.fillStyle = 'rgba(6,2,20,0.7)'; g2.fillRect(x + 6, y + 6, 138, Math.round(92 * cd / T)); U.T(g2, String(Math.ceil(cd / 60)), x + 75, y + 70, 40, '#ffffff', 'center', U.font, '#120a30', 5); }
     });
-    U.T(g2, '援護 ' + (I.touchOn ? '援護' : I.usePad ? 'LT' : 'U'), 1890, 940, 22, '#bff6ff', 'right', U.font, '#120a30', 3);
+    U.T(g2, I.touchOn ? '「援護」' : '援護 ' + (I.usePad ? 'LT' : 'U'), 1890, 940, 22, '#bff6ff', 'right', U.font, '#120a30', 3);
     // コンボ
     if (Z.combo >= 2 && Z.st === 'fight') { var cz = 1 + Math.max(0, 6 - Z.comboT) * 0.05; g2.save(); g2.translate(60, Z.bi === 0 ? 500 : 340); g2.scale(cz, cz); U.T(g2, Z.combo + ' HIT', 0, 0, 64, '#ffd84a', 'left', U.MIN || U.font, '#120a30', 8); U.T(g2, 'COMBO', 4, 38, 24, '#ffffff', 'left', U.font, '#120a30', 4); g2.restore(); }
     // 点火試験の警告
@@ -911,27 +921,14 @@
       box(g2, es[0] - 130, es[1] - 120, 260, 56, '#ffe46a', 0.75); U.T(g2, '次: ' + nm, es[0], es[1] - 80, 28, '#ffe46a', 'center', U.font, '#120a30', 4);
     }
     // はじめの勝負だけ: 操作の一覧
-    if (Z.bi === 0 && (Z.st === 'intro' || Z.st === 'fight')) {
-      var kr = keyRows(); box(g2, 16, 134, 520, 44 + kr.length * 34, '#bff6ff', 0.7);
-      U.T(g2, '操作', 32, 166, 24, '#bff6ff', 'left', U.font, '#120a30', 4);
-      kr.forEach(function (r2, n) { var yy = 202 + n * 34; U.T(g2, r2[0], 36, yy, 21, '#ffffff', 'left', U.font, '#120a30', 4); U.T(g2, r2[1], 524, yy, 21, '#ffe98a', 'right', U.font, '#120a30', 4); });
-    }
+    if (Z.bi === 0 && (Z.st === 'intro' || Z.st === 'fight') && !Z.paused && !Z.banner) U.keys(g2, { x: 16, y: 134, w: 520, rows: KEYS, title: '操作', px: 21, lh: 34, c: '#bff6ff', kc: '#ffe98a', fill: 'rgba(16,10,44,0.7)', t: 0 });
     // ふき出し
-    if (Z.speech) {
-      var Sp = Z.speech; g2.globalAlpha = Math.min(1, Sp.t / 12); box(g2, 560, 130, 800, 96, COL[Sp.who] || '#ffffff');
-      faceBox(g2, Sp.who, 572, 138, 104, 80, '');
-      U.T(g2, NM[Sp.who] || '', 694, 166, 26, COL[Sp.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5);
-      U.T(g2, Sp.text, 694, 206, Sp.text.length > 24 ? 24 : 28, '#ffffff', 'left', U.font, '#120a30', 5); g2.globalAlpha = 1;
-    }
+    if (Z.speech && !Z.paused) { var Sp = Z.speech; U.say(g2, { x: 560, y: 130, w: 800, h: 100, nm: NM[Sp.who], c: COL[Sp.who], text: Sp.text, px: 28, npx: 26, min: 26, a: Math.min(1, Sp.t / 12), down: true, fw: 104, fh: 80, face: function (g3, x, y, w, h) { faceBox(g3, Sp.who, x, y, w, h, ''); } }); }
     drawCut(g2, Z);
-    Z.pops.forEach(function (q2) { var up = (q2.T - q2.t) * 1.6, ps = w2s(q2.x, q2.y), pz = q2.big ? 1 + Math.max(0, q2.t - q2.T + 6) * 0.08 : 1; g2.globalAlpha = Math.min(1, q2.t / 12); g2.save(); g2.translate(ps[0], ps[1] - up); g2.scale(pz, pz); U.T(g2, q2.s, 0, 0, q2.big ? 54 : 40, q2.c, 'center', U.font, '#120a30', 7); g2.restore(); g2.globalAlpha = 1; });
-    if (Z.banner) {
-      var B2 = Z.banner, u2 = 1 - B2.t / B2.T, a2 = Math.min(1, B2.t / 20, u2 * 8), sl = (1 - Math.min(1, u2 * 6)) * 300;
-      g2.globalAlpha = a2; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 380, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 380, 1920, 4); g2.fillRect(0, 506, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 466, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 498, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
-    }
+    U.pops(g2, Z.pops, function (q2) { var ps = w2s(q2.x, q2.y), pz = q2.big ? 1 + Math.max(0, q2.t - q2.T + 6) * 0.08 : 1; return [ps[0], ps[1] - (q2.T - q2.t) * 1.6, (q2.big ? 54 : 40) * pz, q2.c, q2.t / 12, 7]; });
+    if (Z.banner) U.ribbon(g2, Z.banner, { y: 380 });
     if (Z.st === 'lost' || (Z.st === 'over' && Z.stT > 60) || (Z.st === 'late' && Z.stT > 60)) { g2.fillStyle = 'rgba(10,4,24,' + Math.min(0.55, (Z.stT - 60) / 80) + ')'; g2.fillRect(0, 0, 1920, 1080); }
-    if (Z.paused && !R.drawPauseMenu) { g2.fillStyle = 'rgba(6,2,20,0.6)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 960, 520, 90, '#ffffff', 'center', U.font, '#3a1470', 10); }
+    if (Z.paused) U.pause(g2, { rows: KEYS });
   }
 
   // ================================================================ 入口

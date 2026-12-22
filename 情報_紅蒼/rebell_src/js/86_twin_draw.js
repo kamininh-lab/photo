@@ -565,7 +565,8 @@
   }
   function hud(g) {
     var U = R.UI, Z = C.z(), a = Z.P[0], b = Z.P[1], t = Z.t + Z.idleT, v, s, x, i, k, K, pad = I.twinPad, play = Z.state === 'play', sb, sr, hy;
-    if (Z.state === 'epi') { if (G.state === 'clear') { g.fillStyle = '#04020e'; g.fillRect(0, 0, 1920, 1080); } else epiCard(g, Z); return; }      // クリアの画面のうしろに、「完」の札を残さない
+    if (G.state === 'clear' || G.state === 'gameover') { if (Z.state === 'epi') { g.fillStyle = '#04020e'; g.fillRect(0, 0, 1920, 1080); } return; }      // 結果の画面: 遊んでいる間の表示は出さない。クリアの画面のうしろに、「完」の札を残さない
+    if (Z.state === 'epi') { epiCard(g, Z); return; }
     if (Z.state === 'emaki') { emakiCard(g, Z); return; }
     if (Z.fade > 0.01) { g.fillStyle = 'rgba(4,2,16,' + Z.fade + ')'; g.fillRect(0, 0, 1920, 1080); }
     if (G.state === 'talk' || Z.state === 'ready') return;
@@ -603,11 +604,9 @@
     }
     if (Z.nameT > 0 && Z.name) actCard(g, Z);
     if (Z.banner) { k = Z.banner; g.globalAlpha = Math.min(1, k.t / 16, (k.d - k.t) / 6 + 0.2); U.T(g, k.text, 960, 520, 132, k.col, 'center', U.MIN, '#ff4fb0', 16); U.T(g, k.text, 960, 520, 132, k.col, 'center', U.MIN, '#37e6ff', 6); g.globalAlpha = 1; }
-    if (Z.speech) {      // ひとこと（顔と名前）
-      k = Z.speech; i = k.who === 'kou'; g.globalAlpha = Math.min(1, k.t / 12, (k.d - k.t) / 8 + 0.2);
-      x = i ? 1090 : 230; U.panel(g, x, 314, 600, 96, 10, 'rgba(14,10,40,0.86)', COL[k.who], 4);      // 刻の札（y 270〜300）の下
-      face(g, ICON[k.who], i ? x + 492 : x + 12, 324, 96, COL[k.who]);
-      U.T(g, NAME[k.who], i ? x + 472 : x + 128, 348, 24, COL[k.who], i ? 'right' : 'left', U.font, OL, 6); U.T(g, k.text, i ? x + 472 : x + 128, 388, 28, '#ffffff', i ? 'right' : 'left', U.font, OL, 6); g.globalAlpha = 1;
+    if (Z.speech && !Z.paused) {      // ひとこと（顔と名前）。刻の札（y 270〜300）の下。長い文は 2 行に
+      k = Z.speech; i = k.who === 'kou';
+      U.say(g, { x: i ? 990 : 230, y: 314, w: 700, h: 104, nm: NAME[k.who], c: COL[k.who], text: k.text, px: 28, npx: 24, min: 26, right: i, down: true, fill: 'rgba(14,10,40,0.86)', a: clamp(Math.min(k.t / 12, (k.d - k.t) / 8 + 0.2), 0, 1), fw: 108, fh: 73, face: function (g2, x2, y2, w2) { face(g2, ICON[k.who], x2, y2, w2, COL[k.who]); } });
     }
     hy = Z.boss && Z.boss.hp > 0 ? 962 : 1010;
     if (Z.paused) { guide(g, Z); return; }      // ポーズ: 手引きの札（下に、90_main.js のポーズのメニュー）

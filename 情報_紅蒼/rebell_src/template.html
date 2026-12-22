@@ -23,9 +23,12 @@
   /* シューティング（第2章 第3話）の間: 動かすのは画面のドラッグ、ショットは さわっている間ずっと。交代・交錯・薬・Ⅱ・ダッシュ（＝ゆっくり）だけ残す（90_main.js が stg を付ける） */
   #touch.stg button[data-act="left"], #touch.stg button[data-act="right"], #touch.stg button[data-act="down"], #touch.stg button[data-act="attack"],
   #touch.stg button[data-act="jump"], #touch.stg button[data-act="special"], #touch.stg button[data-act="shot"], #touch.stg button[data-act="crystal"] { display: none; }
+  #touch.stg button[data-act="dash"] { font-size: 0; }
+  #touch.stg button[data-act="dash"]::after { content: "ゆっくり"; font-size: 2.0vmin; }
   /* 見下ろしステージ（第3章 第1話 名瀬。74_topdown.js）の間: 十字のボタン（▲ つき）。「跳ぶ」は忍び足、「遠距離」は小石。交錯は使わない（90_main.js が top を付ける） */
   #touch button[data-act="up"] { display: none; }
   #touch.top button[data-act="up"] { display: block; }
+  #touch.std button[data-act="up"] { display: block; }      /* ふつうの横スクロール: つるを登る・レバーを引く・▲ と特技 に要る（2026-12-22） */
   /* マップで、枝道（寄り道）へ入れるマスにいる間: ▲ で枝道へ（62_map.js の R.mapSideUp。90_main.js が mapup を付ける。2026-12-22） */
   #touch.mapup button[data-act="up"] { display: block; }
   #touch.top button[data-act="cross"] { display: none; }
@@ -100,7 +103,7 @@
   #touch.tdef button[data-act="dash"], #touch.tdef button[data-act="cross"], #touch.tdef button[data-act="crystal"] { display: none; }
   #touch.tdef button[data-act="attack"], #touch.tdef button[data-act="special"], #touch.tdef button[data-act="jump"], #touch.tdef button[data-act="shot"] { font-size: 0; border-color: rgba(122,216,255,.9); }
   #touch.tdef button[data-act="attack"]::after { content: "斬る"; font-size: 2.2vmin; }
-  #touch.tdef button[data-act="special"]::after { content: "置く"; font-size: 2.2vmin; }
+  #touch.tdef button[data-act="special"]::after { content: "道具"; font-size: 2.2vmin; }
   #touch.tdef button[data-act="jump"]::after { content: "波を呼ぶ"; font-size: 1.9vmin; }
   #touch.tdef button[data-act="shot"]::after { content: "フラッシュ"; font-size: 1.7vmin; }
   /* 角崎卿との歌合（第4章 第5話 百合ヶ浜。85_uta.js）の間（2026-12-13）: 「攻撃」= 上の段（紅）を斬る、「特技」= 下の段（蒼）を斬る、「跳ぶ」= 星砂の願い。
@@ -111,8 +114,9 @@
   #touch.uta button[data-act="special"] { right: 4% !important; bottom: 7% !important; width: 18vmin; height: 18vmin; }
   #touch.uta button[data-act="jump"] { right: 4% !important; bottom: 42% !important; }
   #touch.uta button[data-act="left"], #touch.uta button[data-act="right"] { bottom: 46% !important; width: 8vmin; height: 8vmin; font-size: 1.7vmin; }
-  #touch.uta button[data-act="left"] { left: 13% !important; }
-  #touch.uta button[data-act="right"] { left: 22% !important; }
+  #touch.uta button[data-act="left"], #touch.uta button[data-act="right"] { bottom: 32% !important; }      /* 札の紙（横 17% から）に かぶらないよう、薬の下へ（2026-12-22） */
+  #touch.uta button[data-act="left"] { left: 3% !important; }
+  #touch.uta button[data-act="right"] { left: 9.5% !important; }
   #touch.uta button[data-act="potion"] { bottom: 46% !important; }
   #touch.uta button[data-act="attack"], #touch.uta button[data-act="special"], #touch.uta button[data-act="jump"] { font-size: 0; }
   #touch.uta button[data-act="attack"] { border-color: rgba(255,79,176,.95); }
@@ -151,6 +155,36 @@
   #touch.fight button[data-act="special"]::after { content: "強"; font-size: 2.8vmin; }
   #touch.fight button[data-act="dash"]::after { content: "ステップ"; font-size: 1.9vmin; }
   #touch.fight button[data-act="shot"]::after { content: "援護"; font-size: 2.2vmin; }
+  /* 2026-12-22: コマンドの項目・仲間の体力の字に、ボタンがかぶっていた。項目も敵も直接さわって選べるので、十字は出さず、決定と もどるは、体力の板の上へ */
+  #touch.kanoya button[data-act="left"], #touch.kanoya button[data-act="right"], #touch.kanoya button[data-act="up"], #touch.kanoya button[data-act="down"] { display: none; }
+  #touch.kanoya button[data-act="attack"] { right: 1.6% !important; bottom: 24% !important; }
+  #touch.kanoya button[data-act="special"] { right: 9.6% !important; bottom: 24% !important; width: 9vmin; height: 9vmin; }
+  /* 2026-12-22: 左下のゲージと、右下の援護の顔に かぶらない高さへ */
+  #touch.fight button[data-act="left"], #touch.fight button[data-act="right"], #touch.fight button[data-act="down"] { bottom: 11.5% !important; }
+  #touch.fight button[data-act="up"] { bottom: 24.5% !important; }
+  #touch.fight button[data-act="attack"] { bottom: 14% !important; } #touch.fight button[data-act="special"] { bottom: 30% !important; } #touch.fight button[data-act="jump"] { bottom: 19% !important; }
+  /* Ⅱ（2026-12-22）: 上のまん中には、残り時間や題の字があるステージが多い。横長の画面（2:1 から。ふつうのスマホ）では絵の右の外、たてに余る画面（7:5 まで。タブレット）では絵の上の外。
+     余りのない画面（16:9 など）では、上の表示の字と字の間 */
+  #touch button[data-act="pause"] { left: 46%; top: 2%; }
+  #touch.std button[data-act="pause"] { left: 52.4%; }
+  #touch.top button[data-act="pause"], #touch.gun button[data-act="pause"], #touch.surv button[data-act="pause"], #touch.tdef button[data-act="pause"], #touch.chase button[data-act="pause"],
+  #touch.seal button[data-act="pause"], #touch.uta button[data-act="pause"], #touch.moon button[data-act="pause"] { left: 69%; }
+  #touch.kanoya button[data-act="pause"] { left: 71.8%; }
+  #touch.fight button[data-act="pause"] { top: 13%; left: 2%; }
+  @media (min-aspect-ratio: 2/1) { #touch button[data-act="pause"] { left: 101% !important; top: 3% !important; } }
+  @media (max-aspect-ratio: 7/5) { #touch button[data-act="pause"] { left: 90% !important; top: auto !important; bottom: 101%; } }
+  /* マップ（2026-12-22）: ◀ ▶ が、左下・右下の説明の枠やマスに かぶっていたので、左右のはしの まん中へ（横長の画面では、絵の外へ） */
+  #touch.menu button[data-act="left"] { left: 0.8% !important; bottom: 44% !important; }
+  #touch.menu button[data-act="right"] { left: auto !important; right: 0.8% !important; bottom: 44% !important; }
+  #touch.menu button[data-act="up"] { left: 0.8% !important; bottom: 60% !important; }
+  @media (min-aspect-ratio: 2/1) {
+    #touch.menu button { width: 10vmin; height: 10vmin; }
+    #touch.menu button[data-act="left"], #touch.menu button[data-act="up"] { left: auto !important; right: 100.6% !important; }
+    #touch.menu button[data-act="right"] { right: auto !important; left: 100.6% !important; }
+  }
+  /* 会話・ポーズ（quiet）は Ⅱ だけ、結果・題・章のあいだの画面（none）では出さない、マップ（menu）は ◀ ▶ と、枝道の ▲ だけ（2026-12-22。ボタンが字の上に重なっていた。90_main.js が付ける） */
+  #touch.quiet button:not([data-act="pause"]), #touch.none button { display: none !important; }
+  #touch.menu button:not([data-act="pause"]):not([data-act="left"]):not([data-act="right"]):not([data-act="up"]) { display: none !important; }
   #err { position: fixed; left: 8px; bottom: 8px; right: 8px; color: #ff9db8; font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
 </style>
 </head>
@@ -171,7 +205,7 @@
     <button data-act="cross"  class="sm" style="right:12%; bottom:46%">交錯</button>
     <button data-act="potion" class="sm" style="left:3%;  bottom:32%">薬</button>
     <button data-act="crystal" class="sm" style="left:12%; bottom:32%">晶</button>
-    <button data-act="pause"  class="sm" style="left:46%; top:2%">Ⅱ</button>
+    <button data-act="pause"  class="sm">Ⅱ</button>
   </div>
 </div>
 <div id="err"></div>

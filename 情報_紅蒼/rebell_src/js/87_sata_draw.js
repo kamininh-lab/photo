@@ -8,6 +8,8 @@
   var R = window.REBELL, G = R.game, clamp = R.clamp || function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var PI = Math.PI, W = 480, H = 270;
   var COL = { kurenai: '#ff4fb0', aoi: '#37e6ff', hakobi: '#ff7a8e' }, NM = { kurenai: '紅', aoi: '蒼', hakobi: '隊長' };
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['移動', '矢印 / WASD', '◀ ▶ ▲ ▼', 'スティック'], ['斬る', 'J', '斬る', 'X'], ['さがす（足もとを探る）', 'K', 'さがす', 'Y'], ['小びんをかざす（向き）', 'U', 'かざす', 'LT'], ['ダッシュ', 'L / Shift', 'ダッシュ', 'B / RT'], ['交代', 'Q', '交代', 'LB / RB']];
   var cv = null, g = null, cvHi = null, h = null, GR = {}, Z = null, C = null, faceC = {};
   function mk(w, hh) { var c = document.createElement('canvas'); c.width = w; c.height = hh; return c; }
   function hash(n) { n = (n | 0) * 374761393; n = (n ^ (n >>> 13)) * 1274126177; n = n ^ (n >>> 16); return ((n >>> 0) % 10007) / 10007; }
@@ -394,7 +396,7 @@
   function drawTexts(F, SCALE) {
     var U = R.UI, k = SCALE / 4, cx = Z.cx, cy = Z.cy, A = Z.A, t = Z.t + Z.idleT;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, (q.x - cx) * 4, (q.y - cy) * 4, q.big ? 40 : 30, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [(q.x - cx) * 4, (q.y - cy) * 4, q.big ? 40 : 30, q.c, q.t / 12]; });
     if (Z.state === 'play') {
       Z.looks.forEach(function (L) { if (L.st === 'watch' && L.meter > 0.05) U.T(F, L.meter > 0.6 ? '？！' : '？', (L.x - cx) * 4, (L.y - cy - 40) * 4, 34 + L.meter * 16, L.meter > 0.6 ? '#ffb04a' : '#fff0a0', 'center', U.font, '#120a30', 6); else if (L.st === 'alert') U.T(F, '！', (L.x - cx) * 4, (L.y - cy - 40) * 4, 48, '#ff5a6a', 'center', U.font, '#120a30', 7); });
       var E = A.exit, ok = Z.foundA >= Z.need;
@@ -461,12 +463,7 @@
       g2.save(); g2.globalCompositeOperation = 'lighter'; var gr = g2.createRadialGradient(X, Y, 0, X, Y, 28); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.4, 'rgba(122,243,255,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g2.fillStyle = gr; g2.beginPath(); g2.arc(X, Y, 28, 0, PI * 2); g2.fill(); g2.restore();
     });
     // 左下: 操作（区画のはじめだけ）
-    if (Z.tipT > 0 && !Z.boss) {
-      var I = R.input, pad = I.usePad, tch = I.touchOn, rows = pad ? [['移動', '左スティック'], ['斬る', 'X'], ['さがす', 'Y'], ['かざす', 'LT'], ['ダッシュ', 'B / RT'], ['交代', 'LB / RB']] : tch ? [['移動', '◀ ▶ ▲ ▼'], ['斬る', '斬る'], ['さがす', 'さがす'], ['かざす', 'かざす'], ['ダッシュ', 'ダッシュ'], ['交代', '交代']] : [['移動', '矢印 / WASD'], ['斬る', 'J'], ['さがす（足もとを探る）', 'K'], ['小びんをかざす（向き）', 'U'], ['ダッシュ', 'L / Shift'], ['交代', 'Q']];
-      g2.globalAlpha = Math.min(1, Z.tipT / 40); g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(16, 760, 470, 26 + rows.length * 38);
-      rows.forEach(function (r2, i) { U.T(g2, r2[0], 36, 798 + i * 38, 24, '#ffffff', 'left', U.font, '#120a30', 4); U.T(g2, r2[1], 466, 798 + i * 38, 24, '#ffe8a0', 'right', U.font, '#120a30', 4); });
-      g2.globalAlpha = 1;
-    }
+    if (Z.tipT > 0 && !Z.boss && !Z.paused && !Z.banner) U.keys(g2, { x: 16, y: 1056, up: true, w: 470, rows: KEYS, lh: 38, c: '#ffe8a0', kc: '#ffe8a0', a: Math.min(1, Z.tipT / 40), t: { y: 150, up: false, px: 22, lh: 36 } });
     // 立て札
     if (Z.sign) {
       var L = Z.sign.lines, w = 1000, hh = 66 + (L.length - 1) * 46;
@@ -481,20 +478,13 @@
       if (B.shield) U.T(g2, '光の幕', 1020, 1000, 22, '#120a30', 'center', U.font, '#ffe8a0', 4);
     }
     // 題
-    if (Z.banner) {
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 330, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 330, 1920, 4); g2.fillRect(0, 456, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 416, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 448, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
-    }
+    if (Z.banner) U.ribbon(g2, Z.banner);
     // ひとこと
-    if (Z.speech) {
-      var S = Z.speech, sa = Math.min(1, S.t / 12);
-      g2.globalAlpha = sa; g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(540, 840, 1040, 110); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(540, 840, 1040, 110);
-      if (U.drawFace && S.who !== 'hakobi') U.drawFace(g2, S.who, 'normal', 'hud', 556, 852, 120, 86); else if (S.who === 'hakobi') face(g2, 556, 852, 120, 86, 'normal', t);
-      U.T(g2, NM[S.who] || '', 700, 882, 30, COL[S.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, S.text, 700, 930, S.text.length > 24 ? 28 : 32, '#ffffff', 'left', U.font, '#120a30', 5);
-      g2.globalAlpha = 1;
+    if (Z.speech && !Z.paused) {
+      var S = Z.speech;
+      U.say(g2, { x: 540, y: 840, w: 1040, nm: NM[S.who], c: COL[S.who], text: S.text, a: Math.min(1, S.t / 12), face: function (g3, x, y, w, h) { if (S.who === 'hakobi') face(g3, x, y, w, h, 'normal', t); else if (U.drawFace) U.drawFace(g3, S.who, 'normal', 'hud', x, y, w, h); } });
     }
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.45)'; g2.fillRect(0, 0, 1920, 1080); }
+    if (Z.paused) U.pause(g2, { rows: KEYS });
   }
 
   // ================================================================ 隊長の顔（会話の帯と、ひとことの枠。兜の面頬ごしの顔。コードで描くドット絵）

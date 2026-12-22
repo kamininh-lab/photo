@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false;
+  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false, touchQ = -1, scr = null;      // scr = 本物の画面（#screen）。ふだんは cv と同じ
   R.IMG = {};
 
   function loadImages() {
@@ -11,8 +11,19 @@
   }
   function resize() {
     var wrap = document.getElementById('wrap'), cssW = (wrap && wrap.clientWidth) || 960, dpr = window.devicePixelRatio || 1;
-    var s = clamp(Math.round(cssW * dpr / R.W), 2, 5);
-    if (s !== SCALE || cv.width !== R.W * s) { SCALE = s; cv.width = R.W * s; cv.height = R.H * s; }
+    var s = clamp(Math.round(cssW * dpr / R.W), 2, cv === scr ? 5 : 3);      // CPU で描くときは、細かくしすぎない
+    if (s !== SCALE || cv.width !== R.W * s) { SCALE = s; cv.width = R.W * s; cv.height = R.H * s; if (cv !== scr) { scr.width = cv.width; scr.height = cv.height; } }
+  }
+  // 描画の道具（GPU）が落ちたとき: 画面が まっ黒（すき通し）のまま戻らないことがある（2026-12-22 に、内之浦・小さい窓・Intel の内蔵 GPU で確かめた）。
+  //   そのときは、CPU で描く裏の画面に切りかえて、できた絵だけを本物の画面へ写す（compose の終わり）
+  function toSoft() {
+    if (!cv || cv !== scr) return;
+    var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; cv = c; F = c.getContext('2d', { willReadFrequently: true });
+  }
+  R.canvasLost = toSoft;
+  function showSoft() {
+    var x = scr.getContext('2d'); if (!x) return;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.imageSmoothingEnabled = false; x.drawImage(cv, 0, 0); x.globalCompositeOperation = 'source-over';
   }
 
   // 背景の看板などに重ねる文字（ドット絵の上に高解像度で描く）
@@ -120,6 +131,9 @@
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
     var tkd = stg ? (sh.pad === 'fight' ? 17 : sh.pad === 'kanoya' ? 16 : sh.pad === 'ogawa' ? 15 : sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); tb.classList.toggle('ogawa', tkd === 15); tb.classList.toggle('kanoya', tkd === 16); tb.classList.toggle('fight', tkd === 17); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     var mup = st === 'map' && !!(R.mapSideUp && R.mapSideUp()); if (mup !== touchMapUp) { touchMapUp = mup; var tbm = document.getElementById('touch'); if (tbm) tbm.classList.toggle('mapup', mup); }      // マップで枝道（寄り道）へ入れるマスにいる間だけ、▲ のボタンを出す（template.html の #touch.mapup。2026-12-22）
+    // 指のボタン: 会話とポーズでは Ⅱ だけ（字の上に重なるので。画面をさわれば進む）、結果や題の画面では出さない、マップでは ◀ ▶ と ▲ だけ（template.html の #touch.quiet・none・menu・std）
+    var tq = st === 'map' ? 3 : st === 'talk' || st === 'maptalk' || pmPaused() ? 1 : st === 'shoot' ? 0 : st === 'play' ? 4 : 2;
+    if (tq !== touchQ) { touchQ = tq; var tbq = document.getElementById('touch'); if (tbq) { tbq.classList.toggle('quiet', tq === 1); tbq.classList.toggle('none', tq === 2); tbq.classList.toggle('menu', tq === 3); tbq.classList.toggle('std', tq === 4); } if (tq && tq !== 4) I.releaseTouch(); }
     if (stg) sh.draw(F, SCALE);
     if (world) {      // 奥から順に: 背景 → 看板の文字 → 敵と斬撃の弧 →（光のにじみ）→ 主人公（細かい解像度）→ 弾・火花
       R.renderBack(bg); F.drawImage(bgC, 0, 0, cv.width, cv.height);
@@ -134,9 +148,9 @@
     }
     F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0);
     if (st === 'talk') { vignette(); R.drawTalk(F); }      // ステージの前の会話（HUD は出さない）
-    else if (stg) { sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }      // シューティング: 暗幕とポーズの表示。結果の画面は REBELL のもの。drawOver = その上に描く口（いまは何も描かない）
+    else if (stg) { if (st === 'shoot' || sh.hudOnResult) sh.drawHud(F); if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F); if (sh.drawOver) sh.drawOver(F); }      // シューティング: 暗幕とポーズの表示。結果の画面は REBELL のもの。drawOver = その上に描く口（いまは何も描かない）
     else if (world) {
-      vignette(); R.drawHUD(F); if (R.Stealth) R.Stealth.drawHud(F);      // 潜入のステージ: ALERT / CAUTION と案内（57_stealth.js）
+      vignette(); R.drawHUD(F); if (R.Stealth && (st === 'play' || st === 'pause')) R.Stealth.drawHud(F);      // 潜入のステージ: ALERT / CAUTION と案内（57_stealth.js）
       if (st === 'pause') R.drawPause(F); else if (st === 'gameover') R.drawGameOver(F); else if (st === 'clear') R.drawClear(F);
     } else if (st === 'logo') R.drawSplash(F);
     else if (st === 'title') {
@@ -153,6 +167,7 @@
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
     else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
+    if (cv !== scr) showSoft();
   }
 
   // ポーズのメニュー（2026-12-12 の要望:「ポーズメニューからタイトルに戻る項目を追加してほしい」）: 「つづける」「タイトルに戻る」。絵は 60_hud.js の R.drawPauseMenu。
@@ -184,7 +199,7 @@
   }
   function pmPointer(e) {      // ポーズ中のクリック・タップ: 「タイトルに戻る」の上なら、次のコマで戻る。ほかの所は「つづける」に合わせる（画面をさわると再開する決まりのまま）
     if (!pm.on || !R.PAUSE_BTN) return;
-    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * 1920, y = (e.clientY - r.top) / (r.height || 1) * 1080, b = R.PAUSE_BTN[1];
+    var r = scr.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * 1920, y = (e.clientY - r.top) / (r.height || 1) * 1080, b = R.PAUSE_BTN[1];
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) pm.click = true; else pm.sel = 0;
   }
   R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };      // 確認用
@@ -323,7 +338,7 @@
   R.step = function (n, noDraw) { for (var i = 0; i < (n || 1); i++) update(); if (!noDraw) compose(); return G.state; };
 
   window.addEventListener('DOMContentLoaded', function () {
-    cv = document.getElementById('screen'); F = cv.getContext('2d');
+    cv = scr = document.getElementById('screen'); F = cv.getContext('2d'); scr.addEventListener('contextlost', toSoft);
     bgC = R.mk(R.W, R.H); fgC = R.mk(R.W, R.H); bg = bgC.getContext('2d'); fg = fgC.getContext('2d');
     glowC = R.mk(120, 68); glow = glowC.getContext('2d');
     loadImages();
@@ -331,7 +346,10 @@
     G.pl = null; G.S = R.STAGES[0];
     G.state = 'logo'; G.stateT = 0; G.titleFade = 0;      // まずロゴ（GYOKURYU → PHOTO TEAM → presents By KONOMI）を出してから、タイトルへ
     try { if (document.fonts && document.fonts.load) { document.fonts.load('20px DotGothic16'); } } catch (e) { }
-    cv.addEventListener('pointerdown', function (e) { cv.focus(); pmPointer(e); });
+    scr.addEventListener('pointerdown', function (e) {
+      scr.focus(); pmPointer(e);
+      if (G.state === 'map' && R.mapTap) { var r = scr.getBoundingClientRect(); R.mapTap((e.clientX - r.left) / (r.width || 1) * 1920, (e.clientY - r.top) / (r.height || 1) * 1080); }      // マップ: さわったマスへ歩く（62_map.js）
+    });
     window.addEventListener('resize', resize);
     // 主人公と中ボスのスプライトを読み込んでから始める
     R.loadChars(function () { R.loadKarate(function () { (R.loadIdachi || function (d) { d(); })(function () { R.loadDragon(function () { (R.loadKKnight || function (d) { d(); })(function () { (R.loadImperial2 || function (d) { d(); })(function () { R.ready = true; requestAnimationFrame(frame); }); }); }); }); }); });      // 井立（ステージ 2 のボス）も

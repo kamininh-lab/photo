@@ -318,11 +318,26 @@
   // クリアの評価を覚える（よいほうを残す）
   R.mapRecord = function (idx, rank) { if (!G.ranks) G.ranks = {}; if (rank && better(rank, G.ranks[idx])) G.ranks[idx] = rank; };
 
+  // マップをさわる・クリックする（2026-12-22。90_main.js が 1920x1080 の座標で知らせる）: ほかのマスなら そこまで歩く、いまいるマスか説明の枠なら出発、何もない所では何もしない。
+  //   前は、画面のどこをさわっても出発していた（マスを選ぶつもりで、ステージが始まってしまった）
+  R.mapTap = function (x, y) { if (G.map) G.map.tap = [x, y]; };
+  R.mapPts = function (ch) { var C = CH[ch]; return { nodes: C.ND.map(function (d) { return at(C, d); }), info: C.info, side: C.SIDE ? atSide(C, C.SIDE.total) : null }; };      // 確認用
+  function tapAt(m, C, Sd, p) {      // 返り値: 'go' 出発 ／ 'side' 枝道のマス ／ マスの番号 ／ -1 何もない所
+    var b = C.info, best = 92, r = -1, k, q, here = m.side ? 'side' : m.at;
+    if (p[0] >= b[0] && p[0] <= b[0] + b[2] && p[1] >= b[1] && p[1] <= b[1] + b[3]) return 'go';
+    for (k = 0; k <= C.ND.length; k++) {
+      if (k === C.ND.length) { if (!Sd) break; q = atSide(C, C.SIDE.total); } else q = at(C, C.ND[k]);
+      var d = Math.hypot(p[0] - q[0], p[1] - (q[1] - 24)); if (d < best) { best = d; r = k === C.ND.length ? 'side' : k; }      // 二人はマスの少し上に立つので、上へ 24 ずらして測る
+    }
+    return r === here ? 'go' : r;
+  }
+
   R.updateMap = function (ok) {
     var m = G.map, I = R.input; if (!m) { R.openMap(0, false); return; }
     var C = CH[m.ch || 0], free = !!C.free, max = unl(C, m.ch || 0);
     if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null && !m.sideMove) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
     m.t++; if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
+    var tap = m.tap, tp = null; m.tap = null; if (tap) ok = false;      // さわった所で決める（下）
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
     var Sd = sideOf(C);      // 枝道（寄り道。開いていなければ null）
     if (m.sideMove && C.SIDE) {      // 枝道を歩く（+1 = 寄り道のマスへ、-1 = もとのマスへ）
@@ -348,6 +363,18 @@
         }
       }
       return;
+    }
+    if (tap) {
+      tp = tapAt(m, C, Sd, tap);
+      if (tp === 'go') ok = true;
+      else if (tp !== -1) { if (tp !== 'side' && tp > max) R.snd('deny'); else m.go = tp; }
+    }
+    if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) m.go = null;      // キーやボタンで動かしたら、さわった行き先は忘れる
+    if (m.go !== undefined && m.go !== null) {      // さわったマスまで、1 マスずつ歩く
+      if (m.side) { if (m.go === 'side') m.go = null; else { m.sideMove = -1; m.moveT = 0; return; } }
+      else if (m.go === 'side') { if (!Sd) m.go = null; else if (m.at === Sd.from) { m.go = null; m.sideMove = 1; m.sd = 0; m.moveT = 0; m.fork = false; return; } else { m.fork = false; m.to = m.at + (m.at < Sd.from ? 1 : -1); return; } }
+      else if (m.go === m.at) m.go = null;
+      else { m.fork = false; m.to = m.at + (m.go > m.at ? 1 : -1); return; }
     }
     if (m.side && C.SIDE) {      // 枝道のマスにいる: ← → ↓ で、もとのマスへ戻る。決定で、寄り道のステージを始める
       if (I.hit.left || I.hit.right || I.hit.down) { m.sideMove = -1; m.moveT = 0; }
@@ -480,7 +507,7 @@
     T(g, C.no, bx + 28, by + 54, 40, GOLD, 'left', U.font, '#120a30', 6);
     T(g, C.name, bx + 164, by + 54, 40, '#ffffff', 'left', U.font, '#120a30', 6);
     T(g, 'REBELL ― 紅蒼交錯', bx + 30, by + 96, 26, '#ffb8e6', 'left', U.font, '#120a30', 5);
-    T(g, '← → ： マスを移動', C.hint[0], C.hint[1], 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
+    T(g, R.input.touchOn ? 'マスをさわる ： 移動' : '← → ： マスを移動', C.hint[0], C.hint[1], 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
     if ((m.ch || 0) >= 1) T(g, 'Esc ： タイトルへ', C.hint[0], C.hint[1] + 40, 26, '#d8d0ff', C.hint[2], U.font, '#120a30', 5);
     var ci = m.ch || 0;      // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
     if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) T(g, '→ ： ' + CH[ci + 1].no + 'のマップへ', C.hint[0], C.hint[1] + 80, 26, GOLD, C.hint[2], U.font, '#120a30', 5);
@@ -502,7 +529,7 @@
     if (!rd) T(g, '準備中', rx, iy + 62, 34, '#7af3ff', 'right', U.font, '#120a30', 6);
     else if (rk) { T(g, 'CLEAR', rx, iy + 42, 26, GOLD, 'right', U.font, '#120a30', 5); T(g, 'RANK ' + rk, rx, iy + 86, 44, GOLD, 'right', U.font, '#120a30', 6); }
     else if ((t >> 4) % 2) T(g, 'NEW !', rx, iy + 66, 40, PINK, 'right', U.font, '#120a30', 6);
-    if (!moving && m.wait <= 0 && rd && (t >> 5) % 2 === 0) T(g, 'Enter / Space ： 出発', rx, iy + ih - 16, 28, '#ffffff', 'right', U.font, '#120a30', 5);
+    if (!moving && m.wait <= 0 && rd && (t >> 5) % 2 === 0) T(g, R.input.touchOn ? 'ここをさわって 出発' : 'Enter / Space ： 出発', rx, iy + ih - 16, 28, '#ffffff', 'right', U.font, '#120a30', 5);
     if (m.noBackT > 0) {      // 第2章の最初のマスで ←: 第1章へは戻れない（帝国から追われている）
       var na = Math.min(1, m.noBackT / 20, (150 - m.noBackT) / 8);
       g.globalAlpha = na; panel(g, 460, 430, 1000, 170, 18, 'rgba(14,8,40,.92)', '#ff6a8a', 5);

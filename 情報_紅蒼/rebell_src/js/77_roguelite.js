@@ -1107,7 +1107,7 @@
   function drawTexts(F, SCALE) {
     var U = R.UI, k = SCALE / 4, cx = Z.cx, cy = Z.cy;
     F.save(); F.setTransform(k, 0, 0, k, 0, 0);
-    Z.pops.forEach(function (q) { F.globalAlpha = Math.min(1, q.t / 12); U.T(F, q.s, (q.x - cx) * 4, (q.y - cy) * 4, q.big ? 42 : 30, q.c, 'center', U.font, '#120a30', 6); F.globalAlpha = 1; });
+    U.pops(F, Z.pops, function (q) { return [(q.x - cx) * 4, (q.y - cy) * 4, q.big ? 42 : 30, q.c, q.t / 12]; });
     if (Z.state === 'play' && !Z.menu) {
       if (Z.where === 'hub' && Z.hon && Z.hon.near) U.T(F, 'J：ほのかに話す（しずくを使う）', (Z.hon.x - cx) * 4, (Z.hon.y - cy - 44) * 4, 28, '#ffc0dc', 'center', U.font, '#120a30', 5);
       if (Z.where === 'hub') U.T(F, '▲ 迷路の入口', 15 * T * 4 - cx * 4, (2.4 * T - cy) * 4, 30, '#bfe4ff', 'center', U.font, '#120a30', 5);
@@ -1134,7 +1134,8 @@
     R.UI.T(g2, b.k, x, y + s * 0.2, s * 0.52, b.c, 'center', R.UI.MIN || R.UI.font, '#120a30', 4);
     if (L) for (var i = 0; i < 3; i++) { g2.fillStyle = i < L ? b.c : 'rgba(255,255,255,0.2)'; g2.fillRect(x - 13 + i * 10, y + s / 2 + 3, 7, 5); }
   }
-  var KEYS = [['移動', '← → ↑ ↓'], ['攻撃（3 連）', 'J'], ['ダッシュ（深い水も越える）', 'L / Shift'], ['特技（SP）', 'K'], ['交代', 'Q'], ['回復薬 / クリスタル', '1 / 2'], ['加護の選びなおし', 'Q（選ぶ画面で）'], ['ポーズ', 'Esc']];
+  // 操作の表（すること・キーボード・タッチのボタン・パッド。61_kit.js の U.keys）
+  var KEYS = [['移動', '← → ↑ ↓', '◀ ▶ ▲ ▼', 'スティック'], ['攻撃（3 連）', 'J', '攻撃', 'X'], ['ダッシュ（深い水も越える）', 'L / Shift', 'ダッシュ', 'B / RT'], ['特技（SP）', 'K', '特技', 'Y'], ['交代', 'Q', '交代', 'LB / RB'], ['回復薬 / クリスタル', '1 / 2', '薬 / 晶', '十字 ↑ / ↓'], ['加護の選びなおし', 'Q（選ぶ画面で）', '交代（選ぶ画面で）', 'LB / RB（選ぶ画面で）'], ['ポーズ', 'Esc', 'Ⅱ', 'START']];
   function drawHud(g2) {
     var U = R.UI, p = G.pl, blink = (G.t >> 4) % 2, run = Z.run;
     if (G.state === 'talk') return;
@@ -1160,8 +1161,10 @@
     var zn = Z.where === 'hub' ? '入口の桟橋' : Z.where === 'boss' ? '最奥　月の泉' : '区画' + (run.zone + 1) + '　' + RM.ZONES[run.zone].name;
     var obj = Z.where === 'hub' ? (loadMeta().drops > 0 ? 'ほのかに話して、しずくを使える' : '上の水路から、迷路へ') : Z.where === 'boss' ? '月喰いをたおせ' : Z.locked ? (Z.room.cleared ? '月の加護を選ぶ' : '敵をたおせ ― のこり ' + alive().length + (Z.waves && Z.wave + 1 < Z.waves.length ? '（まだ来る）' : '')) : Z.gate ? '月の水門へ' : '「門」の部屋をさがして進む';
     // （上のまん中は北の戸口なので空けておき、区画と目的は右下の壁の上に書く）
+    if (!Z.paused) {      // ポーズのあいだは、メニューのボタンと重なるので しまう
     g2.fillStyle = 'rgba(18,10,48,0.6)'; g2.fillRect(1080, 1026, 830, 50);
     U.T(g2, zn, 1100, 1062, 26, '#bfe4ff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, obj, 1896, 1062, 22, '#ffffff', 'right', U.font, '#120a30', 4);
+    }
     // 右上: 迷路の地図・しずく
     g2.fillStyle = 'rgba(18,10,48,0.7)'; g2.fillRect(1340, 10, 566, 126); g2.strokeStyle = '#ffe8a0'; g2.lineWidth = 2; g2.strokeRect(1340, 10, 566, 126);
     var m = loadMeta(); g2.imageSmoothingEnabled = false; g2.drawImage(ART.drop[0], 1356, 22, 25, 30);
@@ -1185,23 +1188,12 @@
       U.T(g2, '月喰い', 480, 1000, 30, '#ff8a8a', 'left', U.MIN || U.font, '#120a30', 5); bar(g2, 600, 978, 840, 22, b.hp / b.max, '#ff4a5e', '#ffb04a');
     }
     // 題
-    if (Z.banner && !Z.menu) {      // 加護・祠・店の画面の間は出さない
-      var B2 = Z.banner, u = 1 - B2.t / B2.T, a = Math.min(1, B2.t / 20, u * 8), sl = (1 - Math.min(1, u * 6)) * 300;
-      g2.globalAlpha = a; g2.fillStyle = 'rgba(10,4,24,0.6)'; g2.fillRect(0, 330, 1920, 130); g2.fillStyle = B2.c; g2.fillRect(0, 330, 1920, 4); g2.fillRect(0, 456, 1920, 4);
-      U.T(g2, B2.s, 960 + sl, 416, 72, B2.c, 'center', U.MIN || U.font, '#120a30', 10); if (B2.sub) U.T(g2, B2.sub, 960 - sl, 448, 24, '#ffffff', 'center', U.SERIF || U.font, '#120a30', 4); g2.globalAlpha = 1;
-    }
+    if (Z.banner && !Z.menu) U.ribbon(g2, Z.banner);      // 加護・祠・店の画面の間は出さない
     // ひとこと
-    if (Z.speech) {
-      var S = Z.speech;
-      g2.fillStyle = 'rgba(18,10,48,0.84)'; g2.fillRect(440, 840, 1040, 110); g2.strokeStyle = COL[S.who] || '#ffffff'; g2.lineWidth = 4; g2.strokeRect(440, 840, 1040, 110);
-      U.T(g2, NM[S.who] || '', 468, 882, 30, COL[S.who] || '#ffffff', 'left', U.MIN || U.font, '#120a30', 5); U.T(g2, S.text, 468, 930, S.text.length > 30 ? 28 : 32, '#ffffff', 'left', U.font, '#120a30', 5);
-    }
+    if (Z.speech && !Z.paused) U.say(g2, { x: 440, y: 840, w: 1040, nm: NM[Z.speech.who], c: COL[Z.speech.who], text: Z.speech.text });
     if (Z.menu) drawMenu(g2);
-    if (Z.paused) { g2.fillStyle = 'rgba(6,2,20,0.55)'; g2.fillRect(0, 0, 1920, 1080); U.T(g2, 'PAUSE', 640, 500, 90, '#ffffff', 'center', U.font, '#3a1470', 10); U.T(g2, 'Esc / Enter で再開', 640, 580, 32, '#c8c0f0', 'center', U.font, '#120a30', 5); }
-    if ((Z.state === 'play' && Z.where === 'hub' && Z.attempt === 1 && !Z.menu) || Z.paused) {
-      g2.fillStyle = 'rgba(18,10,48,0.8)'; g2.fillRect(1300, 420, 600, 380); g2.strokeStyle = '#7af3ff'; g2.lineWidth = 3; g2.strokeRect(1300, 420, 600, 380);
-      KEYS.forEach(function (k, n) { U.T(g2, k[0], 1320, 466 + n * 42, 24, '#c8c0f0', 'left', U.font, '#120a30', 4); U.T(g2, k[1], 1700, 466 + n * 42, 24, '#7af3ff', 'left', U.font, '#120a30', 4); });
-    }
+    if (Z.state === 'play' && Z.where === 'hub' && Z.attempt === 1 && !Z.menu && !Z.paused && !Z.banner) U.keys(g2, { x: 1300, y: 420, w: 600, rows: KEYS, lh: 42, t: { x: 20, y: 250, w: 520, px: 22, lh: 36 } });
+    if (Z.paused) U.pause(g2, { rows: KEYS });
     if (Z.flash > 0) { g2.fillStyle = 'rgba(255,255,255,' + Z.flash * 0.5 + ')'; g2.fillRect(0, 0, 1920, 1080); }
     if (Z.fade > 0) { g2.fillStyle = 'rgba(4,6,14,' + Z.fade + ')'; g2.fillRect(0, 0, 1920, 1080); }
   }
