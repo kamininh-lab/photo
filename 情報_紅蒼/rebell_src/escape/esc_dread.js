@@ -162,17 +162,17 @@ const ESC_ARM = [[102.5, 10.95, 7.82, 180], [128.5, 10.95, 7.82, 180], [137.5, 1
   [116.5, 2.35, 24.87, 180], [132.5, 9.55, 24.87, 180]];
 const ESC_ARMS = [];
 function escArmour(x, y, z, s) {               // s = 1：+z を向く　-1：-z を向く（頭は、毎コマ描く）
-  const A = [46, 42, 54], A2 = [28, 25, 33];
+  const A = [46, 42, 54], A2 = [28, 25, 33], HM = escHsMat('metal'), HP = escHsMat('plain');      // 体は別の束に（骨のあるモデルで描くコマだけ、かくせるように）
   escK('conc', x - 0.34, y, z - 0.22, x + 0.34, y + 0.12, z + 0.22, ESC_ST2);                                                                          // 台
-  for (const lx of [-0.12, 0.12]) { escK('metal', x + lx - 0.075, y + 0.12, z - 0.09, x + lx + 0.075, y + 0.96, z + 0.09, A2); escK('metal', x + lx - 0.085, y + 0.12, z - 0.1 + s * 0.04, x + lx + 0.085, y + 0.2, z + 0.1 + s * 0.04, A2); }   // 脚と、足
-  escK('metal', x - 0.22, y + 0.96, z - 0.14, x + 0.22, y + 1.56, z + 0.14, A);                                                                        // 胴
-  escK('plain', x - 0.14, y + 0.58, z + s * 0.145 - 0.008, x + 0.14, y + 1.0, z + s * 0.145 + 0.008, ESC_RED);                                         // 前だれ
-  escK('plain', x - 0.25, y + 0.42, z - s * 0.165 - 0.008, x + 0.25, y + 1.52, z - s * 0.165 + 0.008, ESC_CLOTH);                                      // マント
-  escK('metal', x - 0.34, y + 1.5, z - 0.17, x + 0.34, y + 1.62, z + 0.17, A2);                                                                        // 肩
-  for (const lx of [-0.31, 0.31]) escK('metal', x + lx - 0.06, y + 0.92, z - 0.07, x + lx + 0.06, y + 1.5, z + 0.07, A);                               // 腕
+  for (const lx of [-0.12, 0.12]) { escK(HM, x + lx - 0.075, y + 0.12, z - 0.09, x + lx + 0.075, y + 0.96, z + 0.09, A2); escK(HM, x + lx - 0.085, y + 0.12, z - 0.1 + s * 0.04, x + lx + 0.085, y + 0.2, z + 0.1 + s * 0.04, A2); }   // 脚と、足
+  escK(HM, x - 0.22, y + 0.96, z - 0.14, x + 0.22, y + 1.56, z + 0.14, A);                                                                        // 胴
+  escK(HP, x - 0.14, y + 0.58, z + s * 0.145 - 0.008, x + 0.14, y + 1.0, z + s * 0.145 + 0.008, ESC_RED);                                         // 前だれ
+  escK(HP, x - 0.25, y + 0.42, z - s * 0.165 - 0.008, x + 0.25, y + 1.52, z - s * 0.165 + 0.008, ESC_CLOTH);                                      // マント
+  escK(HM, x - 0.34, y + 1.5, z - 0.17, x + 0.34, y + 1.62, z + 0.17, A2);                                                                        // 肩
+  for (const lx of [-0.31, 0.31]) escK(HM, x + lx - 0.06, y + 0.92, z - 0.07, x + lx + 0.06, y + 1.5, z + 0.07, A);                               // 腕
   const hx = x + 0.4 * s, hz = z + s * 0.1;                                                                                                            // 槍（右手。石突きを台に）
-  escK('metal', hx - 0.018, y + 0.12, hz - 0.018, hx + 0.018, y + 2.34, hz + 0.018, [20, 18, 22]);
-  escK('metal', hx - 0.012, y + 2.0, hz - 0.1, hx + 0.012, y + 2.32, hz + 0.1, ESC_BLADE);
+  escK(HM, hx - 0.018, y + 0.12, hz - 0.018, hx + 0.018, y + 2.34, hz + 0.018, [20, 18, 22]);
+  escK(HM, hx - 0.012, y + 2.0, hz - 0.1, hx + 0.012, y + 2.32, hz + 0.1, ESC_BLADE);
   solid(x - 0.44, y, z - 0.22, x + 0.44, y + 1.9, z + 0.22);
 }
 function escArmTick(dt) {
@@ -476,7 +476,7 @@ function escDreadFx(put, eye, time) {
 // 光らない部分：よろいの頭・落とし格子・巻き上げ機の取っ手
 function escDreadDraw(time) {
   const A = [46, 42, 54], A2 = [28, 25, 33];
-  for (const a of ESC_ARMS) {
+  if (!escHsOn()) for (const a of ESC_ARMS) {
     if (Math.abs(a.y - P.y) > 6 || Math.hypot(a.x - P.x, a.z - P.z) > 34) continue;
     _hd.x = a.x; _hd.y = a.y; _hd.z = a.z; _hd.yaw = a.yaw + a.hy;
     dynPart(_hd, 0, 1.655, 0, 0.15, 0.035, 0.15, A, 0);              // えり
@@ -487,7 +487,7 @@ function escDreadDraw(time) {
 }
 // 光る部分：よろいの目・「何か」の目・機兵の列の目・巻き上げ機のしるし
 function escDreadGlow(time) {
-  for (const a of ESC_ARMS) {
+  if (!escHsOn()) for (const a of ESC_ARMS) {
     if (Math.abs(a.y - P.y) > 6 || Math.hypot(a.x - P.x, a.z - P.z) > 34) continue;
     _hd.x = a.x; _hd.y = a.y; _hd.z = a.z; _hd.yaw = a.yaw + a.hy;
     dynPart(_hd, 0, 1.81, 0.137, 0.085, 0.013, 0.004, Math.abs(a.hy) > 0.12 ? [200, 44, 30] : [64, 13, 11], 255);      // こちらを向いた頭は、目の奥が赤い
@@ -497,7 +497,7 @@ function escDreadGlow(time) {
     const bl = Math.sin(time * 0.9) > -0.96 ? 1 : 0;                 // ときどき、まばたく
     if (bl) { _hd.x = W.x; _hd.y = W.y; _hd.z = W.z; _hd.yaw = W.yaw; for (const lx of [-0.065, 0.065]) dynPart(_hd, lx, 2.3, 0.14, 0.017, 0.011, 0.004, W.st === 'hunt' ? [255, 255, 255] : [176, 204, 255], 255); }
   }
-  if (ESC.phase === 3 && P.y < 4 && Math.hypot(P.x - 44, P.z - 25) < 130) {
+  if (!escHsOn() && ESC.phase === 3 && P.y < 4 && Math.hypot(P.x - 44, P.z - 25) < 130) {
     const n = Math.min(ESC_MROW.length, 1 + Math.floor(ESC.p3T / 9));
     for (let i = 0; i < n; i++) dynBox(ESC_MROW[i], LOW + 2.71, 25.462, 0.15, 0.032, 0.006, 0, [255, 44, 30], 255);
   }

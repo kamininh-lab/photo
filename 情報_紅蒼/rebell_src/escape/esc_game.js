@@ -2502,13 +2502,13 @@ function escOffice() {
 }
 // 鍵 2「機兵の工房」（研究棟 4 階）：鎖でつった作りかけの機兵・床の脚・台の上の歯車や腕や「視る石」
 function escWorkshop() {
-  const Y = 10.95, A = [44, 42, 52], D = [26, 24, 32], x = 139.75, z = -15.3, y0 = Y + 0.95;
-  escK('plain', x - 0.3, y0 + 0.2, z - 0.42, x + 0.3, y0 + 1.15, z + 0.42, A);
-  escK('plain', x - 0.34, y0 + 1.05, z - 0.52, x + 0.34, y0 + 1.3, z + 0.52, D);
-  escK('plain', x - 0.16, y0 + 1.3, z - 0.17, x + 0.16, y0 + 1.62, z + 0.17, A);
-  box('lamp', x - 0.175, y0 + 1.42, z - 0.11, x - 0.15, y0 + 1.48, z + 0.11, { c: [255, 40, 30], ns: 1 });
-  box('lamp', x - 0.315, y0 + 0.62, z - 0.09, x - 0.3, y0 + 0.8, z + 0.09, { c: [255, 70, 40], ns: 1 });
-  escK('plain', x - 0.14, y0 - 0.1, z + 0.48, x + 0.14, y0 + 1.05, z + 0.66, A); escK('plain', x - 0.12, y0 - 0.34, z + 0.5, x + 0.12, y0 - 0.1, z + 0.64, D);
+  const Y = 10.95, A = [44, 42, 52], D = [26, 24, 32], x = 139.75, z = -15.3, y0 = Y + 0.95, HP = escHsMat('plain'), HL = escHsMat('lamp'); ESC_HS.shop = [x, y0 - 0.94, z, -Math.PI / 2];
+  escK(HP, x - 0.3, y0 + 0.2, z - 0.42, x + 0.3, y0 + 1.15, z + 0.42, A);
+  escK(HP, x - 0.34, y0 + 1.05, z - 0.52, x + 0.34, y0 + 1.3, z + 0.52, D);
+  escK(HP, x - 0.16, y0 + 1.3, z - 0.17, x + 0.16, y0 + 1.62, z + 0.17, A);
+  box(HL, x - 0.175, y0 + 1.42, z - 0.11, x - 0.15, y0 + 1.48, z + 0.11, { c: [255, 40, 30], ns: 1 });
+  box(HL, x - 0.315, y0 + 0.62, z - 0.09, x - 0.3, y0 + 0.8, z + 0.09, { c: [255, 70, 40], ns: 1 });
+  escK(HP, x - 0.14, y0 - 0.1, z + 0.48, x + 0.14, y0 + 1.05, z + 0.66, A); escK(HP, x - 0.12, y0 - 0.34, z + 0.5, x + 0.12, y0 - 0.1, z + 0.64, D);
   for (let i = 0; i < 3; i++) escK('plain', x - 0.06 + i * 0.05, y0 + 0.35 - i * 0.12, z - 0.5, x - 0.04 + i * 0.05, y0 + 1.05, z - 0.47, [140, 22, 26]);   // ちぎれた腕の線
   for (let i = 0; i < 4; i++) escK('plain', x - 0.2 + i * 0.13, y0 - 0.35 - (i % 2) * 0.2, z - 0.02, x - 0.18 + i * 0.13, y0 + 0.2, z + 0.0, i % 2 ? [140, 22, 26] : [30, 28, 34]);
   for (const [dx, dz] of [[-0.2, -0.3], [0.2, -0.3], [-0.2, 0.3], [0.2, 0.3]]) escChainV(x + dx, z + dz, Y + 3.3, y0 + 1.3, true);
@@ -2761,14 +2761,14 @@ function escFlag(x, y, z, ns) {
 }
 // 眠っている機兵（閲兵場にならぶ）
 function escMech(x, y, z, c) {
-  const A = c || [40, 38, 50], D = [24, 22, 30];
+  const A = c || [40, 38, 50], D = [24, 22, 30], HP = escHsMat('plain'); ESC_HS.row.push([x, y + 0.25, z]);
   escB('plain', x - 0.75, y, z - 0.6, x + 0.75, y + 0.25, z + 0.6, [30, 24, 30], 1);
   solid(x - 0.6, y, z - 0.45, x + 0.6, y + 3.2, z + 0.45);
-  for (const s of [-1, 1]) { escB('plain', x + s * 0.3 - 0.17, y + 0.25, z - 0.2, x + s * 0.3 + 0.17, y + 1.35, z + 0.2, D); escB('plain', x + s * 0.72 - 0.15, y + 0.9, z - 0.18, x + s * 0.72 + 0.15, y + 2.2, z + 0.18, A); }
-  escB('plain', x - 0.52, y + 1.35, z - 0.3, x + 0.52, y + 2.35, z + 0.3, A);
-  escB('plain', x - 0.8, y + 2.2, z - 0.34, x + 0.8, y + 2.5, z + 0.34, D);
-  escB('plain', x - 0.24, y + 2.5, z - 0.24, x + 0.24, y + 2.95, z + 0.24, D);
-  box('lamp', x - 0.15, y + 2.68, z + 0.245, x + 0.15, y + 2.74, z + 0.255, { c: [120, 20, 16], ns: 1 });
+  for (const s of [-1, 1]) { escB(HP, x + s * 0.3 - 0.17, y + 0.25, z - 0.2, x + s * 0.3 + 0.17, y + 1.35, z + 0.2, D); escB(HP, x + s * 0.72 - 0.15, y + 0.9, z - 0.18, x + s * 0.72 + 0.15, y + 2.2, z + 0.18, A); }
+  escB(HP, x - 0.52, y + 1.35, z - 0.3, x + 0.52, y + 2.35, z + 0.3, A);
+  escB(HP, x - 0.8, y + 2.2, z - 0.34, x + 0.8, y + 2.5, z + 0.34, D);
+  escB(HP, x - 0.24, y + 2.5, z - 0.24, x + 0.24, y + 2.95, z + 0.24, D);
+  box(escHsMat('lamp'), x - 0.15, y + 2.68, z + 0.245, x + 0.15, y + 2.74, z + 0.255, { c: [120, 20, 16], ns: 1 });
 }
 // 紅く光る陣（地面の輪）
 function escSigil(x, y, z, r, n) {
@@ -2896,12 +2896,12 @@ ESC.draw = function (Pm, E, time, sty, G) {
   }
   // ---- 1. 光らない部分（よろい・マント・槍）----
   DYN.nv = 0; DYN.ni = 0;
-  const AR = [44, 40, 52], AR2 = [26, 24, 32], RED = [138, 18, 30], SK = [20, 18, 22], near = [];
+  const AR = [44, 40, 52], AR2 = [26, 24, 32], RED = [138, 18, 30], SK = [20, 18, 22], near = [], HS = escHsOn();      // HS = 兵士は、骨のあるモデル（esc_heishi.js）が描く。ここは、読めないときの箱の姿と、頭の上の目印
   for (const g of ESC.guards) {
     if ((g.from > ESC.phase && !g.hunter) || g.stash) continue;
     if (Math.hypot(g.x - P.x, g.z - P.z) > 110) continue;
-    if (g.st === 'down' || g.st === 'carried') { escDrawDown(g, AR, AR2, RED, SK); continue; }
-    near.push(g);
+    if (g.st === 'down' || g.st === 'carried') { if (!HS) escDrawDown(g, AR, AR2, RED, SK); continue; }
+    near.push(g); if (HS) continue;
     const a = hmapAt(g.x, g.z) > g.y + 2 ? 0 : 255, sw = g.sp > 0 ? Math.sin(g.ph) * 0.2 : 0, bob = g.sp > 0 ? Math.abs(Math.cos(g.ph)) * 0.025 : 0;
     if (g.hunter) {                                                                                                                      // 機兵：見張りより大きい
       const K = [52, 50, 66], K2 = [26, 24, 34];
@@ -2931,6 +2931,7 @@ ESC.draw = function (Pm, E, time, sty, G) {
   for (const g of near) {
     const ch = g.st === 'chase', su = g.st === 'sus' || g.st === 'search' || g.st === 'inv' || g.susp > 0.3, bob = g.sp > 0 ? Math.abs(Math.cos(g.ph)) * 0.025 : 0;
     if (g.hunter) {
+      if (HS) { if (ch) escMark(g.x, g.y + 3.0, g.z, 1); continue; }
       const act = !escOff(g), c = !act ? [90, 16, 14] : ch ? [255, 30, 24] : [110, 255, 220];
       _hd.x = g.x; _hd.y = g.y; _hd.z = g.z; _hd.yaw = g.yaw + (g.hy || 0);
       dynPart(_hd, 0, 2.4 + bob, 0.175, 0.12, 0.03, 0.006, c, 255); if (act) dynPart(g, 0, 1.62 + bob, 0.245, 0.07, 0.07, 0.006, c, 255);
@@ -2939,10 +2940,12 @@ ESC.draw = function (Pm, E, time, sty, G) {
       continue;
     }
     const eye = g.daze > 0 ? [110, 100, 110] : ch ? [255, 30, 24] : su ? [255, 200, 40] : [230, 60, 40], lan = ch ? [255, 60, 40] : su ? [255, 190, 70] : [255, 120, 50];
-    dynPart(g, 0, 1.74 + bob, 0.143, 0.10, 0.018, 0.006, eye, 255);
-    dynPart(g, -0.33, 0.78 + bob, 0.16, 0.055, 0.075, 0.055, lan, 255);
-    dynPart(g, 0.36, 2.36 + bob, 0.16, 0.022, 0.09, 0.022, eye, 255);
-    if (g.wind > 0) dynPart(g, 0.36, 2.36 + bob, 0.16, 0.06, 0.16, 0.06, [255, 240, 200], 255);      // 槍をふりかぶる（光る）
+    if (!HS) {
+      dynPart(g, 0, 1.74 + bob, 0.143, 0.10, 0.018, 0.006, eye, 255);
+      dynPart(g, -0.33, 0.78 + bob, 0.16, 0.055, 0.075, 0.055, lan, 255);
+      dynPart(g, 0.36, 2.36 + bob, 0.16, 0.022, 0.09, 0.022, eye, 255);
+      if (g.wind > 0) dynPart(g, 0.36, 2.36 + bob, 0.16, 0.06, 0.16, 0.06, [255, 240, 200], 255);      // 槍をふりかぶる（光る）
+    }
     { const mk = ch ? 1 : (g.st === 'sus' || g.st === 'search' || g.st === 'inv' || g.st === 'peek') ? 2 : 0; if (mk && Math.hypot(g.x - P.x, g.z - P.z) < 45) escMark(g.x, g.y + 2.6 + bob, g.z, mk); }
   }
   for (const e of ESC_EYES) {                                                     // 監視の眼：宙にうく眼と、地面の光の輪
