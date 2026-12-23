@@ -4,3 +4,7 @@
 /情報_紅蒼/rebell_src/dev/
 # PV の動画は GitHub のリリース「pv」に置く（2026-12-20 から）。リポジトリには mp4 を入れない（2026-12-21 に履歴から全部消した）
 /情報_紅蒼/PV/*.mp4
+# 外伝「？？？の脱出」の、手引きをする人は、まだ出さない（2026-12-23）。出す作り（動かし方と軽いモデル）は手元に残し、ここには載せない
+# 出すことになったら、この 2 行を外して、2 つのファイルも一緒に上げる（rebell_src/tools/make_escape.py の KINJI）
+/情報_紅蒼/rebell_src/escape/esc_kinji.js
+/情報_紅蒼/rebell_src/escape/esc_kinji_data.js

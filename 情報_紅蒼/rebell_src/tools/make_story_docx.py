@@ -766,7 +766,11 @@ note('この話で分かること: 少女の名前は「月詠 ルイ」、青�
 ESC_G = io.open(SRC + r'\escape\esc_game.js', encoding='utf-8').read()
 ESC_T = io.open(SRC + r'\escape\esc_talk.js', encoding='utf-8').read()
 ESC_D = io.open(SRC + r'\escape\esc_dread.js', encoding='utf-8').read()
-ESC_K = io.open(SRC + r'\escape\esc_kinji.js', encoding='utf-8').read()      # 2026-12-23: 手引きをする人（赤髪の近侍）の 3 場面
+# 2026-12-23 ユーザー「このキャラクターは脱出ゲームにまだ出さないように」：出しているかどうかは、tools\make_escape.py の KINJI で決まる。出していないあいだ、3 場面と「あの人だった」の結びは、台本にも書かない
+ESC_MK = io.open(SRC + r'\tools\make_escape.py', encoding='utf-8').read()
+ESC_KINJI = re.search(r'^KINJI = (True|False)\b', ESC_MK, re.M).group(1) == 'True'
+ESC_KJ_END = re.search(r"^KJ_END = \('([^']*)', '([^']*)'\)", ESC_MK, re.M).groups()      # 結びの文（出るとき, 出ないとき）
+ESC_K = io.open(SRC + r'\escape\esc_kinji.js', encoding='utf-8').read() if ESC_KINJI else ''      # 手引きをする人（赤髪の近侍）の 3 場面（2026-12-23）。出していないあいだは、読まない
 NAME['hime'] = '？？？'; COL['hime'] = RGBColor(0x8A, 0x4C, 0xB8)
 FACE_JP = {'normal': '通常', 'worry': '心配', 'surprise': '驚き', 'sad': '悲しみ', 'lonely': '孤独', 'resolve': '決意', 'dark': '闇の微笑', 'thanks': '感謝'}
 ESC_COND = {'(ESC.ev & 1)': ('亥の刻の鐘が鳴ったあと', '鐘が鳴る前'), 'ESC.phase >= 3': ('鍵が三つそろったあと', 'それまで')}
@@ -802,28 +806,30 @@ note('遊び方: 幽閉の間（本城 4 階）から始まり、門の結界を
      '城では名もない人たち 8 人と話せ（話すと物や手がかりをくれる）、調べられる物が 6 つ、帝国の文書が 7 枚ある。'
      'ひとつめの鍵を取ると、だれもいない玉座から帝王の声がして、亥の刻の鐘で城じゅうの灯りが消える。そのあとは、暗い廊下を正体の分からない「何か」がさまよう。'
      '鍵が三つそろうと閲兵場の機兵が目をさまし、正門の落とし格子が降りはじめる。（城の人・台詞・「何か」の決まりは、作り手の解釈）'
-     '2026-12-23 から、扉の鍵を開けた「誰か」が、城の中で 3 回だけ姿を見せる（下の「手引きをする人」）。')
+     + ('2026-12-23 から、扉の鍵を開けた「誰か」が、城の中で 3 回だけ姿を見せる（下の「手引きをする人」）。' if ESC_KINJI else
+        '扉の鍵を開けた「誰か」は、まだ姿を見せない（2026-12-23 ユーザー「このキャラクターは脱出ゲームにまだ出さないように」。城の中で 3 回だけ姿を見せる作りは、残してあるが、出していない）。'))
 
 doc.add_heading('幽閉の間　はじまり', level=3)
 note('はじめから遊ぶと、目をあけたら、もう幽閉の間。だれかが扉の錠を外していった（「つづきから」のときは、このひとりごとは出ない）。')
 esc_out(esc_cut(ESC_G, 'function escOpening', '], done:'))      # 2026-12-12: 終わりの目印を「], done:」に（esc_game.js の待ち時間が 700 → 200 に変わって、前の目印が無くなった）
 note('会話が終わると、自由に歩ける。机の上の置き手紙は、E で読める（下の「調べられる物」）。手紙の主は、短刀を返していった人でもある（正体は、ゲームの中では明かさない）。')
 
-doc.add_heading('手引きをする人', level=3)
-note('扉の鍵を開け、短刀を返していった人が、城の中で 3 回だけ、3D の姿で出てくる。設定では、帝国の側近（赤髪の近侍）。外伝の中では、名前も身分も明かさず、会話の札は「？？？」のまま（顔は見える）。'
-     'この 3 つの場面と台詞は、ユーザーが了承したもの（2026-12-22）。しぐさの細かい所は、作り手の解釈。')
-ESC_KJ2 = re.search(r"who: ESC_KJ_WHO, at: null, lines: \[\['n', '([^']*)'\]\]", ESC_K).group(1); ESC_KJ3 = re.search(r"line = '([^']*)';", ESC_K).group(1)
-def esc_kj(t): para('◆ ' + t, bold=True, size=10, color=RGBColor(0x55, 0x2A, 0x90), after=2)
-esc_kj('廊下（幽閉の間を出たところ）')
-note('台詞はない。階段の下り口のそばに立っていて、人さし指を口に当てる。つづけて、はじめの鍵へ下りる階段を指さし、灯りが一度ゆれる暗がりで消える。出るのは一度だけ（はじまりのひとりごとから始めれば、また出る）。')
-esc_kj('工房の倉（二つめの鍵で、鐘が鳴ったあと）')
-note('となりの倉へ入ると、歩みよって、手をさし出す。')
-line('？？？', [ESC_KJ2])
-note('先に立って、垂れ幕の隠し通路をくぐる（ついて行くと、追っ手はまける）。標本庫で肩ごしにふり返り、闇へ歩いて消える。')
-esc_kj('正門の前（鍵が三つそろったあと）')
-note('追ってくる機兵の前に、背中を見せて立ち、短刀を抜いてひと回しし、かまえる。')
-line('？？？', [ESC_KJ3])
-note('機兵は、その人から先へは進めない。打ちかかるたびに、受け流され、押し返される（倒すのではなく、足止めをする）。つかまってやり直したときは、会話では止めず、同じ言葉を字幕で出す。')
+if ESC_KINJI:
+    doc.add_heading('手引きをする人', level=3)
+    note('扉の鍵を開け、短刀を返していった人が、城の中で 3 回だけ、3D の姿で出てくる。設定では、帝国の側近（赤髪の近侍）。外伝の中では、名前も身分も明かさず、会話の札は「？？？」のまま（顔は見える）。'
+         'この 3 つの場面と台詞は、ユーザーが了承したもの（2026-12-22）。しぐさの細かい所は、作り手の解釈。')
+    ESC_KJ2 = re.search(r"who: ESC_KJ_WHO, at: null, lines: \[\['n', '([^']*)'\]\]", ESC_K).group(1); ESC_KJ3 = re.search(r"line = '([^']*)';", ESC_K).group(1)
+    def esc_kj(t): para('◆ ' + t, bold=True, size=10, color=RGBColor(0x55, 0x2A, 0x90), after=2)
+    esc_kj('廊下（幽閉の間を出たところ）')
+    note('台詞はない。階段の下り口のそばに立っていて、人さし指を口に当てる。つづけて、はじめの鍵へ下りる階段を指さし、灯りが一度ゆれる暗がりで消える。出るのは一度だけ（はじまりのひとりごとから始めれば、また出る）。')
+    esc_kj('工房の倉（二つめの鍵で、鐘が鳴ったあと）')
+    note('となりの倉へ入ると、歩みよって、手をさし出す。')
+    line('？？？', [ESC_KJ2])
+    note('先に立って、垂れ幕の隠し通路をくぐる（ついて行くと、追っ手はまける）。標本庫で肩ごしにふり返り、闇へ歩いて消える。')
+    esc_kj('正門の前（鍵が三つそろったあと）')
+    note('追ってくる機兵の前に、背中を見せて立ち、短刀を抜いてひと回しし、かまえる。')
+    line('？？？', [ESC_KJ3])
+    note('機兵は、その人から先へは進めない。打ちかかるたびに、受け流され、押し返される（倒すのではなく、足止めをする）。つかまってやり直したときは、会話では止めず、同じ言葉を字幕で出す。')
 
 doc.add_heading('城で働く人たち', level=3)
 note('城のあちこちに、名前のない人たちがいる（頭の上に「…」が出る）。近づいて E で話す。はじめて話し終えると、物や手がかりをもらえる。二度めに話すと、短いひとことだけ。'
@@ -869,7 +875,9 @@ doc.add_heading('城の外へ', level=3)
 note('鍵が三つそろうと結界がほどけ、正門の落とし格子が降りはじめる（降りきる前なら、しゃがんでくぐれる。降りたら、門の西の巻き上げ機を回す）。門をくぐりぬけると、クリア。')
 wm = re.search(r"<b>(城の外へ[^<]*)</b>' \+\s*'<span>(.*?)</span>", ESC_G, re.S)
 para(wm.group(1), bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
-for s in wm.group(2).split('<br>'): para(s, align=WD_ALIGN_PARAGRAPH.CENTER, italic=True, after=2)
+esc_end = wm.group(2); assert esc_end.count(ESC_KJ_END[0]) == 1
+if not ESC_KINJI: esc_end = esc_end.replace(ESC_KJ_END[0], ESC_KJ_END[1])
+for s in esc_end.split('<br>'): para(s, align=WD_ALIGN_PARAGRAPH.CENTER, italic=True, after=2)
 note('クリアの評価（見つかった回数と、つかまった回数で付く）: ' + '　／　'.join(
     m.group(1) + '「' + m.group(2) + '」' for m in re.finditer(r"return \['(満月|半月|三日月|新月)', '([^']*)'\]", ESC_G)))
 note('「物語へもどる」で REBELL にもどり、クリアの画面（紅と蒼の顔の代わりに、金の枠の「？」）のあと、第4章のマップ（与論島）へ進む。')
