@@ -32,7 +32,7 @@
     [[-14, 1980, 1], [15, 2070, 0.9], [-2, 2170, 0.75], [-19, 2250, 1.25], [18, 2330, 1.2], [4, 2430, 0.8], [-12, 2500, 1], [21, 2560, 1.3], [-24, 2630, 1.4], [8, 2700, 0.9]].forEach(function (r, k) { S.rock({ k: 'searock', x: r[0], y: -10, z: r[1], r: 12.5 * r[2], s: r[2], wx: 0, wy: 0, a: 0, b: k * 1.7, v: 0, d: 20 }); });
     S.climbA = 2760; S.climbB = 4300;
     S.upd = function () {
-      var u = M.ss(S.climbA, S.climbB, S.adv), a0 = S.alt, up = S.adv > S.climbA ? M.ss(S.climbA, S.climbA + 500, S.adv) : 0; S.altV = damp(S.altV, up * (S.adv < 4300 ? 60 : S.space ? 90 : 34), 0.8, DT); S.alt += S.altV * DT; S.climb = S.altV; S.by0 = -8;
+      var u = M.ss(S.climbA, S.climbB, S.adv), a0 = S.alt, up = S.adv > S.climbA ? M.ss(S.climbA, S.climbA + 500, S.adv) : 0; S.altV = S.deckOn ? damp(S.altV, clamp((S.deck + 74 - S.alt) * 0.9, 0, 60), 2.5, DT) : damp(S.altV, up * (S.adv < 4300 ? 60 : S.space ? 90 : 34), 0.8, DT); S.alt += S.altV * DT; S.climb = S.altV; S.by0 = -8;
       S.dark = damp(S.dark, S.space ? 1 : S.adv > 4500 ? 0.62 : S.adv > 3600 ? 0.3 : 0, 0.35, DT); S.flame = damp(S.flame, S.burn ? 1 : 0, S.burn ? 1.1 : 0.9, DT); if (S.burn) { S.lockCtl = 0.35; }
       S.ob.forEach(function (o) { if (o.k === 'searock') o.y = -S.alt + 2; });
     };
@@ -43,7 +43,7 @@
       [1400, function () { S.add('patrol', { x: -22, dz: 400, vz: 14 }); S.add('patrol', { x: 21, dz: 500, vz: 8 }); }], [1560, function () { for (var k = 0; k < 6; k++) S.add('drone', { path: W.ring(k / 6 * PI * 2), delay: 0.01 }); }], [1720, function () { S.say('isle'); frag(S, 2, 4, -5, 400); }],
       [1900, function () { S.wave('fighter', 4, 0.3, W.weave(1), { fire: fire(2.2, 1.0, 2) }); }], [2150, function () { S.wave('drone', 6, 0.18, W.dive(-1), {}); }], [2380, function () { S.item('heal', { x: 0, y: 4, dz: 260 }); S.wave('fighter', 3, 0.3, W.pass(-1), { fire: fire(3.0, 0.8, 2) }); }],
       [2740, function () { S.say('climb'); S.emit('climb'); }], [2920, function () { S.wave('fighter', 5, 0, W.front(0, 0), mix(vee(), { fire: fire(2.2, 1.2, 2) })); }], [3160, function () { frag(S, 3, -12, 7, 210); S.wave('drone', 8, 0.16, W.weave(-1), {}); }], [3330, function () { S.add('stealer', { x: 40, y: 26, dz: 200 }); S.say('stealer'); }],
-      [3560, function () { S.add('mboat', { x: -9, y: 5, dz: 210 }); S.say('missile'); }], [3700, function () { S.rescue('hina', { n: 2, T: 13 }); }], [3960, function () { S.wave('drone', 6, 0.2, W.swoop(1, -2), {}); }], [4140, function () { frag(S, 4, 13, 1, 200); S.add('gunship', { x: 8, y: 5, dz: 200, stay: 12, fire: fire(2.2, 2.0, 9, 'fan', 5, 72) }); S.say('heavy'); }],
+      [3560, function () { S.add('mboat', { x: -9, y: 5, dz: 210 }); S.say('missile'); }], [3700, function () { S.rescue('hina', { n: 2, T: 13 }); }], [3960, function () { S.wave('drone', 6, 0.2, W.swoop(1, -2), {}); }], [3940, function () { if (M.raid) M.raid.deck(S); }], [4130, function () { if (M.raid) M.raid.bay(S); }], [4140, function () { frag(S, 4, 13, 1, 200); S.add('gunship', { x: 8, y: 5, dz: 200, stay: 12, fire: fire(2.2, 2.0, 9, 'fan', 5, 72) }); S.say('heavy'); }],
       [4380, function () { [0, 1, 2, 3].forEach(function (k) { S.after(k * 0.4, function () { S.add('rammer', { x: k % 2 ? 26 : -26, y: 12, dz: 180, ax0: (k - 1.5) * 5, d0: 180 }); }); }); }], [4560, function () { S.say('space1'); frag(S, 5, -8, -5, 200); S.wave('fighter', 6, 0.26, function (i) { return W.ring(i / 6 * 6.28, 12, 90); }, { fire: fire(2.4, 1.6, 2) }); }],
       [4820, function () { S.add('gunship', { x: -11, y: 6, dz: 200, stay: 11, fire: fire(2.2, 2.3, 9, 'fan', 5, 72) }); S.add('gunship', { x: 11, y: 1, dz: 215, stay: 11, fire: fire(3.3, 2.3, 9, 'fan', 5, 72) }); }], [5050, function () { frag(S, 6, 10, 6, 200); S.wave('drone', 6, 0.18, W.swoop(-1), {}); }], [5250, function () { S.item('kit', { x: 0, y: 0, dz: 200 }); S.say('harpy0'); }],
       [5430, function () { S.hold = true; S.quiet = false; M.BOSS.harpy(S, function () { S.hold = false; }); }],
@@ -52,22 +52,23 @@
   };
 
   // ================================================================ 区間② 帝国の艦隊（自由に飛ぶ）
-  SEC.fleet = function (S) {
+  SEC.fleet = function (S, o) {
     var P = S.P, B, i, esc = []; S.mode = 'free'; S.free = { c: [0, 10, 0], r: 560 }; S.env = [{ k: 'space' }]; P.x = 60; P.y = 96; P.z = -520; P.yaw = -0.08; P.pitch = 0.12; S.dark = 1;
     [['frag', 7, 0, 58, 150], ['frag', 8, 74, -34, -110], ['frag', 9, -40, 62, -104], ['frag', 10, 0, -58, 120], ['frag', 11, 250, 40, -60], ['kit', 0, 0, 40, -240], ['cross', 0, -78, -36, -150]].forEach(function (q) { S.item(q[0], { id: q[1], x: q[2], y: q[3], z: q[4] }); });
-    B = M.BOSS.cetus(S, function () { S.after(0.4, function () { S.clear(); }); });
+    B = M.BOSS.cetus(S, function () { S.after(0.4, function () { if (S.sail) S.sail(S.clear); else S.clear(); }); });
     [[250, 12, -110, 0.35], [-270, -46, 60, -0.2], [90, 120, 300, 2.7]].forEach(function (q, k) {      // 護衛艦（たおすと得点とかけら）
       var e = S.add('gunship', { k: 'escort', x: q[0], y: q[1], z: q[2], yaw: q[3], hp: 170, r: 13, arm: 1, pts: 2000, size: 5, on: true, solid: 1, still: 1, nm: 'escort' }); e.fire = { at: 5 + k, ev: 3.4, n: 99, k: 'fan', c: 5, sp: 84, sprd: 0.08 }; e.upd = 1; esc.push(e); if (k === 0) { e.drop = 'cross'; }
     });
     S.wing('saki', 0, 0, 0); S.wing('hina', 0, 0, 0); S.wm[0].rad = 150; S.wm[1].rad = 230; S.wm[1].yb = -20; S.wm.forEach(function (w) { w.x = Math.cos(w.a) * w.rad; w.z = Math.sin(w.a) * w.rad; });
     var heals = [[0, 6, 262], [-250, -50, 90], [230, 40, 150]].map(function (p) { return { p: p, t: 0, it: S.item('heal', { x: p[0], y: p[1], z: p[2] }) }; });
-    var next = 3, wv = 0, said = {}; S.say('fleet1'); S.after(5, function () { S.say('fleet2'); }); S.after(13, function () { S.say('fleet3'); });
+    var next = 3, wv = 0, said = {}; if (!M.war2) { S.say('fleet1'); S.after(5, function () { S.say('fleet2'); }); S.after(13, function () { S.say('fleet3'); }); }      // 幕があるときの無線は moon_war.js から
     function spawn(k, n, q) { var a = S.rnd() * 6.28, r = 300, x = clamp(P.x + P.b.f[0] * 200 + Math.cos(a) * 120, -420, 420), y = clamp(P.y + S.rnd.r(-40, 80), -140, 180), z = clamp(P.z + P.b.f[2] * 200 + Math.sin(a) * 120, -460, 460), j; for (j = 0; j < n; j++) S.add(k, Object.assign({ x: x + j * 14, y: y + j * 5, z: z + j * 10 }, q || {})); }
     S.upd = function () {
-      esc.forEach(function (e, k) { if (e.dead) return; e.x += Math.sin(e.yaw) * 5 * DT; e.z += Math.cos(e.yaw) * 5 * DT; e.yaw += 0.012 * DT * (k === 1 ? -1 : 1); }); heals.forEach(function (h) { if (S.it.indexOf(h.it) >= 0) return; h.t += DT; if (h.t > 24) { h.t = 0; h.it = S.item('heal', { x: h.p[0], y: h.p[1], z: h.p[2] }); } }); if (B.dead) return; next -= DT; var live = S.en.filter(function (e) { return !e.boss && !e.dead && (e.k === 'fighter' || e.k === 'stealth' || e.k === 'mboat' || e.k === 'rammer') && !e.tag; }).length;
-      if (next <= 0 && live < 5) { wv++; next = 7.5; var k = wv % 6; if (k === 1 || k === 2 || k === 4) spawn('fighter', 3); else if (k === 3) spawn('stealth', 2); else if (k === 5) spawn('mboat', 1); else { spawn('fighter', 2); spawn('stealth', 1); } if (k === 3 && !said.s) { said.s = 1; S.say('stealth'); } } if (next < 0) next = 0.8;
-      if (S.t > 34 && !said.r) { said.r = 1; S.rescue('saki', { n: 2, T: 20 }); } if (S.t > 70 && B.ph === 0 && !said.h) { said.h = 1; S.say('fleethint'); }
+      esc.forEach(function (e, k) { if (e.dead) return; var ev = !S.act ? 5 : S.act > 1 ? 0.5 : 3; e.x += Math.sin(e.yaw) * ev * DT; e.z += Math.cos(e.yaw) * ev * DT; e.yaw += 0.012 * DT * (k === 1 ? -1 : 1); }); heals.forEach(function (h) { if (S.it.indexOf(h.it) >= 0) return; h.t += DT; if (h.t > 24) { h.t = 0; h.it = S.item('heal', { x: h.p[0], y: h.p[1], z: h.p[2] }); } }); if (B.dead) return; next -= DT; var live = S.en.filter(function (e) { return !e.boss && !e.dead && (e.k === 'fighter' || e.k === 'stealth' || e.k === 'mboat' || e.k === 'rammer') && !e.tag && !e.duel; }).length;
+      if (S.lockCtl > 0.5) return; if (next <= 0 && live < (S.waveN || 5)) { wv++; next = S.waveT || 7.5; var k = wv % 6; if (k === 1 || k === 2 || k === 4) spawn('fighter', 3); else if (k === 3) spawn('stealth', 2); else if (k === 5) spawn('mboat', 1); else { spawn('fighter', 2); spawn('stealth', 1); } if (k === 3 && !said.s) { said.s = 1; S.say('stealth'); } } if (next < 0) next = 0.8;
+      if (!S.act && S.t > 34 && !said.r) { said.r = 1; S.rescue('saki', { n: 2, T: 20 }); } if ((S.act ? S.act === 3 && S.actT > 45 : S.t > 70) && B.ph === 0 && !said.h) { said.h = 1; S.say('fleethint'); }
     };
+    if (M.war2) M.war2(S, o || {}, { B: B, esc: esc, heals: heals });      // 三つの幕（moon_war.js）
   };
 
   // ---- 岩の帯を、進む長さに合わせて敷く
@@ -86,7 +87,7 @@
       [1800, function () { S.say('rocktur'); turRock(-16, -9, 300, 9); turRock(17, -10, 380, 10); }], [2000, function () { turRock(-2, -15, 300, 11); S.wave('drone', 6, 0.16, W.dive(1), {}); }], [2200, function () { M.trooper(S, { x: -7, y: 3, dz: 190, stay: 14 }); M.trooper(S, { x: 8, y: 5, dz: 205, stay: 14 }); S.say('shieldp'); }],
       [2560, function () { S.item('kit', { x: 13, y: -7, dz: 260 }); [0, 1, 2, 3].forEach(function (k) { S.after(k * 0.42, function () { S.add('rammer', { x: k % 2 ? 24 : -24, y: 10, ax0: (k - 1.5) * 5, dz: 170, d0: 170 }); }); }); }], [2860, function () { S.add('stealth', { x: 10, y: 4, dz: 180 }); S.add('stealth', { x: -10, y: 4, dz: 190 }); S.say('stealth'); }],
       [3160, function () { S.rescue('saki', { n: 2, T: 13 }); }], [3260, function () { S.say('gorge'); [[-46, 4, 40], [47, -6, 40], [-44, 6, 38], [48, 4, 42], [0, -58, 44], [2, 62, 46]].forEach(function (q, k) { S.rock({ x: q[0], y: q[1], dz: 430 + (k % 4 < 2 ? 0 : 90) + (k > 3 ? 40 : 0), r: q[2], v: 1 + k % 4, wx: 0.05, wy: 0, vx: 0, vy: 0, d: 24 }); }); }], [3560, function () { S.wave('fighter', 5, 0.24, W.front(0, 2), mix(vee(), { fire: fire(2.1, 1.1, 2) })); }],
-      [3860, function () { S.add('miner', { x: 0, y: -2, dz: 200, stay: 11 }); S.wave('drone', 6, 0.16, W.swoop(1), {}); }], [4100, function () { S.add('mboat', { x: 10, y: 6, dz: 210, stay: 10 }); mines(430, 6, 4); }], [4420, function () { S.item('heal', { x: 0, y: 0, dz: 240 }); S.say('crab0'); }],
+      [3858, function () { if (M.raid) M.raid.belt(S); }], [3860, function () { S.add('miner', { x: 0, y: -2, dz: 200, stay: 11 }); S.wave('drone', 6, 0.16, W.swoop(1), {}); }], [4100, function () { S.add('mboat', { x: 10, y: 6, dz: 210, stay: 10 }); mines(430, 6, 4); }], [4420, function () { S.item('heal', { x: 0, y: 0, dz: 240 }); S.say('crab0'); }],
       [4640, function () { S.hold = true; M.BOSS.crab(S, function () { S.hold = false; }); }], [4700, function () { S.say('belt_end'); }], [5080, function () { S.clear(); }]
     ]);
   };
@@ -94,16 +95,16 @@
   // ================================================================ 区間③B 青い光の道（速い）
   SEC.light = function (S) {
     S.base = 92; S.dark = 1; S.env = [{ k: 'light' }]; S.by0 = -11; S.by1 = 12; S.vk = 1; S.ringN = 0; S.wing('saki', -15, 6, 20); S.wing('hina', 15, 5, 26);
-    var f = field(S, { k: 'ice', n: 2, big: 0.16, on: function (z) { return z > 500 && z < 6500 && !(z > 3700 && z < 4700); }, gap: function (z) { return z < 2400 ? 62 : 46; } }), nr = 260, ri = 0; function rp(z) { return [Math.sin(z * 0.0041) * 11 + Math.sin(z * 0.0093) * 4, 1 + Math.sin(z * 0.0057 + 1) * 7]; } S.rp = rp;
+    var f = field(S, { k: 'ice', n: 2, big: 0.16, on: function (z) { return z > 500 && z < 6500 && !(z > 3700 && z < 4700); }, gap: function (z) { return z < 2400 ? 62 : 46; } }), nr = 260, ri = 0; function rp(z) { return [Math.sin(z * 0.0041) * 11 + Math.sin(z * 0.0093) * 4, 1 + Math.sin(z * 0.0057 + 1) * 7]; } S.rp = rp; S.way = S.xw = 0;      // S.way = 道の上で進んだ長さ。となりの艦と戦うあいだ（S.adv は止まる）も、道と輪はつづく
     S.upd = function () {
-      f(); while (nr < S.adv + 430 && nr < 6700) { var q = rp(nr); S.item('ring', { x: q[0], y: q[1], z: S.z + (nr - S.adv), i: ri++, fn: function (t) { S.score += Math.min(10, S.ringN) * 60; S.vk = Math.min(1.45, S.vk + 0.03); S.P.bst = Math.min(100, S.P.bst + 14); S.P.cross = Math.min(100, S.P.cross + 1.6); if (S.ringN === 10) S.say('ring10'); }, miss: function () { S.ringN = 0; S.vk = Math.max(1, S.vk - 0.12); S.emit('ringmiss'); } }); nr += nr < 2400 ? 150 : 180; }
+      if (S.raid) S.xw += S.v * DT; S.way = S.adv + S.xw; f(); while (nr < S.way + 430 && nr < 6700 + S.xw) { var q = rp(nr); S.item('ring', { x: q[0], y: q[1], z: S.z + (nr - S.way), i: ri++, fn: function (t) { S.score += Math.min(10, S.ringN) * 60; S.vk = Math.min(1.45, S.vk + 0.03); S.P.bst = Math.min(100, S.P.bst + 14); S.P.cross = Math.min(100, S.P.cross + 1.6); if (S.ringN === 10) S.say('ring10'); }, miss: function () { S.ringN = 0; S.vk = Math.max(1, S.vk - 0.12); S.emit('ringmiss'); } }); nr += S.raid ? 290 : nr < 2400 ? 150 : 180; }
       if (S.adv > 6700 || S.boss) S.vk = damp(S.vk, 1, 1.5, DT); S.bendT[0] = Math.sin(S.adv * 0.0013) * 0.9; S.bendT[1] = Math.sin(S.adv * 0.0021 + 1) * 0.5;
     };
     script(S, [
       [10, function () { S.say('light1'); }], [420, function () { S.wave('drone', 6, 0.16, W.weave(1), {}); }], [900, function () { S.say('light2'); S.wave('drone', 8, 0.14, W.swoop(-1), {}); }], [1400, function () { S.wave('fighter', 4, 0.26, W.pass(1), { fire: fire(2.8, 0.8, 2) }); }],
       [1900, function () { S.add('stealth', { x: 8, y: 3, dz: 180 }); }], [2300, function () { [0, 1, 2, 3].forEach(function (k) { S.after(k * 0.36, function () { S.add('rammer', { x: k % 2 ? 24 : -24, y: 10, ax0: (k - 1.5) * 5, dz: 170, d0: 170 }); }); }); }], [2800, function () { S.item('heal', { x: rp(3060)[0], y: rp(3060)[1], dz: 260 }); S.wave('drone', 8, 0.14, W.dive(1), {}); }],
-      [3250, function () { S.add('mboat', { x: -8, y: 5, dz: 210, stay: 9 }); S.wave('drone', 5, 0.16, W.swoop(1), {}); }], [3560, function () { S.rescue('saki', { n: 2, T: 12 }); }], [4350, function () { S.add('stealth', { x: 8, y: 3, dz: 180 }); S.add('stealth', { x: -8, y: 5, dz: 190 }); }],
-      [4780, function () { S.say('light3'); S.wave('fighter', 6, 0.22, function (i) { return W.ring(i / 6 * 6.28, 12, 92); }, { fire: fire(2.2, 1.4, 2) }); }], [5250, function () { S.item('kit', { x: rp(5510)[0], y: rp(5510)[1], dz: 260 }); [0, 1, 2, 3, 4].forEach(function (k) { S.after(k * 0.3, function () { S.add('rammer', { x: k % 2 ? 24 : -24, y: 10, ax0: (k - 2) * 5, dz: 170, d0: 170 }); }); }); }], [5800, function () { S.add('gunship', { x: 0, y: 7, dz: 205, stay: 9, fire: fire(2.0, 1.9, 9, 'fan', 5, 74) }); S.wave('drone', 8, 0.14, W.weave(-1), {}); }],
+      [3250, function () { S.add('mboat', { x: -8, y: 5, dz: 210, stay: 9 }); S.wave('drone', 5, 0.16, W.swoop(1), {}); }], [3560, function () { S.rescue('saki', { n: 2, T: 12 }); }], [4330, function () { if (M.raid) M.raid.light(S); }], [4350, function () { S.add('stealth', { x: 8, y: 3, dz: 180 }); S.add('stealth', { x: -8, y: 5, dz: 190 }); }],
+      [4780, function () { S.say('light3'); S.wave('fighter', 6, 0.22, function (i) { return W.ring(i / 6 * 6.28, 12, 92); }, { fire: fire(2.2, 1.4, 2) }); }], [5250, function () { S.item('kit', { x: rp(5510 + S.xw)[0], y: rp(5510 + S.xw)[1], dz: 260 }); [0, 1, 2, 3, 4].forEach(function (k) { S.after(k * 0.3, function () { S.add('rammer', { x: k % 2 ? 24 : -24, y: 10, ax0: (k - 2) * 5, dz: 170, d0: 170 }); }); }); }], [5800, function () { S.add('gunship', { x: 0, y: 7, dz: 205, stay: 9, fire: fire(2.0, 1.9, 9, 'fan', 5, 74) }); S.wave('drone', 8, 0.14, W.weave(-1), {}); }],
       [6420, function () { S.item('heal', { x: 0, y: 0, dz: 260 }); S.say('hydra0'); }], [6780, function () { S.hold = true; M.BOSS.hydra(S, function () { S.hold = false; }); }], [6860, function () { S.say('light_end'); }], [7380, function () { S.clear(); }]
     ]);
   };
@@ -126,6 +127,7 @@
     [5720, 5880, 6040, 6200].forEach(function (z, k) { gate(z, [0, -8, 8, 0][k], 16, 4.3, 230); }); fence(6300, 0, -3, 0); fence(6350, 1, 4, 0); fence(6400, 0, 5, 0); pil(6480, -7); pil(6480, 9);
     function tw(x, y, dz, w) { return S.add('turret', { x: x, y: y, dz: dz, wall: w, up: 1, per: 2.1 }); } function walker(x, dz) { return S.add('walker', { x: x, y: -S.alt + 8.6, dz: dz, vz: 8 }); }
     S.upd = function () { S.bendT[0] = S.adv < 2400 ? Math.sin(S.adv * 0.0016) * 0.8 : 0; S.quiet = S.adv > 5500; S.wm.forEach(function (w) { if (S.adv > 2400) { w.by = 13; w.bx = w.who === 'saki' ? -9 : 9; w.bz = 34; } }); };
+    if (M.raid) M.raid.valley(S);      // 谷の上の空の艦隊戦と、落ちてくる艦（moon_raid.js）
     script(S, [
       [10, function () { S.say('valley1'); }], [120, function () { S.wave('fighter', 4, 0.3, W.pass(-1), { fire: fire(3.0, 0.9, 2) }); }], [360, function () { walker(-6, 330); S.say('walker'); }], [560, function () { S.wave('drone', 7, 0.18, W.swoop(1), {}); }], [760, function () { walker(9, 330); walker(-13, 420); }], [980, function () { S.wave('fighter', 4, 0.28, W.weave(1), { fire: fire(2.2, 1.0, 2) }); }],
       [1060, function () { S.rescue('hina', { n: 2, T: 13 }); }], [1300, function () { S.add('gunship', { x: 0, y: 7, dz: 200, stay: 11, fire: fire(2.1, 2.0, 9, 'fan', 5, 72) }); }], [1400, function () { S.item('heal', { x: -13, y: 0, dz: 300 }); walker(2, 360); S.wave('drone', 6, 0.18, W.dive(-1), {}); }], [1680, function () { M.trooper(S, { x: 0, y: 6, dz: 200, stay: 12 }); S.wave('fighter', 3, 0.3, W.front(-8, 5), { fire: fire(2.2, 1.1, 2) }); }], [1920, function () { [0, 1, 2, 3].forEach(function (k) { S.after(k * 0.4, function () { S.add('rammer', { x: k % 2 ? 26 : -26, y: 16, ax0: (k - 1.5) * 5, dz: 180, d0: 180 }); }); }); }],
@@ -143,7 +145,7 @@
 
   // ================================================================ 脱出: うしろから炎
   SEC.escape = function (S) {
-    S.base = 104; S.dark = 1; S.alt = 13; S.env = [{ k: 'tunnel', a: -400, b: 3560 }, { k: 'ground', a: 3560, b: 9000 }]; S.fireD = 95; S.quiet = true; S.wing('saki', -10, 6, 30); S.wing('hina', 10, 5, 38);
+    S.base = 104; S.dark = 1; S.alt = 13; S.env = [{ k: 'tunnel', a: -400, b: 3560 }, { k: 'ground', a: 3560, b: 14000 }]; S.fireD = 95; S.quiet = true; S.wing('saki', -10, 6, 30); S.wing('hina', 10, 5, 38);
     function gate(z, c, g0, g1, near) { [-1, 1].forEach(function (s) { S.box({ k: 'gate', s: s, x: 0, y: -S.alt + 23, z: z, hx: 15, hy: 23.4, hz: 3.4, d: 16, upd: function (q) { var dz = q.z - S.z, u = clamp((near - dz) / (near - 14), 0, 1), g = M.lerp(g0, g1 + S.help * 0.8, u); q.g = g; q.x = c + s * (g + 15); } }); }); }
     // 落ちてくるはり: 上から落ちて、その高さで止まる
     function drop(z, y, near) { S.box({ k: 'beam', x: 0, y: 40, z: z, hx: 28, hy: 2.2, hz: 2.6, d: 18, rl: S.rnd.r(-0.12, 0.12), upd: function (q) { var dz = q.z - S.z; if (dz < near && !q.go) { q.go = 1; S.sfx('creak', q.x, q.y, q.z); } if (q.go) q.y = damp(q.y, y, 7, DT); } }); } function pil(z, x) { S.box({ k: 'pil', x: x, y: 34, z: z, hx: 3.2, hy: 27, hz: 3.2, d: 18, upd: function (q) { if (q.z - S.z < 330) { if (!q.go) { q.go = 1; S.sfx('creak', q.x, q.y, q.z); } q.y = damp(q.y, -S.alt + 25, 6, DT); } } }); }
@@ -151,6 +153,6 @@
     [300, 640, 1000, 1330, 1700, 2030, 2430, 2700, 3040, 3260].forEach(function (z, k) { S.item('ring', { x: [0, 0, 0, -7, 7, 0, 0, 0, 0, 0][k], y: [4, 0, 6, 4, 0, 1, 4, 2, -2, 3][k], z: z, fn: function () { S.P.bst = Math.min(100, S.P.bst + 24); S.score += 300; } }); });
     S.upd = function () {
       if (S.adv < 3480) { var k = S.v / S.base; S.fireD = clamp(S.fireD + (k < 0.9 ? -30 : k > 1.2 ? 26 : 3) * DT, 0, 130); if (S.fireD <= 6 && S.P.inv <= 0) { S.hitP(16, S.P.x, S.P.y, S.z - 6, 'fire'); S.fireD = 34; } if (S.fireD < 40 && !S.flags.hot) { S.flags.hot = 1; S.say('hurry'); } } else S.fireD = damp(S.fireD, 420, 1, DT); S.shakeE = S.adv < 3480 ? 0.5 : 0; S.lit = M.ss(3560, 4000, S.adv); };
-    script(S, [[10, function () { S.say('esc1'); }], [700, function () { S.say('esc2'); }], [1500, function () { S.say('esc3'); S.item('heal', { x: 0, y: 4, dz: 420 }); }], [2300, function () { S.say('esc4'); }], [3520, function () { S.emit('out'); S.say('esc5'); S.lockCtl = 0.6; }], [4300, function () { S.clear(); }]]);
+    script(S, [[10, function () { S.say('esc1'); }], [700, function () { S.say('esc2'); }], [1500, function () { S.say('esc3'); S.item('heal', { x: 0, y: 4, dz: 420 }); }], [2300, function () { S.say('esc4'); }], [3480, function () { if (M.raid) M.raid.exit(S); }], [3520, function () { S.emit('out'); S.say('esc5'); S.lockCtl = 0.6; }], [4190, function () { if (M.raid) M.raid.escape(S); }], [4300, function () { S.clear(); }]]);
   };
 })(typeof window !== 'undefined' ? window : globalThis);

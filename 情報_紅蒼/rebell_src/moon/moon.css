@@ -67,7 +67,9 @@ kbd{display:inline-block;white-space:nowrap;min-width:1.7em;padding:.05em .4em;f
 
 .bs{position:absolute;left:29em;right:21em;top:1.15em;max-width:36em;margin:0 auto;transition:opacity .4s}
 .bs .nm{display:flex;align-items:baseline;gap:.7em;font-size:1.22em;letter-spacing:.1em;text-shadow:0 0 .5em #000,0 1px 2px #000}
+.bs .nm{white-space:nowrap}
 .bs .nm small{font-size:.7em;color:#ffb0a0}
+.touch .wk .nm small{display:none}
 .bs .nm em{margin-left:auto;font-size:.66em;color:var(--g);animation:bl .5s infinite alternate}
 .bs .sg{display:flex;gap:.3em;margin-top:.35em;height:.8em;filter:drop-shadow(0 0 .3em rgba(4,6,20,.9))}
 .bs .sg s{position:relative;display:block;height:100%;background:rgba(26,6,16,.88);box-shadow:0 0 0 1px rgba(255,190,180,.6);transform:skewX(-22deg);overflow:hidden}
@@ -203,6 +205,8 @@ kbd{display:inline-block;white-space:nowrap;min-width:1.7em;padding:.05em .4em;f
 .cd .lk{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:1.12em;background:rgba(3,5,18,.82);padding:.5em 0;letter-spacing:.06em}
 .cd.ng.on{box-shadow:0 0 0 .14em #7f8aa8}
 .rs{display:flex;gap:3.4em;align-items:center}
+.rs .rw{display:flex;flex-direction:column;align-items:center;gap:.5em}
+.touch.slim .rs td{padding:.15em .3em}
 .rs .rk{font-size:10.5em;line-height:1;font-weight:700;width:1em;text-align:center;animation:rk .5s .7s both}
 .rs .rk.S{color:#ffe27a;text-shadow:0 0 .18em #ffb000,0 0 .5em #ff7a00}.rs .rk.A{color:#ff8a98;text-shadow:0 0 .2em #ff3050}.rs .rk.B{color:#8fd0ff;text-shadow:0 0 .2em #2f8cff}.rs .rk.C{color:#a8ffcf;text-shadow:0 0 .2em #28c070}.rs .rk.D{color:#c8cede}
 .rs table{border-collapse:collapse;font-size:1.16em}
@@ -249,3 +253,79 @@ kbd{display:inline-block;white-space:nowrap;min-width:1.7em;padding:.05em .4em;f
 .touch .tt,.touch .wn{top:31em}.nar .sc{top:6.9em}.nar .sc .fr2{display:none}.nar .bs{top:12em}.nar .st .nm span{display:none}
 .touch .pp{top:22em;right:9.4em}.touch .tc .pz{right:auto;left:1.3em;top:22em}.touch .ds{left:50%;bottom:19.6em}.touch.nar .rd{top:16em}
 .nar .pn h1{font-size:1.7em}.nar .cd{width:27em;height:12em}.nar .hp2{font-size:.98em;gap:.42em .9em;max-width:94%}.nar .lf p{white-space:pre-wrap;max-width:17em}.nar .tt .nm{font-size:2em}.nar .tt .sb,.nar .wn span{font-size:1em}.nar .rs .rk{font-size:7em}.nar .sy .cp{font-size:1.15em;top:11%}}
+
+/* 旗艦の状況。残りの目標と護衛艦を分け、ミサイル接近時は警告を優先。 */
+.combatOrder{display:flex;justify-content:space-between;align-items:center;margin-top:.38em;background:linear-gradient(90deg,#070e20dc,#111325a8,#080d1bd9);color:#d7e7fb;border-left:.23em solid #ffbc52;padding:.24em .65em;line-height:1.45;white-space:nowrap;font-size:.93em;text-shadow:0 1px 2px #000}
+.combatOrder b{color:#ffdc94;letter-spacing:.04em}
+.combatOrder.exposed{border-color:#68ffca}
+.combatOrder.exposed b{color:#8affd1}
+.combatOrder .incoming{background:#ab1836;color:#fff;padding:0 .4em}
+.touch.slim .combatOrder,.nar .combatOrder{font-size:.82em}
+
+
+
+/* 横長の小画面では艦名と作戦目標を一段にまとめる。 */
+@media (min-aspect-ratio:1/1) and (max-width:799px){
+  #ui:not(.touch) .bs.flagship{left:29em;right:1.6em;top:6.5em}
+  #ui .bs.flagship{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.35em}
+  #ui .flagship .nm{font-size:1em}
+  #ui .flagship .nm small,#ui .flagship .nm em{display:none}
+  #ui .flagship .sg{grid-column:1/3;grid-row:2;height:.48em;margin-top:.2em}
+  #ui .combatOrder{margin:0;font-size:.85em;line-height:1.3}
+  #ui:not(.touch) .wn,#ui:not(.touch) .tt{top:31%}
+  #ui:not(.touch) .wn b,#ui:not(.touch) .tt .nm{font-size:1.8em}
+  #ui:not(.touch) .tt .num{display:none}
+}
+@media (min-aspect-ratio:1/1) and (max-width:635px){
+  #ui:not(.touch) .bs.flagship,#ui.touch.slim .bs.flagship{left:7em;right:9em;top:7.35em}
+  #ui:not(.touch) .wn,#ui:not(.touch) .tt{top:37%}
+}
+
+.farScope{position:absolute;top:61%;left:50%;transform:translateX(-50%);font-size:.87em;letter-spacing:.09em;font-weight:700;color:#ffdb92;background:linear-gradient(90deg,transparent,#100e1be6 12%,#100e1be6 88%,transparent);padding:.22em 1.6em;white-space:nowrap;text-shadow:0 1px 2px #000}
+.touch .farScope{top:39%}
+.touch.slim .farScope{top:auto;bottom:.65em;left:17%;font-size:.78em}
+
+/* 撃沈時にも警告を残しながら、艦の上を空ける */
+#ui:not(.slim) .wn.brief{top:15%;left:33%;right:33%;padding:.4em .1em;font-size:.85em}
+#ui .wn.brief b{display:inline;font-size:1.1em;letter-spacing:.13em;margin:0 .65em 0 0}
+#ui .wn.brief span{font-size:1em}
+#ui .wn.brief:before,#ui .wn.brief:after{height:.19em}
+@media(max-aspect-ratio:1/1),(max-width:799px){#ui:not(.slim) .wn.brief{top:27%;left:16%;right:16%}}
+
+/* ---- ② の三つの幕: 戦況の帯・守る船・見せ場 ---- */
+.hud.cine{opacity:0}
+.war{display:flex;align-items:center;gap:.6em;margin-top:.36em;font-size:.93em;white-space:nowrap;text-shadow:0 0 .4em #000,0 1px 2px #000}
+.war small{font-size:.82em;color:var(--dim);letter-spacing:.14em}
+.war span{font-size:.82em;color:#bfe6ff;letter-spacing:.05em}
+.war .wb{position:relative;flex:1;height:.52em;transform:skewX(-22deg);background:linear-gradient(#ff7d66,#a5122c);box-shadow:0 0 0 1px rgba(210,225,255,.42);overflow:hidden}
+.war .wb i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(#e2f6ff,#3b9bff)}
+.war .wb:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.75)}
+.guardLine{display:flex;align-items:center;gap:.8em;margin-top:.34em;padding:.16em .65em;line-height:1.4;font-size:.93em;white-space:nowrap;background:linear-gradient(90deg,#6a2408e6,#2c1012c4);border-left:.23em solid #ffa640;text-shadow:0 1px 2px #000;animation:bl .5s 4 alternate}
+.guardLine b{color:#ffe3a8}
+.guardLine span{color:#ffd0b8;font-size:.88em}
+.guardLine .gb{position:relative;flex:1;height:.46em;background:#1c0c10;box-shadow:0 0 0 1px rgba(255,214,160,.5)}
+.guardLine .gb i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(90deg,#ffb14a,#8dffc0)}
+#ui:not(.slim) .wn.brief{top:22%}
+/* 縦長の画面では、戦況と守る船を、艦の名前の右に置く（下の無線や、得点の知らせと重ならない） */
+@media (max-aspect-ratio:1/1){
+  .bs .war,.bs .guardLine{position:absolute;right:0;top:.12em;margin:0;width:18em}
+  .bs .guardLine{top:-.08em;width:28em}
+  .gd .war,.gd .nm em{display:none}
+  .flagship .nm em{margin-left:0}
+  .nar .flagship .nm em{display:none}
+  .nar .bs .guardLine{left:0;width:auto}
+  .nar .gd .nm{visibility:hidden}
+}
+/* 指の画面では、題（区間 ②・第二幕…）が出ているあいだ、重なる帯と、対艦のねらいの札を消す */
+@media (min-aspect-ratio:1/1){.touch:not(.slim) .tl .war{display:none}.touch:not(.slim) .tt{top:23%}}
+.touch .tl~.farScope{display:none}
+/* 右の知らせ（撃沈・増援…）: 小さな横画面では、題や警告が出ているあいだはかくす。戦況の帯があるときは、その下へ。低い画面では 3 つまで */
+.touch.slim .mid .pp{visibility:hidden}.touch.slim .wz .pp{top:11.3em}
+@media (min-aspect-ratio:1/1) and (max-height:420px){.touch .pp p:nth-last-child(n+4){display:none}}
+/* 小さな横画面では、戦況と守る船が同じ段で入れかわる（道の先をふさがない） */
+.touch.slim .gd .war{display:none}
+.touch.slim .war,.touch.slim .guardLine{font-size:.82em;margin-top:.3em}
+@media (min-aspect-ratio:1/1) and (max-width:799px){
+  #ui .flagship .war,#ui .flagship .guardLine{grid-column:1/3;grid-row:3;margin-top:.3em}
+  #ui .gd .war{display:none}
+}

@@ -14,6 +14,15 @@
   var NEXT = { 'scene:port': 'play:bay', 'play:bay': 'play:fleet', 'play:fleet': 'route', 'play:belt': 'play:valley', 'play:light': 'play:valley', 'play:valley': 'scene:core', 'scene:core': 'play:core', 'play:core': 'play:escape', 'play:escape': 'scene:home1', 'scene:home1': 'scene:home2', 'scene:home2': 'scene:home3', 'scene:home3': 'end' };
   var KEEP = { fleet: 1, route: 1, belt: 1, light: 1, valley: 1, core: 1, escape: 1 }, CUT = ['', '', '20% 減', '35% 減', '半分'];
   function num(v, max) { return typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(max, v) : 0; }
+  // ② の幕の区切り（moon_war.js の S.cp()）を確かめて、きれいな写しを返す。だめなら null
+  var CPN = ['score', 'kills', 'multi', 'saved', 'lost', 'dmg', 'time', 'shots', 'hits', 'best', 'sunk', 'helped', 'fish'];
+  function bits(a, n) { var r = [], i; for (i = 0; i < n; i++) r.push(Array.isArray(a) && a[i] ? 1 : 0); return r; }
+  function cpOk(c) {
+    if (!c || typeof c !== 'object' || c.v !== 1 || (c.act !== 2 && c.act !== 3)) return null; var r = { v: 1, act: c.act }; CPN.forEach(function (k) { r[k] = num(c[k], 1e7); });
+    r.down = (Array.isArray(c.down) ? c.down : []).filter(function (n, i, a) { return typeof n === 'number' && n % 1 === 0 && n >= 0 && n < 48 && a.indexOf(n) === i; }); r.al = bits(c.al, 6); r.esc = bits(c.esc, 3); r.frag = bits(c.frag, 12); r.war = Math.min(1, typeof c.war === 'number' && isFinite(c.war) ? Math.max(0, c.war) : 0.5); r.ch = c.ch === 'a' ? 'a' : 'k'; r.kits = Math.floor(num(c.kits, 3)); r.cross = Math.floor(num(c.cross, 100)); r.saki = c.saki === 1 || c.saki === 2 ? c.saki : 0; return r;
+  }
+
+  M.ACTN = function (n) { return '第' + '一二三'[n - 1] + '幕'; };
 
   M.newFlow = function (o) {
     o = o || {};
@@ -28,23 +37,26 @@
     function read() {      // 覚えてあるもの。こわれていたら無かったことにする
       var d = null; try { d = JSON.parse((o.load && o.load()) || 'null'); } catch (e) { return null; } if (!d || typeof d !== 'object' || d.v !== VER || !KEEP[d.sec] || !d.run || typeof d.run !== 'object') return null;
       var q = d.run, r = M.newRun({ met: F.met }), i; r.ch = q.ch === 'a' ? 'a' : 'k'; r.kits = Math.floor(num(q.kits, 3)); r.cross = Math.floor(num(q.cross, 100)); for (i = 0; i < 12; i++) r.frag[i] = Array.isArray(q.frag) && q.frag[i] ? 1 : 0;
-      ['score', 'kills', 'multi', 'saved', 'lost', 'dmg', 'retry', 'time', 'chain', 'shots', 'hits'].forEach(function (k) { r[k] = num(q[k], 1e7); }); r.route = q.route === 'light' || q.route === 'belt' ? q.route : null; if (d.sec === 'light') { if (!M.canLight(r)) return null; r.route = 'light'; }
+      ['score', 'kills', 'multi', 'saved', 'lost', 'dmg', 'retry', 'time', 'chain', 'shots', 'hits'].forEach(function (k) { r[k] = num(q[k], 1e7); }); r.sunk = num(q.sunk, 1e4); r.al = Array.isArray(q.al) ? bits(q.al, 6) : null; r.cp = d.sec === 'fleet' ? cpOk(q.cp) : null; r.route = q.route === 'light' || q.route === 'belt' ? q.route : null; if (d.sec === 'light') { if (!M.canLight(r)) return null; r.route = 'light'; }
       return { sec: d.sec, run: r, losses: Math.floor(num(d.losses, 4)) };
     }
     F.begin = function () { fresh(); go('scene:port'); };
-    F.saved = function () { var d = read(); return d ? { sec: d.sec, no: d.sec === 'route' ? '' : M.SECN[d.sec].no, name: d.sec === 'route' ? '月への分かれ道' : M.SECN[d.sec].name, score: Math.round(d.run.score) } : null; };
+    F.saved = function () { var d = read(); return d ? { sec: d.sec, no: d.sec === 'route' ? '' : M.SECN[d.sec].no, name: d.sec === 'route' ? '月への分かれ道' : M.SECN[d.sec].name + (d.run.cp ? '　' + M.ACTN(d.run.cp.act) : ''), score: Math.round(d.run.score + (d.run.cp ? d.run.cp.score : 0)) } : null; };
     F.resume = function () { var d = read(); if (!d) { F.begin(); return false; } F.run = d.run; F.losses = d.losses; go(d.sec === 'route' ? 'route' : d.sec === 'core' ? 'scene:core' : 'play:' + d.sec); return true; };
     F.done = function () { if (F.node.k === 'scene') go(NEXT['scene:' + F.node.id]); };
     F.win = function (S) { if (F.node.k !== 'play') return; S.finish(); F.losses = 0; go(NEXT['play:' + F.node.id]); };
-    F.lose = function (S) { F.run.retry++; F.run.dmg += S.dmg; F.run.time += S.t; F.losses = Math.min(4, F.losses + 1); keep(); };
+    // 幕の区切りを覚える（moon_main.js が、幕の変わり目で呼ぶ）。突破・はじめから・ほかの区間で消える
+    F.mark = function (S) { if (F.node.k !== 'play' || F.node.id !== 'fleet' || !S.cp || !(S.act > 1)) return; F.run.cp = S.cp(); keep(); };
+    F.restart = function () { F.run.cp = null; keep(); };
+    F.lose = function (S) { var c = F.run.cp; F.run.retry++; F.run.dmg += Math.max(0, S.dmg - (c ? c.dmg : 0)); F.run.time += Math.max(0, S.t + (S.t0 || 0) - (c ? c.time : 0)); F.losses = Math.min(4, F.losses + 1); keep(); };
     F.open = function () { return M.canLight(F.run); };
     F.pick = function (id) { if (F.node.k !== 'route' || (id !== 'belt' && id !== 'light') || (id === 'light' && !F.open())) return false; F.run.route = id; go('play:' + id); return true; };
     F.no = function (id) { return M.SECN[id].no; };
-    F.opts = function () { return { seed: 1 + Math.floor(Math.random() * 1e6), losses: F.losses }; };
+    F.opts = function () { var q = { seed: 1 + Math.floor(Math.random() * 1e6), losses: F.losses }; if (F.run.cp && F.node.id === 'fleet') q.cp = F.run.cp; return q; };
     // 負けたあとの手助け。かくさずに字で出す（本体の 58_ease.js と同じ考え）
     F.easeText = function () { var n = F.losses; return n < 1 ? '' : n < 2 ? '修理を 2 こ積んで、出なおします' : '手助け ' + (n - 1) + '　受ける傷 ' + CUT[n] + '・ねらいが合いやすい・ボスが早く弱る'; };
-    F.result = function () { var r = F.run, k = M.rank(r); return { rank: k.rank, point: k.p, score: Math.round(r.score), frag: r.frag.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0), dmg: Math.round(r.dmg), retry: r.retry, time: Math.round(r.time), saved: r.saved, kills: r.kills, multi: r.multi, chain: r.chain, route: r.route }; };
-    F.jump = function (id) { if (!F.run) fresh(); if (id === 'light' || id === 'belt') F.run.route = id; go(id === 'route' || id === 'end' ? id : (M.SECN[id] ? 'play:' : 'scene:') + id); };
+    F.result = function () { var r = F.run, k = M.rank(r); return { rank: k.rank, point: k.p, score: Math.round(r.score), frag: r.frag.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0), dmg: Math.round(r.dmg), retry: r.retry, time: Math.round(r.time), saved: r.saved, kills: r.kills, multi: r.multi, chain: r.chain, route: r.route, sunk: r.sunk || 0, ally: r.al ? r.al.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0) : null }; };
+    F.jump = function (id) { if (!F.run) fresh(); F.run.cp = null; if (id === 'light' || id === 'belt') F.run.route = id; go(id === 'route' || id === 'end' ? id : (M.SECN[id] ? 'play:' : 'scene:') + id); };
     fresh(); return F;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

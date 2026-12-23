@@ -42,7 +42,7 @@
   function next() { F.done(); enter(); }
   function play(id, again) {
     need(id, (M.SECN[id].no ? '区間 ' + M.SECN[id].no + '　' : '') + M.SECN[id].name, function () {
-      var q = F.opts(), warm = id === 'core' && S && S.id === 'core' && !again && S.t === 0; if (Q.seed) q.seed = +Q.seed; if (!warm) open(id, q); else W.start(S); view = 1; mode = 'play'; I.clear(); H.begin(S, M.SECN[id]); if (fade.v < 0.05 && !warm) fade.v = 1; if (id === 'escape') { fade.v = 1; fade.c = [1, 0.75, 0.5]; } fadeTo(0, 0.7); au('music', { bay: 'bay', fleet: 'fleet', belt: 'belt', light: 'light', valley: 'fort', core: 'core', escape: 'escape' }[id]);
+      var q = F.opts(), warm = id === 'core' && S && S.id === 'core' && !again && S.t === 0; if (Q.seed) q.seed = +Q.seed; if (!warm) open(id, q); else W.start(S); view = 1; mode = 'play'; I.clear(); H.begin(S, M.SECN[id]); if (fade.v < 0.05 && !warm) fade.v = 1; if (id === 'escape') { fade.v = 1; fade.c = [1, 0.75, 0.5]; } fadeTo(0, 0.7); au('music', song(S));
       if (F.losses > 1) H.toast(F.easeText(), 4.5);
     });
   }
@@ -54,7 +54,7 @@
   // 区間が終わった
   function over() {
     var id = F.node.id, sec = M.SECN[id];
-    if (S.over === 'lost') { F.lose(S); mode = 'fall'; au('music', null); au('sfx', 'lost'); after(1.7, function () { H.end(); mode = 'panel'; H.lost(F, function (w) { if (w === 'quit') { quit(); return; } H.close(); play(id, true); }); }); return; }
+    if (S.over === 'lost') { F.lose(S); mode = 'fall'; au('music', null); au('sfx', 'lost'); after(1.7, function () { H.end(); mode = 'panel'; H.lost(F, function (w) { if (w === 'quit') { quit(); return; } if (w === 'first') F.restart(); H.close(); play(id, true); }); }); return; }
     F.win(S); au('sfx', 'clear'); if (id === 'core' || id === 'escape') { mode = 'out'; fadeTo(1, id === 'core' ? 0.5 : 0.9, id === 'core' ? [1, 0.75, 0.5] : [0, 0, 0]); after(id === 'core' ? 0.55 : 1.0, function () { H.end(); enter(); }); return; }
     mode = 'fall'; fade.c = [0, 0, 0]; after(0.7, function () { H.show(false); mode = 'panel'; var s0 = S; H.cleared(s0, sec, function () { H.close(); mode = 'out'; fadeTo(1, 0.4, [0, 0, 0]); after(0.45, function () { H.end(); enter(); }); }); ahead(); });
   }
@@ -68,7 +68,7 @@
     function vol(k, name) { function s() { return '◀　' + name + '　' + pct(opt[k]) + '　▶'; } return { t: s(), s: undefined, fn: function () { }, lr: function (d) { opt[k] = M.clamp(Math.round((opt[k] + d * 0.1) * 10) / 10, 0, 1); if (d === 1 && opt[k] === 1 && this.b._full) { opt[k] = 0; this.b._full = 0; } else this.b._full = opt[k] === 1; keepOpt(); au('vol', k, opt[k]); return s(); } }; }
     function menu(sel) {
       H.menu({ h1: '一時停止', h2: (M.SECN[F.node.id].no ? '区間 ' + M.SECN[F.node.id].no + '　' : '') + M.SECN[F.node.id].name, sel: sel || 0, back: go, items: [{ t: 'つづける', fn: go }, { t: '操作のしかた', fn: function () { H.menu({ h1: '操作のしかた', body: H.keys, back: function () { menu(1); }, items: [{ t: 'もどる', fn: function () { menu(1); } }] }); } }, vol('mu', '曲の大きさ'), vol('se', '効果音の大きさ'),
-        { t: '◀　上下の操作　' + (I.inv ? '逆' : 'ふつう') + '　▶', fn: function () { }, lr: function () { I.inv = !I.inv; opt.inv = I.inv ? 1 : 0; keepOpt(); return '◀　上下の操作　' + (I.inv ? '逆' : 'ふつう') + '　▶'; } }, { t: 'この区間のはじめから', fn: function () { ask('この区間を はじめから やり直しますか？', function () { H.close(); au('duck', false); play(F.node.id, true); }, function () { menu(5); }); } }, { t: 'やめて REBELL へもどる', s: 'この区間は覚えておきます', fn: function () { ask('REBELL へ もどりますか？', function () { au('duck', false); quit(); }, function () { menu(6); }); } }] });
+        { t: '◀　上下の操作　' + (I.inv ? '逆' : 'ふつう') + '　▶', fn: function () { }, lr: function () { I.inv = !I.inv; opt.inv = I.inv ? 1 : 0; keepOpt(); return '◀　上下の操作　' + (I.inv ? '逆' : 'ふつう') + '　▶'; } }, { t: 'この区間のはじめから', fn: function () { ask('この区間を はじめから やり直しますか？', function () { H.close(); au('duck', false); F.restart(); play(F.node.id, true); }, function () { menu(5); }); } }, { t: 'やめて REBELL へもどる', s: 'この区間は覚えておきます', fn: function () { ask('REBELL へ もどりますか？', function () { au('duck', false); quit(); }, function () { menu(6); }); } }] });
     }
     menu(0);
   }
@@ -77,7 +77,8 @@
   function setMute(b, tell) { au('mute', b); H.toast(b ? '音：オフ' : '音：オン'); if (tell) post('mute', { muted: b }); }
 
   // ---------------------------------------------------------------- 毎コマ
-  function events() { var i, e; for (i = 0; i < S.ev.length; i++) { e = S.ev[i]; W.event(e, S); if (mode === 'play' || mode === 'fall') H.event(e, S); au('event', e, S); } S.ev.length = 0; }
+  function song(S) { return S.id === 'fleet' && S.act > 1 ? 'fleet' + S.act : { bay: 'bay', fleet: 'fleet', belt: 'belt', light: 'light', valley: 'fort', core: 'core', escape: 'escape' }[S.id]; }      // ② は、幕ごとに曲がかわる
+  function events() { var i, e; for (i = 0; i < S.ev.length; i++) { e = S.ev[i]; if (e.k === 'act' && mode === 'play') { if (e.n > 1) F.mark(S); au('music', song(S)); } W.event(e, S); if (mode === 'play' || mode === 'fall') H.event(e, S); au('event', e, S); } S.ev.length = 0; }
   function sim(dt) {
     acc += dt; var n = 0; while (acc >= STEP - 1e-6 && n < 5) {
       acc -= STEP; n++; if (mode === 'play') { var q = M.pilot ? M.pilot(S) : I.play(); H.used(q); S.step(q); if (S.over) { events(); over(); return; } } else if (S.scene || S.camStep) { if (S.camStep && S.id === 'core') S.camStep(STEP); else S.step({}); }
@@ -96,7 +97,7 @@
       if (jobs.length && (mode === 'panel' || mode === 'out')) jobs.shift()();
       if (fade.v !== fade.to) fade.v = fade.v < fade.to ? Math.min(fade.to, fade.v + dt * fade.sp) : Math.max(fade.to, fade.v - dt * fade.sp); if (waitFn) { wait -= dt; if (wait <= 0) { var f = waitFn; waitFn = null; f(); if (mode === 'load') return; } }
       if (mode === 'play') { if (I.hit('pause')) pause(); } if (mode === 'scene' && H.talking) H.storyStep(dt * (Q.fast ? 6 : 1)); else if (H.panel) H.panelStep(dt); if (!S || mode === 'load') return;
-      if (mode !== 'pause') { sim(dt); if (mode === 'load') return; if (mode !== 'play') events(); else events(); } var live = mode === 'play' || mode === 'fall'; if (live) H.play(S, dt); W.draw(S, mode === 'pause' ? 1e-6 : dt, { fade: Math.max(fade.v, mode === 'panel' && !S.scene ? 0.42 : 0), fadeC: fade.v > 0.02 ? fade.c : [0, 0, 0], nomarks: !live || !view }); au('frame', S, dt, mode); if (live && ms) pace(ms); bad = 0;
+      if (mode !== 'pause') { sim(dt); if (mode === 'load') return; if (mode !== 'play') events(); else events(); } var live = mode === 'play' || mode === 'fall'; if (live) H.play(S, dt); W.draw(S, mode === 'pause' ? 1e-6 : dt, { fade: Math.max(fade.v, mode === 'panel' && !S.scene ? 0.42 : 0), fadeC: fade.v > 0.02 ? fade.c : [0, 0, 0], sound: mode === "play" && !S.over ? au : null, nomarks: !live || !view }); au('frame', S, dt, mode); if (live && ms) pace(ms); bad = 0;
     } catch (e) { errs.push(String(e && e.stack || e).slice(0, 400)); if (errs.length > 20) errs.shift(); if (root.console) root.console.error(e); if (++bad === 12) broken('表示の途中で、うまく動かなくなりました。'); }
   }
   function clock() { return root.performance ? root.performance.now() : Date.now(); }

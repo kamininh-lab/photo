@@ -13,7 +13,7 @@ SRC = os.path.normpath(os.path.join(HERE, '..', 'moon'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'moon_flight.html')
 LIMIT = 6 * 1024 * 1024
-FRAGMENTS = ['math', 'kit', 'gl', 'ship', 'foe', 'boss_mesh', 'env', 'land', 'earth', 'core', 'boss', 'sec', 'scene', 'fx', 'view', 'talk', 'face', 'card', 'flow', 'input', 'hud', 'synth', 'score', 'audio', 'main']
+FRAGMENTS = ['math', 'kit', 'gl', 'ship', 'foe', 'boss_mesh', 'war_mesh', 'env', 'land', 'earth', 'core', 'boss', 'sec', 'war', 'raid', 'scene', 'fx', 'view', 'war_view', 'raid_view', 'talk', 'face', 'card', 'flow', 'input', 'hud', 'synth', 'score', 'audio', 'main']
 
 
 def read(name):
