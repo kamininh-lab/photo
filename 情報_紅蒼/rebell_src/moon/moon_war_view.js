@@ -108,6 +108,7 @@
     var k = e.k, i, w; if (W.raid) W.raid.event(e, S); if (k === 'salvo') { var L = V.dist(e.a, e.b), a = [e.a[0], e.a[1] + (e.small ? 0 : 12), e.a[2]], n = e.big ? 3 : e.small ? 1 : 2; for (i = 0; i < n; i++) A.sal.push({ a: a, b: n > 1 ? [e.b[0] + (i - 1) * L * 0.008, e.b[1] + (i % 2) * L * 0.006, e.b[2]] : e.b, t: S.t + i * 0.09, T: e.near ? 0.3 : e.small ? Math.max(0.1, L / 260) : e.big ? 0.72 : 0.95, w: e.small ? 0.22 : e.near ? 0.9 : e.big ? 2.1 : 1.3, far: L > 900, hit: e.small ? 0 : e.near ? 9 : L > 900 ? (e.big ? 74 : 40) : 16, c: e.red ? FIRE : ICE, z: S.z }); }
     else if (k === 'relay') { F.flash = [0.12, 0.09, 0.03]; F.quake(0.5); F.wave(0, 6, 4, 190, 0.9, [1.4, 0.8, 0.35], 0, 0.8); } else if (k === 'light') F.quake(0.3);
     else if (k === 'stage') { F.quake(0.9); F.flash = [0.14, 0.09, 0.05]; } else if (k === 'hullbreak') { F.quake(1.8); F.flash = [0.34, 0.26, 0.2]; } else if (k === 'act' && e.n === 3) { F.flash = [1.2, 1.0, 0.85]; F.quake(1); }
+    else if (k === 'snap') { F.quake(0.9); F.flash = [0.15, 0.11, 0.07]; }
     else if (k === 'allydown') F.quake(0.5); else if (k === 'guarded') F.glint(e.x, e.y + 20, e.z, 60, [0.6, 2.0, 2.6], 0.6, 0); else if (k === 'fishsaved') F.glint(e.x, e.y, e.z, 16, [0.6, 2.4, 1.6], 0.5, 0); else if (k === 'allyhurt') { A.hit[e.i] = S.t; F.boom(e.x, e.y + 8, e.z, 3, 0); }
     else if (k === 'horn' && (S.al || S.pals)) (S.al || S.pals).forEach(function (q, j) { if (q.dead) return; F.after(j * 0.12, function () { F.glint(q.x, q.y + 30, q.z, 70, [1.6, 2.4, 3], 1.1, 0); F.wave(q.x, q.y + 20, q.z, 70, 1.2, [0.5, 1, 1.6], 0, 0.7); }); });
   };
@@ -125,5 +126,5 @@
   A.radar = function (S, dot, u) {
     if (S.al) S.al.forEach(function (w) { if (!w.dead) dot(w.x, w.y, w.z, w.th && Math.sin(W.t * 12) > 0 ? [1, 0.7, 0.3] : [0.72, 0.9, 1], 2.8 * u); }); if (S.fish) S.fish.forEach(function (f) { dot(f.x, f.y, f.z, [0.5, 0.8, 1], 1.4 * u); }); if (S.hl) S.hl.forEach(function (H) { if (!H.dead) [-210, -140, -70, 0, 70, 140, 210].forEach(function (z) { var p = H.at(0, 0, z); dot(p[0], S.P.y, p[2], [0.75, 0.3, 0.3], 4 * u); }); });
   };
-  A.fn = { ally: ally, part: part, seen: seen };      // moon_raid_view.js で使う
+  A.fn = { ally: ally, part: part, seen: seen, scene: function () { return false; } };      // moon_raid_view.js で使う（scene は、そちらで差しかえる）
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -20,7 +20,7 @@
   // 右下の線に出す「いまの所」。p = 地球 0 〜 月 1
   M.where = function (S) {
     var a = S.adv, u; if (S.id === 'bay') { if (a < 2760) return { t: '高度', v: String(Math.max(1, Math.round(S.alt))), u: 'm', p: 0 }; if (a < 5430) { u = Math.pow(200, (a - 2760) / 2670) * 60; return u < 1000 ? { t: '高度', v: comma(Math.round(u / 10) * 10), u: 'm', p: 0.01 } : { t: '高度', v: (u / 1000).toFixed(1), u: 'km', p: 0.02 }; } u = a < 5960 ? 12 * Math.pow(8.33, (a - 5430) / 530) : lerp(100, 400, clamp((a - 5960) / 460, 0, 1)); return { t: '高度', v: String(Math.round(u)), u: 'km', p: 0.03 + 0.05 * clamp((a - 5430) / 990, 0, 1) }; }
-    if (S.id === 'fleet') return { t: '月まで', v: '31.2', u: '万 km', p: 0.19 }; if (S.id === 'belt' || S.id === 'light') { u = clamp(a / (S.id === 'belt' ? 5080 : 7300), 0, 1); return { t: '月まで', v: (lerp(31.2, 0.9, u)).toFixed(1), u: '万 km', p: lerp(0.19, 0.9, u) }; }
+    if (S.id === 'run') { u = clamp(a / 13400, 0, 1); return { t: '月まで', v: lerp(38, 31.2, u).toFixed(1), u: '万 km', p: lerp(0.08, 0.19, u) }; } if (S.id === 'fleet') return { t: '月まで', v: '31.2', u: '万 km', p: 0.19 }; if (S.id === 'belt' || S.id === 'light') { u = clamp(a / (S.id === 'belt' ? 5080 : 7300), 0, 1); return { t: '月まで', v: (lerp(31.2, 0.9, u)).toFixed(1), u: '万 km', p: lerp(0.19, 0.9, u) }; }
     if (S.id === 'valley') return { t: '要塞の奥まで', v: (Math.max(0, 7400 - a) / 100).toFixed(1), u: 'km', p: 0.97 }; if (S.id === 'core') return { t: '月面要塞　炉の間', v: '', u: '', p: 1 }; if (S.id === 'escape') return a < 3560 ? { t: '出口まで', v: comma(Math.max(0, 3560 - a) * 2), u: 'm', p: 1 } : { t: '脱出', v: '', u: '', p: 0.98 }; return { t: '', v: '', u: '', p: 0 };
   };
 
@@ -32,6 +32,7 @@
     var st = h('div', 'st', hud), fc = h('div', 'fc', st); h('b', '', fc); var fk = h('i', '', fc), fa = h('i', 'bk', fc), nm = h('div', 'nm', st), nmB = h('b', '', nm), nmS = h('span', '', nm);
     var hpb = h('div', 'bar hpb', st), hpU = h('u', '', hpb), hpI = h('i', '', hpb), hn = h('div', 'hn n', st), hnV = h('span', '', hn, '100'); h('small', '', hn, 'バリア');
     var bsb = h('div', 'bar bsb', st), bsI = h('i', '', bsb), b1 = h('div', 'lb b1', st), cxb = h('div', 'bar cxb', st), cxI = h('i', '', cxb), b2 = h('div', 'lb b2', st), kt = h('div', 'kt', st), kS = h('small', '', kt, '修理'), kI = [h('i', '', kt), h('i', '', kt), h('i', '', kt)], kK = h('kbd', '', kt); b1.style.top = '5.3em'; b2.style.top = '7.35em'; b1.style.left = '21.6em'; b2.style.left = '21.2em';
+    var flb = h('div', 'bar flb', st), flI = h('i', '', flb), b3 = h('div', 'lb b3', st), gz = null;      // いきおい（すれすれで たまる。たまるほど速い）
     // ---- 右上: 得点・かけら
     var sc = h('div', 'sc', hud), sp = h('div', '', sc); h('small', '', sp, '得点'); var pt = h('span', 'pt n', sp, '0'), fr = h('div', 'fr', sc); h('small', '', fr, '光のかけら'); var fI = [], i; for (i = 0; i < 12; i++) fI.push(h('i', i === 7 ? 'm8' : '', fr)); var fr2 = h('div', 'fr2', sc), pp = h('div', 'pp', hud), ch = h('div', 'ch off', hud), chB = h('b', 'n', ch); h('span', '', ch, '連続');
     // ---- ボス・距離・操作の手引き
@@ -53,7 +54,7 @@
     // ---------------------------------------------------------------- 区間のはじめ
     var T = { ghost: 100, pts: 0, face: null, fT: 0, hintT: 0, seen: {} }, RD = M.newRadio(), rc = null;
     H.begin = function (S, sec) {
-      H.on = true; tt.classList.remove('off'); wn.classList.remove('off'); hud.classList.remove('off'); pp.innerHTML = ''; bossO = null; bs.classList.add('off'); T.ghost = S.P.hp; T.pts = S.run.score; T.fT = 0; RD.clear(); rc = null; rd.classList.add('off'); T.hintT = S.id === 'bay' ? 34 : S.id === 'fleet' ? 12 : 0; if (S.id === 'bay') kh._v = {}; H.mode(); if (sec) H.title(sec);
+      H.on = true; tt.classList.remove('off'); wn.classList.remove('off'); hud.classList.remove('off'); pp.innerHTML = ''; bossO = null; bs.classList.add('off'); T.ghost = S.P.hp; T.pts = S.run.score; T.fT = 0; RD.clear(); rc = null; rd.classList.add('off'); T.jo = 0; cls(st, 'jolt', false); near(null); T.hintT = S.id === 'bay' ? 34 : S.id === 'fleet' ? 12 : 0; if (S.id === 'bay') kh._v = {}; H.mode(); if (sec) H.title(sec);
     };
     H.title = function (q) { ttN.className = 'num'; put(ttN, q.act || (q.no ? '区間 ' + q.no : '最後のひと飛び')); put(ttM, q.name); put(ttS, q.sub); tt.classList.add('no'); void tt.offsetWidth; tt.classList.remove('no'); root.clearTimeout(tt._h); tt._h = root.setTimeout(function () { tt.classList.add('no'); }, 3900); };
     H.end = function () { H.on = false; hud.classList.add('off'); tc.classList.add('no'); op(vig, 0); wn.classList.add('no'); tt.classList.add('no'); RD.clear(); rc = null; rd.classList.add('off'); };
@@ -63,10 +64,11 @@
     H.play = function (S, dt) {
       var P = S.P, q = CHN[P.ch], lo = P.hp < 30 && !S.over, r = S.run, v, i;
       if (T.ch !== P.ch) { T.ch = P.ch; el.classList.toggle('a', P.ch === 'a'); fk.className = P.ch === 'k' ? '' : 'bk'; fa.className = P.ch === 'a' ? '' : 'bk'; put(nmB, q.n); put(nmS, q.w); }
-      T.fT -= dt; if (P.flash > 0.6) T.fT = 0.7; var m = T.fT > 0 ? 'surprise' : lo ? 'bad' : P.crossT > 0 ? 'joy' : ''; if (T.face !== m) { T.face = m; fk.style.backgroundImage = img(M.FACE['kurenai_' + (m === 'bad' ? 'regret' : m === 'joy' ? 'cheer' : m || 'resolve')]); fa.style.backgroundImage = img(M.FACE['aoi_' + (m === 'bad' ? 'sad' : m === 'joy' ? 'smile' : m || 'cool')]); }
+      if (T.jo > 0) { T.jo -= dt; if (T.jo <= 0) cls(st, 'jolt', false); } v = S.mode === 'rail' && S.base > 0; cls(flb, 'off', !v); cls(b3, 'off', !v); if (v) { sx(flI, S.flow || 0); cls(flb, 'max', S.flow > 0.97); put(b3, 'いきおい　×' + (S.v / S.base).toFixed(2)); cls(b3, 'ng', S.v < S.base * 0.85); }
+      T.fT -= dt; if (P.flash > 0.6 && T.fT < 0.7) T.fT = 0.7; var m = T.fT > 0 ? 'surprise' : lo ? 'bad' : P.crossT > 0 ? 'joy' : ''; if (T.face !== m) { T.face = m; fk.style.backgroundImage = img(M.FACE['kurenai_' + (m === 'bad' ? 'regret' : m === 'joy' ? 'cheer' : m || 'resolve')]); fa.style.backgroundImage = img(M.FACE['aoi_' + (m === 'bad' ? 'sad' : m === 'joy' ? 'smile' : m || 'cool')]); }
       if (P.hp > T.ghost) T.ghost = P.hp; else if (P.flash < 0.35) T.ghost = Math.max(P.hp, T.ghost - 60 * dt); sx(hpI, P.hp / 100); sx(hpU, T.ghost / 100); put(hnV, String(Math.ceil(P.hp))); cls(hpb, 'lo', lo); sx(bsI, P.bst / 100); cls(bsb, 'hot', P.hot); put(b1, P.hot ? '冷ましている' : '加速'); sx(cxI, P.cross / 100);
       v = P.cross >= 100; cls(cxb, 'ok', v); cls(b2, 'ok', v); if (b2._k !== v) { b2._k = v; b2.innerHTML = ''; b2.appendChild(doc.createTextNode(v ? '紅蒼交錯 できる' : '紅蒼交錯')); if (v && I.mode !== 'touch') h('kbd', '', b2, I.cap('cross')); if (tcB.cross) tcB.cross.classList.toggle('rdy', v); } for (i = 0; i < 3; i++) cls(kI[i], 'on', i < P.kits);
-      v = r.score + S.score; T.pts = v - T.pts < 2 ? v : T.pts + (v - T.pts) * Math.min(1, dt * 9); put(pt, comma(T.pts)); v = S.frags(); for (i = 0; i < 12; i++) cls(fI[i], 'on', i < v); put(fr2, S.id === 'bay' || S.id === 'fleet' ? (v >= 8 ? '青い道が ひらいた' : 'あと ' + (8 - v) + ' こで 青い道がひらく') : ''); v = S.chain >= 5 && !S.over; cls(ch, 'off', !v); if (v) put(chB, String(S.chain));
+      v = r.score + S.score; T.pts = v - T.pts < 2 ? v : T.pts + (v - T.pts) * Math.min(1, dt * 9); put(pt, comma(T.pts)); v = S.frags(); for (i = 0; i < 12; i++) cls(fI[i], 'on', i < v); put(fr2, S.id === 'bay' || S.id === 'run' || S.id === 'fleet' ? (v >= 8 ? '青い道が ひらいた' : 'あと ' + (8 - v) + ' こで 青い道がひらく') : ''); v = S.chain >= 5 && !S.over; cls(ch, 'off', !v); if (v) put(chB, String(S.chain));
       op(vig, S.over ? 0 : Math.max(P.flash * 0.85, lo ? 0.34 + 0.2 * Math.sin(S.t * 6) : 0)); var big = S.act === 2 && S.hl && S.hl[0]; boss(big || S.boss || S.foe, dt); tactical(S); cls(hud, 'cine', S.shot3);
       var w = M.where(S); put(dT, w.t); put(dV, w.v); put(dU, w.u); v = Math.round((0.6 + w.p * 15.7) * 100) / 100; if (I.mode === 'touch') v *= 0.82; if (dS._l !== v) { dS._l = v; dS.style.left = v + 'em'; } if (T.hintT > 0) { T.hintT -= dt; if (S.boss || S.over) T.hintT = 0; } cls(kh, 'off', T.hintT <= 0); radio(dt);
     };
@@ -110,11 +112,13 @@
 
     // ---------------------------------------------------------------- 知らせ
     H.pop = function (t, p, c) { var e = h('p', c || '', pp, t); if (p) h('b', 'n', e, '+' + comma(p)); while (pp.children.length > 5) pp.removeChild(pp.firstChild); root.setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 1900); return e; };
+    // すれすれの知らせ: ぬけた側に、続けた数と点
+    function near(e) { if (gz && gz.parentNode) gz.parentNode.removeChild(gz); gz = null; if (!e) return; var g = gz = h('div', 'gz' + (e.side < 0 ? ' l' : '') + (e.roll ? ' rl' : ''), hud); g.style.fontSize = (1.08 + 0.05 * Math.min(10, e.n)).toFixed(2) + 'em'; h('span', '', g, e.roll ? '回転で すれすれ' : 'すれすれ'); if (e.n > 1) h('b', 'n', g, '×' + e.n); h('em', 'n', g, '+' + comma(e.pts)); root.setTimeout(function () { if (gz === g) near(null); }, 1000); }
     H.toast = function (t, s) { put(ms, t); ms.classList.remove('off'); root.clearTimeout(ms._h); ms._h = root.setTimeout(function () { ms.classList.add('off'); }, (s || 1.6) * 1000); };
     H.warn = function (a, b) { put(wnS, b ? a + '　' + b : a); wn.classList.add('no'); void wn.offsetWidth; wn.classList.remove('no'); root.clearTimeout(wn._h); wn._h = root.setTimeout(function () { wn.classList.add('no'); }, 3000); };
     var WHO = { saki: '咲', hina: 'ひなた' }, ACT = { 1: '盾に光を送る巡洋艦を、しずめよう', 2: 'ゲリュオンの砲を、近くから撃とう', 3: '旗艦ケートスの盾を消して、炉を撃て' };
     H.event = function (e, S) {
-      var k = e.k; if (k === 'sunk' && e.by === 'al') H.pop('味方が ' + e.name + 'を撃沈', 0, 'h'); else if(k==='sunk'){
+      var k = e.k; if (k === 'say' && e.id === 'slowtip') { T.hintT = 10; kh._v = {}; } if (k === 'graze') near(e); else if (k === 'reel') { if (e.s > 0.7) { T.fT = 0.95; T.jo = 0.5; cls(st, 'jolt', false); void st.offsetWidth; cls(st, 'jolt', true); } } else if (k === 'sunk' && e.by === 'al') H.pop('味方が ' + e.name + 'を撃沈', 0, 'h'); else if (k === 'snap') H.pop('味方が 巡洋艦を撃沈', 0, 'h'); else if(k==='sunk'){
         var log=T.siege;
         if(log&&log.sim===S&&S.t-log.at<.38&&log.row.parentNode){
           log.pts+=e.pts;
@@ -181,21 +185,21 @@
     }
     H.close = function () { if (pn && pn.parentNode) pn.parentNode.removeChild(pn); pn = null; H.panel = null; };
     H.panelStep = function (dt) { if (H.panel) H.panel.step(dt); };
-    H.keys = function (p) { var g = h('div', 'hp2', p); [['move', '動く'], ['fire', '連射。遠方の艦に金色の照準で長距離射撃'], ['chg', 'ためて放つ。紅は対艦砲、蒼は最大6体を追尾'], ['roll', '回転。敵の弾をはじき返す'], ['boost', '加速（自由に飛ぶ所では、下といっしょで宙返り）'], ['brake', '減速（下といっしょで Uターン）'], ['swap', '紅と蒼の交代'], ['cross', '紅蒼交錯（ゲージがいっぱいのとき）'], ['kit', '修理（3 こまで持てる）'], ['pause', '一時停止']].forEach(function (q) { var a = h('div', '', g); h('kbd', '', a, I.cap(q[0])); h('div', '', g, q[1]); }); };
+    H.keys = function (p) { var g = h('div', 'hp2', p); [['move', '動く'], ['fire', '連射。遠方の艦に金色の照準で長距離射撃'], ['chg', 'ためて放つ。紅は対艦砲、蒼は最大6体を追尾'], ['roll', '回転。敵の弾をはじき返す'], ['boost', '加速（自由に飛ぶ所では、下といっしょで宙返り）'], ['brake', '減速（下といっしょで Uターン）'], ['swap', '紅と蒼の交代'], ['cross', '紅蒼交錯（ゲージがいっぱいのとき）'], ['kit', '修理（3 こまで持てる）'], ['pause', '一時停止']].forEach(function (q) { var a = h('div', '', g); h('kbd', '', a, I.cap(q[0])); h('div', '', g, q[1]); }); h('p', 'nt', p, '障害物に ぶつかると、のけぞって おそくなる。すれすれで よけるほど「いきおい」がたまり、船が速くなる'); };
 
     // ---- 分かれ道
     H.route = function (F, cb) {
       var n = F.run.frag.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0), ok = F.open();
       function card(id, c, q, lock) { return function (p) { var w = p._w || (p._w = h('div', 'cds', p)), b = h('button', 'cd' + (lock ? ' ng' : ''), w), s; b.style.setProperty('--cc', c); if (M.CARD && M.CARD[id]) b.style.backgroundImage = img(M.CARD[id]); s = h('div', 'q', b); h('b', '', s, q[0]); h('p', '', s, q[1]); var t = h('p', '', s); h('em', '', t, q[2]); if (lock) h('div', 'lk', b, lock); return b; }; }
-      return H.menu({ cls: 'lt', h2: '月への道', h1: 'どちらを行く？', row: 1, wait: 0.35, sel: ok ? 1 : 0, items: [{ el: card('belt', '#ff6a7c', ['紅い石の帯', '石のかたまりをぬけ、採掘の機械と戦う道。', '敵が多い・石を割って進む']), fn: function () { cb('belt'); } }, { el: card('light', '#5ab8ff', ['青い光の道', '小びんの砂がさす、光の流れにのる道。', '速い・輪をくぐって加速'], ok ? '' : '光のかけら 8 こで通れる（いま ' + n + ' こ）'), off: !ok, fn: function () { cb('light'); } }] });
+      return H.menu({ cls: 'lt', h2: '月への道', h1: 'どちらを行く？', row: 1, wait: 0.35, sel: ok ? 1 : 0, items: [{ el: card('belt', '#ff6a7c', ['紅い石の帯', '石のかたまりをぬけ、採掘の機械と戦う道。', '石が多い・撃って割って進む']), fn: function () { cb('belt'); } }, { el: card('light', '#5ab8ff', ['青い光の道', '小びんの砂がさす、光の流れにのる道。', '速い・輪をくぐって加速'], ok ? '' : '光のかけら 8 こで通れる（いま ' + n + ' こ）'), off: !ok, fn: function () { cb('light'); } }] });
     };
     // ---- 負けたとき
     H.lost = function (F, cb) { var l = M.LOST[(F.run.retry - 1) % M.LOST.length], w = M.WHO[l[0]], cp = F.node.id === 'fleet' ? F.run.cp : null; return H.menu({ h2: '区間 ' + (M.SECN[F.node.id].no || '脱出') + '　' + M.SECN[F.node.id].name, h1: '撃墜', wait: 0.7, body: function (p) { var d = h('div', 'lf', p), f = h('i', '', d); f.style.backgroundImage = img(M.FACE[l[0] + '_' + l[1]]); d.style.setProperty('--rc', w.c); h('p', '', d, l[2] + '\n' + l[3]); h('p', 'nt e', p, F.easeText()); }, items: (cp ? [{ t: 'この幕のはじめから', s: M.ACTN(cp.act) + '　' + M.ACTS[cp.act], fn: function () { cb('retry'); } }] : []).concat([{ t: 'この区間のはじめから', fn: function () { cb(cp ? 'first' : 'retry'); } }, { t: 'やめて REBELL へもどる', s: 'この区間は覚えておきます', fn: function () { cb('quit'); } }]) }); };
     // ---- 区間を抜けたとき
-    H.cleared = function (S, sec, cb) { var hr = S.shots ? Math.round(S.hits / S.shots * 100) : 0; return H.menu({ cls: 'lt', h2: sec.no ? '区間 ' + sec.no : '', h1: sec.name + '　突破', wait: 0.5, auto: 4.2, body: function (p) { h('p', 'nt', p, '得点 +' + comma(S.score) + '　　倒した数 ' + S.kills + '　　当たった割合 ' + Math.min(100, hr) + '%　　時間 ' + M.clock(S.t + (S.t0 || 0))); if (S.al) h('p', 'nt', p, 'しずめた艦 ' + S.sunk + '　　守った船 ' + S.alive() + ' / 6'); }, items: [{ t: '先へ', fn: cb }] }); };
+    H.cleared = function (S, sec, cb) { var hr = S.shots ? Math.round(S.hits / S.shots * 100) : 0; return H.menu({ cls: 'lt', h2: sec.no ? '区間 ' + sec.no : '', h1: sec.name + '　突破', wait: 0.5, auto: 4.2, body: function (p) { h('p', 'nt', p, '得点 +' + comma(S.score) + '　　倒した数 ' + S.kills + '　　当たった割合 ' + Math.min(100, hr) + '%　　時間 ' + M.clock(S.t + (S.t0 || 0))); if (S.mode === 'rail' && S.base > 0) h('p', 'nt', p, 'すれすれ ' + S.graze + ' 回　　ぶつかった ' + S.bump + ' 回'); if (S.al) h('p', 'nt', p, 'しずめた艦 ' + S.sunk + '　　守った船 ' + S.alive() + ' / 6'); }, items: [{ t: '先へ', fn: cb }] }); };
     // ---- 結果
     H.result = function (r, cb, emb) {
-      var rows = [['得点', comma(r.score)], ['光のかけら', r.frag + ' / 12'], ['助けた仲間', r.saved + ' / 4'], ['しずめた艦', r.sunk + ' 隻'], ['守った船', r.ally === null || r.ally === undefined ? '－' : r.ally + ' / 6'], ['まとめて倒した', r.multi + ' 回'], ['受けた傷', String(r.dmg)], ['やり直し', r.retry + ' 回'], ['時間', M.clock(r.time)], ['通った道', r.route === 'light' ? '青い光の道' : '紅い石の帯']];
+      var rows = [['得点', comma(r.score)], ['光のかけら', r.frag + ' / 12'], ['助けた仲間', r.saved + ' / 4'], ['しずめた艦', r.sunk + ' 隻'], ['守った船', r.ally === null || r.ally === undefined ? '－' : r.ally + ' / 6'], ['すれすれ', (r.graze || 0) + ' 回'], ['ぶつかった', (r.bump || 0) + ' 回'], ['受けた傷', String(r.dmg)], ['やり直し', r.retry + ' 回'], ['時間', M.clock(r.time)], ['通った道', r.route === 'light' ? '青い光の道' : '紅い石の帯']];
       return H.menu({ h2: '第5章　第6話　志布志', h1: '紅い月へ', wait: 1.2, body: function (p) { var d = h('div', 'rs', p), t = h('table', '', d), b = h('tbody', '', t); rows.forEach(function (q, i) { var tr = h('tr', '', b), a = h('td', '', tr, q[0]), c = h('td', 'n', tr, q[1]); a.style.animationDelay = c.style.animationDelay = 0.1 + i * 0.09 + 's'; }); var w = h('div', 'rw', d); h('div', 'rk n ' + r.rank, w, r.rank); h('p', 'nt', w, '評価 ' + r.point + ' 点'); }, items: [{ t: emb ? 'つぎへ' : 'もう一度 飛ぶ', fn: function () { cb('ok'); } }].concat(emb ? [] : [{ t: 'REBELL へ', fn: function () { cb('home'); } }]) });
     };
 

@@ -16,7 +16,7 @@
   if (tag('touch')) I.touchMode(true);
   var H = M.newHud(doc.getElementById('ui'), { input: I, sfx: function (n) { au('sfx', n); } });
   var F = M.newFlow({ met: MET, load: function () { return store(KEY); }, save: function (t) { store(KEY, t); } });
-  var mode = 'boot', S = null, acc = 0, last = 0, wait = 0, waitFn = null, jobs = [], jobN = 0, jobFn = null, fade = { v: 1, to: 1, sp: 2, c: [0, 0, 0] }, slow = 0, slowN = 0, bad = 0, sent = null, errs = [], view = 1;
+  var mode = 'boot', S = null, acc = 0, last = 0, wait = 0, waitFn = null, jobs = [], jobN = 0, jobFn = null, fade = { v: 1, to: 1, sp: 2, c: [0, 0, 0] }, slow = 0, slowN = 0, bad = 0, sent = null, errs = [], view = 1, still = 0;
   function post(ev, d) { var m = { type: TYPE, event: ev }, k; for (k in d || {}) m[k] = d[k]; if (EMB) { try { root.parent.postMessage(m, '*'); } catch (e) { } } return m; }
   function fadeTo(v, sec, c) { fade.to = v; fade.sp = 1 / Math.max(0.01, sec); if (c) fade.c = c; }
   function after(sec, fn) { wait = sec; waitFn = fn; }
@@ -77,10 +77,10 @@
   function setMute(b, tell) { au('mute', b); H.toast(b ? '音：オフ' : '音：オン'); if (tell) post('mute', { muted: b }); }
 
   // ---------------------------------------------------------------- 毎コマ
-  function song(S) { return S.id === 'fleet' && S.act > 1 ? 'fleet' + S.act : { bay: 'bay', fleet: 'fleet', belt: 'belt', light: 'light', valley: 'fort', core: 'core', escape: 'escape' }[S.id]; }      // ② は、幕ごとに曲がかわる
-  function events() { var i, e; for (i = 0; i < S.ev.length; i++) { e = S.ev[i]; if (e.k === 'act' && mode === 'play') { if (e.n > 1) F.mark(S); au('music', song(S)); } W.event(e, S); if (mode === 'play' || mode === 'fall') H.event(e, S); au('event', e, S); } S.ev.length = 0; }
+  function song(S) { return S.id === 'fleet' && S.act > 1 ? 'fleet' + S.act : { bay: 'bay', run: 'run', fleet: S.solo ? 'fleet3' : 'fleet', belt: 'belt', light: 'light', valley: 'fort', core: 'core', escape: 'escape' }[S.id]; }      // ② は、幕ごとに曲がかわる
+  function events() { var i, e; for (i = 0; i < S.ev.length; i++) { e = S.ev[i]; if (e.k === 'act' && mode === 'play') { if (e.n > 1) F.mark(S); au('music', song(S)); } if (e.k === 'reel' && e.s > 0.7 && mode === 'play') still = 0.055; W.event(e, S); if (mode === 'play' || mode === 'fall') H.event(e, S); au('event', e, S); } S.ev.length = 0; }
   function sim(dt) {
-    acc += dt; var n = 0; while (acc >= STEP - 1e-6 && n < 5) {
+    if (still > 0) { still -= dt; return; } acc += dt; var n = 0; while (acc >= STEP - 1e-6 && n < 5) {
       acc -= STEP; n++; if (mode === 'play') { var q = M.pilot ? M.pilot(S) : I.play(); H.used(q); S.step(q); if (S.over) { events(); over(); return; } } else if (S.scene || S.camStep) { if (S.camStep && S.id === 'core') S.camStep(STEP); else S.step({}); }
     } if (n >= 5) acc = 0;
   }

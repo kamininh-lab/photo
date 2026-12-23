@@ -124,7 +124,7 @@
       d.foe = S.add('fighter', { ghost: 1, keep: 1, hp: 5, duel: 1, fly: function (e) { if (d.end && d.help && d.fish.dead) { e.x += e.f[0] * 80 * DT; e.y += 26 * DT; e.z += e.f[2] * 80 * DT; if (d.end > 3.4) e.gone = true; return; } pose(e, d, d.a - (d.help ? lag * d.w : -lag * d.w), tmp); if (d.help && R() < 0.05) S.emit('eshot', { x: e.x, y: e.y, z: e.z, w: 'fake', to: d.fish }); } }); d.foe.d = d; pose(d.fish, d, d.a, tmp); pose(d.foe, d, d.a - (d.help ? lag * d.w : -lag * d.w), tmp); d.tmp = tmp; S.duel.push(d); S.fish.push(d.fish);
     }
     function duels() {
-      nx -= DT; if (S.t > 11 && !S.lockCtl && nx <= 0 && S.duel.length < [0, 4, 4, 6][S.act]) { nx = 3.6; spawn(); }
+      nx -= DT; if (S.t > 11 && !S.lockCtl && nx <= 0 && S.duel.length < (S.solo ? 3 : [0, 4, 4, 6][S.act])) { nx = 3.6; spawn(); }
       S.duel = S.duel.filter(function (d) {
         d.t += DT; if (!d.fish.dead && !d.home) { d.a += d.w * 60 / d.r * DT; pose(d.fish, d, d.a, d.tmp); if (!d.help && !d.foe.dead && R() < 0.05) S.emit('salvo', { a: [d.fish.x, d.fish.y, d.fish.z], b: [d.foe.x, d.foe.y, d.foe.z], small: 1 }); }
         if (d.end) { d.end += DT; if (d.end > 3.5 || d.foe.gone) { d.fish.gone = 1; return false; } if (!d.fish.dead) { d.home = 1; var f = d.fish; f.x += f.f[0] * 90 * DT; f.y += 34 * DT; f.z += f.f[2] * 90 * DT; f.pitch = damp(f.pitch, -0.5, 3, DT); f.roll = damp(f.roll, 0, 3, DT); } return true; }
@@ -155,13 +155,13 @@
       if (S.guard) { idle = 0; guard(); return; } var sk = S.wm1('saki'); if (sk && sk.ch) { idle = 0; return; } idle += DT; if (idle < 6) return;
       plan[S.act].some(function (q, j) {
         var key = S.act + '.' + j; if (did[key] || S.actT < q[0]) return false; did[key] = 1; if (q[1] === 'saki') { if (saved()) return false; saki = 1; S.rescue('saki', { n: 2, T: 20 }); return true; }
-        var b = null, bd = 1e9; S.al.forEach(function (w) { if (w.dead) return; var d = Math.hypot(w.x - P.x - P.f[0] * 160, w.y - P.y, w.z - P.z - P.f[2] * 160); if (d < bd) { bd = d; b = w; } }); if (b) S.threat(b.i, { n: S.act === 3 ? 4 : 3 }); return true;
+        var b = null, bd = 1e9; S.al.forEach(function (w) { if (w.dead) return; var d = Math.hypot(w.x - P.x - P.f[0] * 160, w.y - P.y, w.z - P.z - P.f[2] * 160); if (d < bd) { bd = d; b = w; } }); if (b) S.threat(b.i, { n: S.act === 3 && !S.solo ? 4 : 3 }); return true;
       });
     };
   }
 
   M.war2 = function (S, o, W) {
-    var P = S.P, B = W.B, base = S.upd, rel = [], half = 0, gap = 0, end = 0, auto = 0;
+    var P = S.P, B = W.B, base = S.upd, rel = [], half = 0, gap = 0, end = 0, auto = 0;      // いまの ② は、はじめから旗艦との短い戦い（first）。三つの幕は、前の版の区切りの記録からつづけられるように残してある（o.cp。検査では o.acts）
     S.act = 1; S.actT = 0; S.t0 = 0; S.war = 0.3; S.aid = 1; S.waveN = 4;
     S.warAdd = function (d) { S.war = clamp(S.war + d, 0, 1); S.aid = Math.min(3, Math.floor(S.war * 4 + 1e-9)); };
 
@@ -174,7 +174,7 @@
     };
     //      旗艦がしずんだあとの見せ場（S.calm）では、灯の消えた艦を、うしろに置いてきている（月の前に、かぶらないように）
     function inbound(ships) { ships.forEach(function (e) { if (e.dead) return; if (S.calm) { e.p = V.mad(e.p, [0, 0, 1], -4000); e.z = e.p[2]; return; } if (e.inT === undefined) return; var k = 1 - clamp((S.t - e.inT) / 8, 0, 1); if (!k) { e.inT = undefined; return; } e.p = V.mad(e.p, e.b.f, -1100 * k * k); e.x = e.p[0]; e.y = e.p[1]; e.z = e.p[2]; }); }
-    S.onArmada = function (ships) { var form = S.form; S.form = function () { form(); inbound(ships); }; ships.forEach(function (e) { e.hp0 = e.mhp; }); rel = [0, 1, 10, 11, 9, 8, 7, 6].map(function (j, i) { var e = ships[j * 4]; e.relay = 1; e.half = i >> 2; return e; }); if (o.cp) back(o.cp); };
+    S.onArmada = function (ships) { var form = S.form; S.form = function () { form(); inbound(ships); }; ships.forEach(function (e) { e.hp0 = e.mhp; }); rel = [0, 1, 10, 11, 9, 8, 7, 6].map(function (j, i) { var e = ships[j * 4]; e.relay = 1; e.half = i >> 2; return e; }); if (o.cp) back(o.cp); else if (!o.acts) first(); };
     S.relLeft = function () { return rel.filter(function (e) { return !e.dead; }).length; };
     S.onSink = function (e, by) { S.warAdd(e.relay ? 0.02 : by === 'al' ? 0.003 : 0.006); if (e.relay && S.act === 1) S.emit('relay', { n: S.relLeft(), x: e.x, y: e.y, z: e.z }); };
     function wave(h) { return rel.filter(function (e) { return e.half === h && !e.dead; }); }
@@ -208,7 +208,7 @@
     // ---- 敵の艦隊の砲撃: 正面 ±32° の遠い艦だけ（それより横だと、曲がっても光をよこ切ってしまう）。3 回に 1 回は誘導弾 3 発。now = 1 なら、すぐに太い光（検査用）
     var ft = 0, fk = 0;
     S.farFire = function (now) {
-      var a = [], i, k; ft = 5.5 + S.losses * 1.2 + (S.act === 2 ? 4 : 0); if (!S.armada) return null;
+      var a = [], i, k; ft = 5.5 + S.losses * 1.2 + (S.act === 2 ? 4 : S.solo ? 1.5 : 0); if (!S.armada) return null;
       for (i = 0; i < S.armada.length; i++) { var e = S.armada[i]; if (e.dead) continue; var d = V.norm([e.x - P.x, e.y - P.y, e.z - P.z]), c = V.dot(d, P.b.f), ok = c > 0.85 && c < 0.992; for (k = 1; ok && k < 9; k++) if (S.solid(P.x + d[0] * k * 55, P.y + d[1] * k * 55, P.z + d[2] * k * 55, 5)) ok = false; if (ok) a.push([c * 2.2 + (e.wing ? 0 : 0.1) + S.rnd() * 0.12, e, d]); }
       if (!a.length) { ft = 1; return null; } a.sort(function (p, q) { return q[0] - p[0]; }); var s = a[0][1], f = a[0][2]; fk++;
       if (!now && fk % 3 === 0) { var o = V.mad([P.x, P.y, P.z], f, 330), b = M.look(f); for (i = 0; i < 3; i++) { var x = i - 1, y = i === 1 ? 1 : -0.6; S.add('missile', { x: o[0] + b.r[0] * x * 16, y: o[1] + y * 10, z: o[2] + b.r[2] * x * 16, vx: b.r[0] * x * 30 - f[0] * 60, vy: y * 22, vz: b.r[2] * x * 30 - f[2] * 60, from: 'far' }); } S.emit('eshot', { x: o[0], y: o[1], z: o[2], w: 'mis', far: 1 }); if (!S.flags.fm) { S.flags.fm = 1; S.say('farmis'); } return s; }
@@ -227,12 +227,15 @@
         S.en.forEach(function (e) { if (!e.boss && !e.part && e.k !== 'escort' && !e.tag && !e.duel) e.gone = true; });
         pose(g * 150, 110, -430, g * 0.1); geryon(S, g, function () { S.actTo(3); }); S.cut('arrive', S.losses ? 1.6 : 3.8, function () { S.say('ger2'); }); S.say('ger1');
       },
-      3: function (again) { S.free = wide; S.fill([0, 1, 10, 11], 4.4, again); S.after(3.4, function () { S.volley(2); }); S.say('all1'); S.after(4.6, function () { S.say('fleet2'); }); S.slots(3, 1); S.waveN = 4; S.waveT = 8; S.hl = null; pose(0, 104, -520, 0); B.hush = 0; B.gens.forEach(function (g) { if (!g.dead) { g.on = true; g.nolock = 0; } }); }
+      3: function (again) { S.free = wide; S.fill([0, 1, 10, 11], 4.4, again); S.after(3.4, function () { S.volley(2); }); S.say('all1'); S.after(4.6, function () { S.say('fleet2'); }); S.slots(3, 1); S.waveN = 4; S.waveT = 8; S.hl = null; pose(0, 104, -520, 0); aim(); }
     };
     S.actTo = function (n, again) {
       if (S.over || n <= S.act) return; S.act = n; S.actT = 0; if (!again) { P.hp = Math.min(100, P.hp + 60); P.kits = Math.min(3, P.kits + 1); } P.heal = 1; S.flags.low = 0; S.es.length = 0; S.bm.length = 0;
       S.emit('act', { n: n, name: M.ACTS[n] }); enter[n](again);
     };
+    // ---- いまの ②: はじめから旗艦との戦い。船団が左右から前へ出て、すぐに一斉射撃。敵は少なめで、幕の知らせと区切りは出さない
+    function first() { rel.forEach(function (e) { e.relay = 0; }); rel = []; half = 3; S.solo = 1; S.war = 0.5; S.warAdd(0); S.act = 3; S.waveN = 2; S.waveT = 15; S.slots(3, 1); pose(0, 104, -520, 0); aim(); S.after(4.6, function () { S.say('all1'); S.volley(2); }); S.after(9.4, function () { S.say('fleet2'); }); }
+    function aim() { B.hush = 0; B.gens.forEach(function (g) { if (!g.dead) { g.on = true; g.nolock = 0; } }); }
     // ---- 終わり: 旗艦がしずんだあと、白帆の船が左右にならんで、汽笛を鳴らしながら月へ向かう
     S.sail = function (fn) {
       if (S.over) return; S.calm = 1; S.guard = null; S.duel.forEach(function (d) { d.foe.gone = true; }); S.duel = []; S.fish = []; S.en.forEach(function (e) { if (!e.boss) e.gone = true; }); S.ps.length = 0; if (S.form) S.form();
@@ -248,7 +251,7 @@
       c.down.forEach(function (n) { var e = S.armada[n]; e.dead = true; e.on = false; e.hp = 0; e.blown = true; e.down = -99; e.dz = e.z; }); var keep = 0; S.al.forEach(function (w, i) { if (c.al[i]) keep++; }); S.al.forEach(function (w, i) { if (!c.al[i] && keep >= 2) { w.dead = true; w.down = -99; w.y = -900; } });
       W.esc.forEach(function (e, i) { if (!c.esc[i]) { e.dead = e.gone = true; e.on = false; } }); P.ch = c.ch; P.kits = Math.min(3, Math.max(c.kits, o.losses ? 2 : 1)); P.cross = c.cross; if (c.saki) { S.sakiDone(1); if (c.saki === 2) S.wm = S.wm.filter(function (w) { return w.who !== 'saki'; }); } B.mute = 1; S.back = 1; half = 3; S.actTo(c.act, 1);
     }
-    if (!o.cp) { S.say('fleet1'); S.after(3, function () { S.say('ally1'); }); S.after(20.5, function () { S.say('ally2'); }); }
+    if (!o.cp) S.say('fleet1'); if (o.acts) { S.after(3, function () { S.say('ally1'); }); S.after(20.5, function () { S.say('ally2'); }); }
     B.hush = 1; B.gens.forEach(function (g) { g.on = false; g.nolock = 1; });      // 第三幕まで、盾の装置には当たらない（弾は、はじかれる）
     var hard = S.solid; S.solid = function (x, y, z, r) { var h = hard(x, y, z, r); if (h || !S.hl) return h; for (var i = 0; i < S.hl.length; i++) { h = S.hl[i].solid(x, y, z, r); if (h) return h; } return null; };
     var shotHit = S.solidShot; S.solidShot = function (x, y, z) { return shotHit(x, y, z) || !!(S.hl && S.hl.some(function (H) { return H.solid(x, y, z, 0.2); })); };

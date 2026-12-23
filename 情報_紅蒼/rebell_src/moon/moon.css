@@ -39,8 +39,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;pointe
 .cxb{left:6.25em;top:5.5em;width:9.2em;height:.42em}
 .cxb i{background:linear-gradient(90deg,#ff5470,#c78aff 50%,#4fb4ff)}
 .cxb.ok{box-shadow:0 0 .8em #d79bff,0 0 0 1px #fff}
+.flb{left:6em;top:6.98em;width:9.2em;height:.42em}
+.flb i{background:linear-gradient(90deg,#2fd9b8,#c4fff4)}
+.flb.max{box-shadow:0 0 .8em #7ffbe8,0 0 0 1px #fff}
+.st.jolt{animation:jolt .5s both}
 .st .lb{position:absolute;font-size:.74em;letter-spacing:.08em;color:var(--dim);white-space:nowrap;text-shadow:0 1px 2px #000}
 .lb.b1{left:21.8em;top:5.2em}.lb.b2{left:21.4em;top:7.2em}
+.lb.b3{left:20.8em;top:9.4em}.lb.b3.ng{color:#ff8a8a}
 .lb kbd{margin-left:.5em}
 .lb.ok{color:#fff}
 .kt{position:absolute;left:19.6em;top:3.56em;font-size:1em;display:flex;gap:.28em;align-items:center}
@@ -64,6 +69,16 @@ kbd{display:inline-block;white-space:nowrap;min-width:1.7em;padding:.05em .4em;f
 .pp p.f{color:#9fdcff}.pp p.h{color:var(--gr)}
 .ch{position:absolute;left:50%;top:67%;transform:translateX(-50%);font-size:1.1em;color:var(--g);text-shadow:0 0 .5em #000,0 1px 2px #000;transition:opacity .25s;white-space:nowrap}
 .ch b{font-size:1.9em;margin-right:.12em}
+.gz{position:absolute;left:calc(50% + 4.6em);top:71%;white-space:nowrap;color:#9ff6ff;font-weight:700;letter-spacing:.06em;text-shadow:0 0 .5em #000,0 1px 2px #000;animation:gz 1s both}
+.gz.l{left:auto;right:calc(50% + 4.6em)}
+.gz b{font-size:1.5em;margin-left:.3em;color:#fff}
+.gz em{font-size:1.05em;margin-left:.5em;color:var(--g)}
+.gz.rl{color:#e3b8ff}
+/* 指の画面とたて長の画面: 船のすぐ下のまん中へ（右はボタン、左は指の輪。横へ出すと、はみ出す） */
+.touch .gz,.touch .gz.l{left:0;right:0;text-align:center}
+.touch .gz span{font-size:.86em}.touch .gz b{font-size:1.25em}.touch .gz em{font-size:.9em}
+@media (max-aspect-ratio:1/1){.gz,.gz.l{left:0;right:0;text-align:center}.touch .gz{top:60.5%}}
+@media (min-aspect-ratio:1/1) and (max-height:420px){.touch .gz,.touch .gz.l{right:16%}}
 
 .bs{position:absolute;left:29em;right:21em;top:1.15em;max-width:36em;margin:0 auto;transition:opacity .4s}
 .bs .nm{display:flex;align-items:baseline;gap:.7em;font-size:1.22em;letter-spacing:.1em;text-shadow:0 0 .5em #000,0 1px 2px #000}
@@ -207,6 +222,7 @@ kbd{display:inline-block;white-space:nowrap;min-width:1.7em;padding:.05em .4em;f
 .rs{display:flex;gap:3.4em;align-items:center}
 .rs .rw{display:flex;flex-direction:column;align-items:center;gap:.5em}
 .touch.slim .rs td{padding:.15em .3em}
+.slim .rs .nt{font-size:1.16em}
 .rs .rk{font-size:10.5em;line-height:1;font-weight:700;width:1em;text-align:center;animation:rk .5s .7s both}
 .rs .rk.S{color:#ffe27a;text-shadow:0 0 .18em #ffb000,0 0 .5em #ff7a00}.rs .rk.A{color:#ff8a98;text-shadow:0 0 .2em #ff3050}.rs .rk.B{color:#8fd0ff;text-shadow:0 0 .2em #2f8cff}.rs .rk.C{color:#a8ffcf;text-shadow:0 0 .2em #28c070}.rs .rk.D{color:#c8cede}
 .rs table{border-collapse:collapse;font-size:1.16em}
@@ -230,6 +246,8 @@ kbd{display:inline-block;white-space:nowrap;min-width:1.7em;padding:.05em .4em;f
 @keyframes wv{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
 @keyframes nx{from{opacity:.4}to{opacity:1}}
 @keyframes fd{from{opacity:0}to{opacity:1}}
+@keyframes gz{0%{opacity:0;transform:scale(1.5)}12%{opacity:1;transform:none}70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.7em)}}
+@keyframes jolt{0%{transform:none}10%{transform:translate(.7em,-.45em) rotate(1.5deg)}26%{transform:translate(-.55em,.38em) rotate(-1.2deg)}46%{transform:translate(.36em,-.2em) rotate(.7deg)}70%{transform:translate(-.16em,.1em)}100%{transform:none}}
 @keyframes pop{0%{opacity:0;transform:translateX(2em)}9%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateY(-.6em)}}
 @keyframes ttA{0%{opacity:0;transform:translateY(.7em)}16%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 @keyframes ttB{0%{opacity:0;clip-path:inset(0 50% 0 50%)}14%{opacity:1;clip-path:inset(0 0 0 0)}82%{opacity:1;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 0)}}

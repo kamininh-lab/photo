@@ -38,14 +38,35 @@
     var o = H.pos(), b = H.b, s = H.s, u = H.dt, L = K.len * s, t = Math.max(0, u - 0.9), i, a, near = ss(L * 0.35, L * 1.3, V.dist(o, W.C.p)), way = H.gap !== undefined, end = way || H.id === 'cruiser' ? 1 : 1 - ss(H.T - 1.0, H.T - 0.2, u);
     if (t <= 0) { G.put(mesh(H.mesh), b, o, s, { e: 1 - u, h: 0.17 * ss(0, 0.9, u) }); K.eng.forEach(function (e) { plume(o, b, e[0], e[1], e[2], s, K.L * s * (1 - u), K.ew * s, ORG, 0.85 * (1 - u)); }); }
     else [1, -1].forEach(function (d) {
-      var sep = way ? H.gap + t : t * 5 + t * t * 4, q = M.loc(b, o, d * t * 1.4, way ? d * t * 1.2 : d * t * 3 - t * t * 1.4, d * sep), n = M.turnB(b, d * t * (way ? 0.05 : 0.1), -d * t * (way ? 0.04 : 0.09), d * t * (way ? 0.08 : 0.15)), c = M.loc(n, q, 0, 0, d * 2); if (end < 0.02) return;
-      G.put(mesh(d > 0 ? K.f : K.b), n, q, s * end, { e: Math.max(0.08, 0.7 - u * 0.4), h: 0.05 + 0.17 * ss(0.3, 2.2, u) }); glow(c, K.w * s * (1.5 + 0.2 * Math.sin(W.t * 23 + d)) * end, FIRE, 0.75 * end * near); smoke(c, V.mad([0, L * 0.35, 0], b.f, -d * L * 0.35), K.w * 0.6 * s, 5, end * near, d > 0 ? 0.2 : 0.7);
+      var sep = way ? H.gap + t : t * 5 + t * t * 4, q = M.loc(b, o, d * t * 1.4, way ? d * t * 1.2 : d * t * 3 - t * t * 1.4, d * sep), n = M.turnB(b, d * t * (way ? 0.05 : 0.1) * (H.sw || 1), -d * t * (way ? 0.04 : 0.09), d * t * (way ? 0.08 : 0.15)), c = M.loc(n, q, 0, 0, d * 2); if (end < 0.02) return;
+      G.put(mesh(d > 0 ? K.f : K.b), n, q, s * end, { e: Math.max(0.08, 0.7 - u * 0.4), h: (0.05 + 0.17 * ss(0.3, 2.2, u)) * (H.hk || 1) }); glow(c, K.w * s * (1.5 + 0.2 * Math.sin(W.t * 23 + d)) * end, FIRE, 0.75 * end * near); smoke(c, V.mad([0, L * 0.35, 0], b.f, -d * L * 0.35), K.w * 0.6 * s, 5, end * near, d > 0 ? 0.2 : 0.7);
       for (i = 0; i < 4; i++) { a = (u * 0.8 + i * 0.27 + (d > 0 ? 0 : 0.13)) % 1; if (u < 3.2) burst(M.loc(n, q, Math.sin(i * 7 + d) * K.w * 0.5 * s, K.w * 0.35 * s, d * L * (0.15 + i * 0.2)), a, L * 0.16 * end * near, i + d * 3 + 9); }
     });
     for (i = 0; i < 9; i++) { a = (u - i * 0.1) / 0.8; if (a > 0 && a < 1) burst(M.loc(b, o, Math.sin(i * 7) * K.w * 0.5 * s, (i % 2 ? 0.7 : 0.1) * K.w * s, L * (-0.86 + i * 0.21)), a, L * (0.24 + 0.1 * hsh(i, 3)) * near, i + 3); }
     nova(o, u - 0.9, L * 0.62 * near, 21); if (!way) nova(M.loc(b, o, 0, 4, -L * 0.6), u - 1.7, L * 0.42 * near, 43); li.push({ x: o[0] - o[0] * 0.3, y: o[1] + K.w, z: o[2] - K.w * 1.6, r: L * 2.6, c: [1, 0.45, 0.14], k: 9 * (u < 0.9 ? u * 0.4 : Math.exp(-1.7 * (u - 0.9))) * near });
   }
   A.hulks.blockade = A.hulks.escort = ship;
+
+  // ================================================================ ② 砲火の道: 道のわきの景色の艦（船の届かない所にある）。描いたら true
+  //   遠いうちは軽い形。br = 船団の一斉射撃で折れた時刻、hot = 前からこわれている艦（切り口が赤い）
+  var GUNS = [[0, 55, 150, 0, 1], [0, 57, 40, 0, 1], [62, -8, 100, 0.94, 0.34], [-62, -8, 100, -0.94, 0.34], [66, -8, -96, 0.94, 0.34], [-66, -8, -96, -0.94, 0.34]];
+  A.fn.scene = function (S, q, li) {
+    if (S.id !== 'run') return false; var dz = q.z - S.z, end = S.cave[1]; if (S.inside() && q.z > end + 60 && end - S.z > 900) return true;      // 船倉の中では、出口が見えるまで外を描かない
+    var K = KIND[q.m], o = [q.x, q.y, q.z], b = M.basis(q.yaw, q.pitch, q.roll), s = q.s, L = V.dist(o, W.C.p), i, a, p;
+    if (K) {
+      if (q.br !== undefined) { wreck(S, { pos: function () { return o; }, b: b, s: s, dt: S.t - q.br, T: 99, id: 'cruiser', mesh: q.m, sw: q.x > 0 ? -1 : 1, hk: 0.4 }, K, li); return true; }
+      var big = q.m === 'blockade', near = big ? 200 * s > L * 0.32 : L < 900, k = ss(2600, 2350, dz); if (k < 0.02) return true; G.put(mesh(near ? q.m : big ? 'farA' : 'farB'), b, o, s * k * (near || big ? 1 : 0.56), { e: 1 }); if (L < 1500) glow(M.loc(b, o, K.lamp[0] * s, K.lamp[1] * s, K.lamp[2] * s), K.w * 0.42 * s, FIRE, 0.45 + 0.35 * Math.sin(W.t * 5 + q.x));
+      if (L < 520) K.eng.forEach(function (e) { plume(o, b, e[0], e[1], e[2], s, K.L * s, K.ew * s, ORG, 0.8); }); return true;
+    }
+    if (q.m === 'gerF' || q.m === 'gerB') {
+      G.put(mesh(q.m), b, o, s, { e: 1 }); if (q.m === 'gerF' || dz > 1500) return true; GUNS.forEach(function (g, i) { p = M.loc(b, o, g[0] * s, g[1] * s, g[2] * s); A.fn.part(S, { b: b }, { nm: 'gun', x: p[0], y: p[1], z: p[2], n: [g[3], g[4]], seed: i / 7, on: true }, li); });
+      [44, -44].forEach(function (x) { plume(o, b, x, -16, -238, s, (96 + Math.sin(W.t * 11 + x) * 5) * s, 10.5 * s, ORG, 0.9); }); return true;
+    }
+    if (q.m === 'cetusH') { G.put(mesh(q.m), b, o, s, { e: 1 }); G.put(mesh('fxSph'), b, [o[0], o[1] + 6, o[2] + 4], [64, 62, 246], { c: [1, 0.55, 0.3], e: 0.21, f: 0, s: 26, w: 0.04 }); [-13, 0, 13].forEach(function (x, i) { plume(o, b, x, 2 - Math.abs(x) * 0.2, -216, 1, 46 + Math.sin(W.t * 9 + i) * 3, 7.4, ORG, 0.9); }); return true; }
+    if (q.hot && dz < 1500) { G.put(mesh(q.m), b, o, s, { e: 0.3, h: 0.05 }); glow(o, 17 * s, FIRE, 0.4 + 0.12 * Math.sin(W.t * 9 + q.z)); smoke(o, V.mad([0, 30 * s, 0], b.f, (q.m === 'bowWreck' ? -50 : 50) * s), 9 * s, 4, 0.8, (q.z * 0.37) % 1); return true; }
+    if (q.m === 'tunM' && dz < 1500) { G.put(mesh(q.m), b, o, s, { e: 1 }); for (i = 0; i < 7; i++) { a = i / 7 * PI * 2 + 0.3; p = [o[0] + Math.cos(a) * 40, o[1] + Math.sin(a) * 36, o[2] - 7 * b.f[2]]; glow(p, 7 + 2 * Math.sin(W.t * 13 + i * 2), FIRE, 0.55); if (i % 2) smoke(p, [Math.cos(a) * 14, 18 + Math.sin(a) * 8, -24 * b.f[2]], 5, 3, 0.7, i * 0.21); } if (dz > 0 && dz < 420) li.push({ x: 0, y: 1, z: q.z - 16, r: 90, c: ORG, k: 2 }); return true; }
+    return false;
+  };
 
   // ================================================================ ① 雲の原: 船の下に広がる雲。暗い底の上に、月の光を受けた明るい頭をのせて、もくもくした形にする
   function deck(S) {
@@ -89,7 +110,7 @@
   var D = W.raid = {
     start: function () { D.dk = 0; },
     sky: function (S) { deck(S); if (S.wreck) mark(S, S.wreck); },
-    draw: function (S, li) { var i; if (S.pals) for (i = 0; i < S.pals.length; i++) A.fn.ally(S, S.pals[i], li); fallen(S, li); if (S.id === 'light') sweeps(S); },
+    draw: function (S, li) { var i; if (S.pals && !S.inside()) for (i = 0; i < S.pals.length; i++) A.fn.ally(S, S.pals[i], li); fallen(S, li); if (S.id === 'light') sweeps(S); },
     event: function (e, S) {
       var k = e.k, i, a, v = S.v; if (k === 'cut') {      // 石をたち切る
         F.quake(0.7); F.glint(e.x, e.y, e.z, e.r * 5, WHITE, 0.4, 0); for (i = 0; i < 34; i++) { a = R.r(0, 6.283); F.spark(e.x + e.d[0] * R.r(-1, 1) * e.r, e.y + e.d[1] * R.r(-1, 1) * e.r, e.z + e.d[2] * R.r(-1, 1) * e.r, Math.cos(a) * R.r(14, 46), Math.sin(a) * R.r(14, 46), R.r(-20, 24), R.r(0.4, 0.9), 0.12, 3, 1.3, 0.4); } F.wave(e.x, e.y, e.z, e.r * 2.1, 0.32, [1.1, 0.5, 0.25], 0, 0.4);
