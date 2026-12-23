@@ -283,6 +283,7 @@
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
           else if (CS.id === 'yurigahama' && R.drawEnding4) { G.state = 'ending4'; G.stateT = 0; R.bgm('moon'); }      // 第4章の最後（百合ヶ浜）: 「第4章 完」の札 → 第4章のマップへ戻る（2026-12-13。第5章へは、外伝のマスの先から）
           else if (CS.id === 'shibushi' && R.drawEnding5) { G.state = 'ending5'; G.stateT = 0; R.bgm('moon'); }      // 第5章の最後（志布志）: 「第5章 完」の札 → 第5章のマップへ戻る（2026-12-23。第6章は、まだ無い）
+          else if (CS.gaiden5 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(4, R.mapGai(4)); }      // 第5章の外伝「月の裏側」（90_m_tsukiura.js。2026-12-24）: 外伝のマスへ戻る
           else if (CS.gaiden3 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(3, R.mapGai(3)); }      // 第4章の外伝「月が分かたれた夜」（86_twin.js。2026-12-13）: 外伝のマスへ戻る
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
           else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
@@ -316,9 +317,9 @@
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(3, R.mapNode(3, G.stageIdx), true); }
         break;
-      case 'ending5':      // 「第5章 完」（66_chapter_end.js の R.drawEnding5）。決定で、第5章のマップの志布志へ。その先の外伝のマスは準備中なので、自動では歩かない（外伝ができたら、第4章と同じく true にする）
+      case 'ending5':      // 「第5章 完」（66_chapter_end.js の R.drawEnding5）。決定で、第5章のマップの志布志へ。その先の外伝のマス（月の裏側。2026-12-24）への道が開く。外伝は自動では始まらない（第4章と同じ）
         G.t++; G.stateT++;
-        if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), false); }
+        if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), true); }
         break;
       case 'prologue5':      // 第5章のプロローグ（62_map.js の openMapCh が出す）。決定で飛ばせる。終わると第5章のマップへ（南の海から、佐多岬へ船で着く）
         G.t++; G.stateT++;

@@ -8543,7 +8543,7 @@ window.REBELL_TAMARIN = {
     } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
   };
   // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
-  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : S.shooter === 'shibushi' ? R.Shibushi : R.Shooter) || null; };      // 'shibushi' = 第5章 第6話 志布志（宇宙船の 3D シューティング。別のページ moon_flight.html。90_m_shibushi.js。2026-12-23）      // 'hana' = 第5章の寄り道「桜島桟橋」（花札。90_m_hana.js。2026-12-22）      // 'uchinoura' = 第5章 第5話 内之浦（1 対 1 の対決。90_launch.js。2026-12-20）      // 'kanoya' = 第5章 第4話 鹿屋（4 人のコマンドバトル。90_kanoya.js。2026-12-18）      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
+  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : S.shooter === 'shibushi' ? R.Shibushi : S.shooter === 'tsukiura' ? R.Tsukiura : R.Shooter) || null; };      // 'tsukiura' = 第5章の外伝「月の裏側」（帝国の月面基地の横スクロールアクション。別のページ moon_base.html。90_m_tsukiura.js。2026-12-24）      // 'shibushi' = 第5章 第6話 志布志（宇宙船の 3D シューティング。別のページ moon_flight.html。90_m_shibushi.js。2026-12-23）      // 'hana' = 第5章の寄り道「桜島桟橋」（花札。90_m_hana.js。2026-12-22）      // 'uchinoura' = 第5章 第5話 内之浦（1 対 1 の対決。90_launch.js。2026-12-20）      // 'kanoya' = 第5章 第4話 鹿屋（4 人のコマンドバトル。90_kanoya.js。2026-12-18）      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
   // 章の題を出して、ステージの曲を始める
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
@@ -16944,14 +16944,14 @@ window.REBELL_TAMARIN = {
       //   道のりは、南の海（与論・奄美からの船）から佐多岬へ → 半島の西の岸を北へ → 根占から雄川をさかのぼって滝 → 錦江湾ぞいに垂水 → 高隈山の南のすそを越えて鹿屋
       //     → 吾平・高山をへて内之浦 → 船で志布志湾を渡って志布志。道すじは私が決めた。make_world_map5.py の絵と合わせてある（スクリプトが PATH として印字する）。
       //   マスは、目印の絵（灯台・滝・滑走路・ロケット・港のクレーン）を隠さないよう、少しずらして置く。説明は、場所の紹介だけ（物語は書かない）。
-      //   外伝のマス（志布志湾の沖）は準備中（2026-12-07 の決まり「外伝のまだ無い章は、準備中のマス」）。
+      //   外伝のマス（志布志湾の沖）は、2026-12-24 から「月の裏側」（STAGES[30]。帝国の月面基地の横スクロールアクション。別のページ moon_base.html）。志布志をクリアすると開く。自動では始まらない。
       //   「第4章 完」のあとは第4章のマップへ戻り（ユーザーの答え）、第4章の外伝のマスで → を押すと、プロローグ（60_hud.js の PRO5）をはさんで、ここへ来る
       no: '第5章', name: 'OSUMI PENINSULA', art: 'REBELL_MAP5', free: false,
       PATH: [[172, 548], [182, 513], [191, 477], [201, 448], [215, 420], [247, 391], [267, 370], [278, 348], [289, 325], [310, 322], [331, 322], [317, 309], [312, 294],
         [323, 264], [323, 240], [315, 217], [305, 199], [292, 188], [271, 175], [250, 160], [232, 146], [224, 130], [226, 118], [252, 128], [280, 144], [311, 160],
         [344, 175], [372, 189], [396, 213], [418, 234], [456, 232], [494, 246], [528, 260], [555, 271], [577, 277], [605, 269], [630, 258], [639, 229], [635, 191],
         [624, 157], [612, 136], [595, 121]],
-      NODE: [2, 10, 22, 27, 34, 41], stages: [23, 24, 25, 26, 27, 29],      // 2026-12-23: 第6話 志布志（STAGES[29]。90_m_shibushi.js。紅い月へ行く 3D シューティング）で、6 マスとも遊べる（28 は寄り道の花札）。クリアすると「第5章 完」→ ここへ戻る。外伝は準備中。      // 2026-12-20: 第5話 内之浦（STAGES[27]。90_launch.js。1 対 1 の対決）。クリアすると、志布志への道が開く（志布志は準備中）。その前: 2026-12-18: 第4話 鹿屋（STAGES[26]。90_kanoya.js。4 人のコマンドバトル）。クリアすると、内之浦への道が開く（内之浦から先は準備中）。その前: 2026-12-17: 第3話 垂水（STAGES[25]。89_tarumi.js。海岸の高速レース）。クリアすると、鹿屋への道が開く（鹿屋から先は準備中）。その前: 2026-12-17: 第2話 雄川の滝（STAGES[24]。88_ogawa.js。急流くだり）。クリアすると、垂水への道が開く（垂水から先は準備中）
+      NODE: [2, 10, 22, 27, 34, 41], stages: [23, 24, 25, 26, 27, 29],      // 2026-12-23: 第6話 志布志（STAGES[29]。90_m_shibushi.js。紅い月へ行く 3D シューティング）で、6 マスとも遊べる（28 は寄り道の花札）。クリアすると「第5章 完」→ ここへ戻り、外伝のマス（GAI）への道が開く。      // 2026-12-20: 第5話 内之浦（STAGES[27]。90_launch.js。1 対 1 の対決）。クリアすると、志布志への道が開く（志布志は準備中）。その前: 2026-12-18: 第4話 鹿屋（STAGES[26]。90_kanoya.js。4 人のコマンドバトル）。クリアすると、内之浦への道が開く（内之浦から先は準備中）。その前: 2026-12-17: 第3話 垂水（STAGES[25]。89_tarumi.js。海岸の高速レース）。クリアすると、鹿屋への道が開く（鹿屋から先は準備中）。その前: 2026-12-17: 第2話 雄川の滝（STAGES[24]。88_ogawa.js。急流くだり）。クリアすると、垂水への道が開く（垂水から先は準備中）
       INFO: [
         { name: '佐多岬', dx: -112, dy: 14, title: '佐多岬', sub: 'CAPE SATA  -  SOUTHERN TIP OF KYUSHU', desc: ['九州本土の、いちばん南の岬。', '沖の小島に、白い灯台が立つ。'] },
         { name: '雄川の滝', dx: 0, dy: 76, title: '雄川の滝', sub: 'OGAWA FALLS', desc: ['深い谷の奥に落ちる滝。', '滝つぼは、エメラルド色にかがやく。'] },
@@ -16981,7 +16981,7 @@ window.REBELL_TAMARIN = {
         ['都井岬', 1700, 472, 20, '#a8cfe0'],
         ['種子島・屋久島へ', 600, 1058, 20, '#a8cfe0']
       ],
-      GAI: { path: [[632, 138], [672, 156], [715, 174]], stage: null, info: { name: '外伝', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY', desc: ['この章の外伝は、まだ準備中。'] } },      // 志布志の先、湾の沖の外伝のマス（準備中）
+      GAI: { path: [[632, 138], [672, 156], [715, 174]], stage: 30, info: { name: '外伝', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY', desc: ['紅い月の、いつも地球に背を向けている側。', '帝国の月面基地へ、二人だけで。何度でも遊べる。'] } },      // 志布志の先、湾の沖の外伝のマス（STAGES[30] 月の裏側。90_m_tsukiura.js。2026-12-24）
       // 2026-12-22「垂水のレースのステージが終わると、次のステージにつながるのと同時に、分岐で、おまけコースを追加してください」:
       //   垂水（3 つめのマス）から、桜島の南の海へ出る枝道（SIDE）。マスは 1 つ（寄り道「桜島桟橋」。花札のこいこい。STAGES[28]、90_m_hana.js）。
       //   垂水をクリアすると開く。物語の道すじの外なので、クリアしても次のマスは開かず、鹿屋へは垂水から今までどおり進める。
@@ -17448,12 +17448,16 @@ window.REBELL_TAMARIN = {
 //     rsv の 17 ビットは、ほかのステージの途中の進みを入れたくなったときに使える（長さは 28 文字のまま）。
 //   2026-12-23（第5章 第6話 志布志 = STAGES[29] を足したとき）: 版は 6 のまま。ステージ 30 個の枠が、これで ぜんぶ埋まった。次のステージを足す前に、版 7（最後の番号）へ上げて、枠と prog を広げること。
 //     志布志の途中の区間は、コードには入れない（moon_flight.html が、その端末の localStorage の rebell_moon1 に覚える）。
+//   2026-12-24（第5章の外伝「月の裏側」= STAGES[30] を足したとき）: 版は 6 のまま、ステージの枠を 36 に広げた。長い形（'6x'、28 文字）の空き 17 ビットのうち 16 ビットに、
+//     ステージ 30〜35 の 6 個のランクを 6 進数で詰める（rkC。6 の 6 乗 = 46656 < 2 の 16 乗）。のこりは 1 ビット（rsv）。
+//     長い形で作るのは、面の進みがあるときか、ステージ 30〜35 の評価が 1 つでもあるとき。どちらも無ければ、今までどおり 24 文字で、中身も 1 字も変わらない。
+//     前の版が作った長いコードは、この 16 ビットが 0 なので「評価なし」と読める。版 7（最後の番号）は、第6章のマップ（prog を広げるとき）のために残してある。
 //   2026-12-07: 読むときに頭の「RB」を消していたのを直した。第4章のマップの 5 つめのマス（百合ヶ浜）・Lv 17 以上だと、本物のコードが RB で始まり、
 //     2 文字消されて読めなかった（この端末の自動セーブも「つづきから」に出なかった）。コードの形は変えていない（今までのコードは、どれもそのまま読める）。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
-  var KEY = 'rebell_save_v1', VER = 6, NST = 30;
+  var KEY = 'rebell_save_v1', VER = 6, NST = 36;
   var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
   var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
   // 版ごとの形: ステージの数と、確認用のビット数。packed = ランクを 6 進数でまとめる（版 3 から）
@@ -17461,8 +17465,9 @@ window.REBELL_TAMARIN = {
   var FORM = { 1: { nst: 8, chk: 11, len: 14 }, 2: { nst: 9, chk: 8, len: 14 }, 3: { nst: 10, chk: 9, packs: [['rk', 0, 10, 26]], len: 14 }, 4: { nst: 15, chk: 6, packs: [['rk', 0, 15, 39]], len: 16, head: HEAD4 },
     5: { nst: 22, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 7, 19]], len: 20, head: HEAD4 },
     6: { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 24, head: HEAD4 },
-    '6x': { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 28, head: HEAD4, tail: [['seal', 3], ['rsv', 17]] } };      // '6x' = 版 6 の長い形（2026-12-14。ステージの途中の進みが入る。頭の版の番号は 6 のまま、長さで見分ける）      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
+    '6x': { nst: 36, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 28, head: HEAD4, tail: [['seal', 3], ['rkC', 16], ['rsv', 1]], more: [['rkC', 30, 6, 16]] } };      // more = うしろ（tail）に入っているランク（2026-12-24）      // '6x' = 版 6 の長い形（2026-12-14。ステージの途中の進みが入る。頭の版の番号は 6 のまま、長さで見分ける）      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
   function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packs) { FORM[v].packs.forEach(function (q) { F.push([q[0], q[3]]); }); return FORM[v].tail ? F.concat(FORM[v].tail) : F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
+  function packsOf(F) { return (F.packs || []).concat(F.more || []); }
   function pack(d, s, n) { var v = 0; for (var k = s + n - 1; k >= s; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
   function unpack(d, v, s, n) { for (var k = s; k < s + n; k++) { d['r' + k] = v % 6; v = Math.floor(v / 6); } }
 
@@ -17485,9 +17490,10 @@ window.REBELL_TAMARIN = {
     return h;
   }
   function encode(d) {
-    var key = d.seal > 0 ? '6x' : VER, bits = [], F = FORM[key];      // 面の進みがあるときだけ、長い形（28 文字）
+    var far = false, i; for (i = FORM[VER].nst; i < NST; i++) if (d['r' + i] > 0) far = true;      // ステージ 30〜35 の評価があるか（月の裏側。2026-12-24）
+    var key = d.seal > 0 || far ? '6x' : VER, bits = [], F = FORM[key];      // 面の進みか、ステージ 30〜35 の評価があるときだけ、長い形（28 文字）
     d.ver = VER; d.seal = d.seal > 0 ? Math.min(4, d.seal | 0) : 0; d.rsv = 0;
-    if (F.packs) F.packs.forEach(function (q) { d[q[0]] = pack(d, q[1], q[2]); });
+    packsOf(F).forEach(function (q) { d[q[0]] = pack(d, q[1], q[2]); });
     fields(key).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push(Math.floor(d[f[0]] / Math.pow(2, b)) % 2); });      // ランクの 39 ビットは 32 ビットをこえるので、>> を使わない
     var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
@@ -17511,7 +17517,7 @@ window.REBELL_TAMARIN = {
     var d = {}, pos = 0;
     fields(key).forEach(function (f) { var v = 0; for (var b = 0; b < f[1]; b++) v = v * 2 + body[pos++]; d[f[0]] = v; });
     if (F.tail) { if (d.seal > 4) d.seal = 0; delete d.rsv; }      // rsv は、いまは読まない（先の版が何か入れていても、進み具合はそのまま読める）
-    if (F.packs) F.packs.forEach(function (q) { unpack(d, d[q[0]], q[1], q[2]); delete d[q[0]]; });
+    packsOf(F).forEach(function (q) { unpack(d, d[q[0]], q[1], q[2]); delete d[q[0]]; });
     for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 古い版のコードには、あとから足したステージのランクが無い
     if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog >= 5 ? 1 : 0; d.ch4 = d.prog >= 6 ? 1 : 0; d.ch5 = d.prog >= 7 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に（ch4 = 第4章のマップにいた、ch5 = 第5章のマップにいた）
     else { d.ch3 = 0; d.ch4 = 0; d.ch5 = 0; }
@@ -17589,7 +17595,7 @@ window.REBELL_TAMARIN = {
       var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
       css(c, 'font:700 min(26px, 3.9vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
       panel.appendChild(c);
-      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコード」（せまい画面では「コード入力」）を押して、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みが入っているので、コードがいつもより 4 文字長くなっています）' : '');
+      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコード」（せまい画面では「コード入力」）を押して、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みか、第5章の外伝の評価が入っているので、コードがいつもより 4 文字長くなっています）' : '');
       css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
       var cp = button('コピーする', function () {
         var done = function () { cp.textContent = 'コピーしました'; };
@@ -56003,6 +56009,147 @@ RB.Shooter = {
 
 </script>
 <script>
+// ==== 90_m_tsukiura.js ====
+// 第5章の外伝「月の裏側」: 帝国の月面基地《コキュートス》の中を進む、横スクロールアクション。STAGES[30]。
+//   R.Tsukiura（50_game.js の R.shooterOf が S.shooter === 'tsukiura' で選ぶ）。
+//   2026-12-23 の要望: 第5章の外伝のマスから入る月のステージ。別の HTML ファイルにする。帝国の月面基地の中を進む横スクロールアクション。ボスは、帝国騎士になった四角。
+//   クリアしたあと、帝国の装置の誤作動で、紅と蒼が過去へ飛ぶ。
+//   ユーザーが選んだこと: 前へ進む＋寄り道（15〜20 分）/ 紅と蒼をその場で入れかえる / 第6話のあと、二人だけで別の基地へ / 四角のわけは言わない / 四角は光の中に消える / 着く先は帝国になる前の学園 / 再会は PV の動画。
+//   ゲームの中身は moon_base.html（index.html のとなり。rebell_src/moonbase/ の断片と本編のファイルを、tools/make_moonbase.py が 1 つに組む）。会話・場面・曲も、ぜんぶ そちらに入っている。
+//   ここは入口だけ（90_m_shibushi.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第5章のマップの外伝のマスへ。
+//   途中の進みは、moon_base.html がこの端末に覚える（localStorage の rebell_tsukiura1。つづきコードには入らない）。
+//   番号の決まり: STAGES[30] で固定（62_map.js の CH[4].GAI・セーブの r30）。ファイルの名前は 90_m_shibushi.js と 90_main.js のあいだ。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, I = R.input;
+  var W = 480, H = 270, PI2 = Math.PI * 2, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+  var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-tsukiura', PAGE = 'moon_base.html';
+  var IDX = R.STAGES.length;      // このステージの番号（30）
+  var Z = null, box = null, fr = null, btn = null, res = null;
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。基地のページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（mb.css）
+  var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
+  function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
+  function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }
+  function setMuted(b) { try { var A = window.REBELL_AUDIO; if (A && A.setMuted && A.isMuted() !== b) A.setMuted(b); } catch (e) { } }
+  function tell(msg) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(msg, '*'); } catch (e) { } }
+  function calm() { if (!btn) return; btn.textContent = BTN; btn.style.width = bw + 'px'; btn.style.padding = '0'; btn.style.opacity = '.7'; }
+  function tick() {
+    if (!Z) return;
+    Z.t++; if (Z.arm > 0 && --Z.arm === 0) calm();
+    var mu = muted(); if (mu !== Z.mute) { Z.mute = mu; tell({ type: TYPE, event: 'mute', muted: mu }); }      // 本体のほうで M をおした: 基地のページの音も合わせる
+  }
+  function open() {
+    close();
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#04040a;';
+    var f = fr = document.createElement('iframe'), tag = [];
+    if (I.touchOn) tag.push('touch');
+    if (muted()) tag.push('mute');
+    f.src = PAGE + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen; gamepad; autoplay'; f.setAttribute('allowfullscreen', '');
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#04040a;';
+    box.appendChild(f);
+    var b = btn = document.createElement('button');      // 基地のページが読めなかったときにも、もどれるように
+    var big = !!I.touchOn, bh = big ? 32 : 22;
+    bw = big ? 40 : 24;
+    b.type = 'button'; b.textContent = BTN; b.title = BTN_TITLE; b.setAttribute('aria-label', BTN_TITLE);
+    b.style.cssText = 'position:absolute;right:4px;bottom:4px;z-index:2;box-sizing:border-box;width:' + bw + 'px;height:' + bh + 'px;padding:0;font:' + (big ? 16 : 12) + 'px/' + (bh - 2) + 'px ' + FONT + ';text-align:center;white-space:nowrap;color:#dceaff;background:rgba(10,12,34,.8);border:1px solid #5a6a9a;border-radius:4px;cursor:pointer;opacity:.7;';
+    b.onclick = function () {
+      if (!Z) return;
+      if (Z.arm > 0) { quit(); return; }
+      Z.arm = ARM; b.textContent = BTN2; b.style.width = 'auto'; b.style.padding = '0 8px'; b.style.opacity = '1';
+      try { b.blur(); f.focus(); } catch (e) { }
+    };
+    box.appendChild(b);
+    document.body.appendChild(box);
+    try { f.focus(); } catch (e) { }
+  }
+  function quit() {      // 途中でやめる: 第5章のマップの外伝のマスへ（評価は付かない。途中の進みは、基地のページが覚えている）
+    if (!Z) return;
+    close(); Z = null; G.gaiFrom = null;
+    var ch = R.STAGES[IDX].ch - 1;
+    if (!(R.openMapCh && R.openMapCh(ch, R.mapNode ? R.mapNode(ch, IDX) : 0, false))) { G.state = 'title'; G.stateT = 0; }
+  }
+  function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }      // 数でないもの・負の数は 0
+  // 知らせの中身を整える（別のファイルなので、届いた値をそのまま信じない）。time = 秒、find = さがした割合（%）
+  function tidy(d) { return { rank: RANKS.indexOf(d.rank) >= 0 ? d.rank : 'D', time: num(d.time, 59999), dmg: num(d.dmg, 99999), retry: num(d.retry, 99), find: num(d.find, 100) }; }
+  function handle(d) {
+    if (!d || d.type !== TYPE || !Z || Z.done) return;
+    if (d.event === 'result') { if (R.mapRecord) R.mapRecord(IDX, tidy(d).rank); if (R.Save && R.Save.now) R.Save.now(); }      // 結果が決まった: 評価を すぐ覚える（このあと どの出方をしても残る）
+    else if (d.event === 'clear') { res = tidy(d); close(); Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm('clear'); }
+    else if (d.event === 'quit') quit();
+    else if (d.event === 'title') { if (R.toTitle) R.toTitle(); else quit(); }
+    else if (d.event === 'mute') { setMuted(!!d.muted); Z.mute = muted(); }      // 基地のページで M をおした: 本体の音も合わせる（送り返さない）
+  }
+  function onMsg(e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); }      // 自分で開いたページからの知らせだけ
+  window.addEventListener('message', onMsg);
+
+  function comma(v) { return String(v).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function clock(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function star(n) { var x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }
+
+  R.Tsukiura = {
+    on: function () { return !!Z && !!G.S && G.S.shooter === 'tsukiura'; },
+    start: function () {
+      Z = { t: 0, done: false, arm: 0, mute: muted() }; res = null;
+      G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+      G.state = 'shoot'; G.stateT = 0; R.bgm(null);      // 曲は、基地のページが鳴らす
+      open();
+    },
+    stop: function () { close(); Z = null; },
+    update: function () { G.t++; tick(); },
+    idle: function () { tick(); },
+    // iframe のうしろ（と、クリア画面のうしろ）に出る絵: 時の道。暗い中を、目もりのついた光の輪がいくつも回り、まん中の丸い窓に、昼の青い空と白い月が見える
+    draw: function (F, SCALE) {
+      var t = Z ? Z.t : 0, cx = W / 2, cy = 118, i, k, a, r, n, gr, u;
+      F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      gr = F.createRadialGradient(cx, cy, 10, cx, cy, 300); gr.addColorStop(0, '#27408a'); gr.addColorStop(0.3, '#1a1c50'); gr.addColorStop(0.7, '#0c0a26'); gr.addColorStop(1, '#05040e'); F.fillStyle = gr; F.fillRect(0, 0, W, H);
+      F.save(); F.globalCompositeOperation = 'lighter';
+      for (i = 0; i < 90; i++) {      // まん中から外へ流れる光のすじ
+        a = star(i) * PI2; u = (star(i + 90) + t * (0.0022 + star(i + 180) * 0.002)) % 1; r = 40 + u * u * 290; k = 4 + u * 26;
+        F.globalAlpha = Math.sin(u * Math.PI) * 0.5; F.strokeStyle = i % 5 === 0 ? '#ff9ac0' : i % 3 === 0 ? '#ffffff' : '#7ab8ff'; F.lineWidth = 0.5 + u * 0.9;
+        F.beginPath(); F.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.82); F.lineTo(cx + Math.cos(a) * (r + k), cy + Math.sin(a) * (r + k) * 0.82); F.stroke();
+      }
+      [[58, 60, 0.004, '#ffd89a'], [84, 48, -0.0028, '#8fd0ff'], [118, 72, 0.0019, '#ffa8c8'], [160, 60, -0.0013, '#a8b8ff']].forEach(function (q, j) {      // 目もりの輪
+        F.strokeStyle = q[3]; F.globalAlpha = 0.6 - j * 0.1; F.lineWidth = 1.1; F.beginPath(); F.ellipse(cx, cy, q[0], q[0] * 0.86, 0, t * q[2] * 3, t * q[2] * 3 + PI2 * 0.86); F.stroke();
+        F.lineWidth = 0.7; F.beginPath();
+        for (n = 0; n < q[1]; n++) { a = n / q[1] * PI2 + t * q[2]; k = n % 5 === 0 ? 6 : 3; F.moveTo(cx + Math.cos(a) * (q[0] - k), cy + Math.sin(a) * (q[0] - k) * 0.86); F.lineTo(cx + Math.cos(a) * (q[0] - 1), cy + Math.sin(a) * (q[0] - 1) * 0.86); }
+        F.stroke();
+      });
+      F.globalAlpha = 1; gr = F.createRadialGradient(cx, cy, 24, cx, cy, 72); gr.addColorStop(0, 'rgba(190,225,255,.75)'); gr.addColorStop(1, 'rgba(120,170,255,0)'); F.fillStyle = gr; F.fillRect(cx - 80, cy - 80, 160, 160);
+      F.restore();
+      F.save(); F.beginPath(); F.ellipse(cx, cy, 42, 38, 0, 0, PI2); F.clip();      // 丸い窓: 昼の空
+      gr = F.createLinearGradient(0, cy - 38, 0, cy + 38); gr.addColorStop(0, '#5fb2f2'); gr.addColorStop(1, '#d8f0ff'); F.fillStyle = gr; F.fillRect(cx - 44, cy - 40, 88, 80);
+      F.fillStyle = 'rgba(255,255,255,.72)'; F.beginPath(); F.arc(cx + 14, cy - 13, 7.5, 0, PI2); F.fill(); F.fillStyle = '#8fc8f4'; F.beginPath(); F.arc(cx + 17.4, cy - 15, 6.8, 0, PI2); F.fill();      // 昼の白い月
+      F.fillStyle = 'rgba(255,255,255,.9)'; for (i = 0; i < 9; i++) { u = ((star(i + 300) * 110 + t * 0.03) % 110) - 55; F.beginPath(); F.ellipse(cx + u, cy + 6 + star(i + 310) * 14, 9 + star(i + 320) * 8, 2.6 + star(i + 330) * 2, 0, 0, PI2); F.fill(); }
+      F.restore();
+      F.strokeStyle = 'rgba(255,255,255,.9)'; F.lineWidth = 1.4; F.beginPath(); F.ellipse(cx, cy, 42, 38, 0, 0, PI2); F.stroke();
+      F.setTransform(1, 0, 0, 1, 0, 0);
+    },
+    drawHud: function () { },
+    // クリア画面の評価。行は 時間・受けた傷・やり直し・さがした割合（◆ は目安）。評価（D〜S）は、基地のページが出したもの（mb_base.js の MB.grade）
+    grade: function () {
+      var r = res || { rank: 'D', time: 0, dmg: 0, retry: 0, find: 0 };
+      var rows = [
+        ['かかった時間', clock(r.time), !res ? 0 : r.time <= 1080 ? 3 : r.time <= 1500 ? 2 : r.time <= 2400 ? 1 : 0],
+        ['受けた傷', comma(r.dmg), !res ? 0 : r.dmg <= 200 ? 3 : r.dmg <= 500 ? 2 : r.dmg <= 1100 ? 1 : 0],
+        ['やり直し', r.retry + ' 回', !res ? 0 : r.retry === 0 ? 3 : r.retry <= 2 ? 2 : r.retry <= 5 ? 1 : 0],
+        ['さがした割合', r.find + ' %', r.find >= 90 ? 3 : r.find >= 60 ? 2 : r.find >= 30 ? 1 : 0]
+      ];
+      return { rows: rows, total: rows.reduce(function (a, q) { return a + q[2]; }, 0), rank: r.rank };
+    },
+    state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res, src: fr ? fr.src : null } : null; },
+    // 確認用: 終わりの知らせが来たことにする（o = { rank, time, dmg, retry, find }）
+    debugClear: function (o) { var d = { type: TYPE, event: 'clear', rank: 'A', time: 1085, dmg: 214, retry: 1, find: 78 }, k; for (k in (o || {})) d[k] = o[k]; handle(d); }
+  };
+
+  R.STAGES.push({
+    id: 'tsukiura', ch: 5, gaiden5: true, shooter: 'tsukiura', title: '外伝　月の裏側', sub: 'SIDE STORY  -  THE FAR SIDE OF THE MOON', bgm: 'moon', len: 480,
+    ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10]
+  });
+})();
+
+</script>
+<script>
 // ==== 90_main.js ====
 // 起動・メインループ・画面の合成
 (function () {
@@ -56289,6 +56436,7 @@ RB.Shooter = {
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
           else if (CS.id === 'yurigahama' && R.drawEnding4) { G.state = 'ending4'; G.stateT = 0; R.bgm('moon'); }      // 第4章の最後（百合ヶ浜）: 「第4章 完」の札 → 第4章のマップへ戻る（2026-12-13。第5章へは、外伝のマスの先から）
           else if (CS.id === 'shibushi' && R.drawEnding5) { G.state = 'ending5'; G.stateT = 0; R.bgm('moon'); }      // 第5章の最後（志布志）: 「第5章 完」の札 → 第5章のマップへ戻る（2026-12-23。第6章は、まだ無い）
+          else if (CS.gaiden5 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(4, R.mapGai(4)); }      // 第5章の外伝「月の裏側」（90_m_tsukiura.js。2026-12-24）: 外伝のマスへ戻る
           else if (CS.gaiden3 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(3, R.mapGai(3)); }      // 第4章の外伝「月が分かたれた夜」（86_twin.js。2026-12-13）: 外伝のマスへ戻る
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
           else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
@@ -56322,9 +56470,9 @@ RB.Shooter = {
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(3, R.mapNode(3, G.stageIdx), true); }
         break;
-      case 'ending5':      // 「第5章 完」（66_chapter_end.js の R.drawEnding5）。決定で、第5章のマップの志布志へ。その先の外伝のマスは準備中なので、自動では歩かない（外伝ができたら、第4章と同じく true にする）
+      case 'ending5':      // 「第5章 完」（66_chapter_end.js の R.drawEnding5）。決定で、第5章のマップの志布志へ。その先の外伝のマス（月の裏側。2026-12-24）への道が開く。外伝は自動では始まらない（第4章と同じ）
         G.t++; G.stateT++;
-        if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), false); }
+        if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), true); }
         break;
       case 'prologue5':      // 第5章のプロローグ（62_map.js の openMapCh が出す）。決定で飛ばせる。終わると第5章のマップへ（南の海から、佐多岬へ船で着く）
         G.t++; G.stateT++;

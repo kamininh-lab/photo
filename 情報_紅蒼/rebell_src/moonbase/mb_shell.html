@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>月の裏側 ― REBELL 第5章 外伝</title>
+<meta name="description" content="REBELL 紅蒼交錯 第5章の外伝。紅と蒼の二人で、帝国の月面基地へ忍びこむ横スクロールアクション。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/*MB_CSS*/
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="screen" width="1920" height="1080" tabindex="0" aria-label="REBELL 外伝 月の裏側"></canvas>
+  <div id="film" aria-hidden="true">
+    <div class="win"><video id="reunion" playsinline preload="none"></video></div>
+    <p id="sub"></p>
+    <button type="button" id="skip">とばす ▶▶</button>
+  </div>
+  <div id="touch">
+    <button data-act="left"  style="left:3%;  bottom:8%">◀</button>
+    <button data-act="right" style="left:17%; bottom:8%">▶</button>
+    <button data-act="down"  style="left:10%; bottom:8%">▼</button>
+    <button data-act="up"    style="left:10%; bottom:28%">▲</button>
+    <button data-act="attack"  style="right:15%; bottom:6%">攻撃</button>
+    <button data-act="jump"    style="right:3%;  bottom:16%">跳ぶ</button>
+    <button data-act="special" style="right:15%; bottom:26%">特技</button>
+    <button data-act="dash"    style="right:27%; bottom:14%">ダッシュ</button>
+    <button data-act="shot"    style="right:27%; bottom:34%">遠距離</button>
+    <button data-act="switch" class="sm" style="right:3%;  bottom:40%">交代</button>
+    <button data-act="cross"  class="sm" style="right:12%; bottom:46%">交錯</button>
+    <button data-act="potion" class="sm" style="left:3%;  bottom:46%">薬</button>
+    <button data-act="crystal" class="sm" style="left:12%; bottom:46%">晶</button>
+    <button data-act="pause"  class="sm">Ⅱ</button>
+  </div>
+  <div id="err"></div>
+</div>
+<!--MB_SCRIPTS-->
+</body>
+</html>

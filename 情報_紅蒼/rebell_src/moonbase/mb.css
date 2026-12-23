@@ -1,0 +1,50 @@
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #04040a; color: #fff; overflow: hidden; overscroll-behavior: none; touch-action: none;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+               font-family: "DotGothic16", "Yu Gothic", "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #wrap { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
+  @supports (height: 100dvh) { #wrap { width: min(100vw, calc(100dvh * 16 / 9)); } }
+  #screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #04040a; touch-action: none; outline: none; }
+  /* 指のボタン。本体（rebell_src/template.html）と同じ並び。▲ は「つかう」とジャンプ */
+  #touch { position: absolute; inset: 0; display: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #touch.on { display: block; }
+  #touch button { position: absolute; pointer-events: auto; touch-action: none; border: 2px solid rgba(255,255,255,.55);
+                  background: rgba(20,16,60,.45); color: #fff; font: bold 2.2vmin "DotGothic16", sans-serif; border-radius: 50%;
+                  width: 11vmin; height: 11vmin; padding: 0; white-space: nowrap; }
+  #touch button.act { background: rgba(255,79,176,.5); }
+  #touch button.sm { width: 8vmin; height: 8vmin; font-size: 1.7vmin; border-radius: 22%; }
+  #touch button.use { border-color: #ffe9a8; background: rgba(255,200,90,.6); }
+  #touch.quiet button:not([data-act="pause"]), #touch.none button { display: none; }
+  /* Ⅱ: 横長の画面では絵の右の外、たてに余る画面では絵の上の外、余りのない画面では、上の表示の字と字の間 */
+  #touch button[data-act="pause"] { left: 47.9%; top: 2%; }
+  @media (min-aspect-ratio: 2/1) { #touch button[data-act="pause"] { left: 101%; top: 3%; } }
+  @media (max-aspect-ratio: 7/5) { #touch button[data-act="pause"] { left: 90%; top: auto; bottom: 101%; } }
+  /* 正方形に近い画面（タブレット）: ボタンを少し小さくして、となりと重ならないように。たて長なら、横の間もあける */
+  @media (max-aspect-ratio: 31/20) { #touch button { width: 9vmin; height: 9vmin; font-size: 1.9vmin; } #touch button.sm { width: 7.4vmin; height: 7.4vmin; font-size: 1.6vmin; } }
+  @media (max-aspect-ratio: 1/1) { #touch button[data-act="down"], #touch button[data-act="up"] { left: 13% !important; } #touch button[data-act="right"], #touch button[data-act="crystal"] { left: 23% !important; } }
+  /* たてに持ったスマホ・タブレット: ボタンは、絵の下のあいた所へ（絵をかくさない）。大きさは、あいた所の高さ（--h）から決める。右下のすみは「×」のためにあける */
+  :root { --vh: 100vh; }
+  @supports (height: 100dvh) { :root { --vh: 100dvh; } }
+  @media (max-aspect-ratio: 17/20) {
+    #touch { --h: calc((var(--vh) - 56.25vw) / 2 - 2vw); --b: min(11vw, calc(var(--h) * .25)); --s: min(8vw, calc(var(--h) * .19)); --j: max(16%, 42px); inset: auto 0 auto 0; top: calc(100% + 2vw); height: var(--h); }
+    #touch button { width: var(--b); height: var(--b); font-size: calc(var(--b) * .2); } #touch button.sm { width: var(--s); height: var(--s); font-size: calc(var(--s) * .21); }
+    #touch button[data-act="pause"] { bottom: calc(100% + 59.25vw); }
+    #touch button[data-act="attack"] { bottom: 4% !important; } #touch button[data-act="special"] { bottom: calc(4% + var(--b) + 2vw) !important; } #touch button[data-act="cross"] { right: 16.5% !important; bottom: calc(4% + var(--b) * 2 + 4vw) !important; }
+    #touch button[data-act="dash"] { bottom: 14% !important; } #touch button[data-act="shot"] { bottom: calc(14% + var(--b) + 2vw) !important; }
+    #touch button[data-act="jump"] { bottom: var(--j) !important; } #touch button[data-act="switch"] { bottom: calc(var(--j) + var(--b) + 2vw) !important; }
+    #touch button[data-act="down"], #touch button[data-act="up"] { left: 15% !important; } #touch button[data-act="right"], #touch button[data-act="crystal"] { left: 27% !important; }
+    #touch button[data-act="up"] { bottom: calc(8% + var(--b) + 1vw) !important; } #touch button[data-act="potion"], #touch button[data-act="crystal"] { bottom: calc(8% + var(--b) + 4vw) !important; }
+  }
+  /* 再会の動画: 上下の黒い帯は、映画の形（2.39:1）。字幕は下の帯の上 */
+  #film { position: absolute; inset: 0; display: none; background: #000; overflow: hidden; }
+  #film.on { display: block; }
+  #film .win { position: absolute; left: 0; right: 0; top: 12.8%; bottom: 12.8%; overflow: hidden; background: #000; }
+  #film video { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 848 / 480; transform: translateY(-50%); display: block; opacity: 0; transition: opacity .5s; }
+  #film video.ok { opacity: 1; }
+  #film p { position: absolute; left: 0; right: 0; bottom: 3.4%; margin: 0; text-align: center; font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 700; font-size: calc(min(100vw, 100vh * 16 / 9) * .0225); line-height: 1.5; min-height: 1.5em;
+            color: #fff; text-shadow: 0 0 .5em currentColor; }
+  #film button { position: absolute; right: 2.2%; top: 2.6%; padding: .45em 1em; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; background: rgba(20,16,44,.7); color: #fff;
+                 font: 700 max(13px, calc(min(100vw, 100vh * 16 / 9) * .0125))/1.3 "DotGothic16", "Yu Gothic", "Meiryo", sans-serif; cursor: pointer; }
+  #film button:hover, #film button:focus-visible { background: rgba(214,40,140,.9); outline: none; }
+  #err { position: absolute; left: 1%; bottom: 1%; color: #ff8a8a; font: 11px monospace; white-space: pre-wrap; pointer-events: none; max-width: 60%; }
