@@ -5,10 +5,10 @@
 2026-12-17 の要望（原文）:「あと、ステージ１と２で出てくる騎士の顔グラフィックは、下記のものを作成して。
   "…\\art\\source\\帝国\\IMG_5606.PNG"  "…\\art\\source\\帝国\\帝国騎士_ドット絵と動作プレビュー"  "…\\art\\source\\帝国\\IMG_5605.PNG"」
 
-シート（art/source/帝国。もとの名前のまま）:
-  IMG_5605.PNG（2336x1752）… 敵顔グラフィック素材集［別鎧Ver.・帝国騎士］。8 枚の顔
+シート（2026-12-24 に名前を変えた。上の要望の IMG_5605 = 表情8枚、IMG_5606 = カットイン集）:
+  帝国騎士_別鎧_表情8枚.png（2336x1752）… 敵顔グラフィック素材集［別鎧Ver.・帝国騎士］。8 枚の顔
       1 通常・冷徹 / 2 威圧・睨み / 3 嘲笑・不敵 / 4 激昂・咆哮 / 5 呪刻解放・暴走 / 6 苦悶・被弾 / 7 沈黙・冷徹 / 8 兜損壊・決着
-  IMG_5606.PNG（2336x1752）… 敵カットイン素材集［別鎧Ver.］。4 枚（通常・威圧 / 脅迫・蔑視 / 激昂・戦意 / 攻撃カットイン）
+  帝国騎士_別鎧_カットイン集.png（2336x1752）… 敵カットイン素材集［別鎧Ver.］。4 枚（通常・威圧 / 脅迫・蔑視 / 激昂・戦意 / 攻撃カットイン）
   帝国騎士_ドット絵と動作プレビュー … 動くドット絵（96 コマ）。こちらは 2026-12-14 から 09_kknight_art.js（make_kknight.py）が読んでいて、
       佐多岬・雄川の滝の隊長と兵も、そのコマを使っている（87_sata_draw.js・88_ogawa_draw.js）。ここでは作らない。
 
@@ -20,9 +20,9 @@
 """
 import os, sys, io, base64
 from PIL import Image
+import art_find
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '帝国')
 OUT = os.path.join(HERE, 'js', '09_hakobi_art.js')
 SIZE = (450, 306)
 # 顔のシート: 枠の内がわ（シートの座標）。横 4 x 縦 2
@@ -46,8 +46,8 @@ def b64(im):
 
 
 def main():
-    faces = Image.open(os.path.join(SRC, 'IMG_5605.PNG')).convert('RGB')
-    cuts = Image.open(os.path.join(SRC, 'IMG_5606.PNG')).convert('RGB')
+    faces = Image.open(art_find.find('帝国騎士_別鎧_表情8枚.png')).convert('RGB')
+    cuts = Image.open(art_find.find('帝国騎士_別鎧_カットイン集.png')).convert('RGB')
     pics = {}
     for n, name in enumerate(FACES):
         x0, x1 = FX[n % 4]; y0, y1 = FY[n // 4]

@@ -4,8 +4,8 @@
 使い方:  python rebell_src/tools/make_tamarin.py [確認用の一覧画像を出すフォルダ]
 
 シート 2 枚（art/source。読むだけ）:
-  tamarin-sprites.png（1536x1024）… スプライトシート。基本スプライト（4 方向 x 4 コマ）・モーション・スキル・ドット表情アイコン
-  tamarin-faces.png（1672x941） … フェイスカットイン 6 枚。会話の帯の「顔」の枠 450x306（横 3 : 縦 2）に合わせて切り出す
+  たまりん_ドット絵_前のシート.png（1536x1024）… スプライトシート。基本スプライト（4 方向 x 4 コマ）・モーション・スキル・ドット表情アイコン
+  たまりん_表情6枚.png（1672x941）… フェイスカットイン 6 枚。会話の帯の「顔」の枠 450x306（横 3 : 縦 2）に合わせて切り出す
 
 ドット絵のコマ（35 枚）:
   このシートの背景は、黒瀬・大森・咲のシートよりずっと暗い紺 (1,14,32) で、黒いふちどり・にじみと色で分けられない。
@@ -26,14 +26,14 @@ import os, sys
 sys.dont_write_bytecode = True      # 下の 3 つを読みこむとき、このフォルダに __pycache__ を作らない
 import numpy as np
 from PIL import Image
+import art_find
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = 'tamarin-sprites.png'      # もとの名前は D6FEDBE0-….png
-FACES = 'tamarin-faces.png'      # もとの名前は E4774787-….png（同じ中身の写しが 2 つあったが、2026-11-30 の整理で消した）
+SHEET = 'たまりん_ドット絵_前のシート.png'
+FACES = 'たまりん_表情6枚.png'
 OUT = os.path.join(HERE, 'js', '09_tamarin_art.js')
 BG = (1, 14, 32)            # パネルの中の背景色（紺）。mask・fx の塗りつぶしに使う
 OUTLINE = np.array(T.OUTLINE, np.uint8)
@@ -182,7 +182,7 @@ def ball_size(rgba):
 
 def extract(cfg=CFG, scale=True):
     """コマを切り出す → {グループ名: [{'img': RGBA, 'ox', 'oy', 'box': シートの中の範囲, 'k': 縮めた倍率}…]}"""
-    a0 = T.load(os.path.join(SOURCE_ART, SHEET))
+    a0 = T.load(art_find.find(SHEET))
     frames = {}
     for name, c in cfg.items():
         band, items = c[0], c[1]; gopt = c[2] if len(c) > 2 else {}
@@ -224,7 +224,7 @@ PIC_Q = 86
 
 
 def pictures():
-    src = Image.open(os.path.join(SOURCE_ART, FACES)).convert('RGB')
+    src = Image.open(art_find.find(FACES)).convert('RGB')
     return {k: src.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
 
 
@@ -279,7 +279,7 @@ def icon_tile(a, box):
 
 def icon_strip():
     """16 個を横 1 列に並べる → RGBA の Image"""
-    a = T.load(os.path.join(SOURCE_ART, SHEET))
+    a = T.load(art_find.find(SHEET))
     W, H = ICON_SIZE
     strip = np.zeros((H, W * len(ICONS), 4), np.uint8)
     for i, (name, box) in enumerate(ICONS):
@@ -293,13 +293,13 @@ def build():
     frames = extract()
     if sorted(n for g, ns in GROUPS for n in ns) != sorted(frames) or sorted(FACING) != sorted(frames):
         raise SystemExit('GROUPS・FACING の名前が、CFG のグループ名と合っていない')
-    atlas = MS.pack(frames, ATLAS_W)
+    atlas, _ = MS.pack(frames, ATLAS_W)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    uri, size, kind = MS.encode(atlas, COLORS, True)
+    uri, size, kind = MS.encode_rare(atlas, COLORS)
     pics = pictures()
     pl = ',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=PIC_Q, method=6)[0]) for k, v in pics.items())
     strip = icon_strip()
-    iuri, isize, ikind = MS.encode(strip, ICON_COLORS, True)
+    iuri, isize, ikind = MS.encode_rare(strip, ICON_COLORS)
 
     def names(lst):
         return '[' + ', '.join('"%s"' % n for n in lst) + ']'

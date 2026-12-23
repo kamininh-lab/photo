@@ -4,25 +4,25 @@
 
 2026-12-03 の要望（原文）「第2章と第3章の間の外伝の、ふたりの騎士は蒼樹卿と黒瀬の過去の話であるが、会話の最後は、兜を脱いでお互いの正体がわかるようにしてほしい」。
   ユーザーの答え: 隊長の名前は「蒼木卿（あおききょう）」（シートの字）。兜を脱いだあと、名前を出すのは蒼木卿だけ（黒瀬は「？？？」のまま）。
-  絵は下の 2 枚（art/source のもとの名前のまま。2026-12-03 にユーザーが追加）。切り出した顔だけをゲームに入れて公開してよい（ユーザーの答え）。
+  絵は下の 2 枚（2026-12-03 にユーザーが追加）。切り出した顔だけをゲームに入れて公開してよい（ユーザーの答え）。
 
 シート:
-  玉龍帝国 帝国騎士・個別カットイン素材集「蒼木卿」（3BACFC6C-….png、1536x1024）
+  玉龍帝国 帝国騎士・個別カットイン素材集「蒼木卿」（蒼木卿_カットイン集_素顔.png、1536x1024）
       右の「表情カットイン」15 枚（3 段 x 5 列、縦長で斜めの枠）と、下の「演出カットイン」5 枚（横長）。
       縦長の表情は、会話の顔の枠（450x306）の高さに合わせて広げ、透明な絵のまん中に置く（左右と上下のふちは、ぼかして消す。枠の斜めの線を見せない）。
-  カットイン素材集「黒瀬 龍士（帝国騎士時代）」（0C48BCDA-….png、1536x1024）
+  カットイン素材集「黒瀬 龍士（帝国騎士時代）」（黒瀬龍士_カットイン集_騎士時代.png、1536x1024）
       横長の 7 枚。下の台詞の帯は切らない。450x306 の比に合わせて切る。
-  ※ 敵カットイン素材集「蒼木卿」（BE712D7C-….png）は使っていない（ユーザーの答えで使うと言われたのは上の 2 枚）。
+  ※ 敵カットイン素材集「蒼木卿」（蒼木卿_カットイン集_よろい姿.png）は使っていない（ユーザーの答えで使うと言われたのは上の 2 枚）。
 """
 import os, sys
 import numpy as np
 from PIL import Image
+import art_find
 import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-AOKI = '3BACFC6C-640E-406A-9168-3E539D32D0FF.png'
-KUROSE = '0C48BCDA-33CF-43D8-9CC6-3CF45460FBF4.png'
+AOKI = '蒼木卿_カットイン集_素顔.png'
+KUROSE = '黒瀬龍士_カットイン集_騎士時代.png'
 PIC = (450, 306)
 
 # 蒼木卿の表情（縦長）: 名前 → (中心 x, 中心 y)。シートの座標。切る大きさは GW x GH
@@ -72,8 +72,8 @@ def wide_face(src, box):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    a = Image.open(os.path.join(SOURCE_ART, AOKI)).convert('RGB')
-    k = Image.open(os.path.join(SOURCE_ART, KUROSE)).convert('RGB')
+    a = Image.open(art_find.find(AOKI)).convert('RGB')
+    k = Image.open(art_find.find(KUROSE)).convert('RGB')
     ap = {n: grid_face(a, *p) for n, p in AOKI_GRID.items()}
     ap.update({n: wide_face(a, b) for n, b in AOKI_WIDE.items()})
     kp = {n: wide_face(k, b) for n, b in KUROSE_WIDE.items()}

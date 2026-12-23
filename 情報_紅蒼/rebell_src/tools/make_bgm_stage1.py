@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ステージ 1 の BGM: art/bgm の録音（GarageBand から書き出した m4a）を、くり返し用に切り出して js/09_bgm_stage1.js に埋め込む。
+"""ステージ 1 の BGM: art/bgm/ステージ1.m4a（GarageBand から書き出した録音）を、くり返し用に切り出して js/09_bgm_stage1.js に埋め込む。
 
   python rebell_src/tools/make_bgm_stage1.py      （ffmpeg と numpy が要る）
 
@@ -7,10 +7,10 @@
 - くり返しの切れ目で残響が切れないよう、同じ 8 小節を 2 つ並べ、2 つ目の頭に 1 つ目の残響を重ねる。
   ゲームは頭から鳴らし、そのあとは loopStart〜loopEnd（ちょうど 9.6 秒）をくり返す。
   区間を 2 つ目の 8 小節の中に置くので、mp3 の頭の無音（デコーダーごとに数十ミリ秒ちがう）があっても切れ目はずれない。
-- 同じ曲の MIDI（art/bgm/*.mid）から、小節ごとの和音と旋律も取り出す。
+- 同じ曲の MIDI（art/bgm/ステージ1.mid）から、小節ごとの和音と旋律も取り出す。
   スタイルランクが高いときに重なる音（10_codex_audio.js の overdrive）を、曲に合わせるため。
 """
-import base64, glob, io, json, os, struct, subprocess, tempfile
+import base64, io, json, os, struct, subprocess, tempfile
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # rebell_src
@@ -73,9 +73,8 @@ def overdrive_rows(mid):
 
 
 def main():
-    m4a = glob.glob(os.path.join(SRC, '*.m4a')); mid = glob.glob(os.path.join(SRC, '*.mid'))
-    assert len(m4a) == 1 and len(mid) == 1, (m4a, mid)
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', m4a[0], '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'],
+    m4a = os.path.join(SRC, 'ステージ1.m4a'); mid = os.path.join(SRC, 'ステージ1.mid')
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', m4a, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'],
                          capture_output=True, check=True).stdout
     x = np.frombuffer(raw, dtype='<f4').reshape(-1, 2).astype(np.float64)
     on = int(np.argmax(np.abs(x).max(axis=1) > 0.01))           # 最初の音
@@ -91,7 +90,7 @@ def main():
                         '-c:a', 'libmp3lame', '-b:a', '160k', mp3], check=True)
         data = open(mp3, 'rb').read()
     sec = L / SR
-    harmony, melody = overdrive_rows(mid[0])
+    harmony, melody = overdrive_rows(mid)
     score = {'bpm': BPM, 'loop': True, 'harmony': harmony, 'melody': melody,
              'file': {'loopStart': round(sec - 0.6, 4), 'loopEnd': round(sec * 2 - 0.6, 4)}}
     js = ('// tools/make_bgm_stage1.py が art/bgm の m4a と MIDI から作る（手で直さない）。ステージ 1 の BGM\n'

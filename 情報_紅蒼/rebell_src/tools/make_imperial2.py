@@ -4,9 +4,9 @@
 
 2026-12-05 の要望（原文）「新しい帝国キャラを追加したので、外伝マップである帝国騎士に二人のキャラを追加してほしい。」
   もとの絵（art/source/帝国/ に、ユーザーが追加）:
-    kadosaki-kyo-cutin-sprites.png       … 角崎卿（かどさききょう）。表情カットイン 10・ドット絵・ストーリーカットイン 3
-    nomazetsu-kyo-datasheet-researcher.png … 野間舌卿（のまぜつきょう。読みはファイル名から）の白衣の姿。表情 5（大）・表情アイコン 10・ドットアクション
-    nomazetsu-kyo-datasheet-fighter.png  … 野間舌卿の鎧の姿（今回は使わない。ユーザーの答え「ずっと白衣」）
+    角崎卿_カットイン集とドット絵.png    … 角崎卿（かどさききょう）。表情カットイン 10・ドット絵・ストーリーカットイン 3
+    野間舌卿_設定シート_白衣.png … 野間舌卿（のまぜつきょう。読みは、もとのファイル名 nomazetsu-kyo… から）の白衣の姿。表情 5（大）・表情アイコン 10・ドットアクション
+    野間舌卿_設定シート_よろい姿.png  … 野間舌卿の鎧の姿（今回は使わない。ユーザーの答え「ずっと白衣」）
   ユーザーの答え（2026-12-05）: 二人とも会話に出て、野間舌卿とは戦う（中ボス）。角崎卿は戦わない。野間舌卿はずっと白衣。
     切り出した顔とドット絵は、ゲームに入れて公開してよい（もとの PNG は上げない）。
 
@@ -17,16 +17,16 @@
     0 待機 / 4 構え / 8 歩行 / 12 疾走 / 16・20 ジャンプ（20〜23 は着地にも使う）/ 24 ダッシュ / 28 肩突進 / 32 眼鏡直し / 36 高笑い / 40 挑発 / 44 威圧 /
     48 被弾 / 52 吹き飛び / 56 ダウン / 60 復帰 / 64 ガード / 68 三連撃 / 72 重撃 / 76 勝利 / 80 試料観察 / 84 端末分析 / 88 ひらめき / 92 振り返り
   野間舌卿のドット絵はここから切り出す（N_CELLS）。シートの 1 ドット = ゲームの N_K（0.6）ドットで描く（54_noma.js。立ち姿は前と同じ約 43 ドット）。
-  会話の顔・体力の帯の顔は、前の設定シート（nomazetsu-kyo-datasheet-researcher.png）のまま。前のシートのドット絵（N_FR）は、もう使っていない。
+  会話の顔・体力の帯の顔は、前の設定シート（野間舌卿_設定シート_白衣.png）のまま。前のシートのドット絵（N_FR）は、もう使っていない。
 
 作り:
   ・角崎卿のドット絵は、2026-12-13 の夕方にユーザーがもう一度作り直した 80 コマ（20 の動き x 4 コマ。剣・詠唱・紫龍・花びらの退場まで）から。
     ユーザーの言葉（原文）:「角崎卿と、月詠ルイのドット絵を修正したため、こちらで更新してほしい。」
-    渡されたのは art/source/帝国/6D3A7B59-F850-4958-827D-290FF3398300.png（1152x1173 の一覧。紺の地）。同じ時刻に、同じ場所に
+    渡されたのは 角崎卿_80コマ_一覧.png（1152x1173。紺の地）。同じ時刻に、同じ場所に
     「角崎卿_ドット絵と動作プレビュー」フォルダーがあり、その中の「角崎卿_80コマ_原寸.png」（3456x3520・背景は透明・光のにじみつき）が、
     一覧の 3 倍の細かさの元の絵だったので、こちらから切り出す（一覧は、これを 1/3 に縮めて並べ直したもの。見くらべて確かめた）。
     コマの並びと基準点は、同じフォルダーの「角崎卿_動作プレビュー.html」の決まり（1 コマ 432x352・足もとの基準 (216, 328)・並びは KM_DISK）。
-    その前は、同じ日の昼の 16 コマ（ChatGPT 画像 2026年12月13日 13_01_46.png。剣なし）、さらに前は 2026-12-05 の AB7184BD-….png だった。
+    その前は、同じ日の昼の 16 コマ（角崎卿_ドット絵_前の16コマ.png。剣なし）、さらに前は 2026-12-05 の 角崎卿_設定シート.png だった。
   ・ドット絵: シートの区画ごとに、コマの範囲を目で測って決めた（下の N_FR・K_FR。シートの座標）。
     背景（紺の方眼・紫）は、ふちからたどれる「背景に近い色」の画素として消す。いちばん大きなかたまりと、それに重なる小さなかたまりだけ残す
     （コンボの桃色の軌跡・矢印・煙は、たいてい離れているので落ちる）。
@@ -36,15 +36,15 @@
 import os, sys, io, base64, json
 import numpy as np
 from PIL import Image, ImageDraw
+import art_find
 import sprite_tools as T
 import make_aoki as A
 import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '帝国')
-NOMA = 'nomazetsu-kyo-datasheet-researcher.png'
-KADO = 'kadosaki-kyo-cutin-sprites.png'      # 角崎卿の会話の顔（表情カットイン・ストーリーカットイン）
-KADO_SPR = os.path.join('角崎卿_ドット絵と動作プレビュー', '角崎卿_80コマ_原寸.png')      # 角崎卿のドット絵（2026-12-13 の夕方にユーザーが作り直した 80 コマ。顔は前のシートのまま）
+NOMA = '野間舌卿_設定シート_白衣.png'
+KADO = '角崎卿_カットイン集とドット絵.png'      # 角崎卿の会話の顔（表情カットイン・ストーリーカットイン）
+KADO_SPR = '角崎卿_80コマ_原寸.png'      # 角崎卿のドット絵（2026-12-13 の夕方にユーザーが作り直した 80 コマ。顔は前のシートのまま）
 OUT = os.path.join(HERE, 'js', '09_imperial2_art.js')
 PIC = A.PIC
 
@@ -79,7 +79,7 @@ KM_DISK = [0, 1, 4, 5, 6, 7, 2, 12, 13, 17, 8, 9, 10, 11, 16, 3, 14, 15, 18, 19]
 #     16 結界 ward / 17 袖の舞 sleeve / 18 紫龍 dragon / 19 花びらの退場 exit
 KM_NAMES = ['idle', 'walk', 'declare', 'kneel', 'dash', 'jump', 'land', 'turn', 'draw', 'gale', 'rise', 'fall', 'bow', 'laugh', 'chant', 'moon', 'ward', 'sleeve', 'dragon', 'exit']
 # ---- 野間舌卿のドット絵（2026-12-14 の 96 コマ）: 組の名前 → [マスの番号 …]。名前は 54_noma.js が読むもの（前のシートのときの名前を残した）
-N_SHEET = os.path.join('野間舌卿_ドット絵と動作プレビュー', '野間舌卿_96コマ_ゲーム用.png')
+N_SHEET = '野間舌卿_96コマ_ゲーム用.png'
 N_CW, N_CH, N_FOOT = 128, 96, 87
 N_K = 0.6      # シートの 1 ドット = ゲームの 0.6 ドット（立ち姿 72 → 約 43）
 N_CELLS = {
@@ -107,7 +107,7 @@ N_CELLS = {
 
 def noma_atlas():
     """96 コマのシートから N_CELLS のコマを切り出して 1 枚に詰める（make_sprites.py と同じ。基準点はマスの足もと）"""
-    a = np.asarray(Image.open(os.path.join(SRC, N_SHEET)).convert('RGBA')).copy()
+    a = np.asarray(Image.open(art_find.find(N_SHEET)).convert('RGBA')).copy()
     al = a[..., 3].astype(int); al = np.where(al < 24, 0, np.where(al >= 208, 255, (al + 8) // 16 * 16))
     a[..., 3] = al.astype(np.uint8); a[al == 0] = 0
     cell0 = a[0:N_CH, 0:N_CW]; cols = np.nonzero((cell0[..., 3] > 0)[N_FOOT - 5:N_FOOT].any(axis=0))[0]
@@ -308,14 +308,14 @@ def icon_face(src, cx):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    an = T.load(os.path.join(SRC, NOMA)).copy(); kc = kado_cells(os.path.join(SRC, KADO_SPR))
+    an = T.load(art_find.find(NOMA)).copy(); kc = kado_cells(art_find.find(KADO_SPR))
     for (x0, x1, y0, y1) in N_LABELS: an[y0:y1, x0:x1] = (20, 19, 39)
     n_at, n_fr, n_img = noma_atlas()      # 2026-12-14: 96 コマのシートから（前の N_FR・atlas_of は使わない）
     ys = np.nonzero((kc['idle'][0][..., 3] >= 128).any(axis=1))[0]; stand_h = int(ys.max() - ys.min() + 1)      # 立ち姿の高さ（原寸で 297）
     k_at, k_fr, k_img = kado_atlas(kc, KM_NAMES, K_FR_H / float(stand_h), 512, False)
     kb_at, kb_fr, kb_img = kado_atlas(kc, [n for n in KM_NAMES if n not in K_BT_SKIP], K_BT_SCALE, 2048, True)
     kb_k = round(K_BT_DRAW_H / (stand_h * K_BT_SCALE), 4)      # 85_uta_draw.js が描くときの倍率
-    sn = Image.open(os.path.join(SRC, NOMA)).convert('RGB'); sk = Image.open(os.path.join(SRC, KADO)).convert('RGB')
+    sn = Image.open(art_find.find(NOMA)).convert('RGB'); sk = Image.open(art_find.find(KADO)).convert('RGB')
     npics = {n: A.wide_face(sn, b) for n, b in N_WIDE.items()}
     npics.update({n: icon_face(sn, x) for n, x in N_ICON.items()})
     kpics = {n: A.grid_face(sk, *p) for n, p in K_GRID.items()}

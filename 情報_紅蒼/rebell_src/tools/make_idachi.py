@@ -2,26 +2,26 @@
 """ステージ 2 のボス「井立 快晴」（空手家。龍を守る者）のシートから、ゲームで使うコマと顔の絵を切り出して js/07_idachi_art.js を作る。
 使い方:  python rebell_src/tools/make_idachi.py [確認用の一覧画像を出すフォルダ]
 
-シートは art/source/E9752ECD-….png（1536x1024）。作りは黒瀬のシートと同じ（紺色の背景に、黒い学生服の人物）なので、
+シートは 井立快晴_ドット絵_前のシート.png（1536x1024）。作りは黒瀬のシートと同じ（紺色の背景に、黒い学生服の人物）なので、
 切り抜きは make_midboss.py の関数をそのまま使う。ちがうのは技の光の色で、黒瀬は紫、井立は青。
 そこで「光を取り除く」判定（fx_mask）だけを、青い光向けに差し替える（目の青い点は、まわりが体なら残す）。
 1 コマ = [atlas の x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「上半身の中心・足元」。絵の 1 ドット = ゲームの 1 ドット。
 
   2026-12-19: ドット絵を、ユーザーが用意した 96 コマのシートに差しかえた（表情アイコンと会話の絵は前のまま）。
-    art/source/仲間/井立快晴_ドット絵と動作プレビュー/井立快晴_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+    井立快晴_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
     待機の背丈 75 → 59（前の絵と同じ。K）。組の名前は前のまま（53_idachi.js はそのまま動く）。どのマスを使うかは NEW_CELLS。
     前の切り出し（古いシートから拾う）は extract() に残した。
 """
 import base64, io, os, sys
 import numpy as np
 from PIL import Image
+import art_find
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = os.path.join('仲間', 'idate-sprites.png')      # 2026-11-30 の整理で art/source/仲間 に移った。もとの名前は E9752ECD-….png
+SHEET = '井立快晴_ドット絵_前のシート.png'
 # 段の帯（見出しの文字より下）
 BAND = {'A': (108, 173), 'B': (238, 306), 'C': (368, 436), 'D': (495, 574), 'E': (640, 712)}
 
@@ -92,7 +92,7 @@ PICS = {'smile': (20, 70, 320, 274), 'close': (690, 765, 960, 949), 'shout': (93
 PIC_SIZE = (450, 306)
 
 
-NEW_SHEET = os.path.join(SOURCE_ART, '仲間', '井立快晴_ドット絵と動作プレビュー', '井立快晴_96コマ_ゲーム用.png')
+NEW_SHEET = '井立快晴_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 K = 0.79      # 背丈 75 → 59（前の絵と同じ）
 # シートの動き: 0-3 待機 / 4-7 四方向 / 8-11 歩行 / 12-15 疾走 / 16-19 ダッシュ / 20-23 ジャンプ / 24-27 着地 / 28-31 カメラ撮影 /
@@ -139,7 +139,7 @@ NEW_CELLS = {
 
 
 def new_frames():
-    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(NEW_SHEET)).convert('RGBA'))
     frames, memo = {}, {}
     for name, ns in NEW_CELLS.items():
         got = []
@@ -156,7 +156,7 @@ def new_frames():
 
 
 def extract():
-    a = T.load(os.path.join(SOURCE_ART, SHEET))
+    a = T.load(art_find.find(SHEET))
     frames = {}
     for name, cfg in CFG.items():
         band, base, items = cfg
@@ -179,7 +179,7 @@ def extract():
 
 
 def faces(dev):
-    src = Image.open(os.path.join(SOURCE_ART, SHEET)).convert('RGB')
+    src = Image.open(art_find.find(SHEET)).convert('RGB')
     dx, dy, w, h = ICON_BOX
     W, H = ICON_SIZE
     strip = Image.new('RGB', (W * len(ICON_NAMES), H))

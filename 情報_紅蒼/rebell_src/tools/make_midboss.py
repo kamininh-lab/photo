@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""フォルダにある「kurose-sprites.png」（空手使い・黒瀬龍士のスプライトシート）から、ゲームで使うコマを切り出して
+"""art/source の「黒瀬龍士_ドット絵_前のシート1.png」（空手使い・黒瀬龍士のスプライトシート）から、ゲームで使うコマを切り出して
 js/07_midboss.js を作る。
 使い方:  python rebell_src/tools/make_midboss.py [確認用の一覧画像を出すフォルダ]
 
@@ -16,14 +16,14 @@ js/07_midboss.js を作る。
 import base64, io, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
+import art_find
 import sprite_tools as T
 import make_sprites as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = os.path.join('帝国', 'kurose-sprites.png')      # 2026-11-30 の整理で 帝国\ へ移った（顔・カットインの絵と、地裂撃の光はここから）
+SHEET = '黒瀬龍士_ドット絵_前のシート1.png'      # 顔・カットインの絵と、地裂撃の光はここから
 # 2 枚目のシート（バリエーション。1536x1024）: 新しい技のコマ・表情アイコン 7 つ・カットイン 2 枚・大きな絵
-SHEET2 = os.path.join('帝国', 'kurose-sprites-16x16.png')      # もとの名前は EE62119D-….png
+SHEET2 = '黒瀬龍士_ドット絵_前のシート2.png'
 OUTLINE = np.array(T.OUTLINE, np.uint8)
 # 段の帯（見出しの線より下、ラベルの文字より上）。N1・N2 は 2 枚目のシート
 BAND = {'A': (86, 143), 'B': (197, 246), 'C': (303, 357), 'D': (399, 453), 'E': (512, 580), 'F': (652, 702), 'G': (778, 871),
@@ -192,7 +192,7 @@ def torso_x(rgba):
 
 
 # ---- 2026-12-14: 描き直した 96 コマのシート ----
-NEW_SHEET = os.path.join('帝国', '黒瀬龍士_ドット絵と動作プレビュー', '黒瀬龍士_96コマ_ゲーム用.png')
+NEW_SHEET = '黒瀬龍士_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 K = 0.72      # 立ち姿の背丈 75 → 54（前の絵と同じ）
 # 組の名前 → シートのマスの番号（0〜95）。シートの動き: 0-3 待機 / 4-7 組手構え / 8-11 歩行 / 12-15 疾走 / 16-23 跳躍 / 24-27 ダッシュ /
@@ -224,7 +224,7 @@ CELLS = {
 
 def new_frames():
     """NEW_SHEET のマスを K 倍に縮めて切り出す。基準点はマスの足もと (64, 87) を K 倍したところ"""
-    a = np.array(Image.open(os.path.join(SOURCE_ART, NEW_SHEET)).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(NEW_SHEET)).convert('RGBA'))
     cache, frames = {}, {}
     for name, cells in CELLS.items():
         got = []
@@ -241,7 +241,7 @@ def new_frames():
 
 
 def extract(only=None):
-    sheets = {1: T.load(os.path.join(SOURCE_ART, SHEET)), 2: T.load(os.path.join(SOURCE_ART, SHEET2))}
+    sheets = {1: T.load(art_find.find(SHEET)), 2: T.load(art_find.find(SHEET2))}
     frames = {}
     for name, cfg, sh in [(n, c, 1) for n, c in CFG.items()] + [(n, c, 2) for n, c in CFG2.items()]:
         if only and name not in only:
@@ -341,8 +341,8 @@ def data_uri(im, kind, **kw):
 
 
 def faces(dev):
-    src = Image.open(os.path.join(SOURCE_ART, SHEET)).convert('RGB')
-    src2 = Image.open(os.path.join(SOURCE_ART, SHEET2)).convert('RGB')
+    src = Image.open(art_find.find(SHEET)).convert('RGB')
+    src2 = Image.open(art_find.find(SHEET2)).convert('RGB')
     y, w, h = ICON_BOX
     W, H = ICON_SIZE
     strip = Image.new('RGB', (W * len(ICON_NAMES), H))

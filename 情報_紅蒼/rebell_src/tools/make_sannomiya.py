@@ -3,29 +3,29 @@
 使い方:  python rebell_src/tools/make_sannomiya.py [確認用の一覧画像を出すフォルダ]
 
 シート 2 枚（どちらも 1448x1086、2026-11-29 にユーザーが追加）:
-  フェイスカットイン（art/source/sannomiya-faces.png）… 通常・微笑み・真剣・思案・驚き・満足（自信）の 6 枚。下の台詞の帯は切らずに、顔のまわりだけ使う
-  スプライトシート（art/source/sannomiya-sprites.png）… 立ち姿は「待機（アイドル）」の 3 コマだけ（いまは会話の中で立たないので、予備）
+  フェイスカットイン（三ノ宮先生_表情6枚_1.png）… 通常・微笑み・真剣・思案・驚き・満足（自信）の 6 枚。下の台詞の帯は切らずに、顔のまわりだけ使う
+  スプライトシート（三ノ宮先生_ドット絵.png）… 立ち姿は「待機（アイドル）」の 3 コマだけ（いまは会話の中で立たないので、予備）
 """
 import os, sys
 import numpy as np
 from PIL import Image
+import art_find
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-FACE_SHEET = 'sannomiya-faces.png'      # もとの名前は 18136468-….png
-SPRITE_SHEET = 'sannomiya-sprites.png'      # もとの名前は 5ACF8601-….png
+FACE_SHEET = '三ノ宮先生_表情6枚_1.png'
+SPRITE_SHEET = '三ノ宮先生_ドット絵.png'
 PIC_SIZE = (450, 306)
 PICS = {'normal': (70, 125, 470, 397), 'smile': (560, 125, 960, 397), 'serious': (960, 125, 1360, 397),
         'think': (70, 620, 470, 892), 'surprise': (545, 620, 945, 892), 'confident': (990, 620, 1390, 892)}
-# 2 枚目のフェイスカットイン（sannomiya-faces-2.png、2026-11-29 追加）: 静観・思案・憂慮・苦悩・決意・覚悟。並びは 1 枚目と同じ
-FACE_SHEET2 = 'sannomiya-faces-2.png'      # もとの名前は 12A57CB1-….png
+# 2 枚目のフェイスカットイン（2026-11-29 追加）: 静観・思案・憂慮・苦悩・決意・覚悟。並びは 1 枚目と同じ
+FACE_SHEET2 = '三ノ宮先生_表情6枚_2.png'
 PICS2 = {'calm': (70, 125, 470, 397), 'ponder': (560, 125, 960, 397), 'worry': (960, 125, 1360, 397),
          'anguish': (70, 620, 470, 892), 'resolve': (545, 620, 945, 892), 'determined': (990, 620, 1390, 892)}
-# 玉龍帝国（帝国鹿児島玉龍学院）の絵（gyokuryu-empire.png、1447x1086）。会話の背景にするため、16:9 に切って 1600x900 に
-EMPIRE = 'gyokuryu-empire.png'      # もとの名前は 4F8AEB50-….png
+# 玉龍帝国（帝国鹿児島玉龍学院）の絵（1447x1086）。会話の背景にするため、16:9 に切って 1600x900 に
+EMPIRE = '帝国の学院_夜景.png'
 EMPIRE_BOX = (0, 70, 1447, 884)
 IDLE = [(336, 361), (371, 396), (407, 433)]
 IDLE_Y = (86, 130)
@@ -35,7 +35,7 @@ N = {'nofx': True}
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    rgb = np.asarray(Image.open(os.path.join(SOURCE_ART, SPRITE_SHEET)).convert('RGB')).astype(int)
+    rgb = np.asarray(Image.open(art_find.find(SPRITE_SHEET)).convert('RGB')).astype(int)
     got = []
     for xa, xb in IDLE:
         c = rgb[IDLE_Y[0]:IDLE_Y[1], xa:xb]; h, w = c.shape[:2]
@@ -53,15 +53,15 @@ def main():
     for f in got:
         f['oy'] = int(round(ground - f['top'])); f['ox'] = int(round(f['bx']))
     frames = {'idle': got}
-    atlas = MS.pack(frames, 128)
+    atlas, _ = MS.pack(frames, 128)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    uri, size, kind = MS.encode(atlas, 96, True)
-    src = Image.open(os.path.join(SOURCE_ART, FACE_SHEET)).convert('RGB')
+    uri, size, kind = MS.encode_rare(atlas, 96)
+    src = Image.open(art_find.find(FACE_SHEET)).convert('RGB')
     pics = {k: src.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
-    src2 = Image.open(os.path.join(SOURCE_ART, FACE_SHEET2)).convert('RGB')
+    src2 = Image.open(art_find.find(FACE_SHEET2)).convert('RGB')
     for k, b in PICS2.items():
         pics[k] = src2.crop(b).resize(PIC_SIZE, Image.LANCZOS)
-    emp = Image.open(os.path.join(SOURCE_ART, EMPIRE)).convert('RGB').crop(EMPIRE_BOX).resize((1600, 900), Image.LANCZOS)
+    emp = Image.open(art_find.find(EMPIRE)).convert('RGB').crop(EMPIRE_BOX).resize((1600, 900), Image.LANCZOS)
     emp_uri = MB.data_uri(emp, 'WEBP', quality=82, method=6)[0]
     pl =',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for k, v in pics.items())
     path = os.path.join(HERE, 'js', '09_sannomiya_art.js')

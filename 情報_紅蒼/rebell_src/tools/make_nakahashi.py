@@ -2,9 +2,9 @@
 """第4章 第3話（与論城跡）で出る双子「中橋 ひまり」「中橋 レオナ」の、ドット絵と顔を切り出して js/09_nakahashi_art.js を作る（2026-12-12）。
 使い方:  python rebell_src/tools/make_nakahashi.py [確認用の一覧画像を出すフォルダ]
 
-  もとの絵（art/source/仲間。ユーザーが 2026-12-12 に足した 5 枚。公開リポジトリには載せない）:
-    ひまり … C1232BDF-….png（設定シート 1448x1086。右下が「ドット絵スプライト」）・5BDA3435-….png（表情カットイン集 1774x887、7 列 x 3 段）
-    レオナ … 6D3A7B59-….png（設定シート 1448x1086）・D3000529-….png（表情カットイン集、4 列 x 2 段）・19073297-….png（シーン別 表情カットイン、4 列 x 2 段）
+  もとの絵（ユーザーが 2026-12-12 に足した 5 枚。公開リポジトリには載せない）:
+    ひまり … 設定シート（1448x1086。右下が「ドット絵スプライト」）・カットイン集（1774x887、7 列 x 3 段）
+    レオナ … 設定シート（1448x1086）・カットイン集_表情（4 列 x 2 段）・カットイン集_場面（シーン別、4 列 x 2 段）
   ドット絵 … 箱のふちの色（紺の地）に近い点を、箱のふちからたどって消す。残ったかたまりのうち、いちばん大きいもの（本人）だけ。
     光やきらめきのあるコマ（fx）は、光も残す。大きさはシートのまま（背丈が 約 66 点）。ゲームでは 0.42 倍くらいで描く（83_seal.js）。
   顔 … 会話のカットイン（450x306）と、技のボタンの横の顔（96x106）。
@@ -17,17 +17,17 @@
 import os, sys
 import numpy as np
 from PIL import Image
+import art_find
 import make_sprites as MS
 import make_midboss as MB
 import sprite_tools as T
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '仲間')
-HI_SHEET = os.path.join(SRC, 'C1232BDF-4C93-4A6A-8849-DCDA7A7D33B3.png')
-HI_FACES = os.path.join(SRC, '5BDA3435-38E7-49D5-B745-5C162C2C07F3.png')
-LE_SHEET = os.path.join(SRC, '6D3A7B59-F850-4958-827D-290FF3398300.png')
-LE_FACES = os.path.join(SRC, 'D3000529-ED7C-4636-99E1-E4B6C6586385.png')
-LE_SCENES = os.path.join(SRC, '19073297-C46A-4976-B050-C0C4D6A244A0.png')
+HI_SHEET = '中橋ひまり_設定シート.png'
+HI_FACES = '中橋ひまり_カットイン集.png'
+LE_SHEET = '中橋レオナ_設定シート.png'
+LE_FACES = '中橋レオナ_カットイン集_表情.png'
+LE_SCENES = '中橋レオナ_カットイン集_場面.png'
 
 FX = {'fx': True}
 # 名前: ((段の上, 下), [(x0, x1[, 印])…])。箱はシートの実寸
@@ -63,8 +63,8 @@ LS_COL = [20, 380, 742, 1102]; LS_ROW = [236, 628]
 
 
 # ---- 2026-12-15: 描き直した 96 コマのシート ----
-HI_NEW = os.path.join(SRC, '中橋ひまり_ドット絵と動作プレビュー', '中橋ひまり_96コマ_ゲーム用.png')
-LE_NEW = os.path.join(SRC, '中橋レオナ_ドット絵と動作プレビュー', '中橋レオナ_96コマ_ゲーム用.png')
+HI_NEW = '中橋ひまり_96コマ_ゲーム用.png'
+LE_NEW = '中橋レオナ_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 HI_K, LE_K = 0.90, 0.77      # 背丈 73 → 66 / 56（前の絵と同じ）
 # シートの動き（二人共通）: 0-3 待機 / 4-7 決意 / 8-11 歩行 / 12-15 疾走 / 16-23 ジャンプ / 24-27 ダッシュ / 28-31 振り返り / 32-35 挨拶 /
@@ -79,7 +79,7 @@ LE_CELLS = {'idle': [0, 1, 2, 3], 'walk': [8, 9, 10, 11], 'cast': [80, 81, 82, 8
 
 def new_frames(path, cells, k):
     """96 コマのシートのマスを k 倍に縮めて切り出す。基準点はマスの足もと (64, 87) を k 倍したところ"""
-    a = np.array(Image.open(path).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(path)).convert('RGBA'))
     cache, frames = {}, {}
     for name, ns in cells.items():
         got = []
@@ -154,7 +154,7 @@ def cut(a, x0, x1, y0, y1, fx, tol, halo):
 
 
 def extract(path, cfg, tol, halo=False):
-    a = np.asarray(Image.open(path).convert('RGB'))
+    a = np.asarray(Image.open(art_find.find(path)).convert('RGB'))
     frames = {}
     for name, (band, items) in cfg.items():
         got = [cut(a, it[0], it[1], band[0], band[1], len(it) > 2, tol, halo) for it in items]
@@ -166,7 +166,7 @@ def extract(path, cfg, tol, halo=False):
 
 
 def grid_faces(path, names, cols, rows, cw, ch, icons=None):
-    src = Image.open(path).convert('RGB')
+    src = Image.open(art_find.find(path)).convert('RGB')
     pics, ic = {}, {}
     for name, (i, j) in names.items():
         x0, y0 = cols[i], rows[j]

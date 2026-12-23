@@ -3,7 +3,7 @@
 使い方:  python rebell_src/tools/make_kougetsu.py [確認用の一覧画像を出すフォルダ]
 
   第4章の外伝「月が分かたれた夜」（86_twin.js）で使う。ユーザーの答え（2026-12-13）:「若い姿のシート・公開してよい」。
-  もとの絵 … art/source/帝国/E830F4B5-3FAB-40EE-9628-DCF02EAB5D42.png（1536x1024。設定シート「玉龍帝国 総督　紅月の帝王」の若い顔の版）
+  もとの絵 … 紅月の帝王_設定シート_若い姿.png（1536x1024。設定シート「玉龍帝国 総督　紅月の帝王」の若い顔の版）
   立ち姿 … シートの左の大きなドット絵（白いふちの内がわ）。背丈を 66 点にそろえる（ルイは 62。ゲームでは 0.5 倍で描く）。
       idle 1 コマ / walk 2 コマ（足もとを左右たがいちがいに 2 点ずつ上げて作る。シートの小さな歩きのコマは、拡大すると荒いので使わない）
   会話の絵（450x306）… 顔グラフィックの 12 マス:
@@ -12,21 +12,21 @@
       マスは縦長に近いので、左右に紅い月の夜の色を敷いて、ふちをぼかしてなじませる。
 
   2026-12-15: 立ち姿（idle・walk）を、ユーザーが用意した 96 コマのシートに差しかえた。
-      art/source/帝国/紅月の帝王_ドット絵と動作プレビュー/紅月の帝王_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+      紅月の帝王_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
       若い姿のシート（剣は持たない。勅命・玉座・紅月の力・金龍などの演出の動き）。背丈 75 → 68（ふちまで入れて、前の絵と同じ）。
-      ゲームで使う動きは前と同じ idle・walk だけ。会話の絵（顔の 12 マス）は前のまま E830F4B5 から切り出す。
+      ゲームで使う動きは前と同じ idle・walk だけ。会話の絵（顔の 12 マス）は前のまま、設定シートから切り出す。
       前の立ち姿の作り（大きなドット絵を縮めて、歩きは足もとを上げて作る）は old_frames() に残した。
 """
-import os, sys, glob
+import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import art_find
 import make_sprites as MSP
 import make_midboss as MB
 import mako_sheet as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source')
-NAME = 'E830F4B5-3FAB-40EE-9628-DCF02EAB5D42.png'
+NAME = '紅月の帝王_設定シート_若い姿.png'
 TARGET_H = 66
 PIC_SIZE = (450, 306)
 BIG = (636, 444, 794, 644)      # 大きなドット絵のまわり（白いふちごと）
@@ -36,8 +36,7 @@ FACE_Y = [(94, 212), (249, 367)]
 
 
 def sheet():
-    p = glob.glob(os.path.join(SRC, '**', NAME), recursive=True)
-    return Image.open(p[0]).convert('RGB')
+    return Image.open(art_find.find(NAME)).convert('RGB')
 
 
 def body(im):
@@ -79,7 +78,7 @@ def frame(rgba, k, step=0):
     return {'img': out, 'ox': int(round((xs.min() + xs.max()) / 2)), 'oy': int(ys.max()) if not step else int(h + 1)}
 
 
-NEW_SHEET = os.path.join(SRC, '帝国', '紅月の帝王_ドット絵と動作プレビュー', '紅月の帝王_96コマ_ゲーム用.png')
+NEW_SHEET = '紅月の帝王_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 K = 0.91      # 背丈 75 → 68（ふちまで入れた高さ。前の絵と同じ）
 # シートの動き: 0-3 待機 / 4-7 四方向 / 8-11 歩き出し / 12-15 歩行 / 16-19 加速 / 20-23 疾走・停止 / 24-27 振り向き / 28-31 勅命 /
@@ -90,7 +89,7 @@ CELLS = {'idle': [0, 1, 2, 3], 'walk': [12, 13, 14, 15, 8, 9, 10, 11]}      # �
 
 def new_frames():
     import sprite_tools as T
-    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(NEW_SHEET)).convert('RGBA'))
     frames = {}
     for name, ns in CELLS.items():
         got = []

@@ -3,28 +3,28 @@
 使い方:  python rebell_src/tools/make_mako.py [確認用の一覧画像を出すフォルダ]
 
 シート 2 枚（art/source）:
-  A3D98E67-….png（1536x1024）… スプライトシート。作りは黒瀬・井立のシートと同じ（紺色の背景に、黒い制服の人物）なので、
+  大森茉子_ドット絵_前のシート.png（1536x1024）… スプライトシート。作りは黒瀬・井立のシートと同じ（紺色の背景に、黒い制服の人物）なので、
                                  切り抜きは make_midboss.py の関数を使う。技の光は緑なので、光を取り除く判定だけ差し替える
-  82469B3C-….png（1671x941） … 顔カットイン集（クール版）。会話の帯の「顔」の枠 450x306（横 3 : 縦 2）に合わせて切り出す
+  大森茉子_カットイン集.png（1671x941） … 顔カットイン集（クール版）。会話の帯の「顔」の枠 450x306（横 3 : 縦 2）に合わせて切り出す
 1 コマ = [atlas の x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「上半身の中心・足元」。絵の 1 ドット = ゲームの 1 ドット。
 
   2026-12-19: ドット絵を、ユーザーが用意した 96 コマのシートに差しかえた（会話の絵 pics は前のまま）。
-    art/source/仲間/大森茉子_ドット絵と動作プレビュー/大森茉子_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+    大森茉子_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
     待機の背丈は 71 点。前の絵は 68 点 + 上下のふち 2 点 = 70 点だったので、縮めずにそのまま使う（K = 1。ゲームでは前と同じ 0.5 倍で描く）。
     組の名前は前のまま（36_mako.js はそのまま動く）。どのマスを使うかは NEW_CELLS。前の切り出し（mako_sheet.build）は残した。
 """
 import os, sys
 import numpy as np
 from PIL import Image
+import art_find
 import sprite_tools as T
 import make_sprites as MS
 import make_midboss as MB
-import mako_sheet      # 2026-11-29 から、立ち姿・動きはユーザーが用意したシート（art/source/omori-sprites-motion.png）から mako_sheet.py が切り出す。会話の絵は、これまでのシートのまま
+import mako_sheet      # 2026-11-29 から、立ち姿・動きはユーザーが用意したシート（大森茉子_ドット絵_前の動き.png）から mako_sheet.py が切り出す。会話の絵は、これまでのシートのまま
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = os.path.join('仲間', 'omori-sprites.png')      # 2026-11-30 の整理で art/source/仲間 に移った。もとの名前は A3D98E67-….png
-FACES = os.path.join('仲間', 'omori-cutin-cool.png')      # 2026-11-30 の整理で art/source/仲間 に移った。もとの名前は 82469B3C-….png
+SHEET = '大森茉子_ドット絵_前のシート.png'
+FACES = '大森茉子_カットイン集.png'
 BAND = {'A': (112, 174), 'B': (238, 302), 'C': (368, 428), 'D': (500, 572), 'E': (648, 712)}
 
 
@@ -57,7 +57,7 @@ PICS = {'normal': (149, 92, 512, 334), 'command': (669, 92, 1032, 334), 'heal': 
 PIC_SIZE = (450, 306)
 
 
-NEW_SHEET = os.path.join(SOURCE_ART, '仲間', '大森茉子_ドット絵と動作プレビュー', '大森茉子_96コマ_ゲーム用.png')
+NEW_SHEET = '大森茉子_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 # シートの動き: 0-3 待機 / 4-7 四方向 / 8-11 歩行 / 12-15 疾走 / 16-19 ダッシュ / 20-23 ジャンプ / 24-27 着地 / 28-31 振り向き /
 #   32-35 会話 / 36-39 思案 / 40-43 驚き / 44-47 安堵 / 48-51 端末起動 / 52-55 スキャン / 56-59 応急処置 / 60-63 支援指示 /
@@ -79,7 +79,7 @@ NEW_CELLS = {
 
 
 def new_frames():
-    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(NEW_SHEET)).convert('RGBA'))
     frames, memo = {}, {}
     for name, ns in NEW_CELLS.items():
         got = []
@@ -95,7 +95,7 @@ def new_frames():
 
 
 def extract():
-    a = T.load(os.path.join(SOURCE_ART, SHEET))
+    a = T.load(art_find.find(SHEET))
     frames = {}
     for name, (band, base, items) in CFG.items():
         got = []
@@ -122,7 +122,7 @@ def main():
     atlas, _ = MS.pack(frames, 512)      # make_sprites.pack は (絵, 数) を返す
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
     uri, size, kind = MS.encode(atlas, 128)      # encode の 3 つ目の引数はなくなった。描き直したシートは色が多いので 128 色
-    src = Image.open(os.path.join(SOURCE_ART, FACES)).convert('RGB')
+    src = Image.open(art_find.find(FACES)).convert('RGB')
     pics = {k: src.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
     pl = ',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=86, method=6)[0]) for k, v in pics.items())
     path = os.path.join(HERE, 'js', '09_mako_art.js')

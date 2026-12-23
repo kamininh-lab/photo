@@ -1,12 +1,13 @@
 # 外伝「？？？の脱出」の会話で出す、主人公（このみ姫）の顔 8 つを作る。
 #   2026-12-07 の要望:「ゲーム中に話すときは顔グラフィックを表示するが、名前は伏せて」。
-#   art/source/姫/konomi-hime-cutin.png の「表情カットイン」8 枠から、顔の部分だけを切り出す（下の説明の字・名前は入れない）。
+#   art/source の「このみ姫_カットイン集.png」の「表情カットイン」8 枠から、顔の部分だけを切り出す（下の説明の字・名前は入れない）。
 #   公開はユーザーが了承（同日）。書き出し先: rebell_src/escape/esc_faces.js（make_escape.py が hime_escape.html に差しこむ）
 import base64, io, os
 from PIL import Image
+import art_find
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, 'art', 'source', '姫', 'konomi-hime-cutin.png')
+SRC = art_find.find('このみ姫_カットイン集.png')
 OUT = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_faces.js')
 
 # 枠の左上（シートの座標）。上の段: 通常・心配・驚き・悲しみ　下の段: 孤独・決意・闇の微笑・感謝

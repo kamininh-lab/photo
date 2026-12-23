@@ -6,20 +6,20 @@ js/05_assets.js（配布用）と assets_dev.js（アプリ内プレビュー用
 import base64, io, os
 import numpy as np
 from PIL import Image
+import art_find
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
 SRC = {
-    'original': 'original-art.jpg',      # このみさんの原画
-    'poster': 'neon-city-poster.png',                         # ポスター
-    'faces': 'character-expressions.png',                # 顔グラフィック（ダメージ・怒り・喜び）
-    'sheet_k': 'kurenai-sprites.png',       # 左上の大きな顔を「通常」の顔に使う
-    'sheet_a': 'aoi-sprites.png',
-    'faces2': 'kurenai-aoi-expressions-sad-shy.png',   # 表情一覧の 2 枚目（悲しみ・おとぼけ・照れ）。並びは 1 枚目と同じ（もとの名前は 0F583E35-….png）
-    'faces3': 'kurenai-aoi-expressions-smile-surprise.png',   # 3 枚目（愛想笑い・驚き・緩んだ笑顔）
-    'faces5': 'AC0F443A-BB51-4D42-8E1D-EF86541CC62E.png',      # 5 枚目（2026-12-02）: おとぼけ顔バリエーション A / B / C
-    'faces6': 'BDF800B6-92C0-42BF-B052-DD588734D7DB.png',      # 6 枚目（2026-12-02）: 笑顔バリエーション A / B / C
-    'faces4': 'kurenai-aoi-expressions-serious-relief.png',     # 4 枚目（紅: 真剣・悔しさ・覚悟 ／ 蒼: 困惑・安堵・覚醒）（もとの名前は 542008D5-….png）
+    'original': '紅と蒼_原画.jpg',      # このみさんの原画
+    'poster': 'ポスター_ネオンの街.png',      # ポスター
+    'faces': '紅と蒼_表情_ダメージと怒りと喜び.png',      # 顔グラフィック（ダメージ・怒り・喜び）
+    'sheet_k': '紅_ドット絵_前のシート.png',       # 左上の大きな顔を「通常」の顔に使う
+    'sheet_a': '蒼_ドット絵_前のシート.png',
+    'faces2': '紅と蒼_表情_悲しみとおとぼけと照れ.png',   # 表情一覧の 2 枚目（悲しみ・おとぼけ・照れ）。並びは 1 枚目と同じ
+    'faces3': '紅と蒼_表情_愛想笑いと驚きなど.png',   # 3 枚目（愛想笑い・驚き・緩んだ笑顔）
+    'faces5': '紅と蒼_表情_おとぼけ3種.png',      # 5 枚目（2026-12-02）: おとぼけ顔バリエーション A / B / C
+    'faces6': '紅と蒼_表情_笑顔3種.png',      # 6 枚目（2026-12-02）: 笑顔バリエーション A / B / C
+    'faces4': '紅と蒼_表情_真剣と困惑など.png',     # 4 枚目（紅: 真剣・悔しさ・覚悟 ／ 蒼: 困惑・安堵・覚醒）
 }
 # 顔: (元の絵, 絵の全体の範囲)。HUD ではこの中の一部（FACE_HUD）を、カットインでは横長の帯（FACE_BAND）を使う
 FACES = {
@@ -73,7 +73,7 @@ def uri(im, fmt, **kw):
 
 
 def main():
-    imgs = {k: Image.open(os.path.join(SOURCE_ART, v)).convert('RGB') for k, v in SRC.items()}
+    imgs = {k: Image.open(art_find.find(v)).convert('RGB') for k, v in SRC.items()}
     out, dev, meta = {}, {}, {}
     for k, (src, box) in FACES.items():
         im = imgs[src].crop(box)

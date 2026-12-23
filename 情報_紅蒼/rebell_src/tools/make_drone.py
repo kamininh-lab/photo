@@ -8,16 +8,17 @@
 import os, sys, io, base64
 from collections import deque
 from PIL import Image
+import art_find
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', 'shikaku-sprites.png')
+SRC = '四角明宏_ドット絵_前のシート.png'
 BOX = (774, 778, 848, 840)      # ドローンのまわりを少し広めに
 TOL = 46                        # 背景とみなす色の近さ
 
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    im = Image.open(SRC).convert('RGBA').crop(BOX)
+    im = Image.open(art_find.find(SRC)).convert('RGBA').crop(BOX)
     w, h = im.size
     px = im.load()
     # 背景の色 = 四隅の平均

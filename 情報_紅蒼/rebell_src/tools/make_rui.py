@@ -3,7 +3,7 @@
 使い方:  python rebell_src/tools/make_rui.py [確認用の一覧画像を出すフォルダ]
 
   立ち姿・動き … 2026-12-13 にユーザーが作り直したドット絵（「月詠ルイのドット絵を修正したため、こちらで更新してほしい」）。
-      art/source/主人公/ChatGPT 画像 2026年12月13日 18_47_17.png ほか 6 枚（どれも 1254x1254・背景は透明・4 列 x 4 段の 16 コマ。1 段 = 1 つの動きの 4 コマ）。
+      月詠ルイ_ドット絵1_立ちと歩き.png 〜 月詠ルイ_ドット絵6_女神の衣.png の 6 枚（どれも 1254x1254・背景は透明・4 列 x 4 段の 16 コマ。1 段 = 1 つの動きの 4 コマ）。
       18_47_31 は 18_47_24 と同じ絵なので使わない。ぜんぶで 24 の動き・96 コマ:
         17 … idle 立ち（3 コマ目は目を閉じる）/ walk 歩き / turn ふり返る（うしろ姿まで）/ wind 風に髪がなびく
         24 … surprise 驚く / think 腕を組んで考える / point 手を上げて、指さす / offer ほほえんで、手をさしのべる
@@ -16,32 +16,32 @@
       月や花びらの光のにじみ（半透明）は切り落とす（ゲームの中で光を足す）。
       基準点（足もと）: ふつうは、体の下 1/6 のまん中。歩く・走る・跳ぶは、頭と肩のまん中から決める（足が前後に出ても、体がゆれないように）。
       跳ぶ・消えるは、その段の地面の高さを基準にする（体が浮いて見えるように）。
-      前の絵（art/source/主人公/4CB86C9A-9FA2-4007-9E5E-A250299C1283.png の 12 コマ）は、もう使わない。前の名前との対応: calm → wind、smile → offer。
-  会話の絵（450x306）… art/source/主人公/B01E2F11-D38D-48F2-8C5A-CA8FAE5F282D.png（1448x1086、背景は透明。4 列 x 2 段の 8 つの顔。前と同じ）
+      前の絵（月詠ルイ_ドット絵_前の12コマ.png）は、もう使わない。前の名前との対応: calm → wind、smile → offer。
+  会話の絵（450x306）… 月詠ルイ_表情8枚_背景なし.png（1448x1086、背景は透明。4 列 x 2 段の 8 つの顔。前と同じ）
       normal 通常 / smile 微笑み / serious 真剣 / surprise 驚き / sad 哀しみ / think 思惟 / warn 警告 / gentle 優しい笑顔
       透明の背景には、青い月の夜の色を敷く（このスクリプトが描く）。
 """
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import art_find
 import make_sprites as MSP
 import make_midboss as MB
 import mako_sheet as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '主人公')      # art/source/主人公
-FACES = os.path.join(SRC, 'B01E2F11-D38D-48F2-8C5A-CA8FAE5F282D.png')
+FACES = '月詠ルイ_表情8枚_背景なし.png'
 TARGET_H = 62
 PIC_SIZE = (450, 306)
-SHEET_NAME = 'ChatGPT 画像 2026年12月13日 18_47_%s.png'      # 「ChatGPT 画像 2026年12月13日 18_47_17.png」など
-#   [シートの番号, 4 段の動きの名前, 背丈の基準にするコマ（名前, 番号。None = その段の中央値）]
+SHEET_NAME = '月詠ルイ_ドット絵%s.png'
+#   [シートの名前の後半, 4 段の動きの名前, 背丈の基準にするコマ（名前, 番号。None = その段の中央値）]
 SHEETS = [
-    ('17', ['idle', 'walk', 'turn', 'wind'], ('idle', None)),
-    ('24', ['surprise', 'think', 'point', 'offer'], ('surprise', 0)),
-    ('40', ['crescent', 'full', 'twomoons', 'tide'], ('crescent', 0)),
-    ('46', ['chest', 'grief', 'kneel', 'rise'], ('chest', 0)),
-    ('53', ['run', 'jump', 'spin', 'vanish'], ('vanish', 0)),
-    ('59', ['g_idle', 'g_pray', 'g_offer', 'g_moon'], ('g_idle', None)),
+    ('1_立ちと歩き', ['idle', 'walk', 'turn', 'wind'], ('idle', None)),
+    ('2_しぐさ', ['surprise', 'think', 'point', 'offer'], ('surprise', 0)),
+    ('3_月と潮', ['crescent', 'full', 'twomoons', 'tide'], ('crescent', 0)),
+    ('4_ひざをつく', ['chest', 'grief', 'kneel', 'rise'], ('chest', 0)),
+    ('5_走ると舞う', ['run', 'jump', 'spin', 'vanish'], ('vanish', 0)),
+    ('6_女神の衣', ['g_idle', 'g_pray', 'g_offer', 'g_moon'], ('g_idle', None)),
 ]
 UPPER = ('walk', 'run', 'jump')      # 頭と肩から、基準点の左右を決める動き
 GROUND = ('jump', 'vanish')          # その段の地面の高さを、基準点の上下にする動き
@@ -89,7 +89,7 @@ def cut(a, box, thr):
 def build():
     frames = {}
     for key, names, ref in SHEETS:
-        a = np.asarray(Image.open(os.path.join(SRC, SHEET_NAME % key)).convert('RGBA'))
+        a = np.asarray(Image.open(art_find.find(SHEET_NAME % key)).convert('RGBA'))
         boxes = grid(a)
         raw = {}
         for r, name in enumerate(names):
@@ -152,7 +152,7 @@ def backdrop(seed):
 
 
 def faces():
-    a = Image.open(FACES).convert('RGBA')
+    a = Image.open(art_find.find(FACES)).convert('RGBA')
     al = np.asarray(a)[..., 3]
     al = np.where(al > 200, 255, np.where(al < 20, 0, al)).astype(np.uint8)
     a.putalpha(Image.fromarray(al))
@@ -181,9 +181,9 @@ HELPERS = '''  // still(名前) = 止め絵（key のコマ）／ seq(名前, ag
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
     frames = build()
-    atlas = MSP.pack(frames, 512)
+    atlas, _ = MSP.pack(frames, 512)
     table = ',\n    '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    uri, size, kind = MSP.encode(atlas, 224, True)
+    uri, size, kind = MSP.encode_rare(atlas, 224)
     pics = faces()
     pl = ',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for k, v in pics.items())
     keys = ', '.join('%s: %d' % kv for kv in KEY.items())

@@ -2,20 +2,21 @@
 """第3章の案内役「梨之迫 ほのか」（なしのさこ ほのか）の、立ち姿と会話の絵を切り出して js/09_honoka_art.js を作る（2026-12-02）。
 使い方:  python rebell_src/tools/make_honoka.py [確認用の一覧画像を出すフォルダ]
 
-  立ち姿・動き … honoka_sheet.py が art/source/honoka-sprites.png（もとの名前は 17D51CBE-….png）から切り出す
-  会話の絵（450x306）… art/source/honoka-faces.png（フェイスカットインのシート、1448x1086。もとの名前は 0E812960-….png）から
+  立ち姿・動き … honoka_sheet.py が 梨之迫ほのか_ドット絵_前のシート.png から切り出す
+  会話の絵（450x306）… 梨之迫ほのか_表情集.png（フェイスカットインのシート、1448x1086）から
     基本の表情: normal 通常・やさしい笑顔 / talk 会話・説明 / puzzled きょとん / surprise 驚き / shy 照れ /
                 joy うれしい / worry 心配・困り顔 / cheer 応援 / guide 案内（指し示す）
     ドラマチック: lead やさしい導き / happy みんなと一緒でうれしい / realize 重要な気づき（下の札の文字は入れない）
 """
 import os, sys
 from PIL import Image
+import art_find
 import make_sprites as MS
 import make_midboss as MB
 import honoka_sheet
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-FACE_SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'honoka-faces.png')
+FACE_SHEET = '梨之迫ほのか_表情集.png'
 PIC_SIZE = (450, 306)
 PICS = {'normal': (298, 102, 512, 248), 'talk': (530, 102, 744, 248), 'puzzled': (766, 102, 980, 248), 'surprise': (995, 102, 1209, 248),
         'shy': (1232, 102, 1420, 230), 'joy': (300, 352, 524, 504), 'worry': (552, 352, 776, 504), 'cheer': (808, 352, 1032, 504),
@@ -25,10 +26,10 @@ PICS = {'normal': (298, 102, 512, 248), 'talk': (530, 102, 744, 248), 'puzzled':
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
     frames = honoka_sheet.build()
-    atlas = MS.pack(frames, 128)
+    atlas, _ = MS.pack(frames, 128)
     table = ', '.join('%s: [%s]' % (k, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for k, fs in frames.items())
-    uri, size, kind = MS.encode(atlas, 96, True)
-    src = Image.open(FACE_SHEET).convert('RGB')
+    uri, size, kind = MS.encode_rare(atlas, 96)
+    src = Image.open(art_find.find(FACE_SHEET)).convert('RGB')
     pics = {k: src.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
     pl = ',\n    '.join('%s: "%s"' % (k, MB.data_uri(v, 'WEBP', quality=84, method=6)[0]) for k, v in pics.items())
     path = os.path.join(HERE, 'js', '09_honoka_art.js')

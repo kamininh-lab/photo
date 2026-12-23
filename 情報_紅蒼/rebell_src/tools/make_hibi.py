@@ -3,27 +3,27 @@
 ドット絵と顔を切り出して js/09_hibi_art.js を作る（2026-12-09。切り出した絵の公開は、同じ日にユーザーが了承）。
 使い方:  python rebell_src/tools/make_hibi.py [確認用の一覧画像を出すフォルダ]
 
-  ドット絵 … art/source/仲間/A2063321-….png（設定シート 1448x1086）の右下「ドット絵スプライト」の欄から。
+  ドット絵 … 与論の守り手_設定シート.png（1448x1086）の右下「ドット絵スプライト」の欄から。
     箱の中で、紺の背景とちがう点を拾う。技の光（水色のうず・守りの膜）のあるコマは、光ごと残す（fx）。それ以外は、いちばん大きなかたまり（本人）だけ。
     大きさはシートのまま（待機の背丈が 約 46 点）。ゲームでは 0.8 倍で、主人公と同じ細かい層に描く（82_chabana_boss.js）。
-  顔 … art/source/仲間/A09F602B-….png（表情シート 1536x1024、4 列 x 3 段）から、会話のカットイン（450x306）と、ボスの体力の横の顔（96x106）。
+  顔 … 与論の守り手_表情12枚.png（1536x1024、4 列 x 3 段）から、会話のカットイン（450x306）と、ボスの体力の横の顔（96x106）。
 
   2026-12-16: ドット絵を、ユーザーが用意した 96 コマのシートに差しかえた（顔は前のまま）。
-    art/source/仲間/与論の守り手_ドット絵と動作プレビュー/与論の守り手_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
+    与論の守り手_96コマ_ゲーム用.png（1024x1152。1 マス 128x96、8 列 x 12 段、足もと (64, 87)）
     背丈 75 → 56（前の絵と同じ。K）。組の名前は前のまま（ゲームのコードはそのまま動く）。どのマスを使うかは NEW_CELLS。
     前の切り出し（設定シートの箱から拾う）は extract() に残した。
 """
 import os, sys
 import numpy as np
 from PIL import Image
+import art_find
 import make_sprites as MS
 import make_midboss as MB
 import mako_sheet as MK
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', '仲間')
-SHEET = os.path.join(SRC, 'A2063321-89FC-4EB8-993C-6998B40633C6.png')
-FACES = os.path.join(SRC, 'A09F602B-BE6D-476B-8F9E-F076A437BC4B.png')
+SHEET = '与論の守り手_設定シート.png'
+FACES = '与論の守り手_表情12枚.png'
 
 R1, R2, R3, R4, R5, R6 = (444, 512), (538, 622), (654, 726), (754, 830), (872, 956), (960, 1042)
 FX = {'fx': True}
@@ -113,7 +113,7 @@ def cut(a, x0, x1, y0, y1, fx):
     return {'img': img, 'ox': int(round(low.mean())), 'oy': min(img.shape[0] - 1, foot), 'top': y0 + t, 'bottom': y0 + t + foot}
 
 
-NEW_SHEET = os.path.join(SRC, '与論の守り手_ドット絵と動作プレビュー', '与論の守り手_96コマ_ゲーム用.png')
+NEW_SHEET = '与論の守り手_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 K = 0.75      # 背丈 75 → 56（前の絵と同じ）
 # シートの動き: 0-3 待機 / 4-7 構え / 8-11 歩行 / 12-15 疾走 / 16-19 ジャンプ / 20-23 着地 / 24-27 ダッシュ / 28-31 見切り /
@@ -144,7 +144,7 @@ NEW_CELLS = {
 
 def new_frames():
     import sprite_tools as T
-    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(NEW_SHEET)).convert('RGBA'))
     frames, memo = {}, {}
     for name, ns in NEW_CELLS.items():
         got = []
@@ -166,7 +166,7 @@ def MK_components(m):
 
 
 def extract():
-    a = np.asarray(Image.open(SHEET).convert('RGB'))
+    a = np.asarray(Image.open(art_find.find(SHEET)).convert('RGB'))
     frames = {}
     for name, (band, items) in CFG.items():
         got = []
@@ -182,7 +182,7 @@ def extract():
 
 
 def faces():
-    src = Image.open(FACES).convert('RGB')
+    src = Image.open(art_find.find(FACES)).convert('RGB')
     W, H = src.size; cw, ch = W / 4.0, H / 3.0
     pics, icons = {}, {}
     for i, name in enumerate(FACE_NAMES):

@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
-"""大倉 咲の立ち姿・歩きを、ユーザーが用意したスプライトシート（art/source/saki-sprites-motion.png、2896x2172）から切り出す（2026-11-29 から）。
+"""大倉 咲の立ち姿・歩きを、ユーザーが用意したスプライトシート（大倉咲_ドット絵_前の動き.png、2896x2172）から切り出す（2026-11-29 から）。
 切り方は mako_sheet.py と同じ（背景の紺とちがう点を拾い、いちばん大きなかたまりだけ残す。外側に 1 点の濃い紺のふち）。
 大きさ: 待機の背丈を 62 点にそろえる（ゲームでは 0.5 倍で描くので、背丈 約 31 ドット。紅・蒼より少し小さい。2026-12 の要望どおり）。
 箱はシートを 2000x1500 に縮めて見たときの位置。
 
-2026-12-15: ユーザーが描き直した 96 コマのシート（art/source/仲間/大倉咲_ドット絵と動作プレビュー/大倉咲_96コマ_ゲーム用.png。
+2026-12-15: ユーザーが描き直した 96 コマのシート（大倉咲_96コマ_ゲーム用.png。
 1 マス 128x96・8 列 12 段、24 の動き × 4 コマ、足もとの基準点はマスの (64, 87)）から取る（build）。組は前と同じ idle・walk。
 背丈 74 を前の絵の背丈（約 63）にそろえて K 倍に縮める（ゲームで描く倍率は前のまま）。前のシートからの切り出しは build_old に残した。
 """
 import os
 import numpy as np
 from PIL import Image
+import art_find
 import mako_sheet as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', '仲間', 'saki-sprites-motion.png')      # もとの名前は IMG_0660.PNG
+SHEET = '大倉咲_ドット絵_前の動き.png'
 TARGET_H = 62
 BOXES = {
     'idle': [(85, 65, 215, 285), (275, 65, 405, 285), (460, 65, 595, 285), (650, 65, 780, 285)],
@@ -33,7 +34,7 @@ def cut(a, box):
 
 
 # ---- 2026-12-15: 描き直した 96 コマのシート ----
-NEW_SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', '仲間', '大倉咲_ドット絵と動作プレビュー', '大倉咲_96コマ_ゲーム用.png')
+NEW_SHEET = '大倉咲_96コマ_ゲーム用.png'
 CW, CH, FOOT_X, FOOT_Y = 128, 96, 64, 87
 K = 0.85      # 背丈 74 → 63（前の絵と同じ）
 # シートの動き: 0-3 待機 / 4-7 支援の構え / 8-11 歩行 / 12-15 疾走 / 16-23 ジャンプ / 24-27 ダッシュ / 28-31 浮遊 / 32-35 挨拶 / 36-39 驚き /
@@ -44,7 +45,7 @@ CELLS = {'idle': [0, 1, 2, 3], 'walk': [8, 9, 10, 11]}
 
 def build():
     import make_midboss as MB, sprite_tools as T
-    a = np.array(Image.open(NEW_SHEET).convert('RGBA'))
+    a = np.array(Image.open(art_find.find(NEW_SHEET)).convert('RGBA'))
     frames = {}
     for name, ns in CELLS.items():
         got = []
@@ -59,7 +60,7 @@ def build():
 
 
 def build_old():
-    a = np.asarray(Image.open(SHEET).convert('RGB'))
+    a = np.asarray(Image.open(art_find.find(SHEET)).convert('RGB'))
     raw = {k: [cut(a, bx) for bx in v] for k, v in BOXES.items()}
     k = TARGET_H / np.median([f.shape[0] for f in raw['idle']])
     frames = {}

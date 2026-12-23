@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""art/source/dragon-sprites.png（ラスボス・龍（最終形態）の大型スプライトシート）からコマを切り出して、js/08_dragon_art.js を作る。
+"""art/source の「龍_ドット絵.png」（ラスボス・龍（最終形態）の大型スプライトシート）からコマを切り出して、js/08_dragon_art.js を作る。
 使い方:  python rebell_src/tools/make_dragon.py [確認用の画像を出すフォルダ]
 
 シートは 8 段（待機・前進・咆哮・爪撃・ブレス・被弾・翼展開・崩壊）、全部で 35 コマ。龍は左向き。
@@ -10,11 +10,12 @@
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw
+import art_find
 import sprite_tools as T
 import make_sprites as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SRC = os.path.join(os.path.dirname(HERE), 'art', 'source', 'dragon-sprites.png')      # もとの名前は DRAGON.png
+SRC = '龍_ドット絵.png'
 # 組の名前: (帯の y 範囲, 倍率, [コマの x 範囲…])。x の範囲は、前景の列のとぎれ目から読み取ったもの
 CFG = [
     ('idle', (54, 167), 0.87, [(244, 527), (602, 891), (959, 1263), (1324, 1628)]),
@@ -95,7 +96,7 @@ def body_x(rgba):
 
 
 def extract():
-    a = np.asarray(Image.open(SRC).convert('RGB')).astype(int)
+    a = np.asarray(Image.open(art_find.find(SRC)).convert('RGB')).astype(int)
     frames = {}
     for name, (y0, y1), k, spans in CFG:
         got = []
@@ -111,9 +112,9 @@ def extract():
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
     frames = extract()
-    atlas = MS.pack(frames, 1024)
+    atlas, _ = MS.pack(frames, 1024)
     table = ', '.join('%s: [%s]' % (n, ', '.join('[%d,%d,%d,%d,%d,%d]' % (f['x'], f['y'], f['img'].shape[1], f['img'].shape[0], f['ox'], f['oy']) for f in fs)) for n, fs in frames.items())
-    uri, size, kind = MS.encode(atlas, 160, True)
+    uri, size, kind = MS.encode_rare(atlas, 160)
     js = ('// make_dragon.py が生成したファイル（手で編集しない）。ラスボス・龍のシートから切り出したコマ（左向き）\n'
           '// 1 コマ = [x, y, 幅, 高さ, 基準点 x, 基準点 y]。基準点は「胴の中心・足元」\n'
           'window.REBELL_DRAGON = {\n  img: "%s",\n  frames: { %s }\n};\n' % (uri, table))

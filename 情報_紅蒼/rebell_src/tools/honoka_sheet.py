@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """梨之迫 ほのか（なしのさこ ほのか。第3章の案内役）の立ち姿・動きを、ユーザーが用意したドット絵のシートから切り出す（2026-12-02）。
-シート: art/source/honoka-sprites.png（1448x1086。紺の背景に、パネルごとに動きがならぶ。もとの名前は 17D51CBE-….png）
+シート: 梨之迫ほのか_ドット絵_前のシート.png（1448x1086。紺の背景に、パネルごとに動きがならぶ）
   切り出し: 箱の中で背景（紺）とちがう点を拾い、ネオンの桃色（パネルの枠・「!!」などの記号）をのぞいて、いちばん大きなかたまり（本人）だけを残す。
   大きさ: 待機の背丈を 62 点にそろえる（大倉 咲と同じ。ゲームでは 0.5 倍で描く）。
 箱はシートの実寸の位置。
@@ -8,10 +8,11 @@
 import os
 import numpy as np
 from PIL import Image
+import art_find
 import mako_sheet as MS
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SHEET = os.path.join(os.path.dirname(HERE), 'art', 'source', 'honoka-sprites.png')
+SHEET = '梨之迫ほのか_ドット絵_前のシート.png'
 TARGET_H = 62
 BOXES = {
     'idle': [(45, 45, 105, 148), (134, 45, 194, 148), (220, 45, 281, 148), (306, 45, 367, 148)],
@@ -40,7 +41,7 @@ def cut(a, box):
 
 
 def build():
-    a = np.asarray(Image.open(SHEET).convert('RGB'))
+    a = np.asarray(Image.open(art_find.find(SHEET)).convert('RGB'))
     raw = {k: [cut(a, bx) for bx in v] for k, v in BOXES.items()}
     k = TARGET_H / np.median([f.shape[0] for f in raw['idle']])
     frames = {}

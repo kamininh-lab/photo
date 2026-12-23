@@ -2,7 +2,7 @@
 """外伝「黒き騎士の離反」で操作する、騎士だったころの黒瀬の絵（js/09_kknight_art.js）を作る。
 使い方:  python rebell_src/tools/make_kknight.py [確認用の画像を出すフォルダ]
 
-もとの絵: 帝国騎士のスプライトシート（art/source/4093653F-….png、1672x941。2026-12-01 にユーザーが追加。開聞岳の騎士と同じシート）。
+もとの絵: 帝国騎士のスプライトシート（帝国騎士_ドット絵_前のシート.png、1672x941。2026-12-01 にユーザーが追加。開聞岳の騎士と同じシート）。
   2026-12-02 の要望「外伝は謎の騎士（黒瀬）が帝国から脱出するストーリー。ドット絵は帝国騎士のものを使用してください」。
   ※ 騎士の立ち絵 ABB284BF-….png は既存の作品の絵なので使わない（シートだけを使う）。
 
@@ -29,11 +29,11 @@
 import os, sys, io, base64, json
 import numpy as np
 from PIL import Image, ImageDraw
+import art_find
 import sprite_tools as T
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-SHEET = os.path.join('帝国', 'imperial-knight-sprites.png')      # もとの名前 4093653F-….png（2026-11-30 のフォルダ整理で改名）
+SHEET = '帝国騎士_ドット絵_前のシート.png'
 OUT = os.path.join(HERE, 'js', '09_kknight_art.js')
 UP = 2      # シートの 1 ドットを何倍にして並べるか
 
@@ -84,7 +84,7 @@ MAP = {
 
 
 # ---- 2026-12-14 の 96 コマ: 組の名前 → [マスの番号 …]（数は前の MAP と同じ）----
-NEW_SHEET = os.path.join('帝国', '帝国騎士_ドット絵と動作プレビュー', '帝国騎士_96コマ_ゲーム用.png')
+NEW_SHEET = '帝国騎士_96コマ_ゲーム用.png'
 CW, CH, FOOT = 128, 96, 87
 CELLS = {
     'idle': [0, 1, 2, 3], 'stance': [4, 5, 6], 'walk': [8, 9, 10, 11], 'run': [12, 13, 14, 15],
@@ -108,7 +108,7 @@ CELLS = {
 
 def new_frames():
     """96 コマのシートから CELLS のコマを切り出し、1 枚に詰める。基準点はマスの足もと（どのコマも同じ点）"""
-    a = np.asarray(Image.open(os.path.join(SOURCE_ART, NEW_SHEET)).convert('RGBA')).copy()
+    a = np.asarray(Image.open(art_find.find(NEW_SHEET)).convert('RGBA')).copy()
     al = a[..., 3].astype(int); al = np.where(al < 24, 0, np.where(al >= 208, 255, (al + 8) // 16 * 16))
     a[..., 3] = al.astype(np.uint8); a[al == 0] = 0
     cols = np.nonzero((a[0:CH, 0:CW, 3] > 0)[FOOT - 5:FOOT].any(axis=0))[0]
@@ -202,7 +202,7 @@ def main():
     buf = io.BytesIO(); Image.fromarray(arr, 'RGBA').save(buf, 'WEBP', lossless=True, quality=100, method=6)
     # 会話の顔: シートの「表情アイコン」（左下。1 枚 約 77x104、88 ドットおき）
     faces = {}
-    src = Image.open(os.path.join(SOURCE_ART, SHEET)).convert('RGBA')
+    src = Image.open(art_find.find(SHEET)).convert('RGBA')
     for i, name in enumerate(['normal', 'anger', 'scorn', 'surprise', 'hurt']):
         x0 = int(22 + i * 88.3) + 3
         ic = Image.fromarray(to_gold(np.array(src.crop((x0, 778, x0 + 77, 882)))), 'RGBA')

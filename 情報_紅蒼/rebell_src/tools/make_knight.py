@@ -2,26 +2,26 @@
 """帝国騎士（黒い鎧の騎士。第2章 第5話「開聞岳」の山頂で初登場）のシートから、会話の顔・山頂の立ち姿・黒瀬のカメラの写真を作って js/09_knight_art.js にする。
 使い方:  python rebell_src/tools/make_knight.py [確認用の画像を出すフォルダ]
 
-シート（2026-12-01 にユーザーが追加。art/source のもとの名前のまま）:
-  敵カットイン素材集（055D77BE-….png、1448x1086）… 通常・威圧 / 脅迫・蔑視 / 激昂・戦意 / 攻撃カットイン の 4 枚 → 会話の顔
+シート（2026-12-01 にユーザーが追加）:
+  敵カットイン素材集（帝国騎士_カットイン集.png、1448x1086）… 通常・威圧 / 脅迫・蔑視 / 激昂・戦意 / 攻撃カットイン の 4 枚 → 会話の顔
       normal = 通常・威圧、scorn = 脅迫・蔑視、glare = 激昂・戦意（目が紅く光る寄り）、attack = 攻撃カットイン。下の台詞の帯は切らない
-  キャラクタースプライトシート（4093653F-….png、1672x941）… 左の大きな全身の絵（盾と剣を持って立つ）→ 山頂に立つ姿・写真
+  キャラクタースプライトシート（帝国騎士_ドット絵_前のシート.png、1672x941）… 左の大きな全身の絵（盾と剣を持って立つ）→ 山頂に立つ姿・写真
       まわりの暗い背景を、ふちからたどって透明にする。紫の光のふち（オーラ）は細く残す。右の水色の枠などの小さなかたまりは捨てる
 写真（photo）: 山頂の会話の最後に、黒瀬のカメラが映す 1 枚（会話の背景 bg: 'photo'。65_talk.js）。
-  黒瀬（kurose-sprites.png の「ドット立ち絵」）と騎士が、紅い月の夜の城を背に並んで立つ（外伝の終わりに、セルフタイマーで撮った 1 枚）。古い写真の色にして、白いふちで少し傾けて置く。
+  黒瀬（黒瀬龍士_ドット絵_前のシート1.png の「ドット立ち絵」）と騎士が、紅い月の夜の城を背に並んで立つ（外伝の終わりに、セルフタイマーで撮った 1 枚）。古い写真の色にして、白いふちで少し傾けて置く。
   会話の顔の帯（上）と台詞の枠（下）のあいだに見えるよう、画面のまん中に置く（1600x900。会話では 1920x1080 に広げて出す）
 """
 import os, sys, base64, io, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import art_find
 import sprite_tools as T
 import make_midboss as MB
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
-SOURCE_ART = os.path.join(os.path.dirname(HERE), 'art', 'source')
-CUTIN = '055D77BE-2048-4AF9-B840-409101834E6D.png'
-SHEET = '4093653F-1E48-442D-8916-FB8026D8FA5F.png'
-KUROSE = 'kurose-sprites.png'
+CUTIN = '帝国騎士_カットイン集.png'
+SHEET = '帝国騎士_ドット絵_前のシート.png'
+KUROSE = '黒瀬龍士_ドット絵_前のシート1.png'
 PIC_SIZE = (450, 306)
 PICS = {'normal': (335, 82, 785, 388), 'scorn': (712, 84, 1162, 390), 'glare': (190, 585, 640, 891), 'attack': (830, 585, 1280, 891)}
 STAND = (203, 258, 350, 496)      # 騎士の全身の絵のまわり（シートの座標）
@@ -118,9 +118,9 @@ def png_uri(im):
 
 def main():
     dbg = sys.argv[1] if len(sys.argv) > 1 else None
-    cut = Image.open(os.path.join(SOURCE_ART, CUTIN)).convert('RGB')
-    sheet = Image.open(os.path.join(SOURCE_ART, SHEET)).convert('RGB')
-    ksheet = Image.open(os.path.join(SOURCE_ART, KUROSE)).convert('RGB')
+    cut = Image.open(art_find.find(CUTIN)).convert('RGB')
+    sheet = Image.open(art_find.find(SHEET)).convert('RGB')
+    ksheet = Image.open(art_find.find(KUROSE)).convert('RGB')
     pics = {k: cut.crop(b).resize(PIC_SIZE, Image.LANCZOS) for k, b in PICS.items()}
     st = standing(sheet)
     pho = photo(sheet, ksheet)
