@@ -493,7 +493,7 @@ window.addEventListener('error', function (e) {
 
   // 音（Codex 担当のモジュール）への安全な窓口
   R.snd = function (name, opt) { try { if (window.REBELL_AUDIO) window.REBELL_AUDIO.sfx(name, opt); } catch (e) { } };
-  R.bgm = function (name) { try { if (window.REBELL_AUDIO) { if (name) window.REBELL_AUDIO.playBgm(name); else window.REBELL_AUDIO.stopBgm(); } } catch (e) { } };
+  R.bgm = function (name) { try { var A = window.REBELL_AUDIO; if (A) { if (name) { if (A.setMix) A.setMix(R.mixOf ? R.mixOf(name) : null); A.playBgm(name); } else A.stopBgm(); } } catch (e) { } };      // R.mixOf = ステージごとの、曲と効果音のつりあい（12_mix.js）
   R.bgmPrep = function (name) { try { if (window.REBELL_AUDIO && window.REBELL_AUDIO.prepBgm) window.REBELL_AUDIO.prepBgm(name); } catch (e) { } };      // もうすぐ鳴らす長い録音の曲を、先に開いておく
   R.onGesture = function () { try { if (window.REBELL_AUDIO) window.REBELL_AUDIO.init(); } catch (e) { } };
   // バイクのエンジンと風の音（レース。on = 0〜1、0 で止める。spd = 速さ、boost = ターボ・加速板）。毎フレーム呼んでよい
@@ -1203,6 +1203,10 @@ window.REBELL_TAMARIN = {
   const safe = fn => function (...args) {
     try { return fn(...args); } catch (_) { return undefined; }
   };
+  const dB = v => Math.pow(10, (v || 0) / 20);      // dB → 掛ける数（なければ 1）
+  const BGM_LEVEL = 0.36, SFX_LEVEL = 0.72;      // 曲と効果音の、ふだんの大きさ
+  let mix = null;      // いまのステージのつりあい（setMix）
+  const recent = new Map();      // 効果音の名前（'' = 全部）→ 近ごろ鳴った数（tally）
   const disconnect = node => { try { node.disconnect(); } catch (_) {} };
   const running = () => ctx && ctx.state === 'running';
   const rows = text => text.split('|').map(row =>
@@ -1553,7 +1557,29 @@ window.REBELL_TAMARIN = {
     graph.length = 0;
     if (ctx) ctx.onstatechange = null;
     ctx = master = compressor = music = fx = noiseBuffer = current = tapDest = null;
-    lastSfx.clear();
+    lastSfx.clear(); recent.clear();
+  }
+
+  // つりあい: ステージによって、曲を大きく・効果音を小さくする（どのステージで何 dB かは 12_mix.js。曲を鳴らすたびに、R.bgm が渡す。2026-12-24）
+  //   value = { bgm: 曲に足す dB, sfx: 効果音ぜんぶに足す dB, each: { 効果音の名前: さらに足す dB }, crowd: true = 混んだときに、くり返しの音を小さく }。null で、ふだんの大きさ
+  function setMix(value) {
+    mix = value && typeof value === 'object' ? value : null;
+    recent.clear();
+    if (!ctx || !music || !fx) return;      // まだ音が始まっていない: init が、この mix で始める
+    music.gain.setTargetAtTime(BGM_LEVEL * dB(mix && mix.bgm), ctx.currentTime, 0.05);
+    fx.bus.gain.setTargetAtTime(SFX_LEVEL * dB(mix && mix.sfx), ctx.currentTime, 0.05);
+  }
+  // 近ごろ鳴った数（0.5 秒で 1/e にしぼむ）に 1 つ足して、足す前の数を返す
+  function tally(key, t) {
+    const q = recent.get(key), n = q ? q.n * Math.exp(Math.min(0, q.t - t) / 0.5) : 0;
+    recent.set(key, { n: n + 1, t }); return n;
+  }
+  // この効果音に、さらに足す dB。混んでいるとき（1 秒に 4 つより多いくらいから）は、くり返し鳴っている音だけを、合わせた大きさがあまり増えないように下げる（たまにしか鳴らない知らせの音は、そのまま）
+  function trim(name, t) {
+    if (!mix) return 0;
+    let v = (mix.each && mix.each[name]) || 0;
+    if (mix.crowd) { const all = tally('', t), own = tally(name, t); if (own > 0.3) v -= 10 * Math.log10(Math.max(1, (all + 1) / 2)); }
+    return v;
   }
 
   function init() {
@@ -1570,8 +1596,8 @@ window.REBELL_TAMARIN = {
         const bg = ac.createGain(); made.push(bg);
         const effects = ac.createGain(); made.push(effects);
         out.gain.value = muted ? 0 : volume;
-        bg.gain.value = 0.36;
-        effects.gain.value = 0.72;
+        bg.gain.value = BGM_LEVEL * dB(mix && mix.bgm);
+        effects.gain.value = SFX_LEVEL * dB(mix && mix.sfx);
         comp.threshold.value = -18;
         comp.knee.value = 14;
         comp.ratio.value = 8;
@@ -2659,8 +2685,12 @@ window.REBELL_TAMARIN = {
     const t = ctx.currentTime;
     if (lastSfx.has(name) && t - lastSfx.get(name) < 0.03) return;
     lastSfx.set(name, t);
-    if (viaSlash) S.play(ctx, fx.bus, name, t + 0.003, opt);
-    else effect(name, t + 0.003);
+    const more = trim(name, t), bus = fx.bus;      // この音だけ、さらに小さくするとき: あいだに音量をひとつはさむ
+    if (Math.abs(more) > 0.1) { fx.bus = ctx.createGain(); fx.bus.gain.value = dB(more); fx.bus.connect(bus); }
+    try {
+      if (viaSlash) S.play(ctx, fx.bus, name, t + 0.003, opt);
+      else effect(name, t + 0.003);
+    } finally { fx.bus = bus; }
   }
 
   function setMuted(value) {
@@ -2683,6 +2713,7 @@ window.REBELL_TAMARIN = {
     prepBgm: safe(prepBgm),
     stopBgm: safe(stopBgm),
     sfx: safe(sfx),
+    setMix: safe(setMix),
     setHeat: safe(setHeat),
     // いま鳴っている曲の位置（85_uta.js のリズムアクションが、音符の時計に使う）。t = 曲の頭からの秒（耳に届くまでの遅れを引いてある）。
     //   鳴っていないとき（音が止まっている・録音の曲・ジングル）は null → ゲーム側は、コマの数で数える
@@ -2694,7 +2725,7 @@ window.REBELL_TAMARIN = {
     },
     setEngine: safe(setEngine),
     getHeat: () => heat,
-    debug: () => ({ heat, voices: voices.size, state: ctx ? ctx.state : 'none', bgm: current ? current.name : null, next: current ? current.next : -1 }),      // 確認用
+    debug: () => ({ heat, voices: voices.size, state: ctx ? ctx.state : 'none', bgm: current ? current.name : null, next: current ? current.next : -1, level: ctx && music && fx ? [music.gain.value, fx.bus.gain.value] : null }),      // 確認用
     setMuted: safe(setMuted),
     isMuted: () => muted,
     setVolume: safe(setVolume),
@@ -3666,6 +3697,33 @@ window.REBELL_TAMARIN = {
 
   window.REBELL_BG_SCHOOL = { build: build };
 }());
+
+</script>
+<script>
+// ==== 12_mix.js ====
+// ステージごとの、曲（BGM）と効果音のつりあい
+//   2026-12-24 のユーザーの要望「月詠ルイの出てくるステージの BGM が小さく、効果音が大きいので、バランスを調整してほしい」。数（dB）は私の解釈
+//   表にあるステージのあいだだけ効く。題・クリア・ゲームオーバーの曲が鳴ると、ふだんの大きさにもどる。大きさの確かめは dev/zentai_cdp/t_mix.js（T40）
+(function () {
+  'use strict';
+  var R = window.REBELL; if (!R) return;
+  // sfx = 効果音に足す dB（小さくするので負）。each = その音だけ、さらに足す dB。crowd = 混んだときに、くり返しの音をさらに小さく（10_codex_audio.js の trim）
+  var STAGE = {
+    ohama: { sfx: -5 },      // 第3章 第2話 大浜海岸
+    koniya: { sfx: -6, each: { crystal: -6 }, crowd: true },      // 第3章 第5話 古仁屋（影の群れで、1 秒に 17 回も鳴ることがある。crystal = ひっきりなしに撃つ武器の音）
+    yurigahama: { sfx: -3, each: { uta_don: 4, uta_ka: 6, uta_clap: 5, uta_hyoshi: 3 } },      // 第4章 第5話 百合ヶ浜（歌合の太鼓・手拍子・拍子木は、手ごたえに要るので下げない。大きくした曲に埋もれないように）
+    twinMoon: { sfx: -5 }      // 第4章 外伝 月が分かたれた夜
+  };
+  // 曲に足す dB。もとの小さい曲ほど大きく上げて、どの曲も同じくらい（-23 LUFS あたり）に聞こえるように
+  var TUNE = { umi: 4.8, koniya: 4.2, eclipse: 8, boss: 2.6, moon: 6.8, uta_jo: 5, uta: 3.5, uta_kyu: 3, kamiyo: 3.4, kamiyo_ikusa: 2.8, shoku: 3.4, wakare: 4.6 };
+  var PLAIN = { title: 1, clear: 1, gameover: 1 };
+
+  // これから鳴らす曲 name のつりあい（00_core.js の R.bgm が、鳴らす前に音のモジュールへ渡す）。null = ふだんの大きさ。id は、ほかのステージの分を調べるとき
+  R.mixOf = function (name, id) {
+    var S = R.game && R.game.S, M = STAGE[id || (S && S.id)];
+    return !M || PLAIN[name] ? null : { bgm: TUNE[name] || 0, sfx: M.sfx, each: M.each || null, crowd: !!M.crowd };
+  };
+})();
 
 </script>
 <script>

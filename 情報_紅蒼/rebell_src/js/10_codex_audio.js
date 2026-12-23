@@ -14,6 +14,10 @@
   const safe = fn => function (...args) {
     try { return fn(...args); } catch (_) { return undefined; }
   };
+  const dB = v => Math.pow(10, (v || 0) / 20);      // dB → 掛ける数（なければ 1）
+  const BGM_LEVEL = 0.36, SFX_LEVEL = 0.72;      // 曲と効果音の、ふだんの大きさ
+  let mix = null;      // いまのステージのつりあい（setMix）
+  const recent = new Map();      // 効果音の名前（'' = 全部）→ 近ごろ鳴った数（tally）
   const disconnect = node => { try { node.disconnect(); } catch (_) {} };
   const running = () => ctx && ctx.state === 'running';
   const rows = text => text.split('|').map(row =>
@@ -364,7 +368,29 @@
     graph.length = 0;
     if (ctx) ctx.onstatechange = null;
     ctx = master = compressor = music = fx = noiseBuffer = current = tapDest = null;
-    lastSfx.clear();
+    lastSfx.clear(); recent.clear();
+  }
+
+  // つりあい: ステージによって、曲を大きく・効果音を小さくする（どのステージで何 dB かは 12_mix.js。曲を鳴らすたびに、R.bgm が渡す。2026-12-24）
+  //   value = { bgm: 曲に足す dB, sfx: 効果音ぜんぶに足す dB, each: { 効果音の名前: さらに足す dB }, crowd: true = 混んだときに、くり返しの音を小さく }。null で、ふだんの大きさ
+  function setMix(value) {
+    mix = value && typeof value === 'object' ? value : null;
+    recent.clear();
+    if (!ctx || !music || !fx) return;      // まだ音が始まっていない: init が、この mix で始める
+    music.gain.setTargetAtTime(BGM_LEVEL * dB(mix && mix.bgm), ctx.currentTime, 0.05);
+    fx.bus.gain.setTargetAtTime(SFX_LEVEL * dB(mix && mix.sfx), ctx.currentTime, 0.05);
+  }
+  // 近ごろ鳴った数（0.5 秒で 1/e にしぼむ）に 1 つ足して、足す前の数を返す
+  function tally(key, t) {
+    const q = recent.get(key), n = q ? q.n * Math.exp(Math.min(0, q.t - t) / 0.5) : 0;
+    recent.set(key, { n: n + 1, t }); return n;
+  }
+  // この効果音に、さらに足す dB。混んでいるとき（1 秒に 4 つより多いくらいから）は、くり返し鳴っている音だけを、合わせた大きさがあまり増えないように下げる（たまにしか鳴らない知らせの音は、そのまま）
+  function trim(name, t) {
+    if (!mix) return 0;
+    let v = (mix.each && mix.each[name]) || 0;
+    if (mix.crowd) { const all = tally('', t), own = tally(name, t); if (own > 0.3) v -= 10 * Math.log10(Math.max(1, (all + 1) / 2)); }
+    return v;
   }
 
   function init() {
@@ -381,8 +407,8 @@
         const bg = ac.createGain(); made.push(bg);
         const effects = ac.createGain(); made.push(effects);
         out.gain.value = muted ? 0 : volume;
-        bg.gain.value = 0.36;
-        effects.gain.value = 0.72;
+        bg.gain.value = BGM_LEVEL * dB(mix && mix.bgm);
+        effects.gain.value = SFX_LEVEL * dB(mix && mix.sfx);
         comp.threshold.value = -18;
         comp.knee.value = 14;
         comp.ratio.value = 8;
@@ -1470,8 +1496,12 @@
     const t = ctx.currentTime;
     if (lastSfx.has(name) && t - lastSfx.get(name) < 0.03) return;
     lastSfx.set(name, t);
-    if (viaSlash) S.play(ctx, fx.bus, name, t + 0.003, opt);
-    else effect(name, t + 0.003);
+    const more = trim(name, t), bus = fx.bus;      // この音だけ、さらに小さくするとき: あいだに音量をひとつはさむ
+    if (Math.abs(more) > 0.1) { fx.bus = ctx.createGain(); fx.bus.gain.value = dB(more); fx.bus.connect(bus); }
+    try {
+      if (viaSlash) S.play(ctx, fx.bus, name, t + 0.003, opt);
+      else effect(name, t + 0.003);
+    } finally { fx.bus = bus; }
   }
 
   function setMuted(value) {
@@ -1494,6 +1524,7 @@
     prepBgm: safe(prepBgm),
     stopBgm: safe(stopBgm),
     sfx: safe(sfx),
+    setMix: safe(setMix),
     setHeat: safe(setHeat),
     // いま鳴っている曲の位置（85_uta.js のリズムアクションが、音符の時計に使う）。t = 曲の頭からの秒（耳に届くまでの遅れを引いてある）。
     //   鳴っていないとき（音が止まっている・録音の曲・ジングル）は null → ゲーム側は、コマの数で数える
@@ -1505,7 +1536,7 @@
     },
     setEngine: safe(setEngine),
     getHeat: () => heat,
-    debug: () => ({ heat, voices: voices.size, state: ctx ? ctx.state : 'none', bgm: current ? current.name : null, next: current ? current.next : -1 }),      // 確認用
+    debug: () => ({ heat, voices: voices.size, state: ctx ? ctx.state : 'none', bgm: current ? current.name : null, next: current ? current.next : -1, level: ctx && music && fx ? [music.gain.value, fx.bus.gain.value] : null }),      // 確認用
     setMuted: safe(setMuted),
     isMuted: () => muted,
     setVolume: safe(setVolume),
