@@ -15,7 +15,7 @@
   MB.begin = function (P) {
     var p, n, c; MB.P = P || MB.fresh(); P = MB.P;
     R.newGame(); p = G.pl; c = p.chars; n = P.lv - 1; G.helpT = 0; G.style = null; R.Ease.reset();
-    p.lv = P.lv; p.exp = P.exp; p.potions = P.potions; p.crystals = P.crystals; c.kurenai.max += 10 * n; c.aoi.max += 8 * n; MB.stoneUp(MB.stones());
+    p.lv = P.lv; p.exp = P.exp; p.potions = P.potions; p.crystals = P.crystals; c.kurenai.max += 10 * n; c.aoi.max += 8 * n; MB.stoneUp(MB.stones()); MB.sealBoost(MB.sealCount());
     ['kurenai', 'aoi'].forEach(function (k) { c[k].hp = c[k].max; });
     G.stg = { stage: 0, time: 0, combo: 0, dmg: P.dmg, hurts: 0, best: 0, retry: P.retry };
     G.respawn = { x: Math.max(0, MB.LAMPS.indexOf(P.at)) * 1000, y: 0, stage: 0 };
@@ -33,7 +33,7 @@
     var d = MB.room.d, p = G.pl;
     if (d.bgm && !MB.fight) MB.music(d.bgm);
     var first = !MB.P.told['v_' + id]; MB.P.told['v_' + id] = 1;
-    if (at !== 'lamp' || first) G.card = { t: 0, big: first, title: d.name, sub: MB.LAYERS[d.layer].name + '　' + MB.LAYERS[d.layer].sub.split('　')[1] };
+    if (at !== 'lamp' || first) G.card = { t: 0, big: first, title: d.name, sub: d.annex?'旧聖堂区　／　'+MB.annexCount()+' 室発見':MB.LAYERS[d.layer].name + '　' + MB.LAYERS[d.layer].sub.split('　')[1] };
     if (id === 'b2' && MB.has('k')) MB.once('b2k', function () { MB.say('b2k'); });
     if (id === 'd2') MB.once('d2', function () { MB.say('d2'); });
     if (at === 'lamp') MB.things.forEach(function (o) { if (o.lamp) o.lit = true; });
@@ -85,7 +85,7 @@
 
   // ---- 倒れた・やり直し ----
   MB.retry = function () {
-    var p = G.pl, c = p.chars; MB.P.retry++; G.stg.retry = MB.P.retry; MB.fight = null; MB.trans = null; MB.mode = 'play'; G.state = 'play'; MB.endTalk = null;
+    var p = G.pl, c = p.chars; if (!MB.apart()) MB.P.retry++; G.stg.retry = MB.P.retry; MB.fight = null; MB.trans = null; MB.mode = 'play'; G.state = 'play'; MB.endTalk = null;
     ['kurenai', 'aoi'].forEach(function (k) { c[k].down = false; c[k].downT = 0; c[k].hp = c[k].max; c[k].sp = Math.max(c[k].sp, 60); }); p.potions = Math.max(p.potions, 3); p.who = 'kurenai'; p.cross = Math.max(p.cross, 30);
     G.cutin = null; MB.song = null; if (MB.P.boss && !MB.P.done) ending(); else MB.enter(MB.P.at, 'lamp', { inv: 60 });
   };

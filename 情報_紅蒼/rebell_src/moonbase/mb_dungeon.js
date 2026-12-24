@@ -49,6 +49,8 @@
     var d = MB.ROOMS[id], p = G.pl, r, q, k;
     opt = opt || {};
     MB.room = r = { id: id, d: d, W: d.w * T, H: d.h * T, sky: (d.sky || 0) * T, t: 0 };
+    // 下からも開く納骨堂・宝庫・地下の穴の天井。
+    if(at==='D'&&({a2:'ax',n1:'crypt',n7:'vault'})[id]) MB.P.sw[({a2:'ax',n1:'crypt',n7:'vault'})[id]]=1;
     clear(); G.S = MB.build(id); G.stageIdx = 0; R.GRAV = d.grav || 0.45;
     r.solids = G.S.solids.slice(); r.plats = G.S.platRects.slice();      // 動かない地形（カメラ・戻る場所・絵が使う）
     MB.things = []; MB.pools = []; MB.near = null; MB.cut = null; MB.camTo = null;
@@ -145,6 +147,8 @@
     MB.things.forEach(function (o) { if (o.hit && !o.off && !(o.hitT > G.time) && R.overlap(hb, o.box ? o.box() : { x: o.x - 10, y: o.y - 26, w: 20, h: 26 })) { o.hitT = G.time + 16; o.hit(hb); } });
   };
 
+  // 旧聖堂区にいるか。ここは、探索の割合にも評価（時間・傷・やり直し）にも入らない寄り道。いるあいだの傷は、入ったときの数へもどしておく
+  MB.apart = function () { var r = MB.room; if (!r || !r.d.annex) return false; if (G.stg) { if (r.dmg0 === undefined) r.dmg0 = G.stg.dmg; G.stg.dmg = r.dmg0; } return true; };
   // ---- 本編のプログラムから呼ばれる口 ----
   R.Dungeon = {
     start: function () { }, inside: function () { return true; }, seal: function () { }, relic: function () { }, flash: function () { }, parry: function () { }, parryHit: function () { return false; }, hud: function () { },
@@ -153,7 +157,7 @@
     pickup: function () { },
     update: function () {
       var p = G.pl, r = MB.room, i, q;
-      r.t++; MB.P.time += 1 / 60;
+      r.t++; if (!MB.apart()) MB.P.time += 1 / 60;
       if (MB.fallT > 0) { p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 20); p.st = 'free'; if (--MB.fallT === 0) backUp(p); }
       else {
         for (i = 0; i < MB.things.length; i++) { q = MB.things[i]; q.t++; if (q.upd) q.upd(p); }

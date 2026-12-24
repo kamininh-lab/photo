@@ -50,20 +50,23 @@
     var P = MB.P, L = MB.ROOMS, id, d, m, x, y, w, h, k, q, c, o, near = {}, cur = MB.room && MB.room.id, lw = mini ? 1.5 : 2.5, on = (MB.t >> 4) % 2;
     for (id in L) if (P.seen[id]) for (k in L[id].doors) if (!P.seen[L[id].doors[k].to]) near[L[id].doors[k].to] = 1;
     for (id in L) {
-      d = L[id]; m = d.map; x = x0 + m[0] * cw; y = y0 + m[1] * ch; w = m[2] * cw; h = m[3] * ch; c = LC[d.layer]; if (!P.seen[id] && (!near[id] || d.hidden)) continue;
+      d = L[id]; m = d.map; x = x0 + m[0] * cw; y = y0 + m[1] * ch; w = m[2] * cw; h = m[3] * ch; c = d.annex?['#493050','#e598bc']:LC[d.layer]; if (!P.seen[id] && (!near[id] || d.hidden)) continue;
       if (P.seen[id]) { g.fillStyle = c[0]; g.fillRect(x + 1, y + 1, w - 2, h - 2); if (id === cur) { g.globalAlpha = 0.34 + 0.12 * sin(MB.t * 0.1); g.fillStyle = c[1]; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.globalAlpha = 1; } g.lineWidth = lw; g.strokeStyle = c[1]; g.strokeRect(x + 1, y + 1, w - 2, h - 2); }
       else { g.lineWidth = lw; g.setLineDash(mini ? [3, 3] : [7, 6]); g.strokeStyle = 'rgba(210,205,240,.55)'; g.strokeRect(x + 2, y + 2, w - 4, h - 4); g.setLineDash([]); if (!mini) T(g, '？', x + w / 2, y + h / 2 + 10, 28, 'rgba(230,226,255,.7)', 'center', U.font); }
     }
     for (id in L) if (P.seen[id]) {      // 出入り口と灯
       d = L[id]; m = d.map; for (k in d.doors) { q = d.doors[k]; if (L[q.to].hidden && !P.seen[q.to]) continue; o = q.lock && !P.sw[q.lock]; g.fillStyle = o ? '#ffb84a' : '#ffffff'; c = k[0]; w = mini ? 3 : 6; h = ch * 0.42;
-        if (c === 'L' || c === 'R') { y = y0 + (m[1] + Math.floor((q.y - 1) / 18) + 0.5) * ch - h / 2; x = x0 + (m[0] + (c === 'R' ? m[2] : 0)) * cw; g.fillRect(x - w / 2, y, w, h); }
-        else if (c === 'E') { x = x0 + (m[0] + (q.x || 0) / 32) * cw; y = y0 + (m[1] + (id < 'd' ? 1 : 0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } else { x = x0 + (m[0] + ((q.x0 || 0) + (q.x1 || 0)) / 64) * cw; y = y0 + (m[1] + (c === 'D' ? m[3] : 0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } }
-      if (MB.LAMPS.indexOf(id) >= 0) { q = MB.lampOf(id); x = x0 + (m[0] + q.x / 32) * cw; y = y0 + (m[1] + Math.floor((q.y - 1) / 18) + 0.62) * ch; g.fillStyle = '#ffcf6a'; g.beginPath(); g.arc(x, y, mini ? 2 : 5, 0, 7); g.fill(); if (!mini) { g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.globalAlpha = 1; } }
+        if (c === 'L' || c === 'R') { y = y0 + (m[1] + Math.min(m[3]-1,Math.floor((q.y - 1) / 18)) + 0.5) * ch - h / 2; x = x0 + (m[0] + (c === 'R' ? m[2] : 0)) * cw; g.fillRect(x - w / 2, y, w, h); }
+        else if (c === 'E') { x = x0 + (m[0] + (q.x || 0) / 32) * cw; y = y0 + (m[1] + (m[1]<L[q.to].map[1]?m[3]:0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } else { x = x0 + (m[0] + ((q.x0 || 0) + (q.x1 || 0)) / 64) * cw; y = y0 + (m[1] + (c === 'D' ? m[3] : 0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } }
+      if(d.annex&&!mini)d.things.forEach(function(a){if(a[0]==='seal'&&!P.got[a[1]])T(g,'◆',x0+(m[0]+a[2]/32)*cw,y0+(m[1]+.65)*ch,20,'#ffe09a','center',U.font,OL,3);});
+      if (MB.LAMPS.indexOf(id) >= 0) { q = MB.lampOf(id); x = x0 + (m[0] + q[1] / 32) * cw; y = y0 + (m[1] + Math.min(m[3]-1,Math.floor((q[2] - 1) / 18)) + 0.62) * ch; g.fillStyle = '#ffcf6a'; g.beginPath(); g.arc(x, y, mini ? 2 : 5, 0, 7); g.fill(); if (!mini) { g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.globalAlpha = 1; } }
     }
     if (cur) { q = here(); x = x0 + q[0] * cw; y = y0 + (Math.floor(q[1]) + 0.5) * ch; if (on || mini) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, mini ? 3.4 : 8, 0, 7); g.fill(); g.fillStyle = '#ff4fb0'; g.beginPath(); g.arc(x, y, mini ? 2 : 5, 0, 7); g.fill(); } }
   }
+  function area(d) { var L = MB.LAYERS[d.layer]; return d.annex ? '旧聖堂区' : L.sub.split('　')[0] + '　' + L.name; }      // いまいる層の名。旧聖堂区は、どの層にも入らない
+  function tint(d) { return d.annex ? '#e598bc' : LC[d.layer][1]; }
   function place(g) {      // 右上
-    var d = MB.room.d, L = MB.LAYERS[d.layer], q = here(), cw = 24, ch = 16, W = cw * 9, H = ch * 5, x = 1876 - W, y = 112; T(g, L.sub.split('　')[0] + '　' + L.name, 1876, 60, 34, '#ffffff', 'right', U.MIN, OL, 8); T(g, d.name, 1876, 97, 25, '#dcd4f6', 'right', U.MIN, OL, 6); if (MB.fight) return;
+    var d = MB.room.d, q = here(), cw = 24, ch = 16, W = cw * 9, H = ch * 5, x = 1876 - W, y = 112; T(g, area(d), 1876, 60, 34, '#ffffff', 'right', U.MIN, OL, 8); T(g, d.name, 1876, 97, 25, '#dcd4f6', 'right', U.MIN, OL, 6); if (MB.fight) return;
     g.save(); g.globalAlpha = 0.9; g.fillStyle = 'rgba(8,4,28,.62)'; g.fillRect(x, y, W, H); g.beginPath(); g.rect(x, y, W, H); g.clip(); map(g, x + W / 2 - q[0] * cw, y + H / 2 - (Math.floor(q[1]) + 0.5) * ch, cw, ch, true); g.restore(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.strokeRect(x, y, W, H);
   }
 
@@ -71,7 +74,7 @@
   function roomCard(g) {
     var c = G.card, t, a, x, w; if (!c || !c.big || G.cross) return; t = c.t; a = Math.min(1, t / 18) * Math.min(1, (168 - t) / 30); if (a <= 0) return; x = (1 - Math.min(1, t / 22)) * 60; g.save(); g.globalAlpha = a; w = 520 * R.ease(Math.min(1, t / 34));
     var q = g.createLinearGradient(960 - 640, 0, 960 + 640, 0); q.addColorStop(0, 'rgba(6,3,22,0)'); q.addColorStop(0.3, 'rgba(6,3,22,.62)'); q.addColorStop(0.7, 'rgba(6,3,22,.62)'); q.addColorStop(1, 'rgba(6,3,22,0)'); g.fillStyle = q; g.fillRect(320, 236, 1280, 172); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(960 - w, 244, w * 2, 2); g.fillRect(960 - w, 398, w * 2, 2);
-    T(g, c.sub, 960 - x, 290, 30, LC[MB.room.d.layer][1], 'center', U.MIN, OL, 6); T(g, c.title, 960 + x, 372, 76, '#ffffff', 'center', U.MIN, OL, 11); g.restore();
+    T(g, c.sub, 960 - x, 290, 30, tint(MB.room.d), 'center', U.MIN, OL, 6); T(g, c.title, 960 + x, 372, 76, '#ffffff', 'center', U.MIN, OL, 11); g.restore();
   }
   function useTag(g) {
     var o = MB.near, x, y, s, w, k, b = sin(MB.t * 0.12) * 4; MB.useBox = null; if (!o || MB.trans || G.cross) return; s = o.label || 'つかう'; x = clamp((o.x - V.cam) * K5, 160, 1760); y = Math.max(214, (o.y - 47 + V.oy) * K5) + b; if (I.touchOn && y > 440 && (x > 1130 || x < 430)) y = 418 + b;      // 指のボタンの下に かくれないように
@@ -137,8 +140,8 @@
 
   // ---- ポーズ ----
   function pausePage(g) {
-    var P = MB.P, d = MB.room.d, L = MB.LAYERS[d.layer], i, x, y, k, q, s, W; dim(g, 0.84); T(g, 'PAUSE', 90, 128, 84, '#ffffff', 'left', U.SERIF, '#a8185c', 9); T(g, L.sub.split('　')[0] + '　' + L.name + '　／　' + d.name, 1200, 122, 32, LC[d.layer][1], 'right', U.MIN, OL, 6);
-    U.box(g, 80, 162, 1140, 404, 'rgba(210,200,255,.7)', { fill: 'rgba(10,6,34,.9)' }); map(g, 130, 200, 52, 52, false); T(g, '○ いまいる所', 1190, 548, 22, '#ffffff', 'right', U.font, OL, 4); T(g, '● 記録の灯', 1010, 548, 22, '#ffcf6a', 'right', U.font, OL, 4);
+    var P = MB.P, d = MB.room.d, i, x, y, k, q, s, W; dim(g, 0.84); T(g, 'PAUSE', 90, 128, 84, '#ffffff', 'left', U.SERIF, '#a8185c', 9); T(g, area(d) + '　／　' + d.name, 1200, 122, 32, tint(d), 'right', U.MIN, OL, 6);
+    U.box(g, 80, 162, 1140, 404, 'rgba(210,200,255,.7)', { fill: 'rgba(10,6,34,.9)' }); map(g, 130, 200, 52, 52, false); T(g,'旧聖堂区　'+MB.annexCount()+'／9 室　 ◆ 紋章 '+MB.sealCount()+'／3　 最大体力 ＋'+(5*MB.sealCount()),120,548,22,'#ffe09a','left',U.font,OL,4); T(g, '○ いまいる所', 1190, 548, 22, '#ffffff', 'right', U.font, OL, 4); T(g, '● 記録の灯', 1010, 548, 22, '#ffcf6a', 'right', U.font, OL, 4);
     s = Math.floor(P.time); W = [['探索', MB.find(P) + '%', '#9dffb0'], ['月長石', MB.stones() + '／4', '#cfe0ff'], ['帝国の記録', MB.recs() + '／8', '#ffe9a8'], ['時間', Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2), '#ffffff']]; for (i = 0; i < 4; i++) { x = 80 + i * 290; U.box(g, x, 584, 270, 96, 'rgba(210,200,255,.5)', { fill: 'rgba(10,6,34,.9)', in: false }); T(g, W[i][0], x + 135, 618, 22, '#c8c0f0', 'center', U.font, OL, 4); T(g, W[i][1], x + 135, 664, 40, W[i][2], 'center', U.font, OL, 6); }
     ['k', 'a', 'r'].forEach(function (k, i) { var on = MB.has(k), c = ['#ff7ab0', '#6cc6ff', '#c8a8ff'][i], y = 700 + i * 92; U.box(g, 80, y, 1140, 80, on ? c : 'rgba(210,200,255,.3)', { fill: 'rgba(10,6,34,.9)', in: false }); T(g, on ? MB.POWER[k][0] : '？？？', 200, y + 54, 40, on ? c : '#6a6490', 'center', U.MIN, OL, 6); T(g, on ? MB.POWER[k][1] : 'まだ 見つけていない力', 320, y + 51, U.fit(g, MB.POWER[k][1], 860, 28, 20), on ? '#ffffff' : '#7a749c', 'left', U.font, OL, 5); });
     if (MB.menu.kind === 'pause') menu(g, 1300, 250, 540, 88, 22, 38); T(g, I.touchOn ? 'えらびたい所を、さわってください' : I.usePad ? 'START で つづける' : '↑ ↓ で えらぶ　Enter で 決定　Esc で つづける', 1570, 850, 24, '#b8b0dc', 'center', U.font, OL, 4); MB.portrait(g, 1390, 1070);

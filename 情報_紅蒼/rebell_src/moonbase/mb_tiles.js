@@ -22,11 +22,11 @@
   function run(q, x, y, dx, dy, n) {      // (x, y) から dx, dy の向きへ、空いた所まで何ますか（n まで）
     var k = 0; while (k < n) { x += dx; y += dy; if (x < 0 || y < 0 || x >= q.w || y >= q.h) return n; if (!q.m[y][x]) return k; k++; } return n;
   }
-  function paint(id) {
-    var d = MB.ROOMS[id], q = mask(d), c = R.mk(q.w * B, q.h * B), g = c.getContext('2d'), kit = MB.IM['kit_' + d.theme], F = FLAT[d.theme], x, y, o = { c: c, oy: q.oy * B, id: id, q: q }, steps = [];
-    g.imageSmoothingEnabled = false;
+  function painter(g, q, d, x0) {      // 1 段ずつ描く。x0 = 絵の左はしが、部屋の左から何ますめか（模様の続きを合わせる）
+    var kit = MB.IM['kit_' + d.theme], F = FLAT[d.theme];
+    g.imageSmoothingEnabled = false; return row;
     function row(y) {
-      for (x = 0; x < q.w; x++) {
+      for (var x = 0; x < q.w; x++) {
         if (!q.m[y][x]) continue;
         var u = run(q, x, y, 0, -1, 9), n = run(q, x, y, 0, 1, 9), l = run(q, x, y, -1, 0, 9), r = run(q, x, y, 1, 0, 9);
         if (!kit) { g.fillStyle = F[0]; g.fillRect(x * B, y * B, B, B); if (u === 0) { g.fillStyle = F[1]; g.fillRect(x * B, y * B, B, 6); } continue; }
@@ -34,7 +34,7 @@
       }
     }
     function cell(x, y, u, n, l, r) {
-      var gx = x + (d.h > 30 ? 5 : 0), cx, cy, parts, vparts, i, j;
+      var gx = x + x0 + (d.h > 30 ? 5 : 0), cx, cy, parts, vparts, i, j;
       cx = l < 2 && l <= r ? [[0, l, 1]] : r < 2 ? [[0, KW - 1 - r, 1]] : [[0, 2 + gx % 12, 1]];
       if (l === 0 && r === 0) cx = [[0, 0, 0.5], [0.5, KW - 0.5, 0.5]];
       cy = u < 2 && u <= n ? [[0, u, 1]] : n < 2 ? [[0, KH - 1 - n, 1]] : [[0, 2 + y % 6, 1]];
@@ -45,12 +45,22 @@
         if (u === 0 && j === 0 && y > 0) g.drawImage(kit, (parts[1] + 1) * B, 0, parts[2] * B, B, (x + parts[0]) * B, (y - 1) * B, parts[2] * B, B);      // 上にはみ出す草・へり
       }
     }
+  }
+  function paint(id) {
+    var d = MB.ROOMS[id], q = mask(d), c = R.mk(q.w * B, q.h * B), g = c.getContext('2d'), row = painter(g, q, d, 0), y, o = { c: c, oy: q.oy * B, id: id, q: q, patch: {} }, steps = [];
     for (y = 0; y < q.h; y += 6) (function (y0) { steps.push(function () { for (var k = y0; k < Math.min(q.h, y0 + 6); k++) row(k); }); })(y);
     steps.push(function () { deep(g, q); });
     steps.push(function () { slabs(g, d, q); });
-    if (MB.paintRoom) steps.push(function () { MB.paintRoom(g, id, d, q.oy * B); });
+    d.things.forEach(function (t) { if (t[0] === 'brk' && t[6] === 'floor') steps.push(function () { o.patch[t[1]] = patch(d, q, t); }); });
     o.steps = steps; return o;
   }
+  // ひびの床（こわせる床）: こわすまでは、となりと続いた床に見せる。左右へ 2 ますずつ広い 1 枚を別に描いておき、床があるあいだだけ、地形の上に重ねる（MB.drawPatch）
+  function patch(d, q, t) {
+    var x0 = Math.max(0, t[2] - 11), w = Math.min(q.w, t[2] + t[4] + 11) - x0, top = t[3] + q.oy - 1, a = Math.max(0, t[2] - 2), b = Math.min(q.w, t[2] + t[4] + 2), p = { m: q.m.map(function (r) { return r.slice(x0, x0 + w); }), w: w, h: q.h }, c = R.mk(w * B, q.h * B), g = c.getContext('2d'), row = painter(g, p, d, x0), e = R.mk((b - a) * B, (q.h - top) * B), x, y;
+    for (y = top + 1; y <= top + t[5] && y < q.h; y++) for (x = t[2] - x0; x < t[2] - x0 + t[4]; x++) p.m[y][x] = 1;
+    for (y = top + 1; y < q.h; y++) row(y); deep(g, p); e.getContext('2d').drawImage(c, -(a - x0) * B, -top * B); return { c: e, x: a * B, y: top * B };
+  }
+  MB.drawPatch = function (g, L, cx, cy) { MB.things.forEach(function (o) { var p = o.k === 'brk' && L.patch[o.id]; if (p) g.drawImage(p.c, p.x - cx + (o.shk > 0 ? (o.shk % 4 < 2 ? 2 : -2) : 0), p.y - cy); }); };
   // 奥まった所ほど暗く（空いた所からの遠さで）
   function deep(g, q) {
     var c = R.mk(q.w * 2, q.h * 2), k = c.getContext('2d'), I = k.createImageData(q.w * 2, q.h * 2), a = I.data, x, y, i, D = [], v, n, W = q.w * 2, H = q.h * 2;

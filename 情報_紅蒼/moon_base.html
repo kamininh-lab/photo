@@ -7762,7 +7762,7 @@
   function count(L, o) { var n = 0, i; for (i = 0; i < L.length; i++) if (o[L[i]]) n++; return n; }
   // 探索の割合（%）: 行った部屋 1 つで 1、月長石 1 つで 2、帝国の記録 1 つで 1
   MB.find = function (P) {
-    P = P || MB.P; var ids = Object.keys(MB.ROOMS), tot = ids.length + MB.STONES.length * 2 + MB.RECS.length;
+    P = P || MB.P; var ids = Object.keys(MB.ROOMS).filter(function(k){return !MB.ROOMS[k].annex;}), tot = ids.length + MB.STONES.length * 2 + MB.RECS.length;
     return Math.floor((count(ids, P.seen) + count(MB.STONES, P.got) * 2 + count(MB.RECS, P.got)) / tot * 100 + 1e-6);
   };
   MB.stones = function () { return count(MB.STONES, MB.P.got); };
@@ -7953,6 +7953,62 @@
       things: [['shut', 'shikaku', 0, 11, 1, 4], ['boss', 32, 15]]
     }
   };
+  // 旧聖堂区。東の二つの戸は、従来の経路を逆走せず開けられるようにする。
+  var rooms=MB.ROOMS;
+  function annex(id,name,theme,map,solid,plat,doors,things){
+    var late=map[1]>=3;
+    rooms[id]={name:name,annex:true,layer:late?4:1,theme:theme,map:map,w:map[2]*32,h:map[3]*18,
+      bgm:late?'library':theme==='forge'?'forge':'base',solid:solid,plat:plat,doors:doors,things:things};
+  }
+  rooms.a1.doors.E={to:'n1',at:'E',x:28,y:13};
+  rooms.ax.doors.L={to:'n3',at:'R',y:15,lock:'east'};
+  rooms.b3.doors.L={to:'n5',at:'R',y:21,lock:'root'};
+  rooms.b3.things.push(['lever','root',5,21,1]);
+  rooms.d1.doors.R={to:'n7',at:'L',y:15};
+  annex('n1','星蝕の礼拝堂','hall',[0,1,2,1],
+    [[0,15,12,3],[15,15,21,3],[43,13,8,5],[51,15,13,3]],
+    [[4,9,6],[18,10,5],[35,10,6],[45,7,6],[54,10,5]],
+    {E:{to:'a1',at:'E',x:28,y:15},R:{to:'n2',at:'L1',y:15},D:{to:'n6',at:'U',x0:12,x1:15,y:15}},
+    [['brk','crypt',12,15,3,3,'floor'],['item','crystal',7,8],['foe','me',8,6],['foe','guard',48,13],['foe','me',55,6],['item','potion',48,6],['tablet',21,15,'左の床に、ひび。二度斬ると地下墓所へ']]);
+  annex('n2','鎖の鐘楼','tower',[2,1,2,2],
+    [[0,15,16,3],[48,15,16,3],[0,33,64,3],[28,26,8,7]],
+    [[15,10,7],[25,6,6],[35,10,7],[22,16,7],[35,16,7],[16,21,6],[41,21,7],[10,26,6],[49,26,6],[21,28,5],[38,28,5]],
+    {L1:{to:'n1',at:'R',y:15},L2:{to:'n6',at:'R',y:33,lock:'grave'},R1:{to:'n3',at:'L',y:15},R2:{to:'n4',at:'L',y:33}},
+    [['foe','me',32,10],['foe','guard',54,15],['foe','guard',17,33],['foe','usagi',47,33],['ring',32,13],['item','crystal',28,5],['tablet',9,33,'墓所の戸のレバーは、礼拝堂の床下にある']]);
+  annex('n3','月影の連絡橋','lock',[4,1,1,1],
+    [[0,15,10,3],[22,15,10,3]],[[12,12,4],[18,10,4]],
+    {L:{to:'n2',at:'R1',y:15},R:{to:'ax',at:'L',y:15,lock:'east'}},
+    [['lever','east',26,15,1],['foe','me',17,6],['item','crystal',20,9]]);
+  annex('n4','灰の鋳造廊','forge',[4,2,2,1],
+    [[0,15,15,3],[26,15,11,3],[50,15,14,3]],[[17,12,5],[24,9,5],[43,8,5]],
+    {L:{to:'n2',at:'R2',y:15},R:{to:'n5',at:'L',y:15}},
+    [['pool',15,16,11,2,'iron'],['pool',37,16,13,2,'iron'],['lift',38,13,6,6,0,165,0],['foe','mushi',22,6],['foe','mech',31,15],['foe','guard',55,15],['item','potion',45,7]]);
+  annex('n5','棘薔薇の庭','bamboo',[6,2,2,1],
+    [[0,15,64,3],[18,12,7,3],[39,11,6,4]],[[7,9,6],[25,7,6],[33,8,5],[48,7,7]],
+    {L:{to:'n4',at:'R',y:15},R:{to:'b3',at:'L',y:15,lock:'root'}},
+    [['foe','toge',14,15],['foe','me',25,6],['foe','guard',32,15],['foe','toge',51,15],['seal','rose',51,7],['tablet',58,15,'花の台でレバーを引くと、庭の東門が開く']]);
+  annex('n6','白銀の地下墓所','cave',[0,2,2,1],
+    [[0,0,11,1],[16,0,48,1],[0,15,64,3],[33,11,6,4]],
+    [[10,5,7],[17,10,6],[28,8,5],[42,7,6],[51,10,5]],
+    {U:{to:'n1',at:'D',x0:11,x1:16},R:{to:'n2',at:'L2',y:15,lock:'grave'}},
+    [['foe','usagi',26,15],['foe','guard',48,15],['foe','me',37,6],['seal','bone',45,7],['lever','grave',58,15,1]]);
+  rooms.n6.noCeil=true;rooms.n6.hidden=true;
+  annex('n7','封書の翼廊','library',[13,3,2,1],
+    [[0,15,13,3],[16,15,48,3],[34,11,8,4]],[[23,9,6],[44,7,6],[54,11,5]],
+    {L:{to:'d1',at:'R',y:15},R:{to:'n8',at:'L1',y:15},D:{to:'n9',at:'U',x0:13,x1:16,y:15}},
+    [['brk','vault',13,15,3,3,'floor'],['foe','one',27,15],['foe','guard',38,11],['foe','zero',53,15],['item','crystal',46,6]]);
+  annex('n8','さかのぼる針の塔','tower',[15,3,2,2],
+    [[0,15,26,3],[40,15,24,3],[0,33,64,3],[32,26,10,7]],
+    [[26,10,6],[36,6,6],[43,10,5],[49,21,6],[41,22,6],[23,21,6],[17,27,6],[48,28,6],[32,15,5]],
+    {L1:{to:'n7',at:'R',y:15},L2:{to:'n9',at:'R',y:33}},
+    [['foe','knight',16,15],['foe','hexa',52,15],['foe','me',32,19],['foe','knight',19,33],['foe','one',50,33],['item','crystal',39,5],['ring',31,18],['item','potion',58,32]]);
+  annex('n9','蒼玻璃の宝庫','ice',[13,4,2,1],
+    [[0,0,12,1],[17,0,47,1],[0,15,64,3],[31,11,6,4]],[[10,5,7],[18,10,6],[37,7,5],[47,10,6]],
+    {U:{to:'n7',at:'D',x0:12,x1:17},R:{to:'n8',at:'L2',y:15}},
+    [['seal','glass',7,15],['grid',25,1,2,14],['foe','knight',42,15],['foe','hexa',51,15],['tablet',34,11,'蒼の月影なら、青い格子を抜けられる']]);
+  rooms.n9.noCeil=true;
+  MB.sealCount=function(){return ['rose','bone','glass'].filter(function(k){return MB.P.got[k];}).length;};
+  MB.annexCount=function(){return Object.keys(rooms).filter(function(k){return rooms[k].annex&&MB.P.seen[k];}).length;};
   MB.lampOf = function (id) { var d = MB.ROOMS[id], i; if (d) for (i = 0; i < d.things.length; i++) if (d.things[i][0] === 'lamp') return d.things[i]; return null; };
   MB.LAMPS = Object.keys(MB.ROOMS).filter(function (id) { return MB.lampOf(id); });
 })();
@@ -8009,6 +8065,8 @@
     var d = MB.ROOMS[id], p = G.pl, r, q, k;
     opt = opt || {};
     MB.room = r = { id: id, d: d, W: d.w * T, H: d.h * T, sky: (d.sky || 0) * T, t: 0 };
+    // 下からも開く納骨堂・宝庫・地下の穴の天井。
+    if(at==='D'&&({a2:'ax',n1:'crypt',n7:'vault'})[id]) MB.P.sw[({a2:'ax',n1:'crypt',n7:'vault'})[id]]=1;
     clear(); G.S = MB.build(id); G.stageIdx = 0; R.GRAV = d.grav || 0.45;
     r.solids = G.S.solids.slice(); r.plats = G.S.platRects.slice();      // 動かない地形（カメラ・戻る場所・絵が使う）
     MB.things = []; MB.pools = []; MB.near = null; MB.cut = null; MB.camTo = null;
@@ -8105,6 +8163,8 @@
     MB.things.forEach(function (o) { if (o.hit && !o.off && !(o.hitT > G.time) && R.overlap(hb, o.box ? o.box() : { x: o.x - 10, y: o.y - 26, w: 20, h: 26 })) { o.hitT = G.time + 16; o.hit(hb); } });
   };
 
+  // 旧聖堂区にいるか。ここは、探索の割合にも評価（時間・傷・やり直し）にも入らない寄り道。いるあいだの傷は、入ったときの数へもどしておく
+  MB.apart = function () { var r = MB.room; if (!r || !r.d.annex) return false; if (G.stg) { if (r.dmg0 === undefined) r.dmg0 = G.stg.dmg; G.stg.dmg = r.dmg0; } return true; };
   // ---- 本編のプログラムから呼ばれる口 ----
   R.Dungeon = {
     start: function () { }, inside: function () { return true; }, seal: function () { }, relic: function () { }, flash: function () { }, parry: function () { }, parryHit: function () { return false; }, hud: function () { },
@@ -8113,7 +8173,7 @@
     pickup: function () { },
     update: function () {
       var p = G.pl, r = MB.room, i, q;
-      r.t++; MB.P.time += 1 / 60;
+      r.t++; if (!MB.apart()) MB.P.time += 1 / 60;
       if (MB.fallT > 0) { p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 20); p.st = 'free'; if (--MB.fallT === 0) backUp(p); }
       else {
         for (i = 0; i < MB.things.length; i++) { q = MB.things[i]; q.t++; if (q.upd) q.upd(p); }
@@ -8170,6 +8230,25 @@
     p.potions = Math.max(p.potions, 3); P.at = MB.room.id; G.respawn = { x: MB.LAMPS.indexOf(P.at) * 1000, y: 0, stage: 0 };
     if (!quiet) { p.joyT = 70; p.joyAll = true; R.snd('checkpoint'); GX().toast('記録の灯 ― ここまでを記録した', '#ffe9a8'); GX().fx({ type: 'ring', x: o.x, y: o.y - 30, life: 26, r: 50, col: '#ffe9a8' }); GX().burst(o.x, o.y - 34, 18, ['#ffe9a8', '#ffffff', '#ffb86a'], 2.2, 40, -0.03); }
     MB.save();
+  };
+  GIM.tablet=function(o,x,y,text){
+    at(o,x,y);o.label='碑文を読む';o.use=function(){GX().toast(text,'#ffdfa5');o.msg=G.toast;};
+    o.upd=function(p){if(o.msg&&G.toast===o.msg&&G.toast.t>40&&Math.abs(p.x-o.x)<30&&Math.abs(p.y-o.y)<30)G.toast.t=40;};      // 前に立っているあいだは、消さない
+    return o;
+  };
+  MB.sealBoost=function(n){
+    var c=G.pl.chars;
+    [c.kurenai,c.aoi].forEach(function(a){a.max+=5*n;if(!a.down)a.hp=Math.min(a.max,a.hp+5*n);});
+  };
+  GIM.seal=function(o,id,x,y){
+    if(MB.P.got[id])return null;
+    at(o,x,y);o.id=id;o.label='紋章を取る';
+    o.use=function(){
+      if(MB.P.got[id])return;
+      MB.P.got[id]=1;o.gone=true;MB.sealBoost(1);
+      R.snd('levelup');MB.snd('gem');spark(o.x,o.y-18,'#ffe093',25);
+      GX().toast(({bone:'白銀',rose:'薔薇',glass:'蒼玻璃'})[id]+'の紋章　'+MB.sealCount()+'／3　ふたりの最大体力 ＋5','#ffe093');MB.save();
+    };return o;
   };
   GIM.lamp = function (o, x, y) {
     at(o, x, y); o.lit = false; o.label = 'やすむ'; o.lamp = true;
@@ -8346,7 +8425,9 @@
     o.use = o.hit = function () {
       if (o.lock > G.time || !o.can()) return; o.lock = G.time + 20;
       MB.P.sw[id] = MB.sw(id) ? 0 : 1; R.snd('switch'); spark(o.x, o.y - 18, '#7af3ff', 8);
-      if (id === 'sc') GX().toast('近道の戸が開いた ― 大温室へもどれる', '#ffe04a'); else GX().toast('レバー ' + id + ' ＝ ' + MB.sw(id), MB.sw(id) ? '#7af3ff' : '#8a9ac8');
+      var link={grave:'鎖の鐘楼',root:'棘薔薇の庭',east:'地下の穴'};
+      if(link[id])GX().toast(link[id]+'への近道が開いた','#ffe04a');
+      else if (id === 'sc') GX().toast('近道の戸が開いた ― 大温室へもどれる', '#ffe04a'); else GX().toast('レバー ' + id + ' ＝ ' + MB.sw(id), MB.sw(id) ? '#7af3ff' : '#8a9ac8');
       MB.save();
     };
     return o;
@@ -8393,7 +8474,7 @@
   };
 
   // ---- 昇降機（doors の E）。前に立って ↑ ----
-  MB.elevator = function (q, k) { return { k: 'lift_e', t: 0, x: q.x * T, y: q.y * T, r: 20, label: 'のる', use: function () { MB.snd('lift'); MB.go(q.to, q.at); } }; };
+  MB.elevator = function (q, k) { return { k: 'lift_e', t: 0, x: q.x * T, y: q.y * T, r: 20, label: q.to==='n1'?'旧聖堂へ':q.to==='a1'?'月面へ':'のる', use: function () { MB.snd('lift'); MB.go(q.to, q.at); } }; };
 
   // ---- 無線・会話・手引き（通ったときに、1 度だけ）----
   GIM.say = function (o, x, key, y) { return once(o, x, key, y, 'say'); };
@@ -9073,7 +9154,7 @@
   MB.begin = function (P) {
     var p, n, c; MB.P = P || MB.fresh(); P = MB.P;
     R.newGame(); p = G.pl; c = p.chars; n = P.lv - 1; G.helpT = 0; G.style = null; R.Ease.reset();
-    p.lv = P.lv; p.exp = P.exp; p.potions = P.potions; p.crystals = P.crystals; c.kurenai.max += 10 * n; c.aoi.max += 8 * n; MB.stoneUp(MB.stones());
+    p.lv = P.lv; p.exp = P.exp; p.potions = P.potions; p.crystals = P.crystals; c.kurenai.max += 10 * n; c.aoi.max += 8 * n; MB.stoneUp(MB.stones()); MB.sealBoost(MB.sealCount());
     ['kurenai', 'aoi'].forEach(function (k) { c[k].hp = c[k].max; });
     G.stg = { stage: 0, time: 0, combo: 0, dmg: P.dmg, hurts: 0, best: 0, retry: P.retry };
     G.respawn = { x: Math.max(0, MB.LAMPS.indexOf(P.at)) * 1000, y: 0, stage: 0 };
@@ -9091,7 +9172,7 @@
     var d = MB.room.d, p = G.pl;
     if (d.bgm && !MB.fight) MB.music(d.bgm);
     var first = !MB.P.told['v_' + id]; MB.P.told['v_' + id] = 1;
-    if (at !== 'lamp' || first) G.card = { t: 0, big: first, title: d.name, sub: MB.LAYERS[d.layer].name + '　' + MB.LAYERS[d.layer].sub.split('　')[1] };
+    if (at !== 'lamp' || first) G.card = { t: 0, big: first, title: d.name, sub: d.annex?'旧聖堂区　／　'+MB.annexCount()+' 室発見':MB.LAYERS[d.layer].name + '　' + MB.LAYERS[d.layer].sub.split('　')[1] };
     if (id === 'b2' && MB.has('k')) MB.once('b2k', function () { MB.say('b2k'); });
     if (id === 'd2') MB.once('d2', function () { MB.say('d2'); });
     if (at === 'lamp') MB.things.forEach(function (o) { if (o.lamp) o.lit = true; });
@@ -9143,7 +9224,7 @@
 
   // ---- 倒れた・やり直し ----
   MB.retry = function () {
-    var p = G.pl, c = p.chars; MB.P.retry++; G.stg.retry = MB.P.retry; MB.fight = null; MB.trans = null; MB.mode = 'play'; G.state = 'play'; MB.endTalk = null;
+    var p = G.pl, c = p.chars; if (!MB.apart()) MB.P.retry++; G.stg.retry = MB.P.retry; MB.fight = null; MB.trans = null; MB.mode = 'play'; G.state = 'play'; MB.endTalk = null;
     ['kurenai', 'aoi'].forEach(function (k) { c[k].down = false; c[k].downT = 0; c[k].hp = c[k].max; c[k].sp = Math.max(c[k].sp, 60); }); p.potions = Math.max(p.potions, 3); p.who = 'kurenai'; p.cross = Math.max(p.cross, 30);
     G.cutin = null; MB.song = null; if (MB.P.boss && !MB.P.done) ending(); else MB.enter(MB.P.at, 'lamp', { inv: 60 });
   };
@@ -9398,11 +9479,11 @@ window.REBELL_SPRITES = {
   function run(q, x, y, dx, dy, n) {      // (x, y) から dx, dy の向きへ、空いた所まで何ますか（n まで）
     var k = 0; while (k < n) { x += dx; y += dy; if (x < 0 || y < 0 || x >= q.w || y >= q.h) return n; if (!q.m[y][x]) return k; k++; } return n;
   }
-  function paint(id) {
-    var d = MB.ROOMS[id], q = mask(d), c = R.mk(q.w * B, q.h * B), g = c.getContext('2d'), kit = MB.IM['kit_' + d.theme], F = FLAT[d.theme], x, y, o = { c: c, oy: q.oy * B, id: id, q: q }, steps = [];
-    g.imageSmoothingEnabled = false;
+  function painter(g, q, d, x0) {      // 1 段ずつ描く。x0 = 絵の左はしが、部屋の左から何ますめか（模様の続きを合わせる）
+    var kit = MB.IM['kit_' + d.theme], F = FLAT[d.theme];
+    g.imageSmoothingEnabled = false; return row;
     function row(y) {
-      for (x = 0; x < q.w; x++) {
+      for (var x = 0; x < q.w; x++) {
         if (!q.m[y][x]) continue;
         var u = run(q, x, y, 0, -1, 9), n = run(q, x, y, 0, 1, 9), l = run(q, x, y, -1, 0, 9), r = run(q, x, y, 1, 0, 9);
         if (!kit) { g.fillStyle = F[0]; g.fillRect(x * B, y * B, B, B); if (u === 0) { g.fillStyle = F[1]; g.fillRect(x * B, y * B, B, 6); } continue; }
@@ -9410,7 +9491,7 @@ window.REBELL_SPRITES = {
       }
     }
     function cell(x, y, u, n, l, r) {
-      var gx = x + (d.h > 30 ? 5 : 0), cx, cy, parts, vparts, i, j;
+      var gx = x + x0 + (d.h > 30 ? 5 : 0), cx, cy, parts, vparts, i, j;
       cx = l < 2 && l <= r ? [[0, l, 1]] : r < 2 ? [[0, KW - 1 - r, 1]] : [[0, 2 + gx % 12, 1]];
       if (l === 0 && r === 0) cx = [[0, 0, 0.5], [0.5, KW - 0.5, 0.5]];
       cy = u < 2 && u <= n ? [[0, u, 1]] : n < 2 ? [[0, KH - 1 - n, 1]] : [[0, 2 + y % 6, 1]];
@@ -9421,12 +9502,22 @@ window.REBELL_SPRITES = {
         if (u === 0 && j === 0 && y > 0) g.drawImage(kit, (parts[1] + 1) * B, 0, parts[2] * B, B, (x + parts[0]) * B, (y - 1) * B, parts[2] * B, B);      // 上にはみ出す草・へり
       }
     }
+  }
+  function paint(id) {
+    var d = MB.ROOMS[id], q = mask(d), c = R.mk(q.w * B, q.h * B), g = c.getContext('2d'), row = painter(g, q, d, 0), y, o = { c: c, oy: q.oy * B, id: id, q: q, patch: {} }, steps = [];
     for (y = 0; y < q.h; y += 6) (function (y0) { steps.push(function () { for (var k = y0; k < Math.min(q.h, y0 + 6); k++) row(k); }); })(y);
     steps.push(function () { deep(g, q); });
     steps.push(function () { slabs(g, d, q); });
-    if (MB.paintRoom) steps.push(function () { MB.paintRoom(g, id, d, q.oy * B); });
+    d.things.forEach(function (t) { if (t[0] === 'brk' && t[6] === 'floor') steps.push(function () { o.patch[t[1]] = patch(d, q, t); }); });
     o.steps = steps; return o;
   }
+  // ひびの床（こわせる床）: こわすまでは、となりと続いた床に見せる。左右へ 2 ますずつ広い 1 枚を別に描いておき、床があるあいだだけ、地形の上に重ねる（MB.drawPatch）
+  function patch(d, q, t) {
+    var x0 = Math.max(0, t[2] - 11), w = Math.min(q.w, t[2] + t[4] + 11) - x0, top = t[3] + q.oy - 1, a = Math.max(0, t[2] - 2), b = Math.min(q.w, t[2] + t[4] + 2), p = { m: q.m.map(function (r) { return r.slice(x0, x0 + w); }), w: w, h: q.h }, c = R.mk(w * B, q.h * B), g = c.getContext('2d'), row = painter(g, p, d, x0), e = R.mk((b - a) * B, (q.h - top) * B), x, y;
+    for (y = top + 1; y <= top + t[5] && y < q.h; y++) for (x = t[2] - x0; x < t[2] - x0 + t[4]; x++) p.m[y][x] = 1;
+    for (y = top + 1; y < q.h; y++) row(y); deep(g, p); e.getContext('2d').drawImage(c, -(a - x0) * B, -top * B); return { c: e, x: a * B, y: top * B };
+  }
+  MB.drawPatch = function (g, L, cx, cy) { MB.things.forEach(function (o) { var p = o.k === 'brk' && L.patch[o.id]; if (p) g.drawImage(p.c, p.x - cx + (o.shk > 0 ? (o.shk % 4 < 2 ? 2 : -2) : 0), p.y - cy); }); };
   // 奥まった所ほど暗く（空いた所からの遠さで）
   function deep(g, q) {
     var c = R.mk(q.w * 2, q.h * 2), k = c.getContext('2d'), I = k.createImageData(q.w * 2, q.h * 2), a = I.data, x, y, i, D = [], v, n, W = q.w * 2, H = q.h * 2;
@@ -9700,14 +9791,29 @@ glow(g, x, y - 30, 26, DOORC[MB.room.d.theme] || '#9fb4ff', 0.42 + 0.05 * sin(G.
   function emitV(g, y, c) { var i; for (i = 0; i < 6; i++) { g.globalAlpha = 0.85; box(g, -5, y - 8 - i * 10, 10, 2.4, '#3a3456'); box(g, -5, y - 8 - i * 10, 10, Q, c); } g.globalAlpha = 1; box(g, -4, y - 34, 8, 7, '#ffcf6a'); box(g, -2.4, y - 38, 4.8, Q * 2, '#ffcf6a'); box(g, -2.4, y - 38, Q * 2, 4, '#ffcf6a'); box(g, 1.6, y - 38, Q * 2, 4, '#ffcf6a'); box(g, -0.6, y - 32, 1.2, 3, '#4a2a10'); glow(g, 0, y - 30, 22, c, 0.4); }
   BACK.lift_e = function (g, o, x) { if (off(o, x)) return; put(g, P('p_lifte'), x, o.y, 1); };
   LIT.lift_e = function (o, x, y) { MB.lamp(x, y - 30, 80, '#8fe8ff', 0.7); };
-  PAINT.lift_e = function (g, o, cam) { var x = o.x - cam, i, k; if (off(o, x)) return; glow(g, x, o.y - 48, 9, '#bff8ff', 0.7); for (i = 0; i < 3; i++) { k = (G.t * 0.02 + i / 3) % 1; g.globalAlpha = sin(k * PI) * 0.8; g.fillStyle = '#9ff6ff'; g.beginPath(); g.moveTo(x, o.y - 56 - k * 8); g.lineTo(x + 3, o.y - 53 - k * 8); g.lineTo(x - 3, o.y - 53 - k * 8); g.fill(); } g.globalAlpha = 1; };
+  PAINT.lift_e = function (g, o, cam) { var x = o.x - cam, i, k; if (off(o, x)) return; if(MB.room.id==='a1'){g.fillStyle='#170f2bed';g.fillRect(x-26,o.y-80,52,14);text(g,'↑ 旧聖堂区',x,o.y-70,8,'#ffdf94');} glow(g, x, o.y - 48, 9, '#bff8ff', 0.7); for (i = 0; i < 3; i++) { k = (G.t * 0.02 + i / 3) % 1; g.globalAlpha = sin(k * PI) * 0.8; g.fillStyle = '#9ff6ff'; g.beginPath(); g.moveTo(x, o.y - 56 - k * 8); g.lineTo(x + 3, o.y - 53 - k * 8); g.lineTo(x - 3, o.y - 53 - k * 8); g.fill(); } g.globalAlpha = 1; };
 
   // ---- こわせる床・竹 ----
   PAINT.brk = function (g, o, cam) {
     var x = o.x - cam, sx = o.shk > 0 ? (o.shk % 4 < 2 ? 0.8 : -0.8) : 0, i, k, t = G.t; if (off(o, x, 40 + o.w)) return;
     if (o.kind === 'bamboo') { put(g, P('p_fence'), x + o.w / 2 + sx, o.y + o.h, 1); k = 0.5 + 0.3 * sin(t * 0.07); glow(g, x + o.w / 2, o.y + o.h - 34, 26, '#b8ffb0', k * 0.7, 44); if (o.n < 2) crack(g, x + o.w / 2, o.y + o.h - 34, 9, 3); if (MB.every(14)) R.GX.part(o.x + MB.vr(2, o.w - 2), o.y + o.h - MB.vr(10, 60), 0, -0.3, 40, '#dcffb0', 1, 0); return; }
-    x += sx; g.globalAlpha = 0.9; crack(g, x + o.w * 0.5, o.y + 2, o.w * 0.42, o.n < 2 ? 8 : 5); g.globalAlpha = 1; for (i = 0; i < 4; i++) box(g, x + 4 + i * 9, o.y + 0.8, 3, 1.2, 'rgba(20,8,20,.8)'); if (MB.every(34)) R.GX.part(o.x + MB.vr(4, o.w - 4), o.y, 0, -0.35, 30, '#d8c0c8', 1, 0.004);
+    x += sx + o.w / 2; k = LEAK[o.id] || '#c8b0ff'; glow(g, x, o.y + 7, 25, k, 0.34 + 0.1 * sin(t * 0.06)); g.drawImage(rift(k, o.n < 2 ? 7 : 5), R.dot(x) - 48 * Q, R.dot(o.y) - 2 * Q, 96 * Q, 56 * Q);
+    if (MB.every(o.n < 2 ? 9 : 22)) R.GX.part(o.x + MB.vr(5, o.w - 5), o.y - 1, 0, -0.4, 34, k, 1, 0.003);
   };
+  // ひびの床: 下の部屋の光が、ひびからもれる（絵が床と同じ続きなので、ひびが読めないと気づけない）。はじめは 5 本、1 度斬ると 7 本
+  var LEAK = { ax: '#a690ff', crypt: '#c79cff', vault: '#84dcff' }, RIFT = [[[-1, 0], [2, 4], [-2, 8], [1, 13], [-2, 19]], [[-12, 0], [-9, 4], [-13, 8], [-8, 12]], [[11, 0], [8, 3], [12, 7], [9, 12], [12, 16]], [[2, 4], [8, 3]], [[-2, 8], [-9, 4]], [[-6, 0], [-4, 5], [-8, 12], [-6, 17]], [[5, 0], [6, 6], [1, 13]]];
+  var rifts = {};
+  function rift(c, n) {      // ひびの絵。1 ドットずつ置く（先へ行くほど、細く暗く）。96 × 56 ドットで、床の面のまん中が (48, 2)
+    var o = rifts[c + n], k; if (o) return o; o = rifts[c + n] = R.mk(96, 56); k = o.getContext('2d');
+    [0, 1].forEach(function (lit) { RIFT.slice(0, n).forEach(function (L, q) {
+      var N = L.length - 1, i, j, m, u, x, y, w, a, b; k.fillStyle = lit ? c : '#09030e';
+      for (i = 0; i < N; i++) for (a = L[i], b = L[i + 1], m = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * D), j = 0; j < m; j++) {
+        u = (i + j / m) / N; x = 48 + Math.round((a[0] + (b[0] - a[0]) * j / m) * D) + (i * 7 + (j >> 2) * 5 + q * 3) % 3 - 1; y = 2 + Math.round((a[1] + (b[1] - a[1]) * j / m) * D); w = (u < 0.45 ? 2 : u < 0.8 ? 1 : 0) + (n > 5 ? 1 : 0);
+        if (lit) { k.globalAlpha = 1 - 0.65 * u; k.fillRect(x, y, u < 0.4 || n > 5 ? 2 : 1, 1); } else { k.globalAlpha = 0.92; k.fillRect(x - w, y - 1, w * 2 + 1, 3); }
+      }
+    }); });
+    return o;
+  }
   function crack(g, x, y, w, n) { var i, a, px, py, j; for (i = 0; i < n; i++) { a = i * 1.9 + 0.4; px = x; py = y; g.strokeStyle = 'rgba(18,6,20,.9)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(px, py); for (j = 0; j < 3; j++) { px += cos(a + sin(i * 7 + j * 3) * 0.7) * w * 0.36; py += Math.abs(sin(a + j)) * 5; g.lineTo(px, py); } g.stroke(); } }
 
   // ---- 動く床・くずれる床・押し型 ----
@@ -9780,6 +9886,32 @@ glow(g, x, y - 30, 26, DOORC[MB.room.d.theme] || '#9fb4ff', 0.42 + 0.05 * sin(G.
   LIT.up = function (o, x, y) { var q, a = o.on ? 0.55 : 0.14; for (q = 40; q < o.h; q += 90) MB.lamp(x + o.w / 2, y + q, 100, '#9fb8ff', a); };
 
   // ---- 書庫: レバー・数・2 進数の足場 ----
+  PAINT.tablet=function(g,o,cam){
+    var x=Math.round(o.x-cam),y=o.y;
+    if(off(o,x))return;
+    shade(g,x,y,14);
+    g.fillStyle='#211833';g.fillRect(x-9,y-25,18,24);g.fillRect(x-12,y-4,24,4);
+    g.fillStyle='#ac8a68';g.fillRect(x-7,y-27,14,24);g.fillRect(x-10,y-4,20,1);
+    g.fillStyle='#383048';g.fillRect(x-6,y-26,12,22);
+    g.fillStyle='#ffda85';g.fillRect(x-1,y-24,2,7);g.fillRect(x-3,y-22,6,2);
+    for(var i=0;i<3;i++)g.fillRect(x-4,y-14+i*3,8-i,1);
+    glow(g,x,y-21,11,'#ffc862',.55);
+  };
+  LIT.tablet=function(o,x,y){MB.lamp(x,y-18,42,'#fabe6a',.62);};
+  var jewels={bone:'#edfcff',rose:'#ff5296',glass:'#43eaff'};
+  LIT.seal=function(o,x,y){if(!o.gone)MB.lamp(x,y-23,78,jewels[o.id],.9);};
+  PAINT.seal=function(g,o,cam){
+    var x=o.x-cam,y=o.y-24+2*sin(G.t*.06),i;
+    if(o.gone||off(o,x))return;
+    glow(g,x,y,28,jewels[o.id],.65);g.save();g.translate(x,y);
+    for(i=0;i<8;i++){
+      g.rotate(PI/4);g.fillStyle='#ffe49a';g.fillRect(-.6,10,1.2,i%2?6:3);
+      g.fillRect(-2,8,4,1);g.fillStyle='#fff';g.fillRect(0,16+3*sin(G.t*.07+i),1,1);
+    }
+    g.rotate(PI/4);g.fillStyle='#4e293d';g.fillRect(-6,-6,12,12);
+    g.fillStyle='#ffda74';g.fillRect(-5,-5,10,10);g.fillStyle=jewels[o.id];g.fillRect(-4,-4,8,8);
+    g.fillStyle='#fff';g.fillRect(-3,-2,2,4);g.restore();
+  };
   PAINT.lever = function (g, o, cam) { var x = o.x - cam, on = MB.sw(o.id), n = o.id.length < 2; if (off(o, x)) return; shade(g, x, o.y, 8); put(g, P('p_lever' + (on ? 1 : 0)), x, o.y, 1); if (n) { g.fillStyle = 'rgba(10,10,38,.86)'; g.fillRect(R.dot(x - 9), o.y - 38, 18, 10); g.strokeStyle = on ? '#7af3ff' : '#8a86b8'; g.lineWidth = Q; g.strokeRect(R.dot(x - 9) + 0.2, o.y - 37.8, 17.6, 9.6); text(g, o.id + '=' + on, x, o.y - 30.6, 6.2, on ? '#9ff8ff' : '#c0bce0'); } glow(g, x + (on ? 7 : -7), o.y - 13, 10, on ? '#7af3ff' : '#ff8ac0', 0.5); };
   LIT.lever = function (o, x, y) { MB.lamp(x, y - 16, 54, MB.sw(o.id) ? '#6ce8ff' : '#ff8ac0', 0.6); };
   PAINT.stop = function (g, o, cam) { var x = o.x - cam, d = !o.can(); if (off(o, x)) return; shade(g, x, o.y, 8); put(g, P(d ? 'p_lever1' : 'p_lever2'), x, o.y, 1); glow(g, x, o.y - 14, 10, d ? '#7af3ff' : '#ffe04a', 0.5); };
@@ -10037,12 +10169,58 @@ glow(g, x, y - 30, 26, DOORC[MB.room.d.theme] || '#9fb4ff', 0.42 + 0.05 * sin(G.
     if (!MB.room || MB.mode === 'pause') return; var x = G.cam.x, y = -G.cam.y, k = lastC && lastC.r === MB.room ? lastC : null;
     MB.airStep(MB.room.d.theme, k ? clamp(x - k.x, -12, 12) : 0, k ? clamp(y - k.y, -12, 12) : 0); lastC = { r: MB.room, x: x, y: y };
   };
+  // 奥行きの違う尖頭窓、回転する天文時計、手前の鎖
+  function sanctuary(r) {
+    var tower=r.d.theme==='tower',warm=r.id==='n4'||r.id==='n5',t=G.t,i,j,k,x,y,a;
+    function disk(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,6.284);g.fill();}
+    function pane(w,h,c){
+      g.fillStyle=c;g.beginPath();g.moveTo(-w,h);g.lineTo(-w,42);
+      g.quadraticCurveTo(-w,16,0,0);g.quadraticCurveTo(w,16,w,42);g.lineTo(w,h);g.fill();
+    }
+    g.save();g.fillStyle='rgba(11,7,32,.38)';g.fillRect(0,0,384,216);
+    for(i=-1;i<7;i++){
+      x=Math.round(60+122*i-V.cam*.7);if(x< -72||x>456)continue;
+      for(j=0;j<r.d.map[3];j++){
+        y=Math.round(10+V.oy*.88+j*193);if(y>216||y< -190)continue;
+        g.save();g.translate(x,y);g.globalAlpha=.82;
+        pane(40,182,'#191532');g.translate(0,5);pane(37,175,'#806581');
+        g.translate(0,2);pane(36,175,'#100e25');g.translate(0,6);
+        var l=g.createLinearGradient(0,0,0,148);
+        l.addColorStop(0,warm?'#e45659':'#7459dc');l.addColorStop(.4,warm?'#ffa763':'#63bbf2');l.addColorStop(1,'#261139');
+        pane(31,155,l);g.save();g.clip();
+        g.strokeStyle='#302752';g.lineWidth=1;g.beginPath();
+        for(k=-8;k<9;k++){g.moveTo(-32,k*27);g.lineTo(32,k*27+82);g.moveTo(32,k*27);g.lineTo(-32,k*27+82);}g.stroke();g.restore();
+        g.fillStyle='#171531';for(k=-1;k<2;k++)g.fillRect(k*16-2,36,4,120);
+        g.fillRect(-32,80,64,4);g.fillRect(-32,116,64,3);
+        disk(0,43,28,'#171328');disk(0,43,26,'#b28961');disk(0,43,25,'#322251');
+        g.save();g.translate(0,43);
+        if(tower)g.rotate(t*(r.id==='n8'?-.004:.004));
+        for(k=0;k<12;k++){g.rotate(Math.PI/6);g.fillStyle=k%3?'#ffcb91':'#fff4c2';g.fillRect(-1,19,2,k%3?3:6);}
+        if(tower){g.rotate(t*.017);g.fillRect(-1,-19,2,23);g.rotate(2);g.fillRect(-1,-13,2,17);disk(0,0,3,'#ffe8b2');}
+        else{disk(0,0,14,'#fff1b7');disk(5,-4,13,'#322251');}
+        g.restore();
+        g.fillStyle='#151229';g.fillRect(50,-24,22,196);
+        for(k=0;k<11;k++){g.fillStyle='#393154';g.fillRect(52,k*18-21,4,17);g.fillStyle='#615474';g.fillRect(57,k*18-21,1,17);}
+        g.fillStyle='#896447';g.fillRect(48,26,26,2);g.fillRect(48,31,26,1);
+        g.restore();
+      }
+    }
+    for(i=0;i<6;i++){
+      x=Math.round(20+i*153-V.cam*.93);y=Math.round(76+V.oy+i%3*18);
+      if(x<0||x>384||y<0)continue;
+      g.fillStyle='#151129';g.fillRect(x-1,0,2,y);
+      for(k=0;k<y;k+=6)g.fillRect(x-2,k,4,3);
+      disk(x,y,6,'#251733');disk(x,y,3,'#ffce72');MB.lamp(x,y,36,'#ff8837',.55+.1*Math.sin(t*.12+i));
+    }
+    g.restore();
+  }
   function world(bare) {      // bare = 人も敵もいない部屋（結末の、だれもいない広間）
     var r = MB.room, th = r.d.theme, L = MB.land(r.id), cx, cy, dk, i;
     look(); dot(); g.imageSmoothingEnabled = false; MB.lightClear();
     back(th);
+    if(r.d.annex){px();sanctuary(r);dot();}
     cx = Math.round(V.cam * D); cy = Math.round(-V.oy * D) + L.oy;
-    g.drawImage(L.c, cx, cy, GW, GH, 0, 0, GW, GH);
+    g.drawImage(L.c, cx, cy, GW, GH, 0, 0, GW, GH); MB.drawPatch(g, L, cx, cy);
     px(); MB.drawProps(g, V.cam, V.oy); dot(); MB.lightDraw(g, th === 'bamboo' && !MB.day() ? 'bamboo2' : th); px(); MB.airDraw(g, false);
     if (G.slow > 0) { g.fillStyle = 'rgba(40,70,220,' + 0.24 * Math.min(1, G.slow / 12) + ')'; g.fillRect(0, 0, R.W, R.H); }      // ジャスト回避のスロー中は青く沈む
     if (MB.backFx) MB.backFx(V.cam, V.oy); dot(); if (bare) return; crossDim();
@@ -10110,20 +10288,23 @@ glow(g, x, y - 30, 26, DOORC[MB.room.d.theme] || '#9fb4ff', 0.42 + 0.05 * sin(G.
     var P = MB.P, L = MB.ROOMS, id, d, m, x, y, w, h, k, q, c, o, near = {}, cur = MB.room && MB.room.id, lw = mini ? 1.5 : 2.5, on = (MB.t >> 4) % 2;
     for (id in L) if (P.seen[id]) for (k in L[id].doors) if (!P.seen[L[id].doors[k].to]) near[L[id].doors[k].to] = 1;
     for (id in L) {
-      d = L[id]; m = d.map; x = x0 + m[0] * cw; y = y0 + m[1] * ch; w = m[2] * cw; h = m[3] * ch; c = LC[d.layer]; if (!P.seen[id] && (!near[id] || d.hidden)) continue;
+      d = L[id]; m = d.map; x = x0 + m[0] * cw; y = y0 + m[1] * ch; w = m[2] * cw; h = m[3] * ch; c = d.annex?['#493050','#e598bc']:LC[d.layer]; if (!P.seen[id] && (!near[id] || d.hidden)) continue;
       if (P.seen[id]) { g.fillStyle = c[0]; g.fillRect(x + 1, y + 1, w - 2, h - 2); if (id === cur) { g.globalAlpha = 0.34 + 0.12 * sin(MB.t * 0.1); g.fillStyle = c[1]; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.globalAlpha = 1; } g.lineWidth = lw; g.strokeStyle = c[1]; g.strokeRect(x + 1, y + 1, w - 2, h - 2); }
       else { g.lineWidth = lw; g.setLineDash(mini ? [3, 3] : [7, 6]); g.strokeStyle = 'rgba(210,205,240,.55)'; g.strokeRect(x + 2, y + 2, w - 4, h - 4); g.setLineDash([]); if (!mini) T(g, '？', x + w / 2, y + h / 2 + 10, 28, 'rgba(230,226,255,.7)', 'center', U.font); }
     }
     for (id in L) if (P.seen[id]) {      // 出入り口と灯
       d = L[id]; m = d.map; for (k in d.doors) { q = d.doors[k]; if (L[q.to].hidden && !P.seen[q.to]) continue; o = q.lock && !P.sw[q.lock]; g.fillStyle = o ? '#ffb84a' : '#ffffff'; c = k[0]; w = mini ? 3 : 6; h = ch * 0.42;
-        if (c === 'L' || c === 'R') { y = y0 + (m[1] + Math.floor((q.y - 1) / 18) + 0.5) * ch - h / 2; x = x0 + (m[0] + (c === 'R' ? m[2] : 0)) * cw; g.fillRect(x - w / 2, y, w, h); }
-        else if (c === 'E') { x = x0 + (m[0] + (q.x || 0) / 32) * cw; y = y0 + (m[1] + (id < 'd' ? 1 : 0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } else { x = x0 + (m[0] + ((q.x0 || 0) + (q.x1 || 0)) / 64) * cw; y = y0 + (m[1] + (c === 'D' ? m[3] : 0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } }
-      if (MB.LAMPS.indexOf(id) >= 0) { q = MB.lampOf(id); x = x0 + (m[0] + q.x / 32) * cw; y = y0 + (m[1] + Math.floor((q.y - 1) / 18) + 0.62) * ch; g.fillStyle = '#ffcf6a'; g.beginPath(); g.arc(x, y, mini ? 2 : 5, 0, 7); g.fill(); if (!mini) { g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.globalAlpha = 1; } }
+        if (c === 'L' || c === 'R') { y = y0 + (m[1] + Math.min(m[3]-1,Math.floor((q.y - 1) / 18)) + 0.5) * ch - h / 2; x = x0 + (m[0] + (c === 'R' ? m[2] : 0)) * cw; g.fillRect(x - w / 2, y, w, h); }
+        else if (c === 'E') { x = x0 + (m[0] + (q.x || 0) / 32) * cw; y = y0 + (m[1] + (m[1]<L[q.to].map[1]?m[3]:0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } else { x = x0 + (m[0] + ((q.x0 || 0) + (q.x1 || 0)) / 64) * cw; y = y0 + (m[1] + (c === 'D' ? m[3] : 0)) * ch; g.fillRect(x - h / 2, y - w / 2, h, w); } }
+      if(d.annex&&!mini)d.things.forEach(function(a){if(a[0]==='seal'&&!P.got[a[1]])T(g,'◆',x0+(m[0]+a[2]/32)*cw,y0+(m[1]+.65)*ch,20,'#ffe09a','center',U.font,OL,3);});
+      if (MB.LAMPS.indexOf(id) >= 0) { q = MB.lampOf(id); x = x0 + (m[0] + q[1] / 32) * cw; y = y0 + (m[1] + Math.min(m[3]-1,Math.floor((q[2] - 1) / 18)) + 0.62) * ch; g.fillStyle = '#ffcf6a'; g.beginPath(); g.arc(x, y, mini ? 2 : 5, 0, 7); g.fill(); if (!mini) { g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.globalAlpha = 1; } }
     }
     if (cur) { q = here(); x = x0 + q[0] * cw; y = y0 + (Math.floor(q[1]) + 0.5) * ch; if (on || mini) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, mini ? 3.4 : 8, 0, 7); g.fill(); g.fillStyle = '#ff4fb0'; g.beginPath(); g.arc(x, y, mini ? 2 : 5, 0, 7); g.fill(); } }
   }
+  function area(d) { var L = MB.LAYERS[d.layer]; return d.annex ? '旧聖堂区' : L.sub.split('　')[0] + '　' + L.name; }      // いまいる層の名。旧聖堂区は、どの層にも入らない
+  function tint(d) { return d.annex ? '#e598bc' : LC[d.layer][1]; }
   function place(g) {      // 右上
-    var d = MB.room.d, L = MB.LAYERS[d.layer], q = here(), cw = 24, ch = 16, W = cw * 9, H = ch * 5, x = 1876 - W, y = 112; T(g, L.sub.split('　')[0] + '　' + L.name, 1876, 60, 34, '#ffffff', 'right', U.MIN, OL, 8); T(g, d.name, 1876, 97, 25, '#dcd4f6', 'right', U.MIN, OL, 6); if (MB.fight) return;
+    var d = MB.room.d, q = here(), cw = 24, ch = 16, W = cw * 9, H = ch * 5, x = 1876 - W, y = 112; T(g, area(d), 1876, 60, 34, '#ffffff', 'right', U.MIN, OL, 8); T(g, d.name, 1876, 97, 25, '#dcd4f6', 'right', U.MIN, OL, 6); if (MB.fight) return;
     g.save(); g.globalAlpha = 0.9; g.fillStyle = 'rgba(8,4,28,.62)'; g.fillRect(x, y, W, H); g.beginPath(); g.rect(x, y, W, H); g.clip(); map(g, x + W / 2 - q[0] * cw, y + H / 2 - (Math.floor(q[1]) + 0.5) * ch, cw, ch, true); g.restore(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.strokeRect(x, y, W, H);
   }
 
@@ -10131,7 +10312,7 @@ glow(g, x, y - 30, 26, DOORC[MB.room.d.theme] || '#9fb4ff', 0.42 + 0.05 * sin(G.
   function roomCard(g) {
     var c = G.card, t, a, x, w; if (!c || !c.big || G.cross) return; t = c.t; a = Math.min(1, t / 18) * Math.min(1, (168 - t) / 30); if (a <= 0) return; x = (1 - Math.min(1, t / 22)) * 60; g.save(); g.globalAlpha = a; w = 520 * R.ease(Math.min(1, t / 34));
     var q = g.createLinearGradient(960 - 640, 0, 960 + 640, 0); q.addColorStop(0, 'rgba(6,3,22,0)'); q.addColorStop(0.3, 'rgba(6,3,22,.62)'); q.addColorStop(0.7, 'rgba(6,3,22,.62)'); q.addColorStop(1, 'rgba(6,3,22,0)'); g.fillStyle = q; g.fillRect(320, 236, 1280, 172); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(960 - w, 244, w * 2, 2); g.fillRect(960 - w, 398, w * 2, 2);
-    T(g, c.sub, 960 - x, 290, 30, LC[MB.room.d.layer][1], 'center', U.MIN, OL, 6); T(g, c.title, 960 + x, 372, 76, '#ffffff', 'center', U.MIN, OL, 11); g.restore();
+    T(g, c.sub, 960 - x, 290, 30, tint(MB.room.d), 'center', U.MIN, OL, 6); T(g, c.title, 960 + x, 372, 76, '#ffffff', 'center', U.MIN, OL, 11); g.restore();
   }
   function useTag(g) {
     var o = MB.near, x, y, s, w, k, b = sin(MB.t * 0.12) * 4; MB.useBox = null; if (!o || MB.trans || G.cross) return; s = o.label || 'つかう'; x = clamp((o.x - V.cam) * K5, 160, 1760); y = Math.max(214, (o.y - 47 + V.oy) * K5) + b; if (I.touchOn && y > 440 && (x > 1130 || x < 430)) y = 418 + b;      // 指のボタンの下に かくれないように
@@ -10197,8 +10378,8 @@ glow(g, x, y - 30, 26, DOORC[MB.room.d.theme] || '#9fb4ff', 0.42 + 0.05 * sin(G.
 
   // ---- ポーズ ----
   function pausePage(g) {
-    var P = MB.P, d = MB.room.d, L = MB.LAYERS[d.layer], i, x, y, k, q, s, W; dim(g, 0.84); T(g, 'PAUSE', 90, 128, 84, '#ffffff', 'left', U.SERIF, '#a8185c', 9); T(g, L.sub.split('　')[0] + '　' + L.name + '　／　' + d.name, 1200, 122, 32, LC[d.layer][1], 'right', U.MIN, OL, 6);
-    U.box(g, 80, 162, 1140, 404, 'rgba(210,200,255,.7)', { fill: 'rgba(10,6,34,.9)' }); map(g, 130, 200, 52, 52, false); T(g, '○ いまいる所', 1190, 548, 22, '#ffffff', 'right', U.font, OL, 4); T(g, '● 記録の灯', 1010, 548, 22, '#ffcf6a', 'right', U.font, OL, 4);
+    var P = MB.P, d = MB.room.d, i, x, y, k, q, s, W; dim(g, 0.84); T(g, 'PAUSE', 90, 128, 84, '#ffffff', 'left', U.SERIF, '#a8185c', 9); T(g, area(d) + '　／　' + d.name, 1200, 122, 32, tint(d), 'right', U.MIN, OL, 6);
+    U.box(g, 80, 162, 1140, 404, 'rgba(210,200,255,.7)', { fill: 'rgba(10,6,34,.9)' }); map(g, 130, 200, 52, 52, false); T(g,'旧聖堂区　'+MB.annexCount()+'／9 室　 ◆ 紋章 '+MB.sealCount()+'／3　 最大体力 ＋'+(5*MB.sealCount()),120,548,22,'#ffe09a','left',U.font,OL,4); T(g, '○ いまいる所', 1190, 548, 22, '#ffffff', 'right', U.font, OL, 4); T(g, '● 記録の灯', 1010, 548, 22, '#ffcf6a', 'right', U.font, OL, 4);
     s = Math.floor(P.time); W = [['探索', MB.find(P) + '%', '#9dffb0'], ['月長石', MB.stones() + '／4', '#cfe0ff'], ['帝国の記録', MB.recs() + '／8', '#ffe9a8'], ['時間', Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2), '#ffffff']]; for (i = 0; i < 4; i++) { x = 80 + i * 290; U.box(g, x, 584, 270, 96, 'rgba(210,200,255,.5)', { fill: 'rgba(10,6,34,.9)', in: false }); T(g, W[i][0], x + 135, 618, 22, '#c8c0f0', 'center', U.font, OL, 4); T(g, W[i][1], x + 135, 664, 40, W[i][2], 'center', U.font, OL, 6); }
     ['k', 'a', 'r'].forEach(function (k, i) { var on = MB.has(k), c = ['#ff7ab0', '#6cc6ff', '#c8a8ff'][i], y = 700 + i * 92; U.box(g, 80, y, 1140, 80, on ? c : 'rgba(210,200,255,.3)', { fill: 'rgba(10,6,34,.9)', in: false }); T(g, on ? MB.POWER[k][0] : '？？？', 200, y + 54, 40, on ? c : '#6a6490', 'center', U.MIN, OL, 6); T(g, on ? MB.POWER[k][1] : 'まだ 見つけていない力', 320, y + 51, U.fit(g, MB.POWER[k][1], 860, 28, 20), on ? '#ffffff' : '#7a749c', 'left', U.font, OL, 5); });
     if (MB.menu.kind === 'pause') menu(g, 1300, 250, 540, 88, 22, 38); T(g, I.touchOn ? 'えらびたい所を、さわってください' : I.usePad ? 'START で つづける' : '↑ ↓ で えらぶ　Enter で 決定　Esc で つづける', 1570, 850, 24, '#b8b0dc', 'center', U.font, OL, 4); MB.portrait(g, 1390, 1070);

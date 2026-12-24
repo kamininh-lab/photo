@@ -36,7 +36,7 @@
   function count(L, o) { var n = 0, i; for (i = 0; i < L.length; i++) if (o[L[i]]) n++; return n; }
   // 探索の割合（%）: 行った部屋 1 つで 1、月長石 1 つで 2、帝国の記録 1 つで 1
   MB.find = function (P) {
-    P = P || MB.P; var ids = Object.keys(MB.ROOMS), tot = ids.length + MB.STONES.length * 2 + MB.RECS.length;
+    P = P || MB.P; var ids = Object.keys(MB.ROOMS).filter(function(k){return !MB.ROOMS[k].annex;}), tot = ids.length + MB.STONES.length * 2 + MB.RECS.length;
     return Math.floor((count(ids, P.seen) + count(MB.STONES, P.got) * 2 + count(MB.RECS, P.got)) / tot * 100 + 1e-6);
   };
   MB.stones = function () { return count(MB.STONES, MB.P.got); };

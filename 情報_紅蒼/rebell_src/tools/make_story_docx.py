@@ -1803,8 +1803,8 @@ note('クリアの評価は、得点・光のかけら・受けた傷・やり�
 
 # ---- 第5章の外伝　月の裏側 ----（2026-12-24。別のページ moon_base.html。rebell_src\moonbase\・90_m_tsukiura.js。STAGES[30]、第5章のマップの「外」のマス。志布志をクリアすると開く）
 #   要望: 第5章の外伝のマスから入る月のステージ。別の HTML ファイルで、帝国の月面基地の中を進む横スクロールアクション。ボスは、帝国騎士になった四角。クリアしたあと、装置の誤作動で、紅と蒼が過去へ飛ぶ
-#   会話・無線・帝国の記録は、moonbase\mb_text.js から、そのまま取り出す（Node で読む）
-MBT = json.loads(subprocess.run(['node', '-e', "globalThis.window={MB:{}};require(process.argv[1]+'/mb_text.js');var M=window.MB;process.stdout.write(JSON.stringify({W:M.WHO,T:M.TALK,S:M.SAY,R:M.REC,C:M.CRY,L:M.LAST}))", (SRC + r'\moonbase').replace('\\', '/')], capture_output=True, check=True).stdout.decode('utf-8'))
+#   会話・無線・帝国の記録は moonbase\mb_text.js から、旧聖堂区の碑文は moonbase\mb_rooms.js から、そのまま取り出す（Node で読む）
+MBT = json.loads(subprocess.run(['node', '-e', "globalThis.window={MB:{}};require(process.argv[1]+'/mb_text.js');require(process.argv[1]+'/mb_rooms.js');var M=window.MB,N=[],Q=M.ROOMS;Object.keys(Q).forEach(function(k){if(Q[k].annex)N.push([Q[k].name,Q[k].things.filter(function(t){return t[0]==='tablet'}).map(function(t){return t[3]})])});process.stdout.write(JSON.stringify({W:M.WHO,T:M.TALK,S:M.SAY,R:M.REC,C:M.CRY,L:M.LAST,N:N,K:Object.keys(Q).length}))", (SRC + r'\moonbase').replace('\\', '/')], capture_output=True, check=True).stdout.decode('utf-8'))
 NAME['boyQ'] = '？？？'; COL['boyQ'] = RGBColor(0x8A, 0x78, 0x50); NAME['teioV'] = '帝王の声'; COL['teioV'] = RGBColor(0xC0, 0x20, 0x20)
 MB_WHO = {k: v[0] for k, v in MBT['W'].items()}; MB_WHO['Q'] = 'boyQ'; MB_WHO['E'] = 'teioV'
 MB_EV = {'relay': '（ドローンを、月のふちに置く）', 'flick': '（こわれた橋が、一瞬だけ元の形にちらつく）', 'mochi': '（杵を持った大きな機械のうさぎ）', 'zero': '（作りかけの、大きな機兵）', 'cut': '（ざらざらした音のあと、静かになる）', 'hands': '（手をつなぐ）', 'helmet': '（兜をかぶる）',
@@ -1838,9 +1838,16 @@ note('（ユーザーの指定は、別の HTML で作ること・横スクロ�
 note('基地の五つの層（22 の部屋）: 第一層「アケロン」（月面と渡し場。外は重さが六分の一で、高く跳べる）→ 第二層「ステュクス」（竹の温室。昼と夜の灯で、葉の足場が開いたり閉じたりする。ばねのような丸い葉で、高い所へはね上がれる。終わりに大機兎《望月》）→ '
      '第三層「プレゲトン」（機兵の工場。鉄の川と、打ち下ろす型。終わりに機兵 第零型）→ 第四層「レテ」（記録の書庫。2 進数の足場と、AND・OR・NOT の扉。終わりに無線が切れる）→ '
      '第五層「コキュートス」（氷の湖と、時の環の塔。巻きもどる橋と昇降機、上へ引かれる柱）→ 再会の広間。層の名は、ギリシャ神話で、冥界を流れる五つの川の名。')
+assert MBT['K'] == 31 and len(MBT['N']) == 9, (MBT['K'], len(MBT['N']))      # 部屋を足したら、この下の文も直す
+note('寄り道の「旧聖堂区」（9 部屋。2026-12-24、公開のあとで、ユーザーが「基地の中をより探索できる作りに」と Codex に頼んで足した。公開の前に私が直した）: ' + '・'.join(q[0] for q in MBT['N']) + '。'
+     '月のふちの昇降機と、数の書庫の右の戸から入る。先へ進むのに、通らなくてもよい。ひびの床を斬ると下の部屋へ落ち、レバーを引くと、地下の穴と花の台への近道が開く。紋章が 3 つ（薔薇・白銀・蒼玻璃）あり、1 つで二人の体力の上限が 5 上がる。ここで使った時間と受けた傷は、評価に数えない。'
+     '地球の聖堂のような古い建物が、なぜ帝国の月の基地にあるのかは、どこにも書いていない（まだ決めていない）。')
+note('旧聖堂区の碑文（遊び方のヒント。人の台詞ではない）:')
+for q in MBT['N']:
+    for s in q[1]: p = para(q[0] + '「' + s + '」', size=9.5, after=0); p.paragraph_format.left_indent = Mm(8)
 note('遊び方: 動きと戦いは本編と同じ（J 攻撃・K 技・L ダッシュ・Space ジャンプ・Q 入れかえ・F 紅蒼交錯・R 回復薬・Esc ポーズ）。↑ は、灯やこわれた物の前で「つかう」になる。青い光のかけらを取るたびに力が戻る = 紅「月渡り」（光る輪に鎖をかけて飛ぶ。U）・蒼「月影」（ダッシュで、光の格子をすり抜ける）・二人「刻戻し」（こわれた橋・昇降機・柱を、しばらくの間もどす）。'
      '記録の灯（9 か所）で体力が戻り、そこからやり直せる。穴や鉄の川に落ちても、体力を少し失って、落ちる前の足場へ戻る。片方が倒れるともう一人に入れかわり、倒れた方は 25 秒で起きあがる。負けるたびに少しやさしくなる。'
-     '寄り道は、月長石 4 つ（体力の上限が上がる）・帝国の記録 8 つ・隠し部屋。本編のレベルや薬は持ちこまず、はじめの強さは、だれでも同じ。パッドと指でも遊べる。')
+     '寄り道は、月長石 4 つ（体力の上限が上がる）・帝国の記録 8 つ・隠し部屋・旧聖堂区。本編のレベルや薬は持ちこまず、はじめの強さは、だれでも同じ。パッドと指でも遊べる。')
 note('はじまり:')
 mb_talk('open')
 note('月のふち:')

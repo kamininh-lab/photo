@@ -171,6 +171,62 @@
       things: [['shut', 'shikaku', 0, 11, 1, 4], ['boss', 32, 15]]
     }
   };
+  // 旧聖堂区。東の二つの戸は、従来の経路を逆走せず開けられるようにする。
+  var rooms=MB.ROOMS;
+  function annex(id,name,theme,map,solid,plat,doors,things){
+    var late=map[1]>=3;
+    rooms[id]={name:name,annex:true,layer:late?4:1,theme:theme,map:map,w:map[2]*32,h:map[3]*18,
+      bgm:late?'library':theme==='forge'?'forge':'base',solid:solid,plat:plat,doors:doors,things:things};
+  }
+  rooms.a1.doors.E={to:'n1',at:'E',x:28,y:13};
+  rooms.ax.doors.L={to:'n3',at:'R',y:15,lock:'east'};
+  rooms.b3.doors.L={to:'n5',at:'R',y:21,lock:'root'};
+  rooms.b3.things.push(['lever','root',5,21,1]);
+  rooms.d1.doors.R={to:'n7',at:'L',y:15};
+  annex('n1','星蝕の礼拝堂','hall',[0,1,2,1],
+    [[0,15,12,3],[15,15,21,3],[43,13,8,5],[51,15,13,3]],
+    [[4,9,6],[18,10,5],[35,10,6],[45,7,6],[54,10,5]],
+    {E:{to:'a1',at:'E',x:28,y:15},R:{to:'n2',at:'L1',y:15},D:{to:'n6',at:'U',x0:12,x1:15,y:15}},
+    [['brk','crypt',12,15,3,3,'floor'],['item','crystal',7,8],['foe','me',8,6],['foe','guard',48,13],['foe','me',55,6],['item','potion',48,6],['tablet',21,15,'左の床に、ひび。二度斬ると地下墓所へ']]);
+  annex('n2','鎖の鐘楼','tower',[2,1,2,2],
+    [[0,15,16,3],[48,15,16,3],[0,33,64,3],[28,26,8,7]],
+    [[15,10,7],[25,6,6],[35,10,7],[22,16,7],[35,16,7],[16,21,6],[41,21,7],[10,26,6],[49,26,6],[21,28,5],[38,28,5]],
+    {L1:{to:'n1',at:'R',y:15},L2:{to:'n6',at:'R',y:33,lock:'grave'},R1:{to:'n3',at:'L',y:15},R2:{to:'n4',at:'L',y:33}},
+    [['foe','me',32,10],['foe','guard',54,15],['foe','guard',17,33],['foe','usagi',47,33],['ring',32,13],['item','crystal',28,5],['tablet',9,33,'墓所の戸のレバーは、礼拝堂の床下にある']]);
+  annex('n3','月影の連絡橋','lock',[4,1,1,1],
+    [[0,15,10,3],[22,15,10,3]],[[12,12,4],[18,10,4]],
+    {L:{to:'n2',at:'R1',y:15},R:{to:'ax',at:'L',y:15,lock:'east'}},
+    [['lever','east',26,15,1],['foe','me',17,6],['item','crystal',20,9]]);
+  annex('n4','灰の鋳造廊','forge',[4,2,2,1],
+    [[0,15,15,3],[26,15,11,3],[50,15,14,3]],[[17,12,5],[24,9,5],[43,8,5]],
+    {L:{to:'n2',at:'R2',y:15},R:{to:'n5',at:'L',y:15}},
+    [['pool',15,16,11,2,'iron'],['pool',37,16,13,2,'iron'],['lift',38,13,6,6,0,165,0],['foe','mushi',22,6],['foe','mech',31,15],['foe','guard',55,15],['item','potion',45,7]]);
+  annex('n5','棘薔薇の庭','bamboo',[6,2,2,1],
+    [[0,15,64,3],[18,12,7,3],[39,11,6,4]],[[7,9,6],[25,7,6],[33,8,5],[48,7,7]],
+    {L:{to:'n4',at:'R',y:15},R:{to:'b3',at:'L',y:15,lock:'root'}},
+    [['foe','toge',14,15],['foe','me',25,6],['foe','guard',32,15],['foe','toge',51,15],['seal','rose',51,7],['tablet',58,15,'花の台でレバーを引くと、庭の東門が開く']]);
+  annex('n6','白銀の地下墓所','cave',[0,2,2,1],
+    [[0,0,11,1],[16,0,48,1],[0,15,64,3],[33,11,6,4]],
+    [[10,5,7],[17,10,6],[28,8,5],[42,7,6],[51,10,5]],
+    {U:{to:'n1',at:'D',x0:11,x1:16},R:{to:'n2',at:'L2',y:15,lock:'grave'}},
+    [['foe','usagi',26,15],['foe','guard',48,15],['foe','me',37,6],['seal','bone',45,7],['lever','grave',58,15,1]]);
+  rooms.n6.noCeil=true;rooms.n6.hidden=true;
+  annex('n7','封書の翼廊','library',[13,3,2,1],
+    [[0,15,13,3],[16,15,48,3],[34,11,8,4]],[[23,9,6],[44,7,6],[54,11,5]],
+    {L:{to:'d1',at:'R',y:15},R:{to:'n8',at:'L1',y:15},D:{to:'n9',at:'U',x0:13,x1:16,y:15}},
+    [['brk','vault',13,15,3,3,'floor'],['foe','one',27,15],['foe','guard',38,11],['foe','zero',53,15],['item','crystal',46,6]]);
+  annex('n8','さかのぼる針の塔','tower',[15,3,2,2],
+    [[0,15,26,3],[40,15,24,3],[0,33,64,3],[32,26,10,7]],
+    [[26,10,6],[36,6,6],[43,10,5],[49,21,6],[41,22,6],[23,21,6],[17,27,6],[48,28,6],[32,15,5]],
+    {L1:{to:'n7',at:'R',y:15},L2:{to:'n9',at:'R',y:33}},
+    [['foe','knight',16,15],['foe','hexa',52,15],['foe','me',32,19],['foe','knight',19,33],['foe','one',50,33],['item','crystal',39,5],['ring',31,18],['item','potion',58,32]]);
+  annex('n9','蒼玻璃の宝庫','ice',[13,4,2,1],
+    [[0,0,12,1],[17,0,47,1],[0,15,64,3],[31,11,6,4]],[[10,5,7],[18,10,6],[37,7,5],[47,10,6]],
+    {U:{to:'n7',at:'D',x0:12,x1:17},R:{to:'n8',at:'L2',y:15}},
+    [['seal','glass',7,15],['grid',25,1,2,14],['foe','knight',42,15],['foe','hexa',51,15],['tablet',34,11,'蒼の月影なら、青い格子を抜けられる']]);
+  rooms.n9.noCeil=true;
+  MB.sealCount=function(){return ['rose','bone','glass'].filter(function(k){return MB.P.got[k];}).length;};
+  MB.annexCount=function(){return Object.keys(rooms).filter(function(k){return rooms[k].annex&&MB.P.seen[k];}).length;};
   MB.lampOf = function (id) { var d = MB.ROOMS[id], i; if (d) for (i = 0; i < d.things.length; i++) if (d.things[i][0] === 'lamp') return d.things[i]; return null; };
   MB.LAMPS = Object.keys(MB.ROOMS).filter(function (id) { return MB.lampOf(id); });
 })();

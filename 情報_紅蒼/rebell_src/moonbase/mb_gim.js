@@ -20,6 +20,25 @@
     if (!quiet) { p.joyT = 70; p.joyAll = true; R.snd('checkpoint'); GX().toast('記録の灯 ― ここまでを記録した', '#ffe9a8'); GX().fx({ type: 'ring', x: o.x, y: o.y - 30, life: 26, r: 50, col: '#ffe9a8' }); GX().burst(o.x, o.y - 34, 18, ['#ffe9a8', '#ffffff', '#ffb86a'], 2.2, 40, -0.03); }
     MB.save();
   };
+  GIM.tablet=function(o,x,y,text){
+    at(o,x,y);o.label='碑文を読む';o.use=function(){GX().toast(text,'#ffdfa5');o.msg=G.toast;};
+    o.upd=function(p){if(o.msg&&G.toast===o.msg&&G.toast.t>40&&Math.abs(p.x-o.x)<30&&Math.abs(p.y-o.y)<30)G.toast.t=40;};      // 前に立っているあいだは、消さない
+    return o;
+  };
+  MB.sealBoost=function(n){
+    var c=G.pl.chars;
+    [c.kurenai,c.aoi].forEach(function(a){a.max+=5*n;if(!a.down)a.hp=Math.min(a.max,a.hp+5*n);});
+  };
+  GIM.seal=function(o,id,x,y){
+    if(MB.P.got[id])return null;
+    at(o,x,y);o.id=id;o.label='紋章を取る';
+    o.use=function(){
+      if(MB.P.got[id])return;
+      MB.P.got[id]=1;o.gone=true;MB.sealBoost(1);
+      R.snd('levelup');MB.snd('gem');spark(o.x,o.y-18,'#ffe093',25);
+      GX().toast(({bone:'白銀',rose:'薔薇',glass:'蒼玻璃'})[id]+'の紋章　'+MB.sealCount()+'／3　ふたりの最大体力 ＋5','#ffe093');MB.save();
+    };return o;
+  };
   GIM.lamp = function (o, x, y) {
     at(o, x, y); o.lit = false; o.label = 'やすむ'; o.lamp = true;
     o.upd = function (p) { if (!o.lit && !G.boss && Math.abs(p.x - o.x) < 15 && Math.abs(p.y - o.y) < 6) { o.lit = true; MB.rest(o); } };
@@ -195,7 +214,9 @@
     o.use = o.hit = function () {
       if (o.lock > G.time || !o.can()) return; o.lock = G.time + 20;
       MB.P.sw[id] = MB.sw(id) ? 0 : 1; R.snd('switch'); spark(o.x, o.y - 18, '#7af3ff', 8);
-      if (id === 'sc') GX().toast('近道の戸が開いた ― 大温室へもどれる', '#ffe04a'); else GX().toast('レバー ' + id + ' ＝ ' + MB.sw(id), MB.sw(id) ? '#7af3ff' : '#8a9ac8');
+      var link={grave:'鎖の鐘楼',root:'棘薔薇の庭',east:'地下の穴'};
+      if(link[id])GX().toast(link[id]+'への近道が開いた','#ffe04a');
+      else if (id === 'sc') GX().toast('近道の戸が開いた ― 大温室へもどれる', '#ffe04a'); else GX().toast('レバー ' + id + ' ＝ ' + MB.sw(id), MB.sw(id) ? '#7af3ff' : '#8a9ac8');
       MB.save();
     };
     return o;
@@ -242,7 +263,7 @@
   };
 
   // ---- 昇降機（doors の E）。前に立って ↑ ----
-  MB.elevator = function (q, k) { return { k: 'lift_e', t: 0, x: q.x * T, y: q.y * T, r: 20, label: 'のる', use: function () { MB.snd('lift'); MB.go(q.to, q.at); } }; };
+  MB.elevator = function (q, k) { return { k: 'lift_e', t: 0, x: q.x * T, y: q.y * T, r: 20, label: q.to==='n1'?'旧聖堂へ':q.to==='a1'?'月面へ':'のる', use: function () { MB.snd('lift'); MB.go(q.to, q.at); } }; };
 
   // ---- 無線・会話・手引き（通ったときに、1 度だけ）----
   GIM.say = function (o, x, key, y) { return once(o, x, key, y, 'say'); };

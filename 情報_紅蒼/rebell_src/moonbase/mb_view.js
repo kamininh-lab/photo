@@ -64,12 +64,58 @@
     if (!MB.room || MB.mode === 'pause') return; var x = G.cam.x, y = -G.cam.y, k = lastC && lastC.r === MB.room ? lastC : null;
     MB.airStep(MB.room.d.theme, k ? clamp(x - k.x, -12, 12) : 0, k ? clamp(y - k.y, -12, 12) : 0); lastC = { r: MB.room, x: x, y: y };
   };
+  // 奥行きの違う尖頭窓、回転する天文時計、手前の鎖
+  function sanctuary(r) {
+    var tower=r.d.theme==='tower',warm=r.id==='n4'||r.id==='n5',t=G.t,i,j,k,x,y,a;
+    function disk(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,6.284);g.fill();}
+    function pane(w,h,c){
+      g.fillStyle=c;g.beginPath();g.moveTo(-w,h);g.lineTo(-w,42);
+      g.quadraticCurveTo(-w,16,0,0);g.quadraticCurveTo(w,16,w,42);g.lineTo(w,h);g.fill();
+    }
+    g.save();g.fillStyle='rgba(11,7,32,.38)';g.fillRect(0,0,384,216);
+    for(i=-1;i<7;i++){
+      x=Math.round(60+122*i-V.cam*.7);if(x< -72||x>456)continue;
+      for(j=0;j<r.d.map[3];j++){
+        y=Math.round(10+V.oy*.88+j*193);if(y>216||y< -190)continue;
+        g.save();g.translate(x,y);g.globalAlpha=.82;
+        pane(40,182,'#191532');g.translate(0,5);pane(37,175,'#806581');
+        g.translate(0,2);pane(36,175,'#100e25');g.translate(0,6);
+        var l=g.createLinearGradient(0,0,0,148);
+        l.addColorStop(0,warm?'#e45659':'#7459dc');l.addColorStop(.4,warm?'#ffa763':'#63bbf2');l.addColorStop(1,'#261139');
+        pane(31,155,l);g.save();g.clip();
+        g.strokeStyle='#302752';g.lineWidth=1;g.beginPath();
+        for(k=-8;k<9;k++){g.moveTo(-32,k*27);g.lineTo(32,k*27+82);g.moveTo(32,k*27);g.lineTo(-32,k*27+82);}g.stroke();g.restore();
+        g.fillStyle='#171531';for(k=-1;k<2;k++)g.fillRect(k*16-2,36,4,120);
+        g.fillRect(-32,80,64,4);g.fillRect(-32,116,64,3);
+        disk(0,43,28,'#171328');disk(0,43,26,'#b28961');disk(0,43,25,'#322251');
+        g.save();g.translate(0,43);
+        if(tower)g.rotate(t*(r.id==='n8'?-.004:.004));
+        for(k=0;k<12;k++){g.rotate(Math.PI/6);g.fillStyle=k%3?'#ffcb91':'#fff4c2';g.fillRect(-1,19,2,k%3?3:6);}
+        if(tower){g.rotate(t*.017);g.fillRect(-1,-19,2,23);g.rotate(2);g.fillRect(-1,-13,2,17);disk(0,0,3,'#ffe8b2');}
+        else{disk(0,0,14,'#fff1b7');disk(5,-4,13,'#322251');}
+        g.restore();
+        g.fillStyle='#151229';g.fillRect(50,-24,22,196);
+        for(k=0;k<11;k++){g.fillStyle='#393154';g.fillRect(52,k*18-21,4,17);g.fillStyle='#615474';g.fillRect(57,k*18-21,1,17);}
+        g.fillStyle='#896447';g.fillRect(48,26,26,2);g.fillRect(48,31,26,1);
+        g.restore();
+      }
+    }
+    for(i=0;i<6;i++){
+      x=Math.round(20+i*153-V.cam*.93);y=Math.round(76+V.oy+i%3*18);
+      if(x<0||x>384||y<0)continue;
+      g.fillStyle='#151129';g.fillRect(x-1,0,2,y);
+      for(k=0;k<y;k+=6)g.fillRect(x-2,k,4,3);
+      disk(x,y,6,'#251733');disk(x,y,3,'#ffce72');MB.lamp(x,y,36,'#ff8837',.55+.1*Math.sin(t*.12+i));
+    }
+    g.restore();
+  }
   function world(bare) {      // bare = 人も敵もいない部屋（結末の、だれもいない広間）
     var r = MB.room, th = r.d.theme, L = MB.land(r.id), cx, cy, dk, i;
     look(); dot(); g.imageSmoothingEnabled = false; MB.lightClear();
     back(th);
+    if(r.d.annex){px();sanctuary(r);dot();}
     cx = Math.round(V.cam * D); cy = Math.round(-V.oy * D) + L.oy;
-    g.drawImage(L.c, cx, cy, GW, GH, 0, 0, GW, GH);
+    g.drawImage(L.c, cx, cy, GW, GH, 0, 0, GW, GH); MB.drawPatch(g, L, cx, cy);
     px(); MB.drawProps(g, V.cam, V.oy); dot(); MB.lightDraw(g, th === 'bamboo' && !MB.day() ? 'bamboo2' : th); px(); MB.airDraw(g, false);
     if (G.slow > 0) { g.fillStyle = 'rgba(40,70,220,' + 0.24 * Math.min(1, G.slow / 12) + ')'; g.fillRect(0, 0, R.W, R.H); }      // ジャスト回避のスロー中は青く沈む
     if (MB.backFx) MB.backFx(V.cam, V.oy); dot(); if (bare) return; crossDim();
