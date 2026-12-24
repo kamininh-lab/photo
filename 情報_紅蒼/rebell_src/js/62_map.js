@@ -56,6 +56,14 @@
         [362, 384], [388, 404], [409, 424], [398, 452], [360, 472], [300, 480], [252, 484], [205, 456], [222, 436], [240, 426], [256, 420]],
       GAI: { path: [[214, 410], [172, 400]], stage: 11, info: { name: '外伝', dx: -96, dy: 14, title: '外伝', sub: 'SIDE STORY', desc: ['ある夜、帝国の城で起きた、もうひとつの物語。', 'クリアした外伝は、ここから何度でも遊べる。'] } },      // 池田湖の先の外伝のマス（STAGES[11] 黒き騎士の離反）
       EXIT: [[150, 440], [132, 500], [122, 560]],      // 外伝のマスから先、画面の下の外へ（第3章から戻ってくるとき、ここを歩いて外伝のマスに着く）
+      // 枝道（寄り道）2 本（2026-12-24。形の決まりは、第5章の SIDE の所）。どちらも、もとのマスをクリアすると開く。ページ（R.Ue・R.Hiroba）が読めていなければ、出ない
+      //   谷山 →「谷山の空」（STAGES[31]、90_m_ue.js。「第2章のステージ1の寄り道で、オンリーアップのような３Dマップでとことん上に上るゲームを」）
+      //   喜入 →「ふたつの月の広場」（STAGES[32]、90_m_v_hiroba.js。「そのマップを第2章のステージ3の寄り道にして」）。マスは、錦江湾の名前とイルカの絵をよけた、喜入の沖。
+      //     青い月が昇るのは第3章の大浜海岸なので、ここでは「その夜に見た夢」にしてある（夢にしたのは私の解釈）
+      SIDES: [
+        { from: 0, path: [[236, 100], [246, 86], [270, 78], [304, 82], [340, 95]], stage: 31, info: { name: '谷山の空', dx: 0, dy: 74, desc: ['谷山の港に、木箱もクレーンも浮いている。', '空のむこうまで、のぼっていけそうだ。'] } },
+        { from: 2, path: [[232, 256], [236, 238], [250, 221], [272, 210], [312, 200]], stage: 32, info: { name: '月の広場', dx: 0, dy: 74, desc: ['喜入の夜、ふたりが見た夢。朝には、もう覚えていない。', '月がふたつある広場を、好きなだけ駆けまわれる。'] } }
+      ],
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
         { name: '谷山', dx: 104, dy: 14, title: '谷山', sub: 'TANIYAMA  -  BAYSIDE INDUSTRIAL ZONE', desc: ['鹿児島市の南、海ぞいの工業地帯。', '七ツ島には、メガソーラーが広がる。'] },
@@ -221,12 +229,14 @@
     C.ND = C.NODE.map(function (q) { return C.LEN[q]; });
     C.DOTS = [];      // 小さなマス（ステージのマスの間を、同じ間隔で刻む）
     for (k = 0; k < C.ND.length; k++) { n = Math.max(1, Math.round((C.ND[k] - a) / STEP)); for (j = (k ? 1 : 0); j < n; j++) C.DOTS.push(a + (C.ND[k] - a) * j / n); a = C.ND[k]; }
-    if (C.SIDE) {      // 枝道（2026-12-22）: 道のりの長さと、小さなマス
-      var SP = C.SIDE.path, SL = C.SIDE.LEN = [0];
-      for (i = 1; i < SP.length; i++) SL.push(SL[i - 1] + Math.sqrt(Math.pow(SP[i][0] - SP[i - 1][0], 2) + Math.pow(SP[i][1] - SP[i - 1][1], 2)));
-      C.SIDE.total = SL[SL.length - 1]; C.SIDE.DOTS = [];
-      n = Math.max(1, Math.round(C.SIDE.total / STEP)); for (j = 1; j < n; j++) C.SIDE.DOTS.push(C.SIDE.total * j / n);
-    }
+    // 枝道（2026-12-22。2026-12-24 から、1 つの章に何本でも）: C.SIDES = 枝道の並び（1 本だけの章は SIDE と書いてもよい）。道のりの長さと、小さなマス
+    C.SIDES = C.SIDES || (C.SIDE ? [C.SIDE] : []);
+    C.SIDES.forEach(function (Q) {
+      var SP = Q.path, SL = Q.LEN = [0], a, b;
+      for (a = 1; a < SP.length; a++) SL.push(SL[a - 1] + Math.sqrt(Math.pow(SP[a][0] - SP[a - 1][0], 2) + Math.pow(SP[a][1] - SP[a - 1][1], 2)));
+      Q.total = SL[SL.length - 1]; Q.DOTS = [];
+      b = Math.max(1, Math.round(Q.total / STEP)); for (a = 1; a < b; a++) Q.DOTS.push(Q.total * a / b);
+    });
     // 2026-12-07「与論ステージから、奄美ステージに戻るときにも歩いて戻る演出」: 最後のマスの先へ、画面の外までの道（EXIT）をつなぐ。
     //   マス・小さなマスは上で数え終わっているので、ここで足した道には点が出ない（歩くときだけ使う）
     if (C.EXIT) C.EXIT.forEach(function (q) { var e = P[P.length - 1]; P.push(q); C.LEN.push(C.LEN[C.LEN.length - 1] + Math.sqrt(Math.pow(q[0] - e[0], 2) + Math.pow(q[1] - e[1], 2))); });
@@ -235,7 +245,7 @@
   function goalD(C, m) { return m.to < 0 ? 0 : C.ND[m.to]; }
   // 道のりの上の、入口から d だけ進んだ点（仮想座標）
   function at(C, d) { return along(C.PATH, C.LEN, d); }
-  function atSide(C, d) { return along(C.SIDE.path, C.SIDE.LEN, d); }      // 枝道の上の、もとのマスから d だけ進んだ点
+  function atSide(Q, d) { return along(Q.path, Q.LEN, d); }      // 枝道 Q の上の、もとのマスから d だけ進んだ点
   function along(P, L, d) {
     d = clamp(d, 0, L[L.length - 1]);
     for (var k = 1; k < P.length; k++) if (d <= L[k]) { var u = (d - L[k - 1]) / (L[k] - L[k - 1] || 1); return [(P[k - 1][0] + (P[k][0] - P[k - 1][0]) * u) * 2, (P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u) * 2]; }
@@ -252,11 +262,13 @@
   // そのマスのステージの番号（ステージが無い「準備中」のマスは null）。
   //   シューティングのステージ（shooter）は、70_shooter.js が読めていない（R.Shooter が無い）ときも、準備中の扱いにする（空のステージに入ってしまわないように）
   function stageAt(C, n) { var v = C.stages[n], S = (v === null || v === undefined) ? null : R.STAGES[v]; return S && (!S.shooter || (R.shooterOf && R.shooterOf(S))) ? v : null; }
-  // 枝道（C.SIDE）が開いていれば、それを返す（開いていなければ null）: もとのマスのステージをクリアしていて、枝道のステージが読めていること
-  function sideOf(C) {
-    var Sd = C && C.SIDE, S = Sd ? R.STAGES[Sd.stage] : null;
-    return Sd && S && S.side && G.ranks && G.ranks[C.stages[Sd.from]] && (!S.shooter || (R.shooterOf && R.shooterOf(S))) ? Sd : null;
-  }
+  // 枝道 Q が開いているか: もとのマスのステージをクリアしていて、枝道のステージが読めていること
+  function sideHas(Q) { var S = R.STAGES[Q.stage]; return !!(S && S.side && (!S.shooter || (R.shooterOf && R.shooterOf(S)))); }      // 枝道 Q の先のステージが、もうある（ページの入口も読めている）か
+  function sideOpen(C, Q) { return sideHas(Q) && !!(G.ranks && G.ranks[C.stages[Q.from]]); }
+  function sidesOf(C) { return C.SIDES.filter(function (Q) { return sideOpen(C, Q); }); }      // その章の、開いている枝道
+  function sideFrom(C, n) { return sidesOf(C).filter(function (Q) { return Q.from === n; })[0] || null; }      // n 番目のマスから出る、開いている枝道（無ければ null）
+  function sideNow(C, m) { return m.side || m.sideMove ? C.SIDES[m.sk || 0] || null : null; }      // 二人がいま乗っている枝道（m.sk = C.SIDES の何番目か）
+  function sideGo(C, m, Q) { m.sk = C.SIDES.indexOf(Q); m.sideMove = 1; m.sd = 0; m.moveT = 0; m.fork = false; }      // もとのマスから、枝道 Q へ歩きだす
 
   // 第1章のマップを開く。k = いるマス（-1 = はじめから: 道の入口から走ってくる）、cleared = そのステージをクリアして戻ってきた
   R.openMap = function (k, cleared) {
@@ -280,7 +292,7 @@
     if (k > u) k = u;      // まだ開いていないマスにはいない（前の、どこでも行けた版のセーブから来たとき）
     var m = G.map = { ch: ch, at: Math.max(0, k), d: k < 0 ? 0 : C.ND[k], to: k < 0 ? 0 : null, t: 0, wait: 0, newT: 0, face: 1, moveT: 0 };
     if (cleared && k >= 0 && G.mapSeen[ch] != null && u > G.mapSeen[ch] && u === k + 1) {      // 次のマスへの道が開く
-      if (C.SIDE && k === C.SIDE.from && sideOf(C)) { m.fork = true; m.wait = 70; m.newT = 200; }      // 分かれ道（次のマスと枝道が同時に開く。2026-12-22）: 自動では走らず、どちらへ行くかを選ばせる
+      if (sideFrom(C, k)) { m.fork = true; m.wait = 70; m.newT = 200; }      // 分かれ道（次のマスと枝道が同時に開く。2026-12-22）: 自動では走らず、どちらへ行くかを選ばせる
       else { m.to = k + 1; m.wait = 70; m.newT = 200; }
     }
     if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
@@ -289,15 +301,16 @@
     return true;
   };
   R.openMapPreview = function (ch) { return R.openMapCh(ch, -1); };
-  // その章のマップを開いて、枝道のマス（寄り道）に立たせる。寄り道を終えた・やめたとき（90_main.js・90_m_hana.js）。枝道が無ければ false
-  R.openMapSide = function (ch) {
-    var C = CH[ch]; if (!C || !C.SIDE) return false;
-    if (!R.openMapCh(ch, C.SIDE.from)) return false;
-    var m = G.map; if (m && G.state === 'map' && (m.ch || 0) === ch && m.at === C.SIDE.from && sideOf(C)) { m.side = true; m.sd = C.SIDE.total; }
+  // その章のマップを開いて、枝道のマス（寄り道）に立たせる。寄り道を終えた・やめたとき（90_main.js・90_m_hana.js・90_m_v_hiroba.js）。枝道が無ければ false
+  //   idx = そのステージの番号（枝道が何本もある章では、これで選ぶ。言わなければ 1 本め）
+  R.openMapSide = function (ch, idx) {
+    var C = CH[ch], Q = C ? C.SIDES.filter(function (q) { return idx === undefined || q.stage === idx; })[0] : null; if (!Q) return false;
+    if (!R.openMapCh(ch, Q.from)) return false;
+    var m = G.map; if (m && G.state === 'map' && (m.ch || 0) === ch && m.at === Q.from && sideOpen(C, Q)) { m.side = true; m.sk = C.SIDES.indexOf(Q); m.sd = Q.total; }
     return true;
   };
   // マップで、いま ↑ を押すと枝道へ入れるか（指の ▲ のボタンを出すかどうか。90_main.js）
-  R.mapSideUp = function () { var m = G.map; if (!m || m.to !== null || m.sideMove || m.side || m.wait > 0) return false; var Sd = sideOf(CH[m.ch || 0]); return !!Sd && m.at === Sd.from; };
+  R.mapSideUp = function () { var m = G.map; if (!m || m.to !== null || m.sideMove || m.side || m.wait > 0) return false; return !!sideFrom(CH[m.ch || 0], m.at); };
   // 外伝（S.gaiden）を始める。もうクリアしていれば false（そのまま第3章へ）
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
@@ -321,13 +334,13 @@
   // マップをさわる・クリックする（2026-12-22。90_main.js が 1920x1080 の座標で知らせる）: ほかのマスなら そこまで歩く、いまいるマスか説明の枠なら出発、何もない所では何もしない。
   //   前は、画面のどこをさわっても出発していた（マスを選ぶつもりで、ステージが始まってしまった）
   R.mapTap = function (x, y) { if (G.map) G.map.tap = [x, y]; };
-  R.mapPts = function (ch) { var C = CH[ch]; return { nodes: C.ND.map(function (d) { return at(C, d); }), info: C.info, side: C.SIDE ? atSide(C, C.SIDE.total) : null }; };      // 確認用
-  function tapAt(m, C, Sd, p) {      // 返り値: 'go' 出発 ／ 'side' 枝道のマス ／ マスの番号 ／ -1 何もない所
-    var b = C.info, best = 92, r = -1, k, q, here = m.side ? 'side' : m.at;
+  R.mapPts = function (ch) { var C = CH[ch], L = C.SIDES.map(function (Q) { return sideHas(Q) ? atSide(Q, Q.total) : null; }); return { nodes: C.ND.map(function (d) { return at(C, d); }), info: C.info, side: L.filter(Boolean)[0] || null, sides: L }; };      // 確認用（sides = 枝道のマスの並び。先のステージがまだ無い枝道は null、side = 行ける枝道の 1 本め）
+  function tapAt(m, C, p) {      // 返り値: 'go' 出発 ／ マスの番号（枝道のマスは、マスの数 + C.SIDES の何番目か）／ -1 何もない所
+    var b = C.info, best = 92, r = -1, k, q, nn = C.ND.length, here = m.side ? nn + (m.sk || 0) : m.at;
     if (p[0] >= b[0] && p[0] <= b[0] + b[2] && p[1] >= b[1] && p[1] <= b[1] + b[3]) return 'go';
-    for (k = 0; k <= C.ND.length; k++) {
-      if (k === C.ND.length) { if (!Sd) break; q = atSide(C, C.SIDE.total); } else q = at(C, C.ND[k]);
-      var d = Math.hypot(p[0] - q[0], p[1] - (q[1] - 24)); if (d < best) { best = d; r = k === C.ND.length ? 'side' : k; }      // 二人はマスの少し上に立つので、上へ 24 ずらして測る
+    for (k = 0; k < nn + C.SIDES.length; k++) {
+      if (k >= nn) { if (!sideOpen(C, C.SIDES[k - nn])) continue; q = atSide(C.SIDES[k - nn], C.SIDES[k - nn].total); } else q = at(C, C.ND[k]);
+      var d = Math.hypot(p[0] - q[0], p[1] - (q[1] - 24)); if (d < best) { best = d; r = k; }      // 二人はマスの少し上に立つので、上へ 24 ずらして測る
     }
     return r === here ? 'go' : r;
   }
@@ -339,11 +352,11 @@
     m.t++; if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
     var tap = m.tap, tp = null; m.tap = null; if (tap) ok = false;      // さわった所で決める（下）
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
-    var Sd = sideOf(C);      // 枝道（寄り道。開いていなければ null）
-    if (m.sideMove && C.SIDE) {      // 枝道を歩く（+1 = 寄り道のマスへ、-1 = もとのマスへ）
-      var sg = m.sideMove > 0 ? C.SIDE.total : 0, s0 = atSide(C, m.sd);
+    var Sn = sideNow(C, m), Sf = sideFrom(C, m.at);      // いま乗っている枝道・いまのマスから出る枝道（どちらも、無ければ null）
+    if (m.sideMove && Sn) {      // 枝道を歩く（+1 = 寄り道のマスへ、-1 = もとのマスへ）
+      var sg = m.sideMove > 0 ? Sn.total : 0, s0 = atSide(Sn, m.sd);
       m.sd += clamp(sg - m.sd, -SPEED, SPEED); m.moveT++;
-      var s1 = atSide(C, m.sd); if (Math.abs(s1[0] - s0[0]) > 0.5) m.face = s1[0] > s0[0] ? 1 : -1;
+      var s1 = atSide(Sn, m.sd); if (Math.abs(s1[0] - s0[0]) > 0.5) m.face = s1[0] > s0[0] ? 1 : -1;
       if (m.moveT % 14 === 0) R.snd('select');
       if (Math.abs(sg - m.sd) < 0.01) { m.side = m.sideMove > 0; m.sideMove = 0; m.moveT = 0; m.face = 1; R.snd('checkpoint'); }
       return;
@@ -365,27 +378,28 @@
       return;
     }
     if (tap) {
-      tp = tapAt(m, C, Sd, tap);
+      tp = tapAt(m, C, tap);
       if (tp === 'go') ok = true;
-      else if (tp !== -1) { if (tp !== 'side' && tp > max) R.snd('deny'); else m.go = tp; }
+      else if (tp !== -1) { if (tp < C.ND.length && tp > max) R.snd('deny'); else m.go = tp; }
     }
     if (I.hit.left || I.hit.right || I.hit.up || I.hit.down) m.go = null;      // キーやボタンで動かしたら、さわった行き先は忘れる
     if (m.go !== undefined && m.go !== null) {      // さわったマスまで、1 マスずつ歩く
-      if (m.side) { if (m.go === 'side') m.go = null; else { m.sideMove = -1; m.moveT = 0; return; } }
-      else if (m.go === 'side') { if (!Sd) m.go = null; else if (m.at === Sd.from) { m.go = null; m.sideMove = 1; m.sd = 0; m.moveT = 0; m.fork = false; return; } else { m.fork = false; m.to = m.at + (m.at < Sd.from ? 1 : -1); return; } }
+      var gs = m.go >= C.ND.length ? C.SIDES[m.go - C.ND.length] : null;      // 行き先が枝道のマスなら、その枝道
+      if (m.side) { if (gs && gs === Sn) m.go = null; else { m.sideMove = -1; m.moveT = 0; return; } }
+      else if (gs) { if (!sideOpen(C, gs)) m.go = null; else if (m.at === gs.from) { m.go = null; sideGo(C, m, gs); return; } else { m.fork = false; m.to = m.at + (m.at < gs.from ? 1 : -1); return; } }
       else if (m.go === m.at) m.go = null;
       else { m.fork = false; m.to = m.at + (m.go > m.at ? 1 : -1); return; }
     }
-    if (m.side && C.SIDE) {      // 枝道のマスにいる: ← → ↓ で、もとのマスへ戻る。決定で、寄り道のステージを始める
+    if (m.side && Sn) {      // 枝道のマスにいる: ← → ↓ で、もとのマスへ戻る。決定で、寄り道のステージを始める
       if (I.hit.left || I.hit.right || I.hit.down) { m.sideMove = -1; m.moveT = 0; }
       else if (I.hit.up) R.snd('deny');
       else if (ok && m.t > 24) {
-        if (!Sd) R.snd('deny');
-        else { R.snd('start'); G.gaiFrom = null; R.startStage(Sd.stage, false, R.STAGES[Sd.stage].talk); }
+        if (!sideOpen(C, Sn)) R.snd('deny');
+        else { R.snd('start'); G.gaiFrom = null; R.startStage(Sn.stage, false, R.STAGES[Sn.stage].talk); }
       }
       return;
     }
-    if (Sd && m.at === Sd.from && I.hit.up) { m.sideMove = 1; m.sd = 0; m.moveT = 0; m.fork = false; return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
+    if (Sf && I.hit.up) { sideGo(C, m, Sf); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
     if (dir) {
       m.fork = false;
@@ -418,7 +432,7 @@
     var m = G.map; if (!m) return;
     var C = CH[m.ch || 0], free = !!C.free, ND = C.ND, INFO = C.INFO, img = C.img;
     var uk = unl(C, m.ch || 0), t = m.t, k, p, lit = ND[Math.min(uk, ND.length - 1)], q, moving = m.to !== null || !!m.sideMove;
-    var Sd = sideOf(C), onSide = !!Sd && (!!m.side || !!m.sideMove);      // 枝道（寄り道）が開いているか・二人が枝道の上にいるか
+    var SO = sidesOf(C), Sn = sideNow(C, m), Sf = sideFrom(C, m.at);      // 開いている枝道（寄り道）の並び・二人が乗っている枝道・いまのマスから出る枝道
     function ring(pt, col, u) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, 1 - u * 1.6); g.lineWidth = 6; g.strokeStyle = col; diamond(g, pt[0], pt[1], 40 + u * 240); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     function ready(n) { return stageAt(C, n) !== null; }      // ステージのあるマスか（ないマスは「準備中」で水色）
     g.save();
@@ -452,15 +466,15 @@
       diamond(g, p[0], p[1], on ? 9 : 7); g.fillStyle = on ? (pass ? '#ffffff' : '#2a1a58') : '#1a1236'; g.fill();
       g.lineWidth = 3; g.strokeStyle = on ? (pass ? PINK : '#c9b8ff') : '#4a4270'; g.stroke();
     }
-    if (Sd) {      // 枝道の線と小さなマス（開いているときだけ見える）
-      g.beginPath(); for (k = 0; k <= 24; k++) { q = atSide(C, Sd.total * k / 24); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
+    SO.forEach(function (Sd) {      // 枝道の線と小さなマス（開いているときだけ見える）
+      g.beginPath(); for (k = 0; k <= 24; k++) { q = atSide(Sd, Sd.total * k / 24); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
       g.globalCompositeOperation = 'lighter'; g.lineWidth = 22; g.strokeStyle = 'rgba(255,154,74,.16)'; g.stroke(); g.globalCompositeOperation = 'source-over';
       g.lineWidth = 8; g.strokeStyle = '#1a0f3a'; g.stroke(); g.lineWidth = 4; g.strokeStyle = SIDEC; g.stroke();
       for (k = 0; k < Sd.DOTS.length; k++) {
-        p = atSide(C, Sd.DOTS[k]); var spass = onSide && Sd.DOTS[k] <= m.sd + 0.01;
+        p = atSide(Sd, Sd.DOTS[k]); var spass = Sn === Sd && Sd.DOTS[k] <= m.sd + 0.01;
         diamond(g, p[0], p[1], 9); g.fillStyle = spass ? '#ffffff' : '#2a1a58'; g.fill(); g.lineWidth = 3; g.strokeStyle = spass ? SIDEC : '#ffd0a8'; g.stroke();
       }
-    }
+    });
     // ステージのマス
     for (k = 0; k < C.NODE.length; k++) {
       p = at(C, ND[k]); var open = k <= uk, rank = ready(k) && G.ranks && G.ranks[C.stages[k]], here = !moving && !m.side && m.at === k, I2 = INFO[k];
@@ -472,24 +486,24 @@
       if (rank) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(p[0] + 34, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, rank, p[0] + 34, p[1] - 21, 28, GOLD, 'center', U.font); }
       T(g, open ? I2.name : '？？？', p[0] + I2.dx, p[1] + I2.dy, 30, open ? '#ffffff' : '#8a82b0', 'center', U.font, '#120a30', 7);
     }
-    if (Sd) {      // 枝道のマス（寄り道）: 字は「寄」、色は朱（ほかのマス・外伝のマスと別）
-      p = atSide(C, Sd.total); var srk = G.ranks && G.ranks[Sd.stage], shere = !moving && !!m.side, sr = 34 + (shere ? 3 * Math.sin(t * 0.14) : 0);
+    SO.forEach(function (Sd) {      // 枝道のマス（寄り道）: 字は「寄」、色は朱（ほかのマス・外伝のマスと別）
+      p = atSide(Sd, Sd.total); var srk = G.ranks && G.ranks[Sd.stage], shere = !moving && !!m.side && Sn === Sd, sr = 34 + (shere ? 3 * Math.sin(t * 0.14) : 0);
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = shere ? 0.5 + 0.2 * Math.sin(t * 0.14) : 0.25; diamond(g, p[0], p[1], sr + 18); g.fillStyle = SIDEC; g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       diamond(g, p[0], p[1], sr); g.fillStyle = '#2a1020'; g.fill(); g.lineWidth = 6; g.strokeStyle = SIDEC; g.stroke();
       diamond(g, p[0], p[1], sr - 9); g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.stroke();
       T(g, '寄', p[0], p[1] + 14, 40, '#ffffff', 'center', U.font, '#120a30', 6);
       var sbx = p[0] + 34 * (Sd.info.badge || 1);      // 評価の丸（と NEW の字）を出す側
-      if (srk) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(sbx, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, srk, sbx, p[1] - 21, 28, GOLD, 'center', U.font); }
+      if (srk) { g.fillStyle = '#120a30'; g.beginPath(); g.arc(sbx, p[1] - 32, 20, 0, PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = GOLD; g.stroke(); T(g, R.STAGES[Sd.stage].noRank ? '★' : srk, sbx, p[1] - 21, 28, GOLD, 'center', U.font); }      // noRank = 評価の無い寄り道（のぞいたら星の印）
       else T(g, 'NEW', sbx + 8 * (Sd.info.badge || 1), p[1] - 26 + Math.sin(t * 0.16) * 3, 22, SIDEC, 'center', U.font, '#120a30', 5);      // まだ遊んでいない寄り道
       T(g, Sd.info.name, p[0] + Sd.info.dx, p[1] + Sd.info.dy, 30, '#ffffff', 'center', U.font, '#120a30', 7);
-    }
+    });
     // 新しい道が開いたときの光（開いたマスから輪が広がる）
     if (m.newT > 0 && m.wait <= 0) {
       var u = 1 - m.newT / 200; ring(at(C, ND[uk]), GOLD, u);
-      if (m.fork && Sd) ring(atSide(C, Sd.total), SIDEC, u);      // 分かれ道: 枝道のマスにも輪
+      if (m.fork && Sf) ring(atSide(Sf, Sf.total), SIDEC, u);      // 分かれ道: 枝道のマスにも輪
     }
     // 紅と蒼（蒼が少し後ろをついていく）
-    var pk = onSide ? atSide(C, m.sd) : at(C, m.d), pa = onSide ? atSide(C, m.sd - 26 * (m.sideMove || 0)) : at(C, m.d - (moving ? 26 : 0));
+    var pk = Sn ? atSide(Sn, m.sd) : at(C, m.d), pa = Sn ? atSide(Sn, m.sd - 26 * (m.sideMove || 0)) : at(C, m.d - (moving ? 26 : 0));
     if (!moving) pa = [pk[0] - 46, pk[1] + 6];
     g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1;
     hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t);
@@ -511,18 +525,18 @@
     var ci = m.ch || 0, KR = [['マスを移動', '← →', 'マスをさわる', '← →', '#e8e0ff']];
     if (ci >= 1) KR.push(['タイトルへ', 'Esc', 'Ⅱ', 'START', '#e8e0ff']);
     // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
-    if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
+    if (!moving && m.side && Sn) KR.push([INFO[Sn.from].name + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]);      // 枝道のマス
+    else if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
     else if (!moving && m.at === 0 && ci >= 2) KR.push([CH[ci - 1].no + 'のマップへ', '←', '◀', '←', GOLD]);
-    else if (!moving && Sd && m.side) KR.push([INFO[Sd.from].name + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]);      // 枝道のマス
-    else if (!moving && Sd && m.at === Sd.from) KR.push(['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
+    else if (!moving && Sf) KR.push(['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
     var kw = 400, kl = R.input.touchOn ? 46 : 40, kp = R.input.touchOn ? 28 : 24, kx = C.hint[2] === 'right' ? bx + C.box[2] - kw : bx, ky = by + 130, kh = KR.length * kl + 20;
     panel(g, kx, ky, kw, kh, 14, 'rgba(14,8,40,.74)', 'rgba(201,184,255,.7)', 3);
     for (k = 0; k < KR.length; k++) { var kb = ky + 10 + kl * k + kl / 2 + kp * 0.36; T(g, KR[k][0], kx + 22, kb, kp, KR[k][4], 'left', U.font, '#120a30', 5); U.capRow(g, KR[k][R.input.touchOn ? 2 : R.input.usePad ? 3 : 1], kx + kw - 20, kb, kp - 2, '#7af3ff'); }
     m.codeAt = [C.hint[2] === 'right' ? bx + C.box[2] : bx, ky + kh + 14, C.hint[2]];      // 「つづきコード」のボタン（64_save.js）は、この下
     // 下: いまいる（向かっている）ステージ
     var s = m.to !== null && m.to >= 0 ? m.to : m.at, rd = ready(s), S = rd ? R.STAGES[C.stages[s]] : INFO[s], rk = rd && G.ranks && G.ranks[C.stages[s]], inf = INFO[s];
-    var sInfo = !!Sd && (!!m.side || m.sideMove > 0);      // 枝道のマスにいる・向かっている: 寄り道の説明を出す
-    if (sInfo) { inf = Sd.info; rd = true; S = R.STAGES[Sd.stage]; rk = G.ranks && G.ranks[Sd.stage]; }
+    var sInfo = !!Sn && (!!m.side || m.sideMove > 0);      // 枝道のマスにいる・向かっている: 寄り道の説明を出す
+    if (sInfo) { inf = Sn.info; rd = true; S = R.STAGES[Sn.stage]; rk = G.ranks && G.ranks[Sn.stage]; }
     var ix = C.info[0], iy = C.info[1], iw = C.info[2], ih = C.info[3], rx = ix + iw - 42, lines = [].concat(inf.desc);
     panel(g, ix, iy, iw, ih, 18, 'rgba(14,8,40,.88)', sInfo ? SIDEC : rk ? GOLD : rd ? PINK : '#7af3ff', 5);
     // 題: 右はしの NEW ! / CLEAR・RANK / 準備中 にかからない幅に収める（長い題は字を小さく。第5話「開聞岳　薩摩富士を駆けのぼれ」が NEW ! と重なっていた）
@@ -532,6 +546,7 @@
     T(g, S.sub, ix + 42, iy + 92, 22, '#b8b0e0', 'left', U.font);
     for (k = 0; k < lines.length; k++) T(g, lines[k], ix + 42, iy + 134 + k * 36, 27, '#ffe8f6', 'left', U.font, '#120a30', 4);
     if (!rd) T(g, '準備中', rx, iy + 62, 34, '#7af3ff', 'right', U.font, '#120a30', 6);
+    else if (rk && S.noRank) T(g, '何度でも', rx, iy + 62, 38, GOLD, 'right', U.font, '#120a30', 6);      // 評価の無い寄り道（ふたつの月の広場）
     else if (rk) { T(g, 'CLEAR', rx, iy + 42, 26, GOLD, 'right', U.font, '#120a30', 5); T(g, 'RANK ' + rk, rx, iy + 86, 44, GOLD, 'right', U.font, '#120a30', 6); }
     else if ((t >> 4) % 2) T(g, 'NEW !', rx, iy + 66, 40, PINK, 'right', U.font, '#120a30', 6);
     if (!moving && m.wait <= 0 && rd && (t >> 5) % 2 === 0) { if (R.input.touchOn) T(g, 'ここをさわって 出発', rx, iy + ih - 16, 28, '#ffffff', 'right', U.font, '#120a30', 5); else { var gk = R.input.usePad ? 'A' : 'Enter / Space', gw = U.capRow(g, gk, rx, iy + ih - 20, 24, '#7af3ff'); T(g, '出発', rx - gw - 14, iy + ih - 19, 28, '#ffffff', 'right', U.font, '#120a30', 5); } }
@@ -542,10 +557,10 @@
       T(g, 'いまは、第1章へは戻れない。', 960, 562, 36, '#ff9ab8', 'center', U.font, '#120a30', 6);
       g.globalAlpha = 1;
     }
-    if (m.fork && Sd && !moving && m.wait <= 0) {      // 分かれ道の案内（どちらかへ動くまで出しておく）
-      var fk = Sd.forkAt || [C.newAt[0], C.newAt[1] + 68];      // ほかのマスを隠さない場所（章ごとに決める）
+    if (m.fork && Sf && !moving && m.wait <= 0) {      // 分かれ道の案内（どちらかへ動くまで出しておく）
+      var fk = Sf.forkAt || [C.newAt[0], C.newAt[1] + 68];      // ほかのマスを隠さない場所（章ごとに決める）
       panel(g, fk[0] - 350, fk[1] - 38, 700, 76, 16, 'rgba(14,8,40,.88)', SIDEC, 4);
-      T(g, '→ ： ' + INFO[Sd.from + 1].name + 'へ', fk[0] - 170, fk[1] + 14, 38, '#ffffff', 'center', U.font, '#120a30', 6);
+      T(g, '→ ： ' + INFO[Sf.from + 1].name + 'へ', fk[0] - 170, fk[1] + 14, 38, '#ffffff', 'center', U.font, '#120a30', 6);
       T(g, '↑ ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
     }
     if (m.newT > 0 && m.wait <= 0 && m.newT > 60) T(g, '新しい道が開いた！', C.newAt[0], C.newAt[1], 54, (t >> 3) % 2 ? '#ffffff' : GOLD, 'center', U.font, '#120a30', 9);

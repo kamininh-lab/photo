@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+"""第2章の寄り道「ふたつの月の広場」の hiroba.html を作る（index.html のとなり）。
+
+  rebell_src/hiroba/ の page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）・曲（data/bgm.m4a と、くり返しの秒 bgm.json）・JS を入れて、1 つの HTML にする。
+  .kvz は、紅と蒼の 3D モデル（GLB）から、広場で使う分だけを取り出して gzip にした物（読む側は kv.js の KV.unpack）。作り直しは、独立した広場の「作成用」の pack_glb.js。
+
+使い方:  python rebell_src/tools/make_hiroba.py [書き出し先]
+"""
+import base64, gzip, io, json, os, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'hiroba'))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'hiroba.html')
+LIMIT = 10 * 1024 * 1024
+JS = ['kv', 'face', 'fx', 'sky', 'world', 'chara', 'play', 'input', 'sound', 'main']
+
+
+def read(name):
+    with io.open(os.path.join(SRC, name), 'r', encoding='utf-8', newline='') as f:
+        return f.read().replace('\r\n', '\n')
+
+
+def data(name):
+    with open(os.path.join(SRC, 'data', name), 'rb') as f:
+        return f.read()
+
+
+def tag(id_, body, extra=''):
+    return '<script type="application/octet-stream" id="%s"%s>%s</script>' % (id_, extra, base64.b64encode(body).decode('ascii'))
+
+
+def main():
+    js = '\n'.join(read(n + '.js') for n in JS)
+    assert '</script' not in js.lower()
+    glb = []
+    for n in ('kurenai', 'aoi'):
+        b = data(n + '.kvz'); assert len(gzip.decompress(b)) > 4 << 20, n
+        glb.append(tag('glb-' + n, b))
+    lp = json.loads(data('bgm.json').decode('utf-8'))
+    bgm = tag('bgm', data('bgm.m4a'), ' data-a="%s" data-b="%s"' % (lp['loopStart'], lp['loopEnd']))
+    html = read('page.html')
+    for mark, s in (('<!--GLB-->', '\n'.join(glb)), ('<!--BGM-->', bgm), ('<!--JS-->', '<script>\n' + js + '\n</script>')):
+        assert html.count(mark) == 1, mark
+        html = html.replace(mark, s)
+    out = html.encode('utf-8')
+    if len(out) > LIMIT: sys.exit('hiroba.html が %d MB をこえました' % (LIMIT >> 20))
+    if b'\r' in out: sys.exit('CR が入っています')
+    with open(OUT, 'wb') as f:
+        f.write(out)
+    print('wrote', OUT, len(out) // 1024, 'KB')
+
+
+if __name__ == '__main__':
+    main()

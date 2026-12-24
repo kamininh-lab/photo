@@ -10,3 +10,5 @@
 # 出すことになったら、この 2 行を外して、2 つのファイルも一緒に上げる（rebell_src/tools/make_escape.py の KINJI）
 /情報_紅蒼/rebell_src/escape/esc_kinji.js
 /情報_紅蒼/rebell_src/escape/esc_kinji_data.js
+# 第2章の寄り道「ふたつの月の広場」のモデルと曲（約 6 MB）。組み上がった hiroba.html に全部入っているので、二重に載せない
+/情報_紅蒼/rebell_src/hiroba/data/

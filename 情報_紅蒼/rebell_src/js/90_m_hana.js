@@ -42,7 +42,7 @@
     if (named()) tag.push('named');      // セーブの評価から: 名乗ったあとの会話にする
     else if (G.ranks && G.ranks[IDX]) tag.push('met');      // 評価はあるが、まだ勝っていない: 「また来たのね」の会話にする
     if (muted()) tag.push('mute');      // 花札のページは自分で音を鳴らすので、消音も伝える
-    f.src = 'hanafuda.html' + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen; gamepad'; f.setAttribute('allowfullscreen', '');
+    f.src = 'hanafuda.html' + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen *; gamepad *'; f.setAttribute('allowfullscreen', '');      // * が要る: 本体のファイルをじかに開くと（file://）、となりのページも「別の所」とみなされ、* が無いと、パッドを調べる命令が断られて止まる（2026-12-24）
     f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0616;';
     box.appendChild(f);
     var b = btn = document.createElement('button');      // 花札のページが読めなかったときにも、もどれるように

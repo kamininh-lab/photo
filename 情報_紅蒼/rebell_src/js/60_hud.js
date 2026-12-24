@@ -1762,7 +1762,7 @@
     var t = G.stateT, a = Math.min(1, t / 30), i, j; dim(g, 0.6 * a); g.globalAlpha = a;
     var gd = R.stageGrade ? R.stageGrade() : null, n = gd ? gd.rows.length : 4, sp = n > 4 ? 48 : 56, BX = 390, BY = 520, BW = 1140, BH = Math.max(268, n * sp + 44), RX = 1366, RY = BY + BH / 2, Y0 = BY + (BH - n * sp) / 2;      // 項目が少なくても、ランクの丸（直径 236）が枠に収まる高さに
     var st = t - 96, rc = gd ? { S: '#ffe04a', A: '#ff9a2a', B: '#8dffb0', C: '#7af3ff', D: '#9aa0c8' }[gd.rank] : '#ffffff', hit = st - 9;      // hit = 判が押されてから何コマか
-    var hanaLost = !!(G.S && G.S.side && R.Hana && R.Hana.lost && R.Hana.lost());      // 寄り道（90_m_hana.js。2026-12-22）: 負けても先へ進めるが、見出しは GAME SET
+    var hanaLost = !!(G.S && G.S.shooter === 'hana' && R.Hana && R.Hana.lost && R.Hana.lost());      // 花札の寄り道（90_m_hana.js。2026-12-22。ほかの寄り道には効かない = 2026-12-24）: 負けても先へ進めるが、見出しは GAME SET
     if (gd && hit > 0 && (gd.rank === 'S' || gd.rank === 'A')) {      // 紙ふぶき（紅・蒼・金）
       g.save();
       for (i = 0; i < (gd.rank === 'S' ? 70 : 34); i++) {

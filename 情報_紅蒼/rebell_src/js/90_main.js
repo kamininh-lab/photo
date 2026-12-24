@@ -288,7 +288,7 @@
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
           else if (CS.gaiden2 && R.openMapCh) R.openMapCh(3, -1);      // 外伝「このみ姫の脱出」（第3章と第4章のあいだ）: クリアしたら、第4章のマップへ
           else if (CS.gaiden && R.openMapCh) { if (R.soloRestore) R.soloRestore(); R.openMapCh(2, -1); }      // 外伝（第2章と第3章のあいだ）: クリアしたら、第3章へ（プロローグから）
-          else if (CS.side && R.openMapSide && R.openMapSide(CS.ch - 1)) { }      // 寄り道（枝道のマス。90_m_hana.js。2026-12-22）: 終わったら、枝道のマスへ戻る（開けなければ、下の決まりで章のマップへ）
+          else if (CS.side && R.openMapSide && R.openMapSide(CS.ch - 1, G.stageIdx)) { }      // 寄り道（枝道のマス。90_m_hana.js。2026-12-22。枝道が何本もある章では、番号で選ぶ = 2026-12-24）: 終わったら、枝道のマスへ戻る（開けなければ、下の決まりで章のマップへ）
           else if (CS.ch && CS.ch !== 1 && R.openMapCh) {      // 第2章のステージ: 第2章のマップへ戻る。章の最後のマス（池田湖）をクリアしたら、次の章のマップへ（2026-12-02。第3章は下見）
             var nd = R.mapNode(CS.ch - 1, G.stageIdx);
             if (!(R.mapIsLast && R.mapIsLast(CS.ch - 1, nd) && R.openMapCh(CS.ch, -1))) R.openMapCh(CS.ch - 1, nd, true);

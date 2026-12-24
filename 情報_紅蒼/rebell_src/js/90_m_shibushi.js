@@ -38,7 +38,7 @@
     if (I.touchOn) tag.push('touch');
     if (met()) tag.push('met');
     if (muted()) tag.push('mute');
-    f.src = PAGE + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen; gamepad; autoplay'; f.setAttribute('allowfullscreen', '');
+    f.src = PAGE + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen *; gamepad *; autoplay *'; f.setAttribute('allowfullscreen', '');      // * が要る: 本体のファイルをじかに開くと（file://）、となりのページも「別の所」とみなされ、* が無いと、パッドを調べる命令が断られて止まる（2026-12-24）
     f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#05030c;';
     box.appendChild(f);
     var b = btn = document.createElement('button');      // 月のページが読めなかったときにも、もどれるように

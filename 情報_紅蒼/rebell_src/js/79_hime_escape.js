@@ -38,7 +38,7 @@
     // 指で遊んでいたら、外伝もはじめから指のボタンを出す（touch。esc_touch.js が # のすぐあとを読むので、先頭に書く）。ゲームパッドも、外伝の中で読めるように（2026-12-07）
     if (I.touchOn) tag.push('touch');
     if (muted()) tag.push('mute');      // 外伝のページは自分で音を鳴らすので、消音も伝える（esc_sound.js）
-    f.src = 'hime_escape.html' + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen; pointer-lock; gamepad'; f.setAttribute('allowfullscreen', '');
+    f.src = 'hime_escape.html' + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen *; pointer-lock *; gamepad *'; f.setAttribute('allowfullscreen', '');      // * が要る: 本体のファイルをじかに開くと（file://）、となりのページも「別の所」とみなされ、* が無いと、パッドを調べる命令が断られて止まる（2026-12-24）
     f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0306;';
     box.appendChild(f);
     var b = btn = document.createElement('button');      // 外伝のページが読めなかったときにも、もどれるように（ふだんは、外伝の一時停止の画面の「マップへもどる」を使う）

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0818">
+<title>REBELL ― 寄り道　ふたつの月の広場</title>
+<style>
+:root{--k:#ff6b96;--a:#63d4ff;--ink:#f6f1ff;--sub:#c3b8dc;--plate:rgba(13,9,28,.68);--line:rgba(214,196,255,.22);--c:var(--k);--m:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho","Noto Serif JP",serif;--g:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0818;color:var(--ink);font-family:var(--g);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body.la{--c:var(--a)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;opacity:0;transition:opacity .8s;cursor:grab;touch-action:none}
+#view:active{cursor:grabbing}
+.ready #view{opacity:1}
+.hud{position:absolute;transition:opacity .35s;z-index:2}
+.title .hud,.open .hud{opacity:0;pointer-events:none;visibility:hidden}
+
+/* 左上：いま動かしている人 */
+#team{left:calc(14px + var(--l));top:calc(12px + var(--t));width:224px;height:84px;text-align:left;padding:0}
+.face{position:absolute;left:0;top:0;width:78px;height:78px;border-radius:50%;padding:4px;transform-origin:0 0;transition:transform .32s cubic-bezier(.3,1.3,.5,1);--g:0deg;background:conic-gradient(var(--fc) var(--g),rgba(255,255,255,.20) 0);filter:drop-shadow(0 3px 8px rgba(5,2,16,.55))}
+.face canvas{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 30%,var(--f1),#120b26 78%)}
+.face.k{--fc:var(--k);--f1:#74284e}.face.a{--fc:var(--a);--f1:#205a86}
+.face.aw{box-shadow:0 0 18px var(--fc)}
+.la .face.k,body:not(.la) .face.a{transform:translate(66px,33px) scale(.56)}
+.la .face.a,body:not(.la) .face.k{z-index:1}
+#team .nm{position:absolute;left:86px;top:2px;line-height:1;text-shadow:0 1px 6px #0b0818,0 0 2px #0b0818}
+#nm{font:700 25px/1 var(--m);color:var(--c);filter:brightness(1.12)}
+#team small{position:absolute;left:116px;top:52px;white-space:nowrap;font-size:12px;color:var(--ink);text-shadow:0 1px 5px #0b0818,0 0 2px #0b0818}
+[data-kind=touch] #team small::after{content:"ふれて入れかわる"}[data-kind=pad] #team small::after{content:"LB で入れかわる"}[data-kind=key] #team small::after{content:"Q で入れかわる"}
+
+/* 右上：結晶・しぐさ・操作 */
+#tools{right:calc(14px + var(--r));top:calc(14px + var(--t));display:flex;gap:8px;align-items:center}
+.chip{height:40px;min-width:44px;padding:0 14px;border-radius:20px;background:var(--plate);border:1px solid var(--line);font-size:14px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+button.chip:hover{border-color:rgba(255,255,255,.55)}
+#gems{font-variant-numeric:tabular-nums;font-weight:700}
+#gems svg{width:14px;height:18px}
+#gems.pop svg{animation:pop .4s}
+@keyframes pop{40%{transform:scale(1.5)}}
+#emos{right:calc(14px + var(--r));top:calc(62px + var(--t));display:none;grid-template-columns:repeat(2,96px);gap:6px}
+.emo #emos{display:grid}
+#emos button{height:40px;border-radius:10px;background:var(--plate);border:1px solid var(--line);font-size:14px;text-align:left;padding:0 10px}
+#emos button:hover,#emos button:active{border-color:var(--c);background:rgba(44,28,74,.86)}
+#emos i{font-style:normal;color:var(--sub);font-size:12px;display:inline-block;width:16px}
+[data-kind=touch] #emos i,[data-kind=pad] #emos i{display:none}
+
+/* 続けて当てた数 */
+#hits{right:calc(22px + var(--r));top:38%;opacity:0;text-align:right;font-family:var(--m);color:var(--ink);text-shadow:0 0 14px var(--c),0 2px 6px #0b0818;pointer-events:none}
+#hits.on{opacity:1}#hitn{font-size:52px;line-height:1;font-weight:700;display:inline-block;font-variant-numeric:tabular-nums}#hits span{font-size:17px;letter-spacing:.12em;margin-left:6px}
+#hits.pop #hitn{animation:hp .22s}
+@keyframes hp{0%{transform:scale(1.45)}}
+
+/* 操作のヒント・お知らせ */
+#hint{left:50%;bottom:calc(14px + var(--b));transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);display:flex;flex-wrap:wrap;justify-content:center;gap:5px 14px;padding:9px 18px;border-radius:14px;background:var(--plate);font-size:13px;opacity:0;pointer-events:none}
+.tips #hint{opacity:1}
+#hint span{white-space:nowrap}
+kbd{font:700 12px/1 var(--g);display:inline-block;padding:3px 7px;margin-right:6px;border-radius:5px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
+[data-kind=touch] #hint{bottom:auto;top:calc(108px + var(--t))}
+#say{left:50%;bottom:calc(84px + var(--b));transform:translate(-50%,8px);padding:9px 18px;border-radius:20px;background:rgba(13,9,28,.84);border:1px solid var(--line);font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;width:max-content;max-width:calc(100% - 28px);text-align:center;word-break:auto-phrase;text-wrap:balance}
+#say.on{opacity:1;transform:translate(-50%,0)}
+/* 指の画面では、下のボタンに重ならないよう、ヒントの場所に出す（そのあいだヒントはかくす） */
+[data-kind=touch] #say{bottom:auto;top:calc(108px + var(--t))}
+[data-kind=touch].saying #hint{opacity:0}
+#fps{position:absolute;left:14px;bottom:10px;font:12px monospace;z-index:5}
+
+/* 指：スティックとボタン */
+#stick{position:absolute;left:0;top:0;width:128px;height:128px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(13,9,28,.28);opacity:0;pointer-events:none;z-index:2}
+#stick.on{opacity:1}
+#knob{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,var(--c) 75%);opacity:.86}
+.pads{right:var(--r);bottom:var(--b);width:270px;height:270px;display:none;pointer-events:none}
+[data-kind=touch] .pads{display:block}
+.emo #hint{opacity:0}
+@media (max-height:560px){[data-kind=touch].emo .pads{display:none}}
+.pads button{position:absolute;border-radius:50%;background:rgba(18,12,36,.58);border:2px solid rgba(255,255,255,.42);font-size:13px;font-weight:700;line-height:1.25;pointer-events:auto;text-shadow:0 1px 4px #0b0818;display:grid;place-items:center;padding:0}
+.pads button.dn{background:var(--c);border-color:#fff;color:#170c2c;text-shadow:none}
+.p-atk{right:18px;bottom:20px;width:88px;height:88px;font-size:17px!important;border-color:var(--c)!important}
+.p-jump{right:116px;bottom:16px;width:74px;height:74px;font-size:15px!important}
+.p-dash{right:106px;bottom:98px;width:62px;height:62px;font-size:12px!important}
+.p-guard{right:28px;bottom:118px;width:62px;height:62px;font-size:12px!important}
+.p-awake{right:174px;bottom:126px;width:54px;height:54px}
+.p-cross{right:98px;bottom:172px;width:58px;height:58px}
+
+/* はじめの画面 */
+#start{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(7vh + var(--t)) 20px calc(6vh + var(--b));background:linear-gradient(180deg,rgba(11,8,24,.74),rgba(11,8,24,.10) 40%,rgba(11,8,24,.06) 58%,rgba(11,8,24,.86));transition:opacity .6s,visibility .6s}
+body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
+#start h1{font:600 clamp(30px,6.2vw,66px)/1.2 var(--m);letter-spacing:.12em;margin:0 -.12em 0 0;text-shadow:0 2px 24px rgba(11,8,24,.9)}
+#start h1 em{font-style:normal;background:linear-gradient(90deg,var(--k),#f3e9ff 48%,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+#start p{margin:.9em 0 0;font-size:clamp(14px,1.7vw,18px);color:var(--ink);text-shadow:0 1px 10px #0b0818}
+#start .p2{margin-top:.35em}
+#s-map{font-size:14px;padding:10px 20px;border-radius:20px;color:var(--ink);background:rgba(13,9,28,.55);border:1px solid var(--line);text-shadow:0 1px 6px #0b0818}
+#s-map:hover{border-color:rgba(255,255,255,.55)}
+.foot{min-height:104px;display:grid;justify-items:center;align-content:end;gap:14px}
+#go{display:none;font:600 20px/1 var(--m);letter-spacing:.18em;padding:18px 46px 18px 52px;border-radius:32px;color:#1a0d2e;background:linear-gradient(90deg,#ffb4c9,#fff 50%,#b5ecff);box-shadow:0 0 0 1px rgba(255,255,255,.7),0 6px 30px rgba(160,120,255,.45)}
+#go:hover{filter:brightness(1.06)}
+.ready #go{display:inline-block}
+#loadp{font-size:14px;color:var(--sub);margin:0!important}
+.rail{width:min(320px,70vw);height:3px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+#bar{height:100%;background:linear-gradient(90deg,var(--k),var(--a));transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+.ready .rail,.ready #loadp,.bad .rail,.bad #go{display:none}
+.bad #loadp{color:#fff;font-size:16px;background:rgba(80,20,50,.8);padding:14px 20px;border-radius:10px}
+
+/* 操作と設定 */
+#menu{position:absolute;inset:0;z-index:6;display:none;overflow:auto;background:rgba(9,6,20,.66);padding:calc(18px + var(--t)) calc(16px + var(--r)) calc(18px + var(--b)) calc(16px + var(--l));touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.open #menu{display:grid}
+.panel{margin:auto;width:min(920px,100%);background:rgba(20,13,40,.95);border:1px solid var(--line);border-radius:18px;padding:22px 26px 24px;box-shadow:0 20px 70px rgba(0,0,0,.5)}
+.panel h2{font:600 23px/1.3 var(--m);letter-spacing:.08em;margin:0}
+.panel header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;margin-bottom:14px}
+.back{display:flex;flex-wrap:wrap;gap:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{padding:8px 14px;border-radius:16px;font-size:13px;border:1px solid var(--line);color:var(--sub)}
+.tabs [aria-selected=true]{background:#efe6ff;color:#1c1033;border-color:#efe6ff;font-weight:700}
+#ops{margin:0;font-size:13.5px}
+#ops div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:10px;padding:6px 0;border-bottom:1px solid rgba(214,196,255,.12)}
+#ops dt{color:var(--ink)}#ops dd{margin:0;color:#ffd9e6;font-weight:700}
+.set label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;font-size:14px;min-height:40px}
+.set h3{font:600 16px/1 var(--m);margin:2px 0 8px;color:var(--sub);letter-spacing:.08em}
+.set input[type=range]{width:128px;accent-color:#d9b8ff;height:28px}
+.set input[type=checkbox]{width:21px;height:21px;accent-color:#d9b8ff;margin:0}
+.set select{font:inherit;color:var(--ink);background:#2a1c4d;border:1px solid var(--line);border-radius:8px;padding:6px 8px;height:36px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.acts button,#mback,#m-map{padding:11px 20px;border-radius:22px;border:1px solid var(--line);font-size:14px;background:rgba(255,255,255,.07)}
+#mback{background:#efe6ff;color:#1c1033;font-weight:700;white-space:nowrap}
+#m-map{white-space:nowrap}
+.acts button:hover,#m-map:hover{background:rgba(255,255,255,.15)}
+[data-kind=pad] #menu .psel{outline:3px solid #ffd98a;outline-offset:3px}
+
+/* ゲームの中（iframe）で開いているとき: 右下のすみは、本体の「×」が乗るので空ける（マウス 28×26・指 44×36） */
+.emb #hint,.emb #say{max-width:calc(100% - 76px)}
+.emb .pads{bottom:calc(26px + var(--b))}
+
+@media (max-width:760px){.cols{grid-template-columns:1fr;gap:18px}.panel{padding:18px 16px 20px}#hint{font-size:12px;gap:5px 10px;padding:8px 12px}#gems,#tools .chip{padding:0 11px;font-size:13px}}
+@media (max-width:420px){#team{width:176px;transform:scale(.86);transform-origin:0 0}#team small{display:none}}
+@media (max-height:430px){#start{padding-top:calc(4vh + var(--t));padding-bottom:calc(4vh + var(--b))}.foot{min-height:70px}#go{padding:14px 40px 14px 46px;font-size:18px}#hits{top:26%}[data-kind=touch] #hint,[data-kind=touch] #say{top:calc(62px + var(--t));max-width:46%}#team{transform:scale(.88);transform-origin:0 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body class="title" data-kind="key">
+<canvas id="view" aria-label="ふたつの月の広場。紅と蒼を動かす 3D の画面"></canvas>
+<button id="team" class="hud" type="button" data-a="swap"><span class="face k" id="c-kurenai"><canvas id="pt-kurenai"></canvas></span><span class="face a" id="c-aoi"><canvas id="pt-aoi"></canvas></span><span class="nm"><b id="nm">紅</b></span><small></small></button>
+<div id="tools" class="hud">
+  <span id="gems" class="chip" aria-label="取った結晶の数"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M7 0 13.500 6 7 18 .5 6z" fill="#ff8fb2"/><path d="M7 0 13.500 6 7 18z" fill="#7fdcff"/></svg><b id="gemn">0</b></span>
+  <button id="b-emo" class="chip" type="button" aria-expanded="false" aria-controls="emos">しぐさ</button>
+  <button id="b-menu" class="chip" type="button">メニュー</button>
+</div>
+<div id="emos" class="hud"></div>
+<div id="hits" class="hud" aria-hidden="true"><b id="hitn">0</b><span>HIT</span></div>
+<div id="hint" class="hud"></div>
+<div id="say" class="hud" role="status"></div>
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<div class="hud pads">
+  <button type="button" class="p-atk" data-a="atk">攻撃</button><button type="button" class="p-jump" data-a="jump">とぶ</button><button type="button" class="p-dash" data-a="dash">ダッシュ</button><button type="button" class="p-guard" data-a="guard">ガード</button><button type="button" class="p-awake" data-a="awake">覚醒</button><button type="button" class="p-cross" data-a="cross">紅蒼<br>交錯</button>
+</div>
+<div id="fps" hidden></div>
+<main id="start">
+  <div><h1><em>ふたつの月の広場</em></h1><p>喜入の夜に、ふたりが見た夢。</p><p class="p2">終わりも、負けもない。好きなだけ、駆けまわろう。</p></div>
+  <div class="foot"><p id="loadp">準備しています</p><div class="rail"><div id="bar"></div></div><button id="go" type="button">はじめる</button><button id="s-map" type="button">マップへもどる</button></div>
+</main>
+<div id="menu" role="dialog" aria-modal="true" aria-labelledby="mh">
+  <div class="panel">
+    <header><h2 id="mh">メニュー</h2><span class="back"><button id="mback" type="button">広場にもどる</button><button id="m-map" type="button">マップへもどる</button></span></header>
+    <div class="cols">
+      <section aria-label="操作"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="key">キーボードとマウス</button><button type="button" role="tab" data-tab="pad">ゲームパッド</button><button type="button" role="tab" data-tab="touch">指</button></div><dl id="ops"></dl></section>
+      <section class="set" aria-label="設定"><h3>設定</h3>
+        <label>音を出す<input type="checkbox" id="o-mute"></label>
+        <label>曲の大きさ<input type="range" id="o-bgm" min="0" max="100"></label>
+        <label>効果音の大きさ<input type="range" id="o-sfx" min="0" max="100"></label>
+        <label>見まわす速さ<input type="range" id="o-cam" min="40" max="200"></label>
+        <label>上下を逆にする<input type="checkbox" id="o-flip"></label>
+        <label>カメラが自動でうしろへ回る<input type="checkbox" id="o-follow"></label>
+        <label>画面のゆれと強い光をひかえめに<input type="checkbox" id="o-calm"></label>
+        <label>絵のこまかさ<select id="o-q"><option value="auto">自動</option><option value="high">きれい</option><option value="low">軽い</option></select></label>
+        <div class="acts"><button id="b-home" type="button">はじめの場所へ</button><button id="b-full" type="button">全画面</button><button id="m-title" type="button">タイトルに戻る</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+<!--GLB-->
+<!--BGM-->
+<!--JS-->
+</body>
+</html>
