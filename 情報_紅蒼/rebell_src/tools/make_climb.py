@@ -13,12 +13,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, '..', 'climb'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'sky_climb.html')
+ALT = os.environ.get('CLIMB_ALT')      # 試しの組み立て：このフォルダーに同じ名前のファイルがあれば、そちらを使う（ふつうは使わない）
 LIMIT = 10 * 1024 * 1024
-JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'up_col', 'up_play', 'up_kit', 'up_z1', 'up_z3', 'up_z5', 'up_course', 'up_endless', 'up_mesh', 'up_atlas', 'up_shape', 'up_sky', 'up_land', 'up_view', 'up_spark', 'up_cam', 'up_actor', 'up_input', 'up_sound', 'up_face', 'up_talk', 'up_flow', 'up_hud', 'up_main']
+JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'up_ride', 'up_col', 'up_play', 'up_kit', 'up_z1', 'up_z3', 'up_z5', 'up_w1', 'up_w3', 'up_w5', 'up_course', 'up_endless', 'up_mesh', 'up_atlas', 'up_atlas2', 'up_shape', 'up_shape2', 'up_port', 'up_nature', 'up_bake', 'up_sky', 'up_land', 'up_relief', 'up_depth', 'up_life', 'up_view', 'up_spark', 'up_cam', 'up_actor', 'up_input', 'up_sound', 'up_face', 'up_talk', 'up_flow', 'up_chart', 'up_hud', 'up_main']
+
+
+def at(name):
+    p = os.path.join(ALT, name) if ALT else ''
+    return p if p and os.path.exists(p) else os.path.join(SRC, name)
 
 
 def read(name):
-    with io.open(os.path.join(SRC, name), 'r', encoding='utf-8', newline='') as f:
+    with io.open(at(name), 'r', encoding='utf-8', newline='') as f:
         return f.read().replace('\r\n', '\n')
 
 
@@ -30,7 +36,7 @@ def main():
     if lack: sys.exit('会話の顔が足りません。make_climb_faces.py を先に: ' + ', '.join(lack))
     glb = []
     for n in ('kurenai', 'aoi'):
-        with open(os.path.join(SRC, 'data', n + '.kvz'), 'rb') as f: b = f.read()
+        with open(at(os.path.join('data', n + '.kvz')), 'rb') as f: b = f.read()
         if len(gzip.decompress(b)) < 4 << 20: sys.exit('モデルが小さすぎます: ' + n)
         glb.append('<script type="application/octet-stream" id="glb-%s">%s</script>' % (n, base64.b64encode(b).decode('ascii')))
     html = read('up_page.html')

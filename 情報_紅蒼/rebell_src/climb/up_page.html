@@ -53,10 +53,13 @@ body:not(.play) .hud,.open .hud,.scene .hud{opacity:0;visibility:hidden;pointer-
 
 /* 上のまん中：いまの高さ */
 #alt{left:50%;top:calc(8px + var(--t));transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:var(--sh);white-space:nowrap}
-#alt:before{content:"";position:absolute;inset:-16px -58px -16px;z-index:-1;background:radial-gradient(closest-side,rgba(13,31,56,.46),rgba(13,31,56,.30) 45%,rgba(13,31,56,0))}
+#alt:before{content:"";position:absolute;inset:-16px -58px -16px;z-index:-1;background:radial-gradient(closest-side,rgba(13,31,56,.38),rgba(13,31,56,.23) 45%,rgba(13,31,56,0))}
 #alt b{font:700 60px/1 var(--n);font-variant-numeric:tabular-nums;letter-spacing:.01em}
 #alt i{font:700 24px/1 var(--n);font-style:normal;margin-left:4px}
 #alt span{display:block;font-size:14px;font-weight:700;margin-top:1px;letter-spacing:.06em}
+#alt #altw{font-size:13px;margin-top:3px;min-height:1.2em}
+#altw::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--wc);vertical-align:0}#altw:empty::before{display:none}
+.c0{--wc:#ffd05c;--wd:#8a5a00}.c1{--wc:#5dffc6;--wd:#00664a}.c2{--wc:#ff9fcb;--wd:#a01f5e}
 #alt.pop b{animation:pop .5s}
 @keyframes pop{35%{transform:scale(1.18);color:var(--gold)}}
 #alt b{display:inline-block}
@@ -85,13 +88,25 @@ button.chip:hover{background:#dcecfb}
 #drop.end b,#drop.end i{color:#ffb9c9}
 /* まん中の大きな言葉 */
 #big{left:50%;top:24%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;white-space:nowrap;text-shadow:0 2px 0 rgba(13,31,56,.7),0 0 22px rgba(13,31,56,.65)}
-#big:before{content:"";position:absolute;inset:-34px -90px -30px;z-index:-1;background:radial-gradient(closest-side,rgba(13,31,56,.72),rgba(13,31,56,.46) 52%,rgba(13,31,56,0))}
+#big:before{content:"";position:absolute;inset:-9px -120px -12px;z-index:-1;background:linear-gradient(90deg,rgba(13,31,56,0),rgba(13,31,56,.60) 24%,rgba(13,31,56,.60) 76%,rgba(13,31,56,0))}
 #big b{display:block;font:800 clamp(24px,4.6vw,44px)/1.2 var(--g);letter-spacing:.05em}
 #big span{display:block;font-size:16px;font-weight:700;margin-top:4px}
 .play #big.on{animation:big 2.2s both}
 @keyframes big{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.06)}16%{transform:translateX(-50%)}82%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px)}}
 #big.best b{color:var(--gold)}#big.nice b{color:#fff}#big.light b{color:var(--jade)}
 
+#big.way b{font-size:clamp(22px,3.9vw,38px)}#big.way b::after{content:"";display:block;height:5px;margin:7px auto 6px;width:min(100%,340px);background:var(--wc)}#big.way span{letter-spacing:.03em}
+.fork #big{top:12.6%}
+/* 分かれ道の札：道の入口の上に立つ、港の案内板 */
+#ways{inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
+.play #ways.on{opacity:1}
+.wy{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;align-items:baseline;gap:0 9px;padding:7px 13px 8px 16px;border-radius:4px;background:linear-gradient(90deg,var(--wc) 0 7px,rgba(13,31,56,.86) 7px);font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(13,31,56,.38);will-change:transform}
+.wy b{font-weight:700}.wy i{font-style:normal;font-size:12px;color:var(--wc)}.wy span{display:none;grid-column:1/-1;font-size:12.500px;line-height:1.5}
+.wy::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top:9px solid rgba(13,31,56,.86);border-bottom:0}
+.wy.sel{background:linear-gradient(90deg,var(--wd) 0 7px,#fff 7px);color:var(--nv);z-index:1}.wy.sel i{color:var(--wd)}.wy.sel span{display:block;color:#3d5474}.wy.sel::after{border-top-color:#fff}
+.wy.done b::after{content:"✓";margin-left:6px;color:var(--wc)}.wy.sel.done b::after{color:var(--wd)}
+.wy.l::after,.wy.r::after{left:auto;bottom:auto;top:50%;margin:-9px 0 0;border:9px solid transparent}
+.wy.l::after{left:-11px;border-right:11px solid var(--wc);border-left:0}.wy.r::after{right:-11px;border-left:11px solid var(--wc);border-right:0}
 /* 下：操作の案内・お知らせ・旗へもどる */
 #hint{left:50%;bottom:calc(16px + var(--b));transform:translateX(-50%);width:max-content;max-width:calc(100% - 90px);display:flex;flex-wrap:wrap;justify-content:center;gap:5px 16px;padding:9px 18px;border-radius:8px;background:var(--plate);font-size:14px;line-height:1.5;opacity:0;pointer-events:none;text-align:center}
 .play #hint.on{opacity:1}
@@ -128,9 +143,10 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #start h1{font:600 min(15.5vh,132px)/1.1 var(--m);letter-spacing:.10em}
 #start hgroup p{font:600 min(3.9vh,30px)/1.5 var(--m);letter-spacing:.28em;margin:5.2em 0 0 .2em}
 #start .no{position:absolute;left:calc(5vw + var(--l));top:calc(6vh + var(--t));font-size:15px;font-weight:700;letter-spacing:.06em;text-shadow:var(--sh)}
+#s-way:not(:empty)::before{content:"　／　"}
 .list{position:absolute;left:calc(5vw + var(--l));bottom:calc(8vh + var(--b));width:min(410px,84vw);display:grid;gap:9px}
-.list button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;min-height:54px;padding:8px 18px 8px 26px;text-align:left;font-size:18px;font-weight:700;background:linear-gradient(90deg,var(--e,var(--sub)) 0 10px,#fff 10px 13px,rgba(13,31,56,.86) 13px);border-radius:4px;transition:transform .15s,background-color .15s}
-.list button small{font:700 14px/1.3 var(--g);color:var(--sub);text-align:right}
+.list button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;white-space:nowrap;min-height:54px;padding:8px 18px 8px 26px;text-align:left;font-size:18px;font-weight:700;background:linear-gradient(90deg,var(--e,var(--sub)) 0 10px,#fff 10px 13px,rgba(13,31,56,.86) 13px);border-radius:4px;transition:transform .15s,background-color .15s}
+.list button small{font:700 14px/1.3 var(--g);color:var(--sub);text-align:right;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 .list button small b{font:700 21px/1 var(--n);color:#fff}
 .list button:hover,.list button:focus-visible,.list button.psel{transform:translateX(8px)}
 .list .go{background:linear-gradient(90deg,var(--red) 0 10px,var(--nv) 10px 13px,#fff 13px);color:var(--nv)}
@@ -150,7 +166,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #box img{position:absolute;left:14px;bottom:20px;width:178px;height:148px;object-fit:cover;border:3px solid #fff;border-radius:4px;background:var(--nv2);box-shadow:0 0 0 3px var(--bc,var(--red))}
 #box .nm{font:700 17px/1 var(--g);color:var(--bc);filter:brightness(1.15);margin-bottom:10px}
 #box .tx{font-size:20px;line-height:1.72;min-height:3.44em}
-#box .tx span{display:block}
+#box .tx span{display:block;text-wrap:balance;word-break:auto-phrase}
 #box .nx{position:absolute;right:22px;bottom:22px;width:0;height:0;border:9px solid transparent;border-top:12px solid #fff;border-bottom:0;animation:nx 1s infinite}
 @keyframes nx{50%{transform:translateY(5px)}}
 #box.typing .nx{visibility:hidden}
@@ -168,7 +184,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #card.on{visibility:visible;animation:card .5s both cubic-bezier(.2,.9,.3,1.1)}
 @keyframes card{0%{opacity:0;transform:translate(-50%,-20%) rotate(7deg)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-2.2deg)}}
 #card img{display:block;width:100%;aspect-ratio:480/300;object-fit:cover;background:#223}
-#card p{font:600 clamp(15px,3.4vw,20px)/1.4 var(--m);padding:12px 4px 15px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+#card p{text-wrap:balance;word-break:auto-phrase;font:600 clamp(15px,3.4vw,20px)/1.4 var(--m);padding:12px 4px 15px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 #card p b{font:700 18px/1 var(--n);color:var(--red);white-space:nowrap}
 
 /* 窓（操作と設定・アルバム・評価・空の果ての終わり） */
@@ -199,9 +215,21 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 .pics figcaption{font:600 13px/1.4 var(--m);padding:7px 2px 9px;min-height:3.6em}
 .pics .big{grid-column:span 2;grid-row:span 2}.pics .big figcaption{font-size:18px;min-height:0;padding:11px 3px 13px}
 .pics figure[data-n]{cursor:zoom-in}
+.pics figure p{display:flex;justify-content:space-between;gap:6px;font-size:12.500px;font-weight:700;line-height:1.3;padding:6px 2px 8px;border-top:3px solid var(--wc);color:#5d7796}.pics figure p i{font-style:normal;color:var(--wd)}.pics figure p.done{color:var(--nv)}.pics figure p.done::before{content:"✓";color:var(--wd);margin-right:-2px}.pics figure p.done i{margin-left:auto}
+#chart .panel{width:min(1020px,100%)}#c-sub{color:var(--sub);font-weight:700}#map{position:relative}#map svg{display:block;max-width:100%;height:auto}#chart header{position:sticky;top:calc(-18px - var(--t));z-index:2;margin:-24px -28px 8px;padding:16px 28px 10px;background:#10284a;border-radius:5px 5px 0 0}
+#lg{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 8px;font-size:13px;color:var(--sub)}#lg span{display:inline-flex;align-items:center;gap:7px}#lg i{display:inline-block;width:26px;height:0;border-top:4px solid var(--gold);border-radius:2px}#lg .b{border-top:4px dotted rgba(255,255,255,.5)}#lg .c{border-top:3px dashed #9fe6ff}#lg .d{width:14px;height:10px;border:0;border-radius:3px;background:var(--gold)}
+#map text{font-family:var(--g);fill:#fff;font-weight:700}#map .zb{opacity:.17}#map .zn{font:600 16px var(--m);letter-spacing:.03em}#map .mk{fill:color-mix(in srgb,var(--zc) 17%,#10284a)}#map .zr{font:600 13px var(--n);fill:var(--sub)}#map .zv{writing-mode:vertical-rl;font-size:11px;letter-spacing:.12em}#map .zv.dk{fill:var(--nv)}
+#map .bar{stroke:rgba(255,255,255,.34);stroke-width:4;stroke-linecap:round;fill:none}#map .bar.got{stroke:#fff}#map .ln path{fill:none;stroke-linecap:round;stroke-linejoin:round}#map .ln .u{stroke:rgba(8,20,38,.55);stroke-width:8}#map .ln .l{stroke:var(--wc);stroke-width:3.500;stroke-dasharray:.1 7.500;opacity:.62}#map .ln.done .l{stroke-dasharray:none;stroke-width:4.500;opacity:1}#map .ln.now .l{opacity:1}#map .ln.now .u{stroke:rgba(255,255,255,.30);stroke-width:13}
+#map .lk{stroke:#9fe6ff;stroke-width:3;stroke-dasharray:7 5;fill:none}#map .lp{fill:#9fe6ff}#map .nm{font-size:16px;fill:var(--wc)}#map .st{font-size:12px;fill:var(--wc);letter-spacing:.06em}#map .sb{font-size:12px;font-weight:400;fill:var(--sub)}#map .pl{fill:rgba(10,24,45,.80)}
+#map .ph path{fill:#12294b;stroke:rgba(255,255,255,.55);stroke-width:1.500}#map .ph circle{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.500}#map .ph.got path{fill:var(--gold);stroke:var(--nv)}#map .ph.got circle{fill:var(--nv);stroke:none}
+#map .fl rect{fill:#22406b;stroke:rgba(255,255,255,.34);stroke-width:1.500}#map .fl text{font-size:13px;fill:var(--sub)}#map .fl path{fill:rgba(255,255,255,.4);stroke:rgba(255,255,255,.4);stroke-width:1.500}#map .fl.got rect{fill:#fff;stroke:#fff}#map .fl.got text{fill:var(--nv)}#map .fl.got path{fill:var(--red);stroke:var(--red)}
+#map .me{--mc:var(--k);position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid var(--mc);background:#12294b;box-shadow:0 2px 8px rgba(5,14,30,.6)}#map .me.a{--mc:var(--a)}#map .me canvas{display:block;width:100%;height:100%;border-radius:50%}#map .me b{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);padding:2px 8px;border-radius:4px;background:var(--mc);color:#0a1a30;font:700 14px/1.3 var(--n);white-space:nowrap}#map .me.dn b{bottom:auto;top:36px}#map .me.sr b,#map .me.sl b{bottom:auto;top:50%;transform:translateY(-50%)}#map .me.sr b{left:32px}#map .me.sl b{left:auto;right:32px}#map .me::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--mc);animation:rg 1.500s ease-out infinite}@keyframes rg{0%{transform:scale(1);opacity:.9}100%{transform:scale(2);opacity:0}}#map .nar .nm{font-size:11.500px}#map .nar .st{font-size:10px}#map .nar .fl text{font-size:11.500px}
+#album .pics{grid-template-columns:repeat(3,minmax(0,1fr))}#album .pics .big{grid-column:1/-1;grid-row:auto;justify-self:center;width:min(560px,100%)}#album .pics figcaption{min-height:2.9em}#album .pics .big figcaption{min-height:0}
+#album .pics h3{grid-column:1/-1;font:600 19px/1.2 var(--m);letter-spacing:.08em;margin:12px 0 -2px;padding-left:14px;border-left:8px solid var(--pc);display:flex;gap:14px;align-items:baseline}#album .pics h3 small{font:700 14px/1 var(--n);color:var(--sub);letter-spacing:.02em}
+#a-sub{font-size:15px;font-weight:700;color:var(--gold);margin-left:auto}
 /* 評価 */
 .res{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
-.res .pics{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.res .pics .big{grid-column:span 3;grid-row:auto}.res .pics figcaption{display:none}.res .pics .big figcaption{display:block;font-size:16px}
+.res .pics{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.res .pics .big{grid-column:span 6;grid-row:auto}.res .pics figcaption,.res .pics p{display:none}.res .pics figure:not(.big){padding:3px}.res .pics .no{font-size:0}.res .pics .big figcaption{display:block;font-size:16px}
 .rank{display:flex;align-items:center;gap:18px;margin-bottom:10px}
 .rank b{font:700 104px/.86 var(--n);color:var(--gold);min-width:78px}
 .rank p{font-size:15px;line-height:1.65}
@@ -220,8 +248,9 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 .emb #box{bottom:calc(34px + var(--b))}
 
 @media (max-width:760px){
-.cols,.res{grid-template-columns:1fr;gap:18px}.panel{padding:18px 16px 32px}.panel h2{font-size:22px}
-.pics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cols,.res{grid-template-columns:1fr;gap:18px}.panel{padding:18px 16px 32px}#chart header{margin:-18px -16px 8px;padding:12px 16px 8px}.panel h2{font-size:22px}
+.pics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#album .pics{gap:7px}#album .pics figure{padding:4px 4px 0}#album .pics figure:not(.big) figcaption{display:none}#album .pics .no{font-size:10px}.pics figure p{font-size:10.500px;padding:5px 1px 6px}.pics figure p i{display:none}
+.list button{padding-right:14px;gap:8px}.list button small{font-size:13px}.wy{font-size:13px;padding:5px 9px 6px 13px;gap:0 6px}.wy i{font-size:10px}.wy span{font-size:11px}#alt #altw{font-size:12px}
 #hint{font-size:13px;gap:4px 10px;padding:8px 12px;max-width:calc(100% - 28px)}
 #box{padding:14px 40px 24px 122px;min-height:124px}#box img{width:98px;height:98px;left:12px}#box .tx{font-size:16px;line-height:1.6;min-height:4.8em}#box.cap{padding:18px 26px 28px}#box.cap .tx{font-size:16px}
 #alt{top:calc(64px + var(--t))}#alt b{font-size:46px}#alt i{font-size:18px}
@@ -230,16 +259,20 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #drop b{font-size:64px}#drop{top:70%}#over .hi{font-size:88px}.rank b{font-size:84px}
 }
 @media (max-width:760px) and (orientation:portrait){
-#start{background:linear-gradient(0deg,rgba(13,31,56,.70),rgba(13,31,56,.06) 62%)}
+#start{background:linear-gradient(0deg,rgba(13,31,56,.76),rgba(13,31,56,.52) 28%,rgba(13,31,56,.05) 47%)}
 [data-kind=touch] #hint{bottom:auto;top:calc(178px + var(--t))}[data-kind=touch] #say{bottom:auto;top:calc(232px + var(--t))}
-#start h1{font-size:min(11.5vh,92px)}#start hgroup p{font-size:min(3vh,22px)}
+#start h1{font-size:min(9.6vh,80px)}#start hgroup p{font-size:min(2.5vh,19px)}
 .emb #box{bottom:calc(46px + var(--b))}#box{padding:14px 26px 24px 112px}#box img{width:88px;height:88px}#box .tx{font-size:15px}#box .nx{right:16px;bottom:18px}
 [data-kind=touch] #zone{top:calc(262px + var(--t))}[data-kind=touch] #zone b{font-size:min(50px,6.4vh)}
 }
+@media (min-width:761px) and (max-height:650px){.res .pics{grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}.res .pics .big{grid-column:span 9}}
+@media (max-width:760px) and (orientation:portrait){#start .no{line-height:1.6;top:calc(5vh + var(--t))}#s-way{display:block}#s-way:not(:empty)::before{content:none}}
+@media (max-width:760px) and (orientation:portrait) and (max-height:780px){.list{gap:7px;bottom:calc(4vh + var(--b))}.list button{min-height:44px;padding-top:5px;padding-bottom:5px}.list .sm{min-height:40px}}
+@media (max-width:380px){.list button{font-size:16px;padding-left:24px}.list button small{font-size:12px}}
 @media (max-height:470px){
 #alt b{font-size:42px}#alt i{font-size:17px}#alt span{font-size:12px}
 #team{transform:scale(.80);transform-origin:0 0}#bit{top:calc(80px + var(--t));font-size:14px;padding:6px 12px 6px 10px}#rule{top:calc(116px + var(--t));bottom:calc(14px + var(--b));left:calc(12px + var(--l))}#rule .tick{font-size:11px}
-#drop b{font-size:58px}#drop{top:70%}#big{top:30%}
+#drop b{font-size:58px}#drop{top:70%}#big{top:30%}.fork #big{top:17%}
 [data-kind=touch] #hint{bottom:auto;top:calc(84px + var(--t));max-width:52%;font-size:13px;padding:7px 12px}[data-kind=touch] #say{bottom:auto;top:calc(138px + var(--t));max-width:52%}
 [data-kind=touch] #zone{right:calc(206px + var(--r));top:calc(150px + var(--t))}[data-kind=touch] #zone b{font-size:34px}[data-kind=touch] #zone span{font-size:13px;margin-top:2em}
 .pads{transform:scale(.88);transform-origin:100% 100%}
@@ -247,9 +280,35 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #start .no{top:calc(4vh + var(--t));font-size:13px}
 #box{min-height:104px;padding:12px 50px 20px 146px;bottom:calc(8px + var(--b))}#box img{width:124px;height:103px;left:12px;bottom:16px}#box .nm{font-size:14px;margin-bottom:6px}#box .tx{font-size:16px;line-height:1.55;min-height:3.1em}#box.cap{padding:14px 40px 22px}#box.cap .tx{font-size:16px}
 .emb #box{width:min(860px,calc(100% - 100px));bottom:calc(8px + var(--b))}
-#card{width:min(360px,60vw)}.panel{padding:16px 20px 30px}
+#card{width:min(360px,60vw)}#card p{font-size:16px;padding:10px 4px 12px}#card p b{font-size:15px}.panel{padding:16px 20px 30px}#chart header{margin:-16px -20px 8px;padding:12px 20px 8px}
 .rank b{font-size:76px}.rank{margin-bottom:4px}.tab td{padding:6px 0}
 }
+/* 表示の席：ヒント・知らせ・長おし・大きい字は、せまい画面では同じ場所に 1 つずつ出す（長おし ＞ 大きい字 ＞ 知らせ ＞ ヒント） */
+html{--e:0px}.emb{--e:30px}#bit{text-wrap:balance;word-break:auto-phrase}
+#hold{bottom:calc(16px + var(--b))}.play.hold #hint,.play.hold #say{opacity:0}
+#bit{max-width:min(330px,calc(50vw - 242px))}#big b{font-size:clamp(24px,4vw,44px)}.fork #big{top:max(12.6%,calc(118px + var(--t)))}.fork #best b{opacity:0}
+@media (max-height:620px){#drop{top:68%}.play #big.on~#ways{opacity:0}}
+[data-kind=touch].play.says #hint,[data-kind=touch].play #big.on~#hint,[data-kind=touch].play #big.on~#say{opacity:0}
+[data-kind=touch].play.hold #ways{opacity:0}
+@media (min-width:761px) and (min-height:471px){[data-kind=touch] #hint,[data-kind=touch] #say,[data-kind=touch] #hold{bottom:auto;top:calc(168px + var(--t))}[data-kind=touch] #zone b{font-size:min(clamp(40px,9.4vh,76px),calc((86vh - 214px - var(--t) - var(--b) - var(--e)) / (var(--zn,4) * 1.16)))}[data-kind=touch] #zone span{max-height:calc(86vh - 290px - var(--e))}}
+@media (max-width:900px) and (orientation:portrait){
+#bit{top:calc(146px + var(--t));max-width:calc(100% - 40px);font-size:14px}#rule{top:calc(262px + var(--t))}
+#big,.fork #big{top:calc(200px + var(--t));width:calc(100% - 28px);white-space:normal}#big:before{inset:-9px -14px -12px}#big span{font-size:14px;text-wrap:balance}.play #big.on~#ways{opacity:0}
+[data-kind=touch] #hint,[data-kind=touch] #say,[data-kind=touch] #hold{bottom:auto;top:calc(190px + var(--t))}
+[data-kind=touch] #drop{top:max(39%,calc(252px + var(--t)))}
+}
+@media (max-width:760px) and (orientation:portrait){
+[data-kind=touch] #zone b{font-size:min(50px,6.4vh,calc((100vh - 484px - var(--t) - var(--b) - var(--e)) / (var(--zn,4) * 1.14)))}[data-kind=touch] #zone span{font-size:13px;letter-spacing:.05em;margin-top:.5em;max-height:calc(100vh - 476px - var(--t) - var(--b) - var(--e))}
+}
+@media (max-height:470px){
+.wy{font-size:13px;padding:5px 9px 6px 13px;gap:0 6px}.wy i{font-size:10px}.wy span{font-size:11px}#drop{top:64%}#bit{max-width:46vw}.play #big.on~#ways{opacity:0}
+[data-kind=touch] #hint,[data-kind=touch] #say,[data-kind=touch] #hold{bottom:auto;top:calc(122px + var(--t))}[data-kind=touch] #big,[data-kind=touch].fork #big{top:calc(132px + var(--t))}
+[data-kind=touch] #zone{top:calc(160px + var(--t))}[data-kind=touch] #zone b{font-size:min(34px,calc((100vh - 178px - var(--t) - var(--b)) / (var(--zn,4) * 1.14)))}[data-kind=touch] #zone span{letter-spacing:.05em;margin-top:.6em;max-height:calc(100vh - 172px - var(--t) - var(--b))}
+}
+@media (max-height:470px){
+[data-kind=touch] #hint.low,[data-kind=touch] #say{top:auto;bottom:calc(14px + var(--b));max-width:44%}[data-kind=touch].fork #hint:not(.low){opacity:0}
+}
+@media (max-width:760px) and (max-height:470px){#alt{top:calc(8px + var(--t))}}
 @media (prefers-reduced-motion:reduce){.face,.list button,#bit,#say{transition-duration:.01s}#box .nx{animation:none}}
 </style>
 </head>
@@ -259,16 +318,17 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 <button id="team" class="hud" type="button" data-a="swap" aria-label="紅と蒼を入れかえる"><span class="face k"><canvas id="pt-kurenai"></canvas></span><span class="face a"><canvas id="pt-aoi"></canvas></span><small></small></button>
 <div id="bit" class="hud" role="status"></div>
 <div id="rule" class="hud" aria-hidden="true"><div class="bar"></div><div id="best"><b></b></div><div id="now"></div></div>
-<div id="alt" class="hud"><b id="altn">0</b><i>m</i><span id="altz"></span></div>
+<div id="alt" class="hud"><b id="altn">0</b><i>m</i><span id="altz"></span><span id="altw"></span></div>
 <div id="tools" class="hud">
   <span id="c-time" class="chip" aria-label="時間">0:00</span>
-  <span id="c-photo" class="chip" aria-label="写真"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#fff" d="M6 3h6l1.300 2H17v10H1V5h3.700z"/><circle cx="9" cy="10" r="3.200" fill="#0d1f38"/><circle cx="9" cy="10" r="1.700" fill="#ffd05c"/></svg><b id="n-photo">0/6</b></span>
+  <span id="c-photo" class="chip" aria-label="写真"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#fff" d="M6 3h6l1.300 2H17v10H1V5h3.700z"/><circle cx="9" cy="10" r="3.200" fill="#0d1f38"/><circle cx="9" cy="10" r="1.700" fill="#ffd05c"/></svg><b id="n-photo">0/18</b></span>
   <span id="c-light" class="chip" aria-label="龍の光"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="#5dffc6"/><path d="M9 4a5 5 0 1 1-4.600 7 3.600 3.600 0 0 0 6.400-2.800A2.400 2.400 0 0 0 7 7.400 4 4 0 0 1 9 4z" fill="#eafff7"/></svg><b id="n-light">0</b></span>
   <button id="b-menu" class="chip" type="button">メニュー</button>
 </div>
 <div id="zone" class="hud" aria-hidden="true"><b></b><span></span></div>
 <div id="drop" class="hud" aria-hidden="true"><b>0</b><i>m</i></div>
 <div id="big" class="hud" role="status"><b></b><span></span></div>
+<div id="ways" class="hud" aria-hidden="true"><div class="wy"><b></b><i></i><span></span></div><div class="wy"><b></b><i></i><span></span></div><div class="wy"><b></b><i></i><span></span></div></div>
 <div id="hint" class="hud"></div>
 <div id="say" class="hud" role="status"></div>
 <div id="hold" class="hud"><b>旗へもどる</b><i></i></div>
@@ -278,7 +338,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 </div>
 <div id="fps" hidden></div>
 <main id="start">
-  <p class="no">REBELL 第2章　寄り道</p>
+  <p class="no">REBELL 第2章　寄り道<span id="s-way"></span></p>
   <hgroup><h1>谷山の空</h1><p>とことん、上へ。</p></hgroup>
   <div class="load"><p id="loadp">準備しています</p><div class="rail"><div id="bar"></div></div></div>
   <div class="list" id="list">
@@ -296,7 +356,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 <div id="card"><img alt=""><p><span></span><b></b></p></div>
 <div id="menu" class="wall" role="dialog" aria-modal="true" aria-labelledby="mh">
   <div class="panel">
-    <header><h2 id="mh">ひと休み</h2><span class="row"><button id="m-go" class="pri" type="button">つづける</button><button id="m-flag" type="button">旗へもどる</button><button id="m-map" type="button">マップへもどる</button><button id="m-title" type="button">タイトルに戻る</button></span></header>
+    <header><h2 id="mh">ひと休み</h2><span class="row"><button id="m-go" class="pri" type="button">つづける</button><button id="m-flag" type="button">旗へもどる</button><button id="m-chart" type="button">道の地図</button><button id="m-map" type="button">マップへもどる</button><button id="m-title" type="button">タイトルに戻る</button></span></header>
     <div class="cols">
       <section aria-label="操作"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="key">キーボードとマウス</button><button type="button" role="tab" data-tab="pad">ゲームパッド</button><button type="button" role="tab" data-tab="touch">指</button></div><dl id="ops"></dl></section>
       <section class="set" aria-label="設定"><h3>設定</h3>
@@ -314,7 +374,8 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
     </div>
   </div>
 </div>
-<div id="album" class="wall" role="dialog" aria-modal="true" aria-labelledby="ah"><div class="panel"><header><h2 id="ah">黒瀬のカメラの、アルバム</h2><span class="row"><button id="a-back" class="pri" type="button">とじる</button></span></header><div class="pics"></div></div></div>
+<div id="album" class="wall" role="dialog" aria-modal="true" aria-labelledby="ah"><div class="panel"><header><h2 id="ah">黒瀬のカメラの、アルバム</h2><span id="a-sub"></span><span class="row"><button id="a-chart" type="button">道の地図</button><button id="a-back" class="pri" type="button">とじる</button></span></header><div class="pics"></div></div></div>
+<div id="chart" class="wall" role="dialog" aria-modal="true" aria-labelledby="ch"><div class="panel"><header><h2 id="ch">空への、道の地図</h2><span id="c-sub"></span><span class="row"><button id="c-back" class="pri" type="button">とじる</button></span></header><p id="lg"><span><i class="a"></i>通った道</span><span><i class="b"></i>まだの道</span><span><i class="c"></i>となりへの渡り板</span><span><i class="d"></i>写真をとる所</span></p><div id="map"></div></div></div>
 <div id="result" class="wall" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="panel"><header><h2 id="rh">てっぺんまで、上りきった</h2></header><div class="res"><div class="pics"></div><div><div class="rank"><b></b><p></p></div><table class="tab"><tbody></tbody></table><div class="row"><button id="r-map" class="pri" type="button">マップへもどる</button><button id="r-end" type="button">空の果てへ</button><button id="r-title" type="button">はじめの画面</button></div></div></div></div></div>
 <div id="over" class="wall" role="dialog" aria-modal="true" aria-labelledby="oh"><div class="panel"><h2 id="oh">空の果て</h2><p class="hi"><span></span><i>m</i></p><p class="nw"></p><p class="cmp"></p><div class="row"><button id="v-again" class="pri" type="button">もう一度</button><button id="v-title" type="button">はじめの画面</button><button id="v-map" type="button">マップへもどる</button></div></div></div>
 <!--GLB-->
