@@ -77,7 +77,7 @@ function openingScene(end) {
   DUO.stage = 1; DUO.mode = 'follow'; BOSS.f = null; foeClear(); SM.steal.length = 0; CRK.on = 0; CRK.k = 0; RD.gray = RD.grayT = 0; MNA.on = true; MNA.live = 1; MNA.fz = 0; for (const m of MINNA) m.k = 0; for (let i = 0; i < 5; i++) { LAMPS[i].lit = true; LAMPS[i].k = 1; RD.zones[i].g = 0; } ST.todLock = 1; setTod(true);
   stagePut(0, OP.K[0], null, OP.K[1], OP.K[2]); stagePut(1, OP.A[0], null, OP.A[1], OP.A[2]); BOY.shard = 0; boyPut(OP.B[0], null, OP.B[1], OP.B[2], 'stand'); BOY.lk = 'k'; finW(1, 0); const y = P.y, W1 = [47.9, y + 1.62, 54.6, 44.7, y + 0.98, 58.4, 0.92];
   talk([
-    ['B', 'smile', '……あの。\n大丈夫？', { cam: 'over', lk: 'b' }],
+    ['B', 'smile', '……あの。\n大丈夫？', { cam: 'over', lk: 'b', fb: 'worry' }],
     ['W', '', '', { t: 1.3, ev: () => finW(0, 1.4), cam: 'over' }],
     ['K', 'resolve', '……え。', { cam: 'k', fk: 'surprise' }],
     ['A', 'surprise', 'この声……。', { cam: 'a' }],
@@ -92,11 +92,11 @@ function openingScene(end) {
     ['S', 'smile', '二人とも、変わった服だね。\n演劇部の、衣装？', { cam: W1 }],
     ['K', 'wry', 'えっ。……そう！　それ！', { cam: 'two', k: 'surprise' }],
     ['A', 'cool', '通りすがりの、演劇部です。'],
-    ['S', 'smile', 'はは。……へんな人たち。', { cam: 'b' }],
+    ['S', 'smile', 'はは。……へんな人たち。', { cam: 'b', fb: 'laugh' }],
   ], () => fallScene(() => talk([
     ['K', 'serious', 'あの よろい……帝国の！', { cam: 'k', lk: [42, LOW + 4, 49], b: 'shock' }],
     ['A', 'awaken', '時環炉が こわれたとき、\nいっしょに 落ちてきたんだ……！', { cam: 'a' }],
-    ['S', 'shout', 'みんなが……止まってる。\n色も、音も、消えていく。', { cam: [46.4, y + 1.5, 53.4, 43.3, y + 1.05, 56.4, 0.95], b: { act: 'shock', turn: -70 } }],
+    ['S', 'shout', 'みんなが……止まってる。\n色も、音も、消えていく。', { fb: 'surprise', cam: [46.4, y + 1.5, 53.4, 43.3, y + 1.05, 56.4, 0.95], b: { act: 'shock', turn: -70 } }],
     ['K', 'surprise', '四角！？　動けるの！？', { cam: 'k', lk: 'b' }],
     ['S', 'serious', '……これ、かな。\nさっき、拾ったんだ。光ってたから。', { cam: 'b', b: { act: 'hold', shard: 1, turn: 157, lk: null } }],
     ['A', 'surprise', '（時の輪の、かけら……！）', { cam: 'a' }],
@@ -105,7 +105,7 @@ function openingScene(end) {
     ['S', 'smile', 'でも、灯は 帰る場所を おぼえてる。\nそばで 手をかざせば、もどるはず。'],
     ['S', 'serious', 'ぼくは、放送室へ行く。\nあそこなら、校舎じゅうに 声が届く。', { cam: W1 }],
     ['K', 'surprise', 'えっ、待って！\nひとりじゃ あぶない――', { cam: 'k', k: 'surprise' }],
-    ['S', 'smile', '大丈夫。\n……足は、速くないけど。', { cam: 'b', b: 'stand' }],
+    ['S', 'smile', '大丈夫。\n……足は、速くないけど。', { cam: 'b', b: 'stand', fb: 'shy' }],
     ['W', '', '', { t: 1.7, cam: [47.4, y + 1.7, 62.6, 45.0, y + 1.0, 54.0, 0.95], b: { shard: 0, lk: null, go: [[47.6, 52.4], [56, 38], [63, 22]], v: 3.5 }, lk: 'b' }],
     ['K', 'serious', '……蒼。', { cam: 'k' }],
     ['A', 'awaken', 'うん。\nあの人には、さわらせない。', { cam: 'a', lk: 'each' }],
@@ -147,24 +147,25 @@ function endingScene(end, from) {                               // from = 2・3�
       ['S', 'shout', 'おーい！　二人ともー！'], ['K', 'surprise', '四角！？\n出てきちゃったの！？', { cam: 'k', lk: 'b' }], ['W', '', '', { t: 1.0, cam: W2 }],
       ['S', 'smile', 'はぁ、はぁ……。\nやった、ね。', { cam: [45.7, y + 1.28, 54.5, 44.42, y + 0.86, 52.8, 0.80] }], ['K', 'joy', 'うん！　やったよ！', { cam: 'k', k: 'joy' }],
       ['S', 'smile', 'これ、返すよ。\n二人が、さがしてた物でしょ。', { cam: 'b', b: { act: 'hold', shard: 1, turn: 188, lk: 'k' } }], ['A', 'surprise', 'えっ……。\nどうして、それを？', { cam: 'a' }],
-      ['S', 'smile', 'わかるよ。……放送室の 窓から、\nずっと 見てたから。', { cam: 'b' }], ['K', 'warm', '……四角。', { cam: 'k' }],
+      ['S', 'smile', 'わかるよ。……放送室の 窓から、\nずっと 見てたから。', { cam: 'b', fb: 'shy' }], ['K', 'warm', '……四角。', { cam: 'k' }],
     ], s3, { stage: 1 }); };
   // 3) のこっていた ひびが、少年の足もとで ひらく。紅が、手をのばす
-  const s3 = () => { DUO.stage = 1; let hit = 0; const c = [44.4, 52.6], up = v => { BOY.die = v; }, grab = () => { if (hit) return; hit = 1; finW(0.92, 0.06); setTimeout(() => finW(0, 1.1), 120); sfx('lamp1'); sfx('link2'); camKick(CF.calm ? 0.2 : 0.5); slowmo(0.25, 0.5); BOY.y = floorAt(c[0], 0, c[1], 9); BOY.dy = 0; BOY.die = 0; };
+  const s3 = () => { DUO.stage = 1; let hit = 0; const c = [44.4, 52.6], up = v => { BOY.die = v; }, grab = () => { if (hit) return; hit = 1; finW(0.92, 0.06); setTimeout(() => finW(0, 1.1), 120); sfx('lamp1'); sfx('link2'); camKick(CF.calm ? 0.2 : 0.5); slowmo(0.25, 0.5); BOY.y = floorAt(c[0], 0, c[1], 9); BOY.dy = 0; BOY.die = 0; BOY.mood = 'surprise'; };
     BOY.lk = null; cine({ T: 6.6, cam: t => { if (t < 2.0) { const k = hsSm(0, 2, t), q = lookAt([46.9 - 0.3 * k, y + 1.55, 55.4 - 0.5 * k], [44.2, y + 1.0 + 0.2 * k, 52.8]); q.fov = 0.92; return q; } if (t < 3.55) { const k = hsSm(2.0, 3.5, t), q = lookAt([46.9 - 0.5 * k, y + 1.62, 58.2 - 2.1 * k], [44.35, y + 1.30, 53.0]); q.fov = 1.0 - 0.22 * k; return q; } const k = hsSm(3.55, 6.6, t), q = lookAt([46.5 - 0.4 * k, y + 1.46, 54.3 - 0.2 * k], [44.35, y + 1.22, 53.0]); q.fov = 0.78; return q; },
       tick: (t, dt) => { if (t > 0.7 && !hit) { const k = hsSm(0.7, 3.2, t); BOY.y = floorAt(c[0], 0, c[1], 9) + 0.42 * k; up(0.30 * k); BOY.act = 'lunge'; BOY.ty = 171 * D2R; for (let j = 0; j < 3; j++) { const a = Math.random() * 6.283, r = 0.2 + Math.random() * 1.0; fxAdd({ x: c[0] + Math.cos(a) * r, y: y + 0.1, z: c[1] + Math.sin(a) * r, vy: 1.8 + Math.random() * 2.4, k: j ? 0 : 2, len: 0.4, s: 0.06, s1: 0.01, l: 0.8, c: [214, 200, 255], a: 0.95 }); } fxAdd({ x: c[0], y: y + 0.08, z: c[1], k: 0, flat: 1, s: 2.4 * k + 0.4, s1: 2.4 * k + 0.4, l: 0.05, c: [200, 180, 255], a: 0.8 }); RD.PL.push({ x: c[0], y: y + 0.6, z: c[1], r: 7, c: [1.6 * k, 1.3 * k, 2.6 * k] }); }
         if (t > 2.2) { const h = H[0], b = BOY.hand; if (t < 3.55 && !hit) h.reach = { R: [b[0], b[1], b[2]], k: hsSm(2.4, 3.3, t) }; else h.reach = { R: [b[0], b[1], b[2]], k: 1 }; } if (t > 3.45) grab(); },
-      on: [[0.6, () => { sfx('veil'); sfx('bcharge'); H[0].mood = H[1].mood = 'surprise'; H[0].lk = H[1].lk = [44.4, y + 1.2, 52.6]; }], [1.3, () => say(['K', 'surprise', '四角っ！！'], { pr: 2, T: 1.2 })], [1.9, () => { const g = H[0].P; H[0].bare = true; fxSpark(g.x, g.y + 1.0, g.z, 18, [255, 120, 150], 2.2); sfx('stick', g.x, g.y, g.z); stageGo(0, [[44.15, 53.62]], 5.2, () => { stageTurn(0, 14); }); H[0].mood = 'shout'; }], [2.3, () => stageGo(1, [[42.7, 55.3]], 4.2)], [3.5, () => { say(['K', 'resolve', '……つかまえた！'], { pr: 2, T: 2.4 }); H[0].mood = 'serious'; }]],
+      on: [[0.6, () => { sfx('veil'); sfx('bcharge'); H[0].mood = H[1].mood = 'surprise'; H[0].lk = H[1].lk = [44.4, y + 1.2, 52.6]; }], [1.3, () => say(['K', 'surprise', '四角っ！！'], { pr: 2, T: 1.2 })], [1.9, () => { const g = H[0].P; H[0].bare = true; fxSpark(g.x, g.y + 1.0, g.z, 18, [255, 120, 150], 2.2); sfx('stick', g.x, g.y, g.z); stageGo(0, [[44.15, 53.88]], 5.2, () => { stageTurn(0, 14); }); H[0].mood = 'shout'; }], [2.3, () => stageGo(1, [[42.7, 55.3]], 4.2)], [3.5, () => { say(['K', 'resolve', '……つかまえた！'], { pr: 2, T: 2.4 }); H[0].mood = 'serious'; }]],
       end: () => { grab(); BOY.act = 'reach'; H[0].reach = null; H[0].bare = false; vqClear(); s4(); } }); };
   // 4) チャイムのつづき。色と、みんなが、もどってくる
-  const s4 = () => { stagePut(0, 44.0, null, 54.5, 12); stagePut(1, 45.4, null, 55.2, -20); boyPut(44.35, null, 52.9, 184, 'stand'); BOY.shard = 0; BOY.lk = 'k'; finW(0, 0.4); const W4 = [46.9, y + 1.55, 51.9, 44.5, y + 1.05, 54.0, 0.92]; talk([
-      ['S', 'serious', '…………っ。\n……あり、がとう。', { cam: 'b' }], ['K', 'sad', '……よかった。\n…………今度は、届いた。', { cam: 'k', lk: 'b' }], ['S', 'smile', '……今度は？', { cam: 'b' }], ['K', 'wry', '……なんでもない！', { cam: 'k' }],
+  const s4 = () => { stagePut(0, 44.0, null, 54.5, 12); stagePut(1, 45.4, null, 55.2, -20); boyPut(44.35, null, 52.9, 184, 'stand'); BOY.shard = 0; BOY.lk = 'k'; finW(0, 0.4); const W4 = [46.9, y + 1.55, 51.9, 44.5, y + 1.05, 54.0, 0.92],
+      W5 = t => { const n = innerWidth < innerHeight * 1.2, e = n ? [43.2, y + 1.76, 55.1] : [42.88, y + 1.42, 54.42], o = n ? [44.24, y + 1.24, 53.15] : [44.2, y + 1.29, 53.15], q = lookAt(mix3(e, o, CF.calm ? 0 : 0.05 * (1 - Math.exp(-t * 0.35))), o); q.fov = n ? 0.80 : 0.66; return q; }; talk([      // W5 = かけらをわたす手もと（顔と、手の上のかけらが、両方見える）
+      ['S', 'serious', '…………っ。\n……あり、がとう。', { cam: 'b', fb: 'sad' }], ['K', 'sad', '……よかった。\n…………今度は、届いた。', { cam: 'k', lk: 'b' }], ['S', 'smile', '……今度は？', { cam: 'b', fb: 'normal' }], ['K', 'wry', '……なんでもない！', { cam: 'k' }],
       ['N', '', '――チャイムの つづきが、鳴りはじめた。', { cam: [40.2, y + 2.2, 62.6, 45.0, y + 2.4, 48, 1.0], ev: () => { if (!hold) { hold = 1; auChimeRest(); } finW(0.85, 0.5); setTimeout(() => finW(0, 1.6), 620); RD.grayT = 0; RD.gray = Math.min(RD.gray, 0.2); ST.todLock = 1; setTod(true); MNA.live = 1; MNA.fz = 0; for (const h of H) h.lk = [47, y + 8, 12]; BOY.lk = [47, y + 8, 12]; for (let i = 0; i < 60; i++) fxAdd({ x: 42 + rr1(14), y: y + Math.random() * 3, z: 50 + rr1(12), vy: 0.7 + Math.random(), k: i % 3 ? 0 : 4, s: 0.09, s1: 0.02, l: 3, c: [255, 232, 160], a: 0.95 }); }, auto: 3.4 }],
-      ['S', 'smile', 'みんなが、動いてる……。\n昼休みの、つづきだ。', { cam: 'b' }], ['A', 'relief', 'お昼休み、まだ 半分 のこってるね。', { cam: 'a', lk: 'b' }],
+      ['S', 'smile', 'みんなが、動いてる……。\n昼休みの、つづきだ。', { cam: 'b', fb: 'idea' }], ['A', 'relief', 'お昼休み、まだ 半分 のこってるね。', { cam: 'a', lk: 'b' }],
       ['S', 'smile', 'ねえ。……その鎌、\nだれが 作ったの？', { cam: W4, b: { lk: 'k' } }], ['K', 'surprise', '……え。', { cam: 'k', lk: 'b' }], ['K', 'warm', '…………友だち。\nすっごく、腕のいい。', { fk: 'smile' }],
-      ['S', 'smile', 'いいな。……ぼくも、いつか、\nそういうのを 作ってみたい。', { cam: 'b' }], ['A', 'smile', '作れるよ。\n……きっと。', { cam: 'a' }], ['K', 'grin', 'うん。ぜったい！', { cam: 'k' }],
-      ['S', 'smile', 'じゃあ、これ。\n……はい。', { cam: W4, b: { act: 'reach', shard: 1, lk: 'k' } }], ['N', '', '時の輪の かけらを、うけとった。', { cam: W4, b: { act: 'stand', shard: 0 }, ev: () => { sfx('omoi'); SM.kake = 1; const p = BOY.hand; fxSpark(p[0], p[1], p[2], 30, [255, 230, 160], 3); } }],
-      ['S', 'smile', 'そうだ。\n名前、聞いてなかった。', { cam: 'b' }], ['K', 'tehe', '……ないしょ！', { cam: 'k', k: 'joy' }], ['A', 'tease', 'ふふっ。\n……いつか、わかるよ。', { cam: 'a' }], ['S', 'smile', 'なにそれ。\n……じゃあ、それまで 覚えておく。', { cam: 'b' }],
+      ['S', 'smile', 'いいな。……ぼくも、いつか、\nそういうのを 作ってみたい。', { cam: 'b', fb: 'shy' }], ['A', 'smile', '作れるよ。\n……きっと。', { cam: 'a' }], ['K', 'grin', 'うん。ぜったい！', { cam: 'k' }],
+      ['S', 'smile', 'じゃあ、これ。\n……はい。', { cam: W5, b: { act: 'reach', shard: 1, lk: 'k' } }], ['N', '', '時の輪の かけらを、うけとった。', { cam: W4, b: { act: 'stand', shard: 0 }, ev: () => { sfx('omoi'); SM.kake = 1; const p = BOY.hand; fxSpark(p[0], p[1], p[2], 30, [255, 230, 160], 3); } }],
+      ['S', 'smile', 'そうだ。\n名前、聞いてなかった。', { cam: 'b', fb: 'idea' }], ['K', 'tehe', '……ないしょ！', { cam: 'k', k: 'joy' }], ['A', 'tease', 'ふふっ。\n……いつか、わかるよ。', { cam: 'a' }], ['S', 'smile', 'なにそれ。\n……じゃあ、それまで 覚えておく。', { cam: 'b', fb: 'laugh' }],
       ['W', '', '', { t: 1.6, cam: [45.5, y + 1.7, 58.6, 44.55, y + 1.25, 53.6, 0.95], ev: () => { sfx('warp'); EN.on = 1; } }],
       ['K', 'warm', '（……またね、四角。）', { cam: 'k', lk: 'b', fk: 'smile' }], ['K', 'resolve', '（かならず、むかえに行くから。）', { cam: 'k', fk: 'serious' }],
     ], s5, { stage: 1 }); };

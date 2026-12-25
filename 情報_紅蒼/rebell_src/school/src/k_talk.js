@@ -3,7 +3,7 @@
 //  k_talk.js : 会話の枠・校内放送・二人のひとこと・見せ場で立たせる道具
 //    talk([[だれ, 顔, '1 行め\n2 行め', {…}], …], おわったとき)   止まって聞く会話（ST.cine = 2）。クリック・Enter・Space・E・A で送る。Enter を長く押すと、とばす
 //      だれ: K 紅・A 蒼・B 昔の四角（名のる前）・S 四角・N 地の文・W 何も言わない（{ t 秒 } だけ、動きを見せる）
-//      {…}: cam カメラ（'two' 二人・'k'・'a' ひとり・'b' 少年・[目 x,y,z, 見る点 x,y,z, 視野]・関数 t→{eye,yaw,pitch,fov}） / k, a, b その行の動き / fk, fa 3D の顔 / lk 見る所 / ev(とばしたか) 合図 / auto 秒 で自分から進む
+//      {…}: cam カメラ（'two' 二人・'k'・'a' ひとり・'b' 少年・[目 x,y,z, 見る点 x,y,z, 視野]・関数 t→{eye,yaw,pitch,fov}） / k, a, b その行の動き / fk, fa, fb 3D の顔（fb = 少年。書かなければ、会話の絵の顔に合わせる） / lk 見る所 / ev(とばしたか) 合図 / auto 秒 で自分から進む
 //    say([[だれ, 顔, 文], …], { pr, foot, then })                  遊びながら出る言葉。S = 校内放送の枠（上）、K・A = ひとこと（下）
 //    stagePut・stageGo・stageAct                                     見せ場で、二人を立たせる・歩かせる・しぐさ
 // ============================================================
@@ -21,7 +21,7 @@ function talk(L, then, o) {
 }
 function talkNext() {
   const T = TALK; if (!T.L) return; T.i++; T.t = 0; if (T.i >= T.L.length) { talkEnd(); return; } const l = T.L[T.i], w = l[0], o = l[3] || {}, b = $('box');
-  for (const [q, i] of [['k', 0], ['a', 1]]) { if (o[q]) stageAct(i, o[q]); const f = o['f' + q] || (w === (i ? 'A' : 'K') ? F3[l[1]] || 'normal' : null); if (f) H[i].mood = f; else if (CALM[H[i].mood]) H[i].mood = CALM[H[i].mood]; } BOY.mood = w === 'S' || w === 'B' ? ({ smile: 'smile', serious: 'serious', shout: 'shout' })[l[1]] || null : null; if (o.b) boyAct(o.b); if (o.lk !== undefined) talkLook(o.lk);
+  for (const [q, i] of [['k', 0], ['a', 1]]) { if (o[q]) stageAct(i, o[q]); const f = o['f' + q] || (w === (i ? 'A' : 'K') ? F3[l[1]] || 'normal' : null); if (f) H[i].mood = f; else if (CALM[H[i].mood]) H[i].mood = CALM[H[i].mood]; } BOY.mood = o.fb || (w === 'S' || w === 'B' ? ({ smile: 'smile', serious: 'serious', shout: 'shout' })[l[1]] || null : null); if (o.b) boyAct(o.b); if (o.lk !== undefined) talkLook(o.lk);
   if (o.ev) o.ev(false); if (T.L === null) return; const s = o.cam || (T.sh ? T.nr || null : 'two'); if (s) { const S = shotOf(s), q = shotNarrow(S, w, (T.L[T.i + 1] || [])[0]); T.nr = q !== S && !Array.isArray(s) && typeof s !== 'function' ? s : null; if (!(q !== S && T.sh && q.who !== undefined && q.who === T.sh.who)) { T.sh = q; T.st = 0; } }
   if (w === 'W') { b.classList.remove('on'); T.w = o.t || 1; T.full = ''; T.n = 0; return; } T.w = 0;
   const W = WHO[w]; b.className = 'on typing' + (w === 'N' ? ' cap' : '') + (W.past ? ' past' : ''); b.style.setProperty('--bc', W.c); if (w !== 'N') { const u = faceOf(w, l[1]), im = b.children[0]; if (im.dataset.u !== u.slice(-60)) { im.src = u; im.dataset.u = u.slice(-60); } b.children[1].textContent = o.nm || W.nm; }
@@ -38,7 +38,7 @@ function talkTick(dt) {
 function talkPush() { const T = TALK; if (!T.L || T.w > 0) return; const N = T.full.replace(/\n/g, '').length; if (T.t < 0.12) return; if (T.n < N) { T.n = N; talkType(); $('box').classList.remove('typing'); return; } sfx('tynx'); talkNext(); }
 function talkSkip() { const T = TALK, L = T.L; if (!L) return; for (let i = T.i + 1; i < L.length; i++) { const o = L[i][3]; if (o && o.ev) o.ev(true); if (T.L !== L) return; } T.i = L.length; talkEnd(); }
 function talkEnd() { const T = TALK, f = T.then; T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); }
-function talkLook(l) { const k = H[0].P, a = H[1].P, b = typeof BOY !== 'undefined' ? BOY : null; H[0].lk = l === 'each' ? [a.x, a.y + 1.3, a.z] : l === 'b' && b ? [b.x, b.y + 1.35, b.z] : Array.isArray(l) ? l : null; H[1].lk = l === 'each' ? [k.x, k.y + 1.3, k.z] : l === 'b' && b ? [b.x, b.y + 1.35, b.z] : Array.isArray(l) ? l : null; }
+function talkLook(l) { const k = H[0].P, a = H[1].P, b = typeof BOY !== 'undefined' ? BOY : null; H[0].lk = l === 'each' ? [a.x, a.y + 1.3, a.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; H[1].lk = l === 'each' ? [k.x, k.y + 1.3, k.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; }
 // 会話のはじめ：二人をならばせて、少しだけ、たがいの方へ向ける
 function pairPose() {
   const L = H[ACT], m = H[ACT ^ 1]; if (L.PL.hid) withHero(L, hideOut); for (const h of H) { h.hidden = false; if (h.PL.dead) plRaise(h, 0.4); } if (Math.hypot(L.P.x - m.P.x, L.P.z - m.P.z) > 2.1 || Math.hypot(L.P.x - m.P.x, L.P.z - m.P.z) < 0.55 || Math.abs(L.P.y - m.P.y) > 0.5) { m.ai.si = undefined; mateNear(m, true, true); }
@@ -79,8 +79,8 @@ function shotAt(i) { const p = H[i].P, m = STG.M[i]; if (!m) return p; if (m.W) 
 function shotOf(s) {
   if (typeof s === 'function') return { fn: s }; if (Array.isArray(s)) return { e: s.slice(0, 3), t: s.slice(3, 6), fov: s[6] || 0.9, e2: s.length > 9 ? s.slice(7, 10) : null, T: s[10] || 6 }; const k = shotAt(0), a = shotAt(1), B = BOY.on ? BOY : null, bo = B ? [[B.x, B.z]] : [], fc = (p, i) => [p.x, p.y + (H[i].g && H[i].g.hI || 1.31), p.z];
   if (s === 'k' || s === 'a') { const q = s === 'k' ? k : a, o = s === 'k' ? a : k, d = angD(Math.atan2(o.x - q.x, -(o.z - q.z)), q.by), g = d > 0 ? -1 : 1, S = shotTry([q.x, q.y, q.z], [q.x, q.y + 1.12, q.z], q.by + 0.42 * g, 1.28, 1.36, 0.72, bo.concat([[o.x, o.z]]), null, [fc(q, q === k ? 0 : 1)], [fc(o, q === k ? 1 : 0)]); if (S) S.who = q === k ? 0 : 1; return S; }
-  if (s === 'b' && B) return shotTry([B.x, B.y, B.z], [B.x, B.y + 1.12, B.z], (B.ty === undefined || B.ty === null ? B.yaw : B.ty) + 0.4, 1.7, 1.45, 0.72, [[k.x, k.z], [a.x, a.z]], null, [[B.x, B.y + 1.46, B.z]]);
-  if (s === 'over' && B) { const L = Math.atan2(B.x - k.x, -(B.z - k.z)), e = [k.x - Math.sin(L) * 1.5 + Math.cos(L) * 0.62, k.y + 1.62, k.z + Math.cos(L) * 1.5 + Math.sin(L) * 0.62]; return { e, t: [B.x, B.y + 1.0, B.z], fov: 0.86 }; }
+  if (s === 'b' && B) return shotTry([B.x, B.y, B.z], [B.x, B.y + 1.34, B.z], (B.ty === undefined || B.ty === null ? B.yaw : B.ty) + 0.4, 1.7, 1.64, 0.72, [[k.x, k.z], [a.x, a.z]], null, [[B.x, B.y + 1.66, B.z]]);
+  if (s === 'over' && B) { const L = Math.atan2(B.x - k.x, -(B.z - k.z)), e = [k.x - Math.sin(L) * 1.5 + Math.cos(L) * 0.62, k.y + 1.62, k.z + Math.cos(L) * 1.5 + Math.sin(L) * 0.62]; return { e, t: [B.x, B.y + 1.14, B.z], fov: 0.86 }; }
   const x = (k.x + a.x) / 2, z = (k.z + a.z) / 2, y = (k.y + a.y) / 2, d = Math.hypot(k.x - a.x, k.z - a.z), f = Math.atan2(Math.sin(k.by) + Math.sin(a.by), Math.cos(k.by) + Math.cos(a.by)); const S = shotTry([x, y, z], [x, y + 1.0, z], f + (s === 'two2' ? 0.5 : 0.12), 1.75 + d * 0.42, 1.42, 0.86, bo, q => { const w = d * Math.abs(Math.sin(q - Math.atan2(a.x - k.x, -(a.z - k.z)))), m = Math.min(0.66, d * 0.94); return w < m ? 0.5 * (1 - w / m) + 0.02 : 0; }, [fc(k, 0), fc(a, 1)]); if (S) S.two = 1; return S;
 }
 // 横のせまい画面（スマホの縦・4:3）：二人の場面で頭が切れるとき、話す少年が画面の外になるときは、その人の大写しに替える。声だけのときは、聞いている人を写す。nx = 次に話す人

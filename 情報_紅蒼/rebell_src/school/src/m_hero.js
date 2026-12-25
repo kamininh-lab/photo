@@ -11,7 +11,7 @@ async function hrUnzip(id) {
 }
 async function hrLoad() {
   const K = HR.K = KV.create($('gl'), {}); K.moonN = 1024; K.exp = 1;
-  for (const id of HR.ids) { const js = KV.unpack(await hrUnzip(id)); await K.load(js, id); const g = HR.g[id] = CHARB.create(K, id, js); g.sy2 = 0; g.vis = id !== 'shikaku'; g.lt = { l: [1, 1, 1], out: 1, patch: 0, tex: null, vp: null, px: 0.0004 }; g.f.world = g.lt; const wn = K.byName[id === 'kurenai' ? 'scythe' : 'katana']; if (wn) { g.play('idle', { fade: 0 }); g.tick(0.6); g.pose(); K.use(g.f); g.wI = Array.from(wn.w); g.hI = g.head[1] - g.y; g.play('idle', { fade: 0 }); } }      // wI = ふつうに立っているときの、武器の場所（会話のカメラが、顔の前をよけるのに使う）
+  for (const id of HR.ids) { const js = KV.unpack(await hrUnzip(id)); await K.load(js, id); CEL.add(K, id, js); const g = HR.g[id] = CHARB.create(K, id, js); g.sy2 = 0; g.vis = id !== 'shikaku'; g.lt = { l: [1, 1, 1], out: 1, patch: 0, tex: null, vp: null, px: 0.0004 }; g.f.world = g.lt; const wn = K.byName[id === 'kurenai' ? 'scythe' : 'katana']; if (wn) { g.play('idle', { fade: 0 }); g.tick(0.6); g.pose(); K.use(g.f); g.wI = Array.from(wn.w); g.hI = g.head[1] - g.y; g.play('idle', { fade: 0 }); } }      // wI = ふつうに立っているときの、武器の場所（会話のカメラが、顔の前をよけるのに使う）
   const s0 = RD.hook.shadow, f0 = RD.hook.fx;
   RD.hook.shadow = vp => { if (s0) s0(vp); hrCast(vp); };
   RD.hook.actor = hrDraw;
@@ -42,7 +42,7 @@ function hrLayer(rw, rh, w, h) {
   if (HL.max === undefined) HL.max = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0;      // 端末に聞くのは、はじめの 1 回だけ（毎コマ聞くと、そこで待たされる）
   const S = Math.min(HR.dbg & 8 ? 0 : RD.q >= 2 ? 4 : RD.q === 1 ? 2 : 0, HL.max), Z = [[0.34, 0.66], [0.56, 0.86], [1, 1]].map(k => [Math.ceil(w * k[0] / 8) * 8, Math.ceil(h * k[1] / 8) * 8]), i = Z.findIndex(z => z[0] >= rw && z[1] >= rh), k = i < 0 ? 2 : i, W = Math.min(Z[k][0], Math.max(w, 8)), H = Math.min(Z[k][1], Math.max(h, 8));
   let A = HL.pool[k]; if (A && A.w === W && A.h === H && A.s === S) return HL.cur = A;
-  if (A) { gl.deleteFramebuffer(A.ms); gl.deleteRenderbuffer(A.rc); gl.deleteRenderbuffer(A.rd); gl.deleteFramebuffer(A.b); gl.deleteTexture(A.t); gl.deleteTexture(A.d); }
+  if (A) { if (A.ink) CEL.free(A); gl.deleteFramebuffer(A.ms); gl.deleteRenderbuffer(A.rc); gl.deleteRenderbuffer(A.rd); gl.deleteFramebuffer(A.b); gl.deleteTexture(A.t); gl.deleteTexture(A.d); }
   A = HL.pool[k] = { w: W, h: H, s: S, ms: gl.createFramebuffer(), rc: gl.createRenderbuffer(), rd: gl.createRenderbuffer() }; gl.bindFramebuffer(gl.FRAMEBUFFER, A.ms);
   gl.bindRenderbuffer(gl.RENDERBUFFER, A.rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, S, gl.RGBA16F, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, A.rc);
   gl.bindRenderbuffer(gl.RENDERBUFFER, A.rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, S, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, A.rd);
@@ -78,6 +78,7 @@ function hrDraw(ctx) {
   gl.useProgram(HL.pz.p); gl.uniform2i(HL.pz.u.uO, R[0], R[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RD.t.depth); gl.uniform1i(HL.pz.u.uT, 0); gl.bindVertexArray(K.quad); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
   gl.viewport(-R[0], -R[1], w, h); for (const g of L) { K.light = g.key; K.use(g.f); K.one(K.view(cam, g.f), { lines: !(HR.dbg & 4) }, g.f); }
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, A.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, A.b); gl.blitFramebuffer(0, 0, A.w, A.h, 0, 0, A.w, A.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  CEL.pass(L, cam, A, R, w, h);      // 四角（セルルック）の線画とふちの光
   // 校舎の絵へ重ねる（奥行きも書くので、このあとの草・ガラス・光は、正しく前後する）
   gl.bindFramebuffer(gl.FRAMEBUFFER, RD.f.scene); gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(R[0], R[1], R[2], R[3]); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE);
   gl.useProgram(HL.pc.p); gl.uniform2i(HL.pc.u.uO, R[0], R[1]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.d); gl.uniform1i(HL.pc.u.uD, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(HL.pc.u.uT, 0); gl.bindVertexArray(K.quad); gl.drawArrays(gl.TRIANGLES, 0, 3);

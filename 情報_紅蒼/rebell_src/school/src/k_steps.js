@@ -318,9 +318,9 @@ function lampTalk(i, f) {
 }
 // ---------- 放送室：昔の四角と、まんなかの会話 ----------
 function studioTalk(end) {
-  const y = FY(2); DUO.stage = 1; pairTo([[101.55, 14.55, 78], [101.35, 16.15, 98]], y); boyAct({ act: 'stand', turn: -92, lk: 'k' }); BOY.shard = 0; const W = [100.4, y + 1.72, 12.4, 102.6, y + 1.02, 15.6, 1.0]; talk([
+  const y = FY(2); DUO.stage = 1; pairTo([[101.55, 14.55, 78], [101.35, 16.15, 98]], y); boyAct({ act: 'stand', turn: -92, lk: 'k' }); BOY.shard = 0; const W = innerWidth < innerHeight ? [100.4, y + 1.72, 12.4, 102.73, y + 1.02, 15.5, 1.25] : [100.4, y + 1.72, 12.4, 102.6, y + 1.02, 15.6, 1.0]; talk([      // たての画面では、ひろめに（四角が はしで切れないように）
     ['S', 'smile', '……来てくれたんだ。', { cam: 'b', lk: 'b' }], ['K', 'serious', '四角、けがは ない！？', { cam: 'k' }], ['S', 'smile', 'うん。……声だけだったから、\n顔が見えて、ほっとした。', { cam: 'b' }], ['K', 'warm', '……あたしも。', { cam: 'k' }],
-    ['S', 'serious', '図書室の かぎは、となりの職員室。\n見張りは、ぼくが 放送で さそいだす。', { cam: W }], ['A', 'smile', 'いい考え。\n……さすがだね、四角。', { cam: 'a' }], ['S', 'smile', 'さすが、って。\nさっき、会ったばかりなのに。', { cam: 'b' }], ['A', 'fluster', 'あ。……えっと、その。', { cam: 'a' }],
+    ['S', 'serious', '図書室の かぎは、となりの職員室。\n見張りは、ぼくが 放送で さそいだす。', { cam: W }], ['A', 'smile', 'いい考え。\n……さすがだね、四角。', { cam: 'a' }], ['S', 'smile', 'さすが、って。\nさっき、会ったばかりなのに。', { cam: 'b', fb: 'shy' }], ['A', 'fluster', 'あ。……えっと、その。', { cam: 'a' }],
     ['S', 'serious', '……ねえ。ひとつ、聞いていい？', { cam: 'b' }], ['S', 'serious', 'どうして、そんなに 一生けんめいなの。\n知らない学校の、知らない灯なのに。'], ['K', 'resolve', '…………。', { cam: 'k', fk: 'sad' }], ['K', 'warm', '……大事な 友だちが、いるんだ。\nここに。', { fk: 'smile' }],
     ['S', 'smile', '……そっか。\nその人、いいな。', { cam: 'b' }], ['A', 'sad', '（……紅。）', { cam: 'two', lk: 'each' }], ['K', 'resolve', '（だいじょうぶ。\n　この四角は、うそを ついてない。）', { cam: 'k', fk: 'serious' }], ['K', 'warm', '（あたし、それだけは わかるよ。）', { fk: 'smile' }],
     ['S', 'smile', 'じゃあ、鳴らすよ。\n……行って、二人とも！', { cam: W, b: { act: 'lean', turn: 90, lk: null }, lk: null }],
@@ -332,11 +332,11 @@ function cardTalk(f) { mateNear(mateH(), Math.hypot(mateH().P.x - P.x, mateH().P
 const ARUKI = [
   [['S', 'smile', '……やあ。午後の曲、\nまだ 決まってないんだ。', { cam: 'b' }], ['K', 'grin', '元気なやつ！\n思いっきり、走りたくなるの！', { cam: 'k' }], ['A', 'smile', '夕方は、しずかなのも いいな。', { cam: 'a' }], ['S', 'smile', '……じゃあ、両方。\n順番に、かけようか。', { cam: 'b' }]],
   [['S', 'serious', 'この つまみだけ、重いんだ。\n三番の。', { cam: 'b' }], ['K', 'wonder', '直さないの？', { cam: 'k' }], ['S', 'smile', '……クセがあるほうが、\nぼくは、好きかな。', { cam: 'b' }], ['A', 'smile', 'ふふ。……わかる気がする。', { cam: 'a' }]],
-  [['S', 'smile', '放送室って、学校で いちばん\n遠くまで、声がとどく場所なんだ。', { cam: 'b' }], ['A', 'puzzled', 'ひとりで、さみしくない？', { cam: 'a' }], ['S', 'smile', '……いまは、さみしくないよ。', { cam: 'b' }], ['K', 'joy', 'へへっ。……また、来るね！', { cam: 'k' }]],
+  [['S', 'smile', '放送室って、学校で いちばん\n遠くまで、声がとどく場所なんだ。', { cam: 'b' }], ['A', 'puzzled', 'ひとりで、さみしくない？', { cam: 'a' }], ['S', 'smile', '……いまは、さみしくないよ。', { cam: 'b', fb: 'shy' }], ['K', 'joy', 'へへっ。……また、来るね！', { cam: 'k' }]],
 ];
 function walkBoy() {
   const y = FY(2); boyPut(103.45, y, 15.4, 90, 'lean'); BOY.shard = 0; BOY.mark = 1; ST.wbI = ST.wbI || 0;
-  addObj({ id: 'wboy', x: 103.45, y: y + 0.9, z: 15.4, r: 2.3, cone: 1.4, pri: 1, label: '四角に、話しかける', on: () => { DUO.stage = 1; pairTo([[101.55, 14.55, 78], [101.35, 16.15, 98]], y); boyAct({ act: 'stand', turn: -92, lk: 'k' }); for (const h of H) h.lk = [BOY.x, y + 1.35, BOY.z]; talk(ARUKI[ST.wbI++ % ARUKI.length], () => { DUO.stage = null; boyAct({ act: 'lean', turn: 90, lk: null }); }, { stage: 1 }); } });
+  addObj({ id: 'wboy', x: 103.45, y: y + 0.9, z: 15.4, r: 2.3, cone: 1.4, pri: 1, label: '四角に、話しかける', on: () => { DUO.stage = 1; pairTo([[101.55, 14.55, 78], [101.35, 16.15, 98]], y); boyAct({ act: 'stand', turn: -92, lk: 'k' }); for (const h of H) h.lk = [BOY.x, y + 1.57, BOY.z]; talk(ARUKI[ST.wbI++ % ARUKI.length], () => { DUO.stage = null; boyAct({ act: 'lean', turn: 90, lk: null }); }, { stage: 1 }); } });
   say([['S', 'smile', '……お昼の放送です。放送室は、いつでも あいてます。']]);
 }
 // ---------- 二階のラボ（寄り道）：作りかけのドローン ----------

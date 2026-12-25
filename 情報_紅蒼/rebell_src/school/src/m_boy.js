@@ -84,7 +84,7 @@ function boyTick(dt) {
   } else { B.sp += (0 - B.sp) * Math.min(1, dt * 10); if (B.ty !== null) { tgt = B.ty; if (Math.abs(angD(tgt, B.yaw)) < 0.02) B.ty = null; } }
   if (tgt !== null) B.yaw += clamp(angD(tgt, B.yaw), -dt * 7, dt * 7);
   if (!g) return; const run = B.sp > 2.3, mv = B.sp > 0.35; boyPlay(mv ? (run ? 'run' : 'walk') : B.act, mv ? 0.20 : BOX[B.act] || 0.36); g.rate = !mv ? 1 : run ? clamp(B.sp / 3.25, 0.8, 1.6) : clamp(B.sp / 1.19, 0.6, 1.9);
-  let y = 0, x = 0; if (B.lk) { const L = B.lk === 'k' ? H[0].P : B.lk === 'a' ? H[1].P : null, p = L ? [L.x, L.y + 1.32, L.z] : B.lk, dx = p[0] - B.x, dz = p[2] - B.z; y = clamp(angD(Math.atan2(dx, -dz), B.yaw), -0.95, 0.95); x = clamp(-Math.atan2(p[1] - B.y - 1.42, Math.hypot(dx, dz)), -0.55, 0.55); }
+  let y = 0, x = 0; if (B.lk) { const L = B.lk === 'k' ? H[0].P : B.lk === 'a' ? H[1].P : null, p = L ? [L.x, L.y + 1.32, L.z] : B.lk, dx = p[0] - B.x, dz = p[2] - B.z; y = clamp(angD(Math.atan2(dx, -dz), B.yaw), -0.95, 0.95); x = clamp(-Math.atan2(p[1] - B.y - 1.63, Math.hypot(dx, dz)), -0.55, 0.55); }
   const k = 1 - Math.exp(-dt * 6); g.ly += (-y - g.ly) * k; g.lx += (x - g.lx) * k; g.tick(dt); boySet(); g.look(dt);
 }
 // 手のひらの場所（世界）
