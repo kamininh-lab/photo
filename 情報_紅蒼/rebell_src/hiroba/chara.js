@@ -15,7 +15,7 @@
       var a = K.anims[n], x = a.x; sc = x.sc || 1; g.X[0].set(a); var c = a.fxc, m = { id: x.id, name: n, group: x.group, loop: !!x.loop, dur: x.dur || a.dur, face: x.face || [[0, 'normal']], a: a, path: c.path, cuts: c.cuts.filter(function (b) { return !b.q.soft; }).map(function (b) { return [b.q.t0, b.q.t1]; }), fx: !!(c.ev.length || c.cuts.length), rm: !!RM[x.id], phys: !!PHYS[x.id], air: !!AIR[x.id] }; g.list.push(m); g.by[m.id] = m;
     });
     g.hs = g.by.idle.path[0][2]; g.sc = sc; var root = K.byName.root, ri = f.nodes.indexOf(root), N = f.nodes.length, snap = new Float32Array(N * 10), neck = K.byName.neck, head = K.byName.head, fn = K.byName.face_normal;
-    js.meshes.forEach(function (m) { m.primitives.forEach(function (p) { for (var k in p.attributes) js.accessors[p.attributes[k]].arr = null; js.accessors[p.indices].arr = null; }); });
+    js.meshes.forEach(function (m) { m.primitives.forEach(function (p) { for (var k in p.attributes) js.accessors[p.attributes[k]].arr = null; js.accessors[p.indices].arr = null; var x = p.extras || {}; [x.lod, x.sil].forEach(function (q) { if (q !== undefined) js.accessors[q].arr = null; }); }); });
     function eyeAt() { var nd = js.nodes.find(function (n) { return n.name === 'face_normal'; }), p = js.meshes[nd.mesh].primitives[0].attributes, P = js.accessors[p.POSITION].arr, U = js.accessors[p.TEXCOORD_0].arr, E = F.WHO[id].E, u = 0.5 + F.WHO[id].x / F.W, v = 1 - (E - F.Y0) / F.W, b = 0, d = 9; for (var i = 0; i < U.length / 2; i++) { var q = Math.hypot(U[i * 2] - u, U[i * 2 + 1] - v); if (q < d) { d = q; b = i; } } return [Math.abs(P[b * 3]), P[b * 3 + 1], P[b * 3 + 2]]; }
 
     // ---- 腰の通り道 ----

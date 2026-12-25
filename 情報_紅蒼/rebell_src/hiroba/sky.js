@@ -166,7 +166,8 @@
     S.shadow = function (u) { S.bind(8, K.moons[0].t, u, 'uS0'); S.bind(9, K.moons[1].t, u, 'uS1'); gl.uniformMatrix4fv(u.uV0, false, K.moons[0].vp); gl.uniformMatrix4fv(u.uV1, false, K.moons[1].vp); gl.uniform3fv(u.uLR, SK.LR); gl.uniform3fv(u.uLB, SK.LB); gl.uniform4fv(u['uBlob[0]'], S.blobs); };
     S.blobs = new Float32Array(32);
     // cam: { eye, vp, px = 1 画素の角度 }
-    S.sky = function (cam) { gl.useProgram(PS.p); var u = PS.u; gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(u.uInv, false, inv(cam.vp)); gl.uniform3fv(u.uE, cam.eye); S.common(u, cam); S.bind(4, T.no, u, 'uNo'); gl.bindVertexArray(q); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); };
+    // 空：景色と床のあとに、まだ何も描いていない所だけへ（かくれる所を塗らないぶん軽い）
+    S.sky = function (cam) { gl.useProgram(PS.p); var u = PS.u; gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(u.uInv, false, inv(cam.vp)); gl.uniform3fv(u.uE, cam.eye); S.common(u, cam); S.bind(4, T.no, u, 'uNo'); gl.bindVertexArray(q); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); };
     S.floor = function (cam, w, h, refl) { gl.useProgram(PF.p); var u = PF.u; gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uE, cam.eye); gl.uniform2f(u.uRes, w, h); S.common(u, cam); S.shadow(u); S.bind(4, T.no, u, 'uNo'); S.bind(10, T.lm, u, 'uLm'); S.bind(11, T.de, u, 'uDe'); S.bind(12, T.fl, u, 'uFl'); S.bind(0, refl ? K.pool.t : T.mo, u, 'uRT'); gl.uniform1f(u.uRfl, refl ? 1 : 0); gl.uniform4f(u.uRot, S.rot, S.pow, 0, 0); gl.bindVertexArray(fv); gl.drawArrays(gl.TRIANGLES, 0, nf); gl.bindVertexArray(null); };
     return S;
   };

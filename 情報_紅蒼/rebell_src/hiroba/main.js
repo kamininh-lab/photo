@@ -35,7 +35,7 @@
   function bytes(tag) { var s = atob(tag.textContent.trim()), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); tag.remove(); return u; }
   async function open(id) { var u = bytes($('#glb-' + id)); await next(); var ab = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); u = null; await next(); var js = KV.unpack(ab); ab = null; await next(); await K.load(js, id); return js; }
   async function boot() {
-    try { K = KV.create(cv, { shadow: 1024 }); } catch (e) { fail('この端末では、この 3D の広場を表示できません。新しいブラウザー（Edge・Chrome・Safari など）で遊んでください。'); return; }
+    try { K = KV.create(cv, { shadow: 1536, head: 768 }); } catch (e) { fail('この端末では、この 3D の広場を表示できません。新しいブラウザー（Edge・Chrome・Safari など）で遊んでください。'); return; }
     if (!window.DecompressionStream) { fail('ブラウザーが古いため、3D のモデルを開けません。新しいブラウザーで遊んでください。'); return; }
     gl = K.gl; K.lineK = 0.00115; cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (SN) SN.pause(true); fail('表示が止まりました。マップへもどって、もう一度入ってください。'); }); cv.addEventListener('webglcontextrestored', function () { location.reload(); });
     for (var i = 0; i < 2; i++) { say0(NAME[IDS[i]] + 'を読みこんでいます', 0.06 + i * 0.34); await next(); var js = await open(IDS[i]); GS[IDS[i]] = window.CHARB.create(K, IDS[i], js); js = null; await next(); }
@@ -49,11 +49,13 @@
   function home(front) { IDS.forEach(function (id, i) { var g = GS[id]; g.x = i ? 0.62 : -0.62; g.y = 0; g.z = 4.6; g.yaw = front ? (i ? -0.16 : 0.16) : PI; g.vy = 0; g.air = 0; g.st = 'loco'; g.sp = 0; g.play('idle', { fade: 0 }); if (i) g.t = 1.3; }); C.t = [0, 1, 4.6]; C.yaw = 0; C.pit = 0.13; C.goal = null; }
 
   // ---- 顔の絵：3D の頭を写して作る ----
+  // 左上の顔：大きく描いてから、見える大きさまで少しずつ縮める（線が細かい点にならないように、線は太めに）
   function faces() {
-    var s = 232; cv.width = cv.height = s; IDS.forEach(function (id, i) {
-      var g = GS[id]; g.x = g.y = g.z = 0; g.yaw = i ? -0.42 : 0.42; g.play('idle', { fade: 0 }); g.face = 'smile'; g.look(0.2, true); g.look(0.2); g.pose(); var h = g.head, d = 1.5, f = 21 * RAD, e = [h[0], h[1] + 0.02, h[2] + d], c = { eye: e, fw: [0, 0, -1], vp: M.mul(M.persp(f, 1, 0.1, 10), M.look(e, [h[0], h[1] + 0.005, h[2]], [0, 1, 0])), px: 2 * Math.tan(f / 2) / s };
-      K.shown = [g.f]; K.light = KV.nrm([i ? -0.42 : 0.42, 0.80, 0.80]); K.back = KV.nrm(i ? [0.8, 0.5, -0.7] : [-0.8, 0.5, -0.7]); K.rim = i ? [0.45, 0.85, 1.1] : [1.15, 0.45, 0.62]; K.shadowPass(0, 0.80, 0, 1.1); K.begin(s, s, { alpha: 1 }); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); K.draw(c, { keepAlpha: 1 }); K.end({ glow: 0.12 }); var p = $('#pt-' + id); p.width = p.height = s; p.getContext('2d').drawImage(cv, 0, 0); g.face = 'auto';
-    });
+    var s = 464, n = Math.round(70 * cl(devicePixelRatio || 1, 1, 3)), lk = K.lineK, a = D.createElement('canvas'); cv.width = cv.height = s; K.lineK = 0.0021; IDS.forEach(function (id, i) {
+      var g = GS[id]; g.x = g.y = g.z = 0; g.yaw = i ? -0.42 : 0.42; g.play('idle', { fade: 0 }); g.face = 'smile'; g.look(0.2, true); g.look(0.2); g.pose(); var h = g.head, d = 1.5, f = 18.4 * RAD, e = [h[0], h[1] + 0.02, h[2] + d], c = { eye: e, fw: [0, 0, -1], vp: M.mul(M.persp(f, 1, 0.1, 10), M.look(e, [h[0], h[1] + 0.012, h[2]], [0, 1, 0])), px: 2 * Math.tan(f / 2) / s };
+      K.shown = [g.f]; K.light = KV.nrm([i ? -0.42 : 0.42, 0.80, 0.80]); K.rim = i ? [0.45, 0.85, 1.1] : [1.15, 0.45, 0.62]; g.f.mid = [0, 0.80, 0]; K.shadowPass(1.1); K.fx.fine = true; K.begin(s, s, { alpha: 1 }); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); K.draw(c, { keepAlpha: 1 }); K.end({ glow: 0.12, lineR: 2.6, hair: 0.35, rimW: 5.0, rimDir: [i ? 0.75 : -0.75, 0.66] });
+      var p = $('#pt-' + id), w = s, x; a.width = a.height = s; x = a.getContext('2d'); x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0); while (w > n * 2) { x.drawImage(a, 0, 0, w, w, 0, 0, w / 2, w / 2); w /= 2; } p.width = p.height = n; x = p.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, w, w, 0, 0, n, n); g.face = 'auto';
+    }); K.lineK = lk;
   }
 
   // ---- 光・音のうけとり ----
@@ -143,23 +145,27 @@
     var d = C.dir, rt = [Math.cos(C.yaw), 0, -Math.sin(C.yaw)], up = [d[1] * rt[2] - d[2] * rt[1], d[2] * rt[0] - d[0] * rt[2], d[0] * rt[1] - d[1] * rt[0]], sk = C.d / 3.4, e = [], T = [], z = (1 - o.z) * C.d * 0.55; for (i = 0; i < 3; i++) { var f = rt[i] * o.x * sk + up[i] * o.y * sk; e[i] = C.eye[i] - d[i] * z + f; T[i] = e[i] - d[i]; } e[1] = Math.max(0.14, e[1]);
     var cam = { eye: e, fw: [-d[0], -d[1], -d[2]], vp: M.mul(M.persp(fov, as, 0.08, 400), M.look(e, T, [0, 1, 0])), px: 2 * Math.tan(fov / 2) / h };
     IDS.forEach(function (id) { var g = GS[id], dx = g.x - e[0], dy = g.y + 0.8 - e[1], dz = g.z - e[2], a = W.lit(g.x, g.z), r = a[0] / 255, b = a[1] / 255, l = a[2] / 255, ao = a[3] / 255; g.wind = lv.g && !opt.calm ? (g.st === 'dash' && g.sT < 0.30 ? g.sp : P.link && P.link.t > 0.66 && P.link.t < 0.90 ? 20 : 0) : 0; g.pose(); g.am = g.am || [1, 1, 1]; var t = [0.76 + 0.17 * r + 0.09 * b + 0.14 * l, 0.76 + 0.11 * r + 0.11 * b + 0.10 * l, 0.86 + 0.12 * r + 0.17 * b + 0.04 * l]; for (var j = 0; j < 3; j++) { g.am[j] += (t[j] * (0.72 + 0.28 * ao) - g.am[j]) * 0.16; g.f.amb[j] = g.am[j]; } var far = Math.hypot(dx, dy, dz); if (far > 0.62 && -(dx * d[0] + dy * d[1] + dz * d[2]) > -1.4) V.push(g); });
-    var a = C.yaw + LA; K.light = KV.nrm([Math.sin(a) * 0.74, 0.80, Math.cos(a) * 0.74]); K.back = SK.LR; K.rim = [1.10, 0.42, 0.56]; K.back2 = SK.LB; K.rim2 = [0.40, 0.78, 1.10];
+    var a = C.yaw + LA; K.light = KV.nrm([Math.sin(a) * 0.74, 0.80, Math.cos(a) * 0.74]); K.rim = [1.10, 0.42, 0.56]; K.rim2 = [0.40, 0.78, 1.10];
     // 足もとの、やわらかい影
     var bl = S.blobs; bl.fill(0); IDS.forEach(function (id, n) { var g = GS[id], j = n * 12; g.feet.forEach(function (p, m) { bl.set([p[0], p[1] - 0.05, p[2], 0.15], j + m * 4); }); bl.set([g.hip[0], Math.max(g.y, g.hip[1] - 0.80), g.hip[2], 0.33], j + 8); });
     V.forEach(function (g) { g.build(cam); g.tr = lv.g && !opt.calm ? g.trail() : []; if (g.tr.length) g.ghost(g.tr, cam, w, h); }); IDS.forEach(function (id) { FR[id].drift = lv.p ? { n: lv.p, c: [C.t[0] - d[0] * 2, 0, C.t[2] - d[2] * 2] } : 0; FR[id].build(P.t, cam); });
     gl.disable(gl.BLEND); var c = P.link ? [P.link.c[0], P.link.y + 0.6, P.link.c[1]] : [L.x - d[0] * 1.2, L.y + 0.6, L.z - d[2] * 1.2], F = V.map(function (g) { return g.f; }); K.shown = F; K.moonPass(0, SK.LR, c, 8, 40, W.shadow); K.moonPass(1, SK.LB, c, 8, 40, W.shadow);
-    if (V.length) { var A = V[0], Z = V[1], gap = Z ? Math.hypot(A.hip[0] - Z.hip[0], A.hip[1] - Z.hip[1], A.hip[2] - Z.hip[2]) : 0, m = L, R = 1.18; if (Z && gap < 2.4) { c = [0, 1, 2].map(function (j) { return (A.hip[j] + Z.hip[j]) / 2; }); R += gap / 2; } else { m = V.indexOf(L) >= 0 ? L : A; c = m.hip; K.shown = [m.f]; } K.shadowPass(c[0], c[1], c[2], R); K.shown = F; }
+    // 線とふちの光：近い人に合わせた太さ。遠い人（小さく写る人）は、線を弱く
+    var ps = Math.max(1, h / 900), pm = h / (2 * Math.tan(fov / 2)) / ps, dn = 99, ln = { px: ps }; V.forEach(function (g) { var q = Math.max(0.6, Math.hypot(g.hip[0] - e[0], g.hip[1] - e[1], g.hip[2] - e[2])); dn = Math.min(dn, q); g.f.mid = g.hip; g.f.px = q * cam.px; g.f.far = q > 9; g.f.ink = cl(Math.pow(pm / q / 230, 0.8), 0.12, 1); g.f.rk = cl(Math.pow(pm / q / 200, 0.7), 0.2, 1); }); ln.lineR = cl(1.5 * Math.pow(pm / dn / 1400, 0.4), 0.95, 2.2); ln.rimW = cl(0.0031 * pm / dn, 2.1, 8); ln.hair = cl(pm / dn / 640, 0.26, 1);
+    [SK.LR, SK.LB].forEach(function (m, j) { var x = m[0] * rt[0] + m[2] * rt[2], y = m[0] * up[0] + m[1] * up[1] + m[2] * up[2], l = Math.hypot(x, y) || 1; ln[j ? 'rimDir2' : 'rimDir'] = [x / l, y / l]; ln[j ? 'rim2' : 'rim'] = 0.80 * sm(-0.1, 0.7, l); });
+    if (V.length) K.shadowPass(1.18);
     // ぬれた床の映りこみ
-    if (lv.m) { var mc = K.mirror(cam); K.poolBegin(Math.max(2, Math.round(w / lv.m)), Math.max(2, Math.round(h / lv.m))); W.draw(mc, { mirror: 1 }); K.draw(mc, { mirror: true, lines: false, keepAlpha: 1 }); V.forEach(function (g) { g.light(mc, { keep: 1 }); }); IDS.forEach(function (id) { FR[id].draw(mc, { keep: 1 }); }); K.poolEnd(); }
-    K.begin(w, h); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); S.t = W.t; S.pow = o.pow; S.rot = opt.calm ? 0.35 : W.t * 0.055; S.sky(cam); S.floor(cam, w, h, lv.m ? 1 : 0); W.draw(cam, { see: fades(cam.eye) }); FR.kurenai.dim(o.dim); V.forEach(function (g) { if (g.tr.length) g.over(); }); K.draw(cam, {}); V.forEach(function (g) { g.light(cam); }); IDS.forEach(function (id) { FR[id].draw(cam); });
+    if (lv.m) { var mc = K.mirror(cam); K.poolBegin(Math.max(2, Math.round(w / lv.m)), Math.max(2, Math.round(h / lv.m))); W.draw(mc, { mirror: 1 }); K.draw(mc, { mirror: true, lines: false, keepAlpha: 1, lod: 1 }); V.forEach(function (g) { g.light(mc, { keep: 1 }); }); IDS.forEach(function (id) { FR[id].draw(mc, { keep: 1 }); }); K.poolEnd(); }
+    // 置き物 → 床 → 空の順：空は、何もない所だけを塗ればすむ（全画面の空がいちばん重いので、あとにする）
+    K.begin(w, h); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); S.t = W.t; S.pow = o.pow; S.rot = opt.calm ? 0.35 : W.t * 0.055; var see = fades(cam.eye); W.draw(cam, { see: see }); S.floor(cam, w, h, lv.m ? 1 : 0); S.sky(cam); FR.kurenai.dim(o.dim); V.forEach(function (g) { if (g.tr.length) g.over(); }); K.draw(cam, { at: L.hip, scene: function (d, s) { W.depth(cam, d, s); } }); V.forEach(function (g) { g.light(cam); }); IDS.forEach(function (id) { FR[id].draw(cam); });
     if (o.lines > 0.01) { var v = cam.vp, p = o.by.hip, y = p[1] + 0.15, cw = v[3] * p[0] + v[7] * y + v[11] * p[2] + v[15]; if (cw > 0.1) FR[o.by.id].lines(o.lines, st.t, as, (v[0] * p[0] + v[4] * y + v[8] * p[2] + v[12]) / cw * 0.5 + 0.5, (v[1] * p[0] + v[5] * y + v[9] * p[2] + v[13]) / cw * 0.5 + 0.5); }
-    K.end({ glow: 0.42, th: 0.92, vig: 0.12 + o.vig, ca: o.ca, add: o.add, flash: [1, 0.97, 1, cl(P.flash, 0, 0.75)] }); SN.ear = e; SN.right = rt;
+    ln.glow = 0.42; ln.th = 0.96; ln.vig = 0.12 + o.vig; ln.ca = o.ca; ln.add = o.add; ln.flash = [1, 0.97, 1, cl(P.flash, 0, 0.75)]; K.end(ln); SN.ear = e; SN.right = rt;
   }
 
-  // ---- 絵のこまかさ：重いときは、自動で少しずつ下げる（d 画素・s ふちのなめらかさ・m 映りこみの小ささ・g 残像・p 花びら） ----
-  var LV = [{ d: 2, s: 4, m: 2, g: 1, p: 30 }, { d: 1.5, s: 4, m: 2, g: 1, p: 30 }, { d: 1.25, s: 4, m: 2, g: 1, p: 26 }, { d: 1, s: 4, m: 2, g: 1, p: 24 }, { d: 1, s: 2, m: 3, g: 1, p: 20 }, { d: 0.85, s: 2, m: 3, g: 1, p: 16 }, { d: 0.7, s: 2, m: 4, g: 0, p: 12 }, { d: 0.58, s: 2, m: 0, g: 0, p: 8 }];
+  // ---- 絵のこまかさ：重いときは、自動で少しずつ下げる（d 画素・s ふちのなめらかさ・f 線画のなめらかさ・m 映りこみの小ささ・g 残像・p 花びら） ----
+  var LV = [{ d: 2, s: 4, m: 2, g: 1, p: 30 }, { d: 1.5, s: 4, m: 2, g: 1, p: 30 }, { d: 1.25, s: 4, m: 2, g: 1, p: 26 }, { d: 1, s: 4, f: 1, m: 2, g: 1, p: 24 }, { d: 1, s: 2, m: 3, g: 1, p: 20 }, { d: 0.85, s: 2, m: 3, g: 1, p: 16 }, { d: 0.7, s: 2, m: 4, g: 0, p: 12 }, { d: 0.58, s: 2, m: 0, g: 0, p: 8 }];
   function level(fresh) {
-    var dp = devicePixelRatio || 1, l; if (fresh === true) { q.step = 0; while (q.step < 3 && LV[q.step].d > Math.min(dp, 1.5) + 0.01) q.step++; if (opt.q === 'low') q.step = 6; } l = LV[q.step]; K.fx.samples = l.s; K.fx.w = 0; var w = Math.max(2, Math.round(innerWidth * Math.min(dp, l.d))), h = Math.max(2, Math.round(innerHeight * Math.min(dp, l.d))), m = Math.sqrt(Math.min(1, 3.7e6 / (w * h))); w = Math.round(w * m); h = Math.round(h * m); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } q.skip = 30; q.n = q.acc = 0;
+    var dp = devicePixelRatio || 1, l; if (fresh === true) { q.step = 0; while (q.step < 3 && LV[q.step].d > Math.min(dp, 1.5) + 0.01) q.step++; if (opt.q === 'low') q.step = 6; } l = LV[q.step]; K.fx.samples = l.s; K.fx.fine = !!l.f; K.fx.w = 0; var w = Math.max(2, Math.round(innerWidth * Math.min(dp, l.d))), h = Math.max(2, Math.round(innerHeight * Math.min(dp, l.d))), m = Math.sqrt(Math.min(1, 3.7e6 / (w * h))); w = Math.round(w * m); h = Math.round(h * m); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } q.skip = 30; q.n = q.acc = 0;
   }
   function watch(ms) { if (q.skip > 0) { q.skip--; return; } if (ms > 250 || opt.q !== 'auto') return; q.acc += ms; if (++q.n < 50) return; q.av = q.acc / q.n; q.acc = q.n = 0; if (q.av > 20.5 && q.step < LV.length - 1) { q.step++; level(); } }
   var last = 0, fps = 0;

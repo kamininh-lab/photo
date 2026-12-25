@@ -86,9 +86,9 @@
     // ================= それぞれの動き =================
     var S = {
       loco: function (g, I, dt) {
-        if (common(g, I, ALL)) return; steer(g, I, dt, 13); var v = g.sp, m = g.m.id, id = (g.wsp > 1.9 ? v > 0.6 : v > 2.2) ? 'run' : v > 0.22 ? 'walk' : g.fight > 0 ? 'stance' : 'idle', r = id === 'run' ? Math.max(0.80, v / 2.8) : id === 'walk' ? cl(v / 1.0, 0.7, 1.7) : 1;
+        if (common(g, I, ALL)) return; steer(g, I, dt, 13); var v = g.sp, m = g.m.id, id = (g.wsp > 1.9 ? v > 0.6 : v > 2.2) ? 'run' : v > 0.22 ? 'walk' : g.fight > 0 ? 'stance' : 'idle', r = id === 'run' ? Math.max(0.72, v / 3.5) : id === 'walk' ? cl(v / 1.0, 0.7, 1.7) : 1;
         if (m !== id) { var c = (m === 'walk' || m === 'run') && (id === 'walk' || id === 'run'); g.play(id, { from: c ? g.t / g.m.dur * g.by[id].dur : 0, fade: id === 'idle' || id === 'stance' ? 0.24 : 0.14 }); g.ft = 0; } g.rate = r;
-        if (id === 'run' || id === 'walk') { var u = g.t / g.m.dur, h = u < 0.5 ? 0 : 1; if (h !== g.fh) { g.fh = h; var s = h ? 1 : -1, w = id === 'run'; fx(g, 'step', { p: [g.x + Math.cos(g.yaw) * 0.07 * s, g.y, g.z - Math.sin(g.yaw) * 0.07 * s], s: w ? 1 : 0.6 }); snd('step', w ? 0.75 : 0.35, g); } }
+        if (id === 'run' || id === 'walk') { var u = g.t / g.m.dur, h = u < 0.5 ? 0 : 1; if (h !== g.fh) { g.fh = h; var s = h ? -1 : 1, w = id === 'run'; fx(g, 'step', { p: [g.x + Math.cos(g.yaw) * 0.07 * s, g.y, g.z - Math.sin(g.yaw) * 0.07 * s], s: w ? 1 : 0.6 }); snd('step', w ? 0.75 : 0.35, g); } }
         ahead(g, v, dt);
       },
       air: function (g, I, dt) {
