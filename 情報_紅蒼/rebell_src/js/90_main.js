@@ -163,6 +163,7 @@
     else if (st === 'prologue2') R.drawPrologue2(F);
     else if (st === 'prologue3') R.drawPrologue3(F);
     else if (st === 'prologue5' && R.drawPrologue5) R.drawPrologue5(F);      // 第5章のプロローグ（60_hud.js。2026-12-13）
+    else if (st === 'prologue6' && R.drawPrologue6) R.drawPrologue6(F);      // 第6章のプロローグ（60_hud.js。2026-12-25）
     else if (st === 'maptalk') { R.drawMap(F); R.drawTalk(F); }      // 地図の上の会話（第3章、ほのかとの出会い。62_map.js）
     else if (st === 'ending') R.drawEnding(F);
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
@@ -282,7 +283,7 @@
           var CS = R.STAGES[G.stageIdx], last1 = R.STAGES.filter(function (q) { return !q.ch || q.ch === 1; }).length - 1;
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
           else if (CS.id === 'yurigahama' && R.drawEnding4) { G.state = 'ending4'; G.stateT = 0; R.bgm('moon'); }      // 第4章の最後（百合ヶ浜）: 「第4章 完」の札 → 第4章のマップへ戻る（2026-12-13。第5章へは、外伝のマスの先から）
-          else if (CS.id === 'shibushi' && R.drawEnding5) { G.state = 'ending5'; G.stateT = 0; R.bgm('moon'); }      // 第5章の最後（志布志）: 「第5章 完」の札 → 第5章のマップへ戻る（2026-12-23。第6章は、まだ無い）
+          else if (CS.id === 'shibushi' && R.drawEnding5) { G.state = 'ending5'; G.stateT = 0; R.bgm('moon'); }      // 第5章の最後（志布志）: 「第5章 完」の札 → 第5章のマップへ戻る（2026-12-23。第6章へは、外伝「月の裏側」のマスの先から = 62_map.js の need）
           else if (CS.gaiden5 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(4, R.mapGai(4)); }      // 第5章の外伝「月の裏側」（90_m_tsukiura.js。2026-12-24）: 外伝のマスへ戻る
           else if (CS.gaiden3 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(3, R.mapGai(3)); }      // 第4章の外伝「月が分かたれた夜」（86_twin.js。2026-12-13）: 外伝のマスへ戻る
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
@@ -320,6 +321,10 @@
       case 'ending5':      // 「第5章 完」（66_chapter_end.js の R.drawEnding5）。決定で、第5章のマップの志布志へ。その先の外伝のマス（月の裏側。2026-12-24）への道が開く。外伝は自動では始まらない（第4章と同じ）
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), true); }
+        break;
+      case 'prologue6':      // 第6章のプロローグ（62_map.js の openMapCh が出す。2026-12-25）。決定で飛ばせる。終わると第6章のマップへ（時が巻きもどって、昼の鹿児島へ落ちてくる）
+        G.t++; G.stateT++; if (R.prologue6Tick) R.prologue6Tick();
+        if ((ok && G.stateT > 20) || R.prologue6Done()) { R.snd('select'); R.openMapCh(5, -1); }
         break;
       case 'prologue5':      // 第5章のプロローグ（62_map.js の openMapCh が出す）。決定で飛ばせる。終わると第5章のマップへ（南の海から、佐多岬へ船で着く）
         G.t++; G.stateT++;

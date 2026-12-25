@@ -1701,6 +1701,126 @@
   };
   R.prologue5Done = function () { if (!pro5Cr || (!pro5Cr.ready && dotFontOK())) pro5Cr = makeCrawl(PRO5, '#fff2e0', PRO5PAL); return G.stateT > pro5Cr.end; };
 
+  // 第6章のプロローグ（第5章の外伝「月の裏側」のあと、第6章のマップへ初めて入るとき。90_main.js の 'prologue6'）。2026-12-25:
+  //   「第6章は第1章マップ KAGOSHIMA CITY の過去編」（ユーザー指定）。文は私が書いた（未確認）。「月の裏側」の終わり（時環炉がこわれ、四角の手に届かず、二人は昼の玉龍学園へ落ちた）を受ける。
+  //   時の輪が四つに割れて、この町のどこかへ落ちた・四つそろえなければ帰れない、は私の案（マスが 4 つ = ユーザーの答え）。四角が騎士になったわけや、いま無事かどうかは、書いていない
+  //   絵は 2 枚: 時の道（輪が割れるまで）→ お昼のチャイムで白く光って → 紅い月がのぼるまえの、昼の鹿児島（桜島・錦江湾・瓦屋根の町・丘の上の学園）。1 行は 20 字まで
+  var PRO6 = ['#第6章', '#KAGOSHIMA CITY', '#― プロローグ ―', '',
+    '月の裏側で、時の輪が こわれた。', '*一手もどすたびに、ひびが一本。', '*最後の一手で、輪は 四つに割れた。', '',
+    'のばした手は、届かなかった。', '光の中へ、四角は消えていった。', '',
+    '二人は、時のむこうへ落ちていく。', '紅い月が しずみ、', '帝国の旗が ほどけ、', '鉄塔も、水道橋も、消えていく。', '夜が、一枚ずつ めくれていく。', '',
+    '――お昼の、チャイムが聞こえる。', '',
+    '空が、青い。', '海が、光っている。', '町には、昼の風が吹いている。', '',
+    'ここは、紅い月が のぼるまえの、', '二人のよく知る、鹿児島の町。', '',
+    '割れた輪は、四つのかけらになって、', 'この町の どこかへ落ちた。', '四つ そろえなければ、帰れない。', '',
+    '!二人は、もう一度 歩きだす。', '!まだ、なにも失っていない町を。'];
+  var pro6Cr = null, pro6Bg = null, pro6Cl = null, pro6Tn = null, pro6Mk = null, PRO6PAL = { hi: '#ffe9a0', red: '#ffb0a0' }, P6 = { crack: 430, brk: 515, fall: 600, day: 1046 };
+  function p6cr() { if (!pro6Cr || (!pro6Cr.ready && dotFontOK())) pro6Cr = makeCrawl(PRO6, '#fff8ea', PRO6PAL); return pro6Cr; }
+  // 昼の鹿児島（480x270 を 4 倍）
+  function buildPro6Bg() {
+    var c = R.mk(480, 270), x = c.getContext('2d'), i, j, k, y, w, h, s = 61, HZ = 126;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    function r(col, a, b, ww, hh) { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), Math.round(ww), Math.round(hh)); }
+    function disc(col, cx, cy, q) { x.fillStyle = col; for (var yy = -q; yy <= q; yy++) { var ww = Math.round(Math.sqrt(q * q - yy * yy)); x.fillRect(cx - ww, cy + yy, ww * 2 + 1, 1); } }
+    var SKY = ['#2a78cc', '#3a8ad8', '#4c9ce2', '#62aeea', '#7cc0f0', '#98d0f4', '#b4e0f8', '#d0eefa']; for (i = 0; i < 8; i++) { r(SKY[i], 0, i * 16, 480, 16); if (i) for (j = 0; j < 480; j += 2) { r(SKY[i - 1], j + (i % 2), i * 16, 1, 1); r(SKY[i - 1], j * 2, i * 16 + 1, 1, 1); } }
+    // 海（むこう岸ほど明るい）
+    var SEA = ['#a8e2ee', '#7ed0e6', '#5cbede', '#44aad2', '#3496c4', '#2a84b4', '#2272a2']; for (i = 0; i < 7; i++) r(SEA[i], 0, HZ + i * i * 1.3, 480, 60);
+    for (i = 0; i < 260; i++) { y = HZ + 1 + Math.pow(rnd(), 1.4) * 62; r('rgba(255,255,255,' + (0.10 + rnd() * 0.26) + ')', rnd() * 480, y, 2 + rnd() * (y - HZ) * 0.25, 1); }
+    // むこう岸の、うすい山なみ（大隅の山）
+    for (i = 0; i < 480; i++) { h = 8 + 4 * Math.sin(i * 0.02 + 2) + 3 * Math.sin(i * 0.057) + 6 * Math.exp(-Math.pow((i - 250) / 46, 2)); r('#8cbcd8', i, HZ - h, 1, h); if (i % 3 === 0) r('#a4cce2', i, HZ - h, 1, 1); }
+    // 桜島（昼。ふもとは緑、上は茶色の谷すじ）
+    var SH = [[0, 1], [22, 7], [44, 19], [62, 36], [76, 54], [84, 65], [90, 68], [96, 66], [102, 60], [108, 62], [114, 64], [120, 59], [126, 56], [132, 59], [138, 58], [146, 49], [158, 35], [174, 21], [194, 9], [212, 2]];
+    function shima(u) { for (var n = 1; n < SH.length; n++) if (u <= SH[n][0]) { var v = (u - SH[n - 1][0]) / (SH[n][0] - SH[n - 1][0]); return SH[n - 1][1] + (SH[n][1] - SH[n - 1][1]) * v; } return 0; }
+    for (i = 268; i < 480; i++) {
+      var u = i - 268, hh = shima(u) + Math.sin(u * 0.9) * 0.6;
+      if (hh < 1) continue; for (j = 0; j < hh; j++) { var v = j / 66, n = Math.sin(u * 0.55 + j * 0.10 * (u < 92 ? 1 : -1)) + 0.6 * Math.sin(u * 0.23 - j * 0.06), lit = u < 90 || (u > 102 && u < 113) || (u > 126 && u < 133) ? 1 : 0, g0 = j + 5 * Math.sin(u * 0.3) + 4 * Math.sin(u * 0.11), col = g0 < 24 ? (n > 0.5 ? '#6cae62' : n > -0.5 ? '#569a54' : '#448648') : g0 < 36 ? (n > 0.2 ? '#9a9a6a' : '#7e8a5a') : (n > 0.6 ? '#c2a68c' : n > -0.3 ? (lit ? '#a88870' : '#947462') : (lit ? '#8a6a5a' : '#785a50')); r(col, i, HZ - 1 - j, 1, 1); }
+    }
+    r('#e8f4e8', 274, HZ - 1, 190, 1); for (i = 0; i < 34; i++) r(i % 3 ? '#f4f0e4' : '#d88a6a', 290 + rnd() * 160, HZ - 3 - rnd() * 3, 2, 1);      // ふもとの家
+    // フェリー
+    r('rgba(255,255,255,.7)', 196, HZ + 13, 26, 1); r('#f8f6ee', 222, HZ + 9, 20, 3); r('#c8483c', 223, HZ + 12, 18, 1); r('#e8eef2', 226, HZ + 6, 12, 3); r('#5f8fb0', 227, HZ + 7, 10, 1); r('#f08c3c', 231, HZ + 3, 3, 3);
+    // 町（手前ほど大きい、瓦と白壁の屋根のならび。まん中には、木と道）
+    var RF = [['#d0705a', '#b0543e'], ['#5a7898', '#445e7c'], ['#8a94a4', '#6c7686'], ['#c88a5c', '#a86c44'], ['#e8e2d4', '#c4beb0'], ['#6a8a8e', '#506e74']];
+    for (y = 176, k = 0; y < 272; k++) {
+      var sc = 0.5 + (y - 176) / 96 * 1.5, hs = 6 * sc; for (i = -20 + (k % 2) * 7 * sc; i < 490; i += (12 + rnd() * 7) * sc) {
+        w = (9 + rnd() * 5) * sc; var q = RF[(rnd() * 6) | 0], tall = rnd() < 0.10 ? 1.8 + rnd() : 1, bh = hs * tall, by = y + rnd() * 2 * sc; if (rnd() < 0.13) { disc('#3f7f48', Math.round(i + w / 2), Math.round(by - 2 * sc), Math.round(3.4 * sc)); disc('#5a9e54', Math.round(i + w / 2 - sc), Math.round(by - 3 * sc), Math.round(2.2 * sc)); continue; }
+        r('rgba(30,50,80,.30)', i + 1.5 * sc, by - bh * 0.4 + 2, w, bh); r(tall > 1 ? '#eef0ee' : '#f6efe0', i, by - bh, w, bh + 3 * sc); r(tall > 1 ? '#c8d2da' : '#dccfb8', i + w * 0.68, by - bh, w * 0.32, bh + 3 * sc);
+        if (tall > 1) { for (j = 1; j < bh - 1; j += 2.4 * sc) r('#8fb2c8', i + sc, by - bh + j, w - 2 * sc, Math.max(1, sc * 0.9)); }
+        else { r(q[1], i - sc, by - bh - 0.6 * sc, w + 2 * sc, 2.6 * sc); r(q[0], i - 0.4 * sc, by - bh - 2.6 * sc, w + 0.8 * sc, 2.6 * sc); r('rgba(255,255,255,.35)', i, by - bh - 2.6 * sc, w, 0.7 * sc); r('#6a7f94', i + w * 0.2, by - bh * 0.35, 1.6 * sc, 1.8 * sc); }
+      }
+      y += 5.2 * sc;
+    }
+    // 左: 丘の上の学園（時計台・校旗のポール・クスノキ）
+    for (i = 0; i < 176; i++) { h = 64 * Math.cos(i / 176 * PI / 2) + 3 * Math.sin(i * 0.2) + 2 * Math.sin(i * 0.55); for (j = 0; j < h; j += 1) r((i * 7 + j * 13) % 11 < 3 ? '#4c9450' : j > h - 3 ? '#8ac86a' : '#5fa858', i, 200 - h + j, 1, 1); }
+    for (i = 0; i < 40; i++) { var tx = rnd() * 168, ty = 200 - 62 * Math.cos(tx / 176 * PI / 2) + 14 + rnd() * 44; if (ty > 204) continue; disc('#2f6e42', tx | 0, ty | 0, 5); disc('#4a9250', (tx - 1) | 0, (ty - 2) | 0, 3); r('#8ac86a', tx - 2, ty - 4, 2, 1); }
+    r('#cfc6b2', 8, 136, 118, 4); r('#e6decc', 10, 104, 112, 33); r('#f8f2e4', 10, 104, 112, 3); r('#a8543e', 8, 101, 116, 4); r('#c8705a', 8, 100, 116, 2);      // 校舎（れんが色の屋根）
+    for (j = 0; j < 3; j++) for (i = 0; i < 13; i++) { if (i === 6) continue; r('#5c8cac', 14 + i * 8.2, 110 + j * 9, 5, 5); r('#a8d4e8', 14 + i * 8.2, 110 + j * 9, 2, 3); }
+    r('#efe6d4', 56, 74, 20, 63); r('#d4c8b2', 70, 74, 6, 63); r('#a8543e', 54, 71, 24, 4); for (i = 0; i < 9; i++) r(i % 2 ? '#c8705a' : '#b4604a', 56 + i, 70 - i, 20 - i * 2, 1); disc('#ffffff', 65, 84, 6); disc('#e8e0d0', 65, 84, 5); r('#2a2438', 65, 80, 1, 5); r('#8a6a3a', 62, 128, 7, 9);      // 時計は、正午
+    r('#d8dce4', 104, 60, 1, 42); r('#ffd98a', 103, 58, 3, 2);
+    disc('#2f6e42', 18, 132, 9); disc('#3f8548', 14, 128, 7); disc('#5aa054', 13, 125, 4); disc('#2f6e42', 116, 134, 8); disc('#3f8548', 119, 130, 6); disc('#5aa054', 118, 127, 3);
+    return c;
+  }
+  function buildPro6Cloud() {      // 入道雲（白・うす青・影の 3 色のドット）
+    var c = R.mk(240, 90), x = c.getContext('2d'), i, s = 17, P = []; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    for (i = 0; i < 34; i++) { var u = rnd(), a = 1 - Math.abs(u - 0.5) * 1.7; P.push([20 + u * 200, 74 - rnd() * 48 * a, 7 + 14 * a * (0.5 + rnd() * 0.6)]); }
+    [['#9cc4e4', 0, 5], ['#d2e8f6', 0, 2], ['#ffffff', -2, -2]].forEach(function (q, n) { x.fillStyle = q[0]; P.forEach(function (p) { var r = p[2] - n * 1.5; for (var y = -r; y <= r; y++) { var yy = Math.round(p[1] + q[2] + y); if (yy > 80) continue; var w = Math.sqrt(r * r - y * y); x.fillRect(Math.round(p[0] + q[1] - w), yy, Math.round(w * 2), 1); } }); });
+    return c;
+  }
+  function buildPro6Mask() {      // 流れる文字のうしろの、うすい影（文字の板と同じ、上ほど細い形。ふちはぼかす）
+    var c = R.mk(480, 270), x = c.getContext('2d'); for (var y = 30; y < 270; y++) { var sc = (y * 4 - CRAWL.horizon) / (1080 - CRAWL.horizon), w = 200 * sc, a = 0.60 * clamp((y - 30) / 60, 0, 1), g = x.createLinearGradient(240 - w, 0, 240 + w, 0); g.addColorStop(0, 'rgba(8,24,58,0)'); g.addColorStop(0.22, 'rgba(8,24,58,' + a + ')'); g.addColorStop(0.78, 'rgba(8,24,58,' + a + ')'); g.addColorStop(1, 'rgba(8,24,58,0)'); x.fillStyle = g; x.fillRect(0, y, 480, 1); }
+    return c;
+  }
+  // 時の道（480x270 に毎コマ描いて、4 倍に）: 時計の輪 → ひび → 四つに割れて飛ぶ → 二人が落ちていく
+  function drawP6tunnel(g, t) {
+    if (!pro6Tn) pro6Tn = R.mk(480, 270); var x = pro6Tn.getContext('2d'), i, z, a, r, b, cx = 240, cy = 104, k;
+    var gr = x.createRadialGradient(cx, cy, 4, cx, cy, 300); gr.addColorStop(0, '#3a3aa0'); gr.addColorStop(0.25, '#1c1c62'); gr.addColorStop(0.7, '#0a0a30'); gr.addColorStop(1, '#040414'); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = gr; x.fillRect(0, 0, 480, 270);
+    x.globalCompositeOperation = 'lighter'; x.lineCap = 'butt';
+    for (i = 0; i < 80; i++) { a = i * 2.39996; z = (i * 0.37 + t * 0.0055 * (1 + (i % 3) * 0.4)) % 1; r = 12 + Math.pow(z, 2.2) * 320; b = Math.min(0.8, z); x.strokeStyle = i % 5 ? 'rgba(140,196,255,' + b + ')' : 'rgba(255,214,140,' + b + ')'; x.lineWidth = 1 + z; x.beginPath(); x.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8); x.lineTo(cx + Math.cos(a) * r * (1.05 + z * 0.16), cy + Math.sin(a) * r * 0.8 * (1.05 + z * 0.16)); x.stroke(); }
+    for (i = 0; i < 6; i++) { z = ((i / 6 + t * 0.0016) % 1); r = 20 + 330 * z * z; x.globalAlpha = 0.5 * Math.sin(PI * z); x.strokeStyle = i % 2 ? '#6a8cff' : '#c08cff'; x.lineWidth = 1; x.beginPath(); x.ellipse(cx, cy, r, r * 0.8, 0, 0, PI * 2); x.stroke(); for (k = 0; k < 12; k++) { a = k * PI / 6 + (i % 2 ? 1 : -1) * t * 0.004; x.beginPath(); x.moveTo(cx + Math.cos(a) * r * 0.94, cy + Math.sin(a) * r * 0.75); x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8); x.stroke(); } }
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+    // 時の輪
+    var br = clamp((t - P6.brk) / 300, 0, 1), sh = t > P6.crack && t < P6.brk ? Math.sin(t * 1.9) * 1.6 * (t - P6.crack) / 85 : 0, rot = -t * 0.006 - Math.pow(clamp(t / P6.brk, 0, 1), 3) * 3;
+    if (br < 1) for (k = 0; k < 4; k++) {
+      a = rot + k * PI / 2 + PI / 4; var ou = Math.pow(br, 1.5), sz = 46 * (1 + ou * 0.8), fx = cx + sh + Math.cos(a) * (46 + ou * 300), fy = cy + Math.sin(a) * (46 + ou * 210) + ou * 20; x.save(); x.translate(fx, fy); x.rotate(ou * (k % 2 ? 5 : -4)); x.globalAlpha = 1 - Math.pow(br, 4);
+      var ox = -Math.cos(a) * sz, oy = -Math.sin(a) * sz, a0 = rot + k * PI / 2 + 0.02, a1 = a0 + PI / 2 - 0.04;
+      x.lineWidth = 9; x.strokeStyle = '#7a4a1c'; x.beginPath(); x.arc(ox, oy + 1, sz, a0, a1); x.stroke(); x.lineWidth = 7; x.strokeStyle = '#e0a040'; x.beginPath(); x.arc(ox, oy, sz, a0, a1); x.stroke(); x.lineWidth = 2; x.strokeStyle = '#fff0b8'; x.beginPath(); x.arc(ox, oy, sz + 2, a0, a1); x.stroke(); x.strokeStyle = '#8a5420'; x.lineWidth = 1; for (i = 0; i < 4; i++) { b = a0 + (i + 0.5) * (a1 - a0) / 4; x.beginPath(); x.moveTo(ox + Math.cos(b) * (sz - 3), oy + Math.sin(b) * (sz - 3)); x.lineTo(ox + Math.cos(b) * (sz + 3), oy + Math.sin(b) * (sz + 3)); x.stroke(); }
+      x.restore();
+    }
+    if (t < P6.brk) {      // 針と、ひび
+      x.lineCap = 'round'; x.strokeStyle = '#fff6da'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx + sh, cy); x.lineTo(cx + sh + Math.cos(-t * 0.05 - 1.57) * 34, cy + Math.sin(-t * 0.05 - 1.57) * 34); x.stroke(); x.strokeStyle = '#ffd36a'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx + sh, cy); x.lineTo(cx + sh + Math.cos(-t * 0.0042 - 1.57) * 22, cy + Math.sin(-t * 0.0042 - 1.57) * 22); x.stroke();
+      var nk = Math.floor(clamp((t - 200) / (P6.brk - 200), 0, 1) * 9); for (i = 0; i < nk; i++) { a = rot + i * 2.4; x.strokeStyle = i % 2 ? '#ffffff' : '#ff9a8a'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx + sh + Math.cos(a) * 41, cy + Math.sin(a) * 41); x.lineTo(cx + sh + Math.cos(a + 0.09) * 46, cy + Math.sin(a + 0.09) * 46); x.lineTo(cx + sh + Math.cos(a - 0.03) * 51, cy + Math.sin(a - 0.03) * 51); x.stroke(); }
+    }
+    g.imageSmoothingEnabled = false; g.drawImage(pro6Tn, 0, 0, 1920, 1080);
+    // 手をつないで落ちる二人
+    var fa = clamp((t - P6.fall) / 70, 0, 1); if (fa > 0 && R.SPR && R.SPR.kurenai) {
+      var px = 1560 + 26 * Math.sin(t * 0.021), py = 300 + 22 * Math.sin(t * 0.033) + (1 - fa) * -420, sw = 0.16 * Math.sin(t * 0.028); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45 * fa; var hg = g.createRadialGradient(px, py - 60, 8, px, py - 60, 260); hg.addColorStop(0, 'rgba(190,214,255,.9)'); hg.addColorStop(1, 'rgba(120,150,255,0)'); g.fillStyle = hg; g.fillRect(px - 280, py - 340, 560, 560); g.globalCompositeOperation = 'source-over'; g.globalAlpha = fa; g.translate(px, py - 60); g.imageSmoothingEnabled = false;
+      [['aoi', 52, -1, 0.10], ['kurenai', -52, 1, -0.10]].forEach(function (q) { var f = R.frame(q[0], 'jump', 3); if (!f || !f.c) return; g.save(); g.translate(q[1] * Math.cos(sw), q[1] * Math.sin(sw)); g.rotate(sw + q[3] + 0.05 * Math.sin(t * 0.05 + q[1])); g.scale(q[2] * 2.2, 2.2); g.drawImage(f.c, -f.ox, -f.oy + 34); g.restore(); }); g.restore();
+    }
+    if (t >= P6.brk && t < P6.brk + 26) { g.fillStyle = 'rgba(255,246,214,' + 0.85 * (1 - (t - P6.brk) / 26) + ')'; g.fillRect(0, 0, 1920, 1080); }
+  }
+  R.drawPrologue6 = function (g) {
+    var t = G.stateT, i, d = t - P6.day; g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    if (d < 0) { drawP6tunnel(g, t); dim(g, 0.06 + 0.26 * clamp((t - 10) / 110, 0, 1)); if (d > -50) { g.fillStyle = 'rgba(255,253,244,' + Math.pow((d + 50) / 50, 2) + ')'; g.fillRect(0, 0, 1920, 1080); } }
+    else {
+      if (!pro6Bg) { pro6Bg = buildPro6Bg(); pro6Cl = buildPro6Cloud(); pro6Mk = buildPro6Mask(); }
+      g.imageSmoothingEnabled = false; g.drawImage(pro6Bg, 0, 0, 480, 126, 0, 0, 1920, 504);
+      [[60, 60, 1, 0.16], [980, 6, 0.8, 0.11], [1700, 130, 0.62, 0.08], [2300, 20, 1.1, 0.15]].forEach(function (q) { var cx = Math.round(((q[0] + d * q[3] + 1000) % 3000 - 1000) / 4) * 4; g.drawImage(pro6Cl, cx, q[1], 960 * q[2], 360 * q[2]); });
+      if (!pro6Bg.low) { var L = R.mk(480, 270), lx = L.getContext('2d'); lx.drawImage(pro6Bg, 0, 0); var im = lx.getImageData(0, 0, 480, 126), pd = im.data, SK = [[42, 120, 204], [58, 138, 216], [76, 156, 226], [98, 174, 234], [124, 192, 240], [152, 208, 244], [180, 224, 248], [208, 238, 250]]; for (i = 0; i < pd.length; i += 4) for (var q0 = 0; q0 < 8; q0++) if (pd[i] === SK[q0][0] && pd[i + 1] === SK[q0][1] && pd[i + 2] === SK[q0][2]) { pd[i + 3] = 0; break; } lx.putImageData(im, 0, 0); pro6Bg.low = L; }
+      g.drawImage(pro6Bg.low, 0, 0, 1920, 1080);
+      for (i = 0; i < 24; i++) { var s = (d * 0.0018 + i / 24) % 1, rr = Math.round((3 + 11 * s) * (0.8 + 0.2 * Math.sin(i * 7))) * 4, sx = 1572 + 60 * s * s * 4 + 18 * Math.sin(i * 5.3) * s * 2, sy = 268 - 262 * Math.pow(s, 0.8); g.globalAlpha = 0.75 * Math.min(1, s * 8) * (1 - s); g.fillStyle = i % 3 ? '#ffffff' : '#dce8f2'; g.beginPath(); g.arc(Math.round(sx / 4) * 4, Math.round(sy / 4) * 4, rr, 0, PI * 2); g.fill(); }      // 桜島の白い煙
+      g.globalAlpha = 1; for (i = 0; i < 44; i++) { var gl = Math.sin(d * 0.06 + i * 2.7); if (gl > 0.4) { g.globalAlpha = (gl - 0.4) * 1.4; g.fillStyle = '#ffffff'; g.fillRect(Math.round(((i * 263) % 1500 + 380) / 4) * 4, 512 + Math.round(((i * 71) % 190) / 4) * 4, 8 + (i % 4) * 8, 4); } }
+      g.globalAlpha = 1; for (i = 0; i < 26; i++) { var fy = Math.round(Math.sin(i * 0.42 - d * 0.10) * 2 * (i / 26) + i * 0.06); g.fillStyle = '#1c2c66'; g.fillRect(420 + i * 4, 240 + fy * 4, 4, 68); if (i > 7 && i < 18) { var hx = Math.round(Math.sqrt(Math.max(0, 30 - Math.pow(i - 12.5, 2)))); g.fillStyle = '#ffd36a'; g.fillRect(420 + i * 4, 240 + (8 - hx + fy) * 4, 4, hx * 8); if (hx > 2) { g.fillStyle = '#1c2c66'; g.fillRect(420 + i * 4, 240 + (8 - hx + 2 + fy) * 4, 4, (hx - 2) * 8); } if (i === 12 || i === 13 || i === 10 || i === 15) { g.fillStyle = '#ffd36a'; g.fillRect(420 + i * 4, 240 + (6 + fy) * 4, 4, 16); } } }      // 紺の校旗（金の六角と花びら）
+      for (i = 0; i < 7; i++) { var a = d * 0.011 + i * 0.9, bx = 1180 + i * 74 + 60 * Math.cos(a), by = 300 + (i * 53) % 150 + 26 * Math.sin(a * 1.4), f = Math.sin(d * 0.2 + i * 2) * 8, u = i % 3 ? 14 : 20; g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx - u, by - f); g.lineTo(bx, by); g.lineTo(bx + u, by - f); g.stroke(); }
+      g.globalCompositeOperation = 'lighter'; for (i = 0; i < 3; i++) { g.globalAlpha = 0.05 + 0.02 * Math.sin(d * 0.015 + i); g.fillStyle = '#fff6d0'; g.beginPath(); g.moveTo(1180 + i * 170, -20); g.lineTo(1290 + i * 170, -20); g.lineTo(620 + i * 260, 1100); g.lineTo(300 + i * 260, 1100); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = clamp((d - 20) / 90, 0, 1) * clamp((p6cr().end - 60 - t) / 160, 0, 1); g.imageSmoothingEnabled = true; g.drawImage(pro6Mk, 0, 0, 1920, 1080); g.globalAlpha = 1;
+      if (d < 80) { g.fillStyle = 'rgba(255,253,244,' + Math.pow(1 - d / 80, 1.5) + ')'; g.fillRect(0, 0, 1920, 1080); }
+    }
+    g.restore(); drawCrawl(g, p6cr(), t);
+    if (t > 60) blinkText(g, 'ENTER でスキップ', 1700, 1040, 24);
+  };
+  // 音: 時の道のあいだは静かな曲。輪が割れて、お昼のチャイムが鳴ったら、昼の町の曲へ
+  R.prologue6Tick = function () { var t = G.stateT; if (t === 1) R.bgm('moon'); if (t < P6.brk && t > 200 && t % (t < P6.crack ? 60 : 20) === 0) R.snd('tick'); if (t === P6.brk) R.snd('crash'); if (t === P6.day - 60) R.bgm(null); if (t === P6.day) R.snd('chime'); if (t === P6.day + 330) R.bgm('hiru'); };
+  R.prologue6Done = function () { return G.stateT > p6cr().end; };
+
   // ポーズ（いつもの横スクロールの画面）。2026-12-22: 20 行つづきの字を、「動きとボタン」「こつ」「紅と蒼のわざ」の板に分けた（部品は 61_kit.js。書いてあることは前と同じ）
   R.drawPause = function (g) {
     var U = R.UI, so = solo(), dun = !!(G.S && G.S.dun), A, B, y;

@@ -269,6 +269,17 @@
       '90 - 86 - 90 91 90 86|83 - 86 - 83 81 79 -|86 - 81 - 86 88 86 81|79 - 81 - 76 - - -|' +
       '79 81 83 86 83 - 81 79|76 79 81 83 81 - 79 76|81 - 83 - 86 - 88 -|86 - - - - - 74 -')
   };
+  // 第6章（KAGOSHIMA CITY の過去編）のマップとプロローグの曲「昼の町」（2026-12-25、私の解釈）: ヘ長調の、のんびりした曲。編曲は hiruArr()（つまびき・笛ふうの旋律・かるい打ち物・小鳥）。
+  //   終わりの 2 小節は、学校のチャイム（キンコンカンコン。昔からある鐘の節）を、鐘の音で鳴らす。ほかはこの物語のための作曲
+  scores.hiru = {
+    bpm: 102, loop: true,
+    harmony: chords('41,45,48|40,43,48|38,41,45|46,50,53|41,45,48|43,46,50|48,52,55|48,52,55|' +
+      '46,50,53|48,52,55|45,48,52|38,41,45|43,46,50|48,52,55|41,45,48|41,45,48'),
+    melody: rows('69 - 72 - 77 - 76 72|74 - 72 - 67 - - -|65 - 69 - 74 - 72 69|70 - - 69 67 - - -|' +
+      '69 - 72 - 77 - 79 81|79 - 77 - 74 - 70 -|72 - - - 76 - 79 -|77 - - 76 72 - - -|' +
+      '82 - 81 - 77 - 74 -|79 - - 77 76 - 72 -|81 - 79 - 76 - 72 -|77 - - 76 74 - 69 -|' +
+      '70 - 74 - 79 - 77 74|76 - 74 - 72 - - -|69 - 65 - 67 - 60 -|60 - 67 - 69 - 65 -')
+  };
   Object.assign(scores, window.REBELL_SCORES_EXTRA || {});
 
   // 録音の曲を、音の部品ができたときに一度だけデコードしておく。
@@ -862,6 +873,33 @@
     if (bar % 4 === 3 && beat >= 12 && beat % 2 === 0) { tone(g, t, 0.07, 220 + (beat - 12) * 30, 0.08, 'triangle', 170, 1800); hiss(g, t, 0.05, 0.06, 2200, 'bandpass', 1300); }
   }
 
+  // 鐘の音（学校のチャイム）。n = 音の高さ、d = 長さ
+  function bellAt(g, t, n, d, v) { [[1, 1], [2, 0.42], [2.76, 0.20], [5.4, 0.08]].forEach((q, i) => voice(g, t, d / (1 + i * 0.7), { freq: hz(n) * q[0], wave: 'sine', vol: v * q[1], attack: 0.003, hold: 0.05, cut: 9000 })); }
+  // 昼の町の曲（scores.hiru）の編曲
+  function hiruArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
+    const k = beat / 2, root = chord[0], bell = bar >= 14;
+    if (beat === 0) chord.forEach((n, i) => voice(g, t, barTime * 1.02, { freq: hz(n + 12), wave: 'triangle', vol: 0.026, attack: 0.22, hold: 0.8, cut: b ? 1800 : 1200, detune: (i - 1) * 5 }));
+    if (beat % 2 === 0) voice(g, t, eighth * 1.7, { freq: hz(chord[[0, 1, 2, 1, 0, 2, 1, 2][k]] + (b && k > 3 ? 36 : 24)), wave: 'triangle', vol: bell ? 0.03 : 0.045, attack: 0.003, hold: 0.06, cut: 3600, cutTo: 900 });
+    if (beat === 0 || beat === 8 || (b && beat === 14)) voice(g, t, eighth * (beat === 14 ? 0.9 : 2.8), { freq: hz(root + (beat === 14 ? 7 : 0)), wave: 'triangle', vol: 0.15, attack: 0.006, hold: 0.2, cut: 900, cutTo: 300 });
+    if (beat % 2 === 0 && melody[k] !== null) {
+      if (bell) bellAt(g, t, melody[k] + 12, 2.4, 0.075);
+      else {
+        let len = 1; while (k + len < 8 && melody[k + len] === null) len++;
+        const f = hz(melody[k]), d = eighth * len * 0.96;
+        voice(g, t, d, { freq: f, wave: 'triangle', vol: 0.078, attack: 0.03, hold: 0.85, cut: 4200, cutTo: 2600, detune: 3 });
+        voice(g, t, d, { freq: f * 2, wave: 'sine', vol: 0.016, attack: 0.05, hold: 0.8, cut: 6000 });
+        voice(g, t, Math.min(0.12, d), { noise: true, filter: 'bandpass', cut: Math.min(8000, f * 2.5), q: 3, vol: 0.012, attack: 0.02 });
+        if (b) voice(g, t, d, { freq: hz(melody[k] - 12), wave: 'triangle', vol: 0.026, attack: 0.02, hold: 0.7, cut: 1800 });
+      }
+    }
+    if (bell) return;
+    if (beat % 4 === 2) hiss(g, t, 0.05, 0.020, 6500, 'highpass', 8000);      // かるく振る音
+    if (b && beat % 2 === 1) hiss(g, t, 0.025, 0.008, 8000);
+    if (beat === 0 || beat === 8) tone(g, t, 0.14, 118, 0.13, 'triangle', 52, 700);
+    if (beat === 4 || beat === 12) { tone(g, t, 0.05, 620, 0.035, 'triangle', 520, 2600); hiss(g, t, 0.04, 0.030, 2600, 'bandpass', 1800); }
+    if (bar % 4 === 3 && (beat === 9 || beat === 10 || beat === 12)) tone(g, t, 0.07, 3100 + (beat % 3) * 260, 0.012, 'sine', 3900, 9000);      // 小鳥
+  }
+
   // 佐多岬の曲（scores.misaki）の編曲: 篠笛ふうの旋律（しゃくりと息の音）・つまびき・太鼓（ドン・ツ）・鉦（チャンチキ）・低い持続音
   function misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t) {
     const k = beat / 2, root = chord[0];
@@ -896,7 +934,7 @@
   // 曲そのものは変えず、同じ拍に音を足すだけなので、切り替わっても曲は途切れない
   let heat = 0;
   function overdrive(g, bar, beat, chord, melody, eighth, t) {
-    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'misaki' || g.name === 'seiryu' || g.name === 'nagisa' || g.name === 'kanoya' || g.name === 'kanoya_f' || g.name === 'uchinoura' || g.name === 'uchinoura_f' || g.name === 'uchinoura_last') return;
+    if (!heat || g.name === 'title' || g.name === 'moon' || g.name === 'eclipse' || g.name === 'gameover' || g.name === 'uta' || g.name === 'uta_kyu' || g.name === 'uta_jo' || g.name === 'kamiyo' || g.name === 'kamiyo_ikusa' || g.name === 'wakare' || g.name === 'shoku' || g.name === 'hiru' || g.name === 'misaki' || g.name === 'seiryu' || g.name === 'nagisa' || g.name === 'kanoya' || g.name === 'kanoya_f' || g.name === 'uchinoura' || g.name === 'uchinoura_f' || g.name === 'uchinoura_last') return;
     const up = [0, 1, 2, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0][beat], oct = beat % 8 >= 4 ? 36 : 24;
     voice(g, t, eighth * 0.55, { freq: hz(chord[up] + oct), wave: 'triangle', vol: heat > 1 ? 0.06 : 0.048, attack: 0.002, hold: 0.08, cut: 7000, cutTo: 2400 });
     if (beat % 2 === 1) hiss(g, t, 0.03, 0.04, 8000);
@@ -918,6 +956,7 @@
     const name = g.name, melody = g.score.melody[bar];
     overdrive(g, bar, beat, chord, melody, eighth, t);
     if (g.score.file) return;     // 録音の曲: 音は startFile() が流す（ここでは重ね音だけ）
+    if (name === 'hiru') { hiruArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第6章のマップ
     if (name === 'misaki') { misakiArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第1話 佐多岬
     if (name === 'nagisa') { nagisaArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第3話 垂水
     if (name === 'seiryu') { seiryuArr(g, bar, beat, b, chord, melody, eighth, barTime, t); return; }      // 第5章 第2話 雄川の滝
@@ -1189,6 +1228,10 @@
     const run = (notes, spacing, d = 0.14, wave = 'square', v = 0.17) =>
       notes.forEach((m, i) => p(hz(m), hz(m), d, v, wave, i * spacing));
     switch (name) {
+      case 'chime':      // お昼のチャイム（第6章のプロローグ。2026-12-25）
+        [69, 65, 67, 60, null, 60, 67, 69, 65].forEach((m, i) => { if (m !== null) bellAt(fx, t + i * 0.56, m + 12, 2.6, 0.13); }); break;
+      case 'tick':      // 時計の針（第6章の、時の巻きもどし）
+        p(2300, 1500, 0.035, 0.07, 'square'); n(0.02, 0.05, 5200); break;
       case 'select':
         run([76, 83], 0.055, 0.1); break;
       case 'start':
@@ -1467,7 +1510,7 @@
 
   const effects = new Set([
     'shutter', 'guard', 'wave', 'rankup', 'combo10', 'finish',
-    'select', 'start', 'jump', 'djump', 'land', 'dash',
+    'select', 'start', 'jump', 'djump', 'land', 'dash', 'chime', 'tick',
     'slash_red1', 'slash_red2', 'slash_red3', 'slash_blue1', 'slash_blue2', 'slash_blue3',
     'hit', 'hit_heavy', 'special_red', 'special_blue', 'switch', 'cross',
     'hurt', 'enemy_shot', 'enemy_die', 'explosion', 'pickup', 'potion',

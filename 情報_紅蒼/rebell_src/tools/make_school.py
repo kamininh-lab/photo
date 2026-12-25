@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+"""第6章 第1話（玉龍学園）「奪われた光」の school_light.html を作る（index.html のとなり）。
+
+  rebell_src/school/src/ の page.html に、JS の断片と、詰めた 3D モデル 3 つ（school/data/ の kurenai.kvz・aoi.kvz・shikaku.kvz）を入れて、1 つの HTML にする。
+  つなぐ順番は school/src/build.py の parts。ここでは、それを呼んで、できた物を確かめてから置く（だめなら、前の school_light.html は、そのまま残る）。
+  絵の模様・曲・効果音は、ページの中で計算して作るので、画像や音のファイルは無い。
+
+  会話の顔（src/t_face.js）は school/mk_face2d.py が作る。会話の文で新しい顔を使ったら、先にそちらを走らせる:  python rebell_src/school/mk_face2d.py rebell_src
+  .kvz は、3D モデル（GLB）から、このステージで使う動きだけを取り出して gzip にした物（作る道具は rebell_src/dev/school/。公開しない）。
+
+使い方:  python rebell_src/tools/make_school.py [書き出し先]
+"""
+import gzip, io, os, re, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'school'))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'school_light.html')
+LIMIT = 16 * 1024 * 1024
+
+
+def read(*p):
+    with io.open(os.path.join(SRC, *p), 'r', encoding='utf-8', newline='') as f:
+        return f.read().replace('\r\n', '\n')
+
+
+def main():
+    # モデルが、とちゅうで切れていないか
+    for n, least in (('kurenai', 4), ('aoi', 4), ('shikaku', 2)):
+        with open(os.path.join(SRC, 'data', n + '.kvz'), 'rb') as f: b = f.read()
+        if len(gzip.decompress(b)) < least << 20: sys.exit('モデルが小さすぎます: ' + n)
+    # 会話の顔が足りるか（台詞は ['K', 'smile', …] の形。K = 紅・A = 蒼・S と B = 昔の四角）
+    face = read('src', 't_face.js'); lack = set()
+    for name in sorted(n for n in os.listdir(os.path.join(SRC, 'src')) if n.startswith('k_') or n in ('f_game.js', 'h_words.js', 'm_boy.js')):
+        for w, f in re.findall(r"\['([KABS])', '(\w+)'", read('src', name)):
+            key = {'B': 'S'}.get(w, w) + '_' + f
+            if '  %s: ' % key not in face: lack.add(key)
+    if lack: sys.exit('会話の顔が足りません。school/mk_face2d.py を先に: ' + ', '.join(sorted(lack)))
+    fd, tmp = tempfile.mkstemp(suffix='.html'); os.close(fd)
+    try:
+        r = subprocess.run([sys.executable, os.path.join(SRC, 'src', 'build.py'), tmp], capture_output=True)
+        if r.returncode: sys.exit('組み立てに失敗しました:\n' + r.stderr.decode('utf-8', 'replace'))
+        with open(tmp, 'rb') as f: out = f.read()
+    finally:
+        os.remove(tmp)
+    if b'\r' in out: sys.exit('CR が入っています')
+    if b'/*__JS__*/' in out: sys.exit('置きかえる印が残っています')
+    if len(out) > LIMIT: sys.exit('school_light.html が %d MB をこえました' % (LIMIT >> 20))
+    if len(out) < 8 << 20: sys.exit('school_light.html が小さすぎます（モデルが入っていない）')
+    with open(OUT, 'wb') as f: f.write(out)
+    print('wrote', OUT, len(out) // 1024, 'KB')
+
+
+if __name__ == '__main__':
+    main()

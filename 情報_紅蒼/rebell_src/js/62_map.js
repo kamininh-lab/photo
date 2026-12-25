@@ -4,6 +4,8 @@
 //   第2章 IBUSUKI・TANIYAMA  … 指宿・谷山方面（下絵は 09_map2_art.js。make_world_map2.py が描く）。全 6 話（第1話 谷山・第2話 平川動物公園・第3話 喜入・第4話 指宿・第5話 開聞岳・第6話 池田湖）で、ぜんぶ遊べる。第6話のあとに外伝「黒き騎士の離反」が自動で始まり、そのあと第3章へ（2026-12-03）
 //   第4章 YORON ISLAND      … 与論島（下絵は 09_map4_art.js。make_world_map4.py が描く）。マスは 5 つ（与論港・茶花・与論城跡・赤崎鍾乳洞・百合ヶ浜）。ステージはまだ無く、どのマスも「準備中」の下見（2026-12-05）。「第3章 完」のあと、ここへ進む
 //   第5章 OSUMI PENINSULA   … 大隅半島（下絵は 09_map5_art.js。make_world_map5.py が描く）。マスは 6 つ（佐多岬・雄川の滝・垂水・鹿屋・内之浦・志布志）。2026-12-13 は、どのマスも「準備中」の下見。2026-12-16 に第1話（佐多岬、87_sata.js）ができ、順番に開く方式に。第4章の外伝のマスの先から、ここへ進む
+//   第6章 KAGOSHIMA CITY     … 第1章の地図の、過去編（下絵は 09_map6_art.js。make_world_map6.py が描く。動く物と時の巻きもどしは 62_map6.js）。マスは 4 つ（玉龍学園・空・城山・甲突川 = 第1章の道を逆に）。
+//                              第1話（玉龍学園）から順番に開く。第5章の外伝「月の裏側」をクリアすると、第5章の外伝のマスの先から、ここへ来る（2026-12-25）
 // 画面は 1920x1080 の仮想座標（HUD と同じ。下絵の 1 ドット = 2）。
 //   ← → （↑ ↓ でも）… となりのステージのマスへ、道のりに沿って走る（行けるのは、クリアしたステージと、その次まで）
 //   決定            … いまいるマスのステージを始める（ステージの前の会話から）
@@ -214,7 +216,35 @@
       //   マスの場所: ↑ で入るので、垂水から上（北西）へ。垂水に立つ二人の絵に隠れず、二人が立っても頭と矢印が画面に収まる高さ（y が 185 より下）にする
       //   垂水の名前（INFO[2]）は、このマスの真下に来て紛らわしかったので、少し下へずらした（dx -96, dy 14 → dx -88, dy 50）
       SIDE: { from: 2, path: [[226, 118], [221, 104], [208, 95], [190, 92], [170, 94]], stage: 28, forkAt: [960, 110], info: { name: '桜島桟橋', dx: -106, dy: 14, badge: -1, desc: ['桜島をのぞむ、海の上の木の桟橋。', '夜になると、灯ろうに火がともる。'] } },
+      EXIT: [[770, 168], [840, 150], [980, 128]],      // 外伝のマスから先、画面の右の外へ（第6章から戻ってくるとき、ここを歩いて外伝のマスに着く。2026-12-25）
       box: [1324, 30, 560], hint: [1856, 190, 'right'], info: [1060, 838, 820, 218], grad: [300, 1000, 1300, 200], newAt: [960, 580]
+    },
+    {
+      // 第6章（2026-12-25 の要望「第6章のマップを作りこみ、第6章は第1章マップKAGOSHIMACITYの過去編ということで作成してください」）: 紅い月がのぼるまえの、鹿児島市。
+      //   マスは、第1章の道を逆にたどる 4 つ = 玉龍学園 → 空 → 城山 → 甲突川（ユーザーの答え、同日）。飛空艇も鉄塔も水道橋も、まだ無いころ。名前と説明の文は、私が書いた。
+      //   第1話 = 玉龍学園（STAGES[33]。90_m_w_school.js。別のページ school_light.html）。ほかの 3 つは、ステージができるまで「準備中」。
+      //   下絵は、第1章と同じ地形（make_world_map6.py）。day = 昼の地図（明るい絵の上でも読めるように、線と字の色を変える）、live = 動く物を描く係（62_map6.js の R.Map6）、
+      //   fall = 道の入口から最初のマスまでは、歩かずに空から落ちてくる、need = 前の章の、物語の最後のマスのほかに、クリアしていないと来られないステージ（月の裏側。二人は、そこで過去へ飛ばされるので）
+      //   マスは、目印の絵（校舎・展望所・石の橋）を隠さないよう、少しずらして置く
+      no: '第6章', name: 'KAGOSHIMA CITY', art: 'REBELL_MAP6', free: false, day: true, live: 'Map6', fall: true, need: 30, bgm: 'hiru', tag: '―― 紅い月が のぼるまえ ――',
+      PATH: [[566, -10], [560, 40], [548, 90], [530, 132], [508, 160], [484, 178], [450, 177], [418, 168], [390, 152], [366, 134], [342, 120], [352, 146], [355, 178], [352, 212], [344, 244], [332, 270], [316, 288],
+        [294, 301], [264, 314], [236, 332], [214, 352]],
+      NODE: [5, 10, 16, 20], stages: [33, null, null, null],
+      INFO: [
+        { name: '玉龍学園', dx: -118, dy: 16, title: '玉龍学園', sub: 'GYOKURYU ACADEMY  -  BEFORE THE RED MOON', desc: ['結界も、紅い月も、まだない。', 'お昼のチャイムが鳴る、あの日の学園。'] },
+        { name: '空', dx: -62, dy: 18, title: '空', sub: 'THE SKY  -  NO AIRSHIPS YET', desc: ['飛空艇の航路も、まだない空。', '白い雲と、トンビだけが通っていく。'] },
+        { name: '城山', dx: 88, dy: 16, title: '城山', sub: 'SHIROYAMA  -  OBSERVATORY', desc: ['鉄塔が建つまえの、緑の丘。', '展望所から、桜島と町が見わたせる。'] },
+        { name: '甲突川', dx: -104, dy: 16, title: '甲突川', sub: 'KOTSUKI RIVER', desc: ['水道橋が空をまたぐまえの、静かな川。', '古い石の橋を、人がゆっくり渡っていく。'] }
+      ],
+      PLACES: [
+        ['桜島', 1650, 690, 40, '#ffffff', 'SAKURAJIMA'],
+        ['錦江湾', 1380, 640, 32, '#e4fbff', 'KINKO BAY'],
+        ['天文館', 822, 716, 24, '#ffffff'],
+        ['鹿児島中央駅', 470, 920, 22, '#ffffff'],
+        ['鹿児島駅', 1060, 424, 22, '#ffffff'],
+        ['稲荷川', 1160, 366, 20, '#e4fbff']
+      ],
+      box: [36, 30, 560], hint: [64, 190, 'left'], info: [1060, 838, 820, 218], grad: [960, 340, 420, 700], newAt: [960, 640]
     }
   ];
   CH.forEach(function (C) {
@@ -287,6 +317,7 @@
     if (ch === 2 && k < 0 && R.gaidenStart && R.gaidenStart()) return true;
     if (ch === 3 && k < 0 && R.gaiden2Start && R.gaiden2Start()) return true;      // 第3章から第4章へ移るとき: まだ遊んでいなければ、先に外伝「このみ姫の脱出」（79_hime_escape.js。クリアすると 90_main.js がここへ戻す）      // 第2章から第3章へ移るとき: まだ遊んでいなければ、先に外伝（黒瀬の昔の話。クリアすると 90_main.js がここへ戻す）
     if (ch === 4 && k < 0 && !G.pro5Seen && R.drawPrologue5) { G.pro5Seen = true; G.state = 'prologue5'; G.stateT = 0; R.bgm('title'); return true; }      // 第5章のマップへ初めて入るとき: 先にプロローグ（60_hud.js の PRO5。終わると 90_main.js がここへ戻す。2026-12-13）
+    if (ch === 5 && k < 0 && !G.pro6Seen && R.drawPrologue6) { G.pro6Seen = true; G.rew6 = true; G.state = 'prologue6'; G.stateT = 0; R.bgm(null); return true; }      // 第6章のマップへ初めて入るとき（60_hud.js の PRO6。2026-12-25）
     if (ch === 2 && k < 0 && !G.pro3Seen && R.drawPrologue3) { G.pro3Seen = true; G.state = 'prologue3'; G.stateT = 0; R.bgm('title'); return true; }      // 第3章のマップへ初めて入るとき: 先にプロローグ（60_hud.js。終わると 90_main.js がここへ戻す）
     var u = unl(C, ch); if (!G.mapSeen) G.mapSeen = {};
     if (k > u) k = u;      // まだ開いていないマスにはいない（前の、どこでも行けた版のセーブから来たとき）
@@ -295,9 +326,11 @@
       if (sideFrom(C, k)) { m.fork = true; m.wait = 70; m.newT = 200; }      // 分かれ道（次のマスと枝道が同時に開く。2026-12-22）: 自動では走らず、どちらへ行くかを選ばせる
       else { m.to = k + 1; m.wait = 70; m.newT = 200; }
     }
+    if (cleared && k === 0 && C.live && m.wait > 0) { m.colorNew = m.wait = 210; m.newT = 340; }      // 第6章: 学園をはじめてクリアして帰ってきた。学園の色がもどるのを見てから、次のマスへ（62_map6.js の colorK）
+    if (C.live && k < 0) { m.rewT = m.rew = G.rew6 ? 340 : 90; G.rew6 = false; }      // 第6章へ入るとき: 第1章の夜の地図が、時計の針といっしょに巻きもどる（はじめては長く、2 回めからは短く）
     if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
     G.mapSeen[ch] = u;
-    G.state = 'map'; G.stateT = 0; R.bgm('title');
+    G.state = 'map'; G.stateT = 0; R.bgm(m.rew > 0 ? null : C.bgm || 'title');
     return true;
   };
   R.openMapPreview = function (ch) { return R.openMapCh(ch, -1); };
@@ -323,7 +356,7 @@
     G.gaiFrom = null; R.snd('start'); R.startStage(i, false); return true;      // G.map は第3章の古仁屋のまま（途中でやめても、古仁屋から続く）
   };
   // 次の章のマップへ進めるか（第2章からあと。いまの章の最後のマスのステージをクリアしていること）
-  function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.LAST]; /* 物語の最後のマス（外伝のマスではない） */ return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v]); }
+  function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.LAST]; /* 物語の最後のマス（外伝のマスではない） */ return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v] && (!D.need || G.ranks[D.need])); }      // D.need = 第6章: 外伝「月の裏側」も（2026-12-25）
   R.mapNextOpen = nextOpen;
   R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].LAST); };      // 物語の最後のマスか（外伝のマスの手前）
   R.mapGai = function (ch) { return CH[ch] ? CH[ch].GI : null; };      // 外伝のマスの番号
@@ -349,7 +382,8 @@
     var m = G.map, I = R.input; if (!m) { R.openMap(0, false); return; }
     var C = CH[m.ch || 0], free = !!C.free, max = unl(C, m.ch || 0);
     if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null && !m.sideMove) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
-    m.t++; if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
+    m.t++; if (m.rew > 0) { m.tap = null; m.rew--; if (R.Map6) R.Map6.rewTick(m, C); if (ok && m.t > 24 && m.rew > 24) { m.rewT = 90; m.rew = 24; } return; }      // 第6章: 時の巻きもどし（決定で、終わりへ）
+    if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
     var tap = m.tap, tp = null; m.tap = null; if (tap) ok = false;      // さわった所で決める（下）
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
     var Sn = sideNow(C, m), Sf = sideFrom(C, m.at);      // いま乗っている枝道・いまのマスから出る枝道（どちらも、無ければ null）
@@ -419,9 +453,9 @@
   };
 
   function diamond(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }
-  function hero(g, who, x, y, face, run, ph, t) {
+  function hero(g, who, x, y, face, run, ph, t, air) {
     if (!R.SPR || !R.SPR[who]) return;
-    var f = run ? R.frame(who, 'run', Math.floor(ph / 4) % R.SPR[who].run.length) : R.frame(who, 'idle', 0);
+    var f = air && R.SPR[who].jump ? R.frame(who, 'jump', 3) : run ? R.frame(who, 'run', Math.floor(ph / 4) % R.SPR[who].run.length) : R.frame(who, 'idle', 0);
     if (!f || !f.c) return;
     if (!run) y += Math.round(Math.sin(t * 0.08 + (who === 'aoi' ? 1.6 : 0)) * 1.5);
     g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(face * 1.5, 1.5); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
@@ -430,7 +464,7 @@
 
   R.drawMap = function (g) {
     var m = G.map; if (!m) return;
-    var C = CH[m.ch || 0], free = !!C.free, ND = C.ND, INFO = C.INFO, img = C.img;
+    var C = CH[m.ch || 0], day = !!C.day, LV = C.live ? R[C.live] : null, ink = day ? '#12304e' : '#0a0624', free = !!C.free, ND = C.ND, INFO = C.INFO, img = C.img;
     var uk = unl(C, m.ch || 0), t = m.t, k, p, lit = ND[Math.min(uk, ND.length - 1)], q, moving = m.to !== null || !!m.sideMove;
     var SO = sidesOf(C), Sn = sideNow(C, m), Sf = sideFrom(C, m.at);      // 開いている枝道（寄り道）の並び・二人が乗っている枝道・いまのマスから出る枝道
     function ring(pt, col, u) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, 1 - u * 1.6); g.lineWidth = 6; g.strokeStyle = col; diamond(g, pt[0], pt[1], 40 + u * 240); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -443,17 +477,18 @@
       g.fillStyle = '#06142c'; g.fillRect(0, 0, 1920, 1080);
       g.translate(960 + (zc[0] - 960) * (1 - zu), 640 + (zc[1] - 640) * (1 - zu)); g.scale(zz, zz); g.translate(-zc[0], -zc[1]);
     }
-    if (img && img.complete && img.naturalWidth) g.drawImage(img, 0, 0, 1920, 1080); else { g.fillStyle = '#140a30'; g.fillRect(0, 0, 1920, 1080); }
+    if (img && img.complete && img.naturalWidth) g.drawImage(img, 0, 0, 1920, 1080); else { g.fillStyle = day ? '#3f8fb4' : '#140a30'; g.fillRect(0, 0, 1920, 1080); }
+    if (LV) LV.under(g, m, C);      // 動く物（第6章。62_map6.js）
     for (k = 0; k < C.PLACES.length; k++) {      // 地名（道のりやマスの下になるよう、先に描く）
       p = C.PLACES[k]; g.globalAlpha = 0.92;
-      T(g, p[0], p[1], p[2], p[3], p[4], 'center', U.font, '#0a0624', 6);
-      if (p[5]) T(g, p[5], p[1], p[2] + 25, 20, p[4], 'center', U.font, '#0a0624', 4);      // 英字の名前も、20 より小さくしない（2026-12-22）
+      T(g, p[0], p[1], p[2], p[3], p[4], 'center', U.font, ink, 6);
+      if (p[5]) T(g, p[5], p[1], p[2] + 25, 20, p[4], 'center', U.font, ink, 4);      // 英字の名前も、20 より小さくしない（2026-12-22）
       g.globalAlpha = 1;
     }
     // 道のり: 開いているところまでは光る線、その先は暗い点線
     g.lineCap = 'round'; g.lineJoin = 'round';
     function trace(d0, d1) { g.beginPath(); for (var d = d0; d <= d1 + 0.01; d += 6) { q = at(C, Math.min(d, d1)); if (d === d0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); } q = at(C, d1); g.lineTo(q[0], q[1]); }
-    g.setLineDash([10, 16]); g.lineWidth = 5; g.strokeStyle = 'rgba(190,180,230,.35)'; trace(lit, ND[ND.length - 1]); g.stroke(); g.setLineDash([]);
+    g.setLineDash([10, 16]); g.lineWidth = 5; g.strokeStyle = day ? 'rgba(28,24,72,.62)' : 'rgba(190,180,230,.35)'; trace(lit, ND[ND.length - 1]); g.stroke(); g.setLineDash([]);
     g.globalCompositeOperation = 'lighter';
     g.lineWidth = 22; g.strokeStyle = 'rgba(255,79,176,.16)'; trace(0, lit); g.stroke();
     g.globalCompositeOperation = 'source-over';
@@ -505,9 +540,15 @@
     // 紅と蒼（蒼が少し後ろをついていく）
     var pk = Sn ? atSide(Sn, m.sd) : at(C, m.d), pa = Sn ? atSide(Sn, m.sd - 26 * (m.sideMove || 0)) : at(C, m.d - (moving ? 26 : 0));
     if (!moving) pa = [pk[0] - 46, pk[1] + 6];
-    g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1;
-    hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t);
-    hero(g, 'kurenai', pk[0], pk[1] - 30, moving ? m.face : 1, moving, m.moveT, t);
+    var falling = !!C.fall && m.to !== null && !m.sideMove && m.d < ND[0] - 0.5;      // 第6章: 空から落ちてくる（前の章へもどるときは、空へのぼっていく）
+    if (falling) {
+      pa = at(C, m.d - 40 * (m.to < 0 ? -1 : 1)); g.globalCompositeOperation = 'lighter';
+      for (k = 0; k < 16; k++) { var fq = at(C, m.d - (8 + k * 9) * (m.to < 0 ? -1 : 1)); g.globalAlpha = 0.34 * (1 - k / 16); g.fillStyle = k % 2 ? '#ff9ab8' : '#a8dcff'; g.beginPath(); g.arc(fq[0] + Math.sin(k * 2.4 + t * 0.3) * 9, fq[1] - 60, 15 - k * 0.7, 0, PI * 2); g.fill(); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    if (!falling) { g.globalAlpha = 0.35; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(pk[0], pk[1] - 30, 26, 6, 0, 0, PI * 2); g.fill(); g.globalAlpha = 1; }
+    hero(g, 'aoi', pa[0], pa[1] - 30, moving ? m.face : 1, moving, m.moveT + 6, t, falling);
+    hero(g, 'kurenai', pk[0], pk[1] - 30, moving ? m.face : 1, moving, m.moveT, t, falling);
     if (R.Honoka) R.Honoka.drawMap(g, m.ch || 0, pk, at(C, m.d + 34 * (m.to !== null && goalD(C, m) < m.d ? -1 : 1)), moving, moving ? m.face : 1, t);      // 第3章の案内役（39_honoka.js）。歩くときは二人の少し前
     if (G.state === 'maptalk') { g.restore(); return; }      // 地図の上の会話（ほのかとの出会い）: 題や説明の枠は出さない
     if (!moving && m.wait <= 0) {      // いまいるマスの上で、はずむ矢印
@@ -515,12 +556,14 @@
       g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(pk[0] - 16, ay - 20); g.lineTo(pk[0] + 16, ay - 20); g.lineTo(pk[0], ay); g.closePath(); g.fill();
       g.lineWidth = 4; g.strokeStyle = m.side ? SIDEC : ready(m.at) ? PINK : '#7af3ff'; g.stroke();
     }
+    if (LV && m.rew > 0) { LV.over(g, m); if (t < 24) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 24) + ')'; g.fillRect(0, 0, 1920, 1080); } g.restore(); return; }      // 第6章: 時の巻きもどし（題や説明の枠は、まだ出さない）
+    if (LV) LV.ring(g, m, C);      // 第6章: 時の輪（四つのかけら）
     // 題（第1章は左上、第2章は右上。道とマスにかからない場所と幅）
     var bx = C.box[0], by = C.box[1];
     panel(g, bx, by, C.box[2], 118, 16, 'rgba(14,8,40,.82)', '#c9b8ff', 4);
     T(g, C.no, bx + 28, by + 54, 40, GOLD, 'left', U.font, '#120a30', 6);
     T(g, C.name, bx + 164, by + 54, 40, '#ffffff', 'left', U.font, '#120a30', 6);
-    T(g, 'REBELL ― 紅蒼交錯', bx + 30, by + 96, 26, '#ffb8e6', 'left', U.font, '#120a30', 5);
+    T(g, C.tag || 'REBELL ― 紅蒼交錯', bx + 30, by + 96, 26, C.tag ? '#ffe9b0' : '#ffb8e6', 'left', U.font, '#120a30', 5);
     // 操作の案内（題の枠の下。キー・指・パッドの、いま使っているほうの名前で出る。61_kit.js の U.keys と同じ見た目）
     var ci = m.ch || 0, KR = [['マスを移動', '← →', 'マスをさわる', '← →', '#e8e0ff']];
     if (ci >= 1) KR.push(['タイトルへ', 'Esc', 'Ⅱ', 'START', '#e8e0ff']);
