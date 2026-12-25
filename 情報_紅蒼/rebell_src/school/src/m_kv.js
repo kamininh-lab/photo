@@ -94,7 +94,7 @@
     '  c *= uAmb; c = mix(c, uHot.rgb, uHot.a); o = vec4(hdr(c, 0.90) * uWl * (1.0 + uWp.y * ws * smoothstep(-0.05, 0.30, nl)), 1.0); }'].join('\n');
   var LVS = HEAD + SKIN + 'uniform vec4 uLn; uniform vec3 uCam; uniform float uFlipY; flat out vec3 vC;\nvoid main(){ mat4 m = model(); vec3 n = normalize(mat3(m) * aNor); vec3 b = (m * vec4(aPos, 1.0)).xyz; float d = uLn.w > 0.0 ? uLn.w : distance(b, uCam); float w = clamp(uLn.x * d, uLn.y, uLn.z) * aCol.a * 2.0; vec3 p = b + n * (w - 0.0011 * aCol.a * 2.0); p.y *= uFlipY; vC = aCol.rgb; gl_Position = uVP * vec4(p, 1.0); }';
   var LFS = HEAD + BY + 'flat in vec3 vC; out vec4 o; uniform float uFade, uExp, uDi, uSt; uniform vec3 uWl; void main(){ if (uDi < 0.99 && uDi < by4(gl_FragCoord.xy)) discard; vec3 y = max(mix(vec3(dot(vC, vec3(0.299, 0.587, 0.114))), vC, uSt), 0.0); y *= y; vec3 A = 2.51 - 2.43 * y, B = 0.03 - 0.59 * y; o = vec4((sqrt(B * B + 0.56 * y * A) - B) / (2.0 * A) * uWl, 1.0); }';
-  var DVS = HEAD + SKIN + 'void main(){ gl_Position = uVP * model() * vec4(aPos, 1.0); }';
+  var DVS = HEAD + SKIN + 'void main(){ gl_Position = aUV.y > 1.5 ? vec4(2.0, 2.0, 2.0, 1.0) : uVP * model() * vec4(aPos, 1.0); }';      // 模様の縦の位置が 1.5 より先 = 影を落とさない印
   var DFS = HEAD + 'out vec4 o; void main(){ o = vec4(1.0); }';
 
   KV.create = function (canvas, opt) {

@@ -458,7 +458,9 @@ float lin(float z){ return uProj.x * uProj.y / (uProj.y - z * (uProj.y - uProj.x
 void main(){
   vec2 uv = vP * 0.5 + 0.5;
   vec4 c4 = texture(uScene, uv); vec3 c = c4.rgb; float r0 = texture(uDepth, uv).r, hero = heroA(uv);      // hero = 紅と蒼（自分の線・影・なめらかなふちを持つので、ここでは足さない）
-  if(uQ.w > 0.5 && hero < 0.99){
+  // hn = となりの画素まで見て、紅・蒼・四角がいるか。ふちは、人物の側で、もうなめらかにしてある
+  vec2 ox = vec2(uPx.x, 0.0), oy = vec2(0.0, uPx.y); float hn = uHeroOn > 0.5 ? max(hero, max(max(heroA(uv - ox), heroA(uv + ox)), max(heroA(uv + oy), heroA(uv - oy)))) : 0.0;
+  if(uQ.w > 0.5 && (uHeroOn > 1.5 ? hn < 0.01 : hero < 0.99)){
     vec3 cNW = texture(uScene, uv + uPx * vec2(-1.0, -1.0)).rgb, cNE = texture(uScene, uv + uPx * vec2(1.0, -1.0)).rgb;
     vec3 cSW = texture(uScene, uv + uPx * vec2(-1.0, 1.0)).rgb, cSE = texture(uScene, uv + uPx * vec2(1.0, 1.0)).rgb;
     float lNW = lc(cNW), lNE = lc(cNE), lSW = lc(cSW), lSE = lc(cSE), lM = lc(c);
@@ -498,13 +500,13 @@ void main(){
   }
   if(uF2.y > 0.0 && hero < 0.9){
     // 輪郭線：奥行きの「曲がり」を見て、物の境目と面の折れ目だけを拾う
-    vec2 ox = vec2(uPx.x, 0.0), oy = vec2(0.0, uPx.y);
     float rl = texture(uDepth, uv - ox).r, rr = texture(uDepth, uv + ox).r, ru = texture(uDepth, uv + oy).r, rd = texture(uDepth, uv - oy).r;
     float zn = lin(min(r0, min(min(rl, rr), min(ru, rd))));
     float e = (abs(rl + rr - 2.0 * r0) + abs(ru + rd - 2.0 * r0)) * zn / uProj.x;
     float ol = smoothstep(0.0022, 0.0065, e) * (1.0 - smoothstep(34.0, 130.0, zn)) * uF2.y;
+    // 紅・蒼・四角のふちは、自分の輪かく線が受け持つ。となりの画素にいるときも引かない（ふちの線が、点々にならないように）
     vec3 lcV = mix(vec3(0.30, 0.27, 0.40), vec3(0.31), uF2.w);
-    c *= mix(vec3(1.0), lcV, ol * (1.0 - hero) * (1.0 - smoothstep(3.0, 9.0, luma(c) * uP.x)));
+    c *= mix(vec3(1.0), lcV, ol * (1.0 - smoothstep(0.0, 0.25, hn)) * (1.0 - smoothstep(3.0, 9.0, luma(c) * uP.x)));
   }
   float ao = texture(uAO, uv).r, bright = smoothstep(1.5, 6.0, luma(c));
   c *= mix(vec3(1.0), mix(vec3(0.16, 0.10, 0.24), vec3(1.0), ao), uP.y * (1.0 - bright) * (1.0 - 0.70 * hero));          // すみの陰は、青紫に寄せる

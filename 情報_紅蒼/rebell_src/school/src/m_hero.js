@@ -38,21 +38,26 @@ function hrLight(g, ctx) {
 // ---- 二人を描く絵：ふちがなめらかになるよう、1 画素を 4 つに分けて描き、あとで校舎の絵へ重ねる ----
 //    絵は、二人がうつる四角の大きさに合わせて 3 とおり（小・中・全体）。小さいほど軽い
 const HL = { max: undefined, pool: [], cur: null };
+// 仕上げ（ACES）の向きと、その逆。hdr = 仕上がりが、もとの色になる明るさ
+const HR_TONE = 'vec3 hdr(vec3 c, float m){ vec3 y = min(c * c, vec3(m)), A = 2.51 - 2.43 * y, B = 0.03 - 0.59 * y; return (sqrt(B * B + 0.56 * y * A) - B) / (2.0 * A); }\nvec3 ldr(vec3 x){ return sqrt(clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0)); }\n';
+// 校舎の絵（uBg = 重ねる前の写し）へ重ねる。ふちの画素は、光の量ではなく、目に見える明るさどうしで混ぜる（細い輪かく線が、明るい地面に負けて点々にならない）
+const HR_OVER = HR_TONE + 'uniform sampler2D uBg; uniform float uEx; vec4 over(vec4 c, ivec2 p){ if (c.a > 0.996) return vec4(c.rgb, 0.0); vec4 b = texelFetch(uBg, p, 0); return vec4(hdr(mix(ldr(b.rgb * uEx), ldr(c.rgb / c.a * uEx), c.a), 0.985) / uEx, b.a * (1.0 - c.a)); }\n';
 function hrLayer(rw, rh, w, h) {
   if (HL.max === undefined) HL.max = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0;      // 端末に聞くのは、はじめの 1 回だけ（毎コマ聞くと、そこで待たされる）
   const S = Math.min(HR.dbg & 8 ? 0 : RD.q >= 2 ? 4 : RD.q === 1 ? 2 : 0, HL.max), Z = [[0.34, 0.66], [0.56, 0.86], [1, 1]].map(k => [Math.ceil(w * k[0] / 8) * 8, Math.ceil(h * k[1] / 8) * 8]), i = Z.findIndex(z => z[0] >= rw && z[1] >= rh), k = i < 0 ? 2 : i, W = Math.min(Z[k][0], Math.max(w, 8)), H = Math.min(Z[k][1], Math.max(h, 8));
   let A = HL.pool[k]; if (A && A.w === W && A.h === H && A.s === S) return HL.cur = A;
-  if (A) { if (A.ink) CEL.free(A); gl.deleteFramebuffer(A.ms); gl.deleteRenderbuffer(A.rc); gl.deleteRenderbuffer(A.rd); gl.deleteFramebuffer(A.b); gl.deleteTexture(A.t); gl.deleteTexture(A.d); }
+  if (A) { if (A.ink) CEL.free(A); gl.deleteFramebuffer(A.ms); gl.deleteRenderbuffer(A.rc); gl.deleteRenderbuffer(A.rd); gl.deleteFramebuffer(A.b); gl.deleteTexture(A.t); gl.deleteTexture(A.d); gl.deleteFramebuffer(A.bf); gl.deleteTexture(A.bg); }
   A = HL.pool[k] = { w: W, h: H, s: S, ms: gl.createFramebuffer(), rc: gl.createRenderbuffer(), rd: gl.createRenderbuffer() }; gl.bindFramebuffer(gl.FRAMEBUFFER, A.ms);
   gl.bindRenderbuffer(gl.RENDERBUFFER, A.rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, S, gl.RGBA16F, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, A.rc);
   gl.bindRenderbuffer(gl.RENDERBUFFER, A.rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, S, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, A.rd);
   const tx = f => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, W, H); for (const [q, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, v); return t; };
-  A.t = tx(gl.RGBA16F); A.d = tx(gl.DEPTH_COMPONENT24); A.b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, A.b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, A.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, A.d, 0); return HL.cur = A;
+  A.t = tx(gl.RGBA16F); A.d = tx(gl.DEPTH_COMPONENT24); A.b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, A.b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, A.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, A.d, 0);
+  A.bg = tx(gl.RGBA16F); A.bf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, A.bf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, A.bg, 0); return HL.cur = A;      // bg = 人物の下の、校舎の絵の写し
 }
 function hrProgs(K) {
   const H = '#version 300 es\nprecision highp float; precision highp sampler2D; uniform ivec2 uO; ';
   HL.pz = K.prog(K.QV, H + 'uniform sampler2D uT; out vec4 o; void main(){ o = vec4(0.0); gl_FragDepth = texelFetch(uT, ivec2(gl_FragCoord.xy) + uO, 0).r; }');
-  HL.pc = K.prog(K.QV, H + 'uniform sampler2D uT, uD; out vec4 o; void main(){ ivec2 p = ivec2(gl_FragCoord.xy) - uO; vec4 c = texelFetch(uT, p, 0); if (c.a < 0.004) discard; o = c; gl_FragDepth = texelFetch(uD, p, 0).r; }');
+  HL.pc = K.prog(K.QV, H + 'uniform sampler2D uT, uD; out vec4 o;\n' + HR_OVER + 'void main(){ ivec2 p = ivec2(gl_FragCoord.xy) - uO; vec4 c = texelFetch(uT, p, 0); if (c.a < 0.004) discard; o = over(c, p); gl_FragDepth = texelFetch(uD, p, 0).r; }');
 }
 // 二人がうつる、画面の四角（骨と武器の先の場所から出す。この中だけを描いて、軽くする）
 const HR_TIP = { scythe: [[-0.39, -0.62, 0.70], [-0.39, -0.62, 0.2], [-0.39, 0.16, 0.70], [0.1, -0.62, 0.70], [0.1, 0.16, 0.70], [0, 0, -0.59]], katana: [[0, 0, 0.65], [0, -0.16, 0.6]], katanaS: [[0, -0.2, -0.54], [0, 0, 0.2]] };
@@ -65,24 +70,33 @@ function hrRect(L, vp, w, h) {
   }
   const X0 = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * w) - 3), Y0 = Math.max(0, Math.floor((y0 * 0.5 + 0.5) * h) - 3), X1 = Math.min(w, Math.ceil((x1 * 0.5 + 0.5) * w) + 3), Y1 = Math.min(h, Math.ceil((y1 * 0.5 + 0.5) * h) + 3); return X1 - X0 < 2 || Y1 - Y0 < 2 ? null : [X0, Y0, X1 - X0, Y1 - Y0];
 }
+// 一人ずつの四角（g.box）。画面の外の人は、描かない。もどってきたコマで、自分に落ちる影を作り直す（g.cut）
+const hrBoxes = (L, vp, w, h) => L.filter(g => { g.box = hrRect([g], vp, w, h); if (!g.box) g.cut = 1; return g.box; });
+const hrUni = L => L.reduce((a, g) => { const b = g.box; if (!a) return b; const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]); return [x, y, Math.max(a[0] + a[2], b[0] + b[2]) - x, Math.max(a[1] + a[3], b[1] + b[3]) - y]; }, null);
+// 下地（校舎の奥ゆき）を作る所：人のいる四角だけ（二人のあいだの、だれもいない所は作らない）。R = 全体の四角・k = 絵の細かさ（倍）・e = 広げる画素
+function hrTiles(L, R, A, k, e, fn) {
+  const S = L.map(g => g.box), one = S.reduce((s, b) => s + b[2] * b[3], 0) > R[2] * R[3] * 0.92; gl.enable(gl.SCISSOR_TEST);
+  for (const b of one ? [R] : S) { const x = Math.max(0, b[0] - R[0] - e), y = Math.max(0, b[1] - R[1] - e); gl.scissor(x * k, y * k, Math.max(0, Math.min(A.w, b[0] - R[0] + b[2] + e) - x) * k, Math.max(0, Math.min(A.h, b[1] - R[1] + b[3] + e) - y) * k); fn(); }
+}
 function hrDraw(ctx) {
-  RD.heroOn = false; if (!HR.ready) return; const K = HR.K, E = ENVC, b = ctx.b, w = ctx.w, h = ctx.h, nr = KV.nrm, L = hrOn().filter(g => { const dx = g.x - ctx.eye[0], dy = g.y + 0.8 - ctx.eye[1], dz = g.z - ctx.eye[2]; return dx * b.f[0] + dy * b.f[1] + dz * b.f[2] > -2 && Math.hypot(dx, dy, dz) < 70; }); L.length && (HL.r = hrRect(L, ctx.vp, w, h)); if (!L.length || !HL.r) return; const R = HL.r;
+  RD.heroOn = false; if (!HR.ready) return; const K = HR.K, E = ENVC, b = ctx.b, w = ctx.w, h = ctx.h, nr = KV.nrm, L = hrBoxes(hrOn().filter(g => { const dx = g.x - ctx.eye[0], dy = g.y + 0.8 - ctx.eye[1], dz = g.z - ctx.eye[2]; return dx * b.f[0] + dy * b.f[1] + dz * b.f[2] > -2 && Math.hypot(dx, dy, dz) < 70; }), ctx.vp, w, h), R = HL.r = hrUni(L); for (const g of hrOn()) hrLight(g, ctx); if (!R) return;
   const cam = HR.cam = { eye: ctx.eye, vp: ctx.vp, fw: b.f }, key = nr([-b.r[0] * 0.55 - b.f[0] * 0.55, 0.85, -b.r[2] * 0.55 - b.f[2] * 0.55]);
   K.exp = ctx.ek; K.sat = 1 / Math.max(E.sat, 0.5); K.back = nr([b.f[0] * 0.8 + b.r[0] * 0.35, 0.55, b.f[2] * 0.8 + b.r[2] * 0.35]); K.back2 = nr([b.f[0] * 0.8 - b.r[0] * 0.5, 0.2, b.f[2] * 0.8 - b.r[2] * 0.5]);
   const s = E.sunCol, m = Math.max(s[0], s[1], s[2], 0.01); K.rim = [0.55 + 0.45 * s[0] / m, 0.50 + 0.42 * s[1] / m, 0.55 + 0.45 * s[2] / m];
   if (!HL.pz) hrProgs(K); const A = hrLayer(R[2], R[3], w, h); HR.n = (HR.n || 0) + 1;
   // 人物ごとの影（自分の髪や腕が、自分に落とす影）
-  L.forEach((g, i) => { hrLight(g, ctx); const o = g.lt.out, su = nr([E.sun[0], clamp(E.sun[1], 0.32, 0.80), E.sun[2]]); g.key = nr([key[0] * (1 - o * 0.8) + su[0] * o, key[1] * (1 - o * 0.8) + su[1] * o, key[2] * (1 - o * 0.8) + su[2] * o]); K.shown = [g.f]; K.target = A.ms; if (HR.dbg & 1) return; const jump = !g.f.sh || g.cut; if (L.length < 2 || jump || (HR.n + i) % 2 === 0) { g.cut = 0; g.f.sh = K.moonPass(i, g.key, [g.hip[0], g.y + 0.78 * (g.hip[1] - g.y > 0.3 ? 1 : 0.4), g.hip[2]], 1.15, 6); g.f.sh.loc = KV.M.mul(g.f.sh.vp, g.f.m); } });
+  L.forEach((g, i) => { const o = g.lt.out, su = nr([E.sun[0], clamp(E.sun[1], 0.32, 0.80), E.sun[2]]); g.key = nr([key[0] * (1 - o * 0.8) + su[0] * o, key[1] * (1 - o * 0.8) + su[1] * o, key[2] * (1 - o * 0.8) + su[2] * o]); K.shown = [g.f]; K.target = A.ms; if (HR.dbg & 1) return; const jump = !g.f.sh || g.cut; if (L.length < 2 || jump || (HR.n + i) % 2 === 0) { g.cut = 0; g.f.sh = K.moonPass(i, g.key, [g.hip[0], g.y + 0.78 * (g.hip[1] - g.y > 0.3 ? 1 : 0.4), g.hip[2]], 1.15, 6); g.f.sh.loc = KV.M.mul(g.f.sh.vp, g.f.m); } });
   // 校舎の奥行きを写してから、二人を描く（絵の左下のすみが、画面の R[0], R[1]）
   gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, A.ms); gl.viewport(0, 0, A.w, A.h); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.colorMask(false, false, false, false);
-  gl.useProgram(HL.pz.p); gl.uniform2i(HL.pz.u.uO, R[0], R[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RD.t.depth); gl.uniform1i(HL.pz.u.uT, 0); gl.bindVertexArray(K.quad); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
+  gl.useProgram(HL.pz.p); gl.uniform2i(HL.pz.u.uO, R[0], R[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RD.t.depth); gl.uniform1i(HL.pz.u.uT, 0); gl.bindVertexArray(K.quad); hrTiles(L, R, A, 1, 2, () => gl.drawArrays(gl.TRIANGLES, 0, 3)); gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
   gl.viewport(-R[0], -R[1], w, h); for (const g of L) { K.light = g.key; K.use(g.f); K.one(K.view(cam, g.f), { lines: !(HR.dbg & 4) }, g.f); }
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, A.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, A.b); gl.blitFramebuffer(0, 0, A.w, A.h, 0, 0, A.w, A.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
-  CEL.pass(L, cam, A, R, w, h);      // 四角（セルルック）の線画とふちの光
+  CEL.pass(L, cam, A, R, w, h);      // 線画とふちの光（セルルック）
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RD.f.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, A.bf); gl.blitFramebuffer(R[0], R[1], R[0] + R[2], R[1] + R[3], 0, 0, R[2], R[3], gl.COLOR_BUFFER_BIT, gl.NEAREST);
   // 校舎の絵へ重ねる（奥行きも書くので、このあとの草・ガラス・光は、正しく前後する）
-  gl.bindFramebuffer(gl.FRAMEBUFFER, RD.f.scene); gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(R[0], R[1], R[2], R[3]); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE);
-  gl.useProgram(HL.pc.p); gl.uniform2i(HL.pc.u.uO, R[0], R[1]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.d); gl.uniform1i(HL.pc.u.uD, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(HL.pc.u.uT, 0); gl.bindVertexArray(K.quad); gl.drawArrays(gl.TRIANGLES, 0, 3);
-  RD.t.hero = A.t; RD.heroR = [w / A.w, h / A.h, R[0] / A.w, R[1] / A.h];
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RD.f.scene); gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(R[0], R[1], R[2], R[3]); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE);
+  gl.useProgram(HL.pc.p); gl.uniform2i(HL.pc.u.uO, R[0], R[1]); gl.uniform1f(HL.pc.u.uEx, Math.max(RD.expo, 0.05)); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, A.bg); gl.uniform1i(HL.pc.u.uBg, 14); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, A.d); gl.uniform1i(HL.pc.u.uD, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(HL.pc.u.uT, 0); gl.bindVertexArray(K.quad); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  RD.t.hero = A.t; RD.heroAA = A.s >= 4; RD.heroR = [w / A.w, h / A.h, R[0] / A.w, R[1] / A.h];
   gl.disable(gl.SCISSOR_TEST); gl.depthFunc(gl.LEQUAL); RD.heroOn = true; HR.t0 = 1; hrBack();
 }
 // 校舎の側が使うテクスチャの口を、もとに戻す

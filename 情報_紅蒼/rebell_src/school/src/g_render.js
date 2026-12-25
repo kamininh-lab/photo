@@ -445,7 +445,7 @@ function renderWorld(eye, yaw, pitch, fov, w, h, time, dt, roll) {
   gl.uniform4f(P.u.uF2, RD.q >= 2 && !FN ? 1 : 0, 0.62, 0.6, G); gl.uniform4f(P.u.uProj, NEAR, FAR, RD.hurt, RD.hide);
   const rc = E.sunCol; gl.uniform3fv(P.u.uRayCol, des([rc[0] * 0.5, rc[1] * 0.5, rc[2] * 0.5])); gl.uniform3fv(P.u.uShCol, des([rc[0] * 0.55, rc[1] * 0.52, rc[2] * 0.46]));
   gl.uniform3fv(P.u.uTintS, tn(E.tintS)); gl.uniform3fv(P.u.uTintH, tn(E.tintH));
-  bind(1, ao ? T.ao0 : T.white); bind(2, RD.q >= 1 ? T.bl0 : T.black); bind(3, rayI > 0.01 && RD.q >= 1 ? T.rays : T.black); bind(4, T.noise); bind(5, T.depth); bind(8, RD.q >= 1 ? T.bm0 : T.black); bind(7, shaft ? T.sh0 : T.black); bind(9, RD.heroOn ? T.hero : T.black); gl.uniform1i(P.u.uHero, 9); gl.uniform1f(P.u.uHeroOn, RD.heroOn ? 1 : 0); gl.uniform4fv(P.u.uHeroR, RD.heroR || [1, 1, 0, 0]); bind(0, T.scene);
+  bind(1, ao ? T.ao0 : T.white); bind(2, RD.q >= 1 ? T.bl0 : T.black); bind(3, rayI > 0.01 && RD.q >= 1 ? T.rays : T.black); bind(4, T.noise); bind(5, T.depth); bind(8, RD.q >= 1 ? T.bm0 : T.black); bind(7, shaft ? T.sh0 : T.black); bind(9, RD.heroOn ? T.hero : T.black); gl.uniform1i(P.u.uHero, 9); gl.uniform1f(P.u.uHeroOn, RD.heroOn ? RD.heroAA ? 2 : 1 : 0); gl.uniform4fv(P.u.uHeroR, RD.heroR || [1, 1, 0, 0]); bind(0, T.scene);
   quad();
   bind(5, null); bind(7, null); bind(9, null); gl.activeTexture(gl.TEXTURE0);              // 次のフレームで奥行きテクスチャへ描くので外しておく
   gl.bindVertexArray(null);
