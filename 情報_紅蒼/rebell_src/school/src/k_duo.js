@@ -59,12 +59,14 @@ const hTurn = (a, rate, dt) => { const d = angD(a, P.by), m = rate * dt; P.by +=
 const wMag = I => Math.min(1, Math.hypot(I.wx, I.wz)), wYaw = I => Math.atan2(I.wx, -I.wz);
 function hVel(x, z, k, dt) { const a = 1 - Math.exp(-(P.grounded ? k : 3.5) * dt); P.vx += (x - P.vx) * a; P.vz += (z - P.vz) * a; }
 function bodyMove(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1)); for (let i = 0; i < n; i++) { P.x += dx / n; P.z += dz / n; collide(P, CO); } }
+// 走りの足の速さ：1 倍のとき、足は地面を 毎秒 3.5 m でける（1 周 0.58 秒）。4.4 m/秒 からは、足の回転を上げすぎない（速く走るほど、足ふみに見えるため）
+const runRate = v => { const r = v / 3.5; return r < 1.25 ? Math.max(0.72, r) : 1.25 + (r - 1.25) * 0.6; };
 // 立つ・歩く・走る：進んだ速さで、足の速さを決める
 function hLoco(dt) {
   const h = ME, g = h.g; if (!g) return; const v = PL.sp, cr = PL.cr > 0.4, still = h.fight > 0 && !cr && PL.wep === 1 ? 'stance' : 'idle', id = v > (cr ? 9 : 2.05) ? 'run' : v > 0.28 ? 'walk' : still, m = g.m.id;
   if (h.hold > 0) { h.hold -= dt; if (v < 0.5) return; h.hold = 0; }
   if (m !== id) { const c = (m === 'walk' || m === 'run') && (id === 'walk' || id === 'run'); hPlay(id, { from: c ? g.t / g.m.dur * g.by[id].dur : 0, fade: id === 'idle' || id === 'stance' ? 0.24 : 0.13 }); }
-  g.rate = id === 'run' ? clamp(v / 2.9, 0.85, 1.78) : id === 'walk' ? clamp(v / 1.02, 0.7, 1.9) : 1;
+  g.rate = id === 'run' ? runRate(v) : id === 'walk' ? clamp(v / 1.02, 0.7, 1.9) : 1;
 }
 // 足もとの音・物音・ほこり
 function hStep(dt) {

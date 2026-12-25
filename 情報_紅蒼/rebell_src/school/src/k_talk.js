@@ -111,7 +111,7 @@ function stageTick(dt) {
   for (let i = 0; i < 2; i++) { const m = STG.M[i], h = H[i]; if (!m || !h.g) continue; withHero(h, () => {
     if (m.yaw !== undefined) { P.by += clamp(angD(m.yaw, P.by), -dt * 6, dt * 6); if (Math.abs(angD(m.yaw, P.by)) < 0.02) STG.M[i] = null; return; } const q = m.W[m.j], dx = q[0] - P.x, dz = q[1] - P.z, d = Math.hypot(dx, dz), s = m.v * dt, id = m.v > 2.2 ? 'run' : 'walk';
     if (d <= s + 0.02) { P.x = q[0]; P.z = q[1]; if (++m.j >= m.W.length) { STG.M[i] = null; hGo('loco'); hPlay('idle', { fade: 0.2 }); PL.sp = 0; if (m.then) m.then(); return; } } else { P.x += dx / d * s; P.z += dz / d * s; P.by += clamp(angD(Math.atan2(dx, -dz), P.by), -dt * 9, dt * 9); }
-    const f = floorAt(P.x, P.y + 0.1, P.z, STEPUP); if (f > -50 && Math.abs(f - P.y) < 0.8) P.y += (f - P.y) * Math.min(1, dt * 16); P.eyeY = P.y + 1.38; if (h.st !== 'act' || h.g.m.id !== id) { h.st = 'act'; h.lock = 9; hPlay(id, { fade: 0.14 }); } h.g.rate = id === 'run' ? clamp(m.v / 2.9, 0.85, 1.78) : clamp(m.v / 1.02, 0.7, 1.9); });
+    const f = floorAt(P.x, P.y + 0.1, P.z, STEPUP); if (f > -50 && Math.abs(f - P.y) < 0.8) P.y += (f - P.y) * Math.min(1, dt * 16); P.eyeY = P.y + 1.38; if (h.st !== 'act' || h.g.m.id !== id) { h.st = 'act'; h.lock = 9; hPlay(id, { fade: 0.14 }); } h.g.rate = id === 'run' ? runRate(m.v) : clamp(m.v / 1.02, 0.7, 1.9); });
   }
 }
 
