@@ -14,6 +14,8 @@
 | `tools/` | 絵や地図から `js/` のファイルを作るスクリプト（`make_*.py` と、その下請けの `sprite_tools.py`・`mako_sheet.py`・`saki_sheet.py` など）。`python rebell_src/tools/make_xxx.py` |
 | `dev/` | 開発確認用の軽い版（`*_dev.js`、`dev.html`）。`make_*.py` と `build.py` が作る |
 
+GitHub から取った写しには `dev/`・`../art/`・`school/data`・`climb/data`・`hiroba/data` が無い。モデル・曲・花札の絵は、`tools/page_data.py` が組み上がったページから取り出すので、`make_escape.py`（`../art/参照ゲーム/校内探索.html` が要る）のほかは、写しだけで組み立てられる（花札は `make_hanafuda.py --no-art`。2026-12-27）。
+
 ## 足すときの置き場所
 - **新しい素材の画像**: `../art/source/` の、キャラクターのフォルダーに「キャラ名_種類_内容」の名前で置く（例: `大倉咲_表情6枚.png`）。`tools/` の台本は `tools/art_find.py` で名前から探すので、フォルダーは移してもよいが、名前を変えたら台本の名前も直す（2026-12-24 に全部の名前をそろえた。前の名前との対応は `../art/整理の記録_2026-12-24.md`。art/ は上げていない）。
 - **紅・蒼のドット絵（2026-12-14 に、ユーザーが細かく直した 96 コマのシートへ差しかえ）**: `tools/make_sprites.py` → `js/06_sprites.js`・`dev/sprites_dev.js`。シートは `../art/source/主人公/紅_ドット絵と動作プレビュー/`・`蒼_…/` の「96コマ_ゲーム用」（上げない素材）。ゲームが使う組の名前（`idle`・`run`・`atk` など）は前のまま、どのコマを当てるかは `make_sprites.py` の `CFG`。新しいシートで増えた動き（`walk`・`surprise`・`guard`・`win` など）も組として入っている。

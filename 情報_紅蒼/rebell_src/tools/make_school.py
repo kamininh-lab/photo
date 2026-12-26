@@ -27,7 +27,12 @@ def read(*p):
 def main():
     # モデルが、とちゅうで切れていないか
     for n, least in (('kurenai', 4), ('aoi', 4), ('shikaku', 2)):
-        with open(os.path.join(SRC, 'data', n + '.kvz'), 'rb') as f: b = f.read()
+        p = os.path.join(SRC, 'data', n + '.kvz')
+        if os.path.exists(p):
+            with open(p, 'rb') as f: b = f.read()
+        else:      # GitHub から取った写しには data/ が無い（組み立ても、同じ所から読む）
+            import page_data
+            b = page_data.read('school', n + '.kvz')
         if len(gzip.decompress(b)) < least << 20: sys.exit('モデルが小さすぎます: ' + n)
     # 会話の顔が足りるか（台詞は ['K', 'smile', …] の形。K = 紅・A = 蒼・S と B = 昔の四角）
     face = read('src', 't_face.js'); lack = set()
