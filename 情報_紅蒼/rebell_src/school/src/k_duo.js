@@ -58,7 +58,7 @@ function hGo(st, id, o) { const h = ME; if (h.st === 'lens' && st !== 'lens') le
 const hTurn = (a, rate, dt) => { const d = angD(a, P.by), m = rate * dt; P.by += clamp(d, -m, m); return Math.abs(d); };
 const wMag = I => Math.min(1, Math.hypot(I.wx, I.wz)), wYaw = I => Math.atan2(I.wx, -I.wz);
 function hVel(x, z, k, dt) { const a = 1 - Math.exp(-(P.grounded ? k : 3.5) * dt); P.vx += (x - P.vx) * a; P.vz += (z - P.vz) * a; }
-function bodyMove(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1)); for (let i = 0; i < n; i++) { P.x += dx / n; P.z += dz / n; collide(P, CO); } }
+function bodyMove(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1)); CUP = P.y < 0.1 && tierAt(P.x, P.z) ? TIERUP : STEPUP; for (let i = 0; i < n; i++) { P.x += dx / n; P.z += dz / n; collide(P, CO); } CUP = STEPUP; }
 // 走りの足の速さ：1 倍のとき、足は地面を 毎秒 3.5 m でける（1 周 0.58 秒）。4.4 m/秒 からは、足の回転を上げすぎない（速く走るほど、足ふみに見えるため）
 const runRate = v => { const r = v / 3.5; return r < 1.25 ? Math.max(0.72, r) : 1.25 + (r - 1.25) * 0.6; };
 // 立つ・歩く・走る：進んだ速さで、足の速さを決める
@@ -267,6 +267,19 @@ function hVert(dt) {
     if (hit > 5.5) sfx('land', P.x, P.y, P.z); if (hit > 0 && (!ST.indoor || big)) for (let i = 0; i < 5; i++) { const e = Math.random() * 6.283; fxAdd({ x: P.x, y: P.y + 0.05, z: P.z, vx: Math.cos(e) * 1.1, vy: 0.3, vz: Math.sin(e) * 1.1, dr: 2, k: 3, s: 0.12, s1: 0.4, l: 0.5, c: [214, 200, 176], add: 0, a: 0.22, rot: Math.random() * 6 }); } }
 }
 
+// 点の真下の床（体の太さは考えない）。いまの足もと y の、上 0.5 m から下 0.46 m までに無ければ、y をそのまま返す
+function floorPt(x, y, z) {
+  let f = terrainY(x, z); if (f > y + 0.5) f = -1e9; const a = SOL.a, l = GRID.get((Math.floor(x / CELL) + 2048) * 4096 + (Math.floor(z / CELL) + 2048));
+  if (l) for (let j = 0; j < l.length; j++) { const o = l[j] * 6, t = a[o + 4]; if (t > f && t <= y + 0.5 && x > a[o] && x < a[o + 3] && z > a[o + 2] && z < a[o + 5]) f = t; }
+  return f < y - 0.46 ? y : f;
+}
+// 体を描く高さの目あて（足もとの高さとの差）。足もとは、体の太さ（半径 0.3 m）にかかる、いちばん高い床なので、下りるときは、1 段上のふちに支えられたままになる。
+// 進む先が上り段でなければ、体のまん中の下の床へ下げる。ならす分だけおくれるので、進む向きに少し先の床を見る
+function syGoal(h) {
+  if (!P.grounded) return h.sg = 0; const v = Math.hypot(P.vx, P.vz); if (v < 0.3) { const c = floorPt(P.x, P.y, P.z) - P.y; return h.sg = h.sg < -0.03 && c < -0.03 ? c : 0; } const ux = P.vx / v, uz = P.vz / v; if (floorPt(P.x + ux * 0.32, P.y, P.z + uz * 0.32) > P.y - 0.03) return h.sg = 0;
+  const k = Math.min(0.40, v * 0.04); return h.sg = Math.min(0, floorPt(P.x + ux * k, P.y, P.z + uz * k) - P.y);
+}
+
 // ---------- 1 人ぶん、1 コマ ----------
 function stepHero(h, dt) {
   const s = PL, I = h.I, x0 = P.x, z0 = P.z; h.sT += dt; h.fight = Math.max(0, FG.war > 0 && h.fight > 0 ? Math.max(h.fight, 2) - 0 * dt : h.fight - dt); if (h.shot > 0) h.shot -= dt; h.cut = 0; h.from = null; const g = h.g; if (!g) return;
@@ -277,7 +290,7 @@ function stepHero(h, dt) {
   // 目の高さ（敵が見る所・音の中心）
   const ty = P.y + 1.38 - 0.48 * s.cr + (h.lift || 0), e = ty - P.eyeY; P.eyeY = Math.abs(e) > 1.5 ? ty : P.eyeY + e * (1 - Math.exp(-dt / 0.05));
   // 体のかたむきと、段をならす分
-  const turn = angD(P.by, h.by0 === undefined ? P.by : h.by0) / Math.max(dt, 1e-3); h.by0 = P.by; const wl = h.st === 'loco' ? clamp(turn * 0.028, -0.15, 0.15) * clamp(s.sp / 4, 0, 1) : 0; h.lean += (wl - h.lean) * (1 - Math.exp(-dt * 8)); const wp = h.st === 'loco' && s.sp > 4.2 ? 0.07 : 0; h.pit += (wp - h.pit) * (1 - Math.exp(-dt * 7)); h.sy *= Math.exp(-dt * 14); if (Math.abs(h.sy) < 0.001) h.sy = 0; g.hot = Math.max(0, (g.hot || 0) - dt * 2.6); if (g.spin) { const k = g.spin > 0 ? 1 : -1, v = Math.max(1.5, Math.abs(g.spin) * 6.5) * dt; g.spin = Math.abs(g.spin) <= v ? 0 : g.spin - k * v; }
+  const turn = angD(P.by, h.by0 === undefined ? P.by : h.by0) / Math.max(dt, 1e-3); h.by0 = P.by; const wl = h.st === 'loco' ? clamp(turn * 0.028, -0.15, 0.15) * clamp(s.sp / 4, 0, 1) : 0; h.lean += (wl - h.lean) * (1 - Math.exp(-dt * 8)); const wp = h.st === 'loco' && s.sp > 4.2 ? 0.07 : 0; h.pit += (wp - h.pit) * (1 - Math.exp(-dt * 7)); const sg = syGoal(h); h.sy += (sg - h.sy) * (1 - Math.exp(-dt * 14)); if (!sg && Math.abs(h.sy) < 0.001) h.sy = 0; g.hot = Math.max(0, (g.hot || 0) - dt * 2.6); if (g.spin) { const k = g.spin > 0 ? 1 : -1, v = Math.max(1.5, Math.abs(g.spin) * 6.5) * dt; g.spin = Math.abs(g.spin) <= v ? 0 : g.spin - k * v; }
 }
 // 時間で変わる力（二人とも）
 function plCount(dt) {
@@ -336,4 +349,4 @@ function duoStill(dt) {
   });
 }
 // 場所を変えたあと：相棒も、となりへ
-function duoSettle() { DUO.trail.length = 0; const a = H[ACT], b = H[ACT ^ 1]; for (const h of H) { h.sy = 0; h.lean = h.pit = 0; h.by0 = undefined; h.P.vx = h.P.vz = h.P.vy = 0; if (h.g) h.g.cut = 1; } a.P.by = a.P.yaw; b.P.yaw = a.P.yaw; if (a.st === 'air' || a.st === 'airatk') withHero(a, () => hGo('loco', 'idle', { fade: 0 })); if (DUO.mode !== 'post') mateNear(b, true, true); camReset(); }
+function duoSettle() { DUO.trail.length = 0; const a = H[ACT], b = H[ACT ^ 1]; for (const h of H) { h.sy = h.sg = 0; h.lean = h.pit = 0; h.by0 = undefined; h.P.vx = h.P.vz = h.P.vy = 0; if (h.g) h.g.cut = 1; } a.P.by = a.P.yaw; b.P.yaw = a.P.yaw; if (a.st === 'air' || a.st === 'airatk') withHero(a, () => hGo('loco', 'idle', { fade: 0 })); if (DUO.mode !== 'post') mateNear(b, true, true); camReset(); }

@@ -663,7 +663,7 @@ const WK = { x0: 90.5, x1: 94.3 };                         // 2 階の渡り廊�
 const GYM = { x0: 96, x1: 142, z0: 38, za: 78, z1: 94.5, tx: 88, bx: 90, px: 82, pz: 48 };   // 第1体育館：本体の東西、北の端・アリーナの南の端・南の端、テラスの西の端、部室の西の面、北西の張り出しの西の端と南の端
 const KY = { dx: 9.4, dz: 13 };                            // 弓道場：もとの作り（x 133..141、z 57..93）からの平行移動 → x 142.4..150.4、z 70..106（東の壁が、そのまま道との境になる）
 
-const PR = 0.3, PH = 1.7, STEPUP = 0.36;
+const PR = 0.3, PH = 1.7, STEPUP = 0.36; let CUP = STEPUP;      // CUP = いま、歩いて上がれる高さ（紅と蒼が観覧席にいるあいだだけ、1 段ぶんまで上がる。k_duo.js の bodyMove）
 // p={x,y,z} を壁から押し出し、足元の床と頭上の天井の高さを返す
 function collide(p, out) {
   let floorY = terrainY(p.x, p.z), ceilY = 1e9;
@@ -678,7 +678,7 @@ function collide(p, out) {
         const o = l[j] * 6, x0 = a[o], y0 = a[o + 1], z0 = a[o + 2], x1 = a[o + 3], y1 = a[o + 4], z1 = a[o + 5];
         const qx = clamp(p.x, x0, x1), qz = clamp(p.z, z0, z1), dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;
         if (d2 >= PR * PR) continue;
-        if (p.y >= y1 - STEPUP) { if (y1 > floorY) floorY = y1; continue; }
+        if (p.y >= y1 - CUP) { if (y1 > floorY) floorY = y1; continue; }
         if (p.y + PH <= y0 + 0.02) { if (y0 < ceilY) ceilY = y0; continue; }
         if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (PR - d) / d; p.x += dx * k; p.z += dz * k; }
         else {
@@ -7588,9 +7588,11 @@ const navXYZ = k => { const c = (k / NV.K) | 0; return [NV.x0 + (c % NV.nx + 0.5
 function hpush(k, f) { const H = NV.hp, F = NV.hf; let i = NV.hn++; if (i >= H.length - 1) { NV.hn--; return; } while (i > 0) { const p = (i - 1) >> 1; if (F[p] <= f) break; H[i] = H[p]; F[i] = F[p]; i = p; } H[i] = k; F[i] = f; }
 function hpop() { const H = NV.hp, F = NV.hf, r = H[0], n = --NV.hn, k = H[n], f = F[n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; H[i] = H[c]; F[i] = F[c]; i = c; } H[i] = k; F[i] = f; return r; }
 const ND = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+// グラウンドの観覧席（1 段 0.42 m）。階段のように見えるので、紅と蒼は、跳ばずに歩いて上がれる。NVT = 1 のあいだだけ、道さがしも そこを通す
+let NVT = 0; const TIERUP = 0.44, tierAt = (x, z) => x > FIELD.x0 && x < 78.3 && z > FIELD.z0 - 0.5 && z < FIELD.z0 + 7.5, navTier = c => NVT === 1 && tierAt(NV.x0 + (c % NV.nx + 0.5) * NV.h, NV.z0 + (((c / NV.nx) | 0) + 0.5) * NV.h);
 // となりのます目へ（段差は上 0.37m・下 0.6m まで。階段で 2 段またぐときは、まんなかに段があれば 0.56m まで）
 function navStep(k, ix, iz, y, d) {
-  const c = (iz + d[1]) * NV.nx + ix + d[0]; let q = navK(c, y, STEPUP + 0.01, -0.62);
+  const c = (iz + d[1]) * NV.nx + ix + d[0]; let q = navK(c, y, navTier(c) ? TIERUP : STEPUP + 0.01, -0.62);
   if (q < 0 && d[2] === 1) { q = navK(c, y, 0.57, 0.3); if (q >= 0) { const m = floorAt(NV.x0 + (ix + 0.5 + d[0] * 0.5) * NV.h, y, NV.z0 + (iz + 0.5 + d[1] * 0.5) * NV.h, STEPUP); if (m < y + 0.08) q = -1; } }
   return q;
 }
@@ -7623,7 +7625,7 @@ function navPath(ax, ay, az, bx, by, bz, o) {
 // 2 点のあいだを、まっすぐ歩けるか
 function navLine(p, q, big) {
   const dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.22)); let y = p[1];
-  for (let i = 1; i <= n; i++) { const c = navC(p[0] + dx * i / n, p[2] + dz * i / n); if (c < 0) return false; const k = navK(c, y, 0.40, -0.62); if (k < 0 || !(NV.cf[k] & (big ? 2 : 1)) && i < n && i > 1) return false; y = NV.cy[k]; }
+  for (let i = 1; i <= n; i++) { const c = navC(p[0] + dx * i / n, p[2] + dz * i / n); if (c < 0) return false; const t = navTier(c), k = navK(c, y, t ? TIERUP : 0.40, -0.62); if (k < 0 || !t && !(NV.cf[k] & (big ? 2 : 1)) && i < n && i > 1) return false; y = NV.cy[k]; }
   return Math.abs(y - q[1]) < 0.7;
 }
 // 立てる所をさがす：まわり r0..r1 の、歩いて行ける点（敵のならび・出てくる所）
@@ -9912,7 +9914,7 @@ function hGo(st, id, o) { const h = ME; if (h.st === 'lens' && st !== 'lens') le
 const hTurn = (a, rate, dt) => { const d = angD(a, P.by), m = rate * dt; P.by += clamp(d, -m, m); return Math.abs(d); };
 const wMag = I => Math.min(1, Math.hypot(I.wx, I.wz)), wYaw = I => Math.atan2(I.wx, -I.wz);
 function hVel(x, z, k, dt) { const a = 1 - Math.exp(-(P.grounded ? k : 3.5) * dt); P.vx += (x - P.vx) * a; P.vz += (z - P.vz) * a; }
-function bodyMove(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1)); for (let i = 0; i < n; i++) { P.x += dx / n; P.z += dz / n; collide(P, CO); } }
+function bodyMove(dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1)); CUP = P.y < 0.1 && tierAt(P.x, P.z) ? TIERUP : STEPUP; for (let i = 0; i < n; i++) { P.x += dx / n; P.z += dz / n; collide(P, CO); } CUP = STEPUP; }
 // 走りの足の速さ：1 倍のとき、足は地面を 毎秒 3.5 m でける（1 周 0.58 秒）。4.4 m/秒 からは、足の回転を上げすぎない（速く走るほど、足ふみに見えるため）
 const runRate = v => { const r = v / 3.5; return r < 1.25 ? Math.max(0.72, r) : 1.25 + (r - 1.25) * 0.6; };
 // 立つ・歩く・走る：進んだ速さで、足の速さを決める
@@ -10121,6 +10123,19 @@ function hVert(dt) {
     if (hit > 5.5) sfx('land', P.x, P.y, P.z); if (hit > 0 && (!ST.indoor || big)) for (let i = 0; i < 5; i++) { const e = Math.random() * 6.283; fxAdd({ x: P.x, y: P.y + 0.05, z: P.z, vx: Math.cos(e) * 1.1, vy: 0.3, vz: Math.sin(e) * 1.1, dr: 2, k: 3, s: 0.12, s1: 0.4, l: 0.5, c: [214, 200, 176], add: 0, a: 0.22, rot: Math.random() * 6 }); } }
 }
 
+// 点の真下の床（体の太さは考えない）。いまの足もと y の、上 0.5 m から下 0.46 m までに無ければ、y をそのまま返す
+function floorPt(x, y, z) {
+  let f = terrainY(x, z); if (f > y + 0.5) f = -1e9; const a = SOL.a, l = GRID.get((Math.floor(x / CELL) + 2048) * 4096 + (Math.floor(z / CELL) + 2048));
+  if (l) for (let j = 0; j < l.length; j++) { const o = l[j] * 6, t = a[o + 4]; if (t > f && t <= y + 0.5 && x > a[o] && x < a[o + 3] && z > a[o + 2] && z < a[o + 5]) f = t; }
+  return f < y - 0.46 ? y : f;
+}
+// 体を描く高さの目あて（足もとの高さとの差）。足もとは、体の太さ（半径 0.3 m）にかかる、いちばん高い床なので、下りるときは、1 段上のふちに支えられたままになる。
+// 進む先が上り段でなければ、体のまん中の下の床へ下げる。ならす分だけおくれるので、進む向きに少し先の床を見る
+function syGoal(h) {
+  if (!P.grounded) return h.sg = 0; const v = Math.hypot(P.vx, P.vz); if (v < 0.3) { const c = floorPt(P.x, P.y, P.z) - P.y; return h.sg = h.sg < -0.03 && c < -0.03 ? c : 0; } const ux = P.vx / v, uz = P.vz / v; if (floorPt(P.x + ux * 0.32, P.y, P.z + uz * 0.32) > P.y - 0.03) return h.sg = 0;
+  const k = Math.min(0.40, v * 0.04); return h.sg = Math.min(0, floorPt(P.x + ux * k, P.y, P.z + uz * k) - P.y);
+}
+
 // ---------- 1 人ぶん、1 コマ ----------
 function stepHero(h, dt) {
   const s = PL, I = h.I, x0 = P.x, z0 = P.z; h.sT += dt; h.fight = Math.max(0, FG.war > 0 && h.fight > 0 ? Math.max(h.fight, 2) - 0 * dt : h.fight - dt); if (h.shot > 0) h.shot -= dt; h.cut = 0; h.from = null; const g = h.g; if (!g) return;
@@ -10131,7 +10146,7 @@ function stepHero(h, dt) {
   // 目の高さ（敵が見る所・音の中心）
   const ty = P.y + 1.38 - 0.48 * s.cr + (h.lift || 0), e = ty - P.eyeY; P.eyeY = Math.abs(e) > 1.5 ? ty : P.eyeY + e * (1 - Math.exp(-dt / 0.05));
   // 体のかたむきと、段をならす分
-  const turn = angD(P.by, h.by0 === undefined ? P.by : h.by0) / Math.max(dt, 1e-3); h.by0 = P.by; const wl = h.st === 'loco' ? clamp(turn * 0.028, -0.15, 0.15) * clamp(s.sp / 4, 0, 1) : 0; h.lean += (wl - h.lean) * (1 - Math.exp(-dt * 8)); const wp = h.st === 'loco' && s.sp > 4.2 ? 0.07 : 0; h.pit += (wp - h.pit) * (1 - Math.exp(-dt * 7)); h.sy *= Math.exp(-dt * 14); if (Math.abs(h.sy) < 0.001) h.sy = 0; g.hot = Math.max(0, (g.hot || 0) - dt * 2.6); if (g.spin) { const k = g.spin > 0 ? 1 : -1, v = Math.max(1.5, Math.abs(g.spin) * 6.5) * dt; g.spin = Math.abs(g.spin) <= v ? 0 : g.spin - k * v; }
+  const turn = angD(P.by, h.by0 === undefined ? P.by : h.by0) / Math.max(dt, 1e-3); h.by0 = P.by; const wl = h.st === 'loco' ? clamp(turn * 0.028, -0.15, 0.15) * clamp(s.sp / 4, 0, 1) : 0; h.lean += (wl - h.lean) * (1 - Math.exp(-dt * 8)); const wp = h.st === 'loco' && s.sp > 4.2 ? 0.07 : 0; h.pit += (wp - h.pit) * (1 - Math.exp(-dt * 7)); const sg = syGoal(h); h.sy += (sg - h.sy) * (1 - Math.exp(-dt * 14)); if (!sg && Math.abs(h.sy) < 0.001) h.sy = 0; g.hot = Math.max(0, (g.hot || 0) - dt * 2.6); if (g.spin) { const k = g.spin > 0 ? 1 : -1, v = Math.max(1.5, Math.abs(g.spin) * 6.5) * dt; g.spin = Math.abs(g.spin) <= v ? 0 : g.spin - k * v; }
 }
 // 時間で変わる力（二人とも）
 function plCount(dt) {
@@ -10190,7 +10205,7 @@ function duoStill(dt) {
   });
 }
 // 場所を変えたあと：相棒も、となりへ
-function duoSettle() { DUO.trail.length = 0; const a = H[ACT], b = H[ACT ^ 1]; for (const h of H) { h.sy = 0; h.lean = h.pit = 0; h.by0 = undefined; h.P.vx = h.P.vz = h.P.vy = 0; if (h.g) h.g.cut = 1; } a.P.by = a.P.yaw; b.P.yaw = a.P.yaw; if (a.st === 'air' || a.st === 'airatk') withHero(a, () => hGo('loco', 'idle', { fade: 0 })); if (DUO.mode !== 'post') mateNear(b, true, true); camReset(); }
+function duoSettle() { DUO.trail.length = 0; const a = H[ACT], b = H[ACT ^ 1]; for (const h of H) { h.sy = h.sg = 0; h.lean = h.pit = 0; h.by0 = undefined; h.P.vx = h.P.vz = h.P.vy = 0; if (h.g) h.g.cut = 1; } a.P.by = a.P.yaw; b.P.yaw = a.P.yaw; if (a.st === 'air' || a.st === 'airatk') withHero(a, () => hGo('loco', 'idle', { fade: 0 })); if (DUO.mode !== 'post') mateNear(b, true, true); camReset(); }
 
 // ===== k_body.js =====
 
@@ -10352,7 +10367,7 @@ function mateNear(m, now, quiet) {
 function trailPush() { const T = DUO.trail, q = T[T.length - 1]; if (!P.grounded) return; if (!q || Math.hypot(q[0] - P.x, q[2] - P.z) > 0.4 || Math.abs(q[1] - P.y) > 0.35) { T.push([P.x, P.y, P.z]); if (T.length > 90) T.shift(); } }
 // 目あての点へ歩く。返り値 = のこりの道のり。v = 出したい速さ
 function mateGoto(m, x, y, z, dt, v) {
-  const I = m.I, a = m.ai, d = Math.hypot(x - P.x, z - P.z); a.lnT = (a.lnT || 0) - dt; if (a.lnT <= 0) { a.lnT = 0.16 + Math.random() * 0.06; const me = [P.x, P.y, P.z]; a.ln = d < 0.45 && Math.abs(y - P.y) < 0.5 || navLine(me, [x, y, z]) || d < 1.7 && Math.abs(y - P.y) < 0.36 && [0.42, 1.0].every(u => rayHit(P.x, P.y + u, P.z, x, y + u, z, 1) > 0.999); if (a.ln) a.way = null; else { let ok = false; if (a.way && a.wi < a.way.length && Math.hypot(a.to[0] - x, a.to[2] - z) < 1.6) ok = true; if (!ok) { const T = DUO.trail; let w = null; if (DUO.mode === 'follow' && !DUO.task && !a.low) for (let i = T.length - 1; i >= 0; i -= 2) if (Math.hypot(T[i][0] - P.x, T[i][2] - P.z) < 7 && navLine(me, T[i])) { w = T.slice(i); break; } if (!w) { const q = navPath(P.x, P.y, P.z, x, y, z, { lim: 5000 }); w = q && q.length > 1 ? q.slice(1) : null; a.no = !w || q.part || Math.abs(w[w.length - 1][1] - y) > 0.5; } else a.no = false; a.way = w; a.wi = 0; a.to = [x, y, z]; } } }
+  const I = m.I, a = m.ai, d = Math.hypot(x - P.x, z - P.z); a.lnT = (a.lnT || 0) - dt; if (a.lnT <= 0) { NVT = 1; a.lnT = 0.16 + Math.random() * 0.06; const me = [P.x, P.y, P.z]; a.ln = d < 0.45 && Math.abs(y - P.y) < 0.5 || navLine(me, [x, y, z]) || d < 1.7 && Math.abs(y - P.y) < 0.36 && [0.42, 1.0].every(u => rayHit(P.x, P.y + u, P.z, x, y + u, z, 1) > 0.999); if (a.ln) a.way = null; else { let ok = false; if (a.way && a.wi < a.way.length && Math.hypot(a.to[0] - x, a.to[2] - z) < 1.6) ok = true; if (!ok) { const T = DUO.trail; let w = null; if (DUO.mode === 'follow' && !DUO.task && !a.low) for (let i = T.length - 1; i >= 0; i -= 2) if (Math.hypot(T[i][0] - P.x, T[i][2] - P.z) < 7 && navLine(me, T[i])) { w = T.slice(i); break; } if (!w) { const q = navPath(P.x, P.y, P.z, x, y, z, { lim: 5000 }); w = q && q.length > 1 ? q.slice(1) : null; a.no = !w || q.part || Math.abs(w[w.length - 1][1] - y) > 0.5; } else a.no = false; a.way = w; a.wi = 0; a.to = [x, y, z]; } } NVT = 0; }
   let tx = x, tz = z, left = d; if (!a.ln && a.way) { while (a.wi < a.way.length - 1 && Math.hypot(a.way[a.wi][0] - P.x, a.way[a.wi][2] - P.z) < 0.42) a.wi++; const q = a.way[Math.min(a.wi, a.way.length - 1)]; tx = q[0]; tz = q[2]; left = Math.max(d, 1.2); } const l = Math.hypot(tx - P.x, tz - P.z); if (l > 0.03) { I.wx = (tx - P.x) / l; I.wz = (tz - P.z) / l; I.v = v; } return left;
 }
 function mateTarget(m, L) {

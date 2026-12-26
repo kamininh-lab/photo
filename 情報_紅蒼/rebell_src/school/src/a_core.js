@@ -328,7 +328,7 @@ const WK = { x0: 90.5, x1: 94.3 };                         // 2 階の渡り廊�
 const GYM = { x0: 96, x1: 142, z0: 38, za: 78, z1: 94.5, tx: 88, bx: 90, px: 82, pz: 48 };   // 第1体育館：本体の東西、北の端・アリーナの南の端・南の端、テラスの西の端、部室の西の面、北西の張り出しの西の端と南の端
 const KY = { dx: 9.4, dz: 13 };                            // 弓道場：もとの作り（x 133..141、z 57..93）からの平行移動 → x 142.4..150.4、z 70..106（東の壁が、そのまま道との境になる）
 
-const PR = 0.3, PH = 1.7, STEPUP = 0.36;
+const PR = 0.3, PH = 1.7, STEPUP = 0.36; let CUP = STEPUP;      // CUP = いま、歩いて上がれる高さ（紅と蒼が観覧席にいるあいだだけ、1 段ぶんまで上がる。k_duo.js の bodyMove）
 // p={x,y,z} を壁から押し出し、足元の床と頭上の天井の高さを返す
 function collide(p, out) {
   let floorY = terrainY(p.x, p.z), ceilY = 1e9;
@@ -343,7 +343,7 @@ function collide(p, out) {
         const o = l[j] * 6, x0 = a[o], y0 = a[o + 1], z0 = a[o + 2], x1 = a[o + 3], y1 = a[o + 4], z1 = a[o + 5];
         const qx = clamp(p.x, x0, x1), qz = clamp(p.z, z0, z1), dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;
         if (d2 >= PR * PR) continue;
-        if (p.y >= y1 - STEPUP) { if (y1 > floorY) floorY = y1; continue; }
+        if (p.y >= y1 - CUP) { if (y1 > floorY) floorY = y1; continue; }
         if (p.y + PH <= y0 + 0.02) { if (y0 < ceilY) ceilY = y0; continue; }
         if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (PR - d) / d; p.x += dx * k; p.z += dz * k; }
         else {

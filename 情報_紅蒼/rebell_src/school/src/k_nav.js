@@ -60,9 +60,11 @@ const navXYZ = k => { const c = (k / NV.K) | 0; return [NV.x0 + (c % NV.nx + 0.5
 function hpush(k, f) { const H = NV.hp, F = NV.hf; let i = NV.hn++; if (i >= H.length - 1) { NV.hn--; return; } while (i > 0) { const p = (i - 1) >> 1; if (F[p] <= f) break; H[i] = H[p]; F[i] = F[p]; i = p; } H[i] = k; F[i] = f; }
 function hpop() { const H = NV.hp, F = NV.hf, r = H[0], n = --NV.hn, k = H[n], f = F[n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; H[i] = H[c]; F[i] = F[c]; i = c; } H[i] = k; F[i] = f; return r; }
 const ND = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+// グラウンドの観覧席（1 段 0.42 m）。階段のように見えるので、紅と蒼は、跳ばずに歩いて上がれる。NVT = 1 のあいだだけ、道さがしも そこを通す
+let NVT = 0; const TIERUP = 0.44, tierAt = (x, z) => x > FIELD.x0 && x < 78.3 && z > FIELD.z0 - 0.5 && z < FIELD.z0 + 7.5, navTier = c => NVT === 1 && tierAt(NV.x0 + (c % NV.nx + 0.5) * NV.h, NV.z0 + (((c / NV.nx) | 0) + 0.5) * NV.h);
 // となりのます目へ（段差は上 0.37m・下 0.6m まで。階段で 2 段またぐときは、まんなかに段があれば 0.56m まで）
 function navStep(k, ix, iz, y, d) {
-  const c = (iz + d[1]) * NV.nx + ix + d[0]; let q = navK(c, y, STEPUP + 0.01, -0.62);
+  const c = (iz + d[1]) * NV.nx + ix + d[0]; let q = navK(c, y, navTier(c) ? TIERUP : STEPUP + 0.01, -0.62);
   if (q < 0 && d[2] === 1) { q = navK(c, y, 0.57, 0.3); if (q >= 0) { const m = floorAt(NV.x0 + (ix + 0.5 + d[0] * 0.5) * NV.h, y, NV.z0 + (iz + 0.5 + d[1] * 0.5) * NV.h, STEPUP); if (m < y + 0.08) q = -1; } }
   return q;
 }
@@ -95,7 +97,7 @@ function navPath(ax, ay, az, bx, by, bz, o) {
 // 2 点のあいだを、まっすぐ歩けるか
 function navLine(p, q, big) {
   const dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(L / 0.22)); let y = p[1];
-  for (let i = 1; i <= n; i++) { const c = navC(p[0] + dx * i / n, p[2] + dz * i / n); if (c < 0) return false; const k = navK(c, y, 0.40, -0.62); if (k < 0 || !(NV.cf[k] & (big ? 2 : 1)) && i < n && i > 1) return false; y = NV.cy[k]; }
+  for (let i = 1; i <= n; i++) { const c = navC(p[0] + dx * i / n, p[2] + dz * i / n); if (c < 0) return false; const t = navTier(c), k = navK(c, y, t ? TIERUP : 0.40, -0.62); if (k < 0 || !t && !(NV.cf[k] & (big ? 2 : 1)) && i < n && i > 1) return false; y = NV.cy[k]; }
   return Math.abs(y - q[1]) < 0.7;
 }
 // 立てる所をさがす：まわり r0..r1 の、歩いて行ける点（敵のならび・出てくる所）
