@@ -61,12 +61,13 @@ function bKeep(K, n, q) { const p = bQuat(n.par.w), x = -p[0], y = -p[1], z = -p
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 // 姿を作ったあとに呼ばれる。しゃがむ・弓を引く（要らなければ何もしない）
 function hrFix(g, K) {
-  const h = g.h, N = K.byName; if (!h) return false; const cr = h.crK || 0, bw = h.aim, X = [1, 0, 0], Y = [0, 1, 0], re = h.reach && h.reach.k > 0.01 ? h.reach : null; const rei = h.rei || 0; if (cr < 0.01 && bw < 0.01 && !re && rei < 0.01) return false; if (rei > 0.01) { bTurn(K, N.spine, X, 0.36 * rei); bTurn(K, N.chest, X, 0.28 * rei); bTurn(K, N.neck, X, 0.12 * rei); }      // おじぎ（門礼）
+  const h = g.h, N = K.byName; if (!h) return false; const hs = N.hips.s; if (hs[0] !== 1) { hs[0] = hs[1] = hs[2] = 1; bW(K, N.hips); } const cr = h.crK || 0, bw = h.aim, X = [1, 0, 0], Y = [0, 1, 0], re = h.reach && h.reach.k > 0.01 ? h.reach : null; const rei = h.rei || 0; if (cr < 0.01 && bw < 0.01 && !re && rei < 0.01) return false; if (rei > 0.01) { bTurn(K, N.spine, X, 0.36 * rei); bTurn(K, N.chest, X, 0.28 * rei); bTurn(K, N.neck, X, 0.12 * rei); }      // おじぎ（門礼）
  
   if (cr > 0.01) {                                           // しゃがむ：腰を落とし、足の裏は、もとの所のまま。止まると、片ひざ立ちになる（kn）。紅は左足が前、蒼は右足が前
     const bx = !!h.PL.box, wl = h.st === 'wall' ? 1 : 0, c1 = Math.min(1, cr), kn = bx || wl ? 0 : (h.crS || 0) * c1, m = h.i ? -1 : 1, ws = wl * (h.crS || 0), ln = wl ? 1.10 - 1.22 * ws : bx ? 1 : 1.10 + 0.22 * kn, wb = ws * c1; let fl = bPos(N.footL), fr = bPos(N.footR); const ql = bQuat(N.footL.w), qr = bQuat(N.footR.w), F = [0.085 * m, 0.08, 0.20], G = [-0.075 * m, 0.17, -0.33];
     N.hips.t[1] -= (bx || wl ? 0.27 : 0.29 + 0.07 * kn) * cr; N.hips.t[2] -= 0.06 * cr - 0.02 * kn + 0.10 * wb; bW(K, N.hips); bTurn(K, N.spine, X, 0.24 * cr * ln); bTurn(K, N.chest, X, 0.20 * cr * ln); bTurn(K, N.neck, X, -0.20 * cr * ln); bTurn(K, N.head, X, -0.20 * cr * ln);
     if (kn > 0.01) { fl = mix3(fl, m > 0 ? F : G, kn); fr = mix3(fr, m > 0 ? G : F, kn); }
+    if (bx) { const hy = bPos(N.hips)[1]; hs[0] = hs[1] = hs[2] = clamp((h.bl + 0.99 - hy) / Math.max(0.1, bPos(N.head)[1] + 0.33 - hy), 0.5, 0.86); bW(K, N.hips); }      // 箱の中：頭が、ふたより下におさまる大きさに
     if (wb > 0.01) { fl = mix3(fl, [0.062, fl[1], m > 0 ? 0.13 : 0.03], wb); fr = mix3(fr, [-0.062, fr[1], m > 0 ? 0.03 : 0.13], wb); }
     const kF = [0.35 - 0.37 * wb, 0.1, 1], kB = [0.10, -1, 0.45], pL = mix3(kF, kB, m > 0 ? 0 : kn), pR = mix3(kF, kB, m > 0 ? kn : 0); pR[0] = -pR[0]; bLimb(K, N.thighL, N.shinL, N.footL, fl, pL); bLimb(K, N.thighR, N.shinR, N.footR, fr, pR); bKeep(K, N.footL, ql); bKeep(K, N.footR, qr);
     if (kn > 0.01) { const fb = m > 0 ? N.footR : N.footL, tb = m > 0 ? N.toeR : N.toeL; bTurn(K, fb, X, 0.92 * kn); if (tb) bTurn(K, tb, X, -0.80 * kn); }

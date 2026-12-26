@@ -10145,7 +10145,7 @@ function duoInput(dt) {
   h.held = IN.atk ? (h.held || 0) + dt : 0; I.atk = IN.atk; if (ST.mode !== 'story') { I.atk = I.guard = false; IN.q.atk = 0; } if (s.dead || s.hid) return;
   if (h.st === 'lens') { if (IN.q.swap > 0 && duoCan() && !FOES.some(q => foeAlive(q) && !foeOut(q) && q.k !== 'b')) { IN.take('swap'); lensOut(true); hGo('loco'); duoSwap(); return; }      // ねらう敵がいないときは、のぞいたまま入れかわる
     I.atkP = IN.take('atk'); if (IN.take('am')) amNext(); if (IN.take('jump')) I.jump = true; if (IN.take('crouch')) { s.crouch = !s.crouch; sfx('cloth'); } if (IN.crouch !== undefined && IN.bot) s.crouch = !!IN.crouch; return; }
-  if (IN.take('swap')) duoSwap(); if (ST.mode === 'story') { if (IN.take('box')) boxToggle(); if (IN.take('am') && s.wep === 2) amNext(); if (IN.take('codec')) codecOpen(); if (IN.take('w1')) plWep(1); if (IN.take('w2')) plWep(2); if (IN.take('wnext')) plWep(s.wep === 1 ? 2 : 1); if (IN.take('smoke')) plThrow('smoke'); if (IN.take('flask')) plThrow('flask'); if (IN.take('issen')) linkGo(); I.atkP = IN.take('atk'); if (s.box && (I.atkP || I.guard)) { boxOff(); I.atkP = false; } }
+  if (IN.take('swap')) duoSwap(); if (ST.mode === 'story') { if (IN.take('box')) boxToggle(); if (IN.take('am') && s.wep === 2) amNext(); if (IN.take('codec')) codecOpen(); if (IN.take('w1')) plWep(1); if (IN.take('w2')) plWep(2); if (IN.take('wnext')) plWep(s.wep === 1 ? 2 : 1); if (IN.take('smoke')) plThrow('smoke'); if (IN.take('flask')) plThrow('flask'); if (IN.take('issen')) linkGo(); I.atkP = IN.take('atk'); if (s.box && (I.atkP || I.guard)) { const z = I.atkP && !!s.ipF && SH.hasS; boxOff(z); I.atkP = z; } }
   if (IN.take('crouch')) { if (s.box) boxOff(); s.crouch = !s.crouch; sfx('cloth'); } if (IN.crouch !== undefined && IN.bot) s.crouch = !!IN.crouch;
   // 跳ぶ・かわす：敵が近いとき、動きながらなら、かわす（地面を走る光が来ているときは、跳ぶ）
   if (IN.jq !== undefined) IN.jq -= dt; if (IN.take('jump')) { if (s.box) boxOff(); IN.jq = 0.16; } if (IN.jq > 0 && P.grounded) {
@@ -10225,11 +10225,11 @@ function stepR(rn, cr) { const r = rn ? (CLB.rikujo ? 6.2 : 9) : cr > 0.5 ? (CLB
 function boxToggle() {
   if (PL.box) { boxOff(); return; } if (!SH.dan || ST.mode !== 'story') { sfx('no'); return; } if (ME.st !== 'loco' || !P.grounded || PL.hid || DUO.link || ST.cine) return;
   const seen = FOES.some(f => foeAlive(f) && !foeOut(f) && f.vis && (f.st === 'fight' || f.st === 'call' || f.see > 0.45)); for (const h of H) if (h === ME || DUO.mode === 'follow') { h.PL.box = boxPick(h.i); h.PL.boxT = 0; h.PL.boxSeen = seen; h.PL.crouch = true; h.bl = 0.6; } sfx('box', P.x, P.y, P.z); storyEvt('box');
-  tipOnce('box', '段ボール箱', '止まっていれば、ただの箱に見える。動くとあやしまれる。同じ敵に、つづけて二度はきかないよ。もう一度おすと、ぬげる', 'box');
+  tipOnce('box', '段ボール箱', '止まっていれば、ただの箱に見える。動くとあやしまれる。同じ敵に、つづけて二度はきかないよ。もう一度おすと、ぬげる。敵のうしろなら、{atk} で とび出して一撃', 'box');
 }
 function boxOff(burst) { let n = 0; for (const h of H) if (h.PL.box) { h.PL.box = null; n = 1; if (burst) { const p = h.P; for (let i = 0; i < 12; i++) fxAdd({ x: p.x + rr1(0.3), y: p.y + 0.5 + Math.random() * 0.5, z: p.z + rr1(0.3), vx: rr1(3), vy: 1 + Math.random() * 2.5, vz: rr1(3), g: 7, k: 3, s: 0.10, s1: 0.16, l: 0.5, c: [201, 154, 95], add: 0, a: 0.9, vr: rr1(8) }); } } if (n) sfx('box', P.x, P.y, P.z); }
 function boxTick(dt) { for (const h of H) { const s = h.PL; if (!s.box) { h.bl = 0; continue; } const mv = s.sp > 0.28; s.boxT = mv ? 0 : s.boxT + dt; h.bl += ((mv ? 0.23 : 0) - h.bl) * Math.min(1, dt * 12); s.crouch = true; if (h.st !== 'loco' && h.st !== 'air' && h === ME) boxOff(); } }
-function boxDraw() { for (const h of H) { const s = h.PL, p = h.P; if (!s.box || !h.on || h.hidden) { h.bth = 0; continue; } const w = s.sp > 0.28 ? Math.sin(ST.t * 11 + h.i) * 0.035 : 0; let th = 0; if (h.i !== ACT && !ST.cine) { const e = CAM.eye, ux = P.x - e[0], uz = P.z - e[2], L = Math.hypot(ux, uz) || 1, dx = p.x - e[0], dz = p.z - e[2], a = (dx * ux + dz * uz) / L; if (a > -0.6 && a < L - 0.3 && Math.abs(dx * uz - dz * ux) / L < 0.88) th = 0.78; } h.bth = (h.bth || 0) + (th - (h.bth || 0)) * 0.22; prop('dan_' + s.box, mM(mAt(p.x, p.y + h.bl, p.z, p.by, 0, 0), mZ(w)), { sh: 1, rim: 0.2 * (1 - h.bth), thin: h.bth }); if (h.bl < 0.1 && Math.sin(ST.t * 0.9 + h.i * 2) > -0.86) prop('dan_me', mAt(p.x, p.y + h.bl, p.z, p.by, 0, 0), { gc: h.c.map(v => Math.min(255, v + 90)), glow: 1.5 }); } }
+function boxDraw() { for (const h of H) { const s = h.PL, p = h.P; if (!s.box || !h.on || h.hidden) { h.bth = 0; continue; } const w = s.sp > 0.28 ? Math.sin(ST.t * 11 + h.i) * 0.035 : 0; let th = 0; if (h.i !== ACT && !ST.cine) { const e = CAM.eye, ux = P.x - e[0], uz = P.z - e[2], L = Math.hypot(ux, uz) || 1, dx = p.x - e[0], dz = p.z - e[2], a = (dx * ux + dz * uz) / L; if (a > -0.6 && a < L - 0.3 && Math.abs(dx * uz - dz * ux) / L < 0.88) th = 0.78; } else if (!ST.cine) { const e = CAM.eye; th = clamp((1.8 - Math.hypot(p.x - e[0], p.y + h.bl + 0.6 - e[1], p.z - e[2])) / 0.5, 0, 1) * 0.8; } h.bth = (h.bth || 0) + (th - (h.bth || 0)) * 0.22; prop('dan_' + s.box, mM(mAt(p.x, p.y + h.bl, p.z, p.by, 0, 0), mZ(w)), { sh: 1, rim: 0.2 * (1 - h.bth), thin: h.bth }); if (h.bl < 0.1 && Math.sin(ST.t * 0.9 + h.i * 2) > -0.86) prop('dan_me', mAt(p.x, p.y + h.bl, p.z, p.by, 0, 0), { gc: h.c.map(v => Math.min(255, v + 90)), glow: 1.5 }); } }
 const danBuild = (c, pic) => b => {                          // 前が −z。札の色と、かんたんな絵で、中身の教科が分かる
   const w = 0.385, d = 0.375, h = 1.02, K = '#c99c62', D = '#a97c46', T = '#ecd9a8'; b.quad([[-w, 0, -d], [-w, h, -d], [w, h, -d], [w, 0, -d]], K); b.quad([[w, 0, d], [w, h, d], [-w, h, d], [-w, 0, d]], K); b.quad([[w, 0, -d], [w, h, -d], [w, h, d], [w, 0, d]], '#bd9058'); b.quad([[-w, 0, d], [-w, h, d], [-w, h, -d], [-w, 0, -d]], '#bd9058'); b.quad([[-w, h, -d], [-w, h, d], [w, h, d], [w, h, -d]], '#d3a86e');
   b.box(-0.006, h, -d, 0.006, h + 0.002, d, D); b.box(-0.045, h, -d - 0.002, 0.045, h + 0.003, d + 0.002, T); for (const s of [-1, 1]) { const z = s * (d + 0.002); b.box(-0.045, h - 0.13, Math.min(z, z - s * 0.002), 0.045, h, Math.max(z, z - s * 0.002), T); b.box(-0.10, 0.66, Math.min(z, z - s * 0.004), 0.10, 0.735, Math.max(z, z - s * 0.004), '#2a1a0c'); b.box(-w, 0.10, Math.min(z, z - s * 0.001), w, 0.112, Math.max(z, z - s * 0.001), D); }
@@ -10480,12 +10480,13 @@ function bKeep(K, n, q) { const p = bQuat(n.par.w), x = -p[0], y = -p[1], z = -p
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 // 姿を作ったあとに呼ばれる。しゃがむ・弓を引く（要らなければ何もしない）
 function hrFix(g, K) {
-  const h = g.h, N = K.byName; if (!h) return false; const cr = h.crK || 0, bw = h.aim, X = [1, 0, 0], Y = [0, 1, 0], re = h.reach && h.reach.k > 0.01 ? h.reach : null; const rei = h.rei || 0; if (cr < 0.01 && bw < 0.01 && !re && rei < 0.01) return false; if (rei > 0.01) { bTurn(K, N.spine, X, 0.36 * rei); bTurn(K, N.chest, X, 0.28 * rei); bTurn(K, N.neck, X, 0.12 * rei); }      // おじぎ（門礼）
+  const h = g.h, N = K.byName; if (!h) return false; const hs = N.hips.s; if (hs[0] !== 1) { hs[0] = hs[1] = hs[2] = 1; bW(K, N.hips); } const cr = h.crK || 0, bw = h.aim, X = [1, 0, 0], Y = [0, 1, 0], re = h.reach && h.reach.k > 0.01 ? h.reach : null; const rei = h.rei || 0; if (cr < 0.01 && bw < 0.01 && !re && rei < 0.01) return false; if (rei > 0.01) { bTurn(K, N.spine, X, 0.36 * rei); bTurn(K, N.chest, X, 0.28 * rei); bTurn(K, N.neck, X, 0.12 * rei); }      // おじぎ（門礼）
  
   if (cr > 0.01) {                                           // しゃがむ：腰を落とし、足の裏は、もとの所のまま。止まると、片ひざ立ちになる（kn）。紅は左足が前、蒼は右足が前
     const bx = !!h.PL.box, wl = h.st === 'wall' ? 1 : 0, c1 = Math.min(1, cr), kn = bx || wl ? 0 : (h.crS || 0) * c1, m = h.i ? -1 : 1, ws = wl * (h.crS || 0), ln = wl ? 1.10 - 1.22 * ws : bx ? 1 : 1.10 + 0.22 * kn, wb = ws * c1; let fl = bPos(N.footL), fr = bPos(N.footR); const ql = bQuat(N.footL.w), qr = bQuat(N.footR.w), F = [0.085 * m, 0.08, 0.20], G = [-0.075 * m, 0.17, -0.33];
     N.hips.t[1] -= (bx || wl ? 0.27 : 0.29 + 0.07 * kn) * cr; N.hips.t[2] -= 0.06 * cr - 0.02 * kn + 0.10 * wb; bW(K, N.hips); bTurn(K, N.spine, X, 0.24 * cr * ln); bTurn(K, N.chest, X, 0.20 * cr * ln); bTurn(K, N.neck, X, -0.20 * cr * ln); bTurn(K, N.head, X, -0.20 * cr * ln);
     if (kn > 0.01) { fl = mix3(fl, m > 0 ? F : G, kn); fr = mix3(fr, m > 0 ? G : F, kn); }
+    if (bx) { const hy = bPos(N.hips)[1]; hs[0] = hs[1] = hs[2] = clamp((h.bl + 0.99 - hy) / Math.max(0.1, bPos(N.head)[1] + 0.33 - hy), 0.5, 0.86); bW(K, N.hips); }      // 箱の中：頭が、ふたより下におさまる大きさに
     if (wb > 0.01) { fl = mix3(fl, [0.062, fl[1], m > 0 ? 0.13 : 0.03], wb); fr = mix3(fr, [-0.062, fr[1], m > 0 ? 0.03 : 0.13], wb); }
     const kF = [0.35 - 0.37 * wb, 0.1, 1], kB = [0.10, -1, 0.45], pL = mix3(kF, kB, m > 0 ? 0 : kn), pR = mix3(kF, kB, m > 0 ? kn : 0); pR[0] = -pR[0]; bLimb(K, N.thighL, N.shinL, N.footL, fl, pL); bLimb(K, N.thighR, N.shinR, N.footR, fr, pR); bKeep(K, N.footL, ql); bKeep(K, N.footR, qr);
     if (kn > 0.01) { const fb = m > 0 ? N.footR : N.footL, tb = m > 0 ? N.toeR : N.toeL; bTurn(K, fb, X, 0.92 * kn); if (tb) bTurn(K, tb, X, -0.80 * kn); }
@@ -10630,7 +10631,7 @@ function arrowFoe(nx, ny, nz) {
 }
 // 矢が当たった（k_duo.js の arrowTick から）。返り値 = foeHit と同じ
 function arrowLand(a, f, o) {
-  const d = a.e ? Math.hypot(f.x - a.e[0], f.z - a.e[2]) : f.d, L = LENS;
+  const d = a.e ? Math.hypot(f.x - a.e[0], f.y + (f.K.fly ? 0 : 1.3 * f.sc) - a.e[1], f.z - a.e[2]) : f.d, L = LENS;
   if (a.am === 1) {                                          // 眠りの矢：頭ならすぐ、体なら少しして眠る
     if (f.mach || f.K.fly || f.k === 'b' || f.noNap || f.lock && f.k === 'c') { sfx('clang', o.x, o.y, o.z); fxSpark(o.x, o.y, o.z, 8, a.c, 3); hudShout('かたい相手には、きかない', 0); return 'block'; } if (f.st === 'nap') return ''; fxSpark(o.x, o.y, o.z, 14, a.c, 2.4); sfx('nhit', f.x, f.y + 1, f.z); if (o.head) { hudShout('おやすみ', 1); napFoe(f); } else { f.slp = Math.max(0.1, f.slp || (f.k === 'c' ? 5 : 3.4)); if (f.st !== 'fight' && f.st !== 'call') { f.st = 'sus'; f.t = 0; f.top = 0.4; f.lk = a.e ? [f.x + Math.sin(f.yaw + 1), f.y, f.z - Math.cos(f.yaw + 1)] : [P.x, P.y, P.z]; f.mk = -1; } } storyEvt('neru', f); return 'hit';
   }
@@ -10651,8 +10652,8 @@ const LNUM = v => { const n = Math.round(v * 2) / 2, i = Math.floor(n); return (
 function lensSpot(h, rd) {
   const L = LENS, S = L.sp, C = CAM, b = camBasis(C.yaw, C.pitch), cone = Math.min(0.055, L.fov * 0.22); let bf = null, ba = cone; for (const f of FOES) { if (!foeAlive(f) || f.st === 'born' || f.low > 0.6 || foeOut(f) && f.st !== 'sleep') continue; const dx = f.x - C.eye[0], dy = f.y + (f.K.fly ? 0 : 1.3 * f.sc) - C.eye[1], dz = f.z - C.eye[2], d = Math.hypot(dx, dy, dz) || 1, c = (dx * b.f[0] + dy * b.f[1] + dz * b.f[2]) / d; if (c < 0.9 || d > 150) continue; const a = Math.acos(Math.min(1, c)) - (f === S.f ? cone * 0.25 : 0); if (a < ba) { ba = a; bf = f; } }
   if (bf !== S.f) { S.f = bf; S.t = S.on = 0; S.lt = 0; } if (!bf) return; if ((S.lt -= rd) <= 0) { S.lt = 0.2; S.los = seeLine(C.eye[0], C.eye[1], C.eye[2], bf.x, bf.y + (bf.K.fly ? 0 : 1.5 * bf.sc), bf.z) ? 1 : 0; } if (!S.los) { S.t = Math.max(0, S.t - rd); return; }
-  const dx = bf.x - C.eye[0], dz = bf.z - C.eye[2], d = Math.hypot(dx, dz), t = d / LV1, w = windAcc(), l = d || 1; S.d = d; S.up = 0.5 * LG * t * t / l / LMIL; S.sd = 0.5 * (w[0] * -dz / l + w[1] * dx / l) * t * t / l / LMIL; S.t += rd * (CLB.science ? 2 : 1);
-  if (!S.on && S.t > 0.95 - 0.15 * alEase()) { S.on = 1; sfx('spot'); const m = lensPal(), s = Math.round(d) + 'm。' + (S.up >= 0.25 ? '上へ ' + LNUM(S.up) : 'そのまま') + (Math.abs(S.sd) >= 0.25 ? '、' + (S.sd > 0 ? '左' : '右') + 'へ ' + LNUM(Math.abs(S.sd)) : '') + (m && m.i === 0 ? 'だよ！' : m ? 'ね' : ''); L.say = s; L.sayW = m ? m.i : 2; L.sayT = 5; L.sayA = s; }
+  const dx = bf.x - C.eye[0], dz = bf.z - C.eye[2], d = Math.hypot(dx, dz), t = d / LV1, w = windAcc(), l = d || 1; S.d = Math.hypot(d, bf.y + (bf.K.fly ? 0 : 1.3 * bf.sc) - C.eye[1]); S.up = 0.5 * LG * t * t / l / LMIL; S.sd = 0.5 * (w[0] * -dz / l + w[1] * dx / l) * t * t / l / LMIL; S.t += rd * (CLB.science ? 2 : 1);
+  if (!S.on && S.t > 0.95 - 0.15 * alEase()) { S.on = 1; sfx('spot'); const m = lensPal(), s = Math.round(S.d) + 'm。' + (S.up >= 0.25 ? '上へ ' + LNUM(S.up) : 'そのまま') + (Math.abs(S.sd) >= 0.25 ? '、' + (S.sd > 0 ? '左' : '右') + 'へ ' + LNUM(Math.abs(S.sd)) : '') + (m && m.i === 0 ? 'だよ！' : m ? 'ね' : ''); L.say = s; L.sayW = m ? m.i : 2; L.sayT = 5; L.sayA = s; }
 }
 // 相棒にも、ねらってもらう
 function lensMate() {
@@ -11462,7 +11463,8 @@ const CDC_NOW = {
   shiori: [['S', 'smile', 'しおりは、三つ。\n本の色と、同じ棚だよ。'], ['A', 'smile', '図書室らしい、謎だね。']],
   yane: [['S', 'serious', '中庭をわたる方を、屋上から守って。\n先に、灯と見はりを。'], ['K', 'resolve', '下は、まかせて！　上は、おねがい！']],
   ikki: [['S', 'serious', '向こうの屋上に、遠見の兵がいる。\nきらっと光ったら、かくれて。'], ['A', 'cool', '光ってから、二つ数えるくらい。'], ['S', 'smile', '相棒に、おとりをたのめる。\n顔を出したら、そこをねらって。']],
-  chem: [['S', 'smile', '三つの炎の色。黒板の表と、\nくらべてみて。'], ['K', 'wry', 'リチウムが……えーと。']],
+  yard: [['S', 'serious', '機兵の弱い所は、胸の火。\n矢なら、遠くからとどくよ。'], ['K', 'resolve', '近くに来たら、はじき返す！'], ['S', 'smile', '……うん。無理は、しないで。']],
+  chem: [['S', 'serious', '東の廊下に、見はりがいる。\n背中を見せたら、外から眠りの矢を。'], ['A', 'cool', '遠くから、そっと、だね。'], ['S', 'smile', '三つの炎の色は、黒板の表と、\nくらべてみて。'], ['K', 'wry', 'リチウムが……えーと。']],
   phys: [['S', 'serious', '灯のまわりに、とばりが張られてる。\nフラスコの光が、きくはず。'], ['A', 'smile', 'ためしてみるね。']],
   piloti: [['S', 'serious', '隊長が、階段の前を ふさいでる。\n……荷物は、通してると思う。'], ['K', 'grin', '箱の出番かな！'], ['S', 'smile', '二階は、家庭科室。\nその札なら、あやしまれないよ。']],
   oto: [['S', 'smile', '四枚の絵の色が、音になるんだ。\n左から、順に。'], ['A', 'smile', 'やさしい音だね。']],
@@ -12079,7 +12081,7 @@ const STEPS = [
       const y = 0.15; foeClear('mon'); veilSet('e1', true, true); shutSet('w0', true, true); alOn({ rein: [[86.2, y, 1.6, -90, '昇降口']], max: 1 });
       say([['S', 'serious', '東の階段は、とばりで ふさがれてる。廊下の先の、西の階段へ。'], ['S', 'serious', '監視の灯と、光の糸も ある。\n……1-C の配電盤で、まとめて切れるよ。'], ['A', 'smile', '見つかりそうなら、教室の 用具入れだね。'], ['K', 'cheer', 'かくれんぼなら、まかせて！']]);
       squad('c1', [['h', 68, y, 1.2, -90, { path: way([[70, 1.2, 1.8, 90], [57, 1.2, 1.8, -90]]) }], ['h', 52, y, 1.9, -90, { path: way([[54, 1.9, 2.0, 90], [46, 1.9, 1.8, -90]]) }], ['c', 40, y, 1.5, 90, { path: way([[42, 1.5, 2.2, 90], [35, 1.5, 2.2, 180]]) }]]);
-      kanAdd(75.2, 2.85, 0.2, 180, { w: 62, v: 0.6, g: 'c' }); kanAdd(47.5, 2.85, 0.2, 180, { w: 60, v: 0.5, ph: 1.2 }); itoAdd([61, 1.50, 0.12], [61, 1.50, 2.88], { g: 'c' }); itoAdd([60.2, 0.60, 0.12], [60.2, 0.60, 2.88], { g: 'c' });
+      kanAdd(75.2, 2.85, 0.2, 180, { w: 62, v: 0.6, g: 'c', see: 10 }); kanAdd(47.5, 2.85, 0.2, 180, { w: 60, v: 0.5, ph: 1.2 }); itoAdd([61, 1.50, 0.12], [61, 1.50, 2.88], { g: 'c' }); itoAdd([60.2, 0.60, 0.12], [60.2, 0.60, 2.88], { g: 'c' });
       haidenAdd('hai', 64.12, y, 7, 90, 'c', () => say([['K', 'joy', 'きえたー！'], ['S', 'smile', '……ありがとう。廊下の まんなかを、とおれるよ。']], { pr: 2 })); danObj('dan1', 'kate', 53.4, y, 4.2, 20); madoAdd('md1', 44, 3.0, y);
       let k = 0; for (const n of ['1-A', '1-C', '1-D']) { const d = deskOf('1号館', 1, n); eraserObj('era' + k++, d[0], d[1], d[2]); }
       addObj({ id: 'w0', x: 30.0, y: 1.15, z: 2.7, r: 2.3, cone: 1.3, pri: 1, label: 'シャッターを、持ちあげる', ok: () => FG.war === 0 && !mateH().PL.dead, on: () => { delObj('w0'); vqClear(); f.open = 1; liftShut('w0', () => { hudObj('西の階段から、三階へ', ''); say([['K', 'grin', 'へへっ。さっすが、蒼！'], ['S', 'smile', '……息、ぴったりだ。']]); }); } });
@@ -12097,7 +12099,7 @@ const STEPS = [
     id: 'lamp2', ch: 2, cp: [30.4, FY(3), 1.4, 90], lamps: 1, tod: 1, obj: ['3年3組の、灯へ', '大きな機兵を、起こさないように'], at: () => [42.6, FY(3), 6.4],
     on(f) {
       const y = FY(3); alOn({ rein: [[84, y, 1.6, -90, '東の階段']], max: 1 }); yukaAdd('kishi', 34.0, 1.9, 37.4, 2.9, y); kanAdd(47.9, y + 2.7, 0.2, 180, { w: 55, v: 0.55 }); squad('oni', [['m', 35.6, y, 0.92, 180, { st: 'sleep' }]]).forEach(m => { m.inv = 1; });
-      squad('f3', [['h', 47.2, y, 1.3, -90, { path: way([[47.5, 1.3, 2.2, 90], [58, 1.6, 2, -90]]) }], ['h', 39.4, y, 1.9, 90, { st: 'post' }], ['l', 44, y + 1.95, 1.5, -90]]); labObj();
+      squad('f3', [['h', 47.2, y, 1.3, -90, { path: way([[47.5, 1.3, 2.2, 90], [58, 1.6, 2, -90]]) }], ['h', 39.4, y, 1.9, 90, { st: 'post' }], ['l', 47, y + 1.95, 1.5, -90]]); labObj();
       eraserObj('era4', ...deskOf('1号館', 3, '3-5').slice(0, 3)); lampObj(1, () => lampTalk(1, f));
     },
     tick(f) { if (!f.see && near(35.6, FY(3), 0.92, 4.2)) { f.see = 1; say([['S', 'serious', '機兵だ。……ねむってる。さわらないで。'], ['K', 'shy', 'そーっと、そーっと……。']], { pr: 2 }); } },
@@ -12195,7 +12197,7 @@ const STEPS = [
     id: 'chem', ch: 4, cp: [137, 0, -9.5, 90], lamps: 3, tod: 1.95, obj: ['理科棟へ', '東の入口から'], at: f => f.open ? [139.4, FY(4), -22.4] : f.seen ? [133.4, 0.15, -17] : [142.8, 0.15, -22.4],
     on(f) {
       const y = 0.15; f.b = [0, 0, 0]; f.seen = 0; alOn({ rein: [[143.6, y, -22.5, -90, '東の入口']], max: 1 }); danObj('dan3', 'rika', 122.3, y, -14.8, 60); veilSet('k3', true, true); veilSet('k4', true, true); say([['S', 'smile', '灯は、理科棟の いちばん上。……科学部の、すみか。'], ['A', 'smile', '四角も、よく いるの？'], ['S', 'smile', 'うん。……あれ。なんで わかるの？']]);
-      squad('ch1', [['h', 126, y, -22.6, 90, { path: way([[137, -22.6, 2, 180], [118, -22.6, 2, 180]]) }], ['l', 112, y + 1.9, -22.5, 90, { path: way([[100, -22.5], [122, -22.5]]) }], ['h', 136.4, y, -13.8, -90, { path: way([[139.6, -13.8, 2.6, 180], [133.2, -13.8, 2.6, 180]]) }]]);
+      squad('ch1', [['h', 126, y, -22.6, 90, { path: way([[137, -22.6, 2, 0], [118, -22.6, 2, 180]]) }], ['l', 112, y + 1.9, -22.5, 90, { path: way([[100, -22.5], [122, -22.5]]) }]]);
       const K = [4, 2, 1]; f.key = K; addObj({ id: 'iro', x: 142.9, y: y + 1.6, z: -21.2, r: 0.01, off: true, far: 40, draw: (o, dt) => { if (VEIL.k3.a < 0.2) return; for (let i = 0; i < 3; i++) { const c = hex3(DR_FLAME[K[i] - 1][3]), x = 143.9 - i * 1.0, yy = y + 1.75 + 0.05 * Math.sin(o.t * 2 + i); for (const s of [0.55, 0.26]) fxAdd({ x, y: yy, z: -21.42, k: 0, s, s1: s, l: 0.05, c, a: s > 0.4 ? 0.7 : 1 }); prop('flame', mM(mT(x, yy - 0.12, -21.42), mS(1.7, 1.5 + 0.2 * Math.sin(o.t * 9 + i * 2), 1.7)), { gc: c, glow: 2.6 }); RD.PL.push({ x, y: yy, z: -21.9, r: 3, c: c.map(v => v / 255 * 0.7) }); } } });
       DR.burners.forEach((p, i) => addObj({ id: 'bn' + i, x: p[0], y: p[1], z: p[2], r: 1.75, cone: 1.0, label: () => (i + 1) + ' 番の火：' + (f.b[i] ? DR_FLAME[f.b[i] - 1][1] : 'まだ、ついていない') + '　→ 薬品をかえる',
         draw: (o, dt) => { const n = f.b[i], c = n ? hex3(DR_FLAME[n - 1][3]) : [120, 170, 255], k = 1 + 0.12 * Math.sin(ST.t * 17 + i * 2); prop('flame', mM(mT(p[0], p[1], p[2]), mS(1.0, (n ? 1.7 : 0.6) * k, 1.0)), { gc: c, glow: 3 }); fxAdd({ x: p[0], y: p[1] + 0.16, z: p[2], k: 0, s: n ? 0.5 : 0.22, s1: 0.4, l: 0.05, c, a: 0.6 }); if (n) RD.PL.push({ x: p[0], y: p[1] + 0.3, z: p[2], r: 4, c: c.map(v => v / 255 * 1.1) }); },
@@ -12203,7 +12205,7 @@ const STEPS = [
       const q = DR.flask; pickObj('fls', q[0], q[1] + 0.12, q[2], 'フラスコを、もらう', pickDraw('flask', 1.2, [130, 255, 220]), () => { SH.flask = 3; sfx('pick'); toast('光のフラスコ　×3', '投げると、まぶしい光で 敵の目がくらむ'); tipOnce('flask', '光のフラスコ', '{flask} で投げる。まわりの敵の目をくらませ、機兵もよろめかせる。'); });
     },
     tick(f) {
-      if (!f.seen && near(142.8, 0.15, -22.6, 5.2)) { f.seen = 1; hudObj('とばりの色を、そろえる', '化学実験室の 3 つの火'); say([['S', 'serious', 'とばりに、炎が三つ。左から 一、二、三。\n……化学実験室で、おなじ色を 作ろう。'], ['K', 'silly', 'えーっと、青緑は……なんだっけ！'], ['A', 'tease', 'ふふ。授業、ちゃんと 受けてた？'], ['K', 'shy', 'う、受けてたよ！　……半分くらい。']], { pr: 2 }); }
+      if (!f.seen && near(142.8, 0.15, -22.6, 5.2)) { f.seen = 1; squad('ch1', [['h', 136.4, 0.15, -13.8, -90, { path: way([[139.6, -13.8, 2.6, 180], [133.2, -13.8, 2.6, 180]]) }]]); hudObj('とばりの色を、そろえる', '化学実験室の 3 つの火'); say([['S', 'serious', 'とばりに、炎が三つ。左から 一、二、三。\n……化学実験室で、おなじ色を 作ろう。'], ['K', 'silly', 'えーっと、青緑は……なんだっけ！'], ['A', 'tease', 'ふふ。授業、ちゃんと 受けてた？'], ['K', 'shy', 'う、受けてたよ！　……半分くらい。']], { pr: 2 }); }
       return f.open && P.y > 9.6;
     },
     off() { for (let i = 0; i < 3; i++) delObj('bn' + i); delObj('iro'); delObj('fls'); delObj('dan3'); foeClear('ch1'); alOff(); },
@@ -12658,7 +12660,7 @@ MIS_L.push({
   id: 'gomi', nm: '玲瓏戦', kind: 'しのぶ', sub: '中庭にちった、祭りの紙かざりを、ぜんぶ拾う。見張りに、見つからずに', cp: [108.6, 0, -1.5, 90], tod: 1.5, dan: 'rika', T: [120, 160, 220], obj: ['紙かざりを、拾う', 'のこり ' + GOMI.length], at: null,
   cdc: [['S', 'smile', '玲瓏戦は、十二月の ごみ拾い。\n学園の、本気の行事だよ。'], ['K', 'grin', '本気の、ごみ拾い！'], ['S', 'smile', '中庭では「理科」の箱が しぜん。\n……かぶって歩くのも、手だね。']],
   on(f) {
-    f.n = 0; f.g = GOMI.map(() => 0); alOn({ rein: [[144, 0, -22.4, 90, '理科棟'], [106.6, 0, -2, 90, '昇降口']], max: 1 }); squad('m', [['h', 118, 0, -0.6, 90, { path: way([[129, -0.4, 2, 90], [112, -0.8, 2, 180]]) }], ['h', 134, 0, -4.2, 180, { path: way([[134.6, -9.8, 2, 90], [140.6, 3.4, 2, -90], [130, 3.0, 1.6, 0]]) }], ['h', 124, 0, -11.2, -90, { path: way([[116, -11.2, 2, 180], [130, -10.9, 2, 180]]), seeK: 0.85 }]]);
+    f.n = 0; f.g = GOMI.map(() => 0); alOn({ rein: [[144, 0, -22.4, 90, '理科棟'], [106.6, 0, -2, 90, '昇降口']], max: 1 }); squad('m', [['h', 118, 0, -0.6, 90, { path: way([[129, -0.4, 2, 90], [112, -0.8, 2, 180]]) }], ['h', 134, 0, -4.2, 180, { path: way([[134.6, -9.8, 2, 90], [140.6, 3.4, 2, -90], [130, 3.0, 1.6, 0]]) }], ['h', 124, 0, -11.2, -90, { path: way([[119, -11.2, 2, 150], [130, -10.9, 2, 180]]), seeK: 0.85 }]]);
     addObj({ id: 'gm', x: 126, y: 0, z: -3, r: 0.01, off: true, far: 90, draw: (o, dt) => GOMI.forEach((q, i) => { if (f.g[i]) return; prop('kami' + i % 4, mM(mT(q[0], 0.02, q[1]), mY(i * 2.1), mS(1.5)), { sh: 1, rim: 0.6, gc: [255, 236, 170], glow: 0.6 }); if (Math.random() < dt * 1.4) fxAdd({ x: q[0] + rr1(0.1), y: 0.18, z: q[1] + rr1(0.1), k: 4, s: 0.02, s1: 0.20, l: 0.7, c: [255, 240, 190], a: 0.8, fade: 1 }); }) }); say([['S', 'smile', '紙かざりは、十五まい。……すみずみまで、ね。'], ['K', 'cheer', 'きれいにして、かえろう！']], { pr: 2 });
   },
   tick(f) { if (Math.abs(P.y) < 1) for (const h of H) if (!h.PL.dead && h.on) GOMI.forEach((q, i) => { if (!f.g[i] && Math.hypot(h.P.x - q[0], h.P.z - q[1]) < (h.i === ACT ? 1.0 : 0.6)) { f.g[i] = 1; f.n++; sfx('mote'); fxSpark(q[0], 0.3, q[1], 9, [255, 230, 160], 2); hudObj('紙かざりを、拾う', 'のこり ' + (GOMI.length - f.n)); } }); return f.n >= GOMI.length; },

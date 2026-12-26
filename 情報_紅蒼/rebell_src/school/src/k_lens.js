@@ -75,7 +75,7 @@ function arrowFoe(nx, ny, nz) {
 }
 // 矢が当たった（k_duo.js の arrowTick から）。返り値 = foeHit と同じ
 function arrowLand(a, f, o) {
-  const d = a.e ? Math.hypot(f.x - a.e[0], f.z - a.e[2]) : f.d, L = LENS;
+  const d = a.e ? Math.hypot(f.x - a.e[0], f.y + (f.K.fly ? 0 : 1.3 * f.sc) - a.e[1], f.z - a.e[2]) : f.d, L = LENS;
   if (a.am === 1) {                                          // 眠りの矢：頭ならすぐ、体なら少しして眠る
     if (f.mach || f.K.fly || f.k === 'b' || f.noNap || f.lock && f.k === 'c') { sfx('clang', o.x, o.y, o.z); fxSpark(o.x, o.y, o.z, 8, a.c, 3); hudShout('かたい相手には、きかない', 0); return 'block'; } if (f.st === 'nap') return ''; fxSpark(o.x, o.y, o.z, 14, a.c, 2.4); sfx('nhit', f.x, f.y + 1, f.z); if (o.head) { hudShout('おやすみ', 1); napFoe(f); } else { f.slp = Math.max(0.1, f.slp || (f.k === 'c' ? 5 : 3.4)); if (f.st !== 'fight' && f.st !== 'call') { f.st = 'sus'; f.t = 0; f.top = 0.4; f.lk = a.e ? [f.x + Math.sin(f.yaw + 1), f.y, f.z - Math.cos(f.yaw + 1)] : [P.x, P.y, P.z]; f.mk = -1; } } storyEvt('neru', f); return 'hit';
   }
@@ -96,8 +96,8 @@ const LNUM = v => { const n = Math.round(v * 2) / 2, i = Math.floor(n); return (
 function lensSpot(h, rd) {
   const L = LENS, S = L.sp, C = CAM, b = camBasis(C.yaw, C.pitch), cone = Math.min(0.055, L.fov * 0.22); let bf = null, ba = cone; for (const f of FOES) { if (!foeAlive(f) || f.st === 'born' || f.low > 0.6 || foeOut(f) && f.st !== 'sleep') continue; const dx = f.x - C.eye[0], dy = f.y + (f.K.fly ? 0 : 1.3 * f.sc) - C.eye[1], dz = f.z - C.eye[2], d = Math.hypot(dx, dy, dz) || 1, c = (dx * b.f[0] + dy * b.f[1] + dz * b.f[2]) / d; if (c < 0.9 || d > 150) continue; const a = Math.acos(Math.min(1, c)) - (f === S.f ? cone * 0.25 : 0); if (a < ba) { ba = a; bf = f; } }
   if (bf !== S.f) { S.f = bf; S.t = S.on = 0; S.lt = 0; } if (!bf) return; if ((S.lt -= rd) <= 0) { S.lt = 0.2; S.los = seeLine(C.eye[0], C.eye[1], C.eye[2], bf.x, bf.y + (bf.K.fly ? 0 : 1.5 * bf.sc), bf.z) ? 1 : 0; } if (!S.los) { S.t = Math.max(0, S.t - rd); return; }
-  const dx = bf.x - C.eye[0], dz = bf.z - C.eye[2], d = Math.hypot(dx, dz), t = d / LV1, w = windAcc(), l = d || 1; S.d = d; S.up = 0.5 * LG * t * t / l / LMIL; S.sd = 0.5 * (w[0] * -dz / l + w[1] * dx / l) * t * t / l / LMIL; S.t += rd * (CLB.science ? 2 : 1);
-  if (!S.on && S.t > 0.95 - 0.15 * alEase()) { S.on = 1; sfx('spot'); const m = lensPal(), s = Math.round(d) + 'm。' + (S.up >= 0.25 ? '上へ ' + LNUM(S.up) : 'そのまま') + (Math.abs(S.sd) >= 0.25 ? '、' + (S.sd > 0 ? '左' : '右') + 'へ ' + LNUM(Math.abs(S.sd)) : '') + (m && m.i === 0 ? 'だよ！' : m ? 'ね' : ''); L.say = s; L.sayW = m ? m.i : 2; L.sayT = 5; L.sayA = s; }
+  const dx = bf.x - C.eye[0], dz = bf.z - C.eye[2], d = Math.hypot(dx, dz), t = d / LV1, w = windAcc(), l = d || 1; S.d = Math.hypot(d, bf.y + (bf.K.fly ? 0 : 1.3 * bf.sc) - C.eye[1]); S.up = 0.5 * LG * t * t / l / LMIL; S.sd = 0.5 * (w[0] * -dz / l + w[1] * dx / l) * t * t / l / LMIL; S.t += rd * (CLB.science ? 2 : 1);
+  if (!S.on && S.t > 0.95 - 0.15 * alEase()) { S.on = 1; sfx('spot'); const m = lensPal(), s = Math.round(S.d) + 'm。' + (S.up >= 0.25 ? '上へ ' + LNUM(S.up) : 'そのまま') + (Math.abs(S.sd) >= 0.25 ? '、' + (S.sd > 0 ? '左' : '右') + 'へ ' + LNUM(Math.abs(S.sd)) : '') + (m && m.i === 0 ? 'だよ！' : m ? 'ね' : ''); L.say = s; L.sayW = m ? m.i : 2; L.sayT = 5; L.sayA = s; }
 }
 // 相棒にも、ねらってもらう
 function lensMate() {
