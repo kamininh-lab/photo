@@ -18,7 +18,13 @@ with open(os.path.join(here, "page.html"), encoding="utf-8") as f:
     html = f.read().replace("/*__JS__*/", code)
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "..", "school_light.html")
 import base64
-dat = "".join('<script type="text/plain" id="dat_%s">%s</script>\n' % (i, base64.b64encode(open(os.path.join(here, "..", "data", i + ".kvz"), "rb").read()).decode()) for i in ("kurenai", "aoi", "shikaku"))
+def kvz(i):
+    p = os.path.join(here, "..", "data", i + ".kvz")
+    if os.path.exists(p): return open(p, "rb").read()
+    sys.path.insert(0, os.path.join(here, "..", "..", "tools"))      # GitHub から取った写しには data/ が無い。組み上がったページから取り出す
+    import page_data
+    return page_data.read("school", i + ".kvz")
+dat = "".join('<script type="text/plain" id="dat_%s">%s</script>\n' % (i, base64.b64encode(kvz(i)).decode()) for i in ("kurenai", "aoi", "shikaku"))
 k = html.rindex("<script>"); html = html[:k] + dat + html[k:]
 with open(out, "w", encoding="utf-8", newline="\n") as f:
     f.write(html)

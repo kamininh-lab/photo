@@ -36,7 +36,10 @@ def main():
     build(OUT, False)
     shutil.copyfile(OUT, INDEX)
     print('copied to', INDEX)
-    build(os.path.join(HERE, 'dev', 'dev.html'), True)
+    if any(os.path.exists(os.path.join(HERE, 'dev', n)) for n in DEV_SWAP.values()):      # GitHub から取った写しには、軽い絵（dev/）が無い
+        build(os.path.join(HERE, 'dev', 'dev.html'), True)
+    else:
+        print('dev/ の軽い絵が手元に無いので、dev.html は作らない')
 
 
 def strip_tail_comment(ln):

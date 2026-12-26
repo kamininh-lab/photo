@@ -22,7 +22,11 @@ def read(name):
 
 
 def data(name):
-    with open(os.path.join(SRC, 'data', name), 'rb') as f:
+    p = os.path.join(SRC, 'data', name)
+    if not os.path.exists(p):      # GitHub から取った写しには data/ が無い
+        import page_data
+        return page_data.read('hiroba', name)
+    with open(p, 'rb') as f:
         return f.read()
 
 

@@ -145,8 +145,12 @@ def assemble():
         js = read(p)
         if name == 'hana_art.js':
             # 48枚を収録した完成シートは --no-art のときも同梱する。
-            with open(os.path.join(SOURCE, '花札', 'hana-deck.webp'), 'rb') as f:
-                deck = f.read()
+            sheet = os.path.join(SOURCE, '花札', 'hana-deck.webp')
+            if os.path.exists(sheet):
+                with open(sheet, 'rb') as f: deck = f.read()
+            else:      # GitHub から取った写しには art/ が無い
+                import page_data
+                deck = page_data.read('hana', 'hana-deck.webp')
             with Image.open(io.BytesIO(deck)) as atlas:
                 assert atlas.format == 'WEBP' and atlas.size == (1568, 1764)
             js += "HANA_ART.deck='data:image/webp;base64," + base64.b64encode(deck).decode('ascii') + "';\n"

@@ -36,7 +36,12 @@ def main():
     if lack: sys.exit('会話の顔が足りません。make_climb_faces.py を先に: ' + ', '.join(lack))
     glb = []
     for n in ('kurenai', 'aoi'):
-        with open(at(os.path.join('data', n + '.kvz')), 'rb') as f: b = f.read()
+        p = at(os.path.join('data', n + '.kvz'))
+        if os.path.exists(p):
+            with open(p, 'rb') as f: b = f.read()
+        else:      # GitHub から取った写しには data/ が無い
+            import page_data
+            b = page_data.read('climb', n + '.kvz')
         if len(gzip.decompress(b)) < 4 << 20: sys.exit('モデルが小さすぎます: ' + n)
         glb.append('<script type="application/octet-stream" id="glb-%s">%s</script>' % (n, base64.b64encode(b).decode('ascii')))
     html = read('up_page.html')
