@@ -11,21 +11,31 @@ function fxWarp(p, c) { for (let i = 0; i < 16; i++) fxAdd({ x: p.x + rr1(0.32),
 const _sq = { x: 0, y: 0, z: 0 }, _so = { floor: 0, ceil: 0 };
 function spotClear(x, y, z, ax, ay, az) { _sq.x = x; _sq.y = y + 0.04; _sq.z = z; collide(_sq, _so); if (Math.hypot(_sq.x - x, _sq.z - z) > 0.09 || Math.abs(_so.floor - y) > 0.45 || _so.ceil - _so.floor < PH) return null; return rayHit(ax, ay + 0.75, az, _sq.x, _so.floor + 0.75, _sq.z, 1) > 0.999 ? [_sq.x, _so.floor, _sq.z] : null; }
 const camBlock = (q, p) => { const e = CAM.eye, ax = p.x - e[0], az = p.z - e[2], l = Math.hypot(ax, az) || 1, bx = q[0] - e[0], bz = q[2] - e[2], t = (bx * ax + bz * az) / l; return t > 0.2 && t < l + 0.1 && Math.abs(bx * az - bz * ax) / l < 0.62 ? 1.3 : 0; };
+const mateY = p => p.grounded ? p.y : clamp(floorAt(p.x, p.y, p.z, 0.1), p.y - 3, p.y);      // 先頭が跳んでいるあいだは、足の下の床の高さで考える
 function mateSpot(m, L, near) {
-  const p = L.P, sy = Math.sin(p.by), cy = -Math.cos(p.by), rx = Math.cos(p.by), rz = Math.sin(p.by), aim = L.PL.wep === 2 && FG.war > 0; let b = null, bs = 1e9;
-  for (let i = 0; i < MATE_S.length; i++) { const s = MATE_S[i]; if (aim && s[1] > 0.3) continue; const q = spotClear(p.x + rx * s[0] + sy * s[1], p.y, p.z + rz * s[0] + cy * s[1], p.x, p.y, p.z); if (!q) continue; if (FOES.some(f => foeAlive(f) && Math.hypot(f.x - q[0], f.z - q[2]) < f.K.rad + 0.4 && Math.abs(f.y - q[1]) < 1.5)) continue; const c = i * 0.20 + (near ? 0 : Math.hypot(q[0] - m.P.x, q[2] - m.P.z) * 0.45) - (m.ai.si === i ? 0.25 : 0) + camBlock(q, p); if (c < bs) { bs = c; b = q; b.i = i; } }
+  const p = L.P, py = mateY(p), sy = Math.sin(p.by), cy = -Math.cos(p.by), rx = Math.cos(p.by), rz = Math.sin(p.by), aim = L.PL.wep === 2 && FG.war > 0; let b = null, bs = 1e9;
+  for (let i = 0; i < MATE_S.length; i++) { const s = MATE_S[i]; if (aim && s[1] > 0.3) continue; const q = spotClear(p.x + rx * s[0] + sy * s[1], py, p.z + rz * s[0] + cy * s[1], p.x, py, p.z); if (!q) continue; if (FOES.some(f => foeAlive(f) && Math.hypot(f.x - q[0], f.z - q[2]) < f.K.rad + 0.4 && Math.abs(f.y - q[1]) < 1.5)) continue; const c = i * 0.20 + (near ? 0 : Math.hypot(q[0] - m.P.x, q[2] - m.P.z) * 0.45) - (m.ai.si === i ? 0.25 : 0) + camBlock(q, p); if (c < bs) { bs = c; b = q; b.i = i; } }
   if (b) m.ai.si = b.i; return b;
+}
+// となりに立てる所が無いとき（先頭が、机や台の上・せまい所にいる）：まわりの低い床で、あいている所。返り値 = [x, 床, z, 選んだときの先頭の x, 高さ, z]
+function mateLow(m, L) {
+  const p = L.P, py = mateY(p), e = m.P, nr = Math.hypot(e.x - p.x, e.z - p.z) < 6 && Math.abs(e.y - py) < 2.4, C = [];
+  const at = (x, z, c) => { const f = floorAt(x, py, z, 0.3); if (py - f > 2.4) return; const q = spotClear(x, f, z, p.x, py, p.z); if (!q || py - q[1] > 2.4 || q[1] > py + 0.3) return; C.push([c + (py - q[1]) * 0.25 + (nr ? Math.min(1.5, Math.abs(q[1] - e.y)) : 0) + Math.hypot(q[0] - e.x, q[2] - e.z) * 0.30 + camBlock(q, p), q]); };
+  for (const r of [0.95, 1.35, 1.8]) for (let k = 0; k < 12; k++) at(p.x + Math.sin(k * 0.5236) * r, p.z - Math.cos(k * 0.5236) * r, r * 0.4);
+  const T = DUO.trail; for (let i = T.length - 1; i >= 0 && i > T.length - 9; i--) { const q = T[i], d = Math.hypot(q[0] - p.x, q[2] - p.z); if (d > 0.8 && d < 3) at(q[0], q[2], 0.1 + d * 0.2); }      // 先頭が、跳ぶ前に立っていた所
+  if (!C.length) return null; C.sort((u, v) => u[0] - v[0]); let b = C[0][1]; if (nr) for (let i = 0; i < C.length && i < 8; i++) if (navLine([e.x, e.y, e.z], C[i][1])) { b = C[i][1]; break; }      // まっすぐ歩いて行ける所を、先に
+  return [b[0], b[1], b[2], p.x, py, p.z];
 }
 // 先頭のとなりへ移す（光とともに。quiet なら、だまって）
 function mateNear(m, now, quiet) {
-  const L = H[m.i ^ 1], p = L.P, s = mateSpot(m, L, true) || [p.x, p.y, p.z]; withHero(m, () => { if (!quiet) fxWarp(P, m.c); P.x = s[0]; P.y = s[1]; P.z = s[2]; P.vx = P.vz = P.vy = 0; P.by = p.by; P.grounded = true; P.eyeY = P.y + 1.38; m.sy = 0; m.by0 = undefined; PL.sp = 0; if (m.g) m.g.cut = 1; if (!PL.dead && m.st !== 'loco') hGo('loco', 'idle', { fade: 0 }); if (!quiet) { fxWarp(P, m.c); sfx('warp', P.x, P.y + 1, P.z); } });
-  const a = m.ai; a.way = null; a.s = null; a.stuck = a.far = 0; a.lnT = 0; a.tgt = null;
+  const L = H[m.i ^ 1], p = L.P, s = mateSpot(m, L, true) || mateLow(m, L) || [p.x, p.y, p.z]; withHero(m, () => { if (!quiet) fxWarp(P, m.c); P.x = s[0]; P.y = s[1]; P.z = s[2]; P.vx = P.vz = P.vy = 0; P.by = p.by; P.grounded = true; P.eyeY = P.y + 1.38; m.sy = 0; m.by0 = undefined; PL.sp = 0; if (m.g) m.g.cut = 1; if (!PL.dead && m.st !== 'loco') hGo('loco', 'idle', { fade: 0 }); if (!quiet) { fxWarp(P, m.c); sfx('warp', P.x, P.y + 1, P.z); } });
+  const a = m.ai; a.way = null; a.s = a.low = a.rest = null; a.no = false; a.stuck = a.far = 0; a.lnT = 0; a.tgt = null;
 }
 // 先頭が歩いた跡（とおい所から、追いつくときに使う）
 function trailPush() { const T = DUO.trail, q = T[T.length - 1]; if (!P.grounded) return; if (!q || Math.hypot(q[0] - P.x, q[2] - P.z) > 0.4 || Math.abs(q[1] - P.y) > 0.35) { T.push([P.x, P.y, P.z]); if (T.length > 90) T.shift(); } }
 // 目あての点へ歩く。返り値 = のこりの道のり。v = 出したい速さ
 function mateGoto(m, x, y, z, dt, v) {
-  const I = m.I, a = m.ai, d = Math.hypot(x - P.x, z - P.z); a.lnT = (a.lnT || 0) - dt; if (a.lnT <= 0) { a.lnT = 0.16 + Math.random() * 0.06; const me = [P.x, P.y, P.z]; a.ln = d < 0.45 || navLine(me, [x, y, z]); if (a.ln) a.way = null; else { let ok = false; if (a.way && a.wi < a.way.length && Math.hypot(a.to[0] - x, a.to[2] - z) < 1.6) ok = true; if (!ok) { const T = DUO.trail; let w = null; if (DUO.mode === 'follow' && !DUO.task) for (let i = T.length - 1; i >= 0; i -= 2) if (Math.hypot(T[i][0] - P.x, T[i][2] - P.z) < 7 && navLine(me, T[i])) { w = T.slice(i); break; } if (!w) { const q = navPath(P.x, P.y, P.z, x, y, z, { lim: 5000 }); w = q && q.length > 1 ? q.slice(1) : null; a.no = !w || q.part; } else a.no = false; a.way = w; a.wi = 0; a.to = [x, y, z]; } } }
+  const I = m.I, a = m.ai, d = Math.hypot(x - P.x, z - P.z); a.lnT = (a.lnT || 0) - dt; if (a.lnT <= 0) { a.lnT = 0.16 + Math.random() * 0.06; const me = [P.x, P.y, P.z]; a.ln = d < 0.45 && Math.abs(y - P.y) < 0.5 || navLine(me, [x, y, z]) || d < 1.7 && Math.abs(y - P.y) < 0.36 && [0.42, 1.0].every(u => rayHit(P.x, P.y + u, P.z, x, y + u, z, 1) > 0.999); if (a.ln) a.way = null; else { let ok = false; if (a.way && a.wi < a.way.length && Math.hypot(a.to[0] - x, a.to[2] - z) < 1.6) ok = true; if (!ok) { const T = DUO.trail; let w = null; if (DUO.mode === 'follow' && !DUO.task && !a.low) for (let i = T.length - 1; i >= 0; i -= 2) if (Math.hypot(T[i][0] - P.x, T[i][2] - P.z) < 7 && navLine(me, T[i])) { w = T.slice(i); break; } if (!w) { const q = navPath(P.x, P.y, P.z, x, y, z, { lim: 5000 }); w = q && q.length > 1 ? q.slice(1) : null; a.no = !w || q.part || Math.abs(w[w.length - 1][1] - y) > 0.5; } else a.no = false; a.way = w; a.wi = 0; a.to = [x, y, z]; } } }
   let tx = x, tz = z, left = d; if (!a.ln && a.way) { while (a.wi < a.way.length - 1 && Math.hypot(a.way[a.wi][0] - P.x, a.way[a.wi][2] - P.z) < 0.42) a.wi++; const q = a.way[Math.min(a.wi, a.way.length - 1)]; tx = q[0]; tz = q[2]; left = Math.max(d, 1.2); } const l = Math.hypot(tx - P.x, tz - P.z); if (l > 0.03) { I.wx = (tx - P.x) / l; I.wz = (tz - P.z) / l; I.v = v; } return left;
 }
 function mateTarget(m, L) {
@@ -54,13 +64,17 @@ function mateThink(m, L, dt) {
   // ---- 決めた所で待つ ----
   if (post) { const q = DUO.post; if (q) { const r = mateGoto(m, q[0], q[1], q[2], dt, DUO.pv || 2.6); if (r < 0.30) { I.wx = I.wz = 0; I.face = q[3]; } } return; }
   // ---- ついていく ----
-  a.sT = (a.sT || 0) - dt; const mv = L.PL.sp > 0.7; if (a.sT <= 0) { a.sT = mv ? 0.12 : 0.3; if (mv || !a.s || Math.hypot(a.s[0] - p.x, a.s[2] - p.z) > 1.9 || Math.abs(a.s[1] - p.y) > 0.6) a.s = mateSpot(m, L) || a.s0 || null; if (a.s) a.s0 = null; }
+  if (a.rest) { const r = a.rest; if (Math.hypot(r[0] - p.x, r[2] - p.z) < 1 && Math.abs(r[1] - p.y) < 0.6) { I.face = Math.atan2(dx, -dz); return; } a.rest = null; }      // どうしても行けない所なら、先頭が動くまで、その場で待つ
+  a.sT = (a.sT || 0) - dt; const mv = L.PL.sp > 0.7, py = mateY(p); if (a.sT <= 0) {
+    a.sT = mv ? 0.12 : 0.3; const w = a.low; if (w && (Math.hypot(w[3] - p.x, w[5] - p.z) > 0.35 || Math.abs(w[4] - py) > 0.2)) a.low = null;
+    if (!a.low) { if (mv || !a.s || Math.hypot(a.s[0] - p.x, a.s[2] - p.z) > 1.9 || Math.abs(a.s[1] - py) > 0.6) a.s = mateSpot(m, L) || a.s0 || null; if (!a.s || (py - P.y > STEPUP && a.no && !a.ln && d < 5)) { a.low = mateLow(m, L); if (a.low) { a.s = a.low; a.no = false; a.way = null; a.lnT = 0; } } }      // となりが無い・歩いては行けない高い所なら、下で待つ
+    if (a.s) a.s0 = null; }
   if (L.st === 'wall' && L.wn) { const w = L.wn, k = L.wc ? -L.wc : (-w[1] * Math.cos(CAM.yaw) + w[0] * Math.sin(CAM.yaw)) > 0 ? -1 : 1; for (const s of [k, -k]) { const x = p.x - w[1] * s * 0.74, z = p.z + w[0] * s * 0.74; if (rayHit(p.x, p.y + 0.6, p.z, x, p.y + 0.6, z, 1) > 0.999 && rayHit(x, p.y + 0.6, z, x - w[0] * 0.8, p.y + 0.6, z - w[1] * 0.8, 1) < 0.999) { a.s = [x, p.y, z]; a.sT = 0.2; a.ws = s; const u = (m.P.x - p.x) * -w[1] * s + (m.P.z - p.z) * w[0] * s, o = (m.P.x - p.x) * w[0] + (m.P.z - p.z) * w[1]; if (u < 0.38 && o < 2) { const gx = p.x - w[1] * s * (o > 0.55 ? 0.62 : u < -0.3 ? -0.66 : 0.10) + w[0] * 0.80, gz = p.z + w[0] * s * (o > 0.55 ? 0.62 : u < -0.3 ? -0.66 : 0.10) + w[1] * 0.80; if (rayHit(p.x, p.y + 0.6, p.z, gx, p.y + 0.6, gz, 1) > 0.999) { a.s = [gx, p.y, gz]; a.sT = 0.08; } } break; } } }      // 壁に張りついているときは、となりにならぶ
   if (PL.box && L.PL.box) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); for (const k of [-1, 1]) { const x = p.x + c * k * 1.02, z = p.z + s * k * 1.02; if (rayHit(p.x, p.y + 0.5, p.z, x, p.y + 0.5, z, 1) > 0.999) { a.s = [x, p.y, z]; a.sT = 0.2; break; } } }      // 箱をかぶっているときは、横にならぶ（うしろだと、画面の手前をふさぐ）
-  const t = a.s || [p.x, p.y, p.z], e = Math.hypot(t[0] - P.x, t[2] - P.z), go = e > (a.go ? 0.18 : mv ? 0.30 : 0.60) || !a.s && d > 1.4 || Math.abs(dy) > 0.6; a.go = go; if (go && m.st === 'loco') {
+  if (a.low && a.s !== a.low) a.low = null; const t = a.s || [p.x, py, p.z], e = Math.hypot(t[0] - P.x, t[2] - P.z), dq = t[1] - P.y, go = a.s ? e > (a.go ? 0.18 : mv ? 0.30 : 0.60) || Math.abs(dq) > 0.6 : d > (a.go ? 1.0 : 1.4) || Math.abs(dq) > 0.6; a.go = go; if (go && m.st === 'loco') {
     const S = CF_SP[CF.sp], v = clamp((mv ? L.PL.sp : 0) + (e - 0.25) * 1.9, 0.7, S[1] * 1.22); mateGoto(m, t[0], t[1], t[2], dt, PL.crouch ? Math.min(v, S[0] * 0.75) : v); if (PL.sp < v * 0.3 && m.sT > 0.4) a.stuck = (a.stuck || 0) + dt; else a.stuck = Math.max(0, (a.stuck || 0) - dt * 2);
-  } else { a.stuck = 0; if (!go) I.face = L.lk ? Math.atan2(L.lk[0] - P.x, -(L.lk[2] - P.z)) : mv ? undefined : p.by; }
-  a.far = L.P.grounded && (d > 9 || Math.abs(dy) > 1.3 || (a.no && !a.ln)) ? (a.far || 0) + dt : 0; if ((a.stuck > 1.1 || a.far > 1.3 || d > 15) && L.P.grounded) mateNear(m, true);
+  } else { a.stuck = 0; if (!go) I.face = a.low && !L.lk ? Math.atan2(dx, -dz) : L.lk ? Math.atan2(L.lk[0] - P.x, -(L.lk[2] - P.z)) : mv ? undefined : p.by; }
+  a.far = L.P.grounded && (d > 9 || Math.abs(dq) > 1.3 || (go && a.no && !a.ln)) ? (a.far || 0) + dt : 0; if ((a.stuck > 1.1 || a.far > 1.3 || d > 15) && L.P.grounded) { const w = a.wp; a.wn = w && Math.hypot(w[0] - p.x, w[2] - p.z) < 1 && Math.abs(w[1] - p.y) < 0.6 ? (a.wn || 0) + 1 : 0; a.wp = [p.x, p.y, p.z]; if (a.wn < 2 || d > 6) mateNear(m, true); else { a.rest = a.wp; a.stuck = a.far = 0; } }
 }
 // 頼む：相棒が { x, y, z, yaw, act, dur, start, then } の所へ行って、する
 function mateAsk(o) { const m = mateH(); if (DUO.task || m.PL.dead || !m.on) return false; DUO.task = Object.assign({ i: m.i, t: 0, on: 0 }, o); m.ai.way = null; m.ai.lnT = 0; return true; }

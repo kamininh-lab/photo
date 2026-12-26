@@ -257,11 +257,14 @@ function hAim(h, q, a, dt) {
 // ---------- 上下の動き（跳ぶ・落ちる・段） ----------
 function hVert(dt) {
   const h = ME, v0 = P.vy, y0 = P.y, was = P.grounded, gk = 22 * (h.st === 'airatk' ? P.grav || 1 : 1); P.vy -= gk * dt; let ny = P.y + (v0 + P.vy) * 0.5 * dt;                  // 速さの平均で進める（コマの長さがちがっても、同じ高さまで跳ぶ）
-  if (P.vy > 0 && ny + PH > CO.ceil) { ny = CO.ceil - PH; P.vy = 0; } let hit = 0; if (ny <= CO.floor) { if (!was) hit = -v0; ny = CO.floor; P.vy = 0; P.grounded = true; } else if (was && P.vy <= 0 && ny - CO.floor < 0.45) { ny = CO.floor; P.vy = 0; } else P.grounded = false; P.y = ny;
+  if (P.vy > 0 && ny + PH > CO.ceil) { ny = CO.ceil - PH; P.vy = 0; } let hit = 0;
+  if (P.vy > 0) { P.grounded = false; const up = CO.floor - ny; if (up > 0) { ny = CO.floor; if (up > 0.012) h.sy = clamp(h.sy - up, -0.4, 0.4); } }      // 上がっている途中は、着地にしない。段のふちに足がかかったら、段の上へ乗せて、そのまま跳びつづける（着地にすると、「空中」の動きから出られなくなる）
+  else if (ny <= CO.floor) { if (!was) { hit = Math.max(0, -v0); const up = CO.floor - y0; if (up > 0.012) h.sy = clamp(h.sy - up, -0.4, 0.4); } ny = CO.floor; P.vy = 0; P.grounded = true; } else if (was && ny - CO.floor < 0.45) { ny = CO.floor; P.vy = 0; } else P.grounded = false; P.y = ny;
   if (P.y < -40) { tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw); return; } if (was && P.grounded) { const d = P.y - y0; if (Math.abs(d) > 0.012 && Math.abs(d) < 0.5) h.sy = clamp(h.sy - d, -0.4, 0.4); }
   if (!P.grounded && was && P.vy <= 0 && ['loco', 'guard', 'act', 'bow', 'dodge', 'wall', 'drag', 'lens'].includes(h.st) && h.st !== 'dodge') { hGo('air', 'jump', { from: 0.80, fade: 0.16, rate: 0 }); h.an = 0; }
-  if (hit > 0) { const big = hit > 9.6; if (h.st === 'airatk') { h.g.play('airtech', { from: Math.max(h.g.t, h.T.land - 0.01), fade: 0.07, rate: 1.2 }); h.hi = 9; } else if (h.st === 'air') { const mv = wMag(h.I) > 0.1; hGo('loco'); if (big && !mv) { hPlay('land', { from: 0.335, fade: 0.05, rate: 1.35 }); h.hold = 0.55; } else if (mv) hPlay('run', { fade: 0.10 }); else { hPlay('jump', { from: 1.07, fade: 0.05, rate: 1.35 }); h.hold = 0.30; } }
-    if (hit > 5.5) sfx('land', P.x, P.y, P.z); if (!ST.indoor || big) for (let i = 0; i < 5; i++) { const e = Math.random() * 6.283; fxAdd({ x: P.x, y: P.y + 0.05, z: P.z, vx: Math.cos(e) * 1.1, vy: 0.3, vz: Math.sin(e) * 1.1, dr: 2, k: 3, s: 0.12, s1: 0.4, l: 0.5, c: [214, 200, 176], add: 0, a: 0.22, rot: Math.random() * 6 }); } }
+  if (P.grounded && (!was || h.st === 'air')) { const big = hit > 9.6; if (h.st === 'airatk') {      // 足がついたら、落ちてきた速さに関係なく、「空中」を終える
+     h.g.play('airtech', { from: Math.max(h.g.t, h.T.land - 0.01), fade: 0.07, rate: 1.2 }); h.hi = 9; } else if (h.st === 'air') { const mv = wMag(h.I) > 0.1; hGo('loco'); if (big && !mv) { hPlay('land', { from: 0.335, fade: 0.05, rate: 1.35 }); h.hold = 0.55; } else if (mv) hPlay('run', { fade: 0.10 }); else { hPlay('jump', { from: 1.07, fade: 0.05, rate: 1.35 }); h.hold = 0.30; } }
+    if (hit > 5.5) sfx('land', P.x, P.y, P.z); if (hit > 0 && (!ST.indoor || big)) for (let i = 0; i < 5; i++) { const e = Math.random() * 6.283; fxAdd({ x: P.x, y: P.y + 0.05, z: P.z, vx: Math.cos(e) * 1.1, vy: 0.3, vz: Math.sin(e) * 1.1, dr: 2, k: 3, s: 0.12, s1: 0.4, l: 0.5, c: [214, 200, 176], add: 0, a: 0.22, rot: Math.random() * 6 }); } }
 }
 
 // ---------- 1 人ぶん、1 コマ ----------
@@ -333,4 +336,4 @@ function duoStill(dt) {
   });
 }
 // 場所を変えたあと：相棒も、となりへ
-function duoSettle() { DUO.trail.length = 0; const a = H[ACT], b = H[ACT ^ 1]; for (const h of H) { h.sy = 0; h.lean = h.pit = 0; h.by0 = undefined; h.P.vx = h.P.vz = h.P.vy = 0; if (h.g) h.g.cut = 1; } a.P.by = a.P.yaw; b.P.yaw = a.P.yaw; if (DUO.mode !== 'post') mateNear(b, true, true); camReset(); }
+function duoSettle() { DUO.trail.length = 0; const a = H[ACT], b = H[ACT ^ 1]; for (const h of H) { h.sy = 0; h.lean = h.pit = 0; h.by0 = undefined; h.P.vx = h.P.vz = h.P.vy = 0; if (h.g) h.g.cut = 1; } a.P.by = a.P.yaw; b.P.yaw = a.P.yaw; if (a.st === 'air' || a.st === 'airatk') withHero(a, () => hGo('loco', 'idle', { fade: 0 })); if (DUO.mode !== 'post') mateNear(b, true, true); camReset(); }
