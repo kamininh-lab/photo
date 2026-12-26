@@ -114,7 +114,7 @@ function stash(f, q) { dragEnd(); sfx('door', q.x, q.y + 1, q.z); fxSpark(q.x, q
 function bodyActs(see) {
   if (ST.mode !== 'story' || PL.box) return false; const h = ME;
   if (h.st === 'drag') { let b = null, bd = 2.1; for (const q of HIDES) if (Math.abs(q.y - P.y) < 1) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; b = q; } } PL.act = b ? { label: '用具入れに、かくす', on: () => stash(h.df, b) } : { label: 'おろす', on: () => dragEnd() }; return true; } if (h.st !== 'loco' && h.st !== 'wall') return false;
-  for (const f of FOES) { if (Math.abs(f.x - P.x) > 2 || Math.abs(f.z - P.z) > 2) continue; if (lullOk(f)) see(f.x, f.y + 0.9, f.z, 1.8, 1.35, 1.5, { label: '眠らせる', on: () => lullGo(f) }); else if (f.st === 'nap') see(f.x, f.y + 0.9, f.z, 1.7, 1.7, 0.9, { label: '引きずって、はこぶ', on: () => dragGo(f) }); } return false;
+  for (const f of FOES) { if (Math.abs(f.x - P.x) > 2 || Math.abs(f.z - P.z) > 2) continue; if (lullOk(f)) see(f.x, f.y + 0.9, f.z, 1.8, 1.35, 1.5, { label: '眠らせる', on: () => lullGo(f) }, 0.05); else if (f.st === 'nap') see(f.x, f.y + 0.9, f.z, 1.7, 1.7, 0.9, { label: '引きずって、はこぶ', on: () => dragGo(f) }, 0.05); } return false;
 }
 // 眠っている敵の「z」（重ねて描く板）
 function bodyMarks(g, C, u) { for (const f of FOES) { if (f.st !== 'nap' || f.off || f.d > 40) continue; for (let i = 0; i < 3; i++) { const t = (ST.t * 0.55 + i / 3 + f.id * 0.37) % 1, q = ovAt(C, f.x + 0.18 * Math.sin(t * 5 + i), f.y + 0.45 + t * 0.95, f.z); if (q[2] < 0.4) continue; g.globalAlpha = Math.sin(t * 3.14) * 0.95; ovText(g, 'z', q[0], q[1], (11 + t * 15) * u * clamp(7 / q[2], 0.5, 1.4) + 3, f.nt < 8 ? '#ffb070' : '#cfe6ff'); } g.globalAlpha = 1; } }

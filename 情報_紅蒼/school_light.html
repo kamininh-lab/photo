@@ -9931,7 +9931,7 @@ function hStep(dt) {
 
 // ---------- ねらう ----------
 // 打つ相手：動きたい向き（なければ体の向き）に近く、手のとどく敵
-function plTarget(R, cone, yaw) { let b = null, bs = 1e9; const y = yaw === undefined ? P.by : yaw; for (const f of FOES) { if (!foeAlive(f) || f.st === 'born') continue; const d = Math.hypot(f.x - P.x, f.z - P.z) - f.K.rad * 0.7, a = Math.abs(angD(Math.atan2(f.x - P.x, -(f.z - P.z)), y)); if (d > R || (a > cone && d > 0.7) || Math.abs((f.k === 'l' ? f.y - 1.2 : f.y) - P.y) > (f.k === 'l' ? 1.9 : 1.6)) continue; const s = d + a * 1.3 + (f.st === 'sleep' ? 3 : 0); if (s < bs) { bs = s; b = f; } } return b; }
+function plTarget(R, cone, yaw) { let b = null, bs = 1e9; const y = yaw === undefined ? P.by : yaw; for (const f of FOES) { if (!foeAlive(f) || f.st === 'born') continue; const d = Math.hypot(f.x - P.x, f.z - P.z) - f.K.rad * 0.7, a = Math.abs(angD(Math.atan2(f.x - P.x, -(f.z - P.z)), y)); if (d > R || (a > cone && d > 0.7) || Math.abs((f.k === 'l' ? f.y - 1.2 : f.y) - P.y) > (f.k === 'l' ? 1.9 : 1.6)) continue; const s = d + a * 1.3 + (f.st === 'sleep' ? 3 : 0); if (s < bs && !wallAt(f.x, f.z, 0.05)) { bs = s; b = f; } } return b; }
 const plBack = f => foeAlive(f) && f.k !== 'l' && f.k !== 'b' && f.st !== 'fight' && f.st !== 'wake' && f.st !== 'call' && f.st !== 'born' && f.st !== 'nap' && f.st !== 'held' && !f.K.fly && Math.abs(angD(angTo(f, P.x, P.z), f.yaw)) > 1.75;      // うしろを取っている
 
 // ---------- 打つ ----------
@@ -10306,7 +10306,7 @@ function stash(f, q) { dragEnd(); sfx('door', q.x, q.y + 1, q.z); fxSpark(q.x, q
 function bodyActs(see) {
   if (ST.mode !== 'story' || PL.box) return false; const h = ME;
   if (h.st === 'drag') { let b = null, bd = 2.1; for (const q of HIDES) if (Math.abs(q.y - P.y) < 1) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; b = q; } } PL.act = b ? { label: '用具入れに、かくす', on: () => stash(h.df, b) } : { label: 'おろす', on: () => dragEnd() }; return true; } if (h.st !== 'loco' && h.st !== 'wall') return false;
-  for (const f of FOES) { if (Math.abs(f.x - P.x) > 2 || Math.abs(f.z - P.z) > 2) continue; if (lullOk(f)) see(f.x, f.y + 0.9, f.z, 1.8, 1.35, 1.5, { label: '眠らせる', on: () => lullGo(f) }); else if (f.st === 'nap') see(f.x, f.y + 0.9, f.z, 1.7, 1.7, 0.9, { label: '引きずって、はこぶ', on: () => dragGo(f) }); } return false;
+  for (const f of FOES) { if (Math.abs(f.x - P.x) > 2 || Math.abs(f.z - P.z) > 2) continue; if (lullOk(f)) see(f.x, f.y + 0.9, f.z, 1.8, 1.35, 1.5, { label: '眠らせる', on: () => lullGo(f) }, 0.05); else if (f.st === 'nap') see(f.x, f.y + 0.9, f.z, 1.7, 1.7, 0.9, { label: '引きずって、はこぶ', on: () => dragGo(f) }, 0.05); } return false;
 }
 // 眠っている敵の「z」（重ねて描く板）
 function bodyMarks(g, C, u) { for (const f of FOES) { if (f.st !== 'nap' || f.off || f.d > 40) continue; for (let i = 0; i < 3; i++) { const t = (ST.t * 0.55 + i / 3 + f.id * 0.37) % 1, q = ovAt(C, f.x + 0.18 * Math.sin(t * 5 + i), f.y + 0.45 + t * 0.95, f.z); if (q[2] < 0.4) continue; g.globalAlpha = Math.sin(t * 3.14) * 0.95; ovText(g, 'z', q[0], q[1], (11 + t * 15) * u * clamp(7 / q[2], 0.5, 1.4) + 3, f.nt < 8 ? '#ffb070' : '#cfe6ff'); } g.globalAlpha = 1; } }
@@ -10483,19 +10483,20 @@ function hrFix(g, K) {
   const h = g.h, N = K.byName; if (!h) return false; const cr = h.crK || 0, bw = h.aim, X = [1, 0, 0], Y = [0, 1, 0], re = h.reach && h.reach.k > 0.01 ? h.reach : null; const rei = h.rei || 0; if (cr < 0.01 && bw < 0.01 && !re && rei < 0.01) return false; if (rei > 0.01) { bTurn(K, N.spine, X, 0.36 * rei); bTurn(K, N.chest, X, 0.28 * rei); bTurn(K, N.neck, X, 0.12 * rei); }      // おじぎ（門礼）
  
   if (cr > 0.01) {                                           // しゃがむ：腰を落とし、足の裏は、もとの所のまま。止まると、片ひざ立ちになる（kn）。紅は左足が前、蒼は右足が前
-    const bx = !!h.PL.box, wl = h.st === 'wall' ? 1 : 0, c1 = Math.min(1, cr), kn = bx || wl ? 0 : (h.crS || 0) * c1, m = h.i ? -1 : 1, ln = wl ? 0.10 : bx ? 1 : 1.10 + 0.22 * kn; let fl = bPos(N.footL), fr = bPos(N.footR); const ql = bQuat(N.footL.w), qr = bQuat(N.footR.w), F = [0.085 * m, 0.08, 0.20], G = [-0.075 * m, 0.17, -0.33];
-    N.hips.t[1] -= (bx || wl ? 0.27 : 0.29 + 0.07 * kn) * cr; N.hips.t[2] -= 0.06 * cr - 0.02 * kn; bW(K, N.hips); bTurn(K, N.spine, X, 0.24 * cr * ln); bTurn(K, N.chest, X, 0.20 * cr * ln); bTurn(K, N.neck, X, -0.20 * cr * ln); bTurn(K, N.head, X, -0.20 * cr * ln);
+    const bx = !!h.PL.box, wl = h.st === 'wall' ? 1 : 0, c1 = Math.min(1, cr), kn = bx || wl ? 0 : (h.crS || 0) * c1, m = h.i ? -1 : 1, ws = wl * (h.crS || 0), ln = wl ? 1.10 - 1.22 * ws : bx ? 1 : 1.10 + 0.22 * kn, wb = ws * c1; let fl = bPos(N.footL), fr = bPos(N.footR); const ql = bQuat(N.footL.w), qr = bQuat(N.footR.w), F = [0.085 * m, 0.08, 0.20], G = [-0.075 * m, 0.17, -0.33];
+    N.hips.t[1] -= (bx || wl ? 0.27 : 0.29 + 0.07 * kn) * cr; N.hips.t[2] -= 0.06 * cr - 0.02 * kn + 0.10 * wb; bW(K, N.hips); bTurn(K, N.spine, X, 0.24 * cr * ln); bTurn(K, N.chest, X, 0.20 * cr * ln); bTurn(K, N.neck, X, -0.20 * cr * ln); bTurn(K, N.head, X, -0.20 * cr * ln);
     if (kn > 0.01) { fl = mix3(fl, m > 0 ? F : G, kn); fr = mix3(fr, m > 0 ? G : F, kn); }
-    const kF = [0.35, 0.1, 1], kB = [0.10, -1, 0.45], pL = mix3(kF, kB, m > 0 ? 0 : kn), pR = mix3(kF, kB, m > 0 ? kn : 0); pR[0] = -pR[0]; bLimb(K, N.thighL, N.shinL, N.footL, fl, pL); bLimb(K, N.thighR, N.shinR, N.footR, fr, pR); bKeep(K, N.footL, ql); bKeep(K, N.footR, qr);
+    if (wb > 0.01) { fl = mix3(fl, [0.062, fl[1], m > 0 ? 0.13 : 0.03], wb); fr = mix3(fr, [-0.062, fr[1], m > 0 ? 0.03 : 0.13], wb); }
+    const kF = [0.35 - 0.37 * wb, 0.1, 1], kB = [0.10, -1, 0.45], pL = mix3(kF, kB, m > 0 ? 0 : kn), pR = mix3(kF, kB, m > 0 ? kn : 0); pR[0] = -pR[0]; bLimb(K, N.thighL, N.shinL, N.footL, fl, pL); bLimb(K, N.thighR, N.shinR, N.footR, fr, pR); bKeep(K, N.footL, ql); bKeep(K, N.footR, qr);
     if (kn > 0.01) { const fb = m > 0 ? N.footR : N.footL, tb = m > 0 ? N.toeR : N.toeL; bTurn(K, fb, X, 0.92 * kn); if (tb) bTurn(K, tb, X, -0.80 * kn); }
-    const ak = Math.max(kn, wl * c1) * (1 - bw) * (re ? 1 - re.k : 1); if (ak > 0.01) {
+    const ak = Math.max(kn, wb) * (1 - bw) * (re ? 1 - re.k : 1); if (ak > 0.01) {
       const hy = bPos(N.hips)[1], kp = bPos(m > 0 ? N.shinL : N.shinR), bo = h.PL.wep === 2 && !h.bare; let L, Q;
-      if (wl) { L = [0.27, hy + 0.10, -0.09]; Q = [-0.27, hy + 0.10, -0.09]; }                                                  // 手のひらを、うしろの壁に
+      if (wl) { L = [0.31, hy + 0.01, -0.20]; Q = [-0.31, hy + 0.01, -0.20]; }                                                  // 手のひらを、うしろの壁に
       else if (m > 0) { L = bo ? [0.20, hy + 0.03, 0.24] : [kp[0], kp[1] + 0.05, kp[2] - 0.02]; Q = [-0.20, hy - 0.02, 0.13]; }      // 紅：左手はひざに、右手は下ろして、いつでも出られる
       else { L = bo ? [0.22, hy + 0.02, 0.16] : [0.16, hy + 0.06, 0.05]; Q = [kp[0], kp[1] + 0.05, kp[2] - 0.02]; }                  // 蒼：左手は さやに、右手はひざに
-      bLimb(K, N.armL, N.foreL, N.handL, mix3(bPos(N.handL), L, ak), [0.9, -0.1, -0.5]); bLimb(K, N.armR, N.foreR, N.handR, mix3(bPos(N.handR), Q, ak), [-0.9, -0.1, -0.5]);
+      const pe = wl ? 0.1 : -0.5; bLimb(K, N.armL, N.foreL, N.handL, mix3(bPos(N.handL), L, ak), [0.9, -0.1, pe]); bLimb(K, N.armR, N.foreR, N.handR, mix3(bPos(N.handR), Q, ak), [-0.9, -0.1, pe]);
     }
-    const wk = bx || wl ? 0 : c1 * (1 - (h.crS || 0)) * (1 - bw) * (re ? 1 - re.k : 1) * 0.72; if (wk > 0.01) {      // しゃがみ歩き：手は低く、体の前で。ふりは、歩く動きのまま小さく
+    const wk = bx ? 0 : c1 * (1 - (h.crS || 0)) * (1 - bw) * (re ? 1 - re.k : 1) * 0.72; if (wk > 0.01) {      // しゃがみ歩き：手は低く、体の前で。ふりは、歩く動きのまま小さく
       const hy = bPos(N.hips)[1], a = bPos(N.handL), b = bPos(N.handR); bLimb(K, N.armL, N.foreL, N.handL, mix3(a, [0.17, hy + 0.05, 0.17 + clamp(a[2], -0.2, 0.25) * 0.5], wk), [0.6, -0.5, -0.6]); bLimb(K, N.armR, N.foreR, N.handR, mix3(b, [-0.17, hy + 0.05, 0.17 + clamp(b[2], -0.2, 0.25) * 0.5], wk), [-0.6, -0.5, -0.6]);
     }
   }
@@ -10512,7 +10513,8 @@ function hrFix(g, K) {
 }
 // 頭の向き：敵・話す相手・相棒を見る
 function headLook(h, dt) {
-  const g = h.g, p = h.P, o = H[h.i ^ 1]; let q = h.lk, y = 0, x = 0; const st = ['loco', 'act', 'guard'].includes(h.st); if (h.st === 'bow' || h.aim > 0.3) q = null; else if (!q && st && h.fight > 0) { const f = h.i === ACT ? null : h.ai.tgt; if (f && foeAlive(f)) q = [f.x, f.y + f.K.ht * 0.7, f.z]; } if (!q && st && h.PL.sp < 0.4 && !h.hold && FG.war === 0) { if (h.i !== ACT && o.on && Math.sin(ST.t * 0.42 + h.i * 2.2) > 0.15) q = [o.P.x, o.P.y + 1.3, o.P.z]; else if (h.i === ACT && !ST.cine) { y = clamp(angD(P.yaw, p.by), -1.0, 1.0); if (Math.abs(angD(P.yaw, p.by)) > 2.2) y = 0; x = clamp(-P.pitch * 0.6 - 0.05, -0.3, 0.3); } }
+  const g = h.g, p = h.P, o = H[h.i ^ 1]; let q = h.lk, y = 0, x = 0; const st = ['loco', 'act', 'guard'].includes(h.st); if (h.st === 'wall' && h.wn && !q) { const s = h.wc || 0; if (s) q = [p.x - h.wn[1] * s * 4 + h.wn[0], p.y + 1.1, p.z + h.wn[0] * s * 4 + h.wn[1]]; else { let b = 12; for (const f of FOES) if (foeAlive(f) && !foeOut(f) && Math.abs(f.y - p.y) < 1.6) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < b) { b = d; q = [f.x, f.y + f.K.ht * 0.7, f.z]; } } } }      // 壁ぎわ：角の先か、近くの敵を見る
+  if (h.st === 'bow' || h.aim > 0.3) q = null; else if (!q && st && h.fight > 0) { const f = h.i === ACT ? null : h.ai.tgt; if (f && foeAlive(f)) q = [f.x, f.y + f.K.ht * 0.7, f.z]; } if (!q && st && h.PL.sp < 0.4 && !h.hold && FG.war === 0) { if (h.i !== ACT && o.on && Math.sin(ST.t * 0.42 + h.i * 2.2) > 0.15) q = [o.P.x, o.P.y + 1.3, o.P.z]; else if (h.i === ACT && !ST.cine) { y = clamp(angD(P.yaw, p.by), -1.0, 1.0); if (Math.abs(angD(P.yaw, p.by)) > 2.2) y = 0; x = clamp(-P.pitch * 0.6 - 0.05, -0.3, 0.3); } }
   if (q) { const a = angD(Math.atan2(q[0] - p.x, -(q[2] - p.z)), p.by), d = Math.hypot(q[0] - p.x, q[2] - p.z); if (Math.abs(a) < 2.3) { y = clamp(a, -1.05, 1.05); x = clamp(Math.atan2(p.y + 1.32 - 0.3 * h.PL.cr - q[1], Math.max(0.5, d)), -0.45, 0.45); } } const k = 1 - Math.exp(-dt * 6); g.ly += (-y - g.ly) * k; g.lx += (x - g.lx) * k;
 }
 // 二人を立たせて、弓と矢を持たせる
@@ -10932,12 +10934,13 @@ function hideSetup() {
 }
 
 // ---------- 1 コマ：近くの「調べる」物を選ぶ ----------
+const wallAt = (x, z, m) => { const d = Math.hypot(x - P.x, z - P.z), y = P.y + 1.72; return d > 0.65 && (1 - rayHit(P.x, y, P.z, x, y, z, 1)) * d > m; };      // 物とのあいだの壁（机や台の上は通す）
 function objTick(dt) {
   PL.act = null; if (PL.hid || PL.dead || ST.cine || PL.scope) { for (const o of OBJ) o.t += dt; return; } let bs = 1e9;
-  const see = (x, y, z, r, cone, pri, o) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > r || Math.abs(y - P.y - 0.9) > 1.5) return; const an = Math.atan2(dx, -dz), a = Math.min(Math.abs(angD(an, P.yaw)), Math.abs(angD(an, P.by))); if (d > 0.65 && a > cone) return; const s = d + a * 1.1 - pri; if (s < bs) { bs = s; PL.act = o; } };
-  for (const o of OBJ) { o.t += dt; if (o.tick) o.tick(o, dt); if (!o.off && ME.st !== 'drag' && (!PL.box || o.box) && (!o.ok || o.ok(o))) see(o.x, o.y, o.z, o.r, o.cone || 1.05, o.pri === undefined ? 0.4 : o.pri, o); }
+  const see = (x, y, z, r, cone, pri, o, w) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > r || Math.abs(y - P.y - 0.9) > 1.5) return; const an = Math.atan2(dx, -dz), a = Math.min(Math.abs(angD(an, P.yaw)), Math.abs(angD(an, P.by))); if (d > 0.65 && a > cone) return; const s = d + a * 1.1 - pri; if (s < bs && !(w && wallAt(x, z, w))) { bs = s; PL.act = o; } };
+  for (const o of OBJ) { o.t += dt; if (o.tick) o.tick(o, dt); if (!o.off && ME.st !== 'drag' && (!PL.box || o.box) && (!o.ok || o.ok(o))) see(o.x, o.y, o.z, o.r, o.cone || 1.05, o.pri === undefined ? 0.4 : o.pri, o, 0.55); }
   if (bodyActs(see)) { if (PL.act && playing() && IN.take('act')) { const o = PL.act; PL.act = null; o.on(o); } return; }
-  if (ST.mode === 'story' && !PL.box) { for (const h of HIDES) if (Math.abs(h.x - P.x) < 2 && Math.abs(h.z - P.z) < 2) see(h.x, h.y + 0.9, h.z, 1.65, 0.9, 0, { label: '隠れる', on: () => hideIn(h) }); for (const v of VENDS) if (Math.abs(v[0] - P.x) < 2 && Math.abs(v[1] - P.z) < 2 && H.some(h => !h.PL.dead && h.PL.hp < h.PL.hpM * 0.98) && FG.war === 0 && ST.t - (v.t || -999) > 40) see(v[3], v[2] + 0.9, v[4], 1.7, 0.9, 0, { label: 'お茶で、ひと息（体力を回復）', on: () => { v.t = ST.t; healBoth(999); sfx('vend', v[3], v[2] + 1, v[4]); toast('冷たいお茶で、ひと息', '二人の体力が、いっぱいに もどった'); if (once('vend')) say([['K', 'joy', 'ぷはーっ！　生きかえるー！'], ['A', 'tease', 'ふふ。……おじいちゃんみたい。']]); } });
+  if (ST.mode === 'story' && !PL.box) { for (const h of HIDES) if (Math.abs(h.x - P.x) < 2 && Math.abs(h.z - P.z) < 2) see(h.x, h.y + 0.9, h.z, 1.65, 0.9, 0, { label: '隠れる', on: () => hideIn(h) }, 0.55); for (const v of VENDS) if (Math.abs(v[0] - P.x) < 2 && Math.abs(v[1] - P.z) < 2 && H.some(h => !h.PL.dead && h.PL.hp < h.PL.hpM * 0.98) && FG.war === 0 && ST.t - (v.t || -999) > 40) see(v[3], v[2] + 0.9, v[4], 1.7, 0.9, 0, { label: 'お茶で、ひと息（体力を回復）', on: () => { v.t = ST.t; healBoth(999); sfx('vend', v[3], v[2] + 1, v[4]); toast('冷たいお茶で、ひと息', '二人の体力が、いっぱいに もどった'); if (once('vend')) say([['K', 'joy', 'ぷはーっ！　生きかえるー！'], ['A', 'tease', 'ふふ。……おじいちゃんみたい。']]); } });
     const m = mateH(); if (m.PL.dead && m.PL.deadT > 0.7 && Math.abs(m.P.y - P.y) < 1.2) see(m.P.x, P.y + 0.9, m.P.z, 2.0, 3.2, 1.6, { label: m.nm + 'に、手をかす', on: () => { plRaise(m, 0.6); hGo('act', 'gem', { from: 0.55, fade: 0.1, rate: 1.7 }); ME.lock = 0.45; } }); }
   if (PL.act && playing() && IN.take('act')) { const o = PL.act; o.on(o); PL.act = null; }
 }

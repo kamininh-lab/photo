@@ -77,7 +77,7 @@ function hStep(dt) {
 
 // ---------- ねらう ----------
 // 打つ相手：動きたい向き（なければ体の向き）に近く、手のとどく敵
-function plTarget(R, cone, yaw) { let b = null, bs = 1e9; const y = yaw === undefined ? P.by : yaw; for (const f of FOES) { if (!foeAlive(f) || f.st === 'born') continue; const d = Math.hypot(f.x - P.x, f.z - P.z) - f.K.rad * 0.7, a = Math.abs(angD(Math.atan2(f.x - P.x, -(f.z - P.z)), y)); if (d > R || (a > cone && d > 0.7) || Math.abs((f.k === 'l' ? f.y - 1.2 : f.y) - P.y) > (f.k === 'l' ? 1.9 : 1.6)) continue; const s = d + a * 1.3 + (f.st === 'sleep' ? 3 : 0); if (s < bs) { bs = s; b = f; } } return b; }
+function plTarget(R, cone, yaw) { let b = null, bs = 1e9; const y = yaw === undefined ? P.by : yaw; for (const f of FOES) { if (!foeAlive(f) || f.st === 'born') continue; const d = Math.hypot(f.x - P.x, f.z - P.z) - f.K.rad * 0.7, a = Math.abs(angD(Math.atan2(f.x - P.x, -(f.z - P.z)), y)); if (d > R || (a > cone && d > 0.7) || Math.abs((f.k === 'l' ? f.y - 1.2 : f.y) - P.y) > (f.k === 'l' ? 1.9 : 1.6)) continue; const s = d + a * 1.3 + (f.st === 'sleep' ? 3 : 0); if (s < bs && !wallAt(f.x, f.z, 0.05)) { bs = s; b = f; } } return b; }
 const plBack = f => foeAlive(f) && f.k !== 'l' && f.k !== 'b' && f.st !== 'fight' && f.st !== 'wake' && f.st !== 'call' && f.st !== 'born' && f.st !== 'nap' && f.st !== 'held' && !f.K.fly && Math.abs(angD(angTo(f, P.x, P.z), f.yaw)) > 1.75;      // うしろを取っている
 
 // ---------- 打つ ----------

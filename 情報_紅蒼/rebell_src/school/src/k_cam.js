@@ -64,19 +64,20 @@ function hrFix(g, K) {
   const h = g.h, N = K.byName; if (!h) return false; const cr = h.crK || 0, bw = h.aim, X = [1, 0, 0], Y = [0, 1, 0], re = h.reach && h.reach.k > 0.01 ? h.reach : null; const rei = h.rei || 0; if (cr < 0.01 && bw < 0.01 && !re && rei < 0.01) return false; if (rei > 0.01) { bTurn(K, N.spine, X, 0.36 * rei); bTurn(K, N.chest, X, 0.28 * rei); bTurn(K, N.neck, X, 0.12 * rei); }      // おじぎ（門礼）
  
   if (cr > 0.01) {                                           // しゃがむ：腰を落とし、足の裏は、もとの所のまま。止まると、片ひざ立ちになる（kn）。紅は左足が前、蒼は右足が前
-    const bx = !!h.PL.box, wl = h.st === 'wall' ? 1 : 0, c1 = Math.min(1, cr), kn = bx || wl ? 0 : (h.crS || 0) * c1, m = h.i ? -1 : 1, ln = wl ? 0.10 : bx ? 1 : 1.10 + 0.22 * kn; let fl = bPos(N.footL), fr = bPos(N.footR); const ql = bQuat(N.footL.w), qr = bQuat(N.footR.w), F = [0.085 * m, 0.08, 0.20], G = [-0.075 * m, 0.17, -0.33];
-    N.hips.t[1] -= (bx || wl ? 0.27 : 0.29 + 0.07 * kn) * cr; N.hips.t[2] -= 0.06 * cr - 0.02 * kn; bW(K, N.hips); bTurn(K, N.spine, X, 0.24 * cr * ln); bTurn(K, N.chest, X, 0.20 * cr * ln); bTurn(K, N.neck, X, -0.20 * cr * ln); bTurn(K, N.head, X, -0.20 * cr * ln);
+    const bx = !!h.PL.box, wl = h.st === 'wall' ? 1 : 0, c1 = Math.min(1, cr), kn = bx || wl ? 0 : (h.crS || 0) * c1, m = h.i ? -1 : 1, ws = wl * (h.crS || 0), ln = wl ? 1.10 - 1.22 * ws : bx ? 1 : 1.10 + 0.22 * kn, wb = ws * c1; let fl = bPos(N.footL), fr = bPos(N.footR); const ql = bQuat(N.footL.w), qr = bQuat(N.footR.w), F = [0.085 * m, 0.08, 0.20], G = [-0.075 * m, 0.17, -0.33];
+    N.hips.t[1] -= (bx || wl ? 0.27 : 0.29 + 0.07 * kn) * cr; N.hips.t[2] -= 0.06 * cr - 0.02 * kn + 0.10 * wb; bW(K, N.hips); bTurn(K, N.spine, X, 0.24 * cr * ln); bTurn(K, N.chest, X, 0.20 * cr * ln); bTurn(K, N.neck, X, -0.20 * cr * ln); bTurn(K, N.head, X, -0.20 * cr * ln);
     if (kn > 0.01) { fl = mix3(fl, m > 0 ? F : G, kn); fr = mix3(fr, m > 0 ? G : F, kn); }
-    const kF = [0.35, 0.1, 1], kB = [0.10, -1, 0.45], pL = mix3(kF, kB, m > 0 ? 0 : kn), pR = mix3(kF, kB, m > 0 ? kn : 0); pR[0] = -pR[0]; bLimb(K, N.thighL, N.shinL, N.footL, fl, pL); bLimb(K, N.thighR, N.shinR, N.footR, fr, pR); bKeep(K, N.footL, ql); bKeep(K, N.footR, qr);
+    if (wb > 0.01) { fl = mix3(fl, [0.062, fl[1], m > 0 ? 0.13 : 0.03], wb); fr = mix3(fr, [-0.062, fr[1], m > 0 ? 0.03 : 0.13], wb); }
+    const kF = [0.35 - 0.37 * wb, 0.1, 1], kB = [0.10, -1, 0.45], pL = mix3(kF, kB, m > 0 ? 0 : kn), pR = mix3(kF, kB, m > 0 ? kn : 0); pR[0] = -pR[0]; bLimb(K, N.thighL, N.shinL, N.footL, fl, pL); bLimb(K, N.thighR, N.shinR, N.footR, fr, pR); bKeep(K, N.footL, ql); bKeep(K, N.footR, qr);
     if (kn > 0.01) { const fb = m > 0 ? N.footR : N.footL, tb = m > 0 ? N.toeR : N.toeL; bTurn(K, fb, X, 0.92 * kn); if (tb) bTurn(K, tb, X, -0.80 * kn); }
-    const ak = Math.max(kn, wl * c1) * (1 - bw) * (re ? 1 - re.k : 1); if (ak > 0.01) {
+    const ak = Math.max(kn, wb) * (1 - bw) * (re ? 1 - re.k : 1); if (ak > 0.01) {
       const hy = bPos(N.hips)[1], kp = bPos(m > 0 ? N.shinL : N.shinR), bo = h.PL.wep === 2 && !h.bare; let L, Q;
-      if (wl) { L = [0.27, hy + 0.10, -0.09]; Q = [-0.27, hy + 0.10, -0.09]; }                                                  // 手のひらを、うしろの壁に
+      if (wl) { L = [0.31, hy + 0.01, -0.20]; Q = [-0.31, hy + 0.01, -0.20]; }                                                  // 手のひらを、うしろの壁に
       else if (m > 0) { L = bo ? [0.20, hy + 0.03, 0.24] : [kp[0], kp[1] + 0.05, kp[2] - 0.02]; Q = [-0.20, hy - 0.02, 0.13]; }      // 紅：左手はひざに、右手は下ろして、いつでも出られる
       else { L = bo ? [0.22, hy + 0.02, 0.16] : [0.16, hy + 0.06, 0.05]; Q = [kp[0], kp[1] + 0.05, kp[2] - 0.02]; }                  // 蒼：左手は さやに、右手はひざに
-      bLimb(K, N.armL, N.foreL, N.handL, mix3(bPos(N.handL), L, ak), [0.9, -0.1, -0.5]); bLimb(K, N.armR, N.foreR, N.handR, mix3(bPos(N.handR), Q, ak), [-0.9, -0.1, -0.5]);
+      const pe = wl ? 0.1 : -0.5; bLimb(K, N.armL, N.foreL, N.handL, mix3(bPos(N.handL), L, ak), [0.9, -0.1, pe]); bLimb(K, N.armR, N.foreR, N.handR, mix3(bPos(N.handR), Q, ak), [-0.9, -0.1, pe]);
     }
-    const wk = bx || wl ? 0 : c1 * (1 - (h.crS || 0)) * (1 - bw) * (re ? 1 - re.k : 1) * 0.72; if (wk > 0.01) {      // しゃがみ歩き：手は低く、体の前で。ふりは、歩く動きのまま小さく
+    const wk = bx ? 0 : c1 * (1 - (h.crS || 0)) * (1 - bw) * (re ? 1 - re.k : 1) * 0.72; if (wk > 0.01) {      // しゃがみ歩き：手は低く、体の前で。ふりは、歩く動きのまま小さく
       const hy = bPos(N.hips)[1], a = bPos(N.handL), b = bPos(N.handR); bLimb(K, N.armL, N.foreL, N.handL, mix3(a, [0.17, hy + 0.05, 0.17 + clamp(a[2], -0.2, 0.25) * 0.5], wk), [0.6, -0.5, -0.6]); bLimb(K, N.armR, N.foreR, N.handR, mix3(b, [-0.17, hy + 0.05, 0.17 + clamp(b[2], -0.2, 0.25) * 0.5], wk), [-0.6, -0.5, -0.6]);
     }
   }
@@ -93,7 +94,8 @@ function hrFix(g, K) {
 }
 // 頭の向き：敵・話す相手・相棒を見る
 function headLook(h, dt) {
-  const g = h.g, p = h.P, o = H[h.i ^ 1]; let q = h.lk, y = 0, x = 0; const st = ['loco', 'act', 'guard'].includes(h.st); if (h.st === 'bow' || h.aim > 0.3) q = null; else if (!q && st && h.fight > 0) { const f = h.i === ACT ? null : h.ai.tgt; if (f && foeAlive(f)) q = [f.x, f.y + f.K.ht * 0.7, f.z]; } if (!q && st && h.PL.sp < 0.4 && !h.hold && FG.war === 0) { if (h.i !== ACT && o.on && Math.sin(ST.t * 0.42 + h.i * 2.2) > 0.15) q = [o.P.x, o.P.y + 1.3, o.P.z]; else if (h.i === ACT && !ST.cine) { y = clamp(angD(P.yaw, p.by), -1.0, 1.0); if (Math.abs(angD(P.yaw, p.by)) > 2.2) y = 0; x = clamp(-P.pitch * 0.6 - 0.05, -0.3, 0.3); } }
+  const g = h.g, p = h.P, o = H[h.i ^ 1]; let q = h.lk, y = 0, x = 0; const st = ['loco', 'act', 'guard'].includes(h.st); if (h.st === 'wall' && h.wn && !q) { const s = h.wc || 0; if (s) q = [p.x - h.wn[1] * s * 4 + h.wn[0], p.y + 1.1, p.z + h.wn[0] * s * 4 + h.wn[1]]; else { let b = 12; for (const f of FOES) if (foeAlive(f) && !foeOut(f) && Math.abs(f.y - p.y) < 1.6) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < b) { b = d; q = [f.x, f.y + f.K.ht * 0.7, f.z]; } } } }      // 壁ぎわ：角の先か、近くの敵を見る
+  if (h.st === 'bow' || h.aim > 0.3) q = null; else if (!q && st && h.fight > 0) { const f = h.i === ACT ? null : h.ai.tgt; if (f && foeAlive(f)) q = [f.x, f.y + f.K.ht * 0.7, f.z]; } if (!q && st && h.PL.sp < 0.4 && !h.hold && FG.war === 0) { if (h.i !== ACT && o.on && Math.sin(ST.t * 0.42 + h.i * 2.2) > 0.15) q = [o.P.x, o.P.y + 1.3, o.P.z]; else if (h.i === ACT && !ST.cine) { y = clamp(angD(P.yaw, p.by), -1.0, 1.0); if (Math.abs(angD(P.yaw, p.by)) > 2.2) y = 0; x = clamp(-P.pitch * 0.6 - 0.05, -0.3, 0.3); } }
   if (q) { const a = angD(Math.atan2(q[0] - p.x, -(q[2] - p.z)), p.by), d = Math.hypot(q[0] - p.x, q[2] - p.z); if (Math.abs(a) < 2.3) { y = clamp(a, -1.05, 1.05); x = clamp(Math.atan2(p.y + 1.32 - 0.3 * h.PL.cr - q[1], Math.max(0.5, d)), -0.45, 0.45); } } const k = 1 - Math.exp(-dt * 6); g.ly += (-y - g.ly) * k; g.lx += (x - g.lx) * k;
 }
 // 二人を立たせて、弓と矢を持たせる
