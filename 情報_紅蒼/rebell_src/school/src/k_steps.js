@@ -99,7 +99,12 @@ const STEPS = [
     evt(n, v, f) { if (n === 'alert' && f.w < 0) f.go = 1; },
     tick(f, dt) {
       const S = (x, z, a, k) => [k || 'h', x, TERRACE, z, a, NEWH()];
-      if (f.w < 0) { if (f.go || inBox(114, 46, 135.6, 72, TERRACE) && Math.hypot(P.x - 128, P.z - 58) < 15) { f.w = 0; for (const k of ['aN', 'aS', 'aW']) veilSet(k, true); hudObj('兵を、しりぞける', '一の組'); say([['A', 'awaken', 'とじこめられた。……ひとりずつ、ね。']], { pr: 2 }); for (const g of foesOf('arena')) foeAlert(g, 0); squad('arena', [S(120, 68, 0)]); tipOnce('dodge', 'かわす', '敵が近いとき、動きながら {jump}。打たれる直前によけると、時がゆっくりになる。'); } return false; }
+      if (f.w < 0) {      // とばりは、先頭が中へ入ってから張る（外のうちに張ると、締め出されて進めない）。外にのこった相棒と兵も、中へ入れる
+        const inA = q => q.x > 113.7 && q.x < 135.6 && q.z > 41.0 && q.z < 76.4 && Math.abs(q.y - TERRACE) < 2.4, L = [S(120, 68, 0)]; if (!(f.go && inA(P)) && !(inBox(114, 46, 135.6, 72, TERRACE) && Math.hypot(P.x - 128, P.z - 58) < 15)) return false;
+        f.w = 0; for (const k of ['aN', 'aS', 'aW']) veilSet(k, true); hudObj('兵を、しりぞける', '一の組'); say([['A', 'awaken', 'とじこめられた。……ひとりずつ、ね。']], { pr: 2 });
+        for (const g of foesOf('arena')) if (inA(g)) foeAlert(g, 0); else { if (!foeOut(g)) L.push([g.k, g.home[0], TERRACE, g.home[2], -90, NEWH({ hp: g.hp })]); g.st = 'dead'; g.off = true; g.gone = 1; }
+        if (!inA(mateH().P)) mateNear(mateH(), true); squad('arena', L); tipOnce('dodge', 'かわす', '敵が近いとき、動きながら {jump}。打たれる直前によけると、時がゆっくりになる。'); return false;
+      }
       if (f.w > 2) return false; const n = foesOf('arena').length; if (n > 0) { f.g = 0; return false; }
       f.g += dt; if (f.g < 1.5) return false; f.g = 0; f.w++;
       if (f.w === 1) { hudObj('兵を、しりぞける', '二の組'); say([['K', 'surprise', 'まだ来るの！？']]); squad('arena', [S(118, 46, 180), S(132, 46, 180), S(118, 71, 0), S(132, 71, 0), S(116, 58, 90)]); }
@@ -221,7 +226,7 @@ const STEPS = [
   },
   // ===== 三の灯：放送室の声 =====
   {
-    id: 'chime', ch: 3, cp: [114.6, FY(3), 9.0, 90], lamps: 2, tod: 1.2, obj: ['二階の、放送室へ', '西の階段から。となりの職員室に、見張りが三体'], at: f => f.k > 1 ? DR.keybox : f.k === 1 ? null : [101.6, FY(2), 14.8],
+    id: 'chime', ch: 3, cp: [114.6, FY(3), 9.0, 90], lamps: 2, tod: 1.2, obj: ['二階の、放送室へ', '東の階段から。となりの職員室に、見張りが三体'], at: f => f.k > 1 ? DR.keybox : f.k === 1 ? null : [101.6, FY(2), 14.8],
     on(f, re) {
       const y = FY(2); f.k = 0; alOn({ rein: [[97, y, 9, 90, '西の階段'], [140, y, 9, -90, '東の階段']], max: 1 }); kanAdd(106.2, y + 2.65, 7.72, 180, { w: 65 }); danObj('dan2', 'tosho', TOSHO[0], y, TOSHO[1], TOSHO[2]); shutSet('sh4', true, true); desksOn(false); chapBig(3); say([['S', 'smile', '二階の放送室に、ぼくがいる。\n……でも、となりの職員室に 見張りが三体。'], ['K', 'surprise', '四角の、すぐとなり！？'], ['A', 'awaken', '行こう。……しずかに、いそいで。']]);
       boyPut(103.45, y, 15.4, 90, 'lean'); BOY.shard = 0; BOY.mark = 1;
@@ -402,7 +407,7 @@ function labObj() {
   const p = LAB.p, y = LAB.y === undefined ? (LAB.y = Math.max(p[1] + 0.02, floorAt(p[0], p[1] + 1.2, p[2], 0))) : LAB.y; addObj({ id: 'lab', x: p[0], y: y + 0.2, z: p[2], r: 2.3, cone: 1.3, pri: 0.4, label: 'つくえの上を、見る', ok: () => !SM.lab && FG.war === 0, far: 26, draw: (o, dt) => { prop('zumen', mM(mT(p[0], y + 0.004, p[2]), mY(0.2)), { sh: 0 }); prop('dron', mM(mT(p[0] - 0.05, y + 0.085, p[2]), mY(0.5)), { sh: 1, gc: [120, 220, 255], glow: 1.5 + Math.sin(o.t * 2) }); if (!SM.lab) pickGlow(p[0], y + 0.25, p[2], dt, 0.5); },
     on: () => { SM.lab = 1; DUO.stage = 1; pairTo([[p[0] - 0.46, p[2] + 1.27, 10], [p[0] + 0.46, p[2] + 1.29, -10]], p[1]); talk([
       ['K', 'wonder', 'これ……ドローン？', { cam: [p[0] - 0.28, y + 0.44, p[2] - 1.38, p[0] + 0.02, y + 0.13, p[2] + 1.0, 0.82], lk: [p[0], y, p[2]] }], ['A', 'puzzled', '図面も、あるよ。\n……何回も、書き直してある。', { cam: 'a' }], ['S', 'smile', 'あ、それ、ぼくの。\n何回 やっても、ひっくり返るんだ。', { cam: 'two2' }], ['S', 'smile', '三ノ宮先生は、「もう一回」しか\n言わないし。'], ['K', 'warm', '……飛ぶよ。\nぜったい、飛ぶ。', { cam: 'k', fk: 'smile' }], ['S', 'smile', '……なんで、わかるの？', { cam: 'two' }], ['K', 'tehe', 'え？　……カン！', { cam: 'k' }], ['S', 'smile', 'はは。……じゃあ、もう一回、\nやってみようかな。', { cam: 'two2' }],
-    ], () => { healBoth(40); SH.smoke = Math.min(3, SH.smoke + 1); SH.arr = Math.min(SH.arrM, SH.arr + 4); toast('四角の、作りかけのドローン', '……すこし、元気が出た（体力と、道具が ふえた）', 6); }, { stage: 1 }); } });
+    ], () => { DUO.stage = null; healBoth(40); SH.smoke = Math.min(3, SH.smoke + 1); SH.arr = Math.min(SH.arrM, SH.arr + 4); toast('四角の、作りかけのドローン', '……すこし、元気が出た（体力と、道具が ふえた）', 6); }, { stage: 1 }); } });
 }
 const healBoth = v => { for (const h of H) if (!h.PL.dead) withHero(h, () => plHeal(v)); };
 // ---------- 物理室：ひとりが輪で灯を呼び、もうひとりが守る ----------
@@ -414,9 +419,10 @@ function ringDraw(dt, p) {
 function ringTick(f, dt) {
   const y = FY(4); ringDraw(dt, f.k === 2 ? f.p : 0);
   if (f.k === 0) { if (!foesOf('ph').length) { f.k = 1; RGS.on = 1; hudObj('光の輪で、灯を呼ぶ', '物理地学実験室'); say([['S', 'serious', '床に、輪が ひらいた。……ひとりが 中で\n灯を呼ぶあいだ、もうひとりが 守るんだ。'], ['A', 'smile', '二人いて、よかったね。']], { pr: 2 }); addObj({ id: 'ring', x: RG[0], y: y + 0.9, z: RG[1], r: 2.3, cone: 1.5, pri: 1, label: () => mateH().nm + 'に、灯を呼んでもらう', ok: () => f.k === 1 && FG.war === 0 && !mateH().PL.dead, on: () => {
-    f.k = 2; f.n = 0; f.tw = 1.2; f.p = 0; const m = mateH(); f.who = m.i; DUO.task = null; mateAsk({ x: RG[0], y, z: RG[1], yaw: Math.atan2(DR.lamp4[0] - RG[0], -(DR.lamp4[2] - RG[1])), act: 'gem', from: 0.9, rate: 0.02, dur: 999, lim: 4, ring: 1 }); say(m.i ? [['A', 'cheer', '呼んでみるね。……紅、お願い！'], ['K', 'resolve', 'まかせて！　だれも、近づけない！']] : [['K', 'cheer', 'あたしが呼ぶ！　蒼、お願い！'], ['A', 'awaken', 'うん。……守るよ。']], { pr: 2 }); } }); } }
+    f.k = 2; f.n = 0; f.tw = 1.2; const m = mateH(); f.who = m.i; DUO.task = null; mateAsk({ x: RG[0], y, z: RG[1], yaw: Math.atan2(DR.lamp4[0] - RG[0], -(DR.lamp4[2] - RG[1])), act: 'gem', from: 0.9, rate: 0.02, dur: 999, lim: 4, ring: 1 }); say(m.i ? [['A', 'cheer', '呼んでみるね。……紅、お願い！'], ['K', 'resolve', 'まかせて！　だれも、近づけない！']] : [['K', 'cheer', 'あたしが呼ぶ！　蒼、お願い！'], ['A', 'awaken', 'うん。……守るよ。']], { pr: 2 }); } }); } }
   else if (f.k === 2) {
-    const m = H[f.who], q = DUO.task; DUO.lock = 1; m.PL.inv = 0.5; const nr = foesOf('ph').some(e => foeAlive(e) && e.st !== 'born' && Math.hypot(e.x - RG[0], e.z - RG[1]) < 2.0 && e.k !== 'l'); if (q && q.on && !nr) f.p = Math.min(1, f.p + dt / 21); if (nr && !f.nr) { f.nr = 1; say([[f.who ? 'A' : 'K', 'damage', 'ち、近い……！　光が、とぎれちゃう！']], { pr: 2 }); }
+    const m = H[f.who], q = DUO.task; if (ACT === f.who) { f.k = 1; DUO.lock = 0; DUO.task = null; m.lock = 0; withHero(m, () => hGo('loco', 'idle')); hudObj('光の輪で、灯を呼ぶ', H[f.who ^ 1].nm + 'を起こして、もう一度'); return false; }      // 守る方が倒れて、入れかわった：呼ぶのを止めて、すぐ動けるようにする（進みは、のこす）
+    DUO.lock = 1; m.PL.inv = 0.5; const nr = foesOf('ph').some(e => foeAlive(e) && e.st !== 'born' && Math.hypot(e.x - RG[0], e.z - RG[1]) < 2.0 && e.k !== 'l'); if (q && q.on && !nr) f.p = Math.min(1, f.p + dt / 21); if (nr && !f.nr) { f.nr = 1; say([[f.who ? 'A' : 'K', 'damage', 'ち、近い……！　光が、とぎれちゃう！']], { pr: 2 }); }
     hudObj(m.nm + 'を、守る', nr ? 'そばの敵を、しりぞけて！　' + Math.floor(f.p * 100) + '%' : '灯を呼んでいる　' + Math.floor(f.p * 100) + '%'); f.tw -= dt; const al = foesOf('ph').length;
     if (f.tw <= 0 && al < 3 && f.p < 0.9 && f.n < 7) { f.n++; f.tw = f.n < 3 ? 2.6 : 3.4; const S = [[139.6, -20.0], [139.8, -14.4], [136.6, -20.2]][f.n % 3]; for (const e of squad('ph', [[f.n === 5 ? 'c' : 'h', S[0], y, S[1], -90, NEWH({ hp: f.n === 5 ? undefined : 44 })]])) e.tg = f.who; } for (const e of foesOf('ph')) if (e.st === 'fight' && Math.hypot(e.x - P.x, e.z - P.z) > 3.0) { e.tg = f.who; e.lk = [m.P.x, m.P.y, m.P.z]; }
     if (f.p >= 1) { f.k = 3; DUO.lock = 0; DUO.task = null; m.lock = 0; withHero(m, () => hGo('loco', 'idle')); RGS.on = 0; cageSet(null, false); sfx('right'); for (const e of foesOf('ph')) foeDie(e, {}, false); hudObj('灯に、手をかざす', '物理地学実験室'); say([['K', 'joy', 'やったー！'], ['S', 'smile', '……きれいな光だ。ここからでも、見える。']], { pr: 2 }); delObj('ring'); lampObj(3, () => lampTalk(3, f)); }

@@ -59,7 +59,7 @@ function yaneRing(f) {
   for (const q of foesOf('yn')) if (q.k !== 'm' && foeAlive(q)) { q.blind = 1; if (q.st === 'fight') foeBack(q); }
 }
 stepAdd('shiori', {
-  id: 'yane', ch: 4, cp: [120.6, FY(4), 11.0, 180], lamps: 3, tod: 1.72, obj: ['屋上へ', '光の輪が、近道になる'], at: f => P.y < 14 && P.y > 9 ? [119.6, FY(4), 13.6] : f.k === 1 ? [YN.H[5][0], 0, YN.H[5][1]] : null,
+  id: 'yane', ch: 4, cp: [120.6, FY(4), 11.0, 180], lamps: 3, tod: 1.72, obj: ['屋上へ', '光の輪が、近道になる'], at: f => f.k === 0 ? [119.6, FY(4), 13.6] : f.k === 1 ? [YN.H[5][0], 0, YN.H[5][1]] : null,
   on(f) { f.k = 0; say([['S', 'serious', '光の輪が、見える？\n灯が三つ つながって、近道が ひらいたんだ。'], ['K', 'joy', 'とびこめー！']]); portal(119.6, FY(4), 13.6, [121.6, FY(5), 11.4, 0]); },
   evt(n, v, f) {
     if (n === 'found' && f.k === 1 && !f.fd) { f.fd = 1; const Y = YSAY[f.who]; say([Y.hit].concat(ACT !== f.who ? [Y.up] : []), { pr: 2 }); }
@@ -142,6 +142,7 @@ stepAdd('oto', {
   },
   tick(f, dt) {
     if (f.k === 0) { if (P.y < 14) return false; f.k = 1; delObj('wa'); foeClear('ot'); windSet(4.2, 70); kusaAdd(29, 37, { n: 0 }); kusaAdd(60, 41, { n: 1, v: 1.15 }); kusaAdd(21, 66, { n: 1, v: -0.95, mv: 1.4 }); kusaAdd(65, 71, { n: 2, v: 0.8 }); squad('ns', [['h', 34, LOW, 32, 90, { path: way([[34, 30, 2, 0], [24, 42, 2, 180]]) }], ['h', 57, LOW, 46, 0, { path: way([[56, 36, 2, 0], [66, 46, 2, 90]]) }], ['h', 26, LOW, 70, 0, { path: way([[26, 62, 2, 90], [18, 73, 2, 0]]) }], ['h', 61, LOW, 68, 0, { path: way([[60, 66, 2, 0], [71, 76, 2, 90]]) }]]); hudObj('光の楔を、くだく', 'のこり 4'); say([['K', 'serious', '見えた。……あの、赤く光ってるのだね。'], ['S', 'serious', 'まんなかの、光の玉を ねらって！'], ['A', 'cool', '風が、強いよ。……流れる分も、見てね。']], { pr: 2 }); tipOnce('nest', '光の楔', 'で のぞいて、まんなかの光の玉を射る。まわる盾は、矢をはじく。すきまが来るのを待とう。', 'lens'); }
+    if (f.k === 1 && P.grounded && P.y < 12 && !PL.dead) { stWarp([52, FY(5) + 0.34, 10.5, 180]); say([['S', 'serious', 'あぶない！　……輪で、上へ もどすね。']], { pr: 2 }); return false; }      // 屋上から落ちた：上がってきた輪は、もう消えている
     const n = foesOf('kusa').filter(foeAlive).length; arrDrip(f, dt, 5); if (f.k === 1) { cntObj(f, '光の楔を、くだく', n); if (!n) { f.k = 2; f.w = 1.0; hudObj(''); } }
     if (f.k === 2) { f.w -= dt; if (f.w <= 0) { f.k = 3; for (const q of foesOf('ra').concat(foesOf('ns'))) if (foeAlive(q)) foeDie(q, {}, false); const b = BOSS.f, c = [b ? b.x : 42, b ? b.z : 49]; cine({ T: 4.2, cam: t => { const k = hsSm(0, 4.2, t), q = lookAt([52 - 3 * k, 15.6 - 2.4 * k, 13.5 + 9 * k], [c[0], LOW + 4.6, c[1]]); q.fov = 0.80 - 0.22 * k; return q; }, on: [[0.9, () => { sfx('roar', 42, 6, 40); camKick(0.6); fxLight(c[0], LOW + 6, c[1], 14, [3, 1.6, 1.0], 1.2); }], [1.6, () => say([['S', 'shout', '……目を、さます！　でも、ひびの力は もう とどかない！'], ['K', 'resolve', '行こう、蒼！　こんどこそ、決着！']], { pr: 2 })]], end: () => { f.end = 1; } }); } }
   }, fin: f => f.end,
