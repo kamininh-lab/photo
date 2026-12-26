@@ -113,7 +113,7 @@ function rayHit(ax, ay, az, bx, by, bz, glass) {
   for (let s = 0; s < 200; s++) {
     const l = GRID.get((cx + 2048) * 4096 + (cz + 2048));
     if (l) for (let j = 0; j < l.length; j++) {
-      const q = l[j], f = fl[q]; if (f === 2 || (f === 1 && !glass)) continue;                      // 1 = ガラス、2 = 消してある動く壁
+      const q = l[j], f = fl[q]; if (f === 2 || (f === 3 && glass !== 2) || (f === 1 && !glass)) continue;                       // 1 = ガラス、2 = 消してある動く壁、3 = フェンス（人だけ止める）
       const o = q * 6; let t0 = (a[o] - ax) * ix, t1 = (a[o + 3] - ax) * ix, m = 0; if (t0 > t1) { const t = t0; t0 = t1; t1 = t; }
       let u0 = (a[o + 1] - ay) * iy, u1 = (a[o + 4] - ay) * iy; if (u0 > u1) { const t = u0; u0 = u1; u1 = t; } if (u0 > t0) { t0 = u0; m = 1; } if (u1 < t1) t1 = u1; if (t0 > t1) continue;
       u0 = (a[o + 2] - az) * iz; u1 = (a[o + 5] - az) * iz; if (u0 > u1) { const t = u0; u0 = u1; u1 = t; } if (u0 > t0) { t0 = u0; m = 2; } if (u1 < t1) t1 = u1;

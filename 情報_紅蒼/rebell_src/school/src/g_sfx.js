@@ -98,8 +98,8 @@ function auBarX(S, t) {
 function auSwitch(id, now) { const x = !!(AU_SONG[id] && AU_SONG[id].x), was = !!(AU_SONG[AU.song] && AU_SONG[AU.song].x), c = AU.ctx; if (AU.song && (x || was)) { const o = AU.mus; o.gain.cancelScheduledValues(now); o.gain.setTargetAtTime(0, now, x ? 0.10 : 0.45); setTimeout(() => o.disconnect(), 7000); AU.mus = c.createGain(); AU.mus.gain.value = 0.70; AU.mus.connect(AU.mfade); AU.next = now + (x ? 0.08 : 1.6); } AU.song = id; AU.bar = x ? 0 : 4; AU.leadN = 0; AU.prev = 0; if (!x && !was) AU.t = {}; }
 function auHold(s) { if (!auLive()) return; AU.holdT = AU.ctx.currentTime + s; auMusic(0.10, 0.22); }
 function auMood(now) {
-  if (ST.mode !== 'story' || !ST.started || ST.resOn || ST.menu) return ''; let m = ''; if (BOSS.f && BOSS.ring > 0 && !BOSS.end) m = 'boss'; else if (ST.chase) m = 'chase'; else if (FG.war > 0) m = 'battle'; else if (FG.sus > 0.3 || PL.hid || ST.sneak || FOES.some(f => foeAlive(f) && f.st !== 'sleep' && f.d < 16 && Math.abs(f.y - P.y) < 3)) m = 'sneak';
-  const rank = { '': 0, sneak: 1, battle: 2, chase: 3, boss: 4 }; if (rank[m] >= rank[AU.mood || '']) { AU.moodT = now + (m === 'battle' ? 3.2 : m === 'sneak' ? 5 : 1); return m; } return now < (AU.moodT || 0) ? AU.mood : m;                                            // 静かなほうへは、少し待ってからもどす
+  if (ST.mode !== 'story' || !ST.started || ST.resOn || ST.menu) return ''; let m = ''; if (BOSS.f && BOSS.ring > 0 && !BOSS.end) m = 'boss'; else if (ST.chase) m = 'chase'; else if (FG.war > 0) m = 'battle'; else if (AL.on && AL.ph >= 2) m = 'hunt'; else if (ST.snipe) m = 'snipe'; else if (FG.sus > 0.3 || PL.hid || ST.sneak || FOES.some(f => foeAlive(f) && f.st !== 'sleep' && f.d < 16 && Math.abs(f.y - P.y) < 3)) m = 'sneak';
+  const rank = { '': 0, sneak: 1, snipe: 1, hunt: 1.5, battle: 2, chase: 3, boss: 4 }; if (rank[m] >= rank[AU.mood || '']) { AU.moodT = now + (m === 'battle' ? 3.2 : m === 'sneak' ? 5 : 1); return m; } return now < (AU.moodT || 0) ? AU.mood : m;                                            // 静かなほうへは、少し待ってからもどす
 }
 // 足音・心音など、毎コマの音
 function sfTick(dt) {

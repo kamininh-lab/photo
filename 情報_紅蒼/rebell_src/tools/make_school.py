@@ -32,7 +32,7 @@ def main():
     # 会話の顔が足りるか（台詞は ['K', 'smile', …] の形。K = 紅・A = 蒼・S と B = 昔の四角）
     face = read('src', 't_face.js'); lack = set()
     for name in sorted(n for n in os.listdir(os.path.join(SRC, 'src')) if n.startswith('k_') or n in ('f_game.js', 'h_words.js', 'm_boy.js')):
-        for w, f in re.findall(r"\['([KABS])', '(\w+)'", read('src', name)):
+        for w, f in re.findall(r"\['([KABS])', '([a-z]\w*)'", read('src', name)):
             key = {'B': 'S'}.get(w, w) + '_' + f
             if '  %s: ' % key not in face: lack.add(key)
     if lack: sys.exit('会話の顔が足りません。school/mk_face2d.py を先に: ' + ', '.join(sorted(lack)))

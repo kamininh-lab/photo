@@ -34,6 +34,7 @@ function loadSave() {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) CF.calm = 1;      // OS で「動きを減らす」にしている人は、はじめから「ひかえめ」（自分で選びなおしたあとは、保存した設定を使う）
   try {
     const d = JSON.parse(localStorage.getItem(SAVE) || '{}'); visited = new Set(d.v || []); komaSeen = new Set(d.k || []); omoi = new Set(d.o || []); ST.best = d.best || 0; ST.cleared = d.clr ? 1 : 0; ST.rec = d.rec || null; ST.story = d.s && typeof d.s === 'object' && stIdx(d.s.cp) >= 0 ? story0(d.s) : null; ST.keiko = d.kei || 0;
+    CLS.got = new Set((d.clb || []).filter(k => CLUBS.some(c => c[0] === k))); CLS.ttl = new Set((d.ttl || []).filter(k => TTL[k])); CLS.cdc = new Set(d.cdc || []); CLS.msn = d.msn && typeof d.msn === 'object' ? d.msn : {}; CLS.mm = d.mm || 0; CLS.mem = new Set((d.mem || []).filter(k => MEMO.some(m => m[0] === k)));
     if (d.wi >= 0 && d.wi < WEATHERS.length) ST.wi = d.wi; if (d.td >= 0 && d.td <= 3) ST.tdW = d.td; if (d.q >= 0 && d.q <= 2) RD.q = d.q; if (EMBED || TAG.includes('mute')) AU.on = !TAG.includes('mute'); else if (d.snd === 0 || d.snd === 1) AU.on = !!d.snd; for (const t of d.tp || []) HU.tips.add(t);
     const c = d.cf;
     if (Array.isArray(c)) {
@@ -44,7 +45,7 @@ function loadSave() {
 }
 function save() {
   if (ST.noSave) return;
-  try { localStorage.setItem(SAVE, JSON.stringify({ v: [...visited], k: [...komaSeen], o: [...omoi], best: ST.best || 0, clr: ST.cleared, rec: ST.rec, s: ST.story, kei: ST.keiko, wi: ST.wi, td: ST.tdW, q: RD.q, snd: AU.on ? 1 : 0, tp: [...HU.tips], cf: [CF.sp, CF.fov, CF.sens, CF.calm, CF.small, CF.inv] })); } catch (e) { /* 保存できない環境では何もしない */ }
+  try { localStorage.setItem(SAVE, JSON.stringify({ v: [...visited], k: [...komaSeen], o: [...omoi], best: ST.best || 0, clr: ST.cleared, rec: ST.rec, s: MIS.on ? MIS.keep : ST.story, kei: ST.keiko, clb: [...CLS.got], ttl: [...CLS.ttl], cdc: [...CLS.cdc], msn: CLS.msn, mm: CLS.mm, mem: [...CLS.mem], wi: ST.wi, td: ST.tdW, q: RD.q, snd: AU.on ? 1 : 0, tp: [...HU.tips], cf: [CF.sp, CF.fov, CF.sens, CF.calm, CF.small, CF.inv] })); } catch (e) { /* 保存できない環境では何もしない */ }
 }
 // ---------- 時間の流れ ----------
 // 物語の時刻は、章の進みで決まる（ST.todS。0 朝・1 昼・2 夕方・3 夜・4 夜明け。小数はその途中）。学園を歩くときは、設定で選ぶ（ST.tdW）。
@@ -111,7 +112,7 @@ function checkKoma() {
 function checkOmoi() {
   for (const o of OMOI) { if (o.y === undefined || omoi.has(o.id) || Math.hypot(o.x - P.x, o.z - P.z) > 1.35 || Math.abs(o.y - P.y - 0.9) > 1.4) continue; omoi.add(o.id); for (const h of H) h.PL.hpM = hpMax(); plHeal(20); save(); sfx('omoi'); fxSpark(o.x, o.y, o.z, 24, [255, 230, 170], 3); toast('わすれ物「' + o.name + '」', o.text + '（体力の上限 +4）', 7); $('omN').textContent = omoi.size; if (o.say) say(o.say); if (omoi.size === OMOI.length) say([['A', 'smile', 'わすれ物、これで ぜんぶだね。'], ['K', 'joy', 'みんな、よろこぶよ！']]); return; }
 }
-const hpMax = () => 100 + 5 * Math.floor(visited.size / 10) + 4 * omoi.size;
+const hpMax = () => 100 + 5 * Math.floor(visited.size / 10) + 4 * omoi.size + (CLB.oen ? 15 : 0);
 function showKoma(s) {
   const el = $('koma');
   el.innerHTML = '<div class="kb"><div class="kh"><span>昼休みの、ひとコマ</span><b></b></div><div class="kfx"></div><div class="kt"></div><div class="kx"></div></div>';
@@ -153,13 +154,14 @@ function findRoom() {
   return best;
 }
 function label(r) { return isOut(r) ? r.name : r.bld + ' ' + r.fl + '階 ／ ' + r.name; }
+const roofN = () => P.y < 14 ? '' : P.x < 88.3 && P.z > -1 ? '1号館　屋上' : P.x > 94 && P.z > 7 ? '本館　屋上' : P.z < -12 ? '2号館　屋上' : '';
 function updateRoom() {
   const r = findRoom();
   if (r === ST.room) return;
   ST.room = r;
-  $('locR').textContent = r ? label(r) : '屋外（校内）';
+  $('locR').textContent = r ? label(r) : roofN() || '屋外（校内）';
   $('locI').textContent = r && r.info ? r.info : ''; HU.lt = 0;
-  const area = r ? (isOut(r) ? r.name : r.bld) : null;
+  const area = r ? (isOut(r) ? r.name : r.bld) : roofN() || null;
   if (area) { if (area !== ST.area && ST.started && FG.war === 0 && !ST.cine) showArea(area); ST.area = area; }
   if (!r || r.pass || !ST.started) return;
   const k = rkey(r);
@@ -186,6 +188,7 @@ function startMission() {
 
 // ---------- 地図 ----------
 function drawPlan(g, W, H, cx, cz, sc, fl, full) {
+  if (!full && g.canvas && g.canvas.id === 'mini' && alMini(g.canvas)) return;      // しのぶ場面では、レーダー（k_alert.js）
   const X = x => (x - cx) * sc + W / 2, Z = z => (z - cz) * sc + H / 2;
   const ink = '#1c2a50', ff = 'px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif';      // 紺と白の、学園の案内図
   const C = { bg: '#e9eefb', bgA: 'rgba(233,238,251,.92)', line: 'rgba(46,66,118,.62)', court: '#cfe6cf', field: '#f0e4c4', out: '#dde5f6', pass: '#cbd6ee', got: '#ffe6a0', room: '#ffffff' };
@@ -318,9 +321,9 @@ const btn = (id, t, s) => { const b = $(id); b.children[0].textContent = t; b.ch
 function menuText() {
   const top = ST.menu !== 'pause', sv = ST.story, c = sv ? chapOf(sv.cp) : null, walk = ST.mode === 'walk', mx = ST.cleared ? 99 : sv ? sv.max || 0 : 0; ST.askN = 0;
   btn('btnStory', top ? (sv ? 'つづきから' : ST.cleared ? 'もう一度、はじめる' : 'はじめる') : 'つづける', top && c ? c.no + '　' + c.name : '');
-  btn('btnNew', 'はじめから', ''); btn('btnRetry', 'この区切りから、やりなおす', SM.s ? chapOf(SM.s.id).no : ''); btn('btnKeiko', '機兵と、うでだめし', ST.keiko ? 'いちばん ' + ST.keiko + ' 組' : ''); btn('btnMap6', EMBED ? '第6章のマップへもどる' : 'REBELL のタイトルへ', '');
-  vis('btnNew', top && !!sv); vis('btnRetry', !top && !walk && !KE.on && !!ST.story); vis('btnMap', !top); vis('btnChap', top && mx > 0); vis('btnWalk', top && !!ST.cleared); vis('btnKeiko', top && !!ST.cleared); vis('btnTop', !top); vis('btnTitle', EMBED && !top);
-  $('pInfo').textContent = top ? '' : walk ? '昼休みの学園' : KE.on ? '機兵と、うでだめし　' + KE.n + ' 組目' : SM.s ? chapOf(SM.s.id).no + '　' + chapOf(SM.s.id).name : '';
+  btn('btnNew', 'はじめから', ''); btn('btnRetry', MIS.on ? 'この任務を、やりなおす' : 'この区切りから、やりなおす', MIS.on ? '任務 ' + misNo(MIS.m) : SM.s ? chapOf(SM.s.id).no : ''); btn('btnKeiko', '機兵と、うでだめし', ST.keiko ? 'いちばん ' + ST.keiko + ' 組' : ''); btn('btnMap6', EMBED ? '第6章のマップへもどる' : 'REBELL のタイトルへ', '');
+  vis('btnNew', top && !!sv); vis('btnRetry', !top && !walk && !KE.on && !!ST.story); vis('btnMap', !top); vis('btnChap', top && mx > 0); vis('btnWalk', top && !!ST.cleared); vis('btnKeiko', top && !!ST.cleared); vis('btnTop', !top); vis('btnMis', top && !!ST.cleared && MIS_L.length > 0); btn('btnTecho', '生徒手帳', '心得 ' + CLS.got.size + '　めも ' + CLS.mem.size + '　称号 ' + CLS.ttl.size); btn('btnMis', '潜入と狙撃の、任務', misSum()); vis('btnTitle', EMBED && !top);
+  $('pInfo').textContent = top ? '' : walk ? '昼休みの学園' : KE.on ? '機兵と、うでだめし　' + KE.n + ' 組目' : MIS.on ? '任務 ' + misNo(MIS.m) + '　' + MIS.m.nm : SM.s ? chapOf(SM.s.id).no + '　' + chapOf(SM.s.id).name : '';
   const L = []; if (ST.rec) L.push('クリア ' + fmt(ST.rec.t) + '　評価 ' + ST.rec.r); if (visited.size || komaSeen.size) L.push('光のかけら ' + visited.size + ' / ' + ST.total, 'ひとコマ ' + komaSeen.size + ' / ' + SCENES.length + '　わすれ物 ' + omoi.size + ' / ' + OMOI.length); $('best').textContent = L.join('\n');
   const cb = $('chapB'); cb.innerHTML = ''; CHAPS.forEach((q, i) => { if (i > mx) return; const b = document.createElement('button'), a = document.createElement('small'); b.type = 'button'; b.textContent = q.name; a.textContent = q.no; b.prepend(a); b.onclick = () => { panClose('chapP'); auStart(); storyFrom(q.id); }; cb.appendChild(b); });
   vis('optWalk', !!ST.cleared);
@@ -328,10 +331,10 @@ function menuText() {
 // on = false で閉じる。'top' = はじめの画面、ほかは「ひと休み」
 function showMenu(on) {
   if (on && on !== 'top' && ST.started && (ST.cine && !(CINE && CINE.talk) || ST.resOn)) return; const was = ST.menu; ST.menu = on ? (on === 'top' || !ST.started ? 'top' : 'pause') : false; const m = $('menu'); m.classList.toggle('hidden', !on); m.classList.toggle('top', ST.menu === 'top'); m.classList.toggle('pause', ST.menu === 'pause'); $('hud').classList.toggle('hidden', !ST.started || ST.menu === 'top'); document.body.classList.toggle('paused', ST.menu === 'pause');
-  if (!on) { panClose('set'); panClose('chapP'); return; } menuText(); IN.clear(); if (document.pointerLockElement) { ST.relock = 1; document.exitPointerLock(); setTimeout(() => { ST.relock = 0; }, 200); } if (ST.menu === 'pause' && !was) sfx('tynx'); if (IN.kind !== 'touch') $('btnStory').focus({ preventScroll: true });
+  if (!on) { for (const k of ['set', 'chapP', 'techo', 'misP']) panClose(k); return; } menuText(); IN.clear(); if (document.pointerLockElement) { ST.relock = 1; document.exitPointerLock(); setTimeout(() => { ST.relock = 0; }, 200); } if (ST.menu === 'pause' && !was) sfx('tynx'); if (IN.kind !== 'touch') $('btnStory').focus({ preventScroll: true });
 }
 function panOpen(id) { const e = $(id); e.classList.remove('hidden'); ST.pan = id; const b = e.querySelector('.bt.pri'); if (b && IN.kind !== 'touch') b.focus({ preventScroll: true }); }
-function panClose(id) { if ($(id).classList.contains('hidden')) return false; $(id).classList.add('hidden'); if (ST.pan === id) ST.pan = null; if (ST.menu && IN.kind !== 'touch') $(id === 'set' ? 'btnSet' : 'btnChap').focus({ preventScroll: true }); return true; }
+function panClose(id) { if ($(id).classList.contains('hidden')) return false; $(id).classList.add('hidden'); if (ST.pan === id) ST.pan = null; if (ST.menu && IN.kind !== 'touch') $({ set: 'btnSet', techo: 'btnTecho', misP: 'btnMis' }[id] || 'btnChap').focus({ preventScroll: true }); return true; }
 // はじめの画面へ：二人を校庭に立たせて、校舎を背に、ゆっくり見せる
 function toTop() {
   storyLeave(); ST.started = false; ST.mode = 'story'; document.body.classList.remove('walk', 'res'); $('res').classList.add('hidden'); ST.resOn = false; const lit = !!ST.cleared; for (let i = 0; i < 5; i++) lampState(i, lit || !!(ST.story && ST.story.lamps > i)); ST.todS = ST.cleared ? 1 : 0.7; setTod(true); RD.gray = RD.grayT = 0; titleSet(); showMenu('top');
@@ -344,7 +347,7 @@ function enter(mode) { ST.mode = mode; const first = !ST.started; ST.started = t
 // 昼休みの学園を歩く：敵も、とばりも無い。色と、みんなの声が帰ってきた学園。ワープ・時間・天気つき
 function walkBegin() {
   storyLeave(); enter('walk'); for (const h of H) h.bare = true; RD.gray = RD.grayT = 0; for (const z of RD.zones) z.g = 0; for (const L of LAMPS) { L.lit = true; L.k = 1; } plFull(); PL.wep = 1; hudObj(''); if (ST.tdW === undefined) ST.tdW = 1; setTod(true); applyEnv(); tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw); if (typeof minnaWalk === 'function') minnaWalk(true);
-  toast('昼休みの学園', 'みんなの声が、帰ってきた。のんびり歩いてみよう'); walkBoy();
+  toast('昼休みの学園', 'みんなの声が、帰ってきた。のんびり歩いてみよう'); memoPut(); walkBoy();
 }
 function walkKey(k) {
   if (k === 'KeyR') warpTo(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw, () => toast('正門に もどった'));
@@ -355,7 +358,7 @@ function resume() { auStart(); showMenu(false); if (!TALK.L) lock(); }
 function menuGo(id) {
   if (id === 'btnStory') { if (ST.menu === 'pause') resume(); else if (ST.story) storyFrom(ST.story.cp, true); else storyNew(); }
   else if (id === 'btnNew') { if (!ST.askN) { ST.askN = 1; btn('btnNew', 'もう一度おすと、はじめから', 'いまの続きは消えます'); setTimeout(() => { if (ST.askN && ST.menu) menuText(); }, 4000); return; } storyNew(); }
-  else if (id === 'btnRetry') { if (ST.story) { ST.story.mix0 = 1; storyFrom(ST.story.cp, true); } } else if (id === 'btnMap') { showMenu(false); toggleMap(true); } else if (id === 'btnChap') panOpen('chapP'); else if (id === 'btnWalk') walkBegin(); else if (id === 'btnKeiko') keikoBegin(); else if (id === 'btnSet') panOpen('set'); else if (id === 'btnTop') toTop();
+  else if (id === 'btnRetry') { if (MIS.on) misBegin(MIS.m.id); else if (ST.story) { ST.story.mix0 = 1; storyFrom(ST.story.cp, true); } } else if (id === 'btnMap') { showMenu(false); toggleMap(true); } else if (id === 'btnChap') panOpen('chapP'); else if (id === 'btnWalk') walkBegin(); else if (id === 'btnKeiko') keikoBegin(); else if (id === 'btnSet') panOpen('set'); else if (id === 'btnTecho') { techoDraw(); panOpen('techo'); } else if (id === 'btnMis') misMenu(); else if (id === 'btnTop') toTop();
   else if (id === 'btnMap6') leave('quit'); else if (id === 'btnTitle') leave('title');
 }
 // ---------- 結果 ----------
@@ -366,7 +369,7 @@ function showRes(q) {
 function uiInit() {
   for (const b of document.querySelectorAll('#mlist button')) b.onclick = () => { if (!ST.menu || ST.pan) return; auStart(); sfx('btn'); menuGo(b.id); };
   for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => { sfx('btn'); panClose(b.dataset.close); };
-  $('rNext').onclick = () => { if (ST.resOn) leave('clear', { data: resData() }); }; $('rWalk').onclick = () => { if (ST.resOn) walkBegin(); }; $('rAgain').onclick = () => { if (ST.resOn) storyNew(); };
+  $('rNext').onclick = () => { if (ST.resOn) leave('clear', { data: resData() }); }; $('rWalk').onclick = () => { if (ST.resOn) walkBegin(); }; $('rMis').onclick = () => { if (ST.resOn) { toTop(); misMenu(); } }; $('rAgain').onclick = () => { if (ST.resOn) storyNew(); };
   $('finHint').onclick = () => { if (ST.cine) storySkip(); }; $('box').addEventListener('click', () => { auStart(); talkPush(); }); $('skip').onclick = () => talkSkip();
   for (const [k, key] of [['cfs', 'sp'], ['cff', 'fov'], ['cfc', 'calm'], ['cfv', 'small'], ['cfi', 'inv']]) for (const b of document.querySelectorAll('[data-' + k + ']')) b.onclick = () => { CF[key] = +b.dataset[k]; applyEnv(); }; $('cfSens').oninput = () => { CF.sens = clamp(Math.round(+$('cfSens').value), -4, 4); applyEnv(); };
   for (const b of document.querySelectorAll('[data-wi]')) b.onclick = () => { ST.wi = +b.dataset.wi; applyEnv(); }; for (const b of document.querySelectorAll('[data-td]')) b.onclick = () => { ST.tdW = +b.dataset.td; if (ST.mode === 'walk') setTod(true); applyEnv(); }; for (const b of document.querySelectorAll('[data-q]')) b.onclick = () => { RD.q = +b.dataset.q; RD.shadowDirty = true; ST.scale = 1; applyEnv(); }; for (const b of document.querySelectorAll('[data-snd]')) b.onclick = () => setSnd(b.dataset.snd === '1', true);
@@ -381,13 +384,13 @@ function uiInit() {
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && ST.started && !ST.menu && !ST.map && ST.mode === 'story' && !ST.cine && !ST.resOn && !ST.panel) showMenu('pause'); });
 }
-function counts() { $('stN').textContent = visited.size; $('stT').textContent = ST.total; $('kmN').textContent = komaSeen.size; $('kmT').textContent = SCENES.length; $('omN').textContent = omoi.size; for (const h of H) h.PL.hpM = hpMax(); }
+function counts() { $('stN').textContent = visited.size; $('stT').textContent = ST.total; $('kmN').textContent = komaSeen.size; $('kmT').textContent = SCENES.length; $('omN').textContent = omoi.size; $('meN').textContent = CLS.mem.size; $('meT').textContent = MEMO.length; clubApply(); }
 
 // ---------- 1 コマ ----------
 // 遊びを dt 秒すすめる（描かない。ボットは、これだけを早くくり返す）
 function tickGame(dt) {
   inTick(dt); if (TS.t > 0) { TS.t -= dt; if (TS.t <= 0) { TS.t = 0; TS.k = 1; } } const sd = dt * TS.k; ST.t += sd; ST.playT += dt; ST.sdt = sd;
-  if (ST.cine === 2) duoStill(sd); else duoTick(sd); if (ST.mode === 'story') { if (!ST.cine || CINE) { if (ST.cine !== 2 || BOSS.end) foeTick(sd); arrowTick(sd); throwTick(sd); orbTick(sd); } bossFx(sd); bossClamp(); } else if (IN.q.atk > 0) IN.q.atk = 0;
+  if (ST.cine === 2) duoStill(sd); else duoTick(sd); if (ST.mode === 'story') { if (!ST.cine || CINE) { if (ST.cine !== 2 || BOSS.end) foeTick(sd); alTick(sd); trapTick(sd); arrowTick(sd); lensTick(sd); boxTick(sd); throwTick(sd); orbTick(sd); snipeRun(sd); } bossFx(sd); bossClamp(); } else if (IN.q.atk > 0) IN.q.atk = 0;
   objTick(sd); storyTick(sd); sfTick(dt); cineTick(sd); stageTick(sd); boyTick(sd); talkTick(dt); waveTick(sd); fxTick(sd); vqTick(dt); hudTick(dt); guideTick(dt); todTick(dt); camTick(sd); ST.acc = (ST.acc || 0) + dt;
   if (ST.acc > 0.1) { ST.acc = 0; updateRoom(); if (!ST.cine) { checkKoma(); checkOmoi(); } ST.indoor = hmapAt(P.x, P.z) > P.eyeY; ST.tick10 = 1; }
   if (ST.noDraw) { mdBegin(); shutTick(sd); deskTick(sd); for (const k in VEIL) VEIL[k].a = VEIL[k].on ? 1 : 0; FX.q.length = 0; }      // 絵をかかない早回し（検査）でも、シャッターと机は進める
@@ -411,8 +414,8 @@ function frame(now) {
     tickGame(dt); drawCompass(); ST.play = (ST.play || 0) + Math.min(1, (now - (ST.lastP || now)) / 1000); ST.lastP = now;
     if (ST.play - (ST.restT || 0) >= 1800 && FG.war === 0 && !ST.cine) { ST.restT = ST.play; toast('遊びはじめて ' + Math.round(ST.play / 60) + ' 分。少し休みませんか', '遠くを見て、目を休めましょう。気分が悪いときは、すぐにやめてください', 6); }
   } else { ST.lastP = 0; ST.sdt = 0; inTick(dt); IN.dx = IN.dy = 0; if (ST.panel && ST.panel.tick) ST.panel.tick(dt); if (ST.resOn) { ST.sdt = dt; ST.t += dt; if (CINE) CINE.t += dt; duoStill(dt); stageTick(dt); boyTick(dt); fxTick(dt); camTick(dt); } }
-  if (beat) { const r = ST.room; auTick(!!ST.indoor, !r || isOut(r) ? null : /プール/.test(r.name) ? 'pool' : !r.pass && (r.x1 - r.x0) * (r.z1 - r.z0) < 300 ? 'room' : null); if (ST.map) drawMap(); else if (!ST.menu) { const m = $('mini'); drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); } $('fps').textContent = Math.round(ST.fps) + ' fps'; }
-  drawGame(w, h, now, dt);
+  if (beat) { const r = ST.room; auTick(!!ST.indoor, !r || isOut(r) ? null : /プール/.test(r.name) ? 'pool' : !r.pass && (r.x1 - r.x0) * (r.z1 - r.z0) < 300 ? 'room' : null); if (ST.map) drawMap(); else if (!ST.menu) { const m = $('mini'); drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); } $('fps').textContent = Math.round(ST.fps) + ' fps'; } else if (AL.on && ST.mode === 'story' && !ST.menu && !ST.map && (ST.rf = (ST.rf || 0) + 1) % 3 === 0) alMini($('mini'));
+  drawGame(w, h, now, dt); phGrab();
 }
 // 読みこみの帯。すこしずつ進めて、そのたびに画面へ出す
 const ldStep = (k, s) => { $('ldB').style.transform = 'scaleX(' + k.toFixed(3) + ')'; if (s) $('ldT').textContent = s; return new Promise(r => setTimeout(r, 16)); };
@@ -425,7 +428,7 @@ async function boot() {
     for (const k of [...visited]) if (!ROOMS.some(r => !r.pass && rkey(r) === k)) visited.delete(k); for (const k of [...komaSeen]) if (!SCENES.some(s => s.id === k)) komaSeen.delete(k); for (const k of [...omoi]) if (!OMOI.some(o => o.id === k)) omoi.delete(k);
     lampSetup(); hideSetup(); storyInit(); counts(); ST.nameK = 1; ST.todS = 0.7; ST.todT = ST.tod = 0.7; await ldStep(0.70, '紅と蒼が、くつひもを結んでいます');
     await hrLoad(); for (const h of H) { h.g = HR.g[h.id]; h.g.h = h; h.g.fix = hrFix; } await ldStep(0.94, 'もうすぐ、お昼休みです');
-    initInput(); uiInit(); hudInit(); applyEnv(); if (TAG.includes('touch') || (!EMBED && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0)) inKind('touch'); if (EMBED) document.body.classList.add('emb'); if (TAG.includes('dbg')) document.body.classList.add('dbg');
+    initInput(); uiInit(); phLoad(); techoInit(); hudInit(); applyEnv(); if (TAG.includes('touch') || (!EMBED && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0)) inKind('touch'); if (EMBED) document.body.classList.add('emb'); if (TAG.includes('dbg')) document.body.classList.add('dbg');
     toTop(); if (EMBED) auStart(); await ldStep(1); requestAnimationFrame(frame); setTimeout(() => $('loading').classList.add('hidden'), 120);
     window.GAME = { get P() { return P; }, get PL() { return PL; }, get ACT() { return ACT; }, H, DUO, SH, CAM, HR, ST, ROOMS, RD, ENVC, AU, MAT, SCENES, CF, TALK, SM, tp, warpTo, toggleMap, applyEnv, start: () => walkBegin(), collide: () => { collide(P, CO); return CO; }, showKoma, checkKoma, setTod, post, leave, toTop, showMenu };
   } catch (e) { ldFail('エラー: ' + e.message); console.error(e); window.GAME_ERROR = String(e && e.stack || e); }

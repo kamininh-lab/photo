@@ -420,5 +420,6 @@ function buildWorld() {
   buildSeishun();                        // 教室の小物と「青春のひとコマ」（e2_seishun.js）。草花より先に置く（小物の上に草が生えないように）
   buildFantasy();
   buildDress();                          // 物語で使う部屋の作りこみ（e7_dress.js）
+  buildGakuen();                         // 屋上の物かげと、学園の掲示物（e8_gakuen.js）
   buildGrid();
 }

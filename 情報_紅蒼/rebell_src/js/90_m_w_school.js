@@ -5,6 +5,8 @@
 //   ユーザーが選んだこと: 二人とも画面に出す（うしろから追うカメラ・いつでも入れかわる・紅と蒼の 3D モデル）／ マップは第1章の道を逆に 4 つ ／
 //     眼鏡の少年は、帝国の騎士になる前の四角（名前も出す。騎士になったわけは、このステージでは言わない）／ 敵は、装置「時環炉」の誤作動でこぼれてきた、帝国の兵と機兵。
 //     仕掛け・台詞・わすれ物・四つのかけらは、私の解釈。
+//   2026-12-26 の要望:「この校内探索に、遠距離攻撃を追加し、スナイパーのような楽しさも入れてほしい。また、（中略）ステルスアクション要素をふんだんに取り入れ、かつ（中略）学園要素をふんだんに盛り込みたいので、いけるところまで徹底して、」
+//     ユーザーが選んだこと: 本編を作りかえ、クリアのあとに任務も足す ／ 光の弓に、写真部の望遠レンズ（銃は出さない）／ 学園らしさは、公式に確かめた事を使う。中身は school/src/（k_lens・k_body・k_alert・k_snipe・k_yane・k_mission ほか）。
 //   ゲームの中身は school_light.html（index.html のとなり。rebell_src/school/ の断片を、tools/make_school.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
 //   もとは、別の作品「校内探索 ― 奪われた光 ―」（art/参照ゲーム/校内探索_奪われた光/。ひとり用・一人称）。そちらは、そのまま残してある。
 //   ここは入口だけ（90_m_shibushi.js・90_m_ue.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第6章のマップへ。
@@ -62,7 +64,7 @@
   }
   function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }      // 数でないもの・負の数は 0
   // 知らせの中身を整える（別のファイルなので、届いた値をそのまま信じない）。time = 秒、down = 二人とも倒れた回数
-  function tidy(d) { d = d || {}; return { rank: RANKS.indexOf(d.rank) >= 0 ? d.rank : 'D', time: num(d.time, 359999), down: num(d.down, 999), hit: num(num(d.parry, 9999) + num(d.dodge, 9999), 9999), omoi: num(d.omoi, NO) }; }
+  function tidy(d) { d = d || {}; return { rank: RANKS.indexOf(d.rank) >= 0 ? d.rank : 'D', time: num(d.time, 359999), down: num(d.down, 999), hit: num(num(d.parry, 9999) + num(d.dodge, 9999), 9999), omoi: num(d.omoi, NO), found: num(d.found, 999), snipe: num(d.snipe, 999) }; }
   function handle(d) {
     if (!d || d.type !== TYPE || !Z || Z.done) return;
     if (d.event === 'result') { if (R.mapRecord) R.mapRecord(IDX, tidy(d.data).rank); if (R.Save && R.Save.now) R.Save.now(); }      // 大機兵に勝った: 評価を すぐ覚える（このあと 結末のとちゅうで どの出方をしても残る）
@@ -75,7 +77,7 @@
 
   // ---- 途中の区切りを、マップの説明に出す ----
   // 区切り（school/src/k_steps.js の STEPS の id）→ 章の名前
-  var CHAP = { gate: 0, gym: 0, sneak: 0, drill: 0, hall: 0, arena: 1, bow: 1, mato: 1, toschool: 2, cor1: 2, lamp2: 2, chase: 2, chime: 3, lib: 3, shiori: 3, yard: 4, chem: 4, phys: 4, piloti: 5, oto: 5, field: 6, boss: 6 };
+  var CHAP = { gate: 0, gym: 0, sneak: 0, drill: 0, hall: 0, arena: 1, bow: 1, mato: 1, tera: 1, toschool: 2, cor1: 2, lamp2: 2, chase: 2, chime: 3, lib: 3, shiori: 3, yane: 4, ikki: 4, yard: 4, chem: 4, phys: 4, piloti: 5, oto: 5, nest: 6, field: 6, boss: 6 };
   var NAME = ['序「あの日の、昼休み」', '一の灯「朝の体育館」', '二の灯「まなびの廊下」', '三の灯「放送室の声」', '四の灯「三つの炎」', '五の灯「夕やけのピアノ」', '終「とどく手」'], at = -1;
   function look() {      // ページがこの端末に残した記録を読む（読めない端末では、いつもの説明のまま）
     var d = null, c; at = -1; try { d = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { }
@@ -118,20 +120,22 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行は 時間・二人とも倒れた回数・はじき返しと見切り・みんなの わすれ物（◆ は目安。school/src/k_story.js の endStory と同じ線）。評価（D〜S）は、ページが出したもの
+    // クリア画面の評価。行は 時間・二人とも倒れた回数・見つかった回数・望遠の一射・はじき返しと見切り・みんなの わすれ物（◆ は目安。school/src/k_story.js の endStory と同じ線）。評価（D〜S）は、ページが出したもの
     grade: function () {
-      var r = res || { rank: 'D', time: 0, down: 0, hit: 0, omoi: 0 };
+      var r = res || { rank: 'D', time: 0, down: 0, hit: 0, omoi: 0, found: 0, snipe: 0 };
       var rows = [
-        ['かかった時間', clock(r.time), !res ? 0 : r.time < 1320 ? 3 : r.time < 1800 ? 2 : r.time < 2700 ? 1 : 0],
+        ['かかった時間', clock(r.time), !res ? 0 : r.time < 2100 ? 3 : r.time < 2880 ? 2 : r.time < 4200 ? 1 : 0],
         ['二人とも倒れた回数', r.down + ' 回', !res ? 0 : r.down === 0 ? 3 : r.down < 2 ? 2 : r.down < 4 ? 1 : 0],
+        ['見つかった回数', r.found + ' 回', !res ? 0 : r.found < 3 ? 3 : r.found < 6 ? 2 : r.found < 11 ? 1 : 0],
+        ['望遠の一射', r.snipe + ' 回', r.snipe >= 12 ? 3 : r.snipe >= 6 ? 2 : r.snipe >= 2 ? 1 : 0],
         ['はじき返し・見切り', r.hit + ' 回', r.hit >= 30 ? 3 : r.hit >= 15 ? 2 : r.hit >= 5 ? 1 : 0],
         ['みんなの わすれ物', r.omoi + ' / ' + NO, r.omoi >= 10 ? 3 : r.omoi >= 6 ? 2 : r.omoi >= 2 ? 1 : 0]
       ];
       return { rows: rows, total: rows.reduce(function (a, q) { return a + q[2]; }, 0), rank: r.rank };
     },
     state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res, src: fr ? fr.src : null, at: at } : null; },
-    // 確認用: 終わりの知らせが来たことにする（o = { rank, time, down, parry, dodge, omoi }）
-    debugClear: function (o) { var d = { rank: 'A', time: 1385, down: 1, parry: 14, dodge: 9, omoi: 6 }, k; for (k in (o || {})) d[k] = o[k]; handle({ type: TYPE, event: 'clear', data: d }); }
+    // 確認用: 終わりの知らせが来たことにする（o = { rank, time, down, parry, dodge, omoi, found, snipe }）
+    debugClear: function (o) { var d = { rank: 'A', time: 2585, down: 1, parry: 14, dodge: 9, omoi: 6, found: 4, snipe: 9 }, k; for (k in (o || {})) d[k] = o[k]; handle({ type: TYPE, event: 'clear', data: d }); }
   };
 
   R.STAGES.push({

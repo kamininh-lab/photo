@@ -282,7 +282,7 @@ function renderWorld(eye, yaw, pitch, fov, w, h, time, dt, roll) {
   RD.draws = 0; RD.triN = 0;
   gvRun(GV.ready ? 1.4 : 5);
   if (RD.shadowDirty) renderShadow();
-  const E = ENVC, T = RD.t, F = RD.f, NEAR = 0.10, FAR = 2600, calm = RD.calm ? 1 : 0, soft = calm ? 0.42 : 1;   // calm = 画面の動きをひかえめに（f_game.js の設定）
+  const E = ENVC, T = RD.t, F = RD.f, NEAR = RD.near || 0.10, FAR = 2600, calm = RD.calm ? 1 : 0, soft = calm ? 0.42 : 1;   // calm = 画面の動きをひかえめに（f_game.js の設定）
   const b = camBasis(yaw, pitch), asp = w / h, th = Math.tan(fov / 2);
   if (roll) { const c = Math.cos(roll), s = Math.sin(roll), r = b.r, u = b.u; b.r = [r[0] * c + u[0] * s, r[1] * c + u[1] * s, r[2] * c + u[2] * s]; b.u = [u[0] * c - r[0] * s, u[1] * c - r[1] * s, u[2] * c - r[2] * s]; }
   if (RD.q >= 1) renderNear(eye, b);

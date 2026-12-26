@@ -5,8 +5,8 @@
 import os, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-parts = ["a_core.js", "a2_materials.js", "b_build.js", "c_school1.js", "d_school2.js", "e_site.js", "e2_seishun.js", "e3_boards.js", "e4_photo.js", "e5_rooms.js", "e6_green.js", "e7_dress.js", "g_tex.js", "g_vol.js", "g_shaders.js", "g_env.js", "g_render.js", "g_audio.js", "g_sfx.js", "t_face.js", "h_words.js", "k_nav.js",
-         "m_data.js", "m_bone.js", "m_model.js", "m_face.js", "m_face_b.js", "m_kfx.js", "m_kv.js", "m_chara.js", "m_hero.js", "m_cel.js", "k_fx.js", "k_foe.js", "k_boss.js", "k_duo.js", "k_mate.js", "k_cam.js", "k_obj.js", "k_talk.js", "k_story.js", "k_scene.js", "k_steps.js", "m_boy.js", "k_hud.js", "k_input.js", "f_game.js"]
+parts = ["a_core.js", "a2_materials.js", "b_build.js", "c_school1.js", "d_school2.js", "e_site.js", "e2_seishun.js", "e3_boards.js", "e4_photo.js", "e5_rooms.js", "e6_green.js", "e7_dress.js", "e8_gakuen.js", "g_tex.js", "g_vol.js", "g_shaders.js", "g_env.js", "g_render.js", "g_audio.js", "g_sfx.js", "g_sfx2.js", "t_face.js", "h_words.js", "k_nav.js",
+         "m_data.js", "m_bone.js", "m_model.js", "m_face.js", "m_face_b.js", "m_kfx.js", "m_kv.js", "m_chara.js", "m_hero.js", "m_cel.js", "k_fx.js", "k_foe.js", "k_alert.js", "k_boss.js", "k_duo.js", "k_body.js", "k_mate.js", "k_cam.js", "k_lens.js", "k_snipe.js", "k_obj.js", "k_trap.js", "k_talk.js", "k_story.js", "k_codec.js", "k_club.js", "k_memo.js", "k_scene.js", "k_steps.js", "k_yane.js", "k_mission.js", "m_boy.js", "k_hud.js", "k_input.js", "f_game.js"]
 js = []
 for p in parts:
     q = os.environ.get("ALT_" + p.split(".")[0], os.path.join(here, p))      # 検査のときだけ、1 つを別のファイルに替えられる

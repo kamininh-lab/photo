@@ -119,17 +119,18 @@ function hideSetup() {
 
 // ---------- 1 コマ：近くの「調べる」物を選ぶ ----------
 function objTick(dt) {
-  PL.act = null; if (PL.hid || PL.dead || ST.cine) { for (const o of OBJ) o.t += dt; return; } let bs = 1e9;
+  PL.act = null; if (PL.hid || PL.dead || ST.cine || PL.scope) { for (const o of OBJ) o.t += dt; return; } let bs = 1e9;
   const see = (x, y, z, r, cone, pri, o) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > r || Math.abs(y - P.y - 0.9) > 1.5) return; const an = Math.atan2(dx, -dz), a = Math.min(Math.abs(angD(an, P.yaw)), Math.abs(angD(an, P.by))); if (d > 0.65 && a > cone) return; const s = d + a * 1.1 - pri; if (s < bs) { bs = s; PL.act = o; } };
-  for (const o of OBJ) { o.t += dt; if (o.tick) o.tick(o, dt); if (!o.off && (!o.ok || o.ok(o))) see(o.x, o.y, o.z, o.r, o.cone || 1.05, o.pri === undefined ? 0.4 : o.pri, o); }
-  if (ST.mode === 'story') { for (const h of HIDES) if (Math.abs(h.x - P.x) < 2 && Math.abs(h.z - P.z) < 2) see(h.x, h.y + 0.9, h.z, 1.65, 0.9, 0, { label: '隠れる', on: () => hideIn(h) }); for (const v of VENDS) if (Math.abs(v[0] - P.x) < 2 && Math.abs(v[1] - P.z) < 2 && H.some(h => !h.PL.dead && h.PL.hp < h.PL.hpM * 0.98) && FG.war === 0 && ST.t - (v.t || -999) > 40) see(v[3], v[2] + 0.9, v[4], 1.7, 0.9, 0, { label: 'お茶で、ひと息（体力を回復）', on: () => { v.t = ST.t; healBoth(999); sfx('vend', v[3], v[2] + 1, v[4]); toast('冷たいお茶で、ひと息', '二人の体力が、いっぱいに もどった'); if (once('vend')) say([['K', 'joy', 'ぷはーっ！　生きかえるー！'], ['A', 'tease', 'ふふ。……おじいちゃんみたい。']]); } });
+  for (const o of OBJ) { o.t += dt; if (o.tick) o.tick(o, dt); if (!o.off && ME.st !== 'drag' && (!PL.box || o.box) && (!o.ok || o.ok(o))) see(o.x, o.y, o.z, o.r, o.cone || 1.05, o.pri === undefined ? 0.4 : o.pri, o); }
+  if (bodyActs(see)) { if (PL.act && playing() && IN.take('act')) { const o = PL.act; PL.act = null; o.on(o); } return; }
+  if (ST.mode === 'story' && !PL.box) { for (const h of HIDES) if (Math.abs(h.x - P.x) < 2 && Math.abs(h.z - P.z) < 2) see(h.x, h.y + 0.9, h.z, 1.65, 0.9, 0, { label: '隠れる', on: () => hideIn(h) }); for (const v of VENDS) if (Math.abs(v[0] - P.x) < 2 && Math.abs(v[1] - P.z) < 2 && H.some(h => !h.PL.dead && h.PL.hp < h.PL.hpM * 0.98) && FG.war === 0 && ST.t - (v.t || -999) > 40) see(v[3], v[2] + 0.9, v[4], 1.7, 0.9, 0, { label: 'お茶で、ひと息（体力を回復）', on: () => { v.t = ST.t; healBoth(999); sfx('vend', v[3], v[2] + 1, v[4]); toast('冷たいお茶で、ひと息', '二人の体力が、いっぱいに もどった'); if (once('vend')) say([['K', 'joy', 'ぷはーっ！　生きかえるー！'], ['A', 'tease', 'ふふ。……おじいちゃんみたい。']]); } });
     const m = mateH(); if (m.PL.dead && m.PL.deadT > 0.7 && Math.abs(m.P.y - P.y) < 1.2) see(m.P.x, P.y + 0.9, m.P.z, 2.0, 3.2, 1.6, { label: m.nm + 'に、手をかす', on: () => { plRaise(m, 0.6); hGo('act', 'gem', { from: 0.55, fade: 0.1, rate: 1.7 }); ME.lock = 0.45; } }); }
   if (PL.act && playing() && IN.take('act')) { const o = PL.act; o.on(o); PL.act = null; }
 }
 // 毎コマの絵（prop と板）
 function objDraw(dt) {
   for (const o of OBJ) if (o.draw && Math.hypot(o.x - P.x, o.z - P.z) < (o.far || 55)) o.draw(o, dt);
-  lampDraw(dt); veilDraw(dt); cageDraw(dt); shutTick(dt); deskTick(dt); arrowsDraw(); lanternsDraw(dt); omoiDraw(dt); crackDraw(dt); sealDraw(dt);
+  lampDraw(dt); veilDraw(dt); cageDraw(dt); shutTick(dt); deskTick(dt); arrowsDraw(); lanternsDraw(dt); omoiDraw(dt); crackDraw(dt); sealDraw(dt); boxDraw(); trapDraw(dt); snipeDraw(dt); kusaDraw(dt);
 }
 // 光って見える、拾う物。mesh をゆっくり回しながら浮かべる
 function pickDraw(mesh, s, gc, base) { return (o, dt) => { const y = o.y + 0.06 * Math.sin(o.t * 1.8); prop(mesh, mM(mT(o.x, y, o.z), mY(o.t * 0.8), base || mI(), mS(s || 1)), { gc: gc || [255, 230, 160], glow: 2.6, rim: 0.9, sh: 1 }); pickGlow(o.x, y, o.z, dt, 1); }; }
@@ -160,9 +161,9 @@ function omoiSetup(place) { for (const o of OMOI) { const r = ROOMS.find(q => q.
 function omoiDraw(dt) { for (const o of OMOI) if (o.y !== undefined && !omoi.has(o.id) && Math.hypot(o.x - P.x, o.z - P.z) < 26 && Math.abs(o.y - P.y) < 5) { prop(o.mesh, mM(mT(o.x, o.y + 0.03 * Math.sin(ST.t * 1.6), o.z), mY(ST.t * 0.7), mS(o.s)), { gc: [255, 236, 190], rim: 1.2 }); pickGlow(o.x, o.y, o.z, dt, 0.45); } }
 
 // ---------- 見せ場のカメラ ----------
-function cine(c) { if (DUO.link) linkEnd(); CINE = Object.assign({ t: 0, i: 0, T: 4, on: [] }, c); ST.cine = 2; PL.guard = false; PL.bow = 0; PL.chg = 0; PL.sw = null; P.vx = P.vz = 0; document.body.classList.add('cine'); }
+function cine(c) { if (DUO.link) linkEnd(); bodyDrop(); CINE = Object.assign({ t: 0, i: 0, T: 4, on: [] }, c); ST.cine = 2; PL.guard = false; PL.bow = 0; PL.chg = 0; PL.sw = null; P.vx = P.vz = 0; document.body.classList.add('cine'); }
 function cineTick(dt) { const c = CINE; if (!c) return; c.t += dt; while (c.i < c.on.length && c.t >= c.on[c.i][0]) c.on[c.i++][1](); if (CINE !== c) return; if (c.tick) c.tick(c.t, dt); if (c.t >= c.T) cineEnd(); }
-function cineEnd() { const c = CINE; if (!c) return; while (c.i < c.on.length) c.on[c.i++][1](); CINE = null; ST.cine = 0; document.body.classList.remove('cine'); IN.q = {}; if (c.end) c.end(); }
+function cineEnd() { const c = CINE; if (!c) return; while (c.i < c.on.length) c.on[c.i++][1](); CINE = null; ST.cine = 0; document.body.classList.remove('cine'); IN.q = {}; if (c.end) c.end(); stageFree(); }
 const lookAt = (e, t) => { const dx = t[0] - e[0], dy = t[1] - e[1], dz = t[2] - e[2]; return { eye: e, yaw: Math.atan2(dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; };
 // 灯をともす
 function lampLight(i, then) {

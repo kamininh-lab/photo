@@ -19,12 +19,13 @@ function inKind(k) { if (IN.kind === k) return; IN.kind = k; document.body.class
 const KEYN = {
   move: ['W A S D', '左スティック', '左の輪'], look: ['マウス', '右スティック', '右がわをなぞる'], run: ['Shift', '左スティックをおしこむ', '輪をいっぱいに'], jump: ['Space', 'A', '跳ぶ'], crouch: ['C', 'B', 'しゃがむ'], act: ['E', 'Y', '調べる'],
   atk: ['左クリック', 'X', '打つ'], guard: ['右クリック', 'LT', '受ける'], w1: ['1', '十字の上', '持ちかえ'], w2: ['2', '十字の上', '持ちかえ'], wnext: ['ホイール', '十字の上', '持ちかえ'], swap: ['Q', 'LB', '入れかわる'], smoke: ['3', '十字の左', 'けむり'], flask: ['4', '十字の右', 'フラスコ'], issen: ['F', 'RB', '紅蒼交錯'], map: ['M', 'BACK', '地図'], menu: ['Esc', 'START', 'メニュー'], bow: ['左クリック', 'RT', '打つ'],
+  lens: ['右クリック', 'LT', 'のぞく'], hold: ['Shift', '左スティックをおしこむ', '引きつづける'], zoom: ['ホイール', '十字の左右', '倍率'], am: ['R', '十字の上', '持ちかえ'], box: ['B', '十字の下', '箱'], codec: ['T', '右スティックをおしこむ', '通信'],
 };
 const kn = n => KEYN[n][IN.kind === 'pad' ? 1 : IN.kind === 'touch' ? 2 : 0];
 const kfill = s => s.replace(/\{(\w+)\}/g, (_, n) => KEYN[n] ? '《' + kn(n) + '》' : _);       // 文の中の {atk} などを、いまの操作の名前に
 
 // ---------- 1 コマごとに、まとめる ----------
-function inLook(dx, dy) { IN.dx += dx; IN.dy += dy; if (!playing() || ST.cine === 2) return; if (CF.inv) dy = -dy; const k = 0.0023 * sensK() * (PL.bow > 0.3 ? 0.62 : 1); P.yaw += dx * k; P.pitch = clamp(P.pitch - dy * k, -1.5, 1.5); }
+function inLook(dx, dy) { IN.dx += dx; IN.dy += dy; if (!playing() || ST.cine === 2) return; if (CF.inv) dy = -dy; const sc = PL.scope ? clamp(LENS.fov / 0.62, 0.10, 0.6) * (IN.kind !== 'kb' && LENS.sp.f && LENS.sp.los ? 0.62 : 1) : 1, k = 0.0023 * sensK() * (PL.scope ? sc : PL.bow > 0.3 ? 0.62 : 1); P.yaw += dx * k; P.pitch = clamp(P.pitch - dy * k, -1.5, 1.5); }
 function inTick(dt) {
   if (TC.cT && (ST.cine !== 2 || TALK.L)) TC.cT = 0; if (TC.cT && performance.now() - TC.cT > 700) { TC.cT = 0; storySkip(); }      // 見せ場：画面を長くおして、とばす
   for (const n in IN.q) if (IN.q[n] > 0) IN.q[n] -= dt; const B = IN.bot;
@@ -39,17 +40,16 @@ function inTick(dt) {
     const cv = v => v * (0.35 + 0.65 * Math.abs(v)); if (rx || ry) inLook(cv(rx) * 1150 * dt, cv(ry) * 760 * dt);
     const O = IN.pb, now = []; for (let i = 0; i < 17; i++) { now[i] = b(i); if (now[i] && !O[i]) { inKind('pad'); padDown(i); } } IN.pb = now; if (IN.padRun) run = true; atk = atk || now[2] || now[7]; guard = guard || now[6];
   } else IN.pb = [];
-  if (TC.on) { mx += TC.mx; mz += TC.mz; run = run || TC.run; atk = atk || TC.atk; guard = guard || TC.guard; }
+  if (IN.lz && (PL.wep !== 2 || !SH.lens || !playing())) IN.lz = false; if (TC.on) { mx += TC.mx; mz += TC.mz; run = run || TC.run; atk = atk || TC.atk; guard = guard || (PL.wep === 2 && SH.lens ? !!IN.lz : TC.guard); }
   const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } const ok = playing(); IN.mx = ok ? mx : 0; IN.mz = ok ? mz : 0; IN.run = ok && run; IN.atk = ok && atk; IN.guard = ok && guard; IN.jumpH = ok && !!keys.Space; IN.dn = ok && !!keys.KeyC;
 }
 function padGet() { let L; try { L = navigator.getGamepads ? navigator.getGamepads() : null; } catch (e) { return null; } if (!L) return null; for (let i = 0; i < L.length; i++) if (L[i] && L[i].connected !== false && L[i].buttons && L[i].buttons.length >= 10) return L[i]; return null; }
-const PADB = { 0: 'jump', 1: 'crouch', 2: 'atk', 3: 'act', 4: 'swap', 5: 'issen', 7: 'atk', 12: 'wnext', 14: 'smoke', 15: 'flask' };
+const PADB = { 0: 'jump', 1: 'crouch', 2: 'atk', 3: 'act', 4: 'swap', 5: 'issen', 7: 'atk', 11: 'codec', 12: 'wnext', 13: 'box', 14: 'smoke', 15: 'flask' }, PADS = { 12: 'am', 13: 'am', 14: 'zout', 15: 'zin' };      // PADS = のぞいているあいだ
 function padDown(i) {
   if (ST.menu || ST.resOn) { menuPad(i); return; }
   if (TALK.L) { if (i === 0 || i === 2 || i === 3) talkPush(); else if (i === 9) showMenu('pause'); return; } if (ST.cine && !ST.map) { if (i === 0 || i === 9) storySkip(); return; } if (ST.panel) { panelPad(i); return; }
   if (ST.map) { if (i === 8 || i === 1 || i === 9) toggleMap(false); return; } if (!ST.started) return;
-  if (i === 9) { showMenu('pause'); return; } if (i === 8) { toggleMap(true); return; } if (i === 10) { IN.padRun = !IN.padRun; return; } if (i === 11) { IN.push('crouch'); return; }
-  if (PADB[i] && playing()) IN.push(PADB[i]);
+  if (i === 9) { showMenu('pause'); return; } if (i === 8) { toggleMap(true); return; } if (i === 10) { IN.padRun = !IN.padRun; return; } const n = PL.scope && PADS[i] || PADB[i]; if (n && playing()) IN.push(n);
 }
 // いま選べるボタンの、いちばん手前の板
 const navBox = () => ST.pan ? '#' + ST.pan : ST.resOn ? '#res' : ST.menu ? '#menu' : '';
@@ -84,13 +84,13 @@ function tcInit() {
   const up = e => { TC.cT = 0; for (const t of e.changedTouches) { if (TC.st && t.identifier === TC.st.id) { TC.st = null; TC.mx = TC.mz = 0; TC.run = false; sk.classList.remove('on', 'run'); } if (TC.lk && t.identifier === TC.lk.id) TC.lk = null; const b = TC.btn.get(t.identifier); if (b) { TC.btn.delete(t.identifier); b.el.classList.remove('dn'); if (b.n === 'atk') TC.atk = false; if (b.n === 'guard') TC.guard = false; } } };
   c.addEventListener('touchmove', mv, { passive: false }); c.addEventListener('touchend', up); c.addEventListener('touchcancel', up);
   for (const el of document.querySelectorAll('.tb')) {
-    const n = el.dataset.t; el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); use(); if (n === 'map') { if (ST.started && !ST.menu) toggleMap(); return; } if (n === 'menu') { if (ST.started) showMenu('pause'); return; } if (!playing()) return; for (const t of e.changedTouches) TC.btn.set(t.identifier, { x: t.clientX, y: t.clientY, n, el }); el.classList.add('dn'); if (n === 'atk') TC.atk = true; if (n === 'guard') TC.guard = true; else IN.push(n); }, { passive: false });
+    const n = el.dataset.t; el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); use(); if (n === 'map') { if (ST.started && !ST.menu) toggleMap(); return; } if (n === 'menu') { if (ST.started) showMenu('pause'); return; } if (!playing()) return; for (const t of e.changedTouches) TC.btn.set(t.identifier, { x: t.clientX, y: t.clientY, n, el }); el.classList.add('dn'); if (n === 'atk') TC.atk = true; if (n === 'guard') { TC.guard = true; if (PL.wep === 2 && SH.lens) IN.lz = !IN.lz; } else IN.push(n === 'wnext' && PL.scope ? 'am' : n === 'smoke' && PL.scope ? 'zcy' : n); }, { passive: false });
     el.addEventListener('touchmove', mv, { passive: false }); el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
   }
 }
 
 // ---------- キーとマウス ----------
-const KEYA = { KeyE: 'act', KeyC: 'crouch', KeyQ: 'swap', KeyF: 'issen', Digit1: 'w1', Digit2: 'w2', Digit3: 'smoke', Digit4: 'flask', KeyJ: 'atk', Space: 'jump', Numpad1: 'w1', Numpad2: 'w2', Numpad3: 'smoke', Numpad4: 'flask' };
+const KEYA = { KeyE: 'act', KeyC: 'crouch', KeyQ: 'swap', KeyF: 'issen', Digit1: 'w1', Digit2: 'w2', Digit3: 'smoke', Digit4: 'flask', KeyR: 'am', KeyB: 'box', KeyT: 'codec', KeyJ: 'atk', Space: 'jump', Numpad1: 'w1', Numpad2: 'w2', Numpad3: 'smoke', Numpad4: 'flask' };
 function initInput() {
   const c = $('gl');
   addEventListener('keydown', e => {
@@ -116,7 +116,7 @@ function initInput() {
     if (!playing() || !(document.pointerLockElement === c || ST.drag)) return; if (ST.skipM > 0) { ST.skipM--; return; }                                   // つかんだ直後の、とびぬけた移動量は捨てる
     const mx = clamp(e.movementX, -200, 200), my = clamp(e.movementY, -200, 200); if (ST.drag) ST.drag.m += Math.abs(mx) + Math.abs(my); inKind('kb'); inLook(mx, my);
   });
-  c.addEventListener('wheel', e => { e.preventDefault(); if (playing() && Math.abs(e.deltaY) > 3 && (performance.now() - (IN.whT || 0)) > 160) { IN.whT = performance.now(); IN.push('wnext'); } }, { passive: false });
+  c.addEventListener('wheel', e => { e.preventDefault(); if (playing() && Math.abs(e.deltaY) > 3 && (performance.now() - (IN.whT || 0)) > 160) { IN.whT = performance.now() - (PL.scope ? 90 : 0); IN.push(PL.scope ? (e.deltaY < 0 ? 'zin' : 'zout') : 'wnext'); } }, { passive: false });
   document.addEventListener('pointerlockchange', () => { const was = IN.lk; IN.lk = !!document.pointerLockElement; if (IN.lk) { ST.skipM = 2; IN.lkOk = true; IN.noLock = false; } else { IN.mA = IN.mG = false; if (was && ST.started && !ST.map && !ST.menu && !ST.resOn && !ST.panel && !ST.relock && IN.kind === 'kb') showMenu('pause'); } });
   document.addEventListener('pointerlockerror', lockNg);
   tcInit();

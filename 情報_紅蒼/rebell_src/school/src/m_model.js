@@ -109,6 +109,7 @@ function mdPick(f, A) {
   const c = A.m.clips, H = f.mach, sg = H ? 'repel' : 'stagger', at = H ? 'smash' : 'attack', is = (clip, t, up, bd) => ({ clip, t, up, bd });
   if (f.st === 'dead') return H ? is(A.id === 'daze' ? 'daze' : 'repel', A.id === 'repel' || A.id === 'daze' ? -1 : 0, 0, 0.12) : is('fall', A.id === 'fall' ? -1 : 0, 0, 0.1);
   if (f.st === 'sleep') return is(H ? 'sleep' : 'post', -1, 0, 0.3);
+  if (f.st === 'nap') return H ? is('sleep', -1, 0, 0.5) : is('fall', A.id === 'fall' ? -1 : 0, 0, 0.18); if (f.st === 'held') return is('daze', -1, 0, 0.2);
   if (f.st === 'wake') return is(H ? 'wake' : 'post', H ? Math.min(f.t, c.wake.dur) : -1, 0, 0.2);
   if (f.kneel > 0) return is('daze', -1, 0, 0.3);
   if (f.stag > 0) { if ((A.id !== sg && A.id !== 'daze') || f.stag > A.stg + 0.05) return is(sg, 0, 0, 0.06); return A.id === sg && A.t < c[sg].dur ? is(sg, -1, 0, 0.1) : is('daze', -1, 0, 0.25); }
@@ -117,12 +118,12 @@ function mdPick(f, A) {
   if (f.daze > 0) return is('daze', -1, 1, 0.25);
   if (f.up > 0) return is(at, 0.03, 1, 0.12);                // 受けのかまえ（隊長）
   if (f.st === 'fight') return H ? (A.mv ? is('', -1, 0, 0.25) : is('face', -1, 0, 0.3)) : A.mv ? is(at, 0.03, 1, 0.25) : is(at, 0.03, 0, 0.25);
-  if (f.st === 'sus' || f.st === 'search' || (f.st === 'inv' && !A.mv)) return is(H ? 'search' : 'look', -1, 1, 0.3);
+  if (f.st === 'sus' || f.st === 'search' || ((f.st === 'inv' || f.st === 'hunt' || f.st === 'aid' || f.st === 'boxq') && !A.mv)) return is(H ? 'search' : 'look', -1, 1, 0.3);
   return is('', -1, 0, 0.3);
 }
 // 立つ・歩く・走る：進んだ長さで足を運ぶ
 function mdLoco(f, A, dt, adv) {
-  const c = A.m.clips, v = A.v / A.sc, H = f.mach, stand = H ? (f.st === 'fight' ? 'face' : 'idle') : f.st === 'post' ? 'post' : 'idle', go = hsSm(0.05, 0.5, v), set = (a, ta, b, tb, u, k, n) => { A.a = a; A.ta = ta; A.b = b; A.tb = tb; A.u = u; A.k = k; A.loco = n; }; adv /= A.sc;
+  const c = A.m.clips, v = A.v / A.sc, H = f.mach, stand = H ? (f.st === 'fight' ? 'face' : 'idle') : f.st === 'post' || f.st === 'call' || f.st === 'aim' ? 'post' : 'idle', go = hsSm(0.05, 0.5, v), set = (a, ta, b, tb, u, k, n) => { A.a = a; A.ta = ta; A.b = b; A.tb = tb; A.u = u; A.k = k; A.loco = n; }; adv /= A.sc;
   A.lt += dt; A.s = stand; A.ts = A.lt % c[stand].dur; const p0 = A.ph, tread = () => { if (Math.floor(p0 * 2) !== Math.floor(A.ph * 2) && v > 0.3) f.tread = 1; };
   if (H) {
     A.rk += clamp((v > 2.7 ? 1 : 0) - A.rk, -dt * 4, dt * 4); const u = hsSm(0, 1, A.rk); A.ph = (A.ph + adv / (c.walk.step * (1 - u) + c.run.step * u) + 8) % 1; tread();
@@ -150,7 +151,7 @@ const MD_C = { out: [16, 14, 22], calm: [255, 96, 60], sus: [255, 196, 60], war:
 // 影の兵は、よろいを濃いあい色に寄せて、ふちにむらさきの光。隊長は、くれない。機兵は、くすんだ青銅のまま
 const MD_TINT = { h: [0.40, 0.36, 0.42, 0.10], c: [0.80, 0.26, 0.24, 0.30], m: [0.42, 0.44, 0.50, 0.12], b: [0.34, 0.30, 0.38, 0.35] };
 function mdGlow(f) {
-  const war = f.st === 'fight', su = f.st === 'sus' || f.st === 'search' || f.st === 'inv', dead = f.st === 'dead', slp = f.st === 'sleep', E = dead ? MD_C.out : slp ? MD_C.sleep : f.stag > 0 || f.kneel > 0 ? [120, 120, 150] : war ? MD_C.war : su ? MD_C.sus : MD_C.calm, w = f.wind > 0 ? 1 - f.wind / f.W : 0;
+  const war = f.st === 'fight' || f.st === 'call', su = f.st === 'sus' || f.st === 'search' || f.st === 'inv' || f.st === 'hunt' || f.st === 'aid' || f.st === 'boxq', dead = f.st === 'dead', slp = f.st === 'sleep' || f.st === 'nap', E = dead ? MD_C.out : slp ? MD_C.sleep : f.stag > 0 || f.kneel > 0 ? [120, 120, 150] : war ? MD_C.war : su ? MD_C.sus : MD_C.calm, w = f.wind > 0 ? 1 - f.wind / f.W : 0;
   if (f.mach) { const open = f.stag > 0 || f.kneel > 0; return { E, L: MD_C.out, T: MD_C.out, C: slp ? MD_C.out : dead ? MD_C.gold : open ? MD_C.flash : w > 0 ? [255, 120 + 110 * w, 60 + 120 * w] : MD_C.core, F: w > 0.35, k: open ? 1.9 : 1 + w * 0.6 }; }
   return { E, L: dead ? MD_C.out : su ? MD_C.sus : war ? MD_C.war : [255, 90, 60], T: dead ? MD_C.out : w > 0 ? [255, 90 + 90 * w, 70 + 70 * w] : war ? [230, 50, 50] : [120, 30, 34], C: MD_C.out, F: w > 0.55, k: 1 };
 }
@@ -166,7 +167,7 @@ function mdPre(eye, yaw, pitch, fov, asp, dt) {
   const L = MD.list, b = camBasis(yaw, pitch), th = Math.tan(fov / 2), ta = th * asp, kv = Math.hypot(1, th), ka = Math.hypot(1, ta), lo = RD.q === 0 ? 1 : 0, ek = clamp(0.9 / Math.max(RD.expo, 0.2), 0.45, 1.7); L.length = 0; MD.vis = 0; MD.runs.length = 0; let near = 0;
   if (!MD.on) return;
   for (const f of FOES) {
-    if (f.off || f.k === 'l') continue; let A = MD.st.get(f); if (!A) { A = mdNew(f); MD.st.set(f, A); } mdStep(f, A, dt);
+    if (f.off || f.K.fly) continue; let A = MD.st.get(f); if (!A) { A = mdNew(f); MD.st.set(f, A); } mdStep(f, A, dt);
     const r = 1.9 * f.sc, dx = f.x - eye[0], dy = f.y + 1.1 * f.sc - eye[1], dz = f.z - eye[2], d = Math.hypot(dx, dy, dz), fw = dx * b.f[0] + dy * b.f[1] + dz * b.f[2];
     if (d < 22) near++; mdThin(f, A, eye, dt);
     if (d > MD.far || fw < -r || Math.abs(dx * b.r[0] + dy * b.r[1] + dz * b.r[2]) > fw * ta + r * ka || Math.abs(dx * b.u[0] + dy * b.u[1] + dz * b.u[2]) > fw * th + r * kv || f.die >= 1) { A.seen = 0; continue; }

@@ -37,7 +37,9 @@ function talkTick(dt) {
 // 送る：字が出きっていなければ、ぜんぶ出す
 function talkPush() { const T = TALK; if (!T.L || T.w > 0) return; const N = T.full.replace(/\n/g, '').length; if (T.t < 0.12) return; if (T.n < N) { T.n = N; talkType(); $('box').classList.remove('typing'); return; } sfx('tynx'); talkNext(); }
 function talkSkip() { const T = TALK, L = T.L; if (!L) return; for (let i = T.i + 1; i < L.length; i++) { const o = L[i][3]; if (o && o.ev) o.ev(true); if (T.L !== L) return; } T.i = L.length; talkEnd(); }
-function talkEnd() { const T = TALK, f = T.then; T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); }
+function talkEnd() { const T = TALK, f = T.then; T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); stageFree(); }
+// 見せ場が終わったら、決めポーズの「待ち」をといて、すぐ動けるようにする
+function stageFree() { if (TALK.L || DUO.stage || ST.cine === 2) return; for (const h of H) if (h.on && h.g && h.st === 'act' && h.g.m.id === 'idle' && h.lock > 0.3) withHero(h, () => { h.lock = 0; hGo('loco'); hPlay('idle', { fade: 0.25 }); }); }
 function talkLook(l) { const k = H[0].P, a = H[1].P, b = typeof BOY !== 'undefined' ? BOY : null; H[0].lk = l === 'each' ? [a.x, a.y + 1.3, a.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; H[1].lk = l === 'each' ? [k.x, k.y + 1.3, k.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; }
 // 会話のはじめ：二人をならばせて、少しだけ、たがいの方へ向ける
 function pairPose() {
@@ -124,13 +126,14 @@ const saying = () => VQ.t > 0 || VQ.q.length > 0;
 function sayOff() { $('pa').classList.remove('on'); $('bit').classList.remove('on'); }
 function vqClear() { VQ.q.length = 0; VQ.low = null; VQ.t = 0; VQ.cur = null; sayOff(); }
 function vqTick(dt) {
+  if (ST.cine !== 2) for (const h of H) if (h.moodT > 0 && h.moodT < 1e8) { h.moodT -= dt; if (h.moodT <= 0) { if (h.mood === h.moodV) h.mood = null; h.moodV = null; } }
   const V = VQ; if (V.t > 0) { V.t -= dt; if (V.t <= 0) { const c = V.cur, n = V.q[0]; if (!n || n.w[0] !== 'S' || !c || c.w[0] !== 'S') sayOff(); V.gap = n ? 0.16 : 0.6; V.cur = null; if (c && c.then) c.then(); } return; } if (V.gap > 0) { V.gap -= dt; return; } if (TALK.L) return;
   let c = V.q[0]; if (c) { if (ST.cine === 2 && c.w[0] !== 'S' && !c.cn) return; V.q.shift(); } else if (V.low) { V.low.age += dt; if (V.low.age > 25) V.low = null; else if (FG.war === 0 && FG.sus < 0.3 && !ST.cine && !PL.hid) { c = V.low; V.low = null; } } if (!c) return;
   V.cur = c; V.t = c.T || (c.w[0] === 'S' ? 1.7 : 1.4) + c.w[2].length * 0.085; speak(c.w, c.foot);
 }
 function speak(w, foot) {
   const S = w[0] === 'S' || w[0] === 'B', e = $(S ? 'pa' : 'bit'), u = faceOf(w[0], w[1]), im = e.querySelector('img'), was = e.classList.contains('on'); sayOff(); if (im.dataset.u !== u.slice(-60)) { im.src = u; im.dataset.u = u.slice(-60); }
-  if (S) { e.querySelector('.pn span').textContent = '校内放送　' + (ST.nameK ? '四角' : '？？？'); e.querySelector('p').textContent = kfill(w[2]); if (!was) sfx('pa'); } else { e.classList.toggle('a', w[0] === 'A'); const p = e.querySelector('p'); p.textContent = kfill(w[2]); const s = document.createElement('small'); s.textContent = foot || ''; p.appendChild(s); const h = H[w[0] === 'A' ? 1 : 0]; h.mood = F3[w[1]] || null; h.moodT = 2.6; sfx('ty' + w[0]); }
+  if (S) { e.querySelector('.pn span').textContent = '校内放送　' + (ST.nameK ? '四角' : '？？？'); e.querySelector('p').textContent = kfill(w[2]); if (!was) sfx('pa'); } else { e.classList.toggle('a', w[0] === 'A'); const p = e.querySelector('p'); p.textContent = kfill(w[2]); const s = document.createElement('small'); s.textContent = foot || ''; p.appendChild(s); const h = H[w[0] === 'A' ? 1 : 0]; h.mood = h.moodV = F3[w[1]] || null; h.moodT = 2.6; sfx('ty' + w[0]); }
   e.classList.add('on');
 }
 // 光のかけらを見つけたとき：その場所の、二人のひとこと
