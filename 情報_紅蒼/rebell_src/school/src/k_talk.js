@@ -38,8 +38,8 @@ function talkTick(dt) {
 function talkPush() { const T = TALK; if (!T.L || T.w > 0) return; const N = T.full.replace(/\n/g, '').length; if (T.t < 0.12) return; if (T.n < N) { T.n = N; talkType(); $('box').classList.remove('typing'); return; } sfx('tynx'); talkNext(); }
 function talkSkip() { const T = TALK, L = T.L; if (!L) return; for (let i = T.i + 1; i < L.length; i++) { const o = L[i][3]; if (o && o.ev) o.ev(true); if (T.L !== L) return; } T.i = L.length; talkEnd(); }
 function talkEnd() { const T = TALK, f = T.then; T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); stageFree(); }
-// 見せ場が終わったら、決めポーズの「待ち」をといて、すぐ動けるようにする
-function stageFree() { if (TALK.L || DUO.stage || ST.cine === 2) return; for (const h of H) if (h.on && h.g && h.st === 'act' && h.g.m.id === 'idle' && h.lock > 0.3) withHero(h, () => { h.lock = 0; hGo('loco'); hPlay('idle', { fade: 0.25 }); }); }
+// 見せ場が終わったら、決めポーズの「待ち」をといて、すぐ動けるようにする（歩いている途中で、会話をとばしたときも）
+function stageFree() { if (TALK.L || DUO.stage || ST.cine === 2) return; for (const h of H) if (h.on && h.g && h.st === 'act' && (h.g.m.id === 'idle' || !STG.M[h.i] && (h.g.m.id === 'walk' || h.g.m.id === 'run')) && h.lock > 0.3) withHero(h, () => { h.lock = 0; hGo('loco'); hPlay('idle', { fade: 0.25 }); }); }
 function talkLook(l) { const k = H[0].P, a = H[1].P, b = typeof BOY !== 'undefined' ? BOY : null; H[0].lk = l === 'each' ? [a.x, a.y + 1.3, a.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; H[1].lk = l === 'each' ? [k.x, k.y + 1.3, k.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; }
 // 会話のはじめ：二人をならばせて、少しだけ、たがいの方へ向ける
 function pairPose() {

@@ -10971,11 +10971,11 @@ const wallAt = (x, z, m) => { const d = Math.hypot(x - P.x, z - P.z), y = P.y + 
 function objTick(dt) {
   PL.act = null; if (PL.hid || PL.dead || ST.cine || PL.scope) { for (const o of OBJ) o.t += dt; return; } let bs = 1e9;
   const see = (x, y, z, r, cone, pri, o, w) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > r || Math.abs(y - P.y - 0.9) > 1.5) return; const an = Math.atan2(dx, -dz), a = Math.min(Math.abs(angD(an, P.yaw)), Math.abs(angD(an, P.by))); if (d > 0.65 && a > cone) return; const s = d + a * 1.1 - pri; if (s < bs && !(w && wallAt(x, z, w))) { bs = s; PL.act = o; } };
-  for (const o of OBJ) { o.t += dt; if (o.tick) o.tick(o, dt); if (!o.off && ME.st !== 'drag' && (!PL.box || o.box) && (!o.ok || o.ok(o))) see(o.x, o.y, o.z, o.r, o.cone || 1.05, o.pri === undefined ? 0.4 : o.pri, o, 0.55); }
+  for (const o of OBJ) { o.t += dt; if (o.tick) o.tick(o, dt); if (!o.off && ME.st !== 'drag' && (!o.ok || o.ok(o))) see(o.x, o.y, o.z, o.r, o.cone || 1.05, o.pri === undefined ? 0.4 : o.pri, o, 0.55); }
   if (bodyActs(see)) { if (PL.act && playing() && IN.take('act')) { const o = PL.act; PL.act = null; o.on(o); } return; }
   if (ST.mode === 'story' && !PL.box) { for (const h of HIDES) if (Math.abs(h.x - P.x) < 2 && Math.abs(h.z - P.z) < 2) see(h.x, h.y + 0.9, h.z, 1.65, 0.9, 0, { label: '隠れる', on: () => hideIn(h) }, 0.55); for (const v of VENDS) if (Math.abs(v[0] - P.x) < 2 && Math.abs(v[1] - P.z) < 2 && H.some(h => !h.PL.dead && h.PL.hp < h.PL.hpM * 0.98) && FG.war === 0 && ST.t - (v.t || -999) > 40) see(v[3], v[2] + 0.9, v[4], 1.7, 0.9, 0, { label: 'お茶で、ひと息（体力を回復）', on: () => { v.t = ST.t; healBoth(999); sfx('vend', v[3], v[2] + 1, v[4]); toast('冷たいお茶で、ひと息', '二人の体力が、いっぱいに もどった'); if (once('vend')) say([['K', 'joy', 'ぷはーっ！　生きかえるー！'], ['A', 'tease', 'ふふ。……おじいちゃんみたい。']]); } });
     const m = mateH(); if (m.PL.dead && m.PL.deadT > 0.7 && Math.abs(m.P.y - P.y) < 1.2) see(m.P.x, P.y + 0.9, m.P.z, 2.0, 3.2, 1.6, { label: m.nm + 'に、手をかす', on: () => { plRaise(m, 0.6); hGo('act', 'gem', { from: 0.55, fade: 0.1, rate: 1.7 }); ME.lock = 0.45; } }); }
-  if (PL.act && playing() && IN.take('act')) { const o = PL.act; o.on(o); PL.act = null; }
+  if (PL.act && playing() && IN.take('act')) { const o = PL.act; if (PL.box && !o.box) boxOff(); o.on(o); PL.act = null; }      // 段ボール箱をかぶっていても調べられる（箱は、ぬいでから）
 }
 // 毎コマの絵（prop と板）
 function objDraw(dt) {
@@ -11201,8 +11201,8 @@ function talkTick(dt) {
 function talkPush() { const T = TALK; if (!T.L || T.w > 0) return; const N = T.full.replace(/\n/g, '').length; if (T.t < 0.12) return; if (T.n < N) { T.n = N; talkType(); $('box').classList.remove('typing'); return; } sfx('tynx'); talkNext(); }
 function talkSkip() { const T = TALK, L = T.L; if (!L) return; for (let i = T.i + 1; i < L.length; i++) { const o = L[i][3]; if (o && o.ev) o.ev(true); if (T.L !== L) return; } T.i = L.length; talkEnd(); }
 function talkEnd() { const T = TALK, f = T.then; T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); stageFree(); }
-// 見せ場が終わったら、決めポーズの「待ち」をといて、すぐ動けるようにする
-function stageFree() { if (TALK.L || DUO.stage || ST.cine === 2) return; for (const h of H) if (h.on && h.g && h.st === 'act' && h.g.m.id === 'idle' && h.lock > 0.3) withHero(h, () => { h.lock = 0; hGo('loco'); hPlay('idle', { fade: 0.25 }); }); }
+// 見せ場が終わったら、決めポーズの「待ち」をといて、すぐ動けるようにする（歩いている途中で、会話をとばしたときも）
+function stageFree() { if (TALK.L || DUO.stage || ST.cine === 2) return; for (const h of H) if (h.on && h.g && h.st === 'act' && (h.g.m.id === 'idle' || !STG.M[h.i] && (h.g.m.id === 'walk' || h.g.m.id === 'run')) && h.lock > 0.3) withHero(h, () => { h.lock = 0; hGo('loco'); hPlay('idle', { fade: 0.25 }); }); }
 function talkLook(l) { const k = H[0].P, a = H[1].P, b = typeof BOY !== 'undefined' ? BOY : null; H[0].lk = l === 'each' ? [a.x, a.y + 1.3, a.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; H[1].lk = l === 'each' ? [k.x, k.y + 1.3, k.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; }
 // 会話のはじめ：二人をならばせて、少しだけ、たがいの方へ向ける
 function pairPose() {
@@ -12047,7 +12047,12 @@ const STEPS = [
     evt(n, v, f) { if (n === 'alert' && f.w < 0) f.go = 1; },
     tick(f, dt) {
       const S = (x, z, a, k) => [k || 'h', x, TERRACE, z, a, NEWH()];
-      if (f.w < 0) { if (f.go || inBox(114, 46, 135.6, 72, TERRACE) && Math.hypot(P.x - 128, P.z - 58) < 15) { f.w = 0; for (const k of ['aN', 'aS', 'aW']) veilSet(k, true); hudObj('兵を、しりぞける', '一の組'); say([['A', 'awaken', 'とじこめられた。……ひとりずつ、ね。']], { pr: 2 }); for (const g of foesOf('arena')) foeAlert(g, 0); squad('arena', [S(120, 68, 0)]); tipOnce('dodge', 'かわす', '敵が近いとき、動きながら {jump}。打たれる直前によけると、時がゆっくりになる。'); } return false; }
+      if (f.w < 0) {      // とばりは、先頭が中へ入ってから張る（外のうちに張ると、締め出されて進めない）。外にのこった相棒と兵も、中へ入れる
+        const inA = q => q.x > 113.7 && q.x < 135.6 && q.z > 41.0 && q.z < 76.4 && Math.abs(q.y - TERRACE) < 2.4, L = [S(120, 68, 0)]; if (!(f.go && inA(P)) && !(inBox(114, 46, 135.6, 72, TERRACE) && Math.hypot(P.x - 128, P.z - 58) < 15)) return false;
+        f.w = 0; for (const k of ['aN', 'aS', 'aW']) veilSet(k, true); hudObj('兵を、しりぞける', '一の組'); say([['A', 'awaken', 'とじこめられた。……ひとりずつ、ね。']], { pr: 2 });
+        for (const g of foesOf('arena')) if (inA(g)) foeAlert(g, 0); else { if (!foeOut(g)) L.push([g.k, g.home[0], TERRACE, g.home[2], -90, NEWH({ hp: g.hp })]); g.st = 'dead'; g.off = true; g.gone = 1; }
+        if (!inA(mateH().P)) mateNear(mateH(), true); squad('arena', L); tipOnce('dodge', 'かわす', '敵が近いとき、動きながら {jump}。打たれる直前によけると、時がゆっくりになる。'); return false;
+      }
       if (f.w > 2) return false; const n = foesOf('arena').length; if (n > 0) { f.g = 0; return false; }
       f.g += dt; if (f.g < 1.5) return false; f.g = 0; f.w++;
       if (f.w === 1) { hudObj('兵を、しりぞける', '二の組'); say([['K', 'surprise', 'まだ来るの！？']]); squad('arena', [S(118, 46, 180), S(132, 46, 180), S(118, 71, 0), S(132, 71, 0), S(116, 58, 90)]); }
@@ -12169,7 +12174,7 @@ const STEPS = [
   },
   // ===== 三の灯：放送室の声 =====
   {
-    id: 'chime', ch: 3, cp: [114.6, FY(3), 9.0, 90], lamps: 2, tod: 1.2, obj: ['二階の、放送室へ', '西の階段から。となりの職員室に、見張りが三体'], at: f => f.k > 1 ? DR.keybox : f.k === 1 ? null : [101.6, FY(2), 14.8],
+    id: 'chime', ch: 3, cp: [114.6, FY(3), 9.0, 90], lamps: 2, tod: 1.2, obj: ['二階の、放送室へ', '東の階段から。となりの職員室に、見張りが三体'], at: f => f.k > 1 ? DR.keybox : f.k === 1 ? null : [101.6, FY(2), 14.8],
     on(f, re) {
       const y = FY(2); f.k = 0; alOn({ rein: [[97, y, 9, 90, '西の階段'], [140, y, 9, -90, '東の階段']], max: 1 }); kanAdd(106.2, y + 2.65, 7.72, 180, { w: 65 }); danObj('dan2', 'tosho', TOSHO[0], y, TOSHO[1], TOSHO[2]); shutSet('sh4', true, true); desksOn(false); chapBig(3); say([['S', 'smile', '二階の放送室に、ぼくがいる。\n……でも、となりの職員室に 見張りが三体。'], ['K', 'surprise', '四角の、すぐとなり！？'], ['A', 'awaken', '行こう。……しずかに、いそいで。']]);
       boyPut(103.45, y, 15.4, 90, 'lean'); BOY.shard = 0; BOY.mark = 1;
@@ -12350,7 +12355,7 @@ function labObj() {
   const p = LAB.p, y = LAB.y === undefined ? (LAB.y = Math.max(p[1] + 0.02, floorAt(p[0], p[1] + 1.2, p[2], 0))) : LAB.y; addObj({ id: 'lab', x: p[0], y: y + 0.2, z: p[2], r: 2.3, cone: 1.3, pri: 0.4, label: 'つくえの上を、見る', ok: () => !SM.lab && FG.war === 0, far: 26, draw: (o, dt) => { prop('zumen', mM(mT(p[0], y + 0.004, p[2]), mY(0.2)), { sh: 0 }); prop('dron', mM(mT(p[0] - 0.05, y + 0.085, p[2]), mY(0.5)), { sh: 1, gc: [120, 220, 255], glow: 1.5 + Math.sin(o.t * 2) }); if (!SM.lab) pickGlow(p[0], y + 0.25, p[2], dt, 0.5); },
     on: () => { SM.lab = 1; DUO.stage = 1; pairTo([[p[0] - 0.46, p[2] + 1.27, 10], [p[0] + 0.46, p[2] + 1.29, -10]], p[1]); talk([
       ['K', 'wonder', 'これ……ドローン？', { cam: [p[0] - 0.28, y + 0.44, p[2] - 1.38, p[0] + 0.02, y + 0.13, p[2] + 1.0, 0.82], lk: [p[0], y, p[2]] }], ['A', 'puzzled', '図面も、あるよ。\n……何回も、書き直してある。', { cam: 'a' }], ['S', 'smile', 'あ、それ、ぼくの。\n何回 やっても、ひっくり返るんだ。', { cam: 'two2' }], ['S', 'smile', '三ノ宮先生は、「もう一回」しか\n言わないし。'], ['K', 'warm', '……飛ぶよ。\nぜったい、飛ぶ。', { cam: 'k', fk: 'smile' }], ['S', 'smile', '……なんで、わかるの？', { cam: 'two' }], ['K', 'tehe', 'え？　……カン！', { cam: 'k' }], ['S', 'smile', 'はは。……じゃあ、もう一回、\nやってみようかな。', { cam: 'two2' }],
-    ], () => { healBoth(40); SH.smoke = Math.min(3, SH.smoke + 1); SH.arr = Math.min(SH.arrM, SH.arr + 4); toast('四角の、作りかけのドローン', '……すこし、元気が出た（体力と、道具が ふえた）', 6); }, { stage: 1 }); } });
+    ], () => { DUO.stage = null; healBoth(40); SH.smoke = Math.min(3, SH.smoke + 1); SH.arr = Math.min(SH.arrM, SH.arr + 4); toast('四角の、作りかけのドローン', '……すこし、元気が出た（体力と、道具が ふえた）', 6); }, { stage: 1 }); } });
 }
 const healBoth = v => { for (const h of H) if (!h.PL.dead) withHero(h, () => plHeal(v)); };
 // ---------- 物理室：ひとりが輪で灯を呼び、もうひとりが守る ----------
@@ -12362,9 +12367,10 @@ function ringDraw(dt, p) {
 function ringTick(f, dt) {
   const y = FY(4); ringDraw(dt, f.k === 2 ? f.p : 0);
   if (f.k === 0) { if (!foesOf('ph').length) { f.k = 1; RGS.on = 1; hudObj('光の輪で、灯を呼ぶ', '物理地学実験室'); say([['S', 'serious', '床に、輪が ひらいた。……ひとりが 中で\n灯を呼ぶあいだ、もうひとりが 守るんだ。'], ['A', 'smile', '二人いて、よかったね。']], { pr: 2 }); addObj({ id: 'ring', x: RG[0], y: y + 0.9, z: RG[1], r: 2.3, cone: 1.5, pri: 1, label: () => mateH().nm + 'に、灯を呼んでもらう', ok: () => f.k === 1 && FG.war === 0 && !mateH().PL.dead, on: () => {
-    f.k = 2; f.n = 0; f.tw = 1.2; f.p = 0; const m = mateH(); f.who = m.i; DUO.task = null; mateAsk({ x: RG[0], y, z: RG[1], yaw: Math.atan2(DR.lamp4[0] - RG[0], -(DR.lamp4[2] - RG[1])), act: 'gem', from: 0.9, rate: 0.02, dur: 999, lim: 4, ring: 1 }); say(m.i ? [['A', 'cheer', '呼んでみるね。……紅、お願い！'], ['K', 'resolve', 'まかせて！　だれも、近づけない！']] : [['K', 'cheer', 'あたしが呼ぶ！　蒼、お願い！'], ['A', 'awaken', 'うん。……守るよ。']], { pr: 2 }); } }); } }
+    f.k = 2; f.n = 0; f.tw = 1.2; const m = mateH(); f.who = m.i; DUO.task = null; mateAsk({ x: RG[0], y, z: RG[1], yaw: Math.atan2(DR.lamp4[0] - RG[0], -(DR.lamp4[2] - RG[1])), act: 'gem', from: 0.9, rate: 0.02, dur: 999, lim: 4, ring: 1 }); say(m.i ? [['A', 'cheer', '呼んでみるね。……紅、お願い！'], ['K', 'resolve', 'まかせて！　だれも、近づけない！']] : [['K', 'cheer', 'あたしが呼ぶ！　蒼、お願い！'], ['A', 'awaken', 'うん。……守るよ。']], { pr: 2 }); } }); } }
   else if (f.k === 2) {
-    const m = H[f.who], q = DUO.task; DUO.lock = 1; m.PL.inv = 0.5; const nr = foesOf('ph').some(e => foeAlive(e) && e.st !== 'born' && Math.hypot(e.x - RG[0], e.z - RG[1]) < 2.0 && e.k !== 'l'); if (q && q.on && !nr) f.p = Math.min(1, f.p + dt / 21); if (nr && !f.nr) { f.nr = 1; say([[f.who ? 'A' : 'K', 'damage', 'ち、近い……！　光が、とぎれちゃう！']], { pr: 2 }); }
+    const m = H[f.who], q = DUO.task; if (ACT === f.who) { f.k = 1; DUO.lock = 0; DUO.task = null; m.lock = 0; withHero(m, () => hGo('loco', 'idle')); hudObj('光の輪で、灯を呼ぶ', H[f.who ^ 1].nm + 'を起こして、もう一度'); return false; }      // 守る方が倒れて、入れかわった：呼ぶのを止めて、すぐ動けるようにする（進みは、のこす）
+    DUO.lock = 1; m.PL.inv = 0.5; const nr = foesOf('ph').some(e => foeAlive(e) && e.st !== 'born' && Math.hypot(e.x - RG[0], e.z - RG[1]) < 2.0 && e.k !== 'l'); if (q && q.on && !nr) f.p = Math.min(1, f.p + dt / 21); if (nr && !f.nr) { f.nr = 1; say([[f.who ? 'A' : 'K', 'damage', 'ち、近い……！　光が、とぎれちゃう！']], { pr: 2 }); }
     hudObj(m.nm + 'を、守る', nr ? 'そばの敵を、しりぞけて！　' + Math.floor(f.p * 100) + '%' : '灯を呼んでいる　' + Math.floor(f.p * 100) + '%'); f.tw -= dt; const al = foesOf('ph').length;
     if (f.tw <= 0 && al < 3 && f.p < 0.9 && f.n < 7) { f.n++; f.tw = f.n < 3 ? 2.6 : 3.4; const S = [[139.6, -20.0], [139.8, -14.4], [136.6, -20.2]][f.n % 3]; for (const e of squad('ph', [[f.n === 5 ? 'c' : 'h', S[0], y, S[1], -90, NEWH({ hp: f.n === 5 ? undefined : 44 })]])) e.tg = f.who; } for (const e of foesOf('ph')) if (e.st === 'fight' && Math.hypot(e.x - P.x, e.z - P.z) > 3.0) { e.tg = f.who; e.lk = [m.P.x, m.P.y, m.P.z]; }
     if (f.p >= 1) { f.k = 3; DUO.lock = 0; DUO.task = null; m.lock = 0; withHero(m, () => hGo('loco', 'idle')); RGS.on = 0; cageSet(null, false); sfx('right'); for (const e of foesOf('ph')) foeDie(e, {}, false); hudObj('灯に、手をかざす', '物理地学実験室'); say([['K', 'joy', 'やったー！'], ['S', 'smile', '……きれいな光だ。ここからでも、見える。']], { pr: 2 }); delObj('ring'); lampObj(3, () => lampTalk(3, f)); }
@@ -12434,7 +12440,7 @@ function yaneRing(f) {
   for (const q of foesOf('yn')) if (q.k !== 'm' && foeAlive(q)) { q.blind = 1; if (q.st === 'fight') foeBack(q); }
 }
 stepAdd('shiori', {
-  id: 'yane', ch: 4, cp: [120.6, FY(4), 11.0, 180], lamps: 3, tod: 1.72, obj: ['屋上へ', '光の輪が、近道になる'], at: f => P.y < 14 && P.y > 9 ? [119.6, FY(4), 13.6] : f.k === 1 ? [YN.H[5][0], 0, YN.H[5][1]] : null,
+  id: 'yane', ch: 4, cp: [120.6, FY(4), 11.0, 180], lamps: 3, tod: 1.72, obj: ['屋上へ', '光の輪が、近道になる'], at: f => f.k === 0 ? [119.6, FY(4), 13.6] : f.k === 1 ? [YN.H[5][0], 0, YN.H[5][1]] : null,
   on(f) { f.k = 0; say([['S', 'serious', '光の輪が、見える？\n灯が三つ つながって、近道が ひらいたんだ。'], ['K', 'joy', 'とびこめー！']]); portal(119.6, FY(4), 13.6, [121.6, FY(5), 11.4, 0]); },
   evt(n, v, f) {
     if (n === 'found' && f.k === 1 && !f.fd) { f.fd = 1; const Y = YSAY[f.who]; say([Y.hit].concat(ACT !== f.who ? [Y.up] : []), { pr: 2 }); }
@@ -12517,6 +12523,7 @@ stepAdd('oto', {
   },
   tick(f, dt) {
     if (f.k === 0) { if (P.y < 14) return false; f.k = 1; delObj('wa'); foeClear('ot'); windSet(4.2, 70); kusaAdd(29, 37, { n: 0 }); kusaAdd(60, 41, { n: 1, v: 1.15 }); kusaAdd(21, 66, { n: 1, v: -0.95, mv: 1.4 }); kusaAdd(65, 71, { n: 2, v: 0.8 }); squad('ns', [['h', 34, LOW, 32, 90, { path: way([[34, 30, 2, 0], [24, 42, 2, 180]]) }], ['h', 57, LOW, 46, 0, { path: way([[56, 36, 2, 0], [66, 46, 2, 90]]) }], ['h', 26, LOW, 70, 0, { path: way([[26, 62, 2, 90], [18, 73, 2, 0]]) }], ['h', 61, LOW, 68, 0, { path: way([[60, 66, 2, 0], [71, 76, 2, 90]]) }]]); hudObj('光の楔を、くだく', 'のこり 4'); say([['K', 'serious', '見えた。……あの、赤く光ってるのだね。'], ['S', 'serious', 'まんなかの、光の玉を ねらって！'], ['A', 'cool', '風が、強いよ。……流れる分も、見てね。']], { pr: 2 }); tipOnce('nest', '光の楔', 'で のぞいて、まんなかの光の玉を射る。まわる盾は、矢をはじく。すきまが来るのを待とう。', 'lens'); }
+    if (f.k === 1 && P.grounded && P.y < 12 && !PL.dead) { stWarp([52, FY(5) + 0.34, 10.5, 180]); say([['S', 'serious', 'あぶない！　……輪で、上へ もどすね。']], { pr: 2 }); return false; }      // 屋上から落ちた：上がってきた輪は、もう消えている
     const n = foesOf('kusa').filter(foeAlive).length; arrDrip(f, dt, 5); if (f.k === 1) { cntObj(f, '光の楔を、くだく', n); if (!n) { f.k = 2; f.w = 1.0; hudObj(''); } }
     if (f.k === 2) { f.w -= dt; if (f.w <= 0) { f.k = 3; for (const q of foesOf('ra').concat(foesOf('ns'))) if (foeAlive(q)) foeDie(q, {}, false); const b = BOSS.f, c = [b ? b.x : 42, b ? b.z : 49]; cine({ T: 4.2, cam: t => { const k = hsSm(0, 4.2, t), q = lookAt([52 - 3 * k, 15.6 - 2.4 * k, 13.5 + 9 * k], [c[0], LOW + 4.6, c[1]]); q.fov = 0.80 - 0.22 * k; return q; }, on: [[0.9, () => { sfx('roar', 42, 6, 40); camKick(0.6); fxLight(c[0], LOW + 6, c[1], 14, [3, 1.6, 1.0], 1.2); }], [1.6, () => say([['S', 'shout', '……目を、さます！　でも、ひびの力は もう とどかない！'], ['K', 'resolve', '行こう、蒼！　こんどこそ、決着！']], { pr: 2 })]], end: () => { f.end = 1; } }); } }
   }, fin: f => f.end,
