@@ -137,18 +137,17 @@
     C.look = function (cam) { planes(cam.vp); pick(cam.eye); };
     //   順番：建物 → 地面の奥ゆきだけ → 木 → 地面と道の色 → 車と人。木に隠れる地面と、地面に隠れる木の、色の計算をはぶく（奥ゆきで選ぶので、できる絵は同じ）
     C.draw = function (cam, s, t) {
-      var X = window.KARU || { hs: 1, gz: 1, tf: 1, gt: 1 }, e = cam.eye, i, g, U, vis = [], nw = 0; C.calls = C.drawn = 0; gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); C.bind();
-      for (i = 0; i < A.length; i++) { g = A[i]; g.d = Math.hypot(g.x - e[0], g.z - e[2]) - g.r; if (C.seen(g.x, g.z, g.r, g.y0, g.y1)) vis.push(g); } vis.sort(function (a, b) { return a.d - b.d; }); GR.t.forEach(function (q) { q.on = !X.gt || C.seen(q.x, q.z, q.r, q.y0, q.y1); });
-      C.set(PW, cam, s, t); U = PW.u; vis.forEach(function (g) { if (!g.v) return; gl.uniform3f(U.uO, g.x, 0, g.z); gl.bindVertexArray(g.v); if (X.hs && !LO && nw < 8 && Math.hypot(e[0] - g.ex, e[2] - g.ez) > Math.max(6, 0.22 * (g.d + g.r))) { nw++; near1st(g, e); } gl.drawElements(gl.TRIANGLES, g.n, g.tp, 0); C.calls++; C.drawn += g.n / 3; });
+      var e = cam.eye, i, g, U, vis = [], nw = 0; C.calls = C.drawn = 0; gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); C.bind();
+      for (i = 0; i < A.length; i++) { g = A[i]; g.d = Math.hypot(g.x - e[0], g.z - e[2]) - g.r; if (C.seen(g.x, g.z, g.r, g.y0, g.y1)) vis.push(g); } vis.sort(function (a, b) { return a.d - b.d; }); GR.t.forEach(function (q) { q.on = C.seen(q.x, q.z, q.r, q.y0, q.y1); });
+      C.set(PW, cam, s, t); U = PW.u; vis.forEach(function (g) { if (!g.v) return; gl.uniform3f(U.uO, g.x, 0, g.z); gl.bindVertexArray(g.v); if (!LO && nw < 8 && Math.hypot(e[0] - g.ex, e[2] - g.ez) > Math.max(6, 0.22 * (g.d + g.r))) { nw++; near1st(g, e); } gl.drawElements(gl.TRIANGLES, g.n, g.tp, 0); C.calls++; C.drawn += g.n / 3; });
       C.set(PB, cam, s, t); U = PB.u; vis.forEach(function (g) { if (!g.f || g.d > (g.bf || C.boxFar) * (C.cut || 1)) return; gl.uniform3f(U.uO, g.x, 0, g.z); gl.bindVertexArray(g.f); gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_SHORT, 0, g.nb); C.calls++; C.drawn += g.nb * 6; });
-      function wood() { if (!C.trees) return; C.trees.draw(cam, s, t, K.target && K.fx.n > 1); C.calls += C.trees.calls; C.drawn += C.trees.drawn; }
-      if (X.gz) { gl.useProgram(PZ.p); gl.uniformMatrix4fv(PZ.u.uVP, false, cam.vp); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 4); land(); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); }      // 少しだけ奥に書く：あとから塗る地面が、計算のわずかなずれで欠けないように
-      if (X.tf) wood();
+      gl.useProgram(PZ.p); gl.uniformMatrix4fv(PZ.u.uVP, false, cam.vp); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 4); land(); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);      // 少しだけ奥に書く：あとから塗る地面が、計算のわずかなずれで欠けないように
+      if (C.trees) { C.trees.draw(cam, s, t, K.target && K.fx.n > 1); C.calls += C.trees.calls; C.drawn += C.trees.drawn; }
       C.set(PG, cam, s, t); U = PG.u; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.pl); gl.uniform1i(U.uPl, 5); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T.fl); gl.uniform1i(U.uFl, 6); gl.uniform2f(U.uPr, 3000, C.far); land();
       // 道：下の物から順に重ねる（奥ゆきは、地面のまま）
       C.set(PR, cam, s, t); gl.depthMask(false); gl.bindVertexArray(RD.v); var on = RD.t.map(function (q) { return C.seen(q.x, q.z, q.r, -1, 1); }); function roads() { RD.g.forEach(function (g) { var a = -1, n = 0, k; function out() { if (n) { gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, a * 4); C.calls++; C.drawn += n / 3; } n = 0; } for (k = 0; k < on.length; k++) { if (!g[2 * k + 1]) continue; if (!on[k]) { out(); continue; } if (!n) a = g[2 * k]; n += g[2 * k + 1]; } out(); }); } roads();
       // 橋の上の道には地面が無い。奥ゆきだけを もう一度書いて、あとから描く海や川に 消されないようにする
-      gl.depthMask(true); on = on.map(function (v, k) { return v && RD.t[k].w; }); if (on.some(function (v) { return v; })) { gl.colorMask(false, false, false, false); roads(); gl.colorMask(true, true, true, true); } gl.bindVertexArray(null); if (C.nori) { C.nori.draw(cam, s, t); C.calls += C.nori.calls; C.drawn += C.nori.drawn; } if (!X.tf) wood(); gl.activeTexture(gl.TEXTURE0);
+      gl.depthMask(true); on = on.map(function (v, k) { return v && RD.t[k].w; }); if (on.some(function (v) { return v; })) { gl.colorMask(false, false, false, false); roads(); gl.colorMask(true, true, true, true); } gl.bindVertexArray(null); if (C.nori) { C.nori.draw(cam, s, t); C.calls += C.nori.calls; C.drawn += C.nori.drawn; } gl.activeTexture(gl.TEXTURE0);
     };
     return C;
   };

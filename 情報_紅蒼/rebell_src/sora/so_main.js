@@ -21,7 +21,7 @@
   // ---------- いまのようす。sc = title はじめ・play 飛んでいる・scene 場面・done 終わりの窓 ----------
   //   時計は 3 つ：T = 本当の時間、w = 二人の時間（ゆっくりになる）、wt = 風の時間（なぎでは止まる）
   var st = { sc: 'title', T: 0, w: 0, wt: 0, flow: 1, flowTo: 1, still: 0, slow: 1, stop: 0, late: [], told: {}, fl: 0, gust: 0, hush: 0, white: 0, pal: null, vy: 0, hintT: 0 };
-  var Z = api.Z = { EMB: EMB, opt: opt, sv: sv, st: st, cv: cv, GS: GS, FR: FR, deco: [], move: null, kite: null, hook: null, keep: keep, post: post, shot: function (n, sec, low) { C.shot(n, sec, low); }, later: function (sec, f) { st.late.push([st.T + sec, f]); }, once: function (k) { if (st.told[k]) return false; st.told[k] = 1; return true; } };
+  var Z = api.Z = { EMB: EMB, opt: opt, sv: sv, st: st, cv: cv, GS: GS, FR: FR, deco: [], move: null, kite: null, hook: null, keep: keep, post: post, shot: function (n, sec, low) { C.shot(n, sec, low); if (!(sec > 0)) q.cut = 1; }, later: function (sec, f) { st.late.push([st.T + sec, f]); }, once: function (k) { if (st.told[k]) return false; st.told[k] = 1; return true; } };
   // 本編の技の光（fx.js）。cross には、のびる向き d と大きさ s が要る
   Z.fx = function (id, o) { var L = FR[id].ev; while (L.length > 20) L.shift(); o.t = st.w; o.g = GS[id].yaw; L.push(o); };
   Z.wipe = function () { SC.stop(); st.late = []; st.slow = 1; st.stop = 0; st.hush = 0; st.gust = 0; st.white = 0; st.toneH = 0; Z.move = Z.kite = null; Z.deco.length = 0; P.wipe(); H.why(null); H.hush(); H.card(null); H.secs(false); X.clear(); SP.clear(); };
@@ -83,10 +83,18 @@
   function flap(dt) { st.flT = (st.flT || 0) - dt * (0.5 + s.v / 12); if (st.flT < 0) { st.flT = 0.5 + Math.random() * 1.3; if (s.mode !== 'cut' && s.mode !== 'down' && st.flow > 0.3) SN.play('flap', 0.25 + 0.5 * sm(15, 24, s.v)); } }
 
   // ================= 描く =================
-  // 絵のこまかさ：重いときは、自動で少しずつ下げる（d 画素・s ふちのなめらかさ・a すみの暗さ・g 残像・l 細かい物を描く広さ・h 空を半分の細かさで）
-  var LV = [{ d: 2, s: 4, a: 1, g: 1, l: 330 }, { d: 1.5, s: 4, a: 1, g: 1, l: 330 }, { d: 1.25, s: 4, a: 1, g: 1, l: 330 }, { d: 1, s: 4, a: 1, g: 1, l: 330, n: 1 }, { d: 1, s: 4, a: 0, g: 1, l: 260 }, { d: 1, s: 2, a: 0, g: 1, l: 220 }, { d: 0.85, s: 2, a: 0, g: 1, l: 180, h: 1 }, { d: 0.7, s: 2, a: 0, g: 0, l: 150, h: 1 }, { d: 0.58, s: 2, a: 0, g: 0, l: 120, h: 1 }], q = { step: 0, n: 0, acc: 0, skip: 40, av: 0 };
-  function level(fresh) { var dp = devicePixelRatio || 1, l; if (fresh === true) { q.step = 0; while (q.step < 3 && LV[q.step].d > Math.min(dp, 1.5) + 0.01) q.step++; if (opt.q === 'low') q.step = 7; } l = LV[q.step]; K.fx.samples = l.s; K.fx.fine = !!l.n; K.fx.w = 0; if (V) V.reach(l.l / 330); var w = Math.max(2, Math.round(innerWidth * Math.min(dp, l.d))), h = Math.max(2, Math.round(innerHeight * Math.min(dp, l.d))), m = Math.sqrt(Math.min(1, 3.7e6 / (w * h))); w = Math.round(w * m); h = Math.round(h * m); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } q.skip = 30; q.n = q.acc = 0; }
-  function watch(ms) { if (q.skip > 0) { q.skip--; return; } if (ms > 250 || opt.q !== 'auto') return; q.acc += ms; if (++q.n < 50) return; q.av = q.acc / q.n; q.acc = q.n = 0; if (q.av > 20.5 && q.step < LV.length - 1) { q.step++; level(); } }
+  // 絵のこまかさ：重いときは、自動で少しずつ下げる（d 画素・s ふちのなめらかさ・a すみの暗さ・g 残像・l 細かい物を描く広さ・h 空を半分の細かさで）。ぼやけるのは最後にする
+  var LV = [{ d: 2, s: 4, a: 1, g: 1, l: 330 }, { d: 1.5, s: 4, a: 1, g: 1, l: 330 }, { d: 1.25, s: 4, a: 1, g: 1, l: 330 }, { d: 1, s: 4, a: 1, g: 1, l: 330, n: 1 }, { d: 1, s: 2, a: 1, g: 1, l: 330, n: 1 }, { d: 1, s: 2, a: 0, g: 1, l: 240 }, { d: 0.85, s: 2, a: 0, g: 1, l: 200, h: 1 }, { d: 0.7, s: 2, a: 0, g: 0, l: 150, h: 1 }, { d: 0.58, s: 2, a: 0, g: 0, l: 120, h: 1 }];
+  // step いまの段・top はじめの段・b 1 こまごとの時間・ok いまの段で、よゆうがある・ng 段ごとの、重くてやめた回数・cut 絵が切れた
+  var q = { step: 0, top: 0, b: [], skip: 40, av: 0, ok: false, ng: LV.map(function () { return 0; }), cut: 0 };
+  function level(fresh) { var dp = devicePixelRatio || 1, l; if (fresh === true) { q.step = 0; while (q.step < 3 && LV[q.step].d > Math.min(dp, 1.5) + 0.01) q.step++; if (opt.q === 'low') q.step = 7; q.top = q.step; q.ng.fill(0); } l = LV[q.step]; K.fx.samples = l.s; K.fx.fine = !!l.n; K.fx.w = 0; if (V) V.reach(l.l / 330); var w = Math.max(2, Math.round(innerWidth * Math.min(dp, l.d))), h = Math.max(2, Math.round(innerHeight * Math.min(dp, l.d))), m = Math.sqrt(Math.min(1, 3.7e6 / (w * h))); w = Math.round(w * m); h = Math.round(h * m); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } q.skip = 30; q.b = []; q.ok = false; }
+  // 50 こまごとに、画面の書きかえの間（hz）とくらべる。間に合っていなければ、1 段下げる
+  function watch(ms) {
+    if (opt.q !== 'auto' || ms > 250) return; if (q.skip > 0) { q.skip--; return; } if (q.b.push(Math.min(ms, 60)) < 50) return;
+    var b = q.b.sort(function (x, y) { return x - y; }), hz = cl(b[5], 16.7, 21); q.b = []; q.av = b.reduce(function (x, y) { return x + y; }, 0) / 50; q.ok = q.av < hz * 1.07; if (q.av > hz * 1.18 && q.step < LV.length - 1) { q.ng[q.step]++; q.step++; level(); }
+  }
+  // 絵が切れる所（場面の切りかわり）で、よゆうがあれば 1 段もどす。もどして また重かった段へは、もう行かない
+  function rise() { q.cut = 0; if (opt.q === 'auto' && q.ok && q.step > q.top && q.ng[q.step - 1] < 2) { q.step--; level(); } }
   function amb(g, a) { var m = 0, i, v = []; for (i = 0; i < 3; i++) { v[i] = 0.62 * a.lit[i] + 0.42 * a.shd[i]; m += v[i] / 3; } g.f.amb = g.f.amb || [1, 1, 1]; for (i = 0; i < 3; i++) g.f.amb[i] = cl((v[i] + (m - v[i]) * 0.45) * 1.15, 0.42, 1.3); }
   // 線とふちの光の太さ：近い人に合わせる。小さく写る人は、線を弱く
   function cel(L, cam, h) {
@@ -122,7 +130,7 @@
     else if (s.mode === 'tether' && st.told.tobi && !H.wall) a = [[P.bird.x, P.bird.y + 0.6, P.bird.z], 'かけら', Math.round(Math.hypot(P.bird.x - s.x, P.bird.y - s.y, P.bird.z - s.z)) + ' m'];
     pin('p-goal', a && a[0], a && a[1], a && a[2]); pin('p-wind', b && b[0], b && b[1], b && b[2]);
   }
-  var lastT = 0, fps = 16.7; function tick(t) { requestAnimationFrame(tick); if (api.manual || lost) { lastT = 0; return; } var ms = lastT ? t - lastT : 16.7; lastT = t; sim(cl(ms / 1000, 0.001, 0.05)); draw(); show(); watch(ms); fps += (ms - fps) * 0.05; if (tag('fps')) H.fps((1000 / fps).toFixed(0) + 'fps 段' + q.step + ' ' + cv.width + '×' + cv.height + ' / ' + V.calls); }
+  var lastT = 0, fps = 16.7; function tick(t) { requestAnimationFrame(tick); if (api.manual || lost) { lastT = 0; return; } var ms = lastT ? t - lastT : 16.7; lastT = t; sim(cl(ms / 1000, 0.001, 0.05)); if (q.cut) rise(); watch(ms); draw(); show(); fps += (ms - fps) * 0.05; if (tag('fps')) H.fps((1000 / fps).toFixed(0) + 'fps 段' + q.step + ' ' + cv.width + '×' + cv.height + ' / ' + V.calls); }
   D.addEventListener('visibilitychange', function () { if (SN) SN.pause(D.hidden); lastT = 0; q.skip = Math.max(q.skip, 20); });
   boot().catch(function (e) { api.err = String(e && e.stack || e); if (H) H.fail('読みこみに失敗しました。このページを、もう一度開いてください。'); else $('#loadp').textContent = '読みこみに失敗しました。'; });
 })();
