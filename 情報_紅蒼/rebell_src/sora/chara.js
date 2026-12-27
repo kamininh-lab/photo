@@ -102,14 +102,19 @@
     g.over = function () { if (g.gx) g.gx.overlay(); };
 
     // ---- 顔 ----
-    var c = document.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, tex, pr; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false }); cur = F.get('normal', id); pr = f.prims.find(function (p) { return p.node.name === 'face_normal'; });
+    var c = document.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', wet = '', view, tex, pr; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false }); cur = F.get('normal', id); pr = f.prims.find(function (p) { return p.node.name === 'face_normal'; });
     function paint() { F.draw(ctx, SZ, view || cur, id); tex = pr.over = K.texture(c, { tex: tex, clamp: 1 }); } paint();
     g.want = function () { if (g.face !== 'auto') return g.face; var L = g.m.face, n = L[0][1]; for (var i = 0; i < L.length; i++) if (L[i][0] <= g.t + 1e-4) n = L[i][1]; if (g.m.loop && g.mood) n = g.mood; return n === 'closed' && g.m.loop ? to === 'closed' ? 'normal' : to : n; };
     g.look = function (dt, now) {
       var w = g.want(); if (w !== to) { from = cur; to = w; k = 0; } if (now) k = 0.999;
       if (k < 1) { k = Math.min(1, k + dt / 0.14); cur = k >= 1 ? F.get(to, id) : F.mix(from || cur, F.get(to, id), ease(k)); }
       var b = 0; if (cur.open > 0.3) { wait -= dt; if (wait <= 0) { blink += dt; b = blink < 0.07 ? blink / 0.07 : blink < 0.11 ? 1 : Math.max(0, 1 - (blink - 0.11) / 0.13); if (blink > 0.24) { blink = 0; b = 0; wait = Math.random() < 0.16 ? 0.12 : 2.2 + Math.random() * 3.6; } } } else { blink = 0; if (wait < 0.6) wait = 0.6; }
-      view = cur; if (b > 0) { view = Object.assign({}, cur); view.open = cur.open * (1 - b); if (typeof cur.openR === 'number') view.openR = cur.openR * (1 - b); view.by = cur.by - 1.2 * b; } var s = ''; for (var n in view) s += typeof view[n] === 'number' ? view[n].toFixed(2) + ',' : ''; if (s !== sig) { sig = s; paint(); return true; } return false;
+      view = cur; if (b > 0) { view = Object.assign({}, cur); view.open = cur.open * (1 - b); if (typeof cur.openR === 'number') view.openR = cur.openR * (1 - b); view.by = cur.by - 1.2 * b; } var s = ''; for (var n in view) s += typeof view[n] === 'number' ? view[n].toFixed(2) + ',' : ''; wet = s !== sig ? s : '';
+    };
+    // 顔の絵を塗りなおす。eye から見て うしろ向き（120 度より横）のあいだは、塗らずに待つ。塗るのは 1 回 2 ミリ秒ほどかかり、まばたきのたびに 14 こまつづくため
+    g.dry = function (eye) {
+      if (!wet) return; if (eye) { var h = head.w, a = K.toWorld(f, [h[12], h[13], h[14]]), b = K.toWorld(f, [h[12] + h[8], h[13] + h[9], h[14] + h[10]]), d = 0, p = 0, q = 0, i; for (i = 0; i < 3; i++) { d += (b[i] - a[i]) * (eye[i] - a[i]); p += (b[i] - a[i]) * (b[i] - a[i]); q += (eye[i] - a[i]) * (eye[i] - a[i]); } if (d < -0.5 * Math.sqrt(p * q)) return; }
+      sig = wet; wet = ''; paint();
     };
     g.play('idle', { fade: 0 }); return g;
   };
