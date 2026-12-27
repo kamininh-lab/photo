@@ -60,11 +60,15 @@
     // 紅・蒼・街: 地図の向きへ、波でずらす。P = 波の時計 3 つ・強さ、Q = 絵の幅と高さ（画面の px）・ずれの大きさ・時計、S = 魔法陣の場所（絵の中）・光の強さ、G = 刃の線、H = 光のすじの場所と幅
     wave: 'uniform vec4 G,H;void main(){vec4 m=texture2D(M,v);vec2 d=(m.rg*255.-128.)/127.;d*=smoothstep(.008,.03,length(d));' +
       'float p=m.b,w=sin(P.x-p*5.2)*.55+sin(P.y-p*7.9+1.3)*.30+P.w*exp(-pow((fract(P.z)-p*.10-.12)*13.,2.));' +
-      'vec4 c=texture2D(T,v-d*Q.z*w/Q.xy);vec2 q=v*Q.xy;' +
-      '\n#ifdef CITY\n' +      // 街の窓は、ついたり消えたり。空中の映像は、ちらつく
+      'vec2 q=v*Q.xy,e=vec2(0.);' +
+      '\n#ifdef CITY\n' +      // 空中の映像: ときどき、横すじごとにずれて、ぱっと明るむ（暗くすると、黒い四角が出たように見える）
+      'float ho=smoothstep(888.,900.,q.x)*smoothstep(992.,980.,q.x)*smoothstep(584.,596.,q.y)*smoothstep(718.,706.,q.y),gt=ho*step(.955,h2(vec2(floor(Q.w*13.),2.)));e.x=gt*(h2(vec2(floor(q.y/7.),floor(Q.w*26.)))-.5)*18./Q.x;' +
+      '\n#endif\n' +
+      'vec4 c=texture2D(T,v-d*Q.z*w/Q.xy+e);' +
+      '\n#ifdef CITY\n' +      // 街の窓は、ついたり消えたり
       '\n#ifdef LOD\nfloat st=(1.-smoothstep(.02,.10,length(d)))*smoothstep(178.,196.,length(q-S.xy)),ce=h2(floor(q/vec2(26.,17.))+3.);vec3 lo=texture2D(T,v,3.4).rgb,hi=c.rgb-lo;' +
       'float wi=smoothstep(.05,.20,max(hi.r,max(hi.g,hi.b))),tw=sin(Q.w*(.22+ce*.9)+ce*57.);c.rgb+=st*wi*step(.35,ce)*(smoothstep(.30,.42,tw)*c.rgb*.55-smoothstep(-.02,-.14,tw)*hi*.85);\n#endif\n' +      // まわりより明るい所 = 窓。光るときと、消えるとき
-      'float ho=smoothstep(888.,900.,q.x)*smoothstep(992.,980.,q.x)*smoothstep(584.,596.,q.y)*smoothstep(718.,706.,q.y);c.rgb*=1.-ho*(.16+.16*sin(q.y*1.5-Q.w*7.)+.4*step(.955,h2(vec2(floor(Q.w*13.),2.))));\n' +
+      'c.rgb*=1.-ho*(.11+.11*sin(q.y*1.5-Q.w*7.))+gt*.16;\n' +
       '#else\n' +
       'vec2 z=q-S.xy;float li=exp(-dot(z,z)/(S.w*S.w))*S.z;c.rgb+=c.rgb*mix(vec3(1.,.22,.42),vec3(.16,.62,1.),smoothstep(-60.,60.,z.x))*li;' +      // 魔法陣の光が、二人にうつる
       'vec2 ab=G.zw-G.xy;float L=length(ab),t=dot(q-G.xy,ab)/(L*L),ds=abs((q.x-G.x)*ab.y-(q.y-G.y)*ab.x)/L,lu=dot(c.rgb,vec3(.34));' +      // 刃を、光のすじがすべる

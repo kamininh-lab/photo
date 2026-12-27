@@ -614,7 +614,11 @@
     // 着火の閃光と、吐いている間の口の光
     if (u >= BR.fire && u < BR.end + 8) {
       k = u < BR.fire + 10 ? 1 - (u - BR.fire) / 10 : 0;
-      if (k > 0) { g.fillStyle = 'rgba(255,200,120,' + (0.35 * k * a) + ')'; g.fillRect(0, 0, 1920, 1080); }
+      if (k > 0) {      // 口もとから広がる火の明かり（画面ぜんぶを同じ色でぬると、黒が茶色ににごる）
+        var fg = g.createRadialGradient(mx, my, 0, mx, my, 1050);
+        fg.addColorStop(0, 'rgba(255,220,150,' + (0.62 * k * a) + ')'); fg.addColorStop(0.18, 'rgba(255,160,80,' + (0.34 * k * a) + ')'); fg.addColorStop(0.5, 'rgba(210,70,40,' + (0.12 * k * a) + ')'); fg.addColorStop(1, 'rgba(120,20,30,0)');
+        g.fillStyle = fg; g.fillRect(0, 0, 1920, 1080);
+      }
       var mg = g.createRadialGradient(mx, my, 0, mx, my, 30), fl = 0.75 + 0.25 * Math.sin(u * 1.7);
       mg.addColorStop(0, 'rgba(255,250,220,' + (0.9 * fl * a) + ')'); mg.addColorStop(1, 'rgba(255,120,30,0)');
       g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 30, 0, PI * 2); g.fill();
