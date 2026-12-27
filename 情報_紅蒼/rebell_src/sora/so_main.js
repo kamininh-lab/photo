@@ -85,16 +85,16 @@
   // ================= 描く =================
   // 絵のこまかさ：重いときは、自動で少しずつ下げる（d 画素・s ふちのなめらかさ・a すみの暗さ・g 残像・l 細かい物を描く広さ・h 空を半分の細かさで）。ぼやけるのは最後にする
   var LV = [{ d: 2, s: 4, a: 1, g: 1, l: 330 }, { d: 1.5, s: 4, a: 1, g: 1, l: 330 }, { d: 1.25, s: 4, a: 1, g: 1, l: 330 }, { d: 1, s: 4, a: 1, g: 1, l: 330, n: 1 }, { d: 1, s: 2, a: 1, g: 1, l: 330, n: 1 }, { d: 1, s: 2, a: 0, g: 1, l: 240 }, { d: 0.85, s: 2, a: 0, g: 1, l: 200, h: 1 }, { d: 0.7, s: 2, a: 0, g: 0, l: 150, h: 1 }, { d: 0.58, s: 2, a: 0, g: 0, l: 120, h: 1 }];
-  // step いまの段・top はじめの段・b 1 こまごとの時間・ok いまの段で、よゆうがある・ng 段ごとの、重くてやめた回数・cut 絵が切れた
-  var q = { step: 0, top: 0, b: [], skip: 40, av: 0, ok: false, ng: LV.map(function () { return 0; }), cut: 0 };
-  function level(fresh) { var dp = devicePixelRatio || 1, l; if (fresh === true) { q.step = 0; while (q.step < 3 && LV[q.step].d > Math.min(dp, 1.5) + 0.01) q.step++; if (opt.q === 'low') q.step = 7; q.top = q.step; q.ng.fill(0); } l = LV[q.step]; K.fx.samples = l.s; K.fx.fine = !!l.n; K.fx.w = 0; if (V) V.reach(l.l / 330); var w = Math.max(2, Math.round(innerWidth * Math.min(dp, l.d))), h = Math.max(2, Math.round(innerHeight * Math.min(dp, l.d))), m = Math.sqrt(Math.min(1, 3.7e6 / (w * h))); w = Math.round(w * m); h = Math.round(h * m); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } q.skip = 30; q.b = []; q.ok = false; }
+  // step いまの段・top はじめの段・b 1 こまごとの時間・ok いまの段で、間に合っている・n いまの段で 間に合った回数（50 こまごと）・up もどして ためしている・ng 段ごとの、ためして重かった回数・cut 絵が切れた
+  var q = { step: 0, top: 0, b: [], skip: 40, av: 0, ok: false, n: 0, up: false, ng: LV.map(function () { return 0; }), cut: 0 };
+  function level(fresh) { var dp = devicePixelRatio || 1, l; if (fresh === true) { q.step = 0; while (q.step < 3 && LV[q.step].d > Math.min(dp, 1.5) + 0.01) q.step++; if (opt.q === 'low') q.step = 7; q.top = q.step; q.ng.fill(0); } l = LV[q.step]; K.fx.samples = l.s; K.fx.fine = !!l.n; K.fx.w = 0; if (V) V.reach(l.l / 330); var w = Math.max(2, Math.round(innerWidth * Math.min(dp, l.d))), h = Math.max(2, Math.round(innerHeight * Math.min(dp, l.d))), m = Math.sqrt(Math.min(1, 3.7e6 / (w * h))); w = Math.round(w * m); h = Math.round(h * m); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } q.skip = 30; q.b = []; q.ok = q.up = false; q.n = 0; }
   // 50 こまごとに、画面の書きかえの間（hz）とくらべる。間に合っていなければ、1 段下げる
   function watch(ms) {
     if (opt.q !== 'auto' || ms > 250) return; if (q.skip > 0) { q.skip--; return; } if (q.b.push(Math.min(ms, 60)) < 50) return;
-    var b = q.b.sort(function (x, y) { return x - y; }), hz = cl(b[5], 16.7, 21); q.b = []; q.av = b.reduce(function (x, y) { return x + y; }, 0) / 50; q.ok = q.av < hz * 1.07; if (q.av > hz * 1.18 && q.step < LV.length - 1) { q.ng[q.step]++; q.step++; level(); }
+    var b = q.b.sort(function (x, y) { return x - y; }), hz = cl(b[5], 16.7, 21); q.b = []; q.av = b.reduce(function (x, y) { return x + y; }, 0) / 50; q.ok = q.av < hz * 1.07; if (q.ok) q.n++; if (q.av > hz * 1.18 && q.step < LV.length - 1) { if (q.up && q.n < 6) q.ng[q.step]++; q.step++; level(); }
   }
-  // 絵が切れる所（場面の切りかわり）で、よゆうがあれば 1 段もどす。もどして また重かった段へは、もう行かない
-  function rise() { q.cut = 0; if (opt.q === 'auto' && q.ok && q.step > q.top && q.ng[q.step - 1] < 2) { q.step--; level(); } }
+  // 絵が切れる所（場面の切りかわり）で、間に合っていれば 1 段もどす。もどして 5 秒（6 回）もたなかったことが 2 度ある段へは、もう行かない
+  function rise() { q.cut = 0; if (opt.q === 'auto' && q.ok && q.step > q.top && q.ng[q.step - 1] < 2) { q.step--; level(); q.up = true; } }
   function amb(g, a) { var m = 0, i, v = []; for (i = 0; i < 3; i++) { v[i] = 0.62 * a.lit[i] + 0.42 * a.shd[i]; m += v[i] / 3; } g.f.amb = g.f.amb || [1, 1, 1]; for (i = 0; i < 3; i++) g.f.amb[i] = cl((v[i] + (m - v[i]) * 0.45) * 1.15, 0.42, 1.3); }
   // 線とふちの光の太さ：近い人に合わせる。小さく写る人は、線を弱く
   function cel(L, cam, h) {
