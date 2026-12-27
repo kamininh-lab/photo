@@ -199,7 +199,7 @@
 </style>
 </head>
 <body>
-<div id="boot" data-load="0,0.001,0.001,0.019,0.019,0.111,0.128,0.14,0.154,0.197,0.24,0.26,0.283,0.304,0.442,0.442,0.461,0.49,0.502,0.503,0.598,0.608,0.618,0.628,0.644,0.653,0.658,0.666,0.673,0.684,0.693,0.728,0.749,0.76,0.791,0.793,0.81,0.813,0.826,0.83,0.831,0.832,0.832,0.833,0.833,0.833,0.834,0.834,0.835,0.835,0.835,0.836,0.841,0.847,0.848,0.85,0.851,0.852,0.854,0.855,0.856,0.858,0.858,0.859,0.859,0.86,0.86,0.861,0.866,0.867,0.868,0.87,0.871,0.872,0.873,0.88,0.882,0.882,0.883,0.884,0.885,0.887,0.887,0.896,0.9,0.903,0.905,0.908,0.912,0.913,0.917,0.921,0.928,0.929,0.933,0.936,0.945,0.945,0.951,0.952,0.953,0.954,0.955,0.956,0.96,0.964,0.966,0.968,0.97,0.974,0.976,0.978,0.979,0.982,0.985,0.987,0.99,0.992,0.996,0.996,0.997,0.997,0.998,0.998,0.998,0.999,1"><b></b><span><i></i></span></div>
+<div id="boot" data-load="0,0.001,0.001,0.019,0.019,0.111,0.128,0.14,0.154,0.197,0.24,0.26,0.283,0.304,0.442,0.442,0.461,0.49,0.502,0.503,0.598,0.608,0.618,0.628,0.644,0.653,0.658,0.666,0.673,0.684,0.693,0.728,0.749,0.759,0.791,0.793,0.81,0.813,0.826,0.83,0.831,0.832,0.832,0.833,0.833,0.833,0.834,0.834,0.835,0.835,0.835,0.836,0.841,0.847,0.848,0.85,0.851,0.852,0.854,0.855,0.856,0.858,0.858,0.859,0.859,0.86,0.86,0.861,0.866,0.867,0.868,0.87,0.871,0.872,0.873,0.88,0.882,0.882,0.883,0.884,0.885,0.887,0.887,0.896,0.9,0.903,0.905,0.908,0.912,0.913,0.917,0.921,0.928,0.929,0.933,0.936,0.945,0.945,0.951,0.952,0.953,0.954,0.955,0.956,0.96,0.964,0.966,0.968,0.97,0.974,0.976,0.978,0.979,0.982,0.985,0.987,0.99,0.992,0.996,0.996,0.997,0.997,0.998,0.998,0.998,0.999,1"><b></b><span><i></i></span></div>
 <div id="wrap">
   <canvas id="screen" width="1440" height="810" tabindex="0"></canvas>
   <div id="touch">
@@ -21560,7 +21560,7 @@ window.REBELL_TAMARIN = {
   }
 
   // ---------------------------------------------------------------- 絵: { だれ: { img, glow, f: { 番号: [x, y, 幅, 高さ, 基準 x, 基準 y] } } }（glow = 同じ並びの、ぼかした光）
-  var CAST = window.REBELL_CAST, art = {}, pics = null, todo = [], scr = null, sg, net = [], GP = 6, GAP = 14;
+  var CAST = window.REBELL_CAST, art = {}, pics = null, todo = [], scr = null, sg, net = [], SW = 1024, SH = 512, GP = 6, GAP = 14;
   function uses(w) {      // この劇で使うコマの番号（筋書きから）
     var o = {}; ACT.forEach(function (A) { if (A.w === w) A.P.forEach(function (p) { (p.f || (p.m === 'r' ? WHO[w].R : p.m === 'w' ? WHO[w].W : WHO[w].I)).forEach(function (n) { o[n] = 1; }); }); }); return Object.keys(o).map(Number);
   }
@@ -21589,18 +21589,22 @@ window.REBELL_TAMARIN = {
     l = mk(c.width, c.height); g = l.getContext('2d'); g.shadowColor = WHO[w].c; g.shadowBlur = GP; g.shadowOffsetX = c.width + 40; g.drawImage(c, -c.width - 40, 0); g.drawImage(c, -c.width - 40, 0); return { img: c, glow: l, f: f };
   }
   function m0(g) { var m = g.__m; g.setTransform(m.a, m.b, m.c, m.d, m.e, m.f); }
-  function sift(A, f, a) {      // 点々と欠けて消える・現れる（16 段）
-    var l = Math.max(0, Math.min(16, Math.round(a * 16))), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], p, q, i;
-    if (!scr) { scr = mk(352, 136); sg = scr.getContext('2d'); }
-    if (!net[l]) { p = mk(4, 4); q = p.getContext('2d'); for (i = 0; i < 16; i++) if (B[i] < l) q.fillRect(i % 4, i >> 2, 1, 1); net[l] = sg.createPattern(p, 'repeat'); }
-    sg.clearRect(0, 0, f[2] + 2, f[3] + 2); sg.globalCompositeOperation = 'source-over'; sg.drawImage(A.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); sg.globalCompositeOperation = 'destination-in'; sg.fillStyle = net[l]; sg.fillRect(0, 0, f[2] + 2, f[3] + 2); return scr;
+  function sieve(L) {      // 点々と欠けて消える・現れる人（16 段）を、下書きの 1 枚にまとめて並べる。一人ごとに下書きを使いまわすと、そのたびに描画が止まり、全員が光になって消える所で重くなる
+    var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], x = 0, y = 0, h = 0; if (!L.length) return;
+    if (!scr) { scr = mk(SW, SH); sg = scr.getContext('2d'); }
+    L.forEach(function (o) { var f = o.F; if (x + f[2] > SW) { x = 0; y += h; h = 0; } o.sx = x; o.sy = y; x += f[2] + 7 & ~3; h = Math.max(h, f[3] + 7 & ~3); });
+    sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, SW, y + h); L.forEach(function (o) { var f = o.F; sg.drawImage(o.S.img, f[0], f[1], f[2], f[3], o.sx, o.sy, f[2], f[3]); });
+    sg.globalCompositeOperation = 'destination-out'; L.forEach(function (o) {
+      var l = Math.max(0, Math.min(16, Math.round(o.e * 16))), p, q, i; if (!net[l]) { p = mk(4, 4); q = p.getContext('2d'); for (i = 0; i < 16; i++) if (B[i] >= l) q.fillRect(i % 4, i >> 2, 1, 1); net[l] = sg.createPattern(p, 'repeat'); }
+      sg.fillStyle = net[l]; sg.fillRect(o.sx, o.sy, o.F[2], o.F[3]);
+    });
   }
-  function put(g, w, n, x, y, d, a, k, ghost) {
+  function put(g, w, n, x, y, d, a, k, ghost, o) {      // o = 点々になっている人（下書きの中の場所）
     var A = art[w], f = A && A.f[n], p = GP; if (!f) { if (R.Play.miss) R.Play.miss(w, n); return; }
     m0(g); g.translate(x, y); g.scale(d * k, k);
     if (A.glow && !ghost) { g.globalAlpha = a; g.imageSmoothingEnabled = true; g.drawImage(A.glow, f[0] - p, f[1] - p, f[2] + 2 * p, f[3] + 2 * p, -f[4] - p, -f[5] - p, f[2] + 2 * p, f[3] + 2 * p); }
     g.imageSmoothingEnabled = false;
-    if (ghost || a >= 0.98) { g.globalAlpha = a; g.drawImage(A.img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); } else { g.globalAlpha = 1; g.drawImage(sift(A, f, a), 0, 0, f[2], f[3], -f[4], -f[5], f[2], f[3]); }
+    if (o) { g.globalAlpha = 1; g.drawImage(scr, o.sx, o.sy, f[2], f[3], -f[4], -f[5], f[2], f[3]); } else { g.globalAlpha = a; g.drawImage(A.img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); }
   }
 
   // ---------------------------------------------------------------- 光とほこり。どれも 2 px の四角（ドットの大きさ）で描く。L = 続く拍、x・y = 役者からのずれ（前へ・上へ）、q = 揺れ、f(g, u 過ぎた拍, e)
@@ -21672,17 +21676,23 @@ window.REBELL_TAMARIN = {
   // ---------------------------------------------------------------- 全員をならべる。snap = 写真の中（足もとの影と残像だけ、光やほこりは無し）
   function path(g, P) { m0(g); g.beginPath(); P.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); }
   function stage(g, s, snap) {
-    var i, A, q, j, e, z = 0, r;
-    for (i = 0; i < ACT.length; i++) {
+    var L = [], N = [], i, o, A, q, j, e, z = 0, r;
+    for (i = 0; i < ACT.length; i++) {      // いま舞台にいる人と、その様子
       A = ACT[i]; j = s; if (s < A.t || s >= A.e) { if (A.t < 0 && s - LEN >= A.t && s - LEN < A.e) j = s - LEN; else continue; }
-      if (z !== (A.behind ? 1 : A.lane ? 2 : 0)) { if (z) { g.restore(); } z = A.behind ? 1 : A.lane ? 2 : 0; if (z) { g.save(); g.__m = g.__n; path(g, z === 1 ? BEHIND : EDGE); } }
-      if (A.draw) { A.draw(g, j); continue; }
+      if (A.draw) { L.push({ A: A, j: j }); continue; }
       q = at(A, j); if (!q || q.a <= 0) continue; e = q.a * (A.lane ? mid((q.x - L0) / (L1 - L0)) : 1); if (e <= 0.02) continue;
-      if (A.w === 'dragon') { gloom(g, q, e, A.k); put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), -q.d, e, A.k); continue; }
+      o = { A: A, q: q, e: e, S: art[A.w] }; o.F = o.S && o.S.f[q.f]; L.push(o); if (o.F && e < 0.98) { o.dots = o; N.push(o); }
+    }
+    sieve(N);
+    for (i = 0; i < L.length; i++) {
+      o = L[i]; A = o.A; q = o.q; e = o.e;
+      if (z !== (A.behind ? 1 : A.lane ? 2 : 0)) { if (z) { g.restore(); } z = A.behind ? 1 : A.lane ? 2 : 0; if (z) { g.save(); g.__m = g.__n; path(g, z === 1 ? BEHIND : EDGE); } }
+      if (A.draw) { A.draw(g, o.j); continue; }
+      if (A.w === 'dragon') { gloom(g, q, e, A.k); put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), -q.d, e, A.k, false, o.dots); continue; }
       if (q.z < 60 && A.w !== 'beasts' && A.w !== 'drone') { m0(g); g.globalAlpha = 0.42 * e * (1 - q.z / 60); g.fillStyle = '#05020d'; r = A.w === 'guard' ? 74 : 34; dot(g, q.x - r, A.y - 2, r * 2, 6); dot(g, q.x - r + 8, A.y - 4, r * 2 - 16, 10); }
       if (q.run && !snap) for (j = 0; j < 3; j++) { r = q.run - q.run % 76 - j * 76; r = (q.run - r) / 76; if (r < 1.7 && q.run >= r * 76) { m0(g); g.fillStyle = '#b8a8d8'; g.globalAlpha = 0.5 * e * (1 - r / 1.7); disc(g, q.x - q.d * (18 + r * 70), A.y - 4 - r * 5, 5.4 - r * 2.4); } }      // 走る足もとの、小さなほこり
       if (q.g && !snap) for (j = 3; j > 0; j--) put(g, A.w, q.f, Math.round(q.x - q.v * 0.055 * j), Math.round(q.y), q.d, e * (0.42 - 0.11 * j), A.k, true);
-      put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), q.d, e, A.k);
+      put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), q.d, e, A.k, false, o.dots);
     }
     if (z) g.restore();
   }
