@@ -230,7 +230,7 @@
         if (sh && !R.Feel.hold(sh)) sh.update();      // hold = 当たった瞬間は、ほんの少し時を止める（57_feel.js）
         break;
       case 'logo':      // 起動時のロゴ。キーやクリックで飛ばせる
-        G.t++; G.stateT++;
+        G.t++; G.stateT++; R.splashSound(G.stateT);
         if ((I.any && G.stateT > 12) || G.stateT >= R.SPLASH_LEN) {
           G.titleFade = G.stateT >= R.SPLASH_LEN ? 40 : 16;
           G.state = 'title'; G.stateT = 0; R.bgm('title'); if (R.Title) R.Title.open();      // 登場の演出から（68_title.js）

@@ -273,6 +273,6 @@
     } else flat(g, t, o);
     strike(g, t, o); return true;
   }
-  R.Scene = { load: load, prepare: prepare, ready: function () { return !A || !!mode || (left === 0 && prepare(true)); }, draw: draw, release: release, force: false, state: function () { return { mode: mode, left: left, tier: tier, two: two, w: cv ? cv.width : 0 }; } };
+  R.Scene = { load: load, prepare: prepare, ready: function () { return !A || !!mode || (left === 0 && prepare(true)); }, draw: draw, release: release, force: false, drift: function (k) { return mode === 1 ? [view.x * DEEP[k][0], view.y * DEEP[k][0]] : [0, 0]; }, state: function () { return { mode: mode, left: left, tier: tier, two: two, w: cv ? cv.width : 0 }; } };
   if (document.readyState === 'complete') load(); else window.addEventListener('load', load);
 })();

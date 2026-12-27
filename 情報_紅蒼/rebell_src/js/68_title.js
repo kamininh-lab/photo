@@ -78,7 +78,10 @@
   // ---------------------------------------------------------------- 城壁の上の、ドット絵の二人
   //   塔のかげから走り出て、ゲームと同じ並びのコマで連続攻撃（ATK.g）→ 遠距離攻撃（ATK.s）→ となりの塔のかげへ走りぬける。二人は交互に出る。
   //   斬撃の光・紅の鎖鎌・蒼の飛ぶ刃は、この画面用に簡単に描く（当たり判定や音はない）。
-  var TH = { cycle: 440, k: 2.25, x0: 1372, x1: 1776, y: 981, v: 5.6, wall: [1402, 1741] }, moves = {}, PINK = '#ff4fb0', CYAN = '#37e6ff';      // k = シートの 1 ドット → 画面の何ドットか、wall = 二つの塔のあいだ
+  var TH = { cycle: 440, k: 2.25, x0: 1296, x1: 1852, y: 981, v: 5.6 }, moves = {}, PINK = '#ff4fb0', CYAN = '#37e6ff';      // k = シートの 1 ドット → 画面の何ドットか
+  // 二人が見える所 = 手前の二つの塔のあいだ。城の絵の形をなぞる（左 = 塔の壁と、水晶の灯。右 = 張り出した見張り台）。まっすぐな線で切ると、何も無い所で体が切れて見える
+  var GAP = [[1376, 700], [1376, 914], [1386, 920], [1400, 946], [1397, 965], [1417, 973], [1417, 1021], [1764, 1021], [1764, 967], [1749, 952], [1755, 936], [1747, 911], [1770, 861], [1776, 825], [1776, 700]];
+  function between(g) { g.beginPath(); GAP.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); }
   function seqFrame(seq, tt) { var e = seq[0], i; for (i = 0; i < seq.length; i++) if (seq[i][0] <= tt) e = seq[i]; return [e[1], e[2]]; }
   function movesOf(who) {      // [{ a: 技, t0: 始まる時刻 }]（走り終わってから）
     var T = R.ATK[who], L = [], t0 = 0; T.g.forEach(function (a) { L.push({ a: a, t0: t0 }); t0 += a.dur; }); t0 += 10; T.s.forEach(function (a) { L.push({ a: a, t0: t0 }); t0 += a.dur; }); return { list: L, end: t0 + 6 };
@@ -92,10 +95,10 @@
       for (i = 0; i < M.list.length; i++) { m = M.list[i]; if (tt >= m.t0 && tt < m.t0 + m.a.dur) fx = { a: m.a, at: tt - m.t0 }; }
       if (fx) { m = seqFrame(fx.a.seq, fx.at); f = R.frame(who, m[0], m[1]); } else f = R.frame(who, 'stance', R.STAND[who].stance.i);      // 技と技の間の構え
     } else f = R.frame(who, 'run', Math.floor(ph / (K ? 5 : 4)) % R.SPR[who].run.length);
-    g.save(); g.beginPath(); g.rect(TH.wall[0], y - 260, TH.wall[1] - TH.wall[0], 300); g.clip();      // 塔の後ろから出て、塔の後ろへ
+    g.save(); between(g);      // 塔の後ろから出て、塔の後ろへ
     var lg = g.createRadialGradient(x, y, 0, x, y, 80); lg.addColorStop(0, col); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34; g.fillStyle = lg; g.fillRect(x - 80, y - 26, 160, 40); g.restore();
     if (fx && fx.a.kusari) kusari(g, x, y, k, fx.a, fx.at);      // 鎖は、体の後ろから伸びる
-    g.save(); g.beginPath(); g.rect(TH.wall[0], y - 260, TH.wall[1] - TH.wall[0], 300); g.clip(); g.imageSmoothingEnabled = false; g.shadowColor = col; g.shadowBlur = 14; R.drawFrame(g, f, x, y, k, 1); g.restore();
+    g.save(); between(g); g.imageSmoothingEnabled = false; g.shadowColor = col; g.shadowBlur = 14; R.drawFrame(g, f, x, y, k, 1); g.restore();
     if (fx && !fx.a.shot && !fx.a.kusari) slash(g, x, y, k, fx.a, fx.at, K);
     if (tt >= 0) M.list.forEach(function (q) { if (q.a.shot && tt >= q.t0 && tt - q.t0 < q.a.dur + 40) shot(g, x, y, k, q.a, tt - q.t0); });      // 飛ぶ刃は、技が終わってからも飛び続ける
   }
@@ -182,7 +185,7 @@
     // 二人と、下の帯
     a = full ? clamp((c - MENU + 6) / 22, 0, 1) : 1;
     if (a > 0) {
-      if (R.Bar.low() < 850) { hero(g, 'kurenai', 1476, n - (full ? MENU + 12 : 20)); hero(g, 'aoi', 1500, n - (full ? MENU + 12 : 20) - TH.cycle / 2); }      // 横に持ったスマホでは、メニューが城壁まで届くので出さない
+      if (R.Bar.low() < 850) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); hero(g, 'kurenai', 1476, n - (full ? MENU + 12 : 20)); hero(g, 'aoi', 1500, n - (full ? MENU + 12 : 20) - TH.cycle / 2); g.restore(); }      // 横に持ったスマホでは、メニューが城壁まで届くので出さない
       g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 1894, 1006, 22, '#d8d0ff', 'right', R.UI.font, INK, 5); strip(g); g.globalAlpha = 1;
     }
     g.restore();

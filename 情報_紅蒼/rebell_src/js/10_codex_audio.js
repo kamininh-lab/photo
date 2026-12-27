@@ -1503,6 +1503,48 @@
         p(72, 36, 1.5, 0.28, 'sawtooth', 0, 600); n(1.3, 0.11, 300, 0, 'lowpass', 90); p(hz(51), hz(50), 1.7, 0.09, 'triangle', 0.1); break;
       case 'musubi':       // 月の緒を結ぶ・月がかえる（鈴の駆け上がり）
         run([74, 78, 81, 85, 86, 90], 0.06, 0.7, 'sine', 0.075); n(0.5, 0.04, 6400, 0.1); break;
+      // 起動のロゴ（鳴らす時刻は 60_hud.js の R.splashSound。2026-12-27）。すぐあとに続く題の曲（イ短調）へつながるように、音の高さはイ短調・ハ長調でそろえる
+      case 'logo_ryu':      // 玉の輪が描かれ、龍が浮かぶ: 低い持続音と、遠い鐘ふたつ。翼が空気をはらんで、ゆっくり持ち上がる
+        [33, 40, 45].forEach((m, i) => voice(fx, t, 2.7, { freq: hz(m), wave: i ? 'triangle' : 'sawtooth', vol: [0.055, 0.06, 0.04][i], attack: 0.6, hold: 0.6, cut: 380, cutTo: 900, detune: (i - 1) * 4 }));
+        bellAt(fx, t + 0.05, 69, 2.4, 0.05); bellAt(fx, t + 0.62, 76, 2.2, 0.036);
+        voice(fx, t + 0.2, 0.8, { noise: true, filter: 'bandpass', cut: 170, cutTo: 900, q: 0.9, vol: 0.1, attack: 0.24, hold: 0.86 }); break;
+      case 'logo_sui':      // 口に熱が集まる: 吸いこむ息と、のぼるうなり
+        voice(fx, t, 0.37, { noise: true, filter: 'bandpass', cut: 500, cutTo: 4600, q: 1.1, vol: 0.09, attack: 0.11, hold: 0.94 });
+        voice(fx, t, 0.37, { freq: 82, to: 330, wave: 'sawtooth', vol: 0.07, attack: 0.11, hold: 0.94, cut: 500, cutTo: 1900 }); break;
+      case 'logo_honoo':      // 翼を打ち下ろして、炎を吐く: 腹にひびく一撃と、ごうごうと続く炎（約 0.9 秒）
+        p(88, 30, 0.6, 0.23, 'triangle'); n(0.32, 0.12, 1100, 0, 'bandpass', 190);
+        voice(fx, t, 1.25, { noise: true, filter: 'lowpass', cut: 3200, cutTo: 420, vol: 0.13, attack: 0.03, hold: 0.62 });
+        p(58, 40, 1.05, 0.075, 'sawtooth', 0, 700);
+        for (let i = 0; i < 9; i++) n(0.13, 0.035 + 0.03 * Math.random(), 700 + 900 * Math.random(), 0.06 + i * 0.1, 'bandpass', 500); break;
+      case 'logo_koge':      // 字が焦げる: ぱちぱちと、はぜる火の粉
+        for (let i = 0; i < 16; i++) n(0.02 + 0.02 * Math.random(), (0.1 - i * 0.004) * (0.4 + 0.6 * Math.random()), 1800 + 4200 * Math.random(), (i + Math.random()) * 0.085, 'bandpass'); break;
+      case 'logo_habataki':      // 大きく、ゆったりした羽ばたき
+        voice(fx, t, 0.46, { noise: true, filter: 'bandpass', cut: 520, cutTo: 150, q: 0.8, vol: 0.15, attack: 0.12, hold: 0.4 }); p(74, 44, 0.32, 0.1, 'triangle', 0.08); break;
+      case 'logo_pinto':      // ピントを合わせる: レンズの小さなモーターが行って戻り、合うと「ピピッ」
+        voice(fx, t, 0.36, { freq: 640, to: 900, wave: 'sawtooth', vol: 0.014, attack: 0.04, hold: 0.85, cut: 2800 }); voice(fx, t + 0.38, 0.17, { freq: 860, to: 720, wave: 'sawtooth', vol: 0.012, attack: 0.03, hold: 0.8, cut: 2600 });
+        voice(fx, t, 0.55, { noise: true, filter: 'bandpass', cut: 3600, q: 2, vol: 0.016, attack: 0.05, hold: 0.9 });
+        [0.57, 0.655].forEach(d => p(1760, 1760, 0.05, 0.075, 'sine', d)); break;
+      case 'logo_shutter':      // シャッター: 幕が走る「カシャッ」と、光が満ちる鐘
+        n(0.016, 0.24, 2600); p(2300, 1600, 0.022, 0.07, 'square'); p(170, 72, 0.09, 0.2, 'triangle');
+        n(0.026, 0.2, 2000, 0.07); p(1800, 1200, 0.02, 0.055, 'square', 0.07); p(120, 62, 0.07, 0.1, 'triangle', 0.07);
+        bellAt(fx, t + 0.06, 81, 1.9, 0.042); bellAt(fx, t + 0.1, 88, 1.7, 0.03); n(0.5, 0.02, 7000, 0.05); break;
+      case 'logo_ashi': case 'logo_ashi2':      // 走ってくる足音（紅・蒼）: 軽い「とてて」
+        p(name === 'logo_ashi' ? 430 : 520, 250, 0.045, 0.045, 'triangle'); n(0.018, 0.026, 2600); break;
+      case 'logo_pop1': case 'logo_pop2': case 'logo_pop3': case 'logo_pop4': case 'logo_pop5': case 'logo_pop6': {      // KONOMI の 1 字がぽんっと生える: 出た順に、ド・レ・ミ・ソ・ラ・ド
+        const f = hz([72, 74, 76, 79, 81, 84][Number(name.slice(-1)) - 1]);
+        p(f * 0.55, f, 0.06, 0.05, 'triangle'); voice(fx, t + 0.012, 0.42, { freq: f, wave: 'sine', vol: 0.085, attack: 0.003, hold: 0.08 }); voice(fx, t + 0.012, 0.2, { freq: f * 4, wave: 'sine', vol: 0.016, attack: 0.002, hold: 0.05 }); break;
+      }
+      case 'logo_kirari':      // 二人がすれ違う: はじける光
+        run([84, 88, 91, 96, 100], 0.032, 0.4, 'triangle', 0.034); n(0.4, 0.02, 7000, 0.02); break;
+      case 'logo_pyon': case 'logo_pyon2':      // ぴょん（紅・蒼）
+        p(name === 'logo_pyon' ? 330 : 392, name === 'logo_pyon' ? 760 : 900, 0.17, 0.05, 'triangle'); break;
+      case 'logo_ton': case 'logo_ton2':      // 着地して、決めポーズ: 小さな「とん」と、明るい和音（紅がドミソ、蒼がミソドをかさねる）
+        p(170, 80, 0.09, 0.1, 'triangle'); (name === 'logo_ton' ? [72, 76, 79] : [76, 79, 84, 88]).forEach((m, i) => bellAt(fx, t + 0.01 + i * 0.028, m, 1.6, 0.021)); break;
+      case 'logo_ton3':      // 2 回目の、小さな着地
+        p(190, 95, 0.07, 0.09, 'triangle'); bellAt(fx, t + 0.01, 91, 0.9, 0.022); break;
+      case 'logo_tsugi':      // 題へ: 逆まわしのシンバルのように、だんだん満ちて、題の曲の頭で消える
+        [[0, 0.02], [0.3, 0.035], [0.55, 0.06], [0.72, 0.085]].forEach(q => voice(fx, t + q[0], 0.86 - q[0], { noise: true, filter: 'highpass', cut: 4200, cutTo: 1500, vol: q[1], attack: 0.2, hold: 0.97 }));
+        voice(fx, t, 0.86, { freq: hz(45), to: hz(57), wave: 'sawtooth', vol: 0.05, attack: 0.25, hold: 0.95, cut: 260, cutTo: 1800 }); break;
       case 'twister':      // 海の竜巻: うなる風と、巻き上がる水の音
         n(1.4, 0.16, 300, 0, 'bandpass', 1400); n(1.2, 0.08, 2400, 0.2, 'bandpass', 800); p(110, 140, 1.2, 0.05, 'sawtooth', 0, 600); break;
     }
@@ -1522,6 +1564,8 @@
     'flap', 'splash', 'thunder', 'spout', 'graze', 'zap', 'siren', 'crash', 'rumble', 'twister',
     'uta_don', 'uta_ka', 'uta_clap', 'uta_curse', 'uta_bind', 'uta_hyoshi', 'uta_yoin', 'uta_han', 'uta_ku', 'uta_fude', 'uta_chiru',
     'inori', 'ishi', 'kaeru', 'koku', 'shoku', 'musubi',
+    'logo_ryu', 'logo_sui', 'logo_honoo', 'logo_koge', 'logo_habataki', 'logo_pinto', 'logo_shutter', 'logo_ashi', 'logo_ashi2', 'logo_pop1', 'logo_pop2', 'logo_pop3', 'logo_pop4', 'logo_pop5', 'logo_pop6',
+    'logo_kirari', 'logo_pyon', 'logo_pyon2', 'logo_ton', 'logo_ton2', 'logo_ton3', 'logo_tsugi',
     'hoshi_rin1', 'hoshi_rin2', 'hoshi_rin3', 'hoshi_get', 'hoshi_kazasu', 'suna', 'fue', 'kago', 'otori'
   ]);
 

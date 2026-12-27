@@ -1163,6 +1163,23 @@
     else if (t >= SP.l2 && t < SP.l2 + SP.len2) logoPhoto(g, t - SP.l2, SP.len2);
     else if (t >= SP.l3 && t < SP.l3 + SP.len3) logoKonomi(g, t - SP.l3, SP.len3);
   };
+  // 起動のロゴの音。絵の動きの時刻（BR・WF・KN など）に合わせて鳴らす。音そのものは 10_codex_audio.js の logo_…（2026-12-27。それまでは、題の曲が始まるまで無音だった）
+  //   90_main.js が 1 コマごとに呼ぶ。t = ロゴが始まってからのコマ数
+  var cues = null;
+  function cueSheet() {
+    var o = {}, i, u, step = R.SPR.kurenai.run.length / ACT.kurenai.rate, L = landings(), W = wordLayout('KONOMI', KN.GAP);
+    function at(l, u, name) { var k = Math.round(l + u); (o[k] = o[k] || []).push(name); }
+    at(SP.l1, 2, 'logo_ryu'); at(SP.l1, BR.charge, 'logo_sui'); at(SP.l1, BR.fire, 'logo_honoo'); at(SP.l1, BURN.start, 'logo_koge'); at(SP.l1, (WF.flap + WF.back) / 2 + 2, 'logo_habataki');
+    at(SP.l2, 3, 'logo_pinto'); at(SP.l2, 46, 'logo_shutter');
+    for (i = 0, u = KN.T0 + 3; u < KN.T1; u += step, i++) { at(SP.l3, u, 'logo_ashi'); at(SP.l3, u + step / 2, 'logo_ashi2'); }
+    konomiPops(W).map(function (q) { return q.t; }).sort(function (a, b) { return a - b; }).forEach(function (q, n) { at(SP.l3, q + n % 2 * 2, 'logo_pop' + (n + 1)); });      // 左右でほぼ同時に出る 2 字は、少しずらす
+    at(SP.l3, KN.BURST, 'logo_kirari');
+    at(SP.l3, KN.T3, 'logo_pyon'); at(SP.l3, KN.T3 + ACT.aoi.wait, 'logo_pyon2'); at(SP.l3, L[0][0], 'logo_ton'); at(SP.l3, L[1][0], 'logo_ton2');
+    at(SP.l3, KN.H2, 'logo_pyon'); at(SP.l3, KN.H2 + ACT.aoi.wait, 'logo_pyon2'); at(SP.l3, L[2][0], 'logo_ton3'); at(SP.l3, L[3][0], 'logo_ton3');
+    at(SP.total, -52, 'logo_tsugi');
+    return o;
+  }
+  R.splashSound = function (t) { cues = cues || cueSheet(); (cues[t] || []).forEach(function (s) { R.snd(s); }); };
 
   // （題の画面は、2026-12-27 に 67_title_scene.js・68_title.js へ移して、作りなおした）
 
