@@ -199,7 +199,7 @@
 </style>
 </head>
 <body>
-<div id="boot" data-load="0,0.001,0.001,0.02,0.02,0.116,0.134,0.147,0.161,0.207,0.228,0.252,0.274,0.419,0.419,0.439,0.469,0.482,0.482,0.583,0.593,0.603,0.614,0.631,0.64,0.645,0.654,0.661,0.673,0.683,0.719,0.741,0.752,0.785,0.787,0.805,0.809,0.822,0.826,0.827,0.828,0.828,0.829,0.829,0.829,0.83,0.83,0.831,0.831,0.831,0.832,0.837,0.843,0.845,0.846,0.848,0.849,0.851,0.852,0.853,0.855,0.855,0.856,0.856,0.857,0.857,0.858,0.863,0.865,0.866,0.868,0.869,0.869,0.87,0.878,0.88,0.881,0.882,0.891,0.895,0.898,0.9,0.903,0.907,0.909,0.913,0.917,0.924,0.926,0.93,0.933,0.942,0.942,0.948,0.95,0.951,0.952,0.953,0.954,0.958,0.962,0.964,0.966,0.969,0.972,0.974,0.977,0.978,0.981,0.985,0.987,0.989,0.992,0.996,0.996,0.997,0.997,0.998,0.998,0.998,0.999,1"><b></b><span><i></i></span></div>
+<div id="boot" data-load="0,0.001,0.001,0.02,0.02,0.116,0.134,0.147,0.161,0.207,0.228,0.252,0.274,0.419,0.419,0.439,0.469,0.482,0.482,0.583,0.593,0.603,0.614,0.631,0.64,0.645,0.654,0.661,0.673,0.683,0.719,0.741,0.752,0.785,0.787,0.805,0.809,0.822,0.826,0.827,0.828,0.828,0.828,0.829,0.829,0.829,0.83,0.831,0.831,0.831,0.832,0.837,0.843,0.845,0.846,0.848,0.849,0.851,0.852,0.853,0.855,0.855,0.856,0.856,0.857,0.857,0.858,0.863,0.865,0.866,0.868,0.869,0.869,0.87,0.878,0.88,0.881,0.882,0.891,0.895,0.898,0.9,0.903,0.907,0.909,0.913,0.917,0.924,0.926,0.93,0.933,0.942,0.942,0.948,0.95,0.951,0.952,0.953,0.954,0.958,0.962,0.964,0.966,0.969,0.972,0.974,0.977,0.978,0.981,0.985,0.987,0.989,0.992,0.996,0.996,0.997,0.997,0.998,0.998,0.998,0.999,1"><b></b><span><i></i></span></div>
 <div id="wrap">
   <canvas id="screen" width="1440" height="810" tabindex="0"></canvas>
   <div id="touch">
@@ -15279,6 +15279,22 @@ window.REBELL_TAMARIN = {
   R.bendWings = bendWings; R.emblemHi = emblemHi; R.EMBLEM_K = EK;      // 題の画面の、紅い月の前の龍の影（67_title_scene.js）でも使う
   // 炎を浴びた「玉龍」の文字が焦げていく。BURN.start で炎が届き、BURN.full で焦げきる。焦げた文字には、くすぶる火の粉と煙が残る
   var BURN = { start: 70, full: 108 }, burnC = null;
+  // ぼけた像・にじむ光: 1/q に小さく写し、少しずつずらして重ねることを 4 回くりかえして、なめらかにぼかした小さな絵を返す（広げて描けば、ぼかしの広さは約 1.6 × q）。col = その色に塗る。
+  //   ctx.shadowBlur・ctx.filter で大きな絵をぼかすのは重く、ユーザーの PC では、起動のロゴが 60 コマに間に合っていなかった（filter は Safari に無い）。2026-12-27
+  var softT = null, SHIFT = [0.5, 1, 0.5, 0.5], SM = 5;      // SM = まわりのあき（にじみが、はしで切れないように。小さな絵の画素）
+  function soft(src, q, col, to) {
+    var w = Math.ceil(src.width / q) + SM * 2, h = Math.ceil(src.height / q) + SM * 2, A = to || R.mk(w, h), c = [], n, i, d, on, from; softT = softT || R.mk(8, 8);
+    if (A.width !== w || A.height !== h) { A.width = w; A.height = h; } if (softT.width < w || softT.height < h) { softT.width = Math.max(softT.width, w); softT.height = Math.max(softT.height, h); }
+    [A, softT].forEach(function (k, j) { c[j] = k.getContext('2d'); c[j].globalCompositeOperation = 'source-over'; c[j].globalAlpha = 1; c[j].imageSmoothingEnabled = true; c[j].imageSmoothingQuality = 'high'; });
+    c[0].clearRect(0, 0, w, h); c[0].drawImage(src, SM, SM, src.width / q, src.height / q); c[0].imageSmoothingQuality = 'low';
+    for (n = 0; n < 4; n++) {
+      on = c[1 - n % 2]; from = n % 2 ? softT : A; d = SHIFT[n]; on.globalCompositeOperation = 'source-over'; on.clearRect(0, 0, w, h); on.globalCompositeOperation = 'lighter'; on.globalAlpha = 0.25;
+      for (i = 0; i < 4; i++) on.drawImage(from, 0, 0, w, h, i & 1 ? d : -d, i & 2 ? d : -d, w, h);
+    }
+    if (col) { c[0].globalAlpha = 1; c[0].globalCompositeOperation = 'source-in'; c[0].fillStyle = col; c[0].fillRect(0, 0, w, h); } return A;
+  }
+  function putSoft(g, s, q, x, y) { g.imageSmoothingEnabled = true; g.drawImage(s, x - SM * q, y - SM * q, s.width * q, s.height * q); }      // x・y = もとの絵の左上
+  var glowB = null, glowA = null, glowD = null;
   function scorch(g, u, a, font) {
     var b = clamp((u - BURN.start) / (BURN.full - BURN.start), 0, 1);
     if (!burnC) burnC = R.mk(440, 110);
@@ -15305,7 +15321,7 @@ window.REBELL_TAMARIN = {
     g.drawImage(burnC, dx0, dy0);
     if (b > 0) {      // 焦げた文字のまわりの、くすぶる熱の光と、立ちのぼる煙
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * b * (0.4 + 0.15 * Math.sin(u * 0.31));
-      g.shadowColor = '#ff6a20'; g.shadowBlur = 24; g.drawImage(burnC, dx0, dy0); g.shadowBlur = 0;
+      g.drawImage(burnC, dx0, dy0); glowB = soft(burnC, 7.5, '#ff6a20', glowB); putSoft(g, glowB, 7.5, dx0, dy0);
       g.globalCompositeOperation = 'source-over';
       for (i = 0; i < 18; i++) {
         var per = 46 + Math.floor(fhash(i * 7) * 30), ph = ((u - BURN.start + fhash(i * 9) * per) % per) / per;
@@ -15344,7 +15360,7 @@ window.REBELL_TAMARIN = {
     var dx0 = 960 - mid, dy0 = 716 - by;
     g.save(); g.globalAlpha = a; g.drawImage(aburnC, dx0, dy0);
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.3 + 0.12 * Math.sin(u * 0.27));      // くすぶる熱の光
-    g.shadowColor = '#ff6a20'; g.shadowBlur = 26; g.drawImage(aburnC, dx0, dy0); g.shadowBlur = 0;
+    g.drawImage(aburnC, dx0, dy0); glowA = soft(aburnC, 8, '#ff6a20', glowA); putSoft(g, glowA, 8, dx0, dy0);
     g.globalCompositeOperation = 'source-over';
     for (i = 0; i < 26; i++) {      // 焦げた所から立ちのぼる煙
       var sx0 = (fhash(i * 5 + 3) - 0.5) * 2 * r; if (Math.abs(sx0) > 560) continue;
@@ -15379,10 +15395,10 @@ window.REBELL_TAMARIN = {
     e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, embC.width, embC.height); e.drawImage(dc, 0, 0);
     e.globalCompositeOperation = 'source-in'; e.fillStyle = eg; e.fillRect(0, 0, embC.width, embC.height);
     var s = 1.5 * pop, s1 = s / EK;      // s = もとのドット絵の 1 ドット、s1 = 3 倍に広げた絵の 1 画素
-    g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.shadowColor = JADE; g.shadowBlur = 34;
+    g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var ex0 = cx - embC.width / 2 * s1, ey0 = cy - embC.height * 0.46 * s1, wd = bendWings(embC, wingLift(u), EK);
+    glowD = soft(wd, 20, JADE, glowD); putSoft(g, glowD, 20 * s1, ex0, ey0 - WG.pad * s);      // まわりへにじむ翡翠の光
     g.drawImage(wd, ex0, ey0 - WG.pad * s, wd.width * s1, wd.height * s1);
-    g.shadowBlur = 0;
     // 文字: 1 文字ずつ浮かび上がる
     var burnR = u > ABURN.start ? 40 + 620 * R.ease(clamp((u - ABURN.start) / (ABURN.full - ABURN.start), 0, 1)) : -1;      // 焦げた範囲（scorchAlpha と同じ）
     spaced(g, 'GYOKURYU', 960, font, 22, function (ch, x, i) {
@@ -15430,6 +15446,7 @@ window.REBELL_TAMARIN = {
   }
 
   // ロゴ 2: PHOTO TEAM。ファインダーでピントを合わせ、シャッターを切ると、文字がはっきり写る
+  var focus = null, FQ = [1.9, 3.4, 6, 10.8];      // ピントの合っていない「PHOTO TEAM」。FQ = soft の q（合っていく順の逆）
   function logoPhoto(g, u, len) {
     var a = Math.min(1, u / 20) * Math.min(1, (len - u) / 26), SH = 46;      // SH = シャッターが切れる時刻
     if (a <= 0) return;
@@ -15449,11 +15466,12 @@ window.REBELL_TAMARIN = {
     g.globalAlpha = a; aperture(g, cx, cy, 122, open, u * 0.012, '#ffffff', '#000000');
     // 文字: 切る前はピントの合っていない像、切ったあとは、はっきりした文字
     if (!shot) {
-      var blur = (1 - k) * 14 + 3;
-      g.save(); if ('filter' in g) g.filter = 'blur(' + blur.toFixed(1) + 'px)';
-      g.globalAlpha = a * 0.5;
-      spaced(g, 'PHOTO TEAM', 960, font, 24, function (ch, x) { g.fillStyle = '#ffffff'; g.fillText(ch, x, 706); });
-      g.restore();
+      if (!focus) {      // ぼけぐあいを変えた 4 枚を、先に作っておき、となりどうしを混ぜて出す
+        var tc = R.mk(1200, 260), tg = tc.getContext('2d'); spaced(tg, 'PHOTO TEAM', 600, font, 24, function (ch, x) { tg.fillStyle = '#ffffff'; tg.fillText(ch, x, 166); });
+        focus = FQ.map(function (q) { return soft(tc, q); });
+      }
+      var fz = (1 - k) * (FQ.length - 1), fi = Math.min(FQ.length - 2, Math.floor(fz)), fk = fz - fi;
+      [[fi, 1 - fk], [fi + 1, fk]].forEach(function (m) { if (m[1] > 0.004) { g.globalAlpha = a * 0.5 * m[1]; putSoft(g, focus[m[0]], FQ[m[0]], 360, 540); } });
     } else {
       spaced(g, 'PHOTO TEAM', 960, font, 24, function (ch, x) {
         g.globalAlpha = a * 0.85; g.fillStyle = PINK; g.fillText(ch, x - 4, 709); g.fillStyle = CYAN; g.fillText(ch, x + 4, 703);
@@ -20859,7 +20877,7 @@ window.REBELL_TAMARIN = {
 //   止まった絵を、動きの地図（どこを、どちらへ、どれだけ動かすか）で少しずつずらして、髪と布がなびき、噴煙がわき、溶岩が流れるように見せる。
 //   WebGL の裏の画面に描いて、できた絵を、いつもの 2D の画面へ写す。WebGL が使えないとき・落ちたときは、重ねた絵を 1 枚に焼いて、そのまま出す（動くのは、龍の影と火の粉だけ）。
 //   R.Scene.load()          … 絵をほどく（裏で。パスワードの画面のあいだに終わる）
-//   R.Scene.prepare(all)    … GPU へ送る。1 回に 1 つずつ（起動のロゴのあいだに、毎コマ呼ぶ）。all = のこりを全部。返すのは、使えるようになったか
+//   R.Scene.prepare(all)    … GPU へ送る。1 回に 1 つずつ（起動のロゴのあいだに、少しずつ呼ぶ）。all = のこりを全部。返すのは、使えるようになったか
 //   R.Scene.draw(g, t, o)   … t = 時計（コマ）。o = { zoom: 引きの進み 0〜1, z: 引きの大きさ, beat: 拍の強さ 0〜1, star: いま光る魔法陣の星 0〜3, dark: 1 なら火の粉だけ, burn: 強い光 0〜1, still: ずらし（奥行き）を止めるか }
 //   R.Scene.release()       … GPU の物を手ばなす（題から離れたとき。つぎに要るときは、また prepare から）
 (function () {
@@ -20978,11 +20996,14 @@ window.REBELL_TAMARIN = {
   }
   // 龍の影: 起動のロゴと同じ龍（35_dragon.js の紋章）を、翼の上げ下げ 16 段ぶん並べた絵
   var LIFT = [-24, 36], DN = 16, flock = null;
-  function dragons() {
-    if (flock) return flock; var e = R.emblemHi && R.emblemHi(), k = R.EMBLEM_K, i; if (!e) return null;
-    var c = R.bendWings(e, 0, k), m = 60, w = Math.round(c.width / k) + m * 2, h = Math.round(c.height / k) + m * 2, a = R.mk(w * 4, h * 4), g = a.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    for (i = 0; i < DN; i++) { c = R.bendWings(e, LIFT[0] + (LIFT[1] - LIFT[0]) * i / (DN - 1), k); g.drawImage(c, (i % 4) * w + m, (i >> 2) * h + m, w - m * 2, h - m * 2); }      // m = まわりのあき（ふちの光が、四角く切れないように）
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c0414'; g.fillRect(0, 0, a.width, a.height); flock = { c: a, w: w, h: h }; return flock;
+  function dragons(upto) {      // upto = 何枚めまで描くか（無ければ全部）。起動のロゴのあいだに、1 枚ずつ作る
+    var e = R.emblemHi && R.emblemHi(), k = R.EMBLEM_K, m = 60, F = flock, c, a, i; if (!e) return null;      // m = まわりのあき（ふちの光が、四角く切れないように）
+    if (!F) { c = R.bendWings(e, 0, k); F = flock = { w: Math.round(c.width / k) + m * 2, h: Math.round(c.height / k) + m * 2, n: 0 }; F.c = R.mk(F.w * 4, F.h * 4); }
+    for (a = F.c.getContext('2d'); F.n < DN && !(F.n > upto); F.n++) {
+      i = F.n; c = R.bendWings(e, LIFT[0] + (LIFT[1] - LIFT[0]) * i / (DN - 1), k); a.imageSmoothingEnabled = true; a.imageSmoothingQuality = 'high'; a.drawImage(c, (i % 4) * F.w + m, (i >> 2) * F.h + m, F.w - m * 2, F.h - m * 2);
+      if (i === DN - 1) { a.globalCompositeOperation = 'source-in'; a.fillStyle = '#0c0414'; a.fillRect(0, 0, F.c.width, F.c.height); }
+    }
+    return F;
   }
   function begin() {      // 送る順。1 つずつ
     var L = [function () {
@@ -20997,6 +21018,7 @@ window.REBELL_TAMARIN = {
     }];
     COL.forEach(function (k) { L.push(function () { texture(k, pic[k], false, k === 'sky' || k === 'city'); }); });
     MAP.forEach(function (k) { L.push(function () { texture(k, pic[k], true, k === 'skyMap'); }); });
+    for (var i = 0; i < DN; i++) L.push(dragons.bind(null, i));
     L.push(function () { var d = dragons(); if (d) texture('dragon', d.c, false, true); });
     Object.keys(FS).concat('city', 'dust').forEach(function (k) { var f = function () { return linked(k); }; f.busy = function () { return par && !gl.getProgramParameter(pr[k].p, par.COMPLETION_STATUS_KHR); }; L.push(f); });
     return L;
@@ -21176,7 +21198,8 @@ window.REBELL_TAMARIN = {
   }
   function frame() {
     if (!R.Scene) return; var s = G.state;
-    if (s === 'title' || s === 'logo') { away = 0; if (s === 'logo' && G.stateT > 4) R.Scene.prepare(); } else if (++away === 150) R.Scene.release();
+    if (s === 'title' || s === 'logo') { away = 0; if (s === 'logo' && G.stateT > 4 && G.stateT % 6 === 0) R.Scene.prepare(); }      // 続けて送ると、起動のロゴが引っかかる（ユーザーの PC で測った。2026-12-27）
+    else if (++away === 150) R.Scene.release();
   }
 
   // ---------------------------------------------------------------- 登場: 二人の目もと

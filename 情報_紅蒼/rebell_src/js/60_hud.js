@@ -669,6 +669,22 @@
   R.bendWings = bendWings; R.emblemHi = emblemHi; R.EMBLEM_K = EK;      // 題の画面の、紅い月の前の龍の影（67_title_scene.js）でも使う
   // 炎を浴びた「玉龍」の文字が焦げていく。BURN.start で炎が届き、BURN.full で焦げきる。焦げた文字には、くすぶる火の粉と煙が残る
   var BURN = { start: 70, full: 108 }, burnC = null;
+  // ぼけた像・にじむ光: 1/q に小さく写し、少しずつずらして重ねることを 4 回くりかえして、なめらかにぼかした小さな絵を返す（広げて描けば、ぼかしの広さは約 1.6 × q）。col = その色に塗る。
+  //   ctx.shadowBlur・ctx.filter で大きな絵をぼかすのは重く、ユーザーの PC では、起動のロゴが 60 コマに間に合っていなかった（filter は Safari に無い）。2026-12-27
+  var softT = null, SHIFT = [0.5, 1, 0.5, 0.5], SM = 5;      // SM = まわりのあき（にじみが、はしで切れないように。小さな絵の画素）
+  function soft(src, q, col, to) {
+    var w = Math.ceil(src.width / q) + SM * 2, h = Math.ceil(src.height / q) + SM * 2, A = to || R.mk(w, h), c = [], n, i, d, on, from; softT = softT || R.mk(8, 8);
+    if (A.width !== w || A.height !== h) { A.width = w; A.height = h; } if (softT.width < w || softT.height < h) { softT.width = Math.max(softT.width, w); softT.height = Math.max(softT.height, h); }
+    [A, softT].forEach(function (k, j) { c[j] = k.getContext('2d'); c[j].globalCompositeOperation = 'source-over'; c[j].globalAlpha = 1; c[j].imageSmoothingEnabled = true; c[j].imageSmoothingQuality = 'high'; });
+    c[0].clearRect(0, 0, w, h); c[0].drawImage(src, SM, SM, src.width / q, src.height / q); c[0].imageSmoothingQuality = 'low';
+    for (n = 0; n < 4; n++) {
+      on = c[1 - n % 2]; from = n % 2 ? softT : A; d = SHIFT[n]; on.globalCompositeOperation = 'source-over'; on.clearRect(0, 0, w, h); on.globalCompositeOperation = 'lighter'; on.globalAlpha = 0.25;
+      for (i = 0; i < 4; i++) on.drawImage(from, 0, 0, w, h, i & 1 ? d : -d, i & 2 ? d : -d, w, h);
+    }
+    if (col) { c[0].globalAlpha = 1; c[0].globalCompositeOperation = 'source-in'; c[0].fillStyle = col; c[0].fillRect(0, 0, w, h); } return A;
+  }
+  function putSoft(g, s, q, x, y) { g.imageSmoothingEnabled = true; g.drawImage(s, x - SM * q, y - SM * q, s.width * q, s.height * q); }      // x・y = もとの絵の左上
+  var glowB = null, glowA = null, glowD = null;
   function scorch(g, u, a, font) {
     var b = clamp((u - BURN.start) / (BURN.full - BURN.start), 0, 1);
     if (!burnC) burnC = R.mk(440, 110);
@@ -695,7 +711,7 @@
     g.drawImage(burnC, dx0, dy0);
     if (b > 0) {      // 焦げた文字のまわりの、くすぶる熱の光と、立ちのぼる煙
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * b * (0.4 + 0.15 * Math.sin(u * 0.31));
-      g.shadowColor = '#ff6a20'; g.shadowBlur = 24; g.drawImage(burnC, dx0, dy0); g.shadowBlur = 0;
+      g.drawImage(burnC, dx0, dy0); glowB = soft(burnC, 7.5, '#ff6a20', glowB); putSoft(g, glowB, 7.5, dx0, dy0);
       g.globalCompositeOperation = 'source-over';
       for (i = 0; i < 18; i++) {
         var per = 46 + Math.floor(fhash(i * 7) * 30), ph = ((u - BURN.start + fhash(i * 9) * per) % per) / per;
@@ -734,7 +750,7 @@
     var dx0 = 960 - mid, dy0 = 716 - by;
     g.save(); g.globalAlpha = a; g.drawImage(aburnC, dx0, dy0);
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.3 + 0.12 * Math.sin(u * 0.27));      // くすぶる熱の光
-    g.shadowColor = '#ff6a20'; g.shadowBlur = 26; g.drawImage(aburnC, dx0, dy0); g.shadowBlur = 0;
+    g.drawImage(aburnC, dx0, dy0); glowA = soft(aburnC, 8, '#ff6a20', glowA); putSoft(g, glowA, 8, dx0, dy0);
     g.globalCompositeOperation = 'source-over';
     for (i = 0; i < 26; i++) {      // 焦げた所から立ちのぼる煙
       var sx0 = (fhash(i * 5 + 3) - 0.5) * 2 * r; if (Math.abs(sx0) > 560) continue;
@@ -769,10 +785,10 @@
     e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, embC.width, embC.height); e.drawImage(dc, 0, 0);
     e.globalCompositeOperation = 'source-in'; e.fillStyle = eg; e.fillRect(0, 0, embC.width, embC.height);
     var s = 1.5 * pop, s1 = s / EK;      // s = もとのドット絵の 1 ドット、s1 = 3 倍に広げた絵の 1 画素
-    g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.shadowColor = JADE; g.shadowBlur = 34;
+    g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var ex0 = cx - embC.width / 2 * s1, ey0 = cy - embC.height * 0.46 * s1, wd = bendWings(embC, wingLift(u), EK);
+    glowD = soft(wd, 20, JADE, glowD); putSoft(g, glowD, 20 * s1, ex0, ey0 - WG.pad * s);      // まわりへにじむ翡翠の光
     g.drawImage(wd, ex0, ey0 - WG.pad * s, wd.width * s1, wd.height * s1);
-    g.shadowBlur = 0;
     // 文字: 1 文字ずつ浮かび上がる
     var burnR = u > ABURN.start ? 40 + 620 * R.ease(clamp((u - ABURN.start) / (ABURN.full - ABURN.start), 0, 1)) : -1;      // 焦げた範囲（scorchAlpha と同じ）
     spaced(g, 'GYOKURYU', 960, font, 22, function (ch, x, i) {
@@ -820,6 +836,7 @@
   }
 
   // ロゴ 2: PHOTO TEAM。ファインダーでピントを合わせ、シャッターを切ると、文字がはっきり写る
+  var focus = null, FQ = [1.9, 3.4, 6, 10.8];      // ピントの合っていない「PHOTO TEAM」。FQ = soft の q（合っていく順の逆）
   function logoPhoto(g, u, len) {
     var a = Math.min(1, u / 20) * Math.min(1, (len - u) / 26), SH = 46;      // SH = シャッターが切れる時刻
     if (a <= 0) return;
@@ -839,11 +856,12 @@
     g.globalAlpha = a; aperture(g, cx, cy, 122, open, u * 0.012, '#ffffff', '#000000');
     // 文字: 切る前はピントの合っていない像、切ったあとは、はっきりした文字
     if (!shot) {
-      var blur = (1 - k) * 14 + 3;
-      g.save(); if ('filter' in g) g.filter = 'blur(' + blur.toFixed(1) + 'px)';
-      g.globalAlpha = a * 0.5;
-      spaced(g, 'PHOTO TEAM', 960, font, 24, function (ch, x) { g.fillStyle = '#ffffff'; g.fillText(ch, x, 706); });
-      g.restore();
+      if (!focus) {      // ぼけぐあいを変えた 4 枚を、先に作っておき、となりどうしを混ぜて出す
+        var tc = R.mk(1200, 260), tg = tc.getContext('2d'); spaced(tg, 'PHOTO TEAM', 600, font, 24, function (ch, x) { tg.fillStyle = '#ffffff'; tg.fillText(ch, x, 166); });
+        focus = FQ.map(function (q) { return soft(tc, q); });
+      }
+      var fz = (1 - k) * (FQ.length - 1), fi = Math.min(FQ.length - 2, Math.floor(fz)), fk = fz - fi;
+      [[fi, 1 - fk], [fi + 1, fk]].forEach(function (m) { if (m[1] > 0.004) { g.globalAlpha = a * 0.5 * m[1]; putSoft(g, focus[m[0]], FQ[m[0]], 360, 540); } });
     } else {
       spaced(g, 'PHOTO TEAM', 960, font, 24, function (ch, x) {
         g.globalAlpha = a * 0.85; g.fillStyle = PINK; g.fillText(ch, x - 4, 709); g.fillStyle = CYAN; g.fillText(ch, x + 4, 703);

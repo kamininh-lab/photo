@@ -3,7 +3,7 @@
 //   止まった絵を、動きの地図（どこを、どちらへ、どれだけ動かすか）で少しずつずらして、髪と布がなびき、噴煙がわき、溶岩が流れるように見せる。
 //   WebGL の裏の画面に描いて、できた絵を、いつもの 2D の画面へ写す。WebGL が使えないとき・落ちたときは、重ねた絵を 1 枚に焼いて、そのまま出す（動くのは、龍の影と火の粉だけ）。
 //   R.Scene.load()          … 絵をほどく（裏で。パスワードの画面のあいだに終わる）
-//   R.Scene.prepare(all)    … GPU へ送る。1 回に 1 つずつ（起動のロゴのあいだに、毎コマ呼ぶ）。all = のこりを全部。返すのは、使えるようになったか
+//   R.Scene.prepare(all)    … GPU へ送る。1 回に 1 つずつ（起動のロゴのあいだに、少しずつ呼ぶ）。all = のこりを全部。返すのは、使えるようになったか
 //   R.Scene.draw(g, t, o)   … t = 時計（コマ）。o = { zoom: 引きの進み 0〜1, z: 引きの大きさ, beat: 拍の強さ 0〜1, star: いま光る魔法陣の星 0〜3, dark: 1 なら火の粉だけ, burn: 強い光 0〜1, still: ずらし（奥行き）を止めるか }
 //   R.Scene.release()       … GPU の物を手ばなす（題から離れたとき。つぎに要るときは、また prepare から）
 (function () {
@@ -122,11 +122,14 @@
   }
   // 龍の影: 起動のロゴと同じ龍（35_dragon.js の紋章）を、翼の上げ下げ 16 段ぶん並べた絵
   var LIFT = [-24, 36], DN = 16, flock = null;
-  function dragons() {
-    if (flock) return flock; var e = R.emblemHi && R.emblemHi(), k = R.EMBLEM_K, i; if (!e) return null;
-    var c = R.bendWings(e, 0, k), m = 60, w = Math.round(c.width / k) + m * 2, h = Math.round(c.height / k) + m * 2, a = R.mk(w * 4, h * 4), g = a.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    for (i = 0; i < DN; i++) { c = R.bendWings(e, LIFT[0] + (LIFT[1] - LIFT[0]) * i / (DN - 1), k); g.drawImage(c, (i % 4) * w + m, (i >> 2) * h + m, w - m * 2, h - m * 2); }      // m = まわりのあき（ふちの光が、四角く切れないように）
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c0414'; g.fillRect(0, 0, a.width, a.height); flock = { c: a, w: w, h: h }; return flock;
+  function dragons(upto) {      // upto = 何枚めまで描くか（無ければ全部）。起動のロゴのあいだに、1 枚ずつ作る
+    var e = R.emblemHi && R.emblemHi(), k = R.EMBLEM_K, m = 60, F = flock, c, a, i; if (!e) return null;      // m = まわりのあき（ふちの光が、四角く切れないように）
+    if (!F) { c = R.bendWings(e, 0, k); F = flock = { w: Math.round(c.width / k) + m * 2, h: Math.round(c.height / k) + m * 2, n: 0 }; F.c = R.mk(F.w * 4, F.h * 4); }
+    for (a = F.c.getContext('2d'); F.n < DN && !(F.n > upto); F.n++) {
+      i = F.n; c = R.bendWings(e, LIFT[0] + (LIFT[1] - LIFT[0]) * i / (DN - 1), k); a.imageSmoothingEnabled = true; a.imageSmoothingQuality = 'high'; a.drawImage(c, (i % 4) * F.w + m, (i >> 2) * F.h + m, F.w - m * 2, F.h - m * 2);
+      if (i === DN - 1) { a.globalCompositeOperation = 'source-in'; a.fillStyle = '#0c0414'; a.fillRect(0, 0, F.c.width, F.c.height); }
+    }
+    return F;
   }
   function begin() {      // 送る順。1 つずつ
     var L = [function () {
@@ -141,6 +144,7 @@
     }];
     COL.forEach(function (k) { L.push(function () { texture(k, pic[k], false, k === 'sky' || k === 'city'); }); });
     MAP.forEach(function (k) { L.push(function () { texture(k, pic[k], true, k === 'skyMap'); }); });
+    for (var i = 0; i < DN; i++) L.push(dragons.bind(null, i));
     L.push(function () { var d = dragons(); if (d) texture('dragon', d.c, false, true); });
     Object.keys(FS).concat('city', 'dust').forEach(function (k) { var f = function () { return linked(k); }; f.busy = function () { return par && !gl.getProgramParameter(pr[k].p, par.COMPLETION_STATUS_KHR); }; L.push(f); });
     return L;

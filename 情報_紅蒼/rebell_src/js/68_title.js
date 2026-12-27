@@ -42,7 +42,8 @@
   }
   function frame() {
     if (!R.Scene) return; var s = G.state;
-    if (s === 'title' || s === 'logo') { away = 0; if (s === 'logo' && G.stateT > 4) R.Scene.prepare(); } else if (++away === 150) R.Scene.release();
+    if (s === 'title' || s === 'logo') { away = 0; if (s === 'logo' && G.stateT > 4 && G.stateT % 6 === 0) R.Scene.prepare(); }      // 続けて送ると、起動のロゴが引っかかる（ユーザーの PC で測った。2026-12-27）
+    else if (++away === 150) R.Scene.release();
   }
 
   // ---------------------------------------------------------------- 登場: 二人の目もと
