@@ -9,8 +9,8 @@
   var R = window.REBELL, PI = Math.PI, K = 2, LEN = 96, SHOT = 86, WIND = 92.4, MOON = 16;      // K = シートの 1 ドット → 画面の何ドットか。SHOT = 写真をとる拍、WIND = 月の龍がほえて風が来る拍、MOON = 劇の 0 拍のときの、月の影の拍
   // 立つ高さ: 0 城壁の上 / 1 そのすぐ手前 / 2 門の屋根 / 3 右の見張り台。数字が 100 より大きければ、その高さそのもの
   var FLOOR = [984, 1012, 721, 864], L0 = 996, L1 = 1050;
-  // 城壁の上で、見える所（右のはしは、手前へ張り出した見張り台の形）と、城壁より後ろにいる物（玉龍）が見える所
-  var EDGE = [[940, 480], [1776, 480], [1776, 825], [1770, 861], [1747, 911], [1755, 936], [1749, 952], [1764, 967], [1764, 1021], [940, 1021]];
+  // 城壁の上で、見える所（右のはしは、手前へ張り出した見張り台の形。SIDE = そのいちばん左）と、城壁より後ろにいる物（玉龍）が見える所
+  var EDGE = [[940, 480], [1776, 480], [1776, 825], [1770, 861], [1747, 911], [1755, 936], [1749, 952], [1764, 967], [1764, 1021], [940, 1021]], SIDE = 1747;
   var BEHIND = [[900, 480], [1776, 480], [1776, 976], [1420, 986], [1418, 966], [1346, 966], [1341, 974], [1056, 984], [1054, 978], [996, 978], [990, 1000], [900, 1000]];
   var calm = false;
   function mid(t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
@@ -125,7 +125,7 @@
   }
   function cue(A, p, t, c) {
     var F = FX[c[0]], n = p.f ? p.f.length : 1, at0 = t + Math.min(c[1], n) / n * p.n, q = at(A, Math.min(at0 + 0.001, A.e - 0.001)), k = A.k / K; if (!F) { if (window.console) console.warn('劇の合図が無い: ' + c[0]); return; }
-    var e = { t: at0, L: F.L, x: q.x + q.d * (c[2] === undefined ? F.x : +c[2]), y: q.y - (c[3] === undefined ? F.y * k : +c[3]), fy: A.y, d: q.d, c: WHO[A.w].c, r: rnd(at0 * 3.7 + q.x), f: F.f, A: A }; if (F.q) quakes.push([at0, F.q]); cues.push(e);
+    var e = { t: at0, L: F.L, x: q.x + q.d * (c[2] === undefined ? F.x : +c[2]), y: q.y - (c[3] === undefined ? F.y * k : +c[3]), fy: A.y, d: q.d, c: WHO[A.w].c, r: rnd(at0 * 3.7 + q.x), f: F.f, s: F.s, A: A, go: F.go }; if (F.q) quakes.push([at0, F.q]); cues.push(e);
   }
   // ある拍の、役者のようす → { f コマ, x, y, z 浮いた高さ, d 向き, a 濃さ, v 1 拍に進む幅 }
   function at(A, s) {
@@ -191,7 +191,7 @@
     if (o) { g.globalAlpha = 1; g.drawImage(scr, o.sx, o.sy, f[2], f[3], -f[4], -f[5], f[2], f[3]); } else { g.globalAlpha = a; g.drawImage(A.img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); }
   }
 
-  // ---------------------------------------------------------------- 光とほこり。どれも 2 px の四角（ドットの大きさ）で描く。L = 続く拍、x・y = 役者からのずれ（前へ・上へ）、q = 揺れ、f(g, u 過ぎた拍, e)
+  // ---------------------------------------------------------------- 光とほこり。どれも 2 px の四角（ドットの大きさ）で描く。L = 続く拍、x・y = 役者からのずれ（前へ・上へ）、s = 横への広がり、q = 揺れ、f(g, u 過ぎた拍, e)
   function dot(g, x, y, w, h) { g.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, w, h || w); }
   function disc(g, x, y, r) { r = Math.round(r); if (r < 1) return; if (r < 2) { dot(g, x - 1, y - 1, 2); return; } dot(g, x - r, y - r / 2, r * 2, Math.max(2, r)); dot(g, x - r / 2, y - r, Math.max(2, r), r * 2); }
   function burst(g, u, e, k) {      // 当たりの光: 八方の針と、飛びちる火花
@@ -201,7 +201,7 @@
       for (i = 0; i < 8; i++) { an = i * PI / 4 + (e.r - 0.5) * 0.7; v = (i % 2 ? 0.58 : 1) * 62 * k * (j ? 0.72 : 1); for (r = v * q * q * 0.9; r < v * (0.3 + 0.7 * out(q, 2)); r += 4) { s = (r < v * 0.45 ? 8 : 4) - (j ? 2 : 0) - (q > 0.6 ? 2 : 0); if (s > 0) dot(g, e.x + Math.cos(an) * r - s / 2, e.y + Math.sin(an) * r - s / 2, s); } }
       if (q < 0.45) disc(g, e.x, e.y, (j ? 12 : 18) * k * (1 - q));
     }
-    g.fillStyle = e.c; q = u / (0.8 * Math.sqrt(k)); if (q < 1) for (i = 0; i < 9 * k; i++) { if (i === 5) g.fillStyle = '#ffffff'; an = rnd(e.r * 50 + i) * PI * 2; v = (60 + 90 * rnd(e.r * 70 + i)) * k; s = q > 0.6 ? 2 : 4; dot(g, e.x + Math.cos(an) * v * out(q, 2), e.y + Math.sin(an) * v * out(q, 2) * 0.8 + 60 * q * q, s); }
+    g.fillStyle = e.c; g.globalAlpha = 1; q = u / (0.8 * Math.sqrt(k)); if (q < 1) for (i = 0; i < 9 * k; i++) { if (i === 5) g.fillStyle = '#ffffff'; an = rnd(e.r * 50 + i) * PI * 2; v = (60 + 90 * rnd(e.r * 70 + i)) * k; s = q > 0.6 ? 2 : 4; dot(g, e.x + Math.cos(an) * v * out(q, 2), e.y + Math.sin(an) * v * out(q, 2) * 0.8 + 60 * q * q, s); }
   }
   function glare(g, x, y, r, c, a) { if (a < 0.01) return; if (calm) a *= 0.5; var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + c + ',' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; }
   function hoop(g, q, x, y, rx, ry, c, n) { if (q <= 0 || q >= 1) return; var i, a, r = out(q, 2), s = q > 0.65 ? 2 : 4; g.globalAlpha = 1 - q * 0.6; g.fillStyle = c; n = n || 44; for (i = 0; i < n; i++) { a = i / n * PI * 2; dot(g, x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, s, s > 2 ? 4 : 2); } }
@@ -219,21 +219,21 @@
     '…': ['.......', '.......', '.......', '#..#..#', '.......', '.......', '.......'], '♥': ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']
   };
   var FX = {
-    h: { L: 0.9, x: 52, y: 62, f: function (g, u, e) { burst(g, u, e, 1); } },      // 当たり
-    H: { L: 1.3, x: 52, y: 62, q: 4, f: function (g, u, e) { burst(g, u, e, 1.8); hoop(g, u / 0.6, e.x, e.y, 120, 104, e.c, 40); } },      // 重い当たり
-    d: { L: 0.9, x: 0, y: 0, f: function (g, u, e) { dust(g, u, e, 1); } }, D: { L: 1.2, x: 0, y: 0, f: function (g, u, e) { dust(g, u, e, 2.2); } },      // 土ぼこり
-    g: { L: 0.8, x: 0, y: 2, f: function (g, u, e) { hoop(g, u / 0.8, e.x, e.fy, 130, 15, e.c); hoop(g, (u - 0.12) / 0.6, e.x, e.fy, 86, 10, '#ffffff', 30); } },      // 足もとに広がる輪
-    q: { L: 0.1, x: 0, y: 0, q: 7, f: function () { } },      // 揺れるだけ
-    c: { L: 2, x: 46, y: 74, q: 11, f: function (g, u, e) { var i, r, q, v; glare(g, e.x, e.y, 330, '255,110,220', 0.8 * Math.exp(-u * 2.8)); hoop(g, u / 0.7, e.x, e.y, 230, 150, '#ff6ac8', 66); hoop(g, (u - 0.1) / 0.7, e.x, e.y, 160, 104, '#b48aff', 50); hoop(g, (u - 0.05) / 0.9, e.x, e.fy, 290, 22, '#ffffff', 70); for (i = 0; i < 26; i++) { r = rnd(e.r * 60 + i); q = u / (0.5 + 0.5 * r); if (q >= 1) continue; v = (i % 2 ? 1 : -1) * (70 + 230 * rnd(i * 3.7 + e.r)) * out(q, 2.4); g.globalAlpha = 1; g.fillStyle = i % 3 ? (i % 2 ? '#c8a0ff' : '#ff8ad8') : '#ffffff'; dot(g, e.x + v - 8 * (1 - q), e.y + (r - 0.5) * 70 * out(q, 2) + 46 * q * q, Math.max(2, 18 * (1 - q)), q > 0.5 ? 2 : 4); } burst(g, u, e, 2.3); } },      // 正面からのぶつかりあい
-    x: { L: 1.6, x: 0, y: 70, q: 3, f: function (g, u, e) { [['#ff3a86', '#ffc0dc', -1], ['#2fb8ff', '#c8f2ff', 1]].forEach(function (c, i) { var v = u - i * 0.06, l, w, j, p; if (v <= 0) return; l = 190 * out(v / 0.16, 2); w = 9 * (1 - mid((v - 0.2) / 1.3)); for (j = -l; j <= l; j += 4) { p = Math.max(0, 1 - Math.abs(j) / 190) * w; if (p < 0.6) continue; g.globalAlpha = 1; g.fillStyle = c[0]; dot(g, e.x + j - 2, e.y + c[2] * j * 0.5 - p, 4, Math.max(2, Math.round(p) * 2)); if (p > 2.6) { g.fillStyle = v < 0.5 ? '#ffffff' : c[1]; dot(g, e.x + j - 2, e.y + c[2] * j * 0.5 - p * 0.4, 4, Math.max(2, Math.round(p * 0.8))); } } }); } },      // 紅と蒼の、交わる刃
-    b: { L: 2.4, x: 0, y: 70, q: 9, f: function (g, u, e) { var i, v, o; glare(g, e.x, e.y, 330, '255,150,60', 0.8 * Math.exp(-u * 3.2)); for (i = 0; i < 9; i++) { v = (u - 0.1 - i * 0.05) / 2; if (v <= 0 || v >= 1) continue; o = rnd(i * 3 + e.r); g.globalAlpha = 0.6 * (1 - v); g.fillStyle = i % 2 ? '#4a3a6a' : '#2a1c44'; disc(g, e.x + (o - 0.5) * 170 * out(v * 1.6, 2), e.y + 40 - 120 * o - 70 * v, (16 + 18 * o) * (1 - v * 0.5)); } for (i = 0; i < 5; i++) { v = u - i * 0.13; if (v < 0) continue; o = { x: e.x + (i ? (rnd(i * 9 + e.r) - 0.5) * 110 : 0), y: e.y + (i ? (rnd(i * 5 + e.r) - 0.5) * 110 : 0), c: i % 2 ? '#ff5a3c' : '#ffc83c', r: rnd(i + e.r) }; burst(g, v, o, i ? 1.1 : 2.4); } hoop(g, u / 0.7, e.x, e.y, 190, 150, '#ffd9a0', 60); dust(g, u * 0.6, e, 3.4); } },      // こわれる
-    p: { L: 2.6, x: 0, y: 70, f: function (g, u, e) { drift(g, u, e, 22, [e.c, '#ffd8ec', '#ff6aa8'], 2.6, 130, 40); } },      // 花びら
-    m: { L: 2, x: 0, y: 60, f: function (g, u, e) { drift(g, u, e, 14, [e.c, '#ffffff', e.c], 2, 20, 90); } },      // 消えるときの光のつぶ
-    w: { L: 1.1, x: 40, y: 20, f: function (g, u, e) { var i, r, q, n = 14; for (i = 0; i < n; i++) { r = rnd(e.r * 40 + i); q = u / (0.6 + 0.5 * r); if (q >= 1) continue; g.globalAlpha = 1; g.fillStyle = i % 3 ? '#4fd8ff' : '#e8fbff'; dot(g, e.x + (i / n - 0.5) * 150 * out(q, 1.6), e.y - (60 + 90 * r) * q * (1 - q) * 2.4 + 20 * q, q > 0.6 ? 2 : 4); } } },      // 水しぶき
-    a: { L: 1.8, x: 0, y: 50, f: function (g, u, e) { var i, r, q, x, y; for (i = 0; i < 9; i++) { r = rnd(e.r * 20 + i); q = (u - r * 0.7) / 1.1; if (q <= 0 || q >= 1) continue; x = e.x + (rnd(i * 2.3 + e.r) - 0.5) * 210; y = e.y + 30 - 100 * q; g.globalAlpha = Math.min(1, 3 * (1 - q)); g.fillStyle = i % 3 ? '#7dffc4' : '#ffffff'; dot(g, x - 1, y - 5, 2, 10); dot(g, x - 5, y - 1, 10, 2); } } },      // いやしの光
-    o: { L: 1.9, x: 0, y: 0, q: 10, f: function (g, u, e) { var j, i, r, a, q; glare(g, e.x - e.d * 40, e.y + 10, 170, '255,80,190', 0.4 * Math.min(1, u * 6) * (1 - mid((u - 1.3) / 0.6))); for (j = 0; j < 4; j++) { q = (u - j * 0.2) / 0.9; if (q <= 0 || q >= 1) continue; r = 30 + 250 * out(q, 1.6); g.globalAlpha = 0.9 * (1 - q); g.fillStyle = j % 2 ? '#ffffff' : '#ff7ae0'; for (i = -9; i <= 9; i++) { a = i * 0.085; dot(g, e.x + e.d * Math.cos(a) * r, e.y + Math.sin(a) * r - 10 * q, q > 0.6 ? 2 : 4, 6); } } } }      // ほえ声
+    h: { L: 0.9, x: 52, y: 62, s: 170, f: function (g, u, e) { burst(g, u, e, 1); } },      // 当たり
+    H: { L: 1.3, x: 52, y: 62, q: 4, s: 280, f: function (g, u, e) { burst(g, u, e, 1.8); hoop(g, u / 0.6, e.x, e.y, 120, 104, e.c, 40); } },      // 重い当たり
+    d: { L: 0.9, x: 0, y: 0, s: 90, f: function (g, u, e) { dust(g, u, e, 1); } }, D: { L: 1.2, x: 0, y: 0, s: 180, f: function (g, u, e) { dust(g, u, e, 2.2); } },      // 土ぼこり
+    g: { L: 0.8, x: 0, y: 2, s: 140, f: function (g, u, e) { hoop(g, u / 0.8, e.x, e.fy, 130, 15, e.c); hoop(g, (u - 0.12) / 0.6, e.x, e.fy, 86, 10, '#ffffff', 30); } },      // 足もとに広がる輪
+    q: { L: 0.1, x: 0, y: 0, q: 7, s: 0, f: function () { } },      // 揺れるだけ
+    c: { L: 2, x: 46, y: 74, q: 11, s: 360, f: function (g, u, e) { var i, r, q, v; glare(g, e.x, e.y, 330, '255,110,220', 0.8 * Math.exp(-u * 2.8)); hoop(g, u / 0.7, e.x, e.y, 230, 150, '#ff6ac8', 66); hoop(g, (u - 0.1) / 0.7, e.x, e.y, 160, 104, '#b48aff', 50); hoop(g, (u - 0.05) / 0.9, e.x, e.fy, 290, 22, '#ffffff', 70); for (i = 0; i < 26; i++) { r = rnd(e.r * 60 + i); q = u / (0.5 + 0.5 * r); if (q >= 1) continue; v = (i % 2 ? 1 : -1) * (70 + 230 * rnd(i * 3.7 + e.r)) * out(q, 2.4); g.globalAlpha = 1; g.fillStyle = i % 3 ? (i % 2 ? '#c8a0ff' : '#ff8ad8') : '#ffffff'; dot(g, e.x + v - 8 * (1 - q), e.y + (r - 0.5) * 70 * out(q, 2) + 46 * q * q, Math.max(2, 18 * (1 - q)), q > 0.5 ? 2 : 4); } burst(g, u, e, 2.3); } },      // 正面からのぶつかりあい
+    x: { L: 1.6, x: 0, y: 70, q: 3, s: 200, f: function (g, u, e) { [['#ff3a86', '#ffc0dc', -1], ['#2fb8ff', '#c8f2ff', 1]].forEach(function (c, i) { var v = u - i * 0.06, l, w, j, p; if (v <= 0) return; l = 190 * out(v / 0.16, 2); w = 9 * (1 - mid((v - 0.2) / 1.3)); for (j = -l; j <= l; j += 4) { p = Math.max(0, 1 - Math.abs(j) / 190) * w; if (p < 0.6) continue; g.globalAlpha = 1; g.fillStyle = c[0]; dot(g, e.x + j - 2, e.y + c[2] * j * 0.5 - p, 4, Math.max(2, Math.round(p) * 2)); if (p > 2.6) { g.fillStyle = v < 0.5 ? '#ffffff' : c[1]; dot(g, e.x + j - 2, e.y + c[2] * j * 0.5 - p * 0.4, 4, Math.max(2, Math.round(p * 0.8))); } } }); } },      // 紅と蒼の、交わる刃
+    b: { L: 2.4, x: 0, y: 70, q: 9, s: 370, f: function (g, u, e) { var i, v, o; glare(g, e.x, e.y, 330, '255,150,60', 0.8 * Math.exp(-u * 3.2)); for (i = 0; i < 9; i++) { v = (u - 0.1 - i * 0.05) / 2; if (v <= 0 || v >= 1) continue; o = rnd(i * 3 + e.r); g.globalAlpha = 0.6 * (1 - v); g.fillStyle = i % 2 ? '#4a3a6a' : '#2a1c44'; disc(g, e.x + (o - 0.5) * 170 * out(v * 1.6, 2), e.y + 40 - 120 * o - 70 * v, (16 + 18 * o) * (1 - v * 0.5)); } for (i = 0; i < 5; i++) { v = u - i * 0.13; if (v < 0) continue; o = { x: e.x + (i ? (rnd(i * 9 + e.r) - 0.5) * 110 : 0), y: e.y + (i ? (rnd(i * 5 + e.r) - 0.5) * 110 : 0), c: i % 2 ? '#ff5a3c' : '#ffc83c', r: rnd(i + e.r) }; burst(g, v, o, i ? 1.1 : 2.4); } hoop(g, u / 0.7, e.x, e.y, 190, 150, '#ffd9a0', 60); dust(g, u * 0.6, e, 3.4); } },      // こわれる
+    p: { L: 2.6, x: 0, y: 70, s: 260, f: function (g, u, e) { drift(g, u, e, 22, [e.c, '#ffd8ec', '#ff6aa8'], 2.6, 130, 40); } },      // 花びら
+    m: { L: 2, x: 0, y: 60, s: 100, f: function (g, u, e) { drift(g, u, e, 14, [e.c, '#ffffff', e.c], 2, 20, 90); } },      // 消えるときの光のつぶ
+    w: { L: 1.1, x: 40, y: 20, s: 90, f: function (g, u, e) { var i, r, q, n = 14; for (i = 0; i < n; i++) { r = rnd(e.r * 40 + i); q = u / (0.6 + 0.5 * r); if (q >= 1) continue; g.globalAlpha = 1; g.fillStyle = i % 3 ? '#4fd8ff' : '#e8fbff'; dot(g, e.x + (i / n - 0.5) * 150 * out(q, 1.6), e.y - (60 + 90 * r) * q * (1 - q) * 2.4 + 20 * q, q > 0.6 ? 2 : 4); } } },      // 水しぶき
+    a: { L: 1.8, x: 0, y: 50, s: 120, f: function (g, u, e) { var i, r, q, x, y; for (i = 0; i < 9; i++) { r = rnd(e.r * 20 + i); q = (u - r * 0.7) / 1.1; if (q <= 0 || q >= 1) continue; x = e.x + (rnd(i * 2.3 + e.r) - 0.5) * 210; y = e.y + 30 - 100 * q; g.globalAlpha = Math.min(1, 3 * (1 - q)); g.fillStyle = i % 3 ? '#7dffc4' : '#ffffff'; dot(g, x - 1, y - 5, 2, 10); dot(g, x - 5, y - 1, 10, 2); } } },      // いやしの光
+    o: { L: 1.9, x: 0, y: 0, q: 10, s: 300, f: function (g, u, e) { var j, i, r, a, q; glare(g, e.x - e.d * 40, e.y + 10, 170, '255,80,190', 0.4 * Math.min(1, u * 6) * (1 - mid((u - 1.3) / 0.6))); for (j = 0; j < 4; j++) { q = (u - j * 0.2) / 0.9; if (q <= 0 || q >= 1) continue; r = 30 + 250 * out(q, 1.6); g.globalAlpha = 0.9 * (1 - q); g.fillStyle = j % 2 ? '#ffffff' : '#ff7ae0'; for (i = -9; i <= 9; i++) { a = i * 0.085; dot(g, e.x + e.d * Math.cos(a) * r, e.y + Math.sin(a) * r - 10 * q, q > 0.6 ? 2 : 4, 6); } } } }      // ほえ声
   };
-  Object.keys(SIGN).forEach(function (c) { FX[c] = { L: 1.3, x: 0, y: 168, f: function (g, u, e) { sign(g, u, e, SIGN[c], c === '！' ? '#e0204a' : c === '♥' ? '#ff4f8a' : c === '♪' ? '#1c8ad8' : '#3a2a5c'); } }; });
+  Object.keys(SIGN).forEach(function (c) { FX[c] = { L: 1.3, x: 0, y: 168, s: 30, go: true, f: function (g, u, e) { sign(g, u, e, SIGN[c], c === '！' ? '#e0204a' : c === '♥' ? '#ff4f8a' : c === '♪' ? '#1c8ad8' : '#3a2a5c'); } }; });
 
   // ---------------------------------------------------------------- 舞台の道具: ひな壇と、三脚のカメラ
   var STEP = [922, 966], CAM = [1716, 986];
@@ -257,8 +257,16 @@
   }
   var SET = [{ y: 915, t: 79.3, e: 88.2, draw: stand, lane: true }, { y: 990, t: 81.5, e: 88.2, draw: tripod, lane: true }];
 
+  // ---------------------------------------------------------------- 切り抜き方 z: 0 切り抜かない / 1 城壁の後ろ / 2 城壁の上 / 3 城壁の上で、右のはしに届く物。
+  //   多角形で切り抜くと、その中に描く点の一つずつが重くなる（ユーザーの PC の Intel の GPU で、500 点が 10 ミリ秒。四角で切り抜けば、ほぼ 0）。だから、右のはしに届かない物は、ただの四角（2）で切り抜く
+  function cut(g, z0, z) {
+    if (z0 === z) return z; if (z0) g.restore(); if (!z) return z; g.save(); g.__m = g.__n; m0(g); g.beginPath();
+    if (z === 2) g.rect(EDGE[0][0], EDGE[0][1], EDGE[1][0] - EDGE[0][0], EDGE[9][1] - EDGE[0][1]); else (z === 1 ? BEHIND : EDGE).forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); return z;
+  }
+  function wide(o) {      // その人の絵が、右へどこまで届くか（光・影・足もとのほこり・残像もこみ）
+    var q = o.q, f = o.F, w = f ? (Math.max(f[4], f[2] - f[4]) + GP) * o.A.k : 0; return q.x + Math.max(w, q.run ? 146 : 76) + (q.g ? Math.abs(q.v) * 0.17 : 0);
+  }
   // ---------------------------------------------------------------- 全員をならべる。snap = 写真の中（足もとの影と残像だけ、光やほこりは無し）
-  function path(g, P) { m0(g); g.beginPath(); P.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); }
   function stage(g, s, snap) {
     var L = [], N = [], i, o, A, q, j, e, z = 0, r;
     for (i = 0; i < ACT.length; i++) {      // いま舞台にいる人と、その様子
@@ -270,7 +278,7 @@
     sieve(N);
     for (i = 0; i < L.length; i++) {
       o = L[i]; A = o.A; q = o.q; e = o.e;
-      if (z !== (A.behind ? 1 : A.lane ? 2 : 0)) { if (z) { g.restore(); } z = A.behind ? 1 : A.lane ? 2 : 0; if (z) { g.save(); g.__m = g.__n; path(g, z === 1 ? BEHIND : EDGE); } }
+      z = cut(g, z, A.behind ? 1 : !A.lane ? 0 : !A.draw && wide(o) > SIDE ? 3 : 2);
       if (A.draw) { A.draw(g, o.j); continue; }
       if (A.w === 'dragon') { gloom(g, q, e, A.k); put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), -q.d, e, A.k, false, o.dots); continue; }
       if (q.z < 60 && A.w !== 'beasts' && A.w !== 'drone') { m0(g); g.globalAlpha = 0.42 * e * (1 - q.z / 60); g.fillStyle = '#05020d'; r = A.w === 'guard' ? 74 : 34; dot(g, q.x - r, A.y - 2, r * 2, 6); dot(g, q.x - r + 8, A.y - 4, r * 2 - 16, 10); }
@@ -278,7 +286,7 @@
       if (q.g && !snap) for (j = 3; j > 0; j--) put(g, A.w, q.f, Math.round(q.x - q.v * 0.055 * j), Math.round(q.y), q.d, e * (0.42 - 0.11 * j), A.k, true);
       put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), q.d, e, A.k, false, o.dots);
     }
-    if (z) g.restore();
+    cut(g, z, 0);
   }
   function gloom(g, q, e, k) {      // 玉龍の後ろの、暗い気
     m0(g); var gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(10,0,26,.88)'); gr.addColorStop(0.55, 'rgba(18,0,40,.62)'); gr.addColorStop(1, 'rgba(18,0,40,0)'); g.globalAlpha = e; g.translate(q.x - q.d * -40 * k / 3, q.y - 52 * k); g.scale(150 * k, 74 * k); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2);
@@ -310,12 +318,15 @@
   }
 
   function draw(g, s) {
-    var i, e, u, y = 0, z = -1; if (!CAST) return; if (s >= LEN) s %= LEN; g.save(); g.__m = g.getTransform();      // はじめの一まわりだけは、負の拍から（走りこんでくる所だけが出る）
+    var i, e, u, y = 0, z = 0; if (!CAST) return; if (s >= LEN) s %= LEN; g.save(); g.__m = g.getTransform();      // はじめの一まわりだけは、負の拍から（走りこんでくる所だけが出る）
     if (!calm) for (i = 0; i < quakes.length; i++) { u = s - quakes[i][0]; if (u >= 0 && u < 1.4) y += quakes[i][1] * Math.exp(-u * 4) * Math.sin(u * 46); }
     if (y) { g.translate(0, Math.round(y)); g.__m = g.getTransform(); } g.__n = g.__m;
     stage(g, s, false);
-    for (i = 0; i < cues.length; i++) { e = cues[i]; u = s - e.t; if (e.t < 0 && u > LEN / 2) u -= LEN; if (u < 0 || u >= e.L) continue; m0(g); if (z !== (e.fy > 890 ? 1 : 0)) { if (z === 1) g.restore(); z = e.fy > 890 ? 1 : 0; if (z) { g.save(); g.__m = g.__n; path(g, EDGE); } } e.f(g, u, e); }
-    if (z === 1) g.restore(); g.__m = g.__n; flash(g, s); photo(g, s); g.restore(); g.globalAlpha = 1;
+    for (i = 0; i < cues.length; i++) {
+      e = cues[i]; u = s - e.t; if (e.t < 0 && u > LEN / 2) u -= LEN; if (u < 0 || u >= e.L) continue;
+      z = cut(g, z, e.fy <= 890 ? 0 : (e.go ? (at(e.A, Math.min(s, e.A.e - 0.001)) || e).x : e.x) + e.s > SIDE ? 3 : 2); m0(g); e.f(g, u, e);
+    }
+    cut(g, z, 0); g.__m = g.__n; flash(g, s); photo(g, s); g.restore(); g.globalAlpha = 1;
   }
   ACT = build(ACT.filter(function (q) { return LATER.indexOf(q[0]) < 0; }));
   R.Play = { LEN: LEN, SHOT: SHOT, MOON: MOON, draw: draw, load: load, free: free, calm: function (v) { calm = v; }, WHO: WHO, uses: uses, at: at, all: function () { return ACT; }, cues: function () { return cues; }, art: function (a) { if (a) art = a; return art; } };      // calm より後ろは確認用
