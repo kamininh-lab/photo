@@ -136,7 +136,7 @@
   };
   var ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'shot', 'special', 'dash', 'switch', 'cross', 'potion', 'crystal', 'pause', 'ok', 'mute', 'bloom'];
   var I = R.input = { down: {}, hit: {}, any: false, pad: false, touchOn: false };
-  var kdown = {}, latch = {}, touch = {}, sim = {}, padPrev = {}, anyLatch = false;
+  var kdown = {}, latch = {}, touch = {}, sim = {}, padPrev = {}, anyLatch = false, tapLatch = false;
   ACTIONS.forEach(function (a) { I.down[a] = false; I.hit[a] = false; });
   function typing(e) { var t = e.target; return !!(t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')); }      // 文字を打つ欄（協力プレイのコード）では、ゲームの操作にしない
   R.typing = typing;
@@ -154,7 +154,7 @@
   window.addEventListener('pointerdown', function (e) {
     anyLatch = true;
     if (e.pointerType === 'touch') showTouch(true);
-    if (e.target && e.target.id === 'screen') latch.ok = true;      // 画面タップ/クリックでもメニューを進められる
+    if (e.target && e.target.id === 'screen') latch.ok = tapLatch = true;      // 画面タップ/クリックでもメニューを進められる
     if (R.onGesture) R.onGesture();
   });
   // スマホ・タブレット（マウスが無く、指だけの端末）では、はじめから指の画面にする（題の画面に、キーボードの案内を出さないように。2026-12-22）
@@ -181,7 +181,7 @@
   I.poll = function () {
     var pad = readPad(), k = {};
     for (var code in kdown) if (kdown[code]) k[KEYMAP[code]] = true;
-    I.any = anyLatch; anyLatch = false; I.pad = false;
+    I.any = anyLatch; anyLatch = false; I.pad = false; I.tapped = tapLatch; tapLatch = false;      // tapped = この ok は、画面をさわった・クリックした物（題のメニュー。90_main.js）
     for (var i = 0; i < ACTIONS.length; i++) {
       var a = ACTIONS[i], p = !!pad[a];
       if (p) { I.pad = true; I.usePad = true; if (I.touchOn) showTouch(false); }      // パッドを使いはじめたら、タッチのボタンはしまう（キーボードと同じ。2026-12-07）

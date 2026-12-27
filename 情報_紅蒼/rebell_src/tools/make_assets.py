@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""フォルダにある絵（ポスター・原画・表情一覧・スプライトシート）から、ゲームに埋め込む素材を切り出して
+"""フォルダにある絵（原画・表情一覧・スプライトシート）から、ゲームに埋め込む素材を切り出して
 js/05_assets.js（配布用）と assets_dev.js（アプリ内プレビュー用の軽い版）を作る。
 使い方:  python rebell_src/tools/make_assets.py
 """
@@ -11,7 +11,6 @@ import art_find
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
 SRC = {
     'original': '紅と蒼_原画.jpg',      # このみさんの原画
-    'poster': 'ポスター_ネオンの街.png',      # ポスター
     'faces': '紅と蒼_表情_ダメージと怒りと喜び.png',      # 顔グラフィック（ダメージ・怒り・喜び）
     'sheet_k': '紅_ドット絵_前のシート.png',       # 左上の大きな顔を「通常」の顔に使う
     'sheet_a': '蒼_ドット絵_前のシート.png',
@@ -88,11 +87,9 @@ def main():
         alpha = np.clip((a.max(axis=-1) - 105) * 255 // 50, 0, 255).astype(np.uint8)
         im = Image.fromarray(np.dstack([a.astype(np.uint8), alpha]), 'RGBA')
         out[k] = uri(im, 'WEBP', lossless=True, quality=100, method=6); dev[k] = uri(im, 'WEBP', quality=60, alpha_quality=80, method=6)
-    poster, orig = imgs['poster'], imgs['original']
+    orig = imgs['original']      # ポスターは、前の題の画面だけで使っていた（2026-12-27 から、題の絵は make_title.py）
     w, h = orig.size
-    out['poster'] = uri(poster.resize((800, 1200), Image.LANCZOS), 'JPEG', quality=86)
     out['original'] = uri(orig.resize((760, round(760 * h / w)), Image.LANCZOS), 'JPEG', quality=86)
-    dev['poster'] = uri(poster.resize((200, 300), Image.LANCZOS), 'WEBP', quality=40)
     dev['original'] = uri(orig.resize((190, round(190 * h / w)), Image.LANCZOS), 'WEBP', quality=40)
     write(os.path.join(HERE, 'js', '05_assets.js'), out, meta, 1)
     write(os.path.join(HERE, 'dev', 'assets_dev.js'), dev, meta, 0.5)

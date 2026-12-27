@@ -211,7 +211,7 @@
   R.pauseMenuState = function () { return { on: pm.on, sel: pm.sel }; };      // 確認用
   R.toTitle = toTitle;      // 外伝「このみ姫の脱出」のポーズ画面の「タイトルに戻る」から（79_hime_escape.js）
 
-  function update() { advance(); R.Feel.frame(); }
+  function update() { advance(); R.Feel.frame(); if (R.Title) R.Title.frame(); }
   function advance() {
     I.poll();
     if (pauseMenu()) return;
@@ -233,14 +233,18 @@
         G.t++; G.stateT++;
         if ((I.any && G.stateT > 12) || G.stateT >= R.SPLASH_LEN) {
           G.titleFade = G.stateT >= R.SPLASH_LEN ? 40 : 16;
-          G.state = 'title'; G.stateT = 0; R.bgm('title');
+          G.state = 'title'; G.stateT = 0; R.bgm('title'); if (R.Title) R.Title.open();      // 登場の演出から（68_title.js）
         }
         break;
       case 'title':
         G.t++; if (G.titleFade > 0) G.titleFade--;
+        if (R.Title && R.Title.tick()) break;      // 登場の途中（何か押せば、終わりまで進む）
         if (I.hit.cross && R.PV) { R.onGesture(); R.PV.open(); break; }      // V（F）で PV を見る（63_pv.js）
         if (R.Save && R.Save.isOpen()) break;      // つづきコードの入力中（64_save.js）
-        if (ok && R.Save && R.Save.has()) { R.Save.cont(); break; }      // セーブがあれば、Enter で続きから（はじめからは、ボタン）
+        if (G.titleFade > 8) break;      // 暗い画面から現れるあいだ（メニューが出るまで）は、始めない。PV を閉じるときの二度押しで、ゲームが始まってしまわないように
+        if (I.hit.up || I.hit.down || I.hit.potion || I.hit.crystal) R.Bar.move(I.hit.up || I.hit.potion ? -1 : 1);      // メニュー（57_title_bar.js）を選ぶ。パッドの十字 ↑ ↓ は、回復薬・クリスタルとして届く
+        if (ok && R.Bar.go(I.tapped)) break;      // 選んでいる行へ。絵をさわった・クリックしたときは、いちばん上の行（つづきから・はじめる）
+        if (ok && R.Save && R.Save.has()) { R.Save.cont(); break; }      // メニューが出ていないとき（LAN の子など）: セーブがあれば続きから、無ければ、はじめから
         if (ok) { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; }
         break;
       case 'intro':

@@ -32,7 +32,9 @@
   function pix(g, img, x, y, w, h) { g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h); }
   R.UI = { T: T, panel: panel, cham: cham, font: UI, MIN: MIN, SERIF: SERIF };      // 会話シーン（65_talk.js）でも使う部品
 
+  // 題字（計器の右下・章の終わり）。絵の題字は 03_logo.js。絵が無いとき（dev.html・月の基地のページ）は、字だけで描く
   function logo(g, cx, y, s) {
+    if (R.Logo && R.Logo.draw(g, cx, y, s)) return;
     g.save(); g.translate(cx, y); g.scale(s, s);
     g.font = 'italic 104px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = 'rgba(18,10,48,.9)'; g.strokeText('REBELL', 0, 0);
@@ -635,19 +637,36 @@
     if (u < WF.end) return -WDN * (1 - e((u - WF.back) / (WF.end - WF.back)));                  // 元の形へ
     return 0;
   }
-  function wings(src, u) { return bendWings(src, wingLift(u)); }
-  function bendWings(src, lift) {
-    var P = WG.pad, W = src.width, H = src.height, x, t, dy;
+  //   k = src が、もとのドット絵の何倍か（emblemHi は 3 倍。動きも、そのぶん細かくなる）
+  function bendWings(src, lift, k) {
+    k = k || 1; var P = WG.pad * k, cut = WG.cut * k, st = Math.max(2, k), W = src.width, H = src.height, x, t, dy;
     if (!wingC || wingC.width !== W) wingC = R.mk(W, H + P * 2);
     var c = wingC.getContext('2d'); c.clearRect(0, 0, W, H + P * 2);
-    c.drawImage(src, 0, WG.cut, W, H - WG.cut, 0, WG.cut + P, W, H - WG.cut);      // 脚と尾はそのまま
-    for (x = 0; x < W; x += 2) {
-      t = clamp((Math.abs(x + 1 - WG.xc) - WG.body) / WG.len, 0, 1);
-      dy = Math.round(-lift * Math.pow(t, 1.4));
-      c.drawImage(src, x, 0, 2, WG.cut, x, P + dy, 2, WG.cut - dy);      // 上端だけを動かし、付け根（下端）は脚につないだまま伸び縮みさせる
+    c.drawImage(src, 0, cut, W, H - cut, 0, cut + P, W, H - cut);      // 脚と尾はそのまま
+    for (x = 0; x < W; x += st) {
+      t = clamp((Math.abs((x + st / 2) / k - WG.xc) - WG.body) / WG.len, 0, 1);
+      dy = Math.round(-lift * k * Math.pow(t, 1.4));
+      c.drawImage(src, x, 0, st, cut, x, P + dy, st, cut - dy);      // 上端だけを動かし、付け根（下端）は脚につないだまま伸び縮みさせる
     }
     return wingC;
   }
+  // 龍の紋章を 3 倍に広げて、ドットの角をなめらかな線にした物（広げてぼかし、まん中の濃さで切りなおす）。1 回だけ作る
+  var embHi = null, EK = 3;
+  function emblemHi() {
+    if (embHi) return embHi;
+    var src = R.Dragon && R.Dragon.emblem(); if (!src || src.width <= 8) return null;
+    var w = src.width * EK, h = src.height * EK, c = R.mk(w, h), q = c.getContext('2d'), r = 2, n = r * 2 + 1, i, x, y, s, pass;
+    q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(src, 0, 0, w, h);
+    var d = q.getImageData(0, 0, w, h), p = d.data, a = new Float32Array(w * h), t = new Float32Array(w * h);
+    for (i = 0; i < a.length; i++) a[i] = p[i * 4 + 3];
+    for (pass = 0; pass < 2; pass++) {      // 横・縦の箱ぼかしを 2 回。絵の外は、すき通っているものとして数える
+      for (y = 0; y < h; y++) for (s = a[y * w] + a[y * w + 1], x = 0; x < w; x++) { s += (x + r < w ? a[y * w + x + r] : 0) - (x > r ? a[y * w + x - r - 1] : 0); t[y * w + x] = s / n; }
+      for (x = 0; x < w; x++) for (s = t[x] + t[x + w], y = 0; y < h; y++) { s += (y + r < h ? t[(y + r) * w + x] : 0) - (y > r ? t[(y - r - 1) * w + x] : 0); a[y * w + x] = s / n; }
+    }
+    for (i = 0; i < a.length; i++) { p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = 255; p[i * 4 + 3] = clamp((a[i] - 112) * 5 + 128, 0, 255); }
+    q.putImageData(d, 0, 0); embHi = c; return c;
+  }
+  R.bendWings = bendWings; R.emblemHi = emblemHi; R.EMBLEM_K = EK;      // 題の画面の、紅い月の前の龍の影（67_title_scene.js）でも使う
   // 炎を浴びた「玉龍」の文字が焦げていく。BURN.start で炎が届き、BURN.full で焦げきる。焦げた文字には、くすぶる火の粉と煙が残る
   var BURN = { start: 70, full: 108 }, burnC = null;
   function scorch(g, u, a, font) {
@@ -732,7 +751,7 @@
   function logoGyokuryu(g, u, len) {
     var a = Math.min(1, u / 30) * Math.min(1, (len - u) / 26);
     if (a <= 0) return;
-    var cx = 960, cy = 372, pop = 1 + 0.05 * (1 - R.ease(Math.min(1, u / 44))), font = 'bold 112px ' + SERIF;
+    var cx = 960, cy = 372, pop = 1 + 0.05 * (1 - R.ease(Math.min(1, u / 44))), font = '600 112px "REBELL Mincho",' + SERIF;
     g.save();
     var shk = breathShake(u); if (shk) g.translate((fhash(u * 2) - 0.5) * 2 * shk, (fhash(u * 2 + 1) - 0.5) * 2 * shk);      // 炎を吐くと、画面が揺れる
     // 玉
@@ -743,16 +762,16 @@
     g.arc(cx, cy, 196 * pop, -PI / 2, -PI / 2 + PI * 2 * R.ease(Math.min(1, u / 46))); g.stroke();      // 輪を一筆で描く
     g.globalAlpha = a * 0.45; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 214 * pop, 0, PI * 2); g.stroke();
     // 龍（ボスのドット絵のうち、翼を広げた正面の姿を単色の影にして、紋章として使う）
-    var dc = R.Dragon.emblem();
-    if (!embC) embC = R.mk(dc.width, dc.height);
+    var dc = emblemHi() || R.Dragon.emblem();
+    if (!embC || embC.width !== dc.width) embC = R.mk(dc.width, dc.height);
     var e = embC.getContext('2d'), eg = e.createLinearGradient(0, 0, 0, embC.height);
     eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.55, JADE_L); eg.addColorStop(1, JADE);
     e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, embC.width, embC.height); e.drawImage(dc, 0, 0);
     e.globalCompositeOperation = 'source-in'; e.fillStyle = eg; e.fillRect(0, 0, embC.width, embC.height);
-    var s = 1.5 * pop;
-    g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = false; g.shadowColor = JADE; g.shadowBlur = 34;
-    var ex0 = cx - embC.width / 2 * s, ey0 = cy - embC.height * 0.46 * s, wd = wings(embC, u);
-    g.drawImage(wd, ex0, ey0 - WG.pad * s, wd.width * s, wd.height * s);
+    var s = 1.5 * pop, s1 = s / EK;      // s = もとのドット絵の 1 ドット、s1 = 3 倍に広げた絵の 1 画素
+    g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.shadowColor = JADE; g.shadowBlur = 34;
+    var ex0 = cx - embC.width / 2 * s1, ey0 = cy - embC.height * 0.46 * s1, wd = bendWings(embC, wingLift(u), EK);
+    g.drawImage(wd, ex0, ey0 - WG.pad * s, wd.width * s1, wd.height * s1);
     g.shadowBlur = 0;
     // 文字: 1 文字ずつ浮かび上がる
     var burnR = u > ABURN.start ? 40 + 620 * R.ease(clamp((u - ABURN.start) / (ABURN.full - ABURN.start), 0, 1)) : -1;      // 焦げた範囲（scorchAlpha と同じ）
@@ -775,7 +794,7 @@
     var lw = 660 * R.ease(Math.min(1, u / 36));
     g.globalAlpha = a; g.fillStyle = JADE; g.fillRect(960 - lw / 2, 754, lw, 3);
     g.save(); g.translate(960, 755.5); g.rotate(PI / 4); g.fillStyle = JADE_L; g.fillRect(-7, -7, 14, 14); g.restore();
-    scorch(g, u, a, '62px ' + MIN);      // 「玉龍」（炎を浴びると焦げる）
+    scorch(g, u, a, '600 62px "REBELL Mincho",' + MIN);      // 「玉龍」（炎を浴びると焦げる）
     g.globalAlpha = 1;
     breath(g, u, a, ex0 + MOUTH[0] * s, ey0 + MOUTH[1] * s);      // 炎は、文字より手前に
     g.restore();
@@ -804,7 +823,7 @@
   function logoPhoto(g, u, len) {
     var a = Math.min(1, u / 20) * Math.min(1, (len - u) / 26), SH = 46;      // SH = シャッターが切れる時刻
     if (a <= 0) return;
-    var cx = 960, cy = 372, shot = u >= SH, k = R.ease(Math.min(1, u / 38)), font = 'bold 100px ' + SANS;
+    var cx = 960, cy = 372, shot = u >= SH, k = R.ease(Math.min(1, u / 38)), font = '600 108px "REBELL Sans",' + SANS;
     g.save(); g.globalAlpha = a;
     // ファインダーの四隅（内側へ寄ってくる）
     var bw = 600 + (1 - k) * 230, bh = 350 + (1 - k) * 130, L = 66;
@@ -1119,273 +1138,9 @@
     else if (t >= SP.l3 && t < SP.l3 + SP.len3) logoKonomi(g, t - SP.l3, SP.len3);
   };
 
-  // ---- タイトル画面の、紅い月と、羽ばたく龍の影 ----
-  //   空の絵の月を大きく描き直し、その前で、龍の影が大きく羽ばたきながら浮かぶ。
-  //   龍の影は起動ロゴと同じ絵（R.Dragon.emblem）を黒く塗ったもの。翼の曲げ方は起動ロゴと同じ bendWings
-  var TM = { x: 935, y: 236, r: 150 }, darkC = null;      // ポスターとタイトルロゴの間（月の左端はポスターの後ろに隠れる）
-  //   2026-12-03 の要望「タイトルの二つの月はゆっくり対照的に回るように」: 紅い月は右回り、青い月は左回りに、約 150 秒で 1 回転。
-  //   月の絵（68 ドット四方）を、ドットのまま（ぼかさずに）小さな画面の上で回してから広げるので、回ってもドットの粗さが変わらない
-  var MOON_SPIN = PI * 2 / (60 * 150), spinC = {};
-  function spunMoon(key, src, sx, sy, a) {
-    var c = spinC[key] || (spinC[key] = R.mk(68, 68)), q = c.getContext('2d');
-    q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 68, 68); q.imageSmoothingEnabled = false;
-    q.translate(34, 34); q.rotate(a); q.drawImage(src, sx, sy, 68, 68, -34, -34, 68, 68); q.setTransform(1, 0, 0, 1, 0, 0);
-    return c;
-  }
-  function titleMoon(g, t) {
-    var sky = R.BG.sky, x = TM.x, y = TM.y, r = TM.r, i;
-    g.save();
-    var hg = g.createRadialGradient(x, y, r * 0.9, x, y, r * 2);      // 月のまわりの赤い光（ゆっくり脈打つ）
-    hg.addColorStop(0, 'rgba(255,40,70,' + (0.32 + 0.06 * Math.sin(t * 0.03)) + ')'); hg.addColorStop(1, 'rgba(255,0,40,0)');
-    g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 2, 0, PI * 2); g.fill();
-    g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.clip();
-    g.imageSmoothingEnabled = false; g.drawImage(spunMoon('red', sky, 245 - 34, 56 - 34, t * MOON_SPIN), x - r, y - r, r * 2, r * 2);      // 右回りに、ゆっくり回る
-    var mg = g.createLinearGradient(0, y - r, 0, y + r); mg.addColorStop(0, 'rgba(255,60,80,.18)'); mg.addColorStop(1, 'rgba(60,0,20,.45)');
-    g.fillStyle = mg; g.fillRect(x - r, y - r, r * 2, r * 2);
-    for (i = 0; i < 3; i++) {      // 月の前を流れる黒い雲の筋
-      var w = r * (1 + fhash(i * 3) * 0.8), cx = x - r - w + ((t * (0.25 + 0.15 * fhash(i)) + fhash(i * 7) * 900) % (r * 2 + w * 2)), cy = y - r * 0.5 + i * r * 0.45;
-      g.fillStyle = 'rgba(14,4,18,.55)'; g.fillRect(cx, cy, w, 7); g.fillRect(cx + w * 0.25, cy + 9, w * 0.5, 3);
-    }
-    g.restore();
-    // 龍の影
-    var dc = R.Dragon.emblem();
-    if (dc.width <= 8) return;      // 龍の絵がまだ読み込まれていない
-    if (!darkC) {
-      darkC = R.mk(dc.width, dc.height);
-      var d = darkC.getContext('2d'); d.drawImage(dc, 0, 0); d.globalCompositeOperation = 'source-in'; d.fillStyle = '#0c0414'; d.fillRect(0, 0, dc.width, dc.height);
-    }
-    // 羽ばたき: ゆっくり大きく振り上げ（周期の 6 割）→ 力強く打ち下ろす（4 割）。打ち下ろすと体が浮き、振り上げる間に沈む
-    var P = 84, p = (t % P) / P, e = R.ease, s = 1.0;
-    var lift = p < 0.6 ? -24 + 60 * e(p / 0.6) : 36 - 60 * e((p - 0.6) / 0.4);
-    var rise = p < 0.6 ? 8 * e(p / 0.6) : 8 - 16 * e((p - 0.6) / 0.4);      // 正 = 沈む
-    var wd = bendWings(darkC, lift), dx = x - darkC.width / 2 * s + Math.sin(t * 0.011) * 12, dy = y - 56 + rise + Math.sin(t * 0.017) * 6;
-    g.save(); g.imageSmoothingEnabled = false; g.shadowColor = 'rgba(255,40,60,.9)'; g.shadowBlur = 18;
-    g.drawImage(wd, dx, dy - WG.pad * s, wd.width * s, wd.height * s);
-    g.restore();
-  }
+  // （題の画面は、2026-12-27 に 67_title_scene.js・68_title.js へ移して、作りなおした）
 
-  // ---- タイトル画面の、青い月（2026-12-03 の要望「タイトル画面に青い月も加えて、赤と青が対比しているように」）----
-  //   紅い月（左、龍の影）と向かい合うように、右上に青い月。右半分が画面の外に少しはみ出す。
-  //   絵は紅い月と同じ空の月を、左右を反転し青く塗り直したもの（blueTex、一度だけ作る）。光の脈打ちは紅い月と逆の拍子で、雲の筋は逆向きに流れる
-  var BM = { x: 1812, y: 120, r: 124 }, blueTex = null;
-  function makeBlueTex(sky) {
-    var c = R.mk(68, 68), q = c.getContext('2d'), i;
-    q.translate(68, 0); q.scale(-1, 1); q.drawImage(sky, 245 - 34, 56 - 34, 68, 68, 0, 0, 68, 68);
-    var d = q.getImageData(0, 0, 68, 68), a = d.data;
-    for (i = 0; i < a.length; i += 4) {
-      var v = a[i] * 0.62 + a[i + 1] * 0.28 + a[i + 2] * 0.1;
-      a[i] = Math.min(255, v * 0.26); a[i + 1] = Math.min(255, v * 0.68 + 6); a[i + 2] = Math.min(255, v * 1.5 + 34);
-    }
-    q.putImageData(d, 0, 0); return c;
-  }
-  // 青い月の中の少女の影（2026-12-03 の要望「青い月にルイの影もうっすら入れて」）。
-  //   月詠 ルイの立ち姿（art/source の FFF4D309、上げない素材）を見ながら、全身の輪郭（長い髪・ケープ・左右非対称のスカート・ブーツ）を手でなぞった多角形。絵そのものは使わない。
-  //   座標は立ち姿の切り出し（幅 400 に縮めたもの）の上での位置。小さな画面（k 倍）に塗ってふちを切り、ドットの粗さで広げる
-  var RUI_SIL = [[205, 6], [240, 12], [262, 30], [280, 65], [292, 110], [305, 140], [340, 150], [388, 132], [370, 160], [330, 175], [312, 200], [330, 240], [350, 280], [392, 300], [360, 312], [352, 340], [362, 398], [328, 405], [330, 445],
-    [350, 560], [360, 680], [372, 800], [376, 1012], [300, 1000], [292, 1170], [150, 1170], [150, 1045], [60, 1000], [45, 880], [58, 800], [100, 700], [120, 650], [72, 612],
-    [62, 560], [72, 500], [80, 440], [92, 380], [100, 320], [104, 260], [110, 205], [125, 170], [142, 130], [152, 90], [162, 50], [178, 20]];
-  var RUI_HOLE = [[[124, 236], [142, 232], [150, 430], [138, 470], [122, 430]],      // 抜くすき間: 左の髪と腕の間・右の髪の房とケープの間・スカートの下の両足の間
-    [[350, 316], [380, 312], [354, 346]], [[205, 1040], [232, 1040], [222, 1110], [214, 1110]]];
-  var RS = { k: 0.1, s: 0.205, cx: 215, dx: -26 }, ruiSil = null;      // s = 画面での倍率、cx = 体の中心の x、dx = 月の中心からのずれ
-  function makeRuiSil() {
-    var k = RS.k, c = R.mk(Math.ceil(400 * k), Math.ceil(1172 * k)), q = c.getContext('2d'), i;
-    function poly(P) { q.beginPath(); P.forEach(function (p, j) { if (j) q.lineTo(p[0] * k, p[1] * k); else q.moveTo(p[0] * k, p[1] * k); }); q.closePath(); q.fill(); }
-    q.fillStyle = '#000'; poly(RUI_SIL);
-    q.globalCompositeOperation = 'destination-out'; RUI_HOLE.forEach(poly); q.globalCompositeOperation = 'source-over';
-    var d = q.getImageData(0, 0, c.width, c.height), a = d.data;
-    for (i = 0; i < a.length; i += 4) { a[i] = 2; a[i + 1] = 6; a[i + 2] = 26; a[i + 3] = a[i + 3] > 110 ? 255 : 0; }
-    q.putImageData(d, 0, 0); return c;
-  }
-  function titleBlueMoon(g, t) {
-    var sky = R.BG.sky, x = BM.x, y = BM.y, r = BM.r, i;
-    if (!blueTex) blueTex = makeBlueTex(sky);
-    g.save();
-    var hg = g.createRadialGradient(x, y, r * 0.9, x, y, r * 2.6);      // 月のまわりの青い光（紅い月と逆の拍子で脈打つ）
-    hg.addColorStop(0, 'rgba(40,140,255,' + (0.42 - 0.07 * Math.sin(t * 0.03)) + ')'); hg.addColorStop(1, 'rgba(10,60,255,0)');
-    g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 2.6, 0, PI * 2); g.fill();
-    g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.clip();
-    g.imageSmoothingEnabled = false; g.drawImage(spunMoon('blue', blueTex, 0, 0, -t * MOON_SPIN), x - r, y - r, r * 2, r * 2);      // 紅い月と逆に、左回り
-    var mg = g.createLinearGradient(0, y - r, 0, y + r); mg.addColorStop(0, 'rgba(80,170,255,.18)'); mg.addColorStop(1, 'rgba(0,14,80,.45)');
-    g.fillStyle = mg; g.fillRect(x - r, y - r, r * 2, r * 2);
-    // 月の中に、うっすらと少女の影（月詠 ルイ。名前は出さない）。ゆっくり濃くなったり薄れたりする。雲の筋はその手前を流れる
-    if (!ruiSil) ruiSil = makeRuiSil();
-    var rs = RS.s / RS.k, ra = 0.4 + 0.12 * Math.sin(t * 0.021);
-    g.globalAlpha = ra; g.shadowColor = 'rgba(150,210,255,.8)'; g.shadowBlur = 12;
-    g.drawImage(ruiSil, Math.round(x + RS.dx - RS.cx * RS.s), Math.round(y - r * 0.9), ruiSil.width * rs, ruiSil.height * rs);
-    g.globalAlpha = 1; g.shadowBlur = 0;
-    for (i = 0; i < 3; i++) {      // 月の前を流れる雲の筋（紅い月とは逆に、右から左へ）
-      var w = r * (1 + fhash(i * 5 + 2) * 0.8), span = r * 2 + w * 2, cx = x + r - ((t * (0.22 + 0.12 * fhash(i + 9)) + fhash(i * 11) * 900) % span) + w, cy = y - r * 0.4 + i * r * 0.42;
-      g.fillStyle = 'rgba(4,8,26,.55)'; g.fillRect(cx - w, cy, w, 6); g.fillRect(cx - w * 0.75, cy + 8, w * 0.5, 3);
-    }
-    g.restore();
-  }
-
-  // ---- タイトル画面の二人の動き ----
-  //   TH.cycle フレームで一巡: しばらく走り、ゲームと同じ並びのコマで連続攻撃（ATK.g を順に）、続けて遠距離攻撃（ATK.s を順に）、また走る。
-  //   斬撃の光・紅の鎖鎌・蒼の飛ぶ刃は、この画面用に簡単に描く（ゲームの当たり判定や音はない）。G.t だけで決まる
-  //   k = コマを描く倍率（シートの 1 ドット → 画面の k ドット）
-  var TH = { cycle: 400, run: 150, k: 2.8 };
-  function seqFrame(seq, tt) { var e = seq[0], i; for (i = 0; i < seq.length; i++) if (seq[i][0] <= tt) e = seq[i]; return [e[1], e[2]]; }
-  function titleMoves(who) {      // [{ a: 技, t0: 始まる時刻 }]（走り終わってから）
-    var A = R.ATK[who], L = [], t0 = 0;
-    A.g.forEach(function (a) { L.push({ a: a, t0: t0 }); t0 += a.dur; });
-    t0 += 10;
-    A.s.forEach(function (a) { L.push({ a: a, t0: t0 }); t0 += a.dur; });
-    return { list: L, end: t0 };
-  }
-  var moveCache = {};
-  function titleHero(g, who, x, t) {
-    var K = who === 'kurenai', col = K ? PINK : CYAN, k = TH.k, y = 880, ph = ((t % TH.cycle) + TH.cycle) % TH.cycle, f, i, fx = null;
-    var M = moveCache[who] || (moveCache[who] = titleMoves(who)), tt = ph - TH.run, cur = null;
-    if (tt >= 0) for (i = 0; i < M.list.length; i++) if (tt >= M.list[i].t0 && tt < M.list[i].t0 + M.list[i].a.dur) cur = M.list[i];
-    if (cur) { var at = tt - cur.t0, fr = seqFrame(cur.a.seq, at); f = R.frame(who, fr[0], fr[1]); fx = { a: cur.a, at: at }; }
-    else if (tt >= 0 && tt < M.end) f = R.frame(who, 'stance', R.STAND[who].stance.i);      // 技と技の間の構え
-    else f = R.frame(who, 'run', Math.floor(ph / (K ? 5 : 4)) % R.SPR[who].run.length);      // t は蒼だと負になるので、一巡の中の時刻で数える
-    // 足もとの光
-    var lg = g.createRadialGradient(x, y + 2, 0, x, y + 2, 110); lg.addColorStop(0, col); lg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3; g.fillStyle = lg; g.fillRect(x - 110, y - 40, 220, 60); g.restore();
-    g.imageSmoothingEnabled = false;
-    if (fx && fx.a.kusari) kusariFx(g, x, y, k, fx.a, fx.at);      // 鎖は体の後ろから伸びる
-    g.save(); g.shadowColor = col; g.shadowBlur = 18; R.drawFrame(g, f, x, y, k, 1); g.restore();
-    if (fx) {
-      if (fx.a.shot) shotFx(g, x, y, k, fx.a, fx.at);
-      else if (!fx.a.kusari) slashFx(g, x, y, k, fx.a, fx.at, K);
-    }
-    // 遠距離の刃は、技が終わってからも飛び続ける（直前の遠距離技の刃を描く）
-    if (tt >= 0) M.list.forEach(function (m) { if (m.a.shot && (!fx || fx.a !== m.a) && tt - m.t0 > m.a.dur && tt - m.t0 < m.a.dur + 40) shotFx(g, x, y, k, m.a, tt - m.t0); });
-  }
-  // 斬撃の光: 当たるあいだ（h0〜h1）、体の前に三日月形の光の弧
-  function slashFx(g, x, y, k, a, at, K) {
-    if (at < a.h0 - 1 || at > a.h1 + 4) return;
-    var u = clamp((at - a.h0 + 1) / (a.h1 - a.h0 + 5), 0, 1), r = (K ? 34 : 24) * k, cx = x + (K ? 16 : 12) * k, cy = y - 20 * k, up = a.fx ? a.fx[1] < 0 : (at & 1);
-    var s0 = up ? 0.9 : -1.3, s1 = up ? -1.3 : 0.9, now = s0 + (s1 - s0) * R.ease(Math.min(1, u * 1.6));
-    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    [[K ? '#ff4fb0' : '#37e6ff', 14, 0.55], ['#ffffff', 5, 0.9]].forEach(function (L) {
-      g.strokeStyle = L[0]; g.lineWidth = L[1] * (1 - u * 0.6); g.globalAlpha = L[2] * (1 - u);
-      g.beginPath(); g.arc(cx, cy, r, Math.min(s0, now), Math.max(s0, now)); g.stroke();
-    });
-    g.restore();
-  }
-  // 紅の鎖鎌: 伸びる（out）→ 止まる（hold）→ 戻る（back）。鎖は小さな輪の連なり、先に鎌
-  function kusariFx(g, x, y, k, a, at) {
-    var q = a.kusari, t0 = a.h0, len;
-    if (at < t0) return;
-    var u = at - t0;
-    if (u < q.out) len = R.ease(u / q.out); else if (u < q.out + q.hold) len = 1; else if (u < q.out + q.hold + q.back) len = 1 - R.ease((u - q.out - q.hold) / q.back); else return;
-    var L = 180 * len, hx = x + 12 * k, hy = y + q.hy * k * 0.5 - 30, i, n = Math.floor(L / 14);
-    g.save();
-    for (i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#c8b8d8' : '#8a7aa0'; g.fillRect(hx + i * 14, hy - 3 + Math.sin(i * 0.9 + at) * 1.5, 10, 6); }
-    var tx = hx + L;      // 鎌（くるくる回る）
-    g.translate(tx, hy); g.rotate(at * 0.6);
-    g.strokeStyle = '#ffe2f0'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 22, -2.4, 0.6); g.stroke();
-    g.strokeStyle = '#ff4fb0'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 22, -2.4, 0.6); g.stroke();
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.fillStyle = '#ff4fb0'; g.beginPath(); g.arc(0, 0, 30, 0, PI * 2); g.fill();
-    g.restore();
-  }
-  // 蒼の飛ぶ刃: 撃った所から右へ飛ぶ三日月（big = 3 発目の大きな刃）
-  function shotFx(g, x, y, k, a, at) {
-    var s = a.shot, age = at - s.at; if (age < 0 || age > 40) return;
-    var px = x + 16 * k + age * 22, py = y + s.y * k * 0.5 - 36, r = (s.big ? 40 : 24), al = Math.min(1, (40 - age) / 10);
-    if (px > 1900) return;
-    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = al;
-    g.fillStyle = 'rgba(55,230,255,.5)'; g.beginPath(); g.arc(px, py, r, -PI / 2, PI / 2); g.arc(px - r * 0.45, py, r * 0.8, PI / 2, -PI / 2, true); g.fill();
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(px, py, r * 0.8, -PI / 2, PI / 2); g.arc(px - r * 0.3, py, r * 0.7, PI / 2, -PI / 2, true); g.fill();
-    g.fillStyle = 'rgba(55,230,255,.35)'; g.fillRect(px - r - 90, py - 2, 90, 4);      // 光の尾
-    g.restore();
-  }
-
-  // ---- タイトル画面の、ビルの窓の明かり ----
-  //   遠景（R.BG.far）の窓のうち 6 割ほどが、窓ごとにばらばらの間隔で、ついたり消えたりする。
-  //   切り替わる瞬間は、蛍光灯のように数回ちらつく。消えた窓は、その窓のビルの壁の色で塗りつぶす。
-  //   ox, oy = 遠景を描いた位置、k = 倍率。遠景は 960 × k ごとにくり返す
-  function winLit(i, t) {
-    var P = 90 + Math.floor(fhash(i * 7 + 1) * 420), o = Math.floor(fhash(i * 7 + 2) * P), c = Math.floor((t + o) / P), on = fhash(i * 131 + c) > 0.4;
-    var since = (t + o) % P, before = fhash(i * 131 + c - 1) > 0.4;
-    if (on !== before && since < 18 && fhash(i * 7 + 3) < 0.7) return ((since >> 2) & 1) ? before : on;      // 切り替わりのちらつき
-    return on;
-  }
-  function titleWindows(g, t, ox, oy, k, vw) {
-    var W = R.BG.far.wins, i, w, x, rep = 960 * k;
-    if (!W) return;
-    for (i = 0; i < W.length; i++) {
-      w = W[i];
-      if (fhash(i * 7 + 5) < 0.4) continue;      // 4 割はずっと点いたまま
-      if (winLit(i, t)) continue;
-      for (var s = 0; s < 2; s++) {
-        x = ox + s * rep + w[0] * k;
-        if (x + w[2] * k < 0 || x > vw) continue;
-        g.fillStyle = w[5]; g.fillRect(x, oy + w[1] * k, w[2] * k, w[3] * k);
-      }
-    }
-  }
-
-  // ---- タイトル画面の、ネオンがにじむ街 ----
-  //   街（遠景 + 窓の点け消し）を 1/4 の大きさの画面 cityC に描き、それをドットのまま 4 倍で出す。
-  //   さらに cityC を小さく縮めた絵（bl1・bl2）を、なめらかに引き伸ばして加算で重ねると、ネオンの光がぼやけてにじむ。
-  //   最後に、地平線のあたりの桃色のもやと、ゆっくり漂う玉ボケ
-  var cityC = null, bl1 = null, bl2 = null;
-  function titleCity(g, t) {
-    if (!cityC) { cityC = R.mk(480, 270); bl1 = R.mk(160, 90); bl2 = R.mk(60, 34); }
-    var c = cityC.getContext('2d'), ox = -((t * 0.6) % 3840) / 4, i;
-    c.clearRect(0, 0, 480, 270); c.imageSmoothingEnabled = false;
-    c.drawImage(R.BG.far, Math.round(ox), 45); c.drawImage(R.BG.far, Math.round(ox) + 960, 45);
-    titleWindows(c, t, Math.round(ox), 45, 1, 480);
-    g.save();
-    g.globalAlpha = 0.8; pix(g, cityC, 0, 0, 1920, 1080);
-    g.globalAlpha = 1; dim(g, 0.35);      // 街は少し暗く沈め、光だけを上から重ねる
-    // にじむ光（縮めてから、なめらかに引き伸ばす）
-    var b1 = bl1.getContext('2d'), b2 = bl2.getContext('2d');
-    b1.clearRect(0, 0, 160, 90); b1.imageSmoothingEnabled = true; b1.drawImage(cityC, 0, 0, 160, 90);
-    b2.clearRect(0, 0, 60, 34); b2.imageSmoothingEnabled = true; b2.drawImage(bl1, 0, 0, 60, 34);
-    // にじみは、約 10 秒（600 フレーム）かけてゆっくり強まったり弱まったりする（いちばん弱いときは 3 割）
-    var pulse = 0.3 + 0.7 * (0.5 - 0.5 * Math.cos(t * PI * 2 / 600));
-    g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.globalAlpha = 0.34 * pulse; g.drawImage(bl1, 0, 0, 1920, 1080);
-    g.globalAlpha = 0.36 * pulse; g.drawImage(bl2, 0, 0, 1920, 1080);
-    // 地平線のあたりの、桃色と紫のもや
-    var hz = g.createLinearGradient(0, 560, 0, 1080);
-    hz.addColorStop(0, 'rgba(255,60,170,0)'); hz.addColorStop(0.55, 'rgba(255,70,170,.16)'); hz.addColorStop(1, 'rgba(120,60,255,.22)');
-    g.globalAlpha = 1; g.fillStyle = hz; g.fillRect(0, 560, 1920, 520);
-    // 玉ボケ（大きくぼやけた光の粒が、ゆっくり右から左へ漂う）
-    for (i = 0; i < 18; i++) {
-      var r = 18 + fhash(i * 5 + 1) * 46, sp = 0.15 + fhash(i * 5 + 2) * 0.35;
-      var bx = 1960 - ((t * sp + fhash(i * 5 + 3) * 2200) % 2200), by = 420 + fhash(i * 5 + 4) * 560 + Math.sin(t * 0.01 + i) * 14;
-      var col = i % 3 === 0 ? '55,230,255' : i % 3 === 1 ? '255,79,176' : '200,140,255';
-      var bk = g.createRadialGradient(bx, by, 0, bx, by, r);
-      bk.addColorStop(0, 'rgba(' + col + ',.20)'); bk.addColorStop(0.7, 'rgba(' + col + ',.12)'); bk.addColorStop(1, 'rgba(' + col + ',0)');
-      g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 0.03 + i * 1.7); g.fillStyle = bk; g.beginPath(); g.arc(bx, by, r, 0, PI * 2); g.fill();
-    }
-    g.restore();
-  }
-
-  R.drawTitle = function (g) {
-    var t = G.t, i;
-    var gr = g.createLinearGradient(0, 0, 0, 1080); gr.addColorStop(0, '#0b0a26'); gr.addColorStop(0.6, '#2a1a66'); gr.addColorStop(1, '#5a2470');
-    g.fillStyle = gr; g.fillRect(0, 0, 1920, 1080);
-    g.globalAlpha = 0.55; pix(g, R.BG.sky, 0, 0, 1920, 1080); g.globalAlpha = 1;
-    titleCity(g, t);      // ネオンがにじむ街（窓の明かりは、ついたり消えたりする）
-    titleBlueMoon(g, t);      // 右上の青い月（左の紅い月と対になる）
-    titleMoon(g, t);      // 紅い月と、羽ばたく龍の影
-    R.drawArtFrame(g, R.IMG.poster, 112, 40, 640, 960, PINK, CYAN);      // ポスター
-    T(g, 'キャラクターデザイン：このみ', 432, 1058, 26, '#d8d0ff', 'center', UI, '#120a30', 5);
-    var LX = 1420;      // タイトルロゴの中心（左の月と龍にかからないよう、少し右寄せ）
-    R.drawMagicCircleHi(g, LX, 560, 330, t * 0.004, 0.16);
-    logo(g, LX, 300, 1.55);
-    T(g, '交わる運命、ぶつかる色。', LX, 470, 46, '#ffffff', 'center', MIN, '#3a1470', 8);
-    T(g, 'サイバーパンク 2D ドットアクション　（ゲームパッドでも遊べます）', LX, 524, 26, '#c8b8ff', 'center', UI, '#120a30', 5);
-    blinkText(g, R.Save && R.Save.has() ? 'ENTER : つづきから' : 'PRESS  ENTER  /  SPACE', LX, 600, 46);      // この下（y 622〜690）に、ボタンの列（57_title_bar.js）
-    // 主人公の二人: 走る → 連続攻撃 → 遠距離攻撃 → また走る、をくり返す（titleHero）。二人は交互に技を見せる
-    [['255,226,255', 880, 1], ['200,150,240', 884, 0.5]].forEach(function (q) { var fl = g.createLinearGradient(930, 0, 1910, 0); fl.addColorStop(0, 'rgba(' + q[0] + ',0)'); fl.addColorStop(0.14, 'rgba(' + q[0] + ',' + q[2] + ')'); fl.addColorStop(0.86, 'rgba(' + q[0] + ',' + q[2] + ')'); fl.addColorStop(1, 'rgba(' + q[0] + ',0)'); g.fillStyle = fl; g.fillRect(930, q[1], 980, 4); });
-    titleHero(g, 'kurenai', 1180, t);
-    titleHero(g, 'aoi', 1480, t - TH.cycle / 2);
-    // 操作の一覧（キーボード・指・パッドの、いま使っているほうの名前で出る。くわしい表はポーズの画面）
-    var A = [['移動', '← → / A D', '◀ ▶', 'スティック'], ['ジャンプ', 'Space / W', '跳ぶ', 'A'], ['攻撃（長押しでチャージ）', 'J / Z', '攻撃', 'X'], ['遠距離', 'U / G', '遠距離', 'LT']],
-      B = [['ダッシュ', 'L / Shift', 'ダッシュ', 'B / RT'], ['特技（SP を使う）', 'K / X', '特技', 'Y'], ['交代', 'Q / E', '交代', 'LB / RB'], ['紅蒼交錯（満タンで）', 'F / V', '交錯', 'LB＋RB']], tc = R.input.touchOn;
-    if (tc) { A.pop(); B = [['遠距離', '', '遠距離', ''], B[0], B[1]]; }      // 指の画面では、字を大きくして 3 つずつ
-    R.UI.keys(g, { x: 942, y: 896, w: 470, px: tc ? 28 : 22, lh: tc ? 46 : 36, rows: A, c: PINK });
-    R.UI.keys(g, { x: 1428, y: 896, w: 470, px: tc ? 28 : 22, lh: tc ? 46 : 36, rows: B, c: CYAN });
-  };
-  // ポスター・原画の額: 角を落とした白い額と、外がわの細い線（題と「第1章 完」で使う）
+  // 原画の額: 角を落とした白い額と、外がわの細い線（「第1章 完」で使う）
   R.drawArtFrame = function (g, img, x, y, w, h, glow, line) {
     g.save(); g.shadowColor = glow; g.shadowBlur = 46; panel(g, x - 8, y - 8, w + 16, h + 16, 30, '#ffffff'); g.restore();
     g.save(); cham(g, x, y, w, h, 24); g.clip(); g.fillStyle = '#120a30'; g.fillRect(x, y, w, h);
