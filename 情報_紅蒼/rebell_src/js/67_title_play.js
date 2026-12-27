@@ -173,13 +173,14 @@
     l = mk(c.width, c.height); g = l.getContext('2d'); g.shadowColor = WHO[w].c; g.shadowBlur = GP; g.shadowOffsetX = c.width + 40; g.drawImage(c, -c.width - 40, 0); g.drawImage(c, -c.width - 40, 0); return { img: c, glow: l, f: f };
   }
   function m0(g) { var m = g.__m; g.setTransform(m.a, m.b, m.c, m.d, m.e, m.f); }
-  function sieve(L) {      // 点々と欠けて消える・現れる人（16 段）を、下書きの 1 枚にまとめて並べる。一人ごとに下書きを使いまわすと、そのたびに描画が止まり、全員が光になって消える所で重くなる
+  function sieve(L) {      // 点々と欠けて消える・現れる人（16 段）を、下書きの 1 枚にまとめて並べる。一人ごとに下書きを使いまわすと、そのたびに描画が止まり、全員が光になって消える所で重くなる。
+    //   16 段め（何も欠けない）は、ここに入れない。何も描いていない絵を模様にすると、ユーザーの PC では、使うたびに 15 ミリ秒ほど止まる
     var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], x = 0, y = 0, h = 0; if (!L.length) return;
     if (!scr) { scr = mk(SW, SH); sg = scr.getContext('2d'); }
     L.forEach(function (o) { var f = o.F; if (x + f[2] > SW) { x = 0; y += h; h = 0; } o.sx = x; o.sy = y; x += f[2] + 7 & ~3; h = Math.max(h, f[3] + 7 & ~3); });
     sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, SW, y + h); L.forEach(function (o) { var f = o.F; sg.drawImage(o.S.img, f[0], f[1], f[2], f[3], o.sx, o.sy, f[2], f[3]); });
     sg.globalCompositeOperation = 'destination-out'; L.forEach(function (o) {
-      var l = Math.max(0, Math.min(16, Math.round(o.e * 16))), p, q, i; if (!net[l]) { p = mk(4, 4); q = p.getContext('2d'); for (i = 0; i < 16; i++) if (B[i] >= l) q.fillRect(i % 4, i >> 2, 1, 1); net[l] = sg.createPattern(p, 'repeat'); }
+      var l = Math.round(o.e * 16), p, q, i; if (!net[l]) { p = mk(4, 4); q = p.getContext('2d'); for (i = 0; i < 16; i++) if (B[i] >= l) q.fillRect(i % 4, i >> 2, 1, 1); net[l] = sg.createPattern(p, 'repeat'); }
       sg.fillStyle = net[l]; sg.fillRect(o.sx, o.sy, o.F[2], o.F[3]);
     });
   }
@@ -273,7 +274,7 @@
       A = ACT[i]; j = s; if (s < A.t || s >= A.e) { if (A.t < 0 && s - LEN >= A.t && s - LEN < A.e) j = s - LEN; else continue; }
       if (A.draw) { L.push({ A: A, j: j }); continue; }
       q = at(A, j); if (!q || q.a <= 0) continue; e = q.a * (A.lane ? mid((q.x - L0) / (L1 - L0)) : 1); if (e <= 0.02) continue;
-      o = { A: A, q: q, e: e, S: art[A.w] }; o.F = o.S && o.S.f[q.f]; L.push(o); if (o.F && e < 0.98) { o.dots = o; N.push(o); }
+      o = { A: A, q: q, e: e, S: art[A.w] }; o.F = o.S && o.S.f[q.f]; L.push(o); if (o.F && e < 0.968) { o.dots = o; N.push(o); }
     }
     sieve(N);
     for (i = 0; i < L.length; i++) {
