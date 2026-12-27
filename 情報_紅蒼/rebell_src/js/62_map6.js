@@ -2,6 +2,7 @@
 //   下絵は 09_map6_art.js（tools/make_world_map6.py が描く。第1章の下絵と、形も場所も同じで、昼の光）。座標は 1920x1080（下絵の 1 ドット = 2）
 //   R.Map6.under(g, m, C)  下絵のすぐ上: 雲の影・海のきらめき・フェリー・小舟・路面電車・電車・カモメ・トンビ・桜島の煙・
 //                          学園のまわりの「色の抜けた」円（はじめのマス = 玉龍学園をクリアすると、色がもどる）・いちばん上の白い雲
+//                          空のマス（2 つめ）をクリアするまでは、城山から糸でつながれた三つの凧。クリアすると糸が切れて、町に風のすじが流れる（2026-12-27）
 //   R.Map6.ring(g, m, C)   時の輪（四つに割れた輪）。集めたかけら = クリアしたマスの数（四つのかけら・時の輪の見せ方は、私の案）
 //   R.Map6.over(g, m)      はじめて来たときの、時の巻きもどし: 第1章の夜の地図が、時計の針の動きで、昼の地図に変わる（m.rew = 残りのコマ、m.rewT = 全体のコマ）
 (function () {
@@ -55,6 +56,75 @@
     if (!done(C, 0)) return 0;
     return m.colorNew && m.wait > 0 ? clamp((m.colorNew - m.wait - 36) / 120, 0, 1) : 1;
   }
+  function windK(m, C) {      // 空の風: 0 = 糸で留められている、1 = もどった（クリアして帰ってきたときは、2 秒ほどかけて広がる）
+    if (!done(C, 1)) return 0;
+    return m.windNew && m.wait > 0 ? clamp((m.windNew - m.wait - 40) / 110, 0, 1) : 1;
+  }
+  // ---- 空（2026-12-27、第2話「つながれた風」）: 城山の糸車に、糸で留められた三つの見張り凧と、もどった風
+  //   凧とトンビは、上から見た同じ形の絵（24 の向き）。凧だけ、竹の骨と赤い布がある。凧は動かず、トンビは輪をかく
+  var REEL = [604, 478], TAKO = [[470, 318, 0.6], [1002, 604, 2.4], [1182, 494, 4.1]], DIR = 24, BN = 56, birds = null, HILL = [], LEAF = [];
+  var WING = [[2, -5], [6, -8], [11, -9.5], [16, -8], [20.5, -4], [17.5, -3.6], [20, -0.6], [16.6, -1], [18.4, 2.4], [14.6, 1.2], [15, 4], [10, 2.6], [5, 4], [2, 5]];
+  function birdArt(fake) {
+    var L = [], n, i, k, c, x, d, o, s, y; function poly(P, m, col) { x.fillStyle = col; x.beginPath(); P.forEach(function (q, j) { if (j) x.lineTo(q[0] * m, q[1]); else x.moveTo(q[0] * m, q[1]); }); x.closePath(); x.fill(); }
+    for (n = 0; n < DIR; n++) {
+      c = R.mk(BN, BN); x = c.getContext('2d'); x.translate(BN / 2, BN / 2); x.rotate(n / DIR * PI * 2);
+      for (k = -1; k < 2; k += 2) {
+        poly(WING, k, fake ? '#8a5a34' : '#7d5638'); poly([[14, -7.6], [20.5, -4], [17.5, -3.6], [20, -0.6], [16.6, -1], [18.4, 2.4], [14.6, 1.2], [15, 4], [12.4, 3]], k, '#3b2820'); poly([[3, -4], [9, -6.6], [13, -6], [9, -3.6], [4, -1.4]], k, fake ? '#c08a4c' : '#b08a62');
+        poly([[0, 6], [2, 6], [5.4, 15], [0, 12.6]], k, fake ? '#6b4428' : '#5c402c');
+      }
+      poly([[-2.6, -8], [2.6, -8], [3, 0], [2, 8], [-2, 8], [-3, 0]], 1, fake ? '#6b4428' : '#6a4830'); poly([[-2, -8], [-1.6, -11], [0, -13], [1.6, -11], [2, -8]], 1, fake ? '#e0b050' : '#d8c4a4');
+      if (fake) { x.strokeStyle = '#f0cc84'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(-18, -5); x.lineTo(0, -4); x.lineTo(18, -5); x.moveTo(0, -8); x.lineTo(0, 13); x.stroke(); poly([[-4.4, -4], [4.4, -4], [3.6, 4.6], [-3.6, 4.6]], 1, '#d8242c'); poly([[-1.4, -1.4], [1.4, -1.4], [1.4, 1.6], [-1.4, 1.6]], 1, '#ffd66a'); }
+      d = x.getImageData(0, 0, BN, BN); o = new Uint8Array(BN * BN); for (i = 0; i < o.length; i++) o[i] = d.data[i * 4 + 3] > 110 ? 1 : 0;      // ふちを、ドットの形にそろえて、こい線で囲む
+      for (i = 0; i < o.length; i++) { k = i * 4; y = i / BN | 0; if (o[i]) d.data[k + 3] = 255; else if (i % BN && (i + 1) % BN && y && y < BN - 1 && (o[i - 1] || o[i + 1] || o[i - BN] || o[i + BN])) { d.data[k] = 36; d.data[k + 1] = 22; d.data[k + 2] = 26; d.data[k + 3] = 255; } else d.data[k + 3] = 0; }
+      x.putImageData(d, 0, 0); s = R.mk(BN, BN); y = s.getContext('2d'); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#0e2444'; y.fillRect(0, 0, BN, BN); L.push({ c: c, s: s });
+    } return L;
+  }
+  function buildSky() {
+    var r = rng(41), i, u, w; birds = { t: birdArt(false), k: birdArt(true) };
+    for (i = 0; i < 170; i++) { u = r(); w = (r() - 0.5) * (i % 5 ? 116 : 150) * (0.55 + 0.45 * Math.sin(PI * u)); HILL.push([772 - 226 * u + w * 0.87, 214 + 398 * u + w * 0.5, r()]); }      // 城山の木々
+    for (i = 0; i < 64; i++) LEAF.push([r(), r(), 0.7 + r() * 0.6, r() * 6.3, r() < 0.5 ? '#4fa23e' : '#8ccc52']);
+  }
+  function soar(g, A, x, y, th, al, sh) {      // th = 向き（0 = 右）、sh = 町に落ちる影までの へだたり
+    var n = ((Math.round((th / (PI * 2) + 0.25) * DIR) % DIR) + DIR) % DIR, w = BN * 2; x = Math.round((x - BN) / 2) * 2; y = Math.round((y - BN) / 2) * 2;
+    if (sh) { g.globalAlpha = 0.30 * al; g.drawImage(A[n].s, x + sh + 8, y + sh * 1.4 + 8, w - 16, w - 16); } g.globalAlpha = al; g.drawImage(A[n].c, x, y, w, w);
+  }
+  function thread(g, x0, y0, x1, y1, sag, al) {      // 糸。こい線の上に金の線を重ねて、明るい屋根の上でも見えるように
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag, x1, y1); g.globalAlpha = 0.5 * al; g.lineWidth = 6; g.strokeStyle = '#4a1c22'; g.stroke(); g.globalAlpha = al; g.lineWidth = 2.6; g.strokeStyle = '#ffdf7a'; g.stroke();
+  }
+  function tako(g, t, k) {      // 三つの見張り凧。k = 風のもどりぐあい（糸は一本ずつ切れて、凧は風に乗って遠くへ）
+    var i, p, x, y, u, q, h, mx, my; if (k >= 1) return;
+    dot(g, REEL[0] / 2 - 5, REEL[1] / 2 - 1, 11, 6, 'rgba(20,20,50,.45)'); dot(g, REEL[0] / 2 - 5, REEL[1] / 2 - 5, 11, 8, '#2c1a2c'); dot(g, REEL[0] / 2 - 4, REEL[1] / 2 - 4, 9, 6, '#a8202c'); dot(g, REEL[0] / 2 - 4, REEL[1] / 2 - 4 + (t >> 3) % 3 * 2, 9, 1, '#ffd66a');      // 糸車
+    for (i = 0; i < 3; i++) {
+      p = TAKO[i]; q = clamp((k - i * 0.13) * 4.2, 0, 1); u = clamp((k - i * 0.13 - 0.06) / 0.62, 0, 1); u = u * u; h = q > 0 ? 0 : k > 0 || Math.sin(t * 0.01 + p[2]) > 0.8 ? 1.6 : 0;
+      x = p[0] + Math.sin(t * 0.017 + p[2]) * 8 - u * (p[0] + 160) + (t % 4 < 2 ? h : -h); y = p[1] + Math.sin(t * 0.023 + p[2] * 2) * 6 - u * (150 + i * 60) - Math.sin(u * 5) * 40;
+      mx = (x + REEL[0]) / 2; my = (y + REEL[1]) / 2;
+      if (q <= 0) { thread(g, x, y + 4, REEL[0], REEL[1] - 6, 22, 1); u = (t * 0.008 + i * 0.37) % 1.6; if (u < 1) { g.globalAlpha = Math.sin(PI * u); g.fillStyle = '#ffffff'; h = 2 * u * (1 - u); g.beginPath(); g.arc(x * (1 - u) * (1 - u) + (mx) * h + REEL[0] * u * u, (y + 4) * (1 - u) * (1 - u) + (my + 22) * h + (REEL[1] - 6) * u * u, 4.5, 0, PI * 2); g.fill(); } }
+      else if (q < 1) {
+        thread(g, x, y + 4, x + (mx - x) * (1 - q * 0.6) + 40 * q, y + (my - y) * (1 - q * 0.5) + 70 * q, 30 * q, 1 - q); thread(g, REEL[0], REEL[1] - 6, REEL[0] + (mx - REEL[0]) * (1 - q), REEL[1] + (my - REEL[1]) * (1 - q) + 60 * q, -60 * q, 1 - q);      // 切れた糸のはしが、はねる
+        g.globalAlpha = 1 - q; g.lineWidth = 12 * (1 - q) + 2; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(mx, my, 14 + 84 * q, 0, PI * 2); g.stroke(); g.lineWidth = 5; g.strokeStyle = GOLD; g.beginPath(); for (var j = 0; j < 8; j++) { h = j * PI / 4 + 0.3; g.moveTo(mx + Math.cos(h) * (18 + 60 * q), my + Math.sin(h) * (18 + 60 * q)); g.lineTo(mx + Math.cos(h) * (40 + 96 * q), my + Math.sin(h) * (40 + 96 * q)); } g.stroke();
+      }
+      soar(g, birds.k, x, y, q > 0 ? Math.sin(t * 0.1 + i) * 0.5 - u * 1.2 : 0, 1, 40);
+    } g.globalAlpha = 1;
+  }
+  function flow(a, i) {      // 風の道: 桜島のほう（右）から、町と城山の上を、左へ。ところどころで輪をかく
+    var y0 = 190 + (i % 7) * 104, c = 0.26 + (i * 0.27) % 0.42, b = clamp((a - c) / 0.17, 0, 1), th = i % 2 ? 0 : b * PI * 2, r = 54 + i % 3 * 12;
+    return [1760 - 1780 * a - Math.sin(th) * r, y0 - 130 * a + Math.sin(a * 8 + i * 1.7) * 26 - (1 - Math.cos(th)) * r];
+  }
+  function ribbon(g, i, head, len, w, al) {      // 先の細い、風の帯
+    var n = i % 2 ? 24 : 84, P = [], j, s, a, p, q, dx, dy, d, h, z; if (al <= 0.01 || head <= 0 || head - len > 1.12) return;
+    for (j = 0; j <= n; j++) P.push(flow(head - len * j / n, i));
+    for (z = 0; z < 2; z++) {
+      g.beginPath(); for (j = 0; j <= n * 2 + 1; j++) { a = j <= n ? j : n * 2 + 1 - j; s = a / n; p = P[Math.max(0, a - 1)]; q = P[Math.min(n, a + 1)]; dx = q[0] - p[0]; dy = q[1] - p[1]; d = Math.hypot(dx, dy) || 1; h = w * Math.pow(Math.sin(PI * clamp(s * 0.94 + 0.03, 0, 1)), 0.7) * (1 - 0.45 * s) * (j <= n ? 0.5 : -0.5); p = P[a]; if (j) g.lineTo(p[0] - dy / d * h + (z ? 0 : 5), p[1] + dx / d * h + (z ? 0 : 8)); else g.moveTo(p[0] + (z ? 0 : 5), p[1] + (z ? 0 : 8)); }
+      g.closePath(); g.globalAlpha = al * (z ? 1 : 0.42); g.fillStyle = z ? '#ffffff' : '#2a5a92'; g.fill();
+    }
+  }
+  function wind(g, t, k) {      // もどった風。はじめの一吹きは、町をいっきに渡る。そのあとは、ときどき流れる
+    var i, u, p, a, x, y; if (k < 1) for (i = 0; i < 16; i++) ribbon(g, i, k * 2.1 - (i * 0.37) % 0.55, 0.46, 18 - i % 3 * 3, 0.92 * clamp(k * 6, 0, 1));
+    a = clamp(k * 3 - 2, 0, 1); for (i = 0; i < 7; i++) { u = (t * (0.0019 + i % 3 * 0.0003) + i * 0.377) % 1; ribbon(g, i * 3 + 1, u * 1.5, 0.30, 11 - i % 2 * 3, 0.78 * a * Math.min(1, u * 5)); }
+    for (i = 0; i < LEAF.length; i++) { p = LEAF[i]; if (k >= 1 && i % 3) continue; u = k < 1 ? k * 1.9 * p[2] - p[0] * 0.55 : (t * 0.0028 * p[2] + p[0]) % 1; if (u <= 0 || u >= 1) continue; a = flow(u, i % 13); x = a[0] / 2 + Math.sin(t * 0.09 + p[3]) * 8; y = a[1] / 2 + (p[1] - 0.5) * 70 + Math.cos(t * 0.11 + p[3]) * 7; a = t + i * 5 >> 3 & 3; dot(g, x + 8, y + 12, 3, 2, 'rgba(14,36,68,.28)'); dot(g, x - 1, y - 1, a === 1 ? 7 : 6, a === 3 ? 4 : 5, '#1f4a24'); dot(g, x, y, a === 1 ? 5 : 4, a === 3 ? 2 : 3, p[4]); dot(g, x + 1, y, 2, 1, '#e4f8b8'); }      // 舞う葉
+    for (i = 0; i < HILL.length; i++) { p = HILL[i]; u = Math.sin(t * 0.055 + p[0] * 0.022 - p[1] * 0.008 + p[2] * 0.7); if (u > 0.55) { g.globalAlpha = (u - 0.55) * 2.0 * k; dot(g, p[0] / 2, p[1] / 2, 3 + (i & 1), 1 + (i & 1), '#c4ec8c'); } }      // 木々の葉うらが、波のように光る
+    g.globalAlpha = 1;
+  }
   function under(g, m, C) {
     var t = m.t, i, p, x, y, k; if (!clouds) build();
     if (C.img && C.img.complete && C.img.naturalWidth && grayOf !== C.img) { grayOf = C.img; gray = buildGray(C.img); }
@@ -81,7 +151,11 @@
     g.globalAlpha = 1;
     // カモメとトンビ
     for (i = 0; i < 9; i++) { var a = t * (0.006 + i % 3 * 0.0016) + i * 2.1, bx = 1320 + (i * 97) % 220 + Math.cos(a) * (70 + i * 9), by = (i < 5 ? 420 : 820) + (i * 53) % 130 + Math.sin(a * 1.3) * 46; bird(g, bx, by, 9 + i % 3 * 2, Math.sin(t * 0.17 + i * 1.7) * 0.6, '#ffffff', 16); }
-    p = t * 0.0075; bird(g, 640 + Math.cos(p) * 116, 420 + Math.sin(p) * 60, 21, Math.sin(t * 0.02) * 0.12, '#6b4a34', 34);
+    // 空の、糸でつながれた凧と、もどった風（風がもどると、三羽のトンビが加わって、大きな輪をかく）
+    if (!birds) buildSky(); var wk = windK(m, C); if (wk > 0) wind(g, t, wk); tako(g, t, wk);
+    p = t * 0.0075; soar(g, birds.t, 640 + Math.cos(p) * 116, 420 + Math.sin(p) * 60, Math.atan2(Math.cos(p) * 60, -Math.sin(p) * 116), 1, 34);
+    if (wk > 0.5) for (i = 0; i < 3; i++) { p = t * (0.0085 + i * 0.0011) + i * 2.1; k = 1 + 2.4 * (1 - clamp(wk * 2 - 1, 0, 1)); soar(g, birds.t, 790 + i * 60 + Math.cos(p) * (120 + i * 34) * k, 500 + i * 34 + Math.sin(p) * (70 + i * 16) * k, Math.atan2(Math.cos(p) * (70 + i * 16), -Math.sin(p) * (120 + i * 34)), clamp(wk * 4 - 2, 0, 1), 44); }
+    g.globalAlpha = 1;
     // 桜島の煙（白い。東へながれる）
     g.imageSmoothingEnabled = true;
     for (i = 0; i < 26; i++) { var s = ((t * 0.0011 + i / 26) % 1), r0 = 13 + 74 * s; x = CR[0] + 6 + 118 * s + Math.sin(i * 7.7 + t * 0.006) * (4 + 16 * s); y = CR[1] - 8 - 330 * Math.pow(s, 0.86) + Math.cos(i * 5.1) * 9; g.globalAlpha = 0.62 * Math.min(1, s * 9) * Math.pow(1 - s, 0.8); g.drawImage(puff, x - r0, y - r0 * 0.86, r0 * 2, r0 * 1.72); }
