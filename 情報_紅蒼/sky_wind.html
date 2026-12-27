@@ -250,7 +250,9 @@ body.gy #goal,body.gy #c-hane,body.gy #c-time,body.gy #p-goal,body.gy #p-wind,bo
 #gy-target{top:calc(70px + var(--t));right:calc(16px + var(--r));line-height:1.6;min-width:193px;text-align:right;background:linear-gradient(105deg,#081e37ba,#0a1e33f7);padding:8px 14px;border-radius:6px;border-right:4px solid var(--gold);pointer-events:none}
 #gy-target strong{display:block;font-size:16px;letter-spacing:.045em}
 #gy-target span{font:600 13px/1.5 var(--n);color:#ffdf9b;white-space:pre}
-#gy-ring{pointer-events:none;inset:0;width:100%;height:100%;z-index:1}
+#gy-ring{pointer-events:none;inset:0;overflow:hidden;z-index:1}
+#gy-ring canvas{position:absolute;left:0;top:0;will-change:transform}
+#gy-ring p{position:absolute;left:50%;margin:0;padding:0 13px;transform:translateX(-50%);background:#0d213ccd;color:#fff;font:bold 13px/30px var(--g);white-space:nowrap}
 #gy-atlas{position:absolute;inset:0;z-index:12;background:#091a2bf7;display:grid;grid-template-columns:minmax(0,1fr) min(350px,36%);grid-template-rows:auto minmax(0,1fr);gap:12px;padding:calc(16px + var(--t)) calc(18px + var(--r)) calc(24px + var(--b)) calc(18px + var(--l))}
 #gy-atlas header{display:flex;align-items:center;gap:10px;grid-column:1/-1}
 #gy-atlas h2{flex:1;font:600 clamp(17px,3vw,29px)/1.1 var(--m);letter-spacing:.12em}
@@ -380,7 +382,7 @@ body.gy-photo-on :is(#team,#big,#bit,.pads,#stick){display:none!important}
  <button id="gy-guide" type="button"></button>
  <button id="gy-map" type="button">地図 <kbd>G</kbd></button>
 </div>
-<canvas class="hud" id="gy-ring" hidden></canvas>
+<div class="hud" id="gy-ring" hidden><canvas></canvas><p hidden></p></div>
 <div class="hud" id="gy-target" hidden><strong></strong><span></span></div>
 <div class="hud" id="gy-photo" hidden><button id="gy-prev" aria-label="前の視点">‹</button><span></span><button id="gy-next" aria-label="次の視点">›</button><button id="gy-resume">飛行へ</button></div>
 <div id="gy-atlas" hidden role="dialog" aria-modal="true" aria-labelledby="gy-heading">
@@ -544,7 +546,7 @@ hook('newFlow',make=>function(Z){
  ['鶴丸城跡',237,-521,89,0,'お堀と石垣に沿って、御楼門の上を通ろう。','石垣の向こう、あれが御楼門だね！'],
  ['城山展望台',S.DECK.x,S.DECK.z,148,1,'斜面に沿って上昇。桜島と市街地を一度に見渡せる丘へ。','紅、振り返って。今飛んだ街が、全部見える。']
  ].map(([name,x,z,y,lead,info,voice],i)=>({name,x,z,y,lead,info,voice,i,r:i<3?17:40}));
- const len=places.length,key='rebell_sora_city_v1',ring=$('gy-ring'),nav=$('gy-nav'),tag=$('gy-target'),atlas=$('gy-atlas'),chart=$('gy-chart');
+ const len=places.length,key='rebell_sora_city_v1',ring=$('gy-ring'),wheel=ring.firstElementChild,hint=ring.lastElementChild,nav=$('gy-nav'),tag=$('gy-target'),atlas=$('gy-atlas'),chart=$('gy-chart');
  let camera=-1,active=false,auto=true,goal=0,peek=0,zoom=false,angle=0,selected=[],best=Array(len).fill(0),elapsed=0,trail=[],nextLog=0;
  try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))best=best.map((_,i)=>a[i]===2?2:a[i]===1?1:0)}catch(_){}
  const count=n=>best.filter(x=>x>=n).length,dist=p=>Math.hypot(p.x-s.x,p.z-s.z),deg=a=>S.ang(a);
@@ -655,13 +657,30 @@ hook('newFlow',make=>function(Z){
   show();
  };
  function size(el,w,h){
-  let r=Math.min(devicePixelRatio||1,el===ring?(Z.LOW?1:1.25):1.65),a=Math.round(w*r),b=Math.round(h*r);
+  let r=Math.min(devicePixelRatio||1,el===wheel?2:1.65),a=Math.round(w*r),b=Math.round(h*r);
   if(el.width!==a||el.height!==b){el.width=a;el.height=b}
   let c=el.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);return c
  }
+ // 輪（turn があれば矢印）だけの小さな絵を、その場所へ動かす。画面いっぱいの絵にすると、内蔵グラフィックスでは、それだけで 1 こま 2〜4 ミリ秒かかる。
+ let drawn='';
+ function mark(x,y,r,col,turn){
+  let n=[64,96,128,192,256,384,512,768,1024,1536].find(v=>v>=r*2+28)||2048,k=[n,col,turn,Math.round(r*2)].join();
+  if(k!==drawn){
+   drawn=k;wheel.style.width=wheel.style.height=n+'px';
+   let c=size(wheel,n,n),line=(b,q)=>{c.lineWidth=b;c.strokeStyle=q;c.stroke()};
+   c.translate(n/2,n/2);c.beginPath();
+   if(turn===undefined){
+    c.arc(0,0,r,0,pi*2);line(11,'#08273e2b');line(8.5,'#08273e55');line(6,col);line(1.7,'white');c.fillStyle='#ffdf88';
+    for(let i=0;i<4;i++){c.rotate(pi*.5);c.beginPath();c.moveTo(0,r-6);c.lineTo(-4,r);c.lineTo(0,r+6);c.lineTo(4,r);c.fill()}
+   }else{
+    c.rotate(turn);c.moveTo(-10,-14);c.lineTo(9,0);c.lineTo(-10,14);line(12,'#08273e2b');line(9.5,'#08273e55');line(7,col);line(2,'white');
+   }
+  }
+  wheel.style.transform='translate('+(x-n/2).toFixed(2)+'px,'+(y-n/2).toFixed(2)+'px)';
+ }
  // ワールド座標から輪を投影。画面の外にある時は進む向きに矢印。
  function show(){
-   let w=innerWidth,h=innerHeight,c=size(ring,w,h),p=places[goal],cam=C.view(w,h),d=dist(p),a=deg(aim(p)-s.yaw),dy=Math.round(p.y-s.y);
+   let w=innerWidth,h=innerHeight,p=places[goal],cam=C.view(w,h),d=dist(p),a=deg(aim(p)-s.yaw),dy=Math.round(p.y-s.y);
    let at=C.on(cam,[p.x,p.y,p.z]),col=p.lead?'#63daff':'#ff557e';
    const heading=(p.i+1)+'  '+p.name;
    if(tag.firstElementChild.textContent!==heading)tag.firstElementChild.textContent=heading;
@@ -672,19 +691,11 @@ hook('newFlow',make=>function(Z){
    const vertical=!visible&&at&&at[0]>.06&&at[0]<.94;
    let x=visible||vertical?at[0]*w:(a>0?.10:.9)*w,y=visible?at[1]*h:vertical?(at[1]>.5?h*.82:h*.18):h*.5;
    let r=visible?clamp(h*p.r*.64/Math.max(1,d),15,h*.34):17;
-   c.save();c.translate(x,y);c.shadowColor='#08273e';c.shadowBlur=5;
-   if(visible){
-    c.beginPath();c.arc(0,0,r,0,pi*2);c.lineWidth=6;c.strokeStyle=col;c.stroke();
-    c.strokeStyle='white';c.lineWidth=1.7;c.shadowBlur=0;c.stroke();
-    c.fillStyle='#ffdf88';
-    for(let i=0;i<4;i++){c.rotate(pi*.5);c.beginPath();c.moveTo(0,r-6);c.lineTo(-4,r);c.lineTo(0,r+6);c.lineTo(4,r);c.fill()}
-   }else{
-    c.rotate(vertical?(at[1]>.5?pi/2:-pi/2):a>0?pi:0);c.beginPath();c.moveTo(-10,-14);c.lineTo(9,0);c.lineTo(-10,14);c.lineWidth=7;c.strokeStyle=col;c.stroke();c.lineWidth=2;c.strokeStyle='white';c.stroke()
-   }
-   c.restore();
-   if((elapsed<7||Math.hypot(s.x,s.z)>2510)&&h>420){
-    let txt=Math.hypot(s.x,s.z)>2510?'市街地へ折り返そう':H.k==='touch'?'ドラッグで手動飛行　顔で交代':H.k==='pad'?'スティックで操縦　LB / RB 交代　X 地図':'矢印で手動飛行　Q 交代　G 地図';
-    c.font='bold 13px "Noto Sans CJK JP", "Noto Sans CJK SC", sans-serif';let b=c.measureText(txt).width+26,up=H.k==='touch'&&w<620?190:65;c.fillStyle='#0d213ccd';c.fillRect(w/2-b/2,h-up,b,30);c.fillStyle='#fff';c.textAlign='center';c.fillText(txt,w/2,h-up+20)   // 縦のスマホでは、右下のボタンの上に出す
+   mark(x,y,r,col,visible?undefined:vertical?(at[1]>.5?pi/2:-pi/2):a>0?pi:0);
+   let away=Math.hypot(s.x,s.z)>2510;hint.hidden=!((elapsed<7||away)&&h>420);
+   if(!hint.hidden){
+    let txt=away?'市街地へ折り返そう':H.k==='touch'?'ドラッグで手動飛行　顔で交代':H.k==='pad'?'スティックで操縦　LB / RB 交代　X 地図':'矢印で手動飛行　Q 交代　G 地図';
+    if(hint.textContent!==txt)hint.textContent=txt;hint.style.bottom=(H.k==='touch'&&w<620?160:35)+'px';   // 縦のスマホでは、右下のボタンの上に出す
    }
  }
  $('gy-guide').onclick=()=>{guide(!auto);$('gy-guide').blur()};
