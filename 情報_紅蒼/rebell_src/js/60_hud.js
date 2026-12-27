@@ -560,7 +560,7 @@
   var SP = { l1: 22, len1: 186, gap: 14, len2: 168, len3: 200, tail: 14 };
   SP.l2 = SP.l1 + SP.len1 + SP.gap; SP.l3 = SP.l2 + SP.len2 + SP.gap; SP.total = SP.l3 + SP.len3 + SP.tail;
   R.SPLASH_LEN = SP.total;
-  var SANS = '"Segoe UI","Yu Gothic UI","Meiryo",sans-serif', JADE = '#4be8c0', JADE_L = '#c8fff2', embC = null;
+  var SANS = '"Segoe UI","Yu Gothic UI","Meiryo",sans-serif', JADE = '#4be8c0', JADE_L = '#c8fff2', embC = null, embOf = null;
 
   // 1 文字ずつ、字間をあけて中央ぞろえで並べる。fn(文字, x, 何文字目) が 1 文字ぶんを描く
   function spaced(g, text, cx, font, gap, fn) {
@@ -639,7 +639,7 @@
   }
   //   k = src が、もとのドット絵の何倍か（emblemHi は 3 倍。動きも、そのぶん細かくなる）
   function bendWings(src, lift, k) {
-    k = k || 1; var P = WG.pad * k, cut = WG.cut * k, st = Math.max(2, k), W = src.width, H = src.height, x, t, dy;
+    k = k || 1; var P = WG.pad * k, cut = WG.cut * k, st = 2 * k, W = src.width, H = src.height, x, t, dy;
     if (!wingC || wingC.width !== W) wingC = R.mk(W, H + P * 2);
     var c = wingC.getContext('2d'); c.clearRect(0, 0, W, H + P * 2);
     c.drawImage(src, 0, cut, W, H - cut, 0, cut + P, W, H - cut);      // 脚と尾はそのまま
@@ -669,49 +669,54 @@
   R.bendWings = bendWings; R.emblemHi = emblemHi; R.EMBLEM_K = EK;      // 題の画面の、紅い月の前の龍の影（67_title_scene.js）でも使う
   // 炎を浴びた「玉龍」の文字が焦げていく。BURN.start で炎が届き、BURN.full で焦げきる。焦げた文字には、くすぶる火の粉と煙が残る
   var BURN = { start: 70, full: 108 }, burnC = null;
-  // ぼけた像・にじむ光: 1/q に小さく写し、少しずつずらして重ねることを 4 回くりかえして、なめらかにぼかした小さな絵を返す（広げて描けば、ぼかしの広さは約 1.6 × q）。col = その色に塗る。
+  // ぼけた像・にじむ光: 1/q に小さく写し、少しずつずらして重ねることを 2 回くりかえして、なめらかにぼかした小さな絵を返す（広げて描けば、ぼかしの広さは約 1.7 × q）。col = その色に塗る。fine = 4 回にして、もっとなめらかに。
   //   ctx.shadowBlur・ctx.filter で大きな絵をぼかすのは重く、ユーザーの PC では、起動のロゴが 60 コマに間に合っていなかった（filter は Safari に無い）。2026-12-27
-  var softT = null, SHIFT = [0.5, 1, 0.5, 0.5], SM = 5;      // SM = まわりのあき（にじみが、はしで切れないように。小さな絵の画素）
-  function soft(src, q, col, to) {
-    var w = Math.ceil(src.width / q) + SM * 2, h = Math.ceil(src.height / q) + SM * 2, A = to || R.mk(w, h), c = [], n, i, d, on, from; softT = softT || R.mk(8, 8);
+  var softT = null, SHIFT = [0.5, 1.5], FINE = [0.5, 1, 0.5, 0.5], SM = 5;      // SM = まわりのあき（にじみが、はしで切れないように。小さな絵の画素）
+  function soft(src, q, col, to, fine) {
+    var w = Math.ceil(src.width / q) + SM * 2, h = Math.ceil(src.height / q) + SM * 2, A = to || R.mk(w, h), L = fine ? FINE : SHIFT, c = [], n, i, d, on, from; softT = softT || R.mk(8, 8);
     if (A.width !== w || A.height !== h) { A.width = w; A.height = h; } if (softT.width < w || softT.height < h) { softT.width = Math.max(softT.width, w); softT.height = Math.max(softT.height, h); }
     [A, softT].forEach(function (k, j) { c[j] = k.getContext('2d'); c[j].globalCompositeOperation = 'source-over'; c[j].globalAlpha = 1; c[j].imageSmoothingEnabled = true; c[j].imageSmoothingQuality = 'high'; });
     c[0].clearRect(0, 0, w, h); c[0].drawImage(src, SM, SM, src.width / q, src.height / q); c[0].imageSmoothingQuality = 'low';
-    for (n = 0; n < 4; n++) {
-      on = c[1 - n % 2]; from = n % 2 ? softT : A; d = SHIFT[n]; on.globalCompositeOperation = 'source-over'; on.clearRect(0, 0, w, h); on.globalCompositeOperation = 'lighter'; on.globalAlpha = 0.25;
+    for (n = 0; n < L.length; n++) {
+      on = c[1 - n % 2]; from = n % 2 ? softT : A; d = L[n]; on.globalCompositeOperation = 'source-over'; on.clearRect(0, 0, w, h); on.globalCompositeOperation = 'lighter'; on.globalAlpha = 0.25;
       for (i = 0; i < 4; i++) on.drawImage(from, 0, 0, w, h, i & 1 ? d : -d, i & 2 ? d : -d, w, h);
     }
     if (col) { c[0].globalAlpha = 1; c[0].globalCompositeOperation = 'source-in'; c[0].fillStyle = col; c[0].fillRect(0, 0, w, h); } return A;
   }
   function putSoft(g, s, q, x, y) { g.imageSmoothingEnabled = true; g.drawImage(s, x - SM * q, y - SM * q, s.width * q, s.height * q); }      // x・y = もとの絵の左上
-  var glowB = null, glowA = null, glowD = null;
+  // 作るのに手間のかかる絵は、何コマかに 1 度だけ作りなおす。q.at = 前に作ったときの u（もどったときは、すぐ作りなおす）
+  function due(q, u, n) { if (u >= q.at && u - q.at < n) return false; q.at = u; return true; }
+  var glowB = null, glowA = null, glowD = null, dueB = {}, dueA = {}, dueD = {};
   function scorch(g, u, a, font) {
     var b = clamp((u - BURN.start) / (BURN.full - BURN.start), 0, 1);
     if (!burnC) burnC = R.mk(440, 110);
     var c = burnC.getContext('2d'), W = burnC.width, H = burnC.height, by = 80, i;
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
-    spaced(c, '玉龍', W / 2, font, 26, function (ch, x) { c.fillStyle = JADE_L; c.fillText(ch, x, by); });
-    if (b > 0) {
-      c.globalCompositeOperation = 'source-atop';
-      // 下から焦げが広がる（焦げの境目は熱で赤く光る）。焦げた色は、黒い背景でも字が読める焦げ茶
-      var fy = H - (H + 20) * R.ease(b), cg = c.createLinearGradient(0, fy - 16, 0, fy + 12);
-      cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(0.45, 'rgba(255,150,40,1)'); cg.addColorStop(1, 'rgba(120,70,44,1)');
-      c.fillStyle = cg; c.fillRect(0, fy - 16, W, 28);
-      var bg = c.createLinearGradient(0, 20, 0, H); bg.addColorStop(0, '#8a5a3a'); bg.addColorStop(1, '#5a3424');
-      c.fillStyle = bg; c.fillRect(0, fy + 12, W, H);
-      // 焦げのむら（黒い点）と、くすぶる火の粉（明滅する橙の点）
-      for (i = 0; i < 260; i++) {
-        var x = fhash(i * 3) * W, y = fhash(i * 3 + 1) * H; if (y < fy + 6) continue;
-        if (i % 3) { c.fillStyle = 'rgba(20,8,4,.85)'; c.fillRect(x | 0, y | 0, 2 + (i % 3), 2 + (i % 2)); }
-        else { var fl = 0.5 + 0.5 * Math.sin(u * (0.2 + fhash(i) * 0.3) + i); c.fillStyle = 'rgba(255,' + (110 + Math.round(100 * fl)) + ',40,' + (0.5 + 0.5 * fl) + ')'; c.fillRect(x | 0, y | 0, 2, 2); }
+    if (due(dueB, u, 3)) {
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+      spaced(c, '玉龍', W / 2, font, 26, function (ch, x) { c.fillStyle = JADE_L; c.fillText(ch, x, by); });
+      if (b > 0) {
+        c.globalCompositeOperation = 'source-atop';
+        // 下から焦げが広がる（焦げの境目は熱で赤く光る）。焦げた色は、黒い背景でも字が読める焦げ茶
+        var fy = H - (H + 20) * R.ease(b), cg = c.createLinearGradient(0, fy - 16, 0, fy + 12);
+        cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(0.45, 'rgba(255,150,40,1)'); cg.addColorStop(1, 'rgba(120,70,44,1)');
+        c.fillStyle = cg; c.fillRect(0, fy - 16, W, 28);
+        var bg = c.createLinearGradient(0, 20, 0, H); bg.addColorStop(0, '#8a5a3a'); bg.addColorStop(1, '#5a3424');
+        c.fillStyle = bg; c.fillRect(0, fy + 12, W, H);
+        // 焦げのむら（黒い点）と、くすぶる火の粉（明滅する橙の点）
+        for (i = 0; i < 260; i++) {
+          var x = fhash(i * 3) * W, y = fhash(i * 3 + 1) * H; if (y < fy + 6) continue;
+          if (i % 3) { c.fillStyle = 'rgba(20,8,4,.85)'; c.fillRect(x | 0, y | 0, 2 + (i % 3), 2 + (i % 2)); }
+          else { var fl = 0.5 + 0.5 * Math.sin(u * (0.2 + fhash(i) * 0.3) + i); c.fillStyle = 'rgba(255,' + (110 + Math.round(100 * fl)) + ',40,' + (0.5 + 0.5 * fl) + ')'; c.fillRect(x | 0, y | 0, 2, 2); }
+        }
       }
+      if (b > 0) glowB = soft(burnC, 7, '#ff6a20', glowB);
     }
     var dx0 = 960 - W / 2, dy0 = 826 - by;
     g.save(); g.globalAlpha = a * R.ease(clamp((u - 44) / 24, 0, 1));
     g.drawImage(burnC, dx0, dy0);
     if (b > 0) {      // 焦げた文字のまわりの、くすぶる熱の光と、立ちのぼる煙
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * b * (0.4 + 0.15 * Math.sin(u * 0.31));
-      g.drawImage(burnC, dx0, dy0); glowB = soft(burnC, 7.5, '#ff6a20', glowB); putSoft(g, glowB, 7.5, dx0, dy0);
+      g.drawImage(burnC, dx0, dy0); if (glowB) putSoft(g, glowB, 7, dx0, dy0);
       g.globalCompositeOperation = 'source-over';
       for (i = 0; i < 18; i++) {
         var per = 46 + Math.floor(fhash(i * 7) * 30), ph = ((u - BURN.start + fhash(i * 9) * per) % per) / per;
@@ -731,26 +736,29 @@
     if (!aburnC) aburnC = R.mk(1240, 170);
     var c = aburnC.getContext('2d'), W = aburnC.width, H = aburnC.height, by = 130, mid = W / 2, i;
     var r = 40 + (W / 2) * R.ease(b);      // 焦げの広がり（まん中からの横の距離）
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
-    spaced(c, 'GYOKURYU', mid, font, 22, function (ch, x) { c.fillStyle = '#ffffff'; c.fillText(ch, x, by); });
-    c.globalCompositeOperation = 'source-in';      // 文字の形の中だけに、焦げを塗る（焦げていない所は透明にする）
-    var bg = c.createLinearGradient(0, 30, 0, H); bg.addColorStop(0, '#8a5a3a'); bg.addColorStop(1, '#4e2c1e');
-    c.fillStyle = bg; c.beginPath(); c.rect(mid - r, 0, r * 2, H); c.fill();
-    c.globalCompositeOperation = 'source-atop';
-    [-1, 1].forEach(function (sd) {      // 燃え広がる先の、赤く光る帯
-      var ex = mid + sd * r, eg = c.createLinearGradient(ex - sd * 34, 0, ex, 0);
-      eg.addColorStop(0, 'rgba(255,150,40,0)'); eg.addColorStop(0.7, 'rgba(255,170,60,1)'); eg.addColorStop(1, 'rgba(255,230,150,1)');
-      c.fillStyle = eg; c.fillRect(sd < 0 ? ex : ex - 34, 0, 34, H);
-    });
-    for (i = 0; i < 700; i++) {      // 焦げのむらと、くすぶる火の粉
-      var x = fhash(i * 3 + 7) * W, y = fhash(i * 3 + 8) * H; if (Math.abs(x - mid) > r - 8) continue;
-      if (i % 3) { c.fillStyle = 'rgba(20,8,4,.85)'; c.fillRect(x | 0, y | 0, 2 + (i % 3), 2 + (i % 2)); }
-      else { var fl = 0.5 + 0.5 * Math.sin(u * (0.2 + fhash(i) * 0.3) + i); c.fillStyle = 'rgba(255,' + (110 + Math.round(100 * fl)) + ',40,' + (0.5 + 0.5 * fl) + ')'; c.fillRect(x | 0, y | 0, 2, 2); }
+    if (due(dueA, u, 2)) {
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+      spaced(c, 'GYOKURYU', mid, font, 22, function (ch, x) { c.fillStyle = '#ffffff'; c.fillText(ch, x, by); });
+      c.globalCompositeOperation = 'source-in';      // 文字の形の中だけに、焦げを塗る（焦げていない所は透明にする）
+      var bg = c.createLinearGradient(0, 30, 0, H); bg.addColorStop(0, '#8a5a3a'); bg.addColorStop(1, '#4e2c1e');
+      c.fillStyle = bg; c.beginPath(); c.rect(mid - r, 0, r * 2, H); c.fill();
+      c.globalCompositeOperation = 'source-atop';
+      [-1, 1].forEach(function (sd) {      // 燃え広がる先の、赤く光る帯
+        var ex = mid + sd * r, eg = c.createLinearGradient(ex - sd * 34, 0, ex, 0);
+        eg.addColorStop(0, 'rgba(255,150,40,0)'); eg.addColorStop(0.7, 'rgba(255,170,60,1)'); eg.addColorStop(1, 'rgba(255,230,150,1)');
+        c.fillStyle = eg; c.fillRect(sd < 0 ? ex : ex - 34, 0, 34, H);
+      });
+      for (i = 0; i < 700; i++) {      // 焦げのむらと、くすぶる火の粉
+        var x = fhash(i * 3 + 7) * W, y = fhash(i * 3 + 8) * H; if (Math.abs(x - mid) > r - 8) continue;
+        if (i % 3) { c.fillStyle = 'rgba(20,8,4,.85)'; c.fillRect(x | 0, y | 0, 2 + (i % 3), 2 + (i % 2)); }
+        else { var fl = 0.5 + 0.5 * Math.sin(u * (0.2 + fhash(i) * 0.3) + i); c.fillStyle = 'rgba(255,' + (110 + Math.round(100 * fl)) + ',40,' + (0.5 + 0.5 * fl) + ')'; c.fillRect(x | 0, y | 0, 2, 2); }
+      }
+      glowA = soft(aburnC, 7.5, '#ff6a20', glowA);
     }
     var dx0 = 960 - mid, dy0 = 716 - by;
     g.save(); g.globalAlpha = a; g.drawImage(aburnC, dx0, dy0);
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.3 + 0.12 * Math.sin(u * 0.27));      // くすぶる熱の光
-    g.drawImage(aburnC, dx0, dy0); glowA = soft(aburnC, 8, '#ff6a20', glowA); putSoft(g, glowA, 8, dx0, dy0);
+    g.drawImage(aburnC, dx0, dy0); putSoft(g, glowA, 7.5, dx0, dy0);
     g.globalCompositeOperation = 'source-over';
     for (i = 0; i < 26; i++) {      // 焦げた所から立ちのぼる煙
       var sx0 = (fhash(i * 5 + 3) - 0.5) * 2 * r; if (Math.abs(sx0) > 560) continue;
@@ -779,15 +787,15 @@
     g.globalAlpha = a * 0.45; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 214 * pop, 0, PI * 2); g.stroke();
     // 龍（ボスのドット絵のうち、翼を広げた正面の姿を単色の影にして、紋章として使う）
     var dc = emblemHi() || R.Dragon.emblem();
-    if (!embC || embC.width !== dc.width) embC = R.mk(dc.width, dc.height);
-    var e = embC.getContext('2d'), eg = e.createLinearGradient(0, 0, 0, embC.height);
-    eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.55, JADE_L); eg.addColorStop(1, JADE);
-    e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, embC.width, embC.height); e.drawImage(dc, 0, 0);
-    e.globalCompositeOperation = 'source-in'; e.fillStyle = eg; e.fillRect(0, 0, embC.width, embC.height);
+    if (!embC || embOf !== dc) {      // 上から下へ、白 → 翡翠の色にぬった紋章（1 度だけ作る）
+      embC = R.mk(dc.width, dc.height); embOf = dc; var e = embC.getContext('2d'), eg = e.createLinearGradient(0, 0, 0, embC.height);
+      eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.55, JADE_L); eg.addColorStop(1, JADE);
+      e.drawImage(dc, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = eg; e.fillRect(0, 0, embC.width, embC.height);
+    }
     var s = 1.5 * pop, s1 = s / EK;      // s = もとのドット絵の 1 ドット、s1 = 3 倍に広げた絵の 1 画素
     g.globalAlpha = a * clamp((u - 6) / 30, 0, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     var ex0 = cx - embC.width / 2 * s1, ey0 = cy - embC.height * 0.46 * s1, wd = bendWings(embC, wingLift(u), EK);
-    glowD = soft(wd, 20, JADE, glowD); putSoft(g, glowD, 20 * s1, ex0, ey0 - WG.pad * s);      // まわりへにじむ翡翠の光
+    if (due(dueD, u, 4)) glowD = soft(wd, 18, JADE, glowD); putSoft(g, glowD, 18 * s1, ex0, ey0 - WG.pad * s);      // まわりへにじむ翡翠の光
     g.drawImage(wd, ex0, ey0 - WG.pad * s, wd.width * s1, wd.height * s1);
     // 文字: 1 文字ずつ浮かび上がる
     var burnR = u > ABURN.start ? 40 + 620 * R.ease(clamp((u - ABURN.start) / (ABURN.full - ABURN.start), 0, 1)) : -1;      // 焦げた範囲（scorchAlpha と同じ）
@@ -858,7 +866,7 @@
     if (!shot) {
       if (!focus) {      // ぼけぐあいを変えた 4 枚を、先に作っておき、となりどうしを混ぜて出す
         var tc = R.mk(1200, 260), tg = tc.getContext('2d'); spaced(tg, 'PHOTO TEAM', 600, font, 24, function (ch, x) { tg.fillStyle = '#ffffff'; tg.fillText(ch, x, 166); });
-        focus = FQ.map(function (q) { return soft(tc, q); });
+        focus = FQ.map(function (q) { return soft(tc, q, null, null, true); });
       }
       var fz = (1 - k) * (FQ.length - 1), fi = Math.min(FQ.length - 2, Math.floor(fz)), fk = fz - fi;
       [[fi, 1 - fk], [fi + 1, fk]].forEach(function (m) { if (m[1] > 0.004) { g.globalAlpha = a * 0.5 * m[1]; putSoft(g, focus[m[0]], FQ[m[0]], 360, 540); } });
