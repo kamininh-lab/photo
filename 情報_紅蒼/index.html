@@ -56983,7 +56983,7 @@ RB.Shooter = {
     if (typeof c === 'string' && c !== 'gate' && Object.prototype.hasOwnProperty.call(CHAP, c)) at = CHAP[c];
   }
   try {      // 62_map.js の説明の札（玉龍学園のマスの desc）を、記録に合わせて書きかえる
-    var C6 = R.MAP_DEBUG.CH[5], INF = C6.ND.filter(function (q) { return q && q.name === '玉龍学園'; })[0], base = INF && INF.desc;
+    var C6 = R.MAP_DEBUG.CH[5], INF = C6.INFO.filter(function (q) { return q && q.name === '玉龍学園'; })[0], base = INF && INF.desc;
     if (base) Object.defineProperty(INF, 'desc', { configurable: true, enumerable: true, get: function () { return at < 0 ? base : ['区切りまで、進んでいる。', 'つづきは、' + NAME[at] + 'から。']; } });
   } catch (e) { }
   look();
