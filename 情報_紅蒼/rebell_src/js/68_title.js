@@ -137,7 +137,7 @@
     // 城壁の上の劇と、下の帯
     a = full ? clamp((c - MENU + 6) / 22, 0, 1) : 1;
     if (a > 0) {
-      g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 1894, 1006, 22, '#d8d0ff', 'right', R.UI.font, INK, 5); g.globalAlpha = 1;
+      g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 396, 1000, 22, '#d8d0ff', 'left', R.UI.font, INK, 5); g.globalAlpha = 1;      // 右下のすみに置くと、城壁の上の人にかくれる
       if (P && R.Bar.low() < 860) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); P.draw(g, lead - P.MOON); g.restore(); }      // メニューが城壁まで届くほど背の低い画面では、出さない
       g.globalAlpha = a; strip(g); g.globalAlpha = 1;
     }
