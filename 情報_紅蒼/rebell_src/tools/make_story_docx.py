@@ -2281,6 +2281,11 @@ _why = [re.findall(r"'([^']*)'", x) for x in re.findall(r"\w+: \[([^\]]*)\]", so
 note('下に着いたときの、わけと、次の手がかり:'); p = para('　'.join(a + '（' + b + '）。' for a, b in _why), size=9.5); p.paragraph_format.left_indent = Mm(8)
 note('クリアの評価は、かかった時間・下に着いた回数・からまった回数・風の羽（12 枚）・一太刀で切った糸。クリアすると第6章のマップへ戻り、三つの凧の糸が切れて、町に風がもどる。のこりのかけらは、二つ。クリアのあとは、区間をえらんで飛ぶ・自由に飛ぶ、もできる。')
 note('私が決めたこと（まだ、ユーザーに確かめている所）: 見張り凧が、トンビの形で、金の糸で風を留めていること・二つめのかけらを、本物のトンビが運んでいること・題「つながれた風」と、結びの題「つないだ手」・三つの風の名・地図の三つの凧と、もどる風。町の人は、風に気づいて空を見上げるだけで、二人には気づかない。四角の名前は、この話では出していない。')
+# 寄り道「玉龍から飛ぶ」のせりふは、sora\page.html の places から、そのまま取り出す
+SORA_PG = io.open(SRC + r'\sora\page.html', encoding='utf-8').read(); SORA_PL = re.findall(r"\['([^']+)',[^'\n]*,([01]),'([^']*)','([^']*)'\]", SORA_PG[SORA_PG.index('const places=['):SORA_PG.index('const len=places.length')]); assert len(SORA_PL) == 10, len(SORA_PL)
+note('寄り道「玉龍から飛ぶ」（鹿児島市内の遊覧。題の画面から、いつでも遊べる。本編の進み方や評価は、変わらない）。玉龍の空から、輪をたどって、町の 10 か所をめぐる。輪をくぐるたびに、ひとこと:')
+line('aoi', [re.search(r"H\.say\(1,'([^']*)'", SORA_PG).group(1)], '（飛びはじめ）')
+for _n, _w, _i, _v in SORA_PL: line('aoi' if _w == '1' else 'kurenai', [_v], '（' + _n + '）')
 _left = [('T', k) for k in SORA_T if ('T', k) not in SORA_DONE] + [('B', k) for k in SORA_B if ('B', k) not in SORA_DONE] + [('G', k) for k in SORA_BIG if ('G', k) not in SORA_DONE]
 assert SORA_T and SORA_B and not _left, _left      # 台詞を、もれなく
 
