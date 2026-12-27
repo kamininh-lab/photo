@@ -35,7 +35,7 @@
     function get(n, t) { var c = typeof n === 'function' ? n(t) : SHOT[n](t); if (c.E) c.abs = 1; return c; }
     // 目が、地面・山・建物に もぐらないようにする。建物をよけるときは、とび上がらずに、すっと持ち上げる（場面の切りかわりでは、すぐに）
     function lift(e, dt, cut) {
-      var x = e[0], z = e[2], g = (S.house && S.hy(x, z) <= 0.5 ? 0.3 : F.floor(x, z)) + C.low; if (e[1] < g) e[1] = g; var up = S.house && S.hy(x, z) <= 0.5 ? S.house(x, z, 1.2) : 0, n = up ? Math.max(0, up + 1.8 - e[1]) : 0;
+      var x = e[0], z = e[2], f = F.soil(x, z), g = f + C.low; if (e[1] < g) e[1] = g; var up = f === S.TOP ? 0 : S.house(x, z, 1.2), n = up ? Math.max(0, up + 1.8 - e[1]) : 0;
       C.up = cut ? n : C.up + (n - C.up) * (1 - Math.exp(-dt * (n > C.up ? 9 : 2.4))); if (C.up < 0.01) C.up = 0; e[1] += C.up;
     }
     C.step = function (dt, lk) {
@@ -47,7 +47,7 @@
         else c = { abs: 1, E: mix(w.abs ? w.E : add(b, w.e), c.abs ? c.E : add(b, c.e), u), A: mix(w.abs ? w.A : add(b, w.a), c.abs ? c.A : add(b, c.a), u), f: lerp(w.f, c.f, u) }; } else C.was = null;
       e = c.abs ? c.E.slice() : add(b, c.e); a = c.abs ? c.A : add(b, c.a); var j = opt.calm ? 0 : C.jolt * 0.10; e[0] += j * Math.sin(st.w * 61); e[1] += j * Math.sin(st.w * 73 + 1); lift(e, dt, c.abs || C.k === 1 && C.t <= dt); C.eye = e; C.at = a; C.fov = c.f;
     };
-    C.view = function (w, h) { var f = C.fov * RAD, d = KV.nrm([C.at[0] - C.eye[0], C.at[1] - C.eye[1], C.at[2] - C.eye[2]]); return { eye: C.eye.slice(), fw: d, vp: M.mul(M.persp(f, w / h, 0.3, 14000), M.look(C.eye, C.at, [0, 1, 0])), px: 2 * Math.tan(f / 2) / h, as: w / h, fov: f }; };
+    C.view = function (w, h) { var f = C.fov * RAD, d = KV.nrm([C.at[0] - C.eye[0], C.at[1] - C.eye[1], C.at[2] - C.eye[2]]); return { eye: C.eye.slice(), fw: d, vp: M.mul(UP.squeeze(M.persp(f, w / h, UP.NEAR, UP.FARZ)), M.look(C.eye, C.at, [0, 1, 0])), px: 2 * Math.tan(f / 2) / h, as: w / h, fov: f }; };
     C.on = function (c, p) { var m = c.vp, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w < 0.05) return null; return [x / w * 0.5 + 0.5, 0.5 - y / w * 0.5]; };
     return C;
   };

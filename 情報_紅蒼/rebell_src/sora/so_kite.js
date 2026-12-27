@@ -3,7 +3,7 @@
 //   凧の座標：+z が頭、+x が左のつばさ、y = 0 が二人の立つ布の面。つばさと尾は、べつべつに動く部品
 (function (G) {
   'use strict';
-  var UP = G.UP, S = UP.SO, X = UP.SHAPE, D = UP.drawKit, PI = Math.PI, TAU = PI * 2, Z = D.S, cl = UP.cl; UP.USE = null;
+  var UP = G.UP, S = UP.SO, D = UP.drawKit, PI = Math.PI, TAU = PI * 2, Z = D.S, cl = UP.cl; UP.USE = null;
   // ---------- 絵 ----------
   D.add('take', 0.34, 1.0, function (g, r) { // 竹：ふし 1 つぶん
     g.fillStyle = D.lin(g, 0, 0, Z, 0, [[0, '#a97f3e'], [0.3, '#e3c078'], [0.5, '#f3dca0'], [0.75, '#d3a95e'], [1, '#a97f3e']]); g.fillRect(0, 0, Z, Z); for (var i = 0; i < 70; i++) D.rect(g, r() < 0.5 ? 'rgba(255,246,206,0.20)' : 'rgba(110,70,20,0.14)', r() * Z, 0, 1 + r() * 5, Z); D.rect(g, 'rgba(90,56,18,0.75)', 0, 236, Z, 12); D.rect(g, 'rgba(255,240,196,0.85)', 0, 222, Z, 14); D.rect(g, 'rgba(120,80,30,0.30)', 0, 248, Z, 40); });
@@ -25,7 +25,6 @@
   D.add('hakage', 1, 1, function (g, r) { // 葉のかたまり：木のりんかくを、葉の形にする
     g.clearRect(0, 0, Z, Z); var i, L = []; for (i = 0; i < 400; i++) { var a = r() * TAU, d = 226 * Math.pow(r(), 0.60) * (0.80 + 0.20 * Math.sin(a * 5 + 1)); L.push([256 + Math.cos(a) * d, 256 + Math.sin(a) * d, a + (r() - 0.5) * 1.9, 0.40 + r() * 0.26, i / 400]); } L.forEach(function (q) { g.save(); g.translate(q[0], q[1]); g.rotate(q[2]); g.scale(q[3], q[3]); g.beginPath(); g.moveTo(-30, 0); g.quadraticCurveTo(0, -23, 40, 0); g.quadraticCurveTo(0, 23, -30, 0); g.closePath(); g.fillStyle = D.mix('#4a7d3c', '#c6e48e', q[4] * (0.55 + 0.45 * r())); g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(20,46,18,0.55)'; g.stroke(); D.line(g, 'rgba(240,255,210,0.55)', 2.4, [[-24, 0], [32, 0]]); g.restore(); }); });
   UP.CUT.push('hanef', 'hata', 'hakage'); Object.assign(UP.RELIEF || (UP.RELIEF = {}), {});
-  X.grip = function () { };      // up_view.js が呼ぶ（この話では使わない）
 
   // ---------- 形の道具 ----------
   function both(M, a, b, c, d, top, bot, o) { // 表と裏のある四角。a b c d は、上から見て左まわり

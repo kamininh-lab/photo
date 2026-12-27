@@ -1,6 +1,6 @@
-// 第6章 第2話「空」：大通りの、風になびく布と人。街路灯の旗・屋上の洗濯物・歩道の人・風に飛ばされた布
-//   風が止まると布は垂れ、もどると いっせいになびく（Z.wind）。街路灯の旗は、道をまたぐ向きに張ってあるので、大通りを翔ける二人に正面を見せる。人は、風に気づいて空を見上げるだけで、二人には気づかない
-//   so_life.js が、S.town(low) を作り、形（f）と いまの場所（each）を呼ぶ
+// 第6章 第2話「空」：照国通りの、風になびく布。街路灯の旗・屋上の洗濯物・風に飛ばされた布（歩く人は so_nori.js）
+//   風が止まると布は垂れ、もどると いっせいになびく（Z.wind）。街路灯の旗は、道をまたぐ向きに張ってあるので、大通りを翔ける二人に正面を見せる
+//   so_life.js が、S.town(low) を作り、形（f）と いまの場所（each）を呼ぶ。L.pick() = 洗濯物の屋根をえらぶ（家の形を作る前）、L.place() = 街路灯を立てる（街ができたあと）
 (function (G) {
   'use strict';
   var UP = G.UP, S = UP.SO, D = UP.drawKit, PI = Math.PI, TAU = PI * 2, Z = D.S, cl = UP.cl, sm = UP.sm;
@@ -11,37 +11,41 @@
       g.fillStyle = q[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 ' + Math.round(h * 0.94) + 'px "Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Noto Sans JP","Yu Gothic",sans-serif'; for (j = 0; j < n; j++) g.fillText(q[2][j], x + w / 2, 36 + (Z - 72) * (j + 0.5) / n); });
     D.grain(g, 0.05, 0.4); });
   D.add('shima', 0.5, 0.5, function (g) { D.fill(g, '#ffffff'); for (var i = 0; i < 8; i++) D.rect(g, '#d8d8de', 0, i * 64, Z, 26); });
-  // ---------- 布 1 枚：x = 風下（または下）へ 0.035〜、y = はば。波は up_view.js の uWv が、x にそってつける。o.two = うらから見ても、字が読める ----------
+  // ---------- 布 1 枚：x = 風下（または下）へ 0.035〜、y = はば。波は so_view.js の uWv が、x にそってつける。o.two = うらから見ても、字が読める ----------
   function cloth(M, x1, y0, y1, k, o, n) {
     var i, L = x1 - 0.035, m = n || 7, q = o.uv || [0, 0, 1, 1]; for (i = 0; i < m; i++) { var a = i / m, b = (i + 1) / m, xa = 0.035 + a * L, xb = 0.035 + b * L, ua = q[0] + (q[2] - q[0]) * a, ub = q[0] + (q[2] - q[0]) * b, va = o.two ? q[0] + q[2] - ua : ua, vb = o.two ? q[0] + q[2] - ub : ub;
       M.quad([xa, y0, 0.004], [xb, y0, 0.004], [xb, y1, 0.004], [xa, y1, 0.004], k, { c: o.c, uv: [ua, q[1], ub, q[3]], n: [0, 0, 1] }); M.quad([xb, y0, -0.004], [xa, y0, -0.004], [xa, y1, -0.004], [xb, y1, -0.004], k, { c: o.c, uv: [vb, q[1], va, q[3]], n: [0, 0, -1] }); }
   }
-  // ---------- 人：足もとが 0、+z を向く。P = 色と姿、f = 0・1 歩く 2 こま・2 立って空を見上げる ----------
-  var SK = [1.0, 0.84, 0.72], LOOK = [
-    { h: [0.16, 0.13, 0.15], t: [0.98, 0.98, 1.0], b: [0.20, 0.24, 0.42], skirt: 0.50, sock: [0.22, 0.24, 0.34], up: 'hat' }, { h: [0.14, 0.12, 0.12], t: [0.97, 0.98, 1.0], b: [0.20, 0.21, 0.26], up: 'brow' }, { h: [0.20, 0.17, 0.16], t: [0.62, 0.78, 0.98], b: [0.46, 0.48, 0.54], up: 'brow' },
-    { h: [0.72, 0.70, 0.70], t: [0.86, 0.78, 0.62], b: [0.50, 0.36, 0.30], skirt: 0.26, hat: [0.96, 0.84, 0.54], k: 0.92, up: 'hat' }, { h: [0.18, 0.14, 0.12], t: [1.0, 0.82, 0.22], b: [0.24, 0.42, 0.78], short: 1, cap: [0.88, 0.20, 0.20], k: 0.72, up: 'both' }, { h: [0.44, 0.27, 0.18], t: [0.98, 0.52, 0.46], b: [0.96, 0.95, 0.92], skirt: 0.24, long: 1, up: 'hat' },
-    { h: [0.18, 0.14, 0.14], t: [0.96, 0.96, 0.94], b: [0.24, 0.30, 0.44], apron: [0.16, 0.24, 0.46], up: 'brow' }, { h: [0.30, 0.20, 0.14], t: [0.36, 0.62, 0.42], b: [0.72, 0.62, 0.46], pack: [0.90, 0.46, 0.18], cap: [0.94, 0.94, 0.90], up: 'brow' }];
-  function man(M, P, f) {
-    var w = f === 0 ? 1 : f === 1 ? -1 : 0, W = 'white', dk = [0.20, 0.17, 0.18], up = f === 2, hy = up ? 1.525 : 1.54, tz = up ? -0.02 : 0.02;
-    [1, -1].forEach(function (s) {
-      var z = 0.21 * w * s, x = 0.085 * s, leg = P.skirt || P.short ? SK : P.b; M.box(x - 0.055, 0, z - 0.09, x + 0.055, 0.075, z + 0.16, { s: W, c: dk, no: 'b' }); M.tube([[x, 0.05, z], [x * 1.05, 0.44, z * 0.42 + 0.02 * Math.abs(w)], [x * 1.1, 0.84, 0]], function (u) { return 0.050 + 0.030 * u; }, 6, W, { c: leg }); if (P.sock) M.tube([[x, 0.06, z], [x, 0.36, z * 0.52]], 0.058, 6, W, { c: P.sock }); if (P.short) M.tube([[x * 1.05, 0.50, z * 0.36], [x * 1.1, 0.88, 0]], 0.095, 6, W, { c: P.b });
-      var a = [0.185 * s, 1.31, 0], e, h, kn = P.up; if (!up) { e = [0.235 * s, 1.07, -0.10 * w * s - 0.02]; h = [0.225 * s, 0.85, -0.20 * w * s + 0.05]; } else if (kn === 'both' || (s > 0 && kn === 'hat')) { e = [0.33 * s, 1.44, 0.10]; h = kn === 'both' ? [0.30 * s, 1.74, 0.12] : [0.10, 1.70, 0.07]; } else if (s > 0 && kn === 'brow') { e = [0.36, 1.36, 0.14]; h = [0.12, 1.58, 0.19]; } else { e = [0.24 * s, 1.07, -0.02]; h = [0.225 * s, 0.85, 0.05]; }
-      M.tube([a, e], 0.050, 6, W, { c: P.t }); M.tube([e, h], 0.038, 6, W, { c: SK }); M.puff(h[0], h[1], h[2], 0.046, 0.050, 0.046, W, { nu: 6, nv: 4, c: SK, cb: SK }); });
-    if (P.skirt) M.lathe(0, 0, [[0.25 - 0.02 * (P.long ? 1 : 0), P.skirt, [P.b[0] * 0.8, P.b[1] * 0.8, P.b[2] * 0.8]], [0.20, 0.80, P.b], [0.145, 1.00, P.b]], 9, W, { c: P.b }); else M.puff(0, 0.90, 0, 0.175, 0.13, 0.13, W, { nu: 8, nv: 5, c: P.b });
-    M.puff(0, 1.16, 0, 0.195, 0.27, 0.132, W, { nu: 9, nv: 6, c: P.t }); M.tube([[0, 1.36, 0], [0, 1.46, 0.01]], 0.045, 6, W, { c: SK }); if (P.apron) M.box(-0.15, 0.56, 0.118, 0.15, 1.24, 0.150, { s: W, c: P.apron }); if (P.pack) M.box(-0.15, 0.96, -0.30, 0.15, 1.36, -0.11, { s: W, c: P.pack, bev: 0.03 });
-    M.puff(0, hy, tz, 0.108, 0.128, 0.115, W, { nu: 9, nv: 7, c: SK, cb: [0.94, 0.74, 0.62] }); M.puff(0, hy + 0.032, tz - 0.036, 0.130, 0.132, 0.122, W, { nu: 9, nv: 7, c: P.h, cb: P.h }); [1, -1].forEach(function (s) { M.box(0.040 * s - 0.013, hy - 0.012 + (up ? 0.03 : 0), tz + 0.095, 0.040 * s + 0.013, hy + 0.022 + (up ? 0.03 : 0), tz + 0.118, { s: W, c: [0.12, 0.10, 0.14] }); });
-    if (P.hat) { M.cyl(0, hy + 0.075, tz - 0.02, 0.27, 0.255, 0.02, 12, W, { c: P.hat }); M.puff(0, hy + 0.10, tz - 0.02, 0.135, 0.09, 0.135, W, { nu: 9, nv: 5, c: P.hat }); } if (P.cap) { M.puff(0, hy + 0.075, tz - 0.02, 0.136, 0.082, 0.136, W, { nu: 9, nv: 5, c: P.cap, cb: P.cap }); M.box(-0.085, hy + 0.055, tz + 0.09, 0.085, hy + 0.072, tz + 0.23, { s: W, c: P.cap }); }
-  }
   S.town = function (low) {
-    var L = {}, R = UP.rng(4242), O = S.W(0, 0), U1 = S.W(1, 0), V1 = S.W(0, 1), ux = U1[0] - O[0], uz = U1[1] - O[1], vx = V1[0] - O[0], vz = V1[1] - O[1], YU = Math.atan2(ux, uz), PO = {}, i, NB = [], RK = [], MN = [], FL = [], sd;
-    // 街路灯の旗：並木のあいだ。人：歩道。洗濯物：平らな屋根の、低い建物
-    for (i = 0; i < (low ? 19 : 38); i++) for (sd = -1; sd < 2; sd += 2) { var lu = -328 + i * (low ? 28 : 14) + sd * 3 + 3; if (Math.abs(lu + 300) < 17) continue; NB.push({ u: lu, v: sd * 11.7, k: 'hat' + (i + (sd > 0 ? 2 : 0)) % 4, p: R() * 9, s: sd }); }
-    for (i = 0; i < (low ? 36 : 84); i++) { sd = R() < 0.5 ? -1 : 1; var walk = R() < 0.46, q = { v: sd * (12.7 + R() * 0.9), n: Math.floor(R() * 8), p: R() * 9, u: -326 + (i + R()) / (low ? 36 : 84) * 524 }; if (walk) { q.d = R() < 0.5 ? 1 : -1; q.sp = 0.95 + 0.5 * R(); } else q.yaw = YU + PI + (R() - 0.5) * 1.5; if (q.n === 4) q.sp *= 1.2; MN.push(q); }
-    for (i = 0; i < 9; i++) MN.push({ u: 206 + R() * 46, v: (R() < 0.5 ? -1 : 1) * (4.6 + R() * 6), n: Math.floor(R() * 8), p: R() * 9, yaw: YU + PI + (R() - 0.5) * 1.2 });
-    UP.MAP.town.B.forEach(function (b) { if (b.u < -345 || b.u > 205 || Math.abs(b.v) > 62 || b.h > 13.5 || !(b.k === 4 || b.k < 2)) return; var n = b.w > 13 ? 2 : 1, j; for (j = 0; j < n; j++) RK.push({ u: b.u + (n > 1 ? (j - 0.5) * b.w * 0.46 : b.w * 0.10), v: b.v + (b.v > 0 ? -1 : 1) * b.d * 0.24, y: b.h, k: 'sen' + RK.length % 3, p: R() * 9 }); });
-    RK.forEach(function (r) { var p = S.W(r.u, r.v); r.x = p[0]; r.z = p[1]; }); NB.forEach(function (r) { var p = S.W(r.u, r.v); r.x = p[0]; r.z = p[1]; });
-    if (!low) RK.filter(function (r) { return Math.abs(r.v) < 34 && r.u > -190; }).slice(0, 7).forEach(function (r, j) { FL.push({ u: r.u, v: r.v, y: r.y + 1.7, k: 'tob' + j % 3, p: j * 1.7 }); });
-    L.NB = NB; L.RK = RK; L.MN = MN; L.FL = FL;
+    var L = {}, R = UP.rng(4242), PO = {}, i, NB = L.NB = [], RK = L.RK = [], FL = L.FL = [], PR = null, oo = {};
+    // 照国通りの線：はじめからの長さ s → 場所・進む向き d（城山のほう）・右手 n・目もり u
+    var P = S.TERU.map(function (q) { var w = S.W(q[0], q[1]); return [w[0], w[1], q[0]]; }), LN = [0]; for (i = 1; i < P.length; i++) LN.push(LN[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    function line(s) { var i = 0, a, b, t, l; while (i < P.length - 2 && LN[i + 1] < s) i++; a = P[i]; b = P[i + 1]; l = LN[i + 1] - LN[i]; t = (s - LN[i]) / l; var dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, u: a[2] + (b[2] - a[2]) * t, dx: dx, dz: dz, nx: -dz, nz: dx }; }
+    // 点から いちばん近い、線の上の場所：{ d 離れ, s 長さ, o 右手へのずれ }
+    function near(x, z) { var r = { d: 1e9 }, i; for (i = 0; i < P.length - 1; i++) { var a = P[i], b = P[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], l = LN[i + 1] - LN[i], t = cl(((x - a[0]) * ux + (z - a[1]) * uz) / (l * l), 0, 1), ex = x - a[0] - ux * t, ez = z - a[1] - uz * t, d = Math.hypot(ex, ez); if (d < r.d) { r.d = d; r.s = LN[i] + l * t; r.o = (-uz * ex + ux * ez) / l; } } return r; }
+    // 洗濯物：通りの近くの、平らな屋根の低い建物。えらんだ屋根には、室外機や階段室を置かない（b.sen）
+    L.pick = function () {
+      var b = UP.MP.b, Q = [], i, j, k; b.sen = {};
+      for (i = 0; i < b.n; i++) {
+        var kd = b.k[i], rf = b.r[i], h = b.h[i], a = b.s[i], n = b.s[i + 1] - a; if (kd !== 0 && kd !== 1 && kd !== 3 || rf !== 0 && rf !== 4 || h < 3 || h > 13.5 || n < 4 || n > 9) continue; var x = b.P[2 * a], z = b.P[2 * a + 1], u = S.U(x, z)[0]; if (u < -420 || u > 125 || Math.hypot(x - S.TH.x, z - S.TH.z) > 700) continue; var q = near(x, z); if (q.d > 66) continue;
+        var p = [], e, best = 0, ex = 1, ez = 0, cx = 0, cz = 0, A = 0; for (j = 0; j < 2 * n; j++) p.push(b.P[2 * a + j]); for (j = 0; j < n; j++) { k = (j + 1) % n; e = Math.hypot(p[2 * k] - p[2 * j], p[2 * k + 1] - p[2 * j + 1]); if (e > best) { best = e; ex = (p[2 * k] - p[2 * j]) / e; ez = (p[2 * k + 1] - p[2 * j + 1]) / e; } cx += p[2 * j] / n; cz += p[2 * j + 1] / n; A += p[2 * j] * p[2 * k + 1] - p[2 * k] * p[2 * j + 1]; } if (Math.abs(A) / 2 < 44 || best < 6.4) continue;
+        var nx = -ez, nz = ex; if (nx * S.BREEZE[0] + nz * S.BREEZE[1] < 0) { nx = -nx; nz = -nz; } if (![[-2.8, -1.6], [2.8, -1.6], [2.8, 1.9], [-2.8, 1.9]].every(function (c) { return UP.inPoly(p, cx + ex * c[0] + nx * c[1], cz + ez * c[0] + nz * c[1]); })) continue; q = near(cx, cz); if (q.d < 12) continue;
+        Q.push({ i: i, d: q.d + 14 * S.hash(i), q: q, x: cx, z: cz, y: b.y[i] + h + (b.f[i] > 1 && h > 4.5 ? 0 : 0.25), ex: ex, ez: ez, nx: nx, nz: nz, w: Math.atan2(-ez, ex), p: R() * 9 }); }
+      Q.sort(function (a, b) { return a.d - b.d; }).slice(0, low ? 20 : 44).forEach(function (r) { r.k = 'sen' + RK.length % 3; b.sen[r.i] = 1; RK.push(r); });
+    };
+    // 街路灯：両がわに 14 m おき。家なみや並木にぶつからず、横から入る道をふさがない所へ
+    L.place = function () {
+      var M = UP.MP, T = M.tree, V = M.lamp, W = M.r, Y = [], C = [], end = LN[LN.length - 1], s, sd, k, st = low ? 28 : 14; if (NB.length) return;
+      for (i = 0; i < T.n; i++) if (near(T.P[2 * i], T.P[2 * i + 1]).d < 17) Y.push([T.P[2 * i], T.P[2 * i + 1], 2.3]); for (i = 0; V && i < V.n; i++) if (near(V.P[2 * i], V.P[2 * i + 1]).d < 17) Y.push([V.P[2 * i], V.P[2 * i + 1], 2.6]);
+      for (i = 0; i < W.n; i++) { if (W.c[i] > 7) continue; for (k = W.s[i]; k < W.s[i + 1] - 1; k++) { var x0 = W.P[2 * k], z0 = W.P[2 * k + 1], x1 = W.P[2 * k + 2], z1 = W.P[2 * k + 3], l = Math.hypot(x1 - x0, z1 - z0); if (l < 0.5 || Math.min(near(x0, z0).d, near(x1, z1).d, near((x0 + x1) / 2, (z0 + z1) / 2).d) > 26) continue; var q = line(near((x0 + x1) / 2, (z0 + z1) / 2).s); if (Math.abs((x1 - x0) * q.dx + (z1 - z0) * q.dz) / l > 0.82) continue; C.push([x0, z0, x1, z1, Math.max(W.a[i], W.b[i]) + 0.7]); } }
+      function free(x, z) { return !Y.some(function (y) { return Math.hypot(y[0] - x, y[1] - z) < y[2]; }) && !C.some(function (c) { var ux = c[2] - c[0], uz = c[3] - c[1], t = cl(((x - c[0]) * ux + (z - c[1]) * uz) / (ux * ux + uz * uz), 0, 1); return Math.hypot(c[0] + ux * t - x, c[1] + uz * t - z) < c[4]; }); }
+      for (k = 0, s = 18; s < end - 10; s += st, k++) for (sd = -1; sd < 2; sd += 2) for (var j = 0; j < 7; j++) {
+        var c = line(s + sd * 2.4 + [0, 1.6, -1.6, 3.2, -3.2, 4.8, -4.8][j]), lim = c.u < S.TERUW ? 6.3 : 12.1, o; if (c.u > 114) continue; for (o = 4.2; o < lim; o += 0.3) if (S.house(c.x + c.nx * sd * (o + 0.5), c.z + c.nz * sd * (o + 0.5), 0.2) > 3) break; if (o < 4.4) continue; var x = c.x + c.nx * sd * o, z = c.z + c.nz * sd * o; if (!free(x, z)) continue;
+        NB.push(Object.assign(c, { x: x, z: z, y: S.hy(x, z), s: sd, k: 'hat' + (k + (sd > 0 ? 2 : 0)) % 4, p: R() * 9 })); break; }
+      // 風に飛ばされる布：通りに近い洗濯物から。二人の行く道のそばへ舞いおりる
+      PR = S.path(S.RIDE); if (!low) RK.filter(function (r) { return r.q.d < 40; }).forEach(function (r) { var m, d, b = 1e9; for (m = 150; m < 480; m += 4) { PR.at(m, oo); d = Math.hypot(oo.x - r.x, oo.z - r.z); if (d < b) { b = d; r.m = m; } } if (FL.length < 8 && !FL.some(function (f) { return Math.abs(f.m - r.m) < 22; })) { PR.at(r.m, oo); FL.push({ m: r.m, u: oo.u, o: (r.x - oo.x) * -Math.cos(oo.yaw) + (r.z - oo.z) * Math.sin(oo.yaw), y: r.y + 1.7, k: 'tob' + FL.length % 3, p: FL.length * 1.7 }); } });
+      NB.forEach(PO.part); FL.forEach(PO.part);
+    };
     L.f = function (add, M) {
       for (i = 0; i < 4; i++) (function (i) { add('hat' + i, function () { cloth(M, 1.06, 0, 2.70, 'nobo', { two: 1, uv: [i / 4 + 0.004, 0, (i + 1) / 4 - 0.004, 1] }, 7); }); })(i);
       add('gaito', function () { var st = [0.52, 0.58, 0.62]; M.cyl(0, 0, 0, 0.16, 0.10, 0.9, 7, 'white', { c: st }); M.tube([[0, 0.8, 0], [0, 7.3, 0]], function (u) { return 0.075 - 0.025 * u; }, 6, 'white', { c: st }); M.tube([[0, 7.2, 0], [0.55, 7.66, 0], [1.35, 7.74, 0]], 0.042, 5, 'white', { c: st }); M.box(0.95, 7.62, -0.13, 1.75, 7.74, 0.13, { s: 'white', c: [0.92, 0.94, 0.95] }); [3.98, 6.80].forEach(function (y) { M.tube([[0, y, 0], [1.10, y, 0]], 0.024, 4, 'white', { c: st }); }); });
@@ -53,19 +57,19 @@
       add('sen2', function () { cloth(M, 0.88, -1.88, -1.48, W, { c: pk }); cloth(M, 0.88, -1.40, -1.00, W, { c: wt }); cloth(M, 0.88, -0.92, -0.52, 'shima', { c: ye }); shirt(0.10, nv); cloth(M, 1.24, 0.70, 1.88, W, { c: wt }); });
       add('rack', function () { [-1.95, 1.95].forEach(function (x) { M.tube([[x, 0, 0], [x, 1.78, 0]], 0.035, 5, W, { c: [0.80, 0.82, 0.86] }); M.box(x - 0.22, 0, -0.22, x + 0.22, 0.10, 0.22, { s: W, c: [0.74, 0.74, 0.76], no: 'b' }); }); M.tube([[-2.1, 1.72, 0], [2.1, 1.72, 0]], 0.030, 5, W, { c: [0.62, 0.80, 0.70] }); });
       add('tob0', function () { cloth(M, 1.10, -0.36, 0.36, W, { c: [1.12, 1.12, 1.14] }); }); add('tob1', function () { M.cyl(0, 0, 0, 0.30, 0.285, 0.02, 14, W, { c: [0.98, 0.86, 0.56] }); M.cyl(0, -0.012, 0, 0.285, 0.30, 0.012, 14, W, { c: [0.80, 0.66, 0.40] }); M.puff(0, 0.03, 0, 0.145, 0.12, 0.145, W, { nu: 10, nv: 6, c: [0.98, 0.86, 0.56] }); M.cyl(0, 0.03, 0, 0.150, 0.146, 0.04, 12, W, { c: [0.86, 0.24, 0.26] }); }); add('tob2', function () { shirt(0, [0.72, 0.90, 1.10]); });
-      LOOK.forEach(function (P, n) { for (i = 0; i < 3; i++) (function (i) { add('man' + n + i, function () { M.at(0, 0, 0, 0, P.k || 1); man(M, P, i); M.at(0, 0, 0, 0); }); })(i); });
-      function part(r) { var a = PO.R[r.k], o = [a[0], a[1]]; o.m = new Float32Array(16); o.wv = 1; r.o = o; } NB.forEach(part); RK.forEach(part); FL.forEach(part); PO.g = [PO.R.gaito[0], PO.R.gaito[1]]; PO.lamp = new Float32Array(16);
+      PO.part = function (r) { var a = PO.R[r.k], o = [a[0], a[1]]; o.m = new Float32Array(16); o.wv = 1; r.o = o; }; RK.forEach(PO.part); PO.g = [PO.R.gaito[0], PO.R.gaito[1]]; PO.g.m = PO.lamp = new Float32Array(16);
     };
     L.bind = function (R) { PO.R = R; };
     // 行列：X = 布の のびる向き、Y = はばの向き、Z = 表の向き
     function put3(m, X, Y, x, y, z, k) { k = k || 1; m[0] = X[0] * k; m[1] = X[1] * k; m[2] = X[2] * k; m[3] = 0; m[4] = Y[0] * k; m[5] = Y[1] * k; m[6] = Y[2] * k; m[7] = 0; m[8] = (X[1] * Y[2] - X[2] * Y[1]) * k; m[9] = (X[2] * Y[0] - X[0] * Y[2]) * k; m[10] = (X[0] * Y[1] - X[1] * Y[0]) * k; m[11] = 0; m[12] = x; m[13] = y; m[14] = z; m[15] = 1; }
-    // Z.wind = 風の強さ、Z.ru = 大通りを翔けているときの、いまの u（ほかは null）
+    // Z.wind = 風の強さ、Z.ru = 大通りを翔けているときの、いまの しるし（ほかは null）
     L.each = function (t, eye, put, Q) {
-      if (eye[1] > 210) return; var wd = Q.wind === undefined ? 1 : Q.wind, on = wd > 0.25, far = low ? 95 : 150, i, r, d, a, X, Y, p, g = eye[0] - S.HOME.x; function near(x, y, z, f) { var a = x - eye[0], b = y - eye[1], c = z - eye[2]; return a * a + b * b + c * c < f * f; }
-      for (i = 0; i < NB.length; i++) { r = NB[i]; if (!near(r.x, 4, r.z, far * 1.35)) continue; a = on ? 0.16 + 0.13 * Math.sin(t * 1.9 + r.p) + 0.05 * Math.sin(t * 5.1 + r.p * 2) : 0; X = [-r.s * vx * Math.cos(a) + ux * Math.sin(a), 0, -r.s * vz * Math.cos(a) + uz * Math.sin(a)]; put3(PO.lamp, [-r.s * vx, 0, -r.s * vz], [0, 1, 0], r.x, 0, r.z, 1); PO.g.m = PO.lamp; put(PO.g, r.x, 4, r.z, 0, 4); put3(r.o.m, X, [0, 1, 0], r.x, 4.04, r.z, 1); r.o.wv = on ? 1.9 : 0; put(r.o, r.x, 5.4, r.z, 0, 2); }
-      for (i = 0; i < RK.length; i++) { r = RK[i]; if (!near(r.x, r.y, r.z, far * 1.3)) continue; put(PO.R.rack, r.x, r.y, r.z, YU, 3); a = on ? wd * (0.62 + 0.22 * Math.sin(t * 1.3 + r.p) + 0.12 * Math.sin(t * 3.7 + r.p)) : 0; X = [ux * Math.sin(a), -Math.cos(a), uz * Math.sin(a)]; put3(r.o.m, X, [vx, 0, vz], r.x, r.y + 1.72, r.z, 1); r.o.wv = on ? 1.7 : 0; put(r.o, r.x, r.y + 1, r.z, 0, 3); }
-      for (i = 0; i < MN.length; i++) { r = MN[i]; var u = r.u, w = r.yaw, k = 2; if (r.d) { u = -326 + (((r.u + 326 + t * r.sp * r.d) % 524) + 524) % 524; w = r.d > 0 ? YU : YU + PI; k = Math.floor(t * r.sp * 1.7 + r.p) & 1; } p = S.W(u, r.v); if (!near(p[0], 1, p[1], far)) continue; put(PO.R['man' + r.n + k], p[0], r.d ? 0.02 * Math.abs(Math.sin((t * r.sp * 1.7 + r.p) * PI)) : 0, p[1], w, 1.4); }
-      if (Q.ru !== null && Q.ru !== undefined) for (i = 0; i < FL.length; i++) { r = FL[i]; d = Q.ru - r.u; if (d < -80 || d > 75) continue; var e = d + 80, sg = r.v > 0 ? 1 : -1; p = S.W(r.u + 0.40 * e, sg * (Math.abs(r.v) + (8.2 - Math.abs(r.v)) * sm(0, 90, e)) + 0.9 * Math.sin(e * 0.07 + r.p)); var y = r.y + (12.6 - r.y) * sm(0, 85, e) + 1.2 * Math.sin(e * 0.11 + r.p) + 1.2; a = 1.15 + 0.5 * Math.sin(t * 2.9 + r.p); var b = 0.7 * Math.sin(t * 2.1 + r.p * 2); X = [ux * Math.sin(a) * Math.cos(b) + vx * Math.sin(b), -Math.cos(a), uz * Math.sin(a) * Math.cos(b) + vz * Math.sin(b)]; var l = Math.hypot(X[0], X[1], X[2]); X = [X[0] / l, X[1] / l, X[2] / l]; Y = [vx - X[0] * (vx * X[0] + vz * X[2]), -X[1] * (vx * X[0] + vz * X[2]), vz - X[2] * (vx * X[0] + vz * X[2])]; l = Math.hypot(Y[0], Y[1], Y[2]) || 1; put3(r.o.m, X, [Y[0] / l, Y[1] / l, Y[2] / l], p[0], y, p[1], 1.55); r.o.wv = r.k === 'tob1' ? 0 : 1.5; put(r.o, p[0], y, p[1], 0, 2); }
+      if (eye[1] > 230) return; var wd = Q.wind === undefined ? 1 : Q.wind, on = wd > 0.25, far = low ? 120 : 210, i, r, d, a, X, Y; function near(x, y, z, f) { var a = x - eye[0], b = y - eye[1], c = z - eye[2]; return a * a + b * b + c * c < f * f; }
+      for (i = 0; i < NB.length; i++) { r = NB[i]; if (!near(r.x, 4, r.z, far * 1.3)) continue; var ax = -r.s * r.nx, az = -r.s * r.nz; a = on ? 0.16 + 0.13 * Math.sin(t * 1.9 + r.p) + 0.05 * Math.sin(t * 5.1 + r.p * 2) : 0; X = [ax * Math.cos(a) + r.dx * Math.sin(a), 0, az * Math.cos(a) + r.dz * Math.sin(a)]; put3(PO.lamp, [ax, 0, az], [0, 1, 0], r.x, r.y, r.z, 1); put(PO.g, r.x, r.y + 4, r.z, 0, 4); put3(r.o.m, X, [0, 1, 0], r.x, r.y + 4.04, r.z, 1); r.o.wv = on ? 1.9 : 0; put(r.o, r.x, r.y + 5.4, r.z, 0, 2); }
+      for (i = 0; i < RK.length; i++) { r = RK[i]; if (!near(r.x, r.y, r.z, far * 1.2)) continue; put(PO.R.rack, r.x, r.y, r.z, r.w, 3); a = on ? wd * (0.62 + 0.22 * Math.sin(t * 1.3 + r.p) + 0.12 * Math.sin(t * 3.7 + r.p)) : 0; X = [r.nx * Math.sin(a), -Math.cos(a), r.nz * Math.sin(a)]; put3(r.o.m, X, [r.ex, 0, r.ez], r.x, r.y + 1.72, r.z, 1); r.o.wv = on ? 1.7 : 0; put(r.o, r.x, r.y + 1, r.z, 0, 3); }
+      if (Q.ru !== null && Q.ru !== undefined) for (i = 0; i < FL.length; i++) {
+        r = FL[i]; d = Q.ru - r.u; if (d < -80 || d > 75) continue; var e = d + 80, sg = r.o > 0 ? 1 : -1; PR.at(r.m + 0.40 * e, oo); var fx = Math.sin(oo.yaw), fz = Math.cos(oo.yaw), nx = -fz, nz = fx, w = oo.u < S.TERUW ? 6.6 : 8.4, o = sg * (Math.abs(r.o) + (w - Math.abs(r.o)) * sm(0, 90, e)) + 0.9 * Math.sin(e * 0.07 + r.p), x = oo.x + nx * o, z = oo.z + nz * o, y = r.y + (oo.y + 1.0 - r.y) * sm(0, 85, e) + 1.2 * Math.sin(e * 0.11 + r.p) + 1.2; a = 1.15 + 0.5 * Math.sin(t * 2.9 + r.p); var b = 0.7 * Math.sin(t * 2.1 + r.p * 2);
+        X = [fx * Math.sin(a) * Math.cos(b) + nx * Math.sin(b), -Math.cos(a), fz * Math.sin(a) * Math.cos(b) + nz * Math.sin(b)]; var l = Math.hypot(X[0], X[1], X[2]); X = [X[0] / l, X[1] / l, X[2] / l]; l = nx * X[0] + nz * X[2]; Y = [nx - X[0] * l, -X[1] * l, nz - X[2] * l]; l = Math.hypot(Y[0], Y[1], Y[2]) || 1; put3(r.o.m, X, [Y[0] / l, Y[1] / l, Y[2] / l], x, y, z, 1.55); r.o.wv = r.k === 'tob1' ? 0 : 1.5; put(r.o, x, y, z, 0, 2); }
     };
     return L;
   };

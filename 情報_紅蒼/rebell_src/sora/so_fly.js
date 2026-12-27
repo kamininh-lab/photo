@@ -1,5 +1,5 @@
 // 第6章 第2話「空」：凧の飛び方と、三つの風。画面と音には触らない（Node だけでも動く）
-//   F = UP.newFly({ roof })  F.s = いまの様子  F.step(dt, { sx 右+, sy 機首上げ+, cut, swap, cross })  F.ev = 起きた事の列（読む側が空にする）
+//   F = UP.newFly()  F.s = いまの様子  F.step(dt, { sx 右+, sy 機首上げ+, cut, swap, cross })  F.ev = 起きた事の列（読む側が空にする）
 //   s.mode: tether 糸につながれている・cut 糸を切る場面・fly 風だけで飛ぶ・dive かけらを追う急降下・ride 大通りを翔ける・hand 場面の台本がうごかす・down 下に着いた
 //   向き：yaw 0 = 南（+z）、ふえると左（東）へ。lean 正 = 右へかたむく。pit 正 = 機首下げ
 (function (G) {
@@ -27,29 +27,33 @@
   // いまの場所から城山の崖まで滑って、崖の風に乗るのに要る高さ
   S.CLIFF = 66; S.need = function (x, z, who) { var w = WHO[who], q = S.U(x, z), d = Math.max(0, S.foot(cl(q[1], -90, 90)) - 48 - q[0]); return S.CLIFF + d * S.sink(w.v, w) / (w.v + 1.9); };
 
-  // ---------- 決まった道すじ：点 [u, v, y] を、なめらかにつなぐ。at(m) = 道のり m の場所と向き ----------
+  // ---------- 決まった道すじ：点 [u, v, y, しるし] を、なめらかにつなぐ。at(m) = 道のり m の場所と向き、しるし u、曲がりぐあい bend（1 m で変わる向き） ----------
   S.path = function (P) {
     var n = P.length - 1, N = 32, Q = [], L = [0], i, k, t, p; function c(a, b, d, e, t) { return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t); }
-    for (i = 0; i <= n * N; i++) { k = Math.min(n - 1, Math.floor(i / N)); t = i / N - k; var A = P[Math.max(0, k - 1)], B = P[k], C = P[k + 1], E = P[Math.min(n, k + 2)]; p = [0, 1, 2].map(function (j) { return c(A[j], B[j], C[j], E[j], t); }); var w = S.W(p[0], p[1]); Q.push([w[0], p[2], w[1], p[0]]); if (i) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1], Q[i][2] - Q[i - 1][2])); }
+    for (i = 0; i <= n * N; i++) { k = Math.min(n - 1, Math.floor(i / N)); t = i / N - k; var A = P[Math.max(0, k - 1)], B = P[k], C = P[k + 1], E = P[Math.min(n, k + 2)]; p = [0, 1, 2].map(function (j) { return c(A[j], B[j], C[j], E[j], t); }); var w = S.W(p[0], p[1]); Q.push([w[0], p[2], w[1], B[3] === undefined ? p[0] : lerp(B[3], C[3], t)]); if (i) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1], Q[i][2] - Q[i - 1][2])); }
     function get(m, o) { var a = 0, b = Q.length - 1, c; m = cl(m, 0, L[b]); while (b - a > 1) { c = (a + b) >> 1; if (L[c] <= m) a = c; else b = c; } t = (m - L[a]) / (L[b] - L[a] || 1); o.x = lerp(Q[a][0], Q[b][0], t); o.y = lerp(Q[a][1], Q[b][1], t); o.z = lerp(Q[a][2], Q[b][2], t); o.u = lerp(Q[a][3], Q[b][3], t); return o; }
-    var a0 = {}, b0 = {}; return { len: L[L.length - 1], at: function (m, o) { o = o || {}; get(m, o); get(m - 3, a0); get(m + 3, b0); var dx = b0.x - a0.x, dy = b0.y - a0.y, dz = b0.z - a0.z, h = Math.hypot(dx, dz) || 1; o.yaw = Math.atan2(dx, dz); o.pit = -Math.atan2(dy, h); return o; } };
+    var a0 = {}, b0 = {}; function dir(m) { get(m - 3, a0); get(m + 3, b0); return Math.atan2(b0.x - a0.x, b0.z - a0.z); } return { len: L[L.length - 1], at: function (m, o) { o = o || {}; get(m, o); o.bend = ang(dir(Math.min(L[L.length - 1], m + 7)) - dir(Math.max(0, m - 7))) / 14; o.yaw = dir(m); o.pit = -Math.atan2(b0.y - a0.y, Math.hypot(b0.x - a0.x, b0.z - a0.z) || 1); return o; } };
   };
-  // 急降下：トンビのおりの上から、天文館の大通りへ。翔ける：大通りの並木の上から、鳥居をくぐって、崖をかけ上がり、展望所へ
-  S.DIVE = [[330, -8, 262], [262, -4, 222], [120, 0, 128], [-20, 0, 60], [-160, 0, 36], [-340, 0, 40]];
-  S.RIDE = [[-330, 0, 46], [-250, 0, 24], [-140, 0, 13], [-20, 0, 11.4], [100, 0, 11.6], [190, 0, 11.4], [232, 0, 9.4], [262, 0, 6.2], [284, 0, 8.4], [304, 0, 19], [330, 0, 46], [354, 0, 80], [378, 0, 114], [399, 0, 133], [416, 0, 132]];
+  // 急降下：トンビのおりの上から、照国神社と大鳥居の上をこえて、照国通りへ
+  S.DIVE = [[330, -8, 262], [262, -4, 222], [126, -40, 128], [-10, 4, 62], [-145, 52, 40], [-258, 92, 39], [-318, 109, 40]];
+  // 翔ける：天文館通の交差点から、照国通りの並木の上を まっすぐ。大鳥居（しるし 262）をくぐり、参道、神門の上をこえて、城山の崖をかけ上がる
+  //   しるし = 大鳥居まで あと何 m か（262 − 道のり）。鳥居のあとは、崖の上の手すりで 392、終わりで 404 になるように ふってある
+  S.RIDE = [[-384, 93, 48, -280], [-350, 103.5, 40, -244], [-315, 109.5, 32, -209], [-290, 103.5, 26, -183], [-258, 92, 20, -149], [-201, 72, 14, -89], [-145, 52, 12.2, -29], [-89, 30, 11.6, 31], [-21, 6, 11.4, 103], [35, -14, 11.4, 163], [81, -29, 11.0, 211], [104, -37.5, 9.0, 235], [129.2, -46.4, 6.2, 262],
+    [150, -53, 6.6, 272], [171, -63, 8.4, 281], [203, -78.5, 13.5, 291], [225, -89, 20, 297], [247, -99, 29, 303], [275, -108, 37, 311], [305, -108.5, 45, 320], [338, -97, 55, 334], [361, -80, 67, 348], [377, -58, 84, 363], [388, -36, 106, 378], [397, -16, 126, 392], [405, 0, 134, 404]];
 
-  UP.newFly = function (o) {
-    o = o || {}; var roof = o.roof || S.roof || function () { return 0; }, F = { ev: [], wide: 1, fails: 0, inv: false, air: S.AIR(), phase: 'tie', waves: false }, s = F.s = {}, wo = {}, H = S.HOME, PD = S.path(S.DIVE), PR = S.path(S.RIDE), pa = {}, pb = {};
+  UP.newFly = function () {
+    var F = { ev: [], wide: 1, fails: 0, inv: false, air: S.AIR(), phase: 'tie', waves: false }, s = F.s = {}, wo = {}, H = S.HOME, PD = S.path(S.DIVE), PR = S.path(S.RIDE), pa = {}, pb = {};
     F.PD = PD; F.PR = PR;
     function ev(k, q) { q = q || {}; q.k = k; F.ev.push(q); }
-    // 下にある物の高さ（屋根・山・地面）
-    F.floor = function (x, z) { var h = S.hy(x, z); if (h > 0.5) { var q = S.U(x, z), d = Math.max(Math.abs(q[0] - S.DECK.u - 6) - 31, Math.abs(q[1]) - 27); return d < 0 ? S.TOP : h + 4.5 * sm(0, 6, d); } return Math.max(0.3, roof(x, z)); };
+    // 下にある物の高さ：soil = 地面と林（展望所の上は、石だたみ）、floor = 屋根もふくめて（つばさのはばを考えて、4 m 以内の建物も見る）
+    F.soil = function (x, z) { var q = S.U(x, z); return Math.abs(q[0] - S.DECK.u - 6) < 31 && Math.abs(q[1]) < 27 ? S.TOP : Math.max(0.3, S.hy(x, z) + S.leaf(x, z)); };
+    F.floor = function (x, z) { var a = F.soil(x, z); return a === S.TOP ? a : Math.max(a, S.house(x, z, 4)); };
     function base() { s.lean = 0; s.pit = 0; s.v = 14; s.vy = 0; s.up = 0; s.th = s.cf = s.hz = 0; s.face = 0; s.wdir = S.SAKU; s.taut = 0; s.swap = 1; s.cross = 0; s.t = 0; s.T = s.T || 0; s.best = 0; s.in0 = 0; s.rise = 0; s.path = 0; s.fast = 0; s.redT = 0; s.near = 1e9; s.out = 0; s.on = 0; s.left = 0; s.snap = 0; s.sl = 1; s.used = 0; s.why = ''; s.snare = 0; s.held = 0; s.bst = null; s.wd = null; s.wn = 2.4; s.nose = 9; s.up0 = false; s.gz = null; s.want = 0; s.dv = null; s.rd = null; s.fn = null; s.h = null; s.tied = 0; s.end = 0; }
     function put(u, v, y, yaw) { var p = S.W(u, v); s.x = p[0]; s.z = p[1]; s.y = y; s.yaw = yaw; }
     // ---- はじめる場所（やり直しのときも、ここから） ----
     F.tether = function () { base(); s.mode = 'tether'; s.front = 1; s.power = 1; put(H.u - 14, H.v - 6, H.h, S.FW); };
     F.place = function (k, front) {
-      base(); s.mode = 'fly'; s.front = front === undefined ? 1 : front; s.power = 1; if (k === 'cliff') put(176, -6, 124, S.FW); else if (k === 'high') put(366, -40, 246, S.SAKU + 1.15); else if (k === 'nagi') put(352, -14, 286, S.FW + PI - 0.1); else if (k === 'free') put(S.TH.u - 40, -120, 150, S.FW); else put(S.TH.u - 128, 34, 74, S.FW - 0.30); s.y0 = s.y; };      // まっすぐ飛ぶだけでは、昇る風の横を通りすぎる
+      base(); s.mode = 'fly'; s.front = front === undefined ? 1 : front; s.power = 1; if (k === 'cliff') put(176, -6, 124, S.FW); else if (k === 'high') put(366, -40, 246, S.SAKU + 1.15); else if (k === 'nagi') put(352, -14, 286, S.FW + PI - 0.1); else if (k === 'free') put(S.TH.u - 40, S.TH.v - 120, 150, S.FW); else put(S.TH.u - 128, S.TH.v + 34, 74, S.FW - 0.30); s.y0 = s.y; };      // まっすぐ飛ぶだけでは、昇る風の横を通りすぎる
     F.tether();
 
     // ---- 1 こま ----
@@ -66,7 +70,7 @@
     function swap() { if (s.swap < 1) return; s.front ^= 1; s.swap = 0; ev('swap', { front: s.front }); }
     function cut() { s.mode = 'cut'; s.t = 0; ev('cut'); }
     F.CUT = 4.3;      // 切る場面の長さ（秒）
-    F.skip = function () { if (s.mode === 'cut') { s.t = Math.max(s.t, F.CUT - 0.35); s.y = Math.min(s.y, 66); } };
+    F.skip = function () { if (s.mode === 'cut') { s.t = Math.max(s.t, F.CUT - 0.35); s.y = Math.min(s.y, H.h - 26); } };
     function cross() { if (s.power < 1 || s.cross > 0) { ev('nocross'); return; } s.power = 0; s.cross = 2.1; s.used++; if (s.snare) F.free(1); ev('cross'); }
     // 場面の台本が、凧をうごかす。fn(dt, 時刻, s)
     F.hand = function (fn) { s.mode = 'hand'; s.t = 0; s.fn = fn; s.cross = 0; s.bst = null; s.snare = 0; }; F.fly = function () { s.mode = 'fly'; s.fn = null; s.t = 0; s.swap = 1; s.sl = 1; };
@@ -128,7 +132,7 @@
     }
     function curve(x1, y1, z1, vx, vy, vz, T) { s.h = { a: [s.x, s.y, s.z], b: [x1, y1, z1], u: [Math.sin(s.yaw) * s.v * T, s.vy * T, Math.cos(s.yaw) * s.v * T], w: [vx * T, vy * T, vz * T], T: T, t: 0 }; }
     function down(f) {
-      var dv = s.mode === 'dive', T = dv ? 2.7 : 1.9, l = dv ? 52 : 9; s.mode = 'down'; s.snare = 0; if (!F.roam) F.fails++; var x = s.x + Math.sin(s.yaw) * l, z = s.z + Math.cos(s.yaw) * l, g = F.floor(x, z); if (g > s.y + 9 || S.hy(x, z) > 0.5) { x = s.x + Math.sin(s.yaw) * 2; z = s.z + Math.cos(s.yaw) * 2; g = Math.max(f, F.floor(x, z)); } var sea = S.sea(x, z); if (sea) g = 0.4; if (dv) g = 17; /* 並木の上で、止まる */ curve(x, g + 0.95, z, Math.sin(s.yaw) * 0.8, 0, Math.cos(s.yaw) * 0.8, T); s.where = sea ? 'sea' : S.hy(x, z) > 0.5 ? 'hill' : g > 3 ? 'roof' : 'ground'; s.why = why(); ev('down', { where: s.where, why: s.why });
+      var dv = s.mode === 'dive', T = dv ? 2.7 : 1.9, l = dv ? 52 : 9; s.mode = 'down'; s.snare = 0; if (!F.roam) F.fails++; var x = s.x + Math.sin(s.yaw) * l, z = s.z + Math.cos(s.yaw) * l, w = s.yaw, g; if (dv) { PD.at(s.dv.m + l, pb); x = pb.x; z = pb.z; w = pb.yaw; } g = dv ? 17 : F.floor(x, z); /* 急降下は、通りの まん中の、並木の上で止まる */ if (g > s.y + 9 || !dv && S.leaf(x, z) > 1) { x = s.x + Math.sin(s.yaw) * 2; z = s.z + Math.cos(s.yaw) * 2; g = Math.max(f, F.floor(x, z)); } var sea = S.sea(x, z); if (sea && !dv) g = 0.4; curve(x, g + 0.95, z, Math.sin(w) * 0.8, 0, Math.cos(w) * 0.8, T); s.where = sea ? 'sea' : S.leaf(x, z) > 1 ? 'hill' : g > S.hy(x, z) + 2.6 ? 'roof' : 'ground'; s.why = why(); ev('down', { where: s.where, why: s.why });
     }
     // 足りなかった理由を、一つだけ
     function why() { if (F.phase === 'dive') return 'miss'; if (F.phase === 'nagi') return s.fast > 8 ? 'nfast' : 'nagi'; if (F.phase === 'cliff' || F.phase === 'high') return s.cf > 0.05 || s.near < 190 ? 'edge' : 'cliff'; if (s.rise < 14) return 'nolift'; if (s.fast > 5 && s.fast > s.t * 0.22) return 'fast'; if (s.redT > 9 && s.redT > 0.5 * (s.t - s.in0)) return 'red'; if ((s.left || s.best) < 116) return 'early'; return 'away'; }
@@ -142,22 +146,23 @@
     //   2 回とどかなかったら、3 回めは道の終わりで かけらのほうから近づく
     F.dive = function () { base(); s.mode = 'dive'; s.front = 0; s.power = 0; s.v = 24; var d = s.dv = { m: 0, g: 60, kx: 0, ky: 0, vx: 0, vy: 0, ox: 0, oy: 0, L: [], tx: 0, ty: 0, e: 0, ok: 0, r: 2.6 * F.wide, best: 0 }, i, k; sway(d, 0, 1); for (i = 0; i <= 20; i++) { k = sm(0.1, 1, i / 20); d.L.push([3 * i, d.ox * k, d.oy * k]); } dive(1 / 60, { sx: 0, sy: 0 }); s.t = 0; };
     function side(yaw) { return [-Math.cos(yaw), Math.sin(yaw)]; }      // その向きの右（x, z）
+    function bank(b) { return cl(-b * s.v * s.v / GR * 0.55, -0.5, 0.5); }      // 道の曲がりに合わせた かたむき
     function sway(d, t, w) { d.ox = (11.5 * Math.sin(t * 0.62 + 0.9) + 2.2 * Math.sin(t * 1.5)) * (0.42 + 0.58 * w); d.oy = (4.8 * Math.sin(t * 0.74 + 1.3) + 1.0 * Math.sin(t * 1.9)) * (0.42 + 0.58 * w); }
     F.shard = function (o) { var d = s.dv; PD.at(d.m + d.g, o); var r = side(o.yaw); o.x += r[0] * d.ox; o.z += r[1] * d.ox; o.y += d.oy; return o; };
     // 光の尾の、道のり m の所。o = { x, y, z, yaw, kx, ky }
     F.wake = function (m, o) { var L = s.dv.L, i = L.length - 1, a, b, t, r; while (i > 1 && L[i - 1][0] > m) i--; a = L[i - 1]; b = L[i]; t = cl((m - a[0]) / (b[0] - a[0] || 1), 0, 1); o.kx = lerp(a[1], b[1], t); o.ky = lerp(a[2], b[2], t); PD.at(m, o); r = side(o.yaw); o.x += r[0] * o.kx; o.z += r[1] * o.kx; o.y += o.ky; return o; };
     function dive(dt, q) {
-      var d = s.dv, t = s.t, sy = F.inv ? -q.sy : q.sy, k = 1 - Math.exp(-dt / 0.16), w = 1 - sm(PD.len - 260, PD.len - 150, d.m), y0 = s.y, lx = lerp(8, 17, w), help = F.fails > 1; s.v += (41 + 4 * d.ok - s.v) * (1 - Math.exp(-dt / 1.4)); d.m += s.v * dt; d.vx += (q.sx * 19 - d.vx) * k; d.vy += (sy * 14 - d.vy) * k; d.kx = cl(d.kx + d.vx * dt, -lx, lx); d.ky = cl(d.ky + d.vy * dt, -12 + 6 * (1 - w), 14);
+      var d = s.dv, t = s.t, sy = F.inv ? -q.sy : q.sy, k = 1 - Math.exp(-dt / 0.16), w = 1 - sm(PD.len - 330, PD.len - 200, d.m), y0 = s.y, lx = lerp(8, 17, w), help = F.fails > 1; s.v += (41 + 4 * d.ok - s.v) * (1 - Math.exp(-dt / 1.4)); d.m += s.v * dt; d.vx += (q.sx * 19 - d.vx) * k; d.vy += (sy * 14 - d.vy) * k; d.kx = cl(d.kx + d.vx * dt, -lx, lx); d.ky = cl(d.ky + d.vy * dt, -12 + 6 * (1 - w), 14);
       sway(d, t, w); if (d.m + d.g > d.L[d.L.length - 1][0] + 1.5) d.L.push([d.m + d.g, d.ox, d.oy]); while (d.L.length > 3 && d.L[1][0] < d.m - 6) d.L.shift(); F.wake(d.m + 4, pb); d.tx = pb.kx; d.ty = pb.ky; d.e = Math.hypot(d.kx - d.tx, d.ky - d.ty);
       var ok = 1 - sm(d.r, d.r * 2.7, d.e); d.ok += (ok - d.ok) * (1 - Math.exp(-dt * 6)); d.g -= (1.0 + 6.2 * ok + (help ? 26 * (1 - w) : 0)) * dt; if (d.g < 3.4 && !d.done) { d.g = 3.4; if (ok > 0.25 || help && w < 0.4) { d.done = 1; ev('caught', { t: t }); } }
-      PD.at(d.m, pa); var r = side(pa.yaw); s.x = pa.x + r[0] * d.kx; s.z = pa.z + r[1] * d.kx; s.y = pa.y + d.ky; s.vy = (s.y - y0) / dt; s.yaw = ang(pa.yaw - d.vx * 0.010); s.pit += (pa.pit - d.vy * 0.012 - s.pit) * (1 - Math.exp(-dt * 6)); s.lean += (d.vx * 0.030 - s.lean) * (1 - Math.exp(-dt * 7)); s.up = 0; s.want = sy;
+      PD.at(d.m, pa); var r = side(pa.yaw); s.x = pa.x + r[0] * d.kx; s.z = pa.z + r[1] * d.kx; s.y = pa.y + d.ky; s.vy = (s.y - y0) / dt; s.yaw = ang(pa.yaw - d.vx * 0.010); s.pit += (pa.pit - d.vy * 0.012 - s.pit) * (1 - Math.exp(-dt * 6)); s.lean += (d.vx * 0.030 + bank(pa.bend) - s.lean) * (1 - Math.exp(-dt * 7)); s.up = 0; s.want = sy;
       if (!d.done && d.m > PD.len - 70) down(F.floor(s.x, s.z));
     }
-    // ---- 翔ける：三つの風に押されて、大通りの並木の上を、城山へ ----
+    // ---- 翔ける：三つの風に押されて、照国通りの並木の上を、城山へ。ビルの間は右左に 3.4 m、広い通りは 6 m、鳥居では 1.4 m まで ----
     F.ride = function () { base(); s.mode = 'ride'; s.front = 0; s.power = 0; s.v = 26; s.rd = { m: 0, kx: 0, ky: 0, vx: 0, vy: 0 }; ride(1 / 60, { sx: 0, sy: 0 }); s.t = 0; };
     function ride(dt, q) {
-      var d = s.rd, sy = F.inv ? -q.sy : q.sy, k = 1 - Math.exp(-dt / 0.16), y0 = s.y, u = pa.u === undefined ? -330 : pa.u, lim = 6.2 - 4.8 * sm(196, 236, u) * (1 - sm(282, 300, u)), tv = u < 180 ? 38 : u < 300 ? 33 : u < 392 ? 46 : 22; s.v += (tv - s.v) * (1 - Math.exp(-dt / 0.9)); d.m += s.v * dt; d.vx += (q.sx * 15 - d.vx) * k; d.vy += (sy * 9 - d.vy) * k; d.kx += d.vx * dt; d.ky += d.vy * dt; var kx = cl(d.kx, -lim, lim), ky = cl(d.ky, -1.6, u < 200 ? 9 : 1.2); if (kx !== d.kx) { d.kx = lerp(d.kx, kx, 1 - Math.exp(-dt * 9)); d.vx *= 0.8; } if (ky !== d.ky) { d.ky = lerp(d.ky, ky, 1 - Math.exp(-dt * 9)); d.vy *= 0.8; }
-      PR.at(d.m, pa); var r = side(pa.yaw); s.x = pa.x + r[0] * d.kx; s.z = pa.z + r[1] * d.kx; s.y = pa.y + d.ky; s.vy = (s.y - y0) / dt; s.yaw = ang(pa.yaw - d.vx * 0.010); s.pit += (cl(pa.pit, -0.86, 0.6) - d.vy * 0.014 - s.pit) * (1 - Math.exp(-dt * 6)); s.lean += (d.vx * 0.034 - s.lean) * (1 - Math.exp(-dt * 7)); s.up = 0; s.want = sy; d.u = pa.u;
+      var d = s.rd, sy = F.inv ? -q.sy : q.sy, k = 1 - Math.exp(-dt / 0.16), y0 = s.y, u = pa.u === undefined ? -280 : pa.u, lim = 3.4 + 2.8 * sm(20, 60, u) - 4.8 * sm(196, 236, u) * (1 - 0.28 * sm(270, 288, u) - 0.72 * sm(306, 324, u)), tv = u < 180 ? 38 : u < 300 ? 33 : u < 392 ? 46 : 22; s.v += (tv - s.v) * (1 - Math.exp(-dt / 0.9)); d.m += s.v * dt; d.vx += (q.sx * 15 - d.vx) * k; d.vy += (sy * 9 - d.vy) * k; d.kx += d.vx * dt; d.ky += d.vy * dt; var kx = cl(d.kx, -lim, lim), ky = cl(d.ky, -1.6, u < 200 ? 9 : 1.2); if (kx !== d.kx) { d.kx = lerp(d.kx, kx, 1 - Math.exp(-dt * 9)); d.vx *= 0.8; } if (ky !== d.ky) { d.ky = lerp(d.ky, ky, 1 - Math.exp(-dt * 9)); d.vy *= 0.8; }
+      PR.at(d.m, pa); var r = side(pa.yaw); s.x = pa.x + r[0] * d.kx; s.z = pa.z + r[1] * d.kx; s.y = pa.y + d.ky; s.vy = (s.y - y0) / dt; s.yaw = ang(pa.yaw - d.vx * 0.010); s.pit += (cl(pa.pit, -0.86, 0.6) - d.vy * 0.014 - s.pit) * (1 - Math.exp(-dt * 6)); s.lean += (d.vx * 0.034 + bank(pa.bend) - s.lean) * (1 - Math.exp(-dt * 5)); s.up = 0; s.want = sy; d.u = pa.u;
       if (d.m >= PR.len - 0.5) land();
     }
     // 展望所の輪へ、ふわりと降りる

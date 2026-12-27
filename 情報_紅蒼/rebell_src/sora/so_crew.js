@@ -29,8 +29,23 @@
     }
     function spot(n, i) { var a = FAR[n], b = NEAR[i], k = P.close; return [lerp(a[0], b[0], k), a[1], lerp(a[2], b[2], k)]; }
     // 手をつなぐ：二人の まん中の、同じ場所へ手をのばす。もう片方の手は、P.reach の場所へ
+    // 手のひらを合わせて、にぎる：立っているときは、紅の手が前で手のひらは後ろ向き、蒼の手が後ろで手のひらは前向き。前へのばすときは、紅の手が上になる。
+    // 腕がとどかないときは、合わせる所を、二人の肩のまん中のほうへ寄せる
+    function clasp(a, b, qa, qb, m) {
+      var dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, sg = -dz * (Math.sin(a.yaw) + Math.sin(b.yaw)) + dx * (Math.cos(a.yaw) + Math.cos(b.yaw)) < 0 ? -1 : 1, N = [-dz / l * sg, 0, dx / l * sg], c, lo = 0, hi = 1, n, u;
+      var G = [[a, qa, 1, 0.032], [b, qb, -1, 0.040]].map(function (e) { var g = e[0], h = g.sho ? g.sho[g.hs2] : [g.hs2 === 'L' ? 0.09 : -0.09, 1.11, 0], p = Math.cos(g.yaw), q = Math.sin(g.yaw); return { q: e[1], a: e[3], D: [dx / l * e[2], 0, dz / l * e[2]], s: [g.x + h[0] * p + h[2] * q, g.y + h[1], g.z - h[0] * q + h[2] * p] }; }), S = UP.vmix(G[0].s, G[1].s, 0.5);
+      function far(u) {
+        c = UP.vmix(m, S, u); return Math.max.apply(null, G.map(function (o) {
+          var v = [c[0] - o.s[0], c[1] - o.s[1], c[2] - o.s[2]], t = cl(Math.atan2(v[0] * o.D[0] + v[2] * o.D[2], Math.max(0.01, -v[1])), 0.60, 0.86), f = 0.85 * cl((v[0] * N[0] + v[2] * N[2]) / (Math.hypot(v[0], v[1], v[2]) || 1), -0.2, 0.9), r = Math.sqrt(1 - f * f);
+          o.F = [0, 1, 2].map(function (i) { return r * (o.D[i] * Math.sin(t) - (i === 1 ? Math.cos(t) : 0)) + N[i] * f; }); return Math.hypot(v[0] - o.F[0] * o.a, v[1] - o.F[1] * o.a, v[2] - o.F[2] * o.a);
+        }));
+      }
+      if (far(0) > 0.322) { for (n = 0; n < 10; n++) { u = (lo + hi) / 2; if (far(u) > 0.322) lo = u; else hi = u; } far(hi); }
+      var A = G[0].F, B = G[1].F, P = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]], k = (P[0] * N[0] + P[2] * N[2] + P[1] * 0.5 > 0 ? -1 : 1) / (Math.hypot(P[0], P[1], P[2]) || 1);
+      G.forEach(function (o, i) { o.q.p = c; o.q.F = o.F; o.q.P = P.map(function (v) { return v * (i ? -k : k); }); o.q.a = o.a; }); return c;
+    }
     function arms() {
-      var a = GS.kurenai, b = GS.aoi, H = [{}, {}], any = [0, 0], m; if (P.link.k > 0.01) { m = P.link.p ? P.link.p() : [(a.x + b.x) / 2, (a.y + b.y) / 2 + P.link.h, (a.z + b.z) / 2]; [a, b].forEach(function (g, i) { var o = i ? a : b, dx = o.x - g.x, dz = o.z - g.z, l = dx * Math.cos(g.yaw) - dz * Math.sin(g.yaw); g.hs2 = l > 0 ? 'L' : 'R'; H[i][g.hs2] = { p: m, k: P.link.k, o: 0.8 }; any[i] = 1; }); }
+      var a = GS.kurenai, b = GS.aoi, H = [{}, {}], any = [0, 0], m; if (P.link.k > 0.01) { m = P.link.p ? P.link.p() : [(a.x + b.x) / 2, (a.y + b.y) / 2 + P.link.h, (a.z + b.z) / 2]; [a, b].forEach(function (g, i) { var o = i ? a : b, dx = o.x - g.x, dz = o.z - g.z, l = dx * Math.cos(g.yaw) - dz * Math.sin(g.yaw); g.hs2 = l > 0 ? 'L' : 'R'; H[i][g.hs2] = { p: m, k: P.link.k, o: 0.8 }; any[i] = 1; }); if (a.hs2 !== b.hs2) m = clasp(a, b, H[0][a.hs2], H[1][b.hs2], m); }
       [a, b].forEach(function (g, i) { var r = P.reach[i]; if (r && r.k > 0.01) { var sd = r.side || (P.link.k > 0.01 ? g.hs2 === 'L' ? 'R' : 'L' : 'R'); H[i][sd] = { p: r.p, k: r.k, o: r.o === undefined ? 0.15 : r.o }; any[i] = 1; } g.arms = any[i] ? H[i] : null; }); P.mid = m;
     }
 
@@ -53,7 +68,7 @@
     // ---- かけらを運ぶトンビ：決めた所へ、本物のトンビのように曲がりながら向かう ----
     var o = L.lead, bv = [0, 0, 0], first = true, goal = P.goal = { x: 0, y: 0, z: 0, v: 22 }; P.leadAt = function (x, y, z, yaw) { o.x = x; o.y = y; o.z = z; if (yaw !== undefined) { o.yaw = yaw; bv = [Math.sin(yaw) * 11, 0, Math.cos(yaw) * 11]; } first = false; }; P.bird = o;
     function want() {
-      var t = st.wt, a, p, H = S.HOME, m = P.lead; goal.v = 24; if (m === 'tie') { a = t * 0.17; goal.x = H.x + Math.sin(a) * (H.r + 17); goal.z = H.z + Math.cos(a) * (H.r + 17); goal.y = 101 + 3 * Math.sin(t * 0.6); }
+      var t = st.wt, a, p, H = S.HOME, m = P.lead; goal.v = 24; if (m === 'tie') { a = t * 0.17; goal.x = H.x + Math.sin(a) * (H.r + 17); goal.z = H.z + Math.cos(a) * (H.r + 17); goal.y = H.h + 9 + 3 * Math.sin(t * 0.6); }
       else if (m === 'town') { goal.y = cl(s.y + 15, 84, 236); p = S.lean(goal.y); a = t * 0.38; goal.x = p[0] + Math.sin(a) * 27; goal.z = p[1] + Math.cos(a) * 27; }
       else if (m === 'glide') { p = S.W(S.foot(0) - 24, 26 * Math.sin(t * 0.3)); var d = Math.hypot(p[0] - s.x, p[1] - s.z) || 1, k = Math.min(1, 46 / d); goal.x = lerp(s.x, p[0], k); goal.z = lerp(s.z, p[1], k); goal.y = s.y + 2; goal.v = 28; }
       else if (m === 'cliff') { var v = 58 * Math.sin(t * 0.21); p = S.W(S.foot(v) - 20, v); goal.x = p[0]; goal.z = p[1]; goal.y = cl(s.y + 13, 112, 268); }

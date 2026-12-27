@@ -51,6 +51,8 @@
     function qb(X, Y, Z) { var t = X[0] + Y[1] + Z[2], s; if (t > 0) { s = Math.sqrt(t + 1) * 2; return [(Y[2] - Z[1]) / s, (Z[0] - X[2]) / s, (X[1] - Y[0]) / s, s / 4]; } if (X[0] > Y[1] && X[0] > Z[2]) { s = Math.sqrt(1 + X[0] - Y[1] - Z[2]) * 2; return [s / 4, (Y[0] + X[1]) / s, (Z[0] + X[2]) / s, (Y[2] - Z[1]) / s]; } if (Y[1] > Z[2]) { s = Math.sqrt(1 + Y[1] - X[0] - Z[2]) * 2; return [(Y[0] + X[1]) / s, s / 4, (Z[1] + Y[2]) / s, (Z[0] - X[2]) / s]; } s = Math.sqrt(1 + Z[2] - X[0] - Y[1]) * 2; return [(Z[0] + X[2]) / s, (Z[1] + Y[2]) / s, s / 4, (X[1] - Y[0]) / s]; }
     function qw(w) { return qb(unit([w[0], w[1], w[2]]), unit([w[4], w[5], w[6]]), unit([w[8], w[9], w[10]])); } function at(w) { return [w[12], w[13], w[14]]; }
     function ease4(n, q, k) { var r = n.r, u = r[0] * q[0] + r[1] * q[1] + r[2] * q[2] + r[3] * q[3] < 0 ? -k : k, v = 1 - k, l; for (var i = 0; i < 4; i++) r[i] = r[i] * v + q[i] * u; l = 1 / (Math.hypot(r[0], r[1], r[2], r[3]) || 1); for (i = 0; i < 4; i++) r[i] *= l; }
+    // 手の骨の向き。Fw = 指の向き、Tw = 親指の側（どちらも体から見た向き。直角）
+    function palmTo(by, e, d, Fw, Tw) { var F = unit(by['mi1' + e].t0), t = add(by['in1' + e].t0, by['li1' + e].t0, -1), Th = unit(add(t, F, -dot(t, F))), P = cross(F, Th).map(function (x) { return x * d; }), Pw = cross(Fw, Tw).map(function (x) { return x * d; }), M3 = [0, 1, 2].map(function (c) { return [0, 1, 2].map(function (r) { return Fw[r] * F[c] + Tw[r] * Th[c] + Pw[r] * P[c]; }); }); return qb(M3[0], M3[1], M3[2]); }
     function reach(k) {
       var lk = 0, lz = 0, by = K.byName, m = f.m, cy = Math.cos(g.yaw), sy = Math.sin(g.yaw); K.order.forEach(function (n) { KV.M.trs(n.t, n.r, n.s, n.l); if (n.par) KV.M.mul(n.par.w, n.l, n.w); else n.w.set(n.l); });
       [['L', 1], ['R', -1]].forEach(function (e) {
@@ -58,28 +60,38 @@
         var S = at(A.w), E0 = at(B.w), H0 = at(H.w), u0 = add(E0, S, -1), v0 = add(H0, E0, -1), a = Math.sqrt(dot(u0, u0)), b = Math.sqrt(dot(v0, v0)), D = add(T, S, -1), l = Math.sqrt(dot(D, D)), u = unit(D); lk += (D[1] - Math.sqrt(Math.max(0.01, (a + b) * (a + b) * 0.96 - D[0] * D[0]))) / 2; lz += D[2] / 2; l = cl(l, 0.05, (a + b) * 0.995); var ca = cl((a * a + l * l - b * b) / (2 * a * l), -1, 1), pole = [d * 0.85, -0.10, -0.50], w = unit(add(pole, u, -dot(pole, u))), E = add(add(S, u, a * ca), w, a * Math.sqrt(1 - ca * ca)), W = add(S, u, l);
         var q1 = qa(unit(u0), unit(add(E, S, -1))), Aq = qm(q1, qw(A.w)), rA = qm(qc(qw(A.par.w)), Aq), q2 = qa(unit(qv(q1, v0)), unit(add(W, E, -1))), Bq = qm(q2, qm(q1, qw(B.w))), rB = qm(qc(Aq), Bq);
         // 手のひらを前へ、指を持ち手の上からまわす
-        var F = unit(by['mi1' + e[0]].t0), t = add(by['in1' + e[0]].t0, by['li1' + e[0]].t0, -1), Th = unit(add(t, F, -dot(t, F))), P = cross(F, Th).map(function (x) { return x * d; }), Fw = [0, 0.94, 0.342], Tw = [-d, 0, 0], Pw = cross(Fw, Tw).map(function (x) { return x * d; }), M3 = [0, 1, 2].map(function (c) { return [0, 1, 2].map(function (r) { return Fw[r] * F[c] + Tw[r] * Th[c] + Pw[r] * P[c]; }); }), Hq = qb(M3[0], M3[1], M3[2]), ax = unit(cross(Fw, Pw));
+        var Fw = [0, 0.94, 0.342], Tw = [-d, 0, 0], Hq = palmTo(by, e[0], d, Fw, Tw), ax = unit(cross(Fw, cross(Fw, Tw).map(function (x) { return x * d; })));
         ease4(A, rA, k); ease4(B, rB, k); ease4(H, qm(qc(Bq), Hq), k); ['in', 'mi', 'ri', 'li'].forEach(function (n) { var Qp = Hq; [0.75, 1.45, 0.95].forEach(function (r, i) { var J = by[n + (i + 1) + e[0]], N1 = qm(qx(ax, r), qm(Qp, J.r0)); ease4(J, qm(qc(Qp), N1), k); Qp = N1; }); });
       }); g.lift = cl((g.lift || 0) + lk * 0.5, -0.2, 0.5); g.back = cl((g.back || 0) + lz * 0.5, -0.6, 0.6);
     }
-    // ---- 片手ずつ、決まった場所へのばす。A = { L: { p 世界の場所, k 強さ 0〜1, o 指の曲げ }, R: … }（手をつなぐ・かけらへ のばす） ----
+    // ---- 片手ずつ、決まった場所へのばす。A = { L: { p 世界の場所, k 強さ 0〜1, o 指の曲げ }, R: … }（かけらへ のばす） ----
+    // 手をつなぐときは、F 指の向き・P 手のひらの向き（世界の向き）・a 手首から合わせる所までの長さも渡す。p は、二人の手のひらが合わさる所。
+    // 指は、相手の手のふちをまわって、甲をつつむ。数は、模型の手の大きさ（手のひらは幅 5 cm・厚み 2.8 cm、指は 2.5・1.8・1.8 cm）から決めた
+    var HALF = 0.0115, GRIP = { in: [0.82, 1.55, 2.70], mi: [0.92, 1.60, 2.75], ri: [0.65, 1.50, 2.50], li: [0.28, 1.50, 1.95], th: [[0.15, 0.95, 0.25], [0.75, 0.60, -0.25], [0.92, -0.05, -0.40]] };   // 節ごとの向き。数だけなら、指の向きから手のひらの側へ曲げる角度。三つ組みは [指の向き, 手のひらの向き, 親指の側]
+    function hold(by, e, Hq, Fw, Pw, Tw, k) {
+      Object.keys(GRIP).forEach(function (n) {
+        var Qp = Hq; GRIP[n].forEach(function (v, i) { var J = by[n + (i + 1) + e], nx = by[n + (i + 2) + e] || J, N = qm(Qp, J.r0); if (!v.length) v = [Math.cos(v), Math.sin(v), 0]; N = qm(qa(unit(qv(N, nx.t0)), unit([0, 1, 2].map(function (c) { return Fw[c] * v[0] + Pw[c] * v[1] + Tw[c] * v[2]; }))), N); ease4(J, qm(qc(Qp), N), k); Qp = N; });
+      });
+    }
     function hands(A) {
       var by = K.byName, m = f.m; K.order.forEach(function (n) { KV.M.trs(n.t, n.r, n.s, n.l); if (n.par) KV.M.mul(n.par.w, n.l, n.w); else n.w.set(n.l); });
       [['L', 1], ['R', -1]].forEach(function (e) {
-        var q = A[e[0]]; if (!q || !(q.k > 0.01)) return; var k = ease(Math.min(1, q.k)), Aj = by['arm' + e[0]], Bj = by['fore' + e[0]], H = by['hand' + e[0]], d = e[1], p = [q.p[0] - m[12], q.p[1] - m[13], q.p[2] - m[14]], T = [m[0] * p[0] + m[1] * p[1] + m[2] * p[2], m[4] * p[0] + m[5] * p[1] + m[6] * p[2], m[8] * p[0] + m[9] * p[1] + m[10] * p[2]];
-        var S = at(Aj.w), E0 = at(Bj.w), H0 = at(H.w), u0 = add(E0, S, -1), v0 = add(H0, E0, -1), a = Math.sqrt(dot(u0, u0)), b = Math.sqrt(dot(v0, v0)), D = add(T, S, -1), u = unit(D), l = cl(Math.sqrt(dot(D, D)) - 0.07, 0.10, (a + b) * 0.985), ca = cl((a * a + l * l - b * b) / (2 * a * l), -1, 1), pole = q.pole || [d * 0.40, -0.85, -0.30], w = unit(add(pole, u, -dot(pole, u))), E = add(add(S, u, a * ca), w, a * Math.sqrt(1 - ca * ca)), W = add(S, u, l);
-        var q1 = qa(unit(u0), unit(add(E, S, -1))), Aq = qm(q1, qw(Aj.w)), rA = qm(qc(qw(Aj.par.w)), Aq), q2 = qa(unit(qv(q1, v0)), unit(add(W, E, -1))), Bq = qm(q2, qm(q1, qw(Bj.w))), rB = qm(qc(Aq), Bq); ease4(Aj, rA, k); ease4(Bj, rB, k); ease4(H, H.r0, k * 0.7);
+        var q = A[e[0]]; if (!q || !(q.k > 0.01)) return; var k = ease(Math.min(1, q.k)), Aj = by['arm' + e[0]], Bj = by['fore' + e[0]], H = by['hand' + e[0]], d = e[1], loc = function (p) { return [m[0] * p[0] + m[1] * p[1] + m[2] * p[2], m[4] * p[0] + m[5] * p[1] + m[6] * p[2], m[8] * p[0] + m[9] * p[1] + m[10] * p[2]]; }, T = loc([q.p[0] - m[12], q.p[1] - m[13], q.p[2] - m[14]]), Fw, Pw, Tw, Hq; if (q.F) { Fw = unit(loc(q.F)); Pw = unit(loc(q.P)); Tw = cross(Pw, Fw).map(function (x) { return x * d; }); T = add(add(T, Fw, -q.a), Pw, -HALF); }
+        var S = at(Aj.w), E0 = at(Bj.w), H0 = at(H.w), u0 = add(E0, S, -1), v0 = add(H0, E0, -1), a = Math.sqrt(dot(u0, u0)), b = Math.sqrt(dot(v0, v0)), D = add(T, S, -1), u = unit(D), l = cl(Math.sqrt(dot(D, D)) - (q.F ? 0 : 0.07), 0.10, (a + b) * 0.985), ca = cl((a * a + l * l - b * b) / (2 * a * l), -1, 1), pole = q.pole || [d * 0.40, -0.85, -0.30], w = unit(add(pole, u, -dot(pole, u))), E = add(add(S, u, a * ca), w, a * Math.sqrt(1 - ca * ca)), W = add(S, u, l);
+        var q1 = qa(unit(u0), unit(add(E, S, -1))), Aq = qm(q1, qw(Aj.w)), rA = qm(qc(qw(Aj.par.w)), Aq), q2 = qa(unit(qv(q1, v0)), unit(add(W, E, -1))), Bq = qm(q2, qm(q1, qw(Bj.w))), rB; if (q.F) { Hq = palmTo(by, e[0], d, Fw, Tw); var v = unit(add(W, E, -1)), Dq = qm(Hq, qc(qm(Bq, H.r0))), tw = 2 * Math.atan2(dot(v, Dq), Dq[3]); tw -= Math.round(tw / 6.2832) * 6.2832; Bq = qm(qx(v, tw * 0.5), Bq); }      // 手首のひねりは、半分を、ひじから先で受ける
+        rB = qm(qc(Aq), Bq); ease4(Aj, rA, k); ease4(Bj, rB, k); if (q.F) { ease4(H, qm(qc(Bq), Hq), k); hold(by, e[0], Hq, Fw, Pw, Tw, k); return; } ease4(H, H.r0, k * 0.7);
         if (q.o !== undefined) { var F = unit(by['mi1' + e[0]].t0), t = add(by['in1' + e[0]].t0, by['li1' + e[0]].t0, -1), Th = unit(add(t, F, -dot(t, F))), P = cross(F, Th).map(function (x) { return x * d; }), ax = unit(cross(F, P)); ['in', 'mi', 'ri', 'li'].forEach(function (n, z) { var x = ax; [0.8, 1.2, 0.8].forEach(function (r, i) { var J = by[n + (i + 1) + e[0]]; ease4(J, qm(qx(x, r * q.o * (1 + 0.08 * z)), J.r0), k); x = qv(qc(J.r0), x); }); }); }
       });
     }
     function rel(p) { return [p[0] - g.x, p[1] - g.y, p[2] - g.z]; }      // 足もとから見た場所。1 コマ前の手でも、凧の速さで置いていかれない
     g.hand = function (e) { var p = g.palm && g.palm[e]; return p ? [g.x + p[0], g.y + p[1], g.z + p[2]] : null; };
     function palm(e) { var w = K.byName['hand' + e].w; return K.toWorld(f, [w[12] + w[4] * 0.07, w[13] + w[5] * 0.07, w[14] + w[6] * 0.07]); }
+    function mine(n) { var w = K.byName[n].w, p = rel(K.toWorld(f, [w[12], w[13], w[14]])), c = Math.cos(g.yaw), s = Math.sin(g.yaw); return [p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c]; }      // 骨の場所。足もとから見た、左・上・前
     // ---- 姿を作って、置く ----
     function set(t) { K.rest(); K.sample(g.m.a, t); if (g.fk < 1) mix(ease(g.fk)); if (Math.abs(g.ly) + Math.abs(g.lx) > 0.004) { turn(neck, g.ly * 0.42, g.lx * 0.35); turn(head, g.ly * 0.58, g.lx * 0.65); } if (g.arm > 0.01) reach(ease(Math.min(1, g.arm))); if (g.arms) hands(g.arms); fn.s[0] = fn.s[1] = fn.s[2] = 1; K.update(); }
     g.pose = function () {
       var O = g.O = origin(g.m, g.t), y = g.yaw + g.spin, c = Math.cos(y), s = Math.sin(y), h = g.arm > 0.01 ? ease(Math.min(1, g.arm)) : 0, bk = (g.back || 0) * h; if (!h) g.lift = g.back = 0; K.place(f, g.x + O[0] * c + (O[1] + bk) * s, g.z - O[0] * s + (O[1] + bk) * c, y, g.y + O[2] + g.sy + (g.lift || 0) * h, g.lean, g.pit); K.use(f); set(g.t); f.hot = g.hot > 0.004 ? [1, 0.95, 1, Math.min(0.85, g.hot)] : null;
-      var h = head.w; g.head = K.toWorld(f, [h[12] + h[4] * 0.11 + h[8] * 0.02, h[13] + h[5] * 0.11 + h[9] * 0.02, h[14] + h[6] * 0.11 + h[10] * 0.02]); h = K.byName.hips.w; g.hip = K.toWorld(f, [h[12], h[13], h[14]]); h = K.byName.footL.w; var h2 = K.byName.footR.w; g.feet = [K.toWorld(f, [h[12], h[13], h[14]]), K.toWorld(f, [h2[12], h2[13], h2[14]])]; if (g.arms) g.palm = { L: rel(palm('L')), R: rel(palm('R')) };
+      var h = head.w; g.head = K.toWorld(f, [h[12] + h[4] * 0.11 + h[8] * 0.02, h[13] + h[5] * 0.11 + h[9] * 0.02, h[14] + h[6] * 0.11 + h[10] * 0.02]); h = K.byName.hips.w; g.hip = K.toWorld(f, [h[12], h[13], h[14]]); h = K.byName.footL.w; var h2 = K.byName.footR.w; g.feet = [K.toWorld(f, [h[12], h[13], h[14]]), K.toWorld(f, [h2[12], h2[13], h2[14]])]; if (g.arms) { g.palm = { L: rel(palm('L')), R: rel(palm('R')) }; g.sho = { L: mine('armL'), R: mine('armR') }; }
     };
     // ---- 技の光 ----
     g.build = function (cam) { K.use(f); g.X.forEach(function (X) { X.vis = X === g.live || X.busy > 0; if (X.vis) X.build(X.tt, K.view(cam, X.fr || f)); }); };

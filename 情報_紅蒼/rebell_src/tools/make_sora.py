@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第6章 第2話「つながれた風」の sky_wind.html を作る（index.html のとなり）。
 
-  rebell_src/sora/ の page.html に、JS と、詰めた 3D モデル 2 つ（紅と蒼。広場と同じ物）、第1話と同じ兵士（school/src/m_bone.js・m_data.js）を入れて、1 つの HTML にする。町も凧も、曲も効果音も、ページの中で計算して作るので、画像や音のファイルは無い。
+  rebell_src/sora/ の page.html に、JS と、詰めた 3D モデル 2 つ（紅と蒼。広場と同じ物）、第1話と同じ兵士（school/src/m_bone.js・m_data.js）を入れて、1 つの HTML にする。街の建物・道・木の場所と、桜島の形は、公開の地図の資料（so_chizu.js・so_toku.js）から。壁や看板の絵、凧、曲、効果音は、ページの中で計算して作る。
   会話の顔（so_face.js）は make_sora_faces.py が作る。会話の文（so_talk.js）で新しい顔を使ったら、先にそちらを走らせる。
 
 使い方:  python rebell_src/tools/make_sora.py [書き出し先]
@@ -12,7 +12,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, '..', 'sora'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 LIMIT = 16 * 1024 * 1024
-JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'so_base', 'so_fly', 'up_mesh', 'up_atlas', 'up_atlas2', 'up_shape', 'so_mon', 'so_hata', 'so_kite', 'so_heishi', 'so_rei', 'up_bake', 'up_sky', 'so_land', 'up_relief', 'up_depth', 'so_town', 'so_life', 'up_view', 'up_input', 'so_sound', 'up_sound', 'up_spark', 'so_fx', 'so_cam', 'so_crew', 'so_face', 'so_talk', 'so_hud', 'so_scene', 'so_flow', 'so_main']
+# so_chizu.js（街の地図）と so_toku.js（遠い陸・桜島の絵）は、公開の地図の資料から、make_sora_map.py・make_sora_far.py が作る
+JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'so_base', 'so_chizu', 'so_toku', 'so_map', 'so_fly', 'up_mesh', 'up_atlas', 'up_atlas2', 'so_mon', 'so_hata', 'so_kite', 'so_heishi', 'so_rei',
+      'so_ground', 'so_kabe', 'so_ie', 'so_ki', 'so_kata', 'so_nori', 'so_kit', 'so_mark', 'so_mark2', 'so_mark3', 'so_sora', 'so_city', 'so_yama', 'so_land', 'up_relief', 'up_depth', 'so_town', 'so_life', 'so_view',
+      'up_input', 'so_sound', 'up_sound', 'up_spark', 'so_fx', 'so_cam', 'so_crew', 'so_face', 'so_talk', 'so_hud', 'so_scene', 'so_flow', 'so_main']
 SHAPES = ['so_land', 'so_town', 'so_life', 'so_kite', 'so_heishi', 'so_rei']      # 絵（アトラス）の名前を使うファイル
 
 
@@ -25,7 +28,7 @@ def used(src):
     """使う絵の名前だけを拾う（描く時間と、画像の場所を減らす）"""
     names = set(re.findall(r"add\('([a-z0-9]+)', *[0-9.]+, *[0-9.]+", src['up_atlas'] + src['up_atlas2']))
     word = set(re.findall(r"'([a-z0-9]+)'", ''.join(src[n] for n in SHAPES)))
-    return sorted((names & word) | {'white', 'cloud', 'glass', 'mark', 'flag', 'tire'})
+    return sorted((names & word) | {'white'})
 
 
 def model(name):

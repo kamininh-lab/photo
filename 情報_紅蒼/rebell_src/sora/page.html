@@ -186,6 +186,8 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 .row button:hover{background:rgba(255,255,255,.24)}
 .row .pri{background:#fff;color:var(--nv)}.row .pri:hover{background:#dcecfb}
 .row [aria-pressed=true]{background:var(--gold);color:var(--nv)}
+#cr{position:absolute;right:calc(16px + var(--r));bottom:calc(10px + var(--b));font-size:11.500px;line-height:1.5;color:#fff;text-align:right;text-shadow:var(--sh);opacity:.92}
+.src{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:12.500px;line-height:1.7;color:var(--sub)}.src summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center;gap:8px}.src summary::before{content:'＋';color:var(--gold)}.src[open] summary::before{content:'－'}.src p{margin-top:8px;color:#d6e2f2;overflow-wrap:anywhere}
 .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:30px}
 #ops div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;padding:7px 0;border-bottom:1px solid rgba(196,222,255,.16);font-size:14px;line-height:1.5}
 #ops dd{color:#ffe2a4;font-weight:700}
@@ -265,6 +267,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
   <hgroup><h1>つながれた風</h1></hgroup>
   <div class="load"><p id="loadp">凧に、風をはらませています</p><div class="rail"><div id="bar"></div></div></div>
   <nav class="list"><p id="s-best" hidden></p><button id="s-cont" class="go" type="button" hidden>つづきから<small></small></button><button id="s-go" class="go" type="button">はじめる</button><button id="s-roam" type="button" hidden>自由に飛ぶ</button><button id="s-secs" type="button" hidden>区間をえらぶ</button><button id="s-ops" type="button">操作と設定</button><button id="s-quit" type="button" hidden>地図へもどる</button></nav>
+  <p id="cr">街の地図 © OpenStreetMap contributors</p>
 </section>
 
 <section id="menu" class="wall" role="dialog" aria-label="操作と設定"><div class="panel">
@@ -276,6 +279,12 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
     <label>画質<select id="o-q"><option value="auto">自動</option><option value="low">軽くする</option></select></label>
     <label>曲<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label>
     <label>効果音<input id="o-sfx" type="range" min="0" max="1" step="0.05"></label></div></div>
+  <details class="src"><summary>街の地図と、土地の高さの資料</summary>
+    <p>この街は、2026年12月に公開されていた地図の資料から、ゲームのために作りました。店の看板は「種類」だけを使っています。物語に出てくる人や出来事は、実在の店・団体・施設とは関係ありません。</p>
+    <p>建物・道・線路・水辺：© OpenStreetMap contributors. Available under the Open Database License. ／ Overture Maps Foundation, overturemaps.org ／ 一部の建物：Microsoft (Global ML Building Footprints, ODbL)、Qian Shi et al. (doi:10.5281/zenodo.8174931, CC BY 4.0)</p>
+    <p>店の場所：Data from Meta, Microsoft (CDLA Permissive 2.0) ／ Copyright 2024 Foursquare Labs, Inc. All rights reserved. (Apache 2.0) ／ AllThePlaces (CC0 1.0)</p>
+    <p>土地の高さ：produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</p>
+  </details>
   <div class="row" id="m-acts" style="margin-top:20px"><button id="m-retry" type="button">この区間のはじめから</button><button id="m-title" type="button">はじめの画面へ</button><button id="m-quit" type="button" hidden>地図へもどる</button></div>
 </div></section>
 

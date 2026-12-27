@@ -27,14 +27,14 @@
       var L = [], i, h, p, a, q; if (ph === 'town') for (i = 0; i < 20; i++) { h = 80 + i * 6.6; p = S.lean(h); a = S.FW + 1.2 + i * 0.86; L.push({ x: p[0] + Math.sin(a) * 18, y: h, z: p[1] + Math.cos(a) * 18, k: 0 }); }
       if (ph === 'cliff') for (i = 0; i < 18; i++) { a = 0.2 + i * 0.56; h = 122 + i * 6.6; var v = 60 * Math.sin(a); p = S.W(S.foot(v) - 15, v); L.push({ x: p[0], y: h, z: p[1], k: 0 }); }
       if (ph === 'nagi') { var A = S.W(352, -14); S.ROPE.forEach(function (b, j) { if (R.L[j].cut) return; q = R.pt(j, 0.55); for (i = 1; i <= 4; i++) { a = i / 5; L.push({ x: lerp(A[0], q[0], a), y: lerp(280, q[1] + 16, a), z: lerp(A[1], q[2], a), k: 0, still: 1 }); } }); }
-      if (ph === 'ride') for (i = 0; i < 26; i++) { q = side(F.PR, 60 + i * 17, 3.6 * Math.sin(i * 0.62), 1.3 + 1.1 * Math.sin(i * 0.9 + 1)); L.push({ x: q[0], y: q[1], z: q[2], k: 0, n: i }); }
+      if (ph === 'ride') for (i = 0, h = 0; i < 46; i++) { a = 60 + i * 17; if (a > 505 && a < 575) continue; /* 鳥居の前後は、くぐる事だけに */ q = side(F.PR, a, (a < 505 ? 3.0 : 2.2) * Math.sin(i * 0.62), 1.3 + 1.1 * Math.sin(i * 0.9 + 1)); L.push({ x: q[0], y: q[1], z: q[2], k: 0, n: h++ }); }
       return L; }
     function side(D, m, kx, ky) { var o = D.at(m, {}), c = -Math.cos(o.yaw), n = Math.sin(o.yaw); return [o.x + c * kx, o.y + ky, o.z + n * kx]; }
     // 風の羽 12 枚：[区間, 場所]
     function feathers() {
       var L = [], c = S.lean(150), d = S.lean(206); function at(ph, x, y, z) { L.push({ ph: ph, x: x, y: y, z: z, on: 0, k: 0 }); } function uv(ph, u, v, y) { var p = S.W(u, v); at(ph, p[0], y, p[1]); }
-      uv('town', -400, 0, 60); at('town', c[0], 150, c[1]); at('town', d[0], 206, d[1]); uv('town', -60, -52, 122); uv('cliff', S.foot(-88) - 16, -88, 150); uv('cliff', S.foot(84) - 16, 84, 186); uv('cliff', S.DECK.u + 6, 0, 150); uv('high', 330, -70, 272); uv('high', 372, 40, 300);
-      var q = side(F.PD, 330, 7, 5); at('dive', q[0], q[1], q[2]); q = side(F.PR, 250, 0, 7.6); at('ride', q[0], q[1], q[2]); q = side(F.PR, 560, 0, 0.2); at('ride', q[0], q[1], q[2]); return L; }
+      uv('town', S.TH.u - 70, S.TH.v, 60); at('town', c[0], 150, c[1]); at('town', d[0], 206, d[1]); uv('town', -60, -52, 122); uv('cliff', S.foot(-88) - 16, -88, 150); uv('cliff', S.foot(84) - 16, 84, 186); uv('cliff', S.DECK.u + 6, 0, 150); uv('high', 330, -70, 272); uv('high', 372, 40, 300);
+      var q = side(F.PD, 330, 7, 5); at('dive', q[0], q[1], q[2]); q = side(F.PR, 250, 0, 7.6); at('ride', q[0], q[1], q[2]); q = side(F.PR, 512, 0, 0.2); at('ride', q[0], q[1], q[2]); return L; }
     W.hane = feathers(); function count(m) { var n = 0; while (m) { n += m & 1; m >>= 1; } return n; } W.count = count;
     // その区間から先の羽だけを出す（通りすぎた所のは、もう取れないので消す）。町と崖と高い空は、行き来できるので ずっと出す
     function showHane() { var ph = W.ph, open = ph === 'town' || ph === 'cliff' || ph === 'high' || F.roam; W.hane.forEach(function (q, i) { var had = W.run ? W.run.hane >> i & 1 : 0, sky = q.ph !== 'dive' && q.ph !== 'ride'; q.on = !had && (open && sky || q.ph === ph); if (q.on) q.k = 0; }); }
