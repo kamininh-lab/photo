@@ -148,14 +148,24 @@
   }
   function has() { return !!stored() && !decode(stored()).err; }
   function cont() { var r = decode(stored()); if (r.err) return false; R.onGesture(); R.snd('start'); apply(r.d); return true; }
+  function fresh() { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; }      // はじめから
+  // この端末のセーブの、いまいる章と Lv（題の「つづきから」に添える）。読むのは、中身が変わったときだけ
+  var seen = null, seenAs = null;
+  function info() {
+    var s = stored(), r; if (s === seen) return seenAs; seen = s; r = s ? decode(s) : { err: 1 };
+    seenAs = r.err ? null : { ch: r.d.ch6 ? 6 : r.d.ch5 ? 5 : r.d.ch4 ? 4 : r.d.ch3 ? 3 : r.d.ch2 ? 2 : 1, lv: r.d.lv + 1 }; return seenAs;
+  }
 
   // ---------------------------------------------------------------- 画面（タイトルのボタン・コード入力・マップのコード表示）
   function css(el, s) { el.setAttribute('style', s); return el; }
   var box = null, inp = null, msg = null, panel = null, open = null;
   function build() {
     if (box) return;
-    // 題とマップのボタン（57_title_bar.js）
-    R.Bar.add({ id: 'newBtn', order: 10, label: ['はじめから', 'はじめから'], show: function () { return R.onTitle() && has(); }, click: function () { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; } });
+    // 題とマップのボタン（57_title_bar.js）。いちばん上は、セーブがあれば「つづきから」、無ければ「はじめる」（Enter だけでも、これが選ばれる）
+    R.Bar.add({ id: 'goBtn', order: 0, label: function () { var s = has() ? 'つづきから' : 'はじめる'; return [s, s]; }, sub: function () { var q = info(); return q ? '第' + q.ch + '章　Lv ' + q.lv : ''; }, show: function () { return R.onTitle(); }, click: function () { if (has()) cont(); else fresh(); } });
+    // 「はじめから」は、2 度おして始まる。キーボードで選べるようになって、「つづきから」のとなりに来たので、押しまちがいで前のセーブを上書きしないように（ほかの行を選ぶと、1 度めは取り消し）
+    var sure = false;
+    R.Bar.add({ id: 'newBtn', order: 10, label: ['はじめから', 'はじめから'], sub: function () { if (R.Bar.now() !== 'newBtn') sure = false; return sure ? 'もう一度で上書き' : ''; }, show: function () { return R.onTitle() && has(); }, click: function () { sure = !sure; if (sure) R.snd('select'); else fresh(); } });
     R.Bar.add({ id: 'codeBtn', order: 20, label: ['つづきコード', 'コード入力'], show: function () { return R.onTitle(); }, click: function () { openBox('in'); } });
     R.Bar.add({ id: 'showBtn', order: 50, label: ['つづきコード', 'つづきコード'], show: function () { return !open && G.state === 'map' && !!G.map && G.map.to === null && !!G.map.codeAt; }, click: function () { openBox('out'); }, at: function () { return G.map && G.map.codeAt; } });
     box = css(document.createElement('div'), 'position:fixed;inset:0;z-index:40;background:rgba(4,2,14,.72);display:none;align-items:center;justify-content:center;');
@@ -223,5 +233,5 @@
   function start() { if (started || !document.body) return; started = true; build(); watch(); }
   window.addEventListener('DOMContentLoaded', start);
   if (document.readyState !== 'loading') start();
-  R.Save = { has: has, cont: cont, now: autosave, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
+  R.Save = { has: has, cont: cont, info: info, now: autosave, code: function () { var d = snapshot(); return d ? encode(d) : ''; }, decode: decode, encode: encode, apply: apply, isOpen: function () { return !!open; } };
 })();

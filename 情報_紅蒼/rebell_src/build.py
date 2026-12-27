@@ -19,7 +19,8 @@ OUT = os.path.join(ROOT, 'REBELL_紅蒼交錯.html')
 INDEX = os.path.join(ROOT, 'index.html')      # 配布用と同じ中身を、この名前でも置く
 DEV_SWAP = {'05_assets.js': 'assets_dev.js', '06_sprites.js': 'sprites_dev.js', '07_midboss.js': 'midboss_dev.js', '07_idachi_art.js': 'idachi_dev.js'}
 # アプリ内プレビューは 500KB くらいまでしか開けないので、確認用からは音のモジュールを外す（無くても動く）
-DEV_SKIP = ('10_codex_audio.js', '11_codex_sfx_slash.js', '09_bgm_stage1.js', '09_bgm_umi.js')
+#   題字と題の一枚絵（02・07）も外す。無いときは、60_hud.js の字だけの題字と、絵のない題の画面になる（2026-12-27）
+DEV_SKIP = ('10_codex_audio.js', '11_codex_sfx_slash.js', '09_bgm_stage1.js', '09_bgm_umi.js', '02_logo_art.js', '07_title_art.js')
 
 
 def main():
@@ -81,7 +82,12 @@ def build(out, dev, extra=None):
         # </script> が文字列中にあっても HTML を壊さないようにする
         src = src.replace('</script', '<\\/script')
         parts.append('<script>\n// ==== %s ====\n%s\n</script>' % (name, src))
-    html = html.replace('<!--SCRIPTS-->', '\n'.join(parts))
+    # 読みこみ中の線（template.html の #boot。js/03_logo.js）のための、ここまで読めたら全体のどれだけか
+    size, done, load = sum(len(p) for p in parts), 0, ['0']
+    for p in parts:
+        done += len(p)
+        load.append(('%.3f' % (done / size)).rstrip('0').rstrip('.'))
+    html = html.replace('__LOAD__', ','.join(load)).replace('<!--SCRIPTS-->', '\n'.join(parts))
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
     print('built', out, os.path.getsize(out) // 1024, 'KB')
