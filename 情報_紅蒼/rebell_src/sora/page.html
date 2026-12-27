@@ -238,6 +238,82 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #goal{font-size:14px;height:34px}
 }
 @media (prefers-reduced-motion:reduce){.face,.list button,#bit{transition-duration:.01s}.play #big.on{animation-name:bigq}@keyframes bigq{0%,82%{opacity:1}100%{opacity:0}}#t3.on b,#cut.on,.play #goal.on{animation:none}#duo.on{animation-name:bigq2}@keyframes bigq2{0%,82%{opacity:1}100%{opacity:0}}}
+/* 空の寄り道 */
+#start .list{max-height:calc(76vh - var(--t) - var(--b));overflow-y:auto;overflow-x:hidden;padding:4px 12px 5px 4px;scrollbar-width:thin}
+#start #s-city{background:linear-gradient(90deg,#60efd0 0 10px,#fff 10px 13px,#123d50ee 13px);color:#fff}
+#s-city small{color:#a7f5e9}
+body.gy #goal,body.gy #c-hane,body.gy #c-time,body.gy #p-goal,body.gy #p-wind,body.gy #rule,body.gy #hint,body.gy #power{display:none!important}
+#gy-nav{display:flex;gap:6px;right:calc(130px + var(--r));top:calc(14px + var(--t))}
+#gy-nav button,#gy-atlas button{padding:0 14px;height:38px;background:#102841e8;border-radius:6px;font-weight:bold;color:white;border:1px solid #97c9e850}
+#gy-nav kbd{font-size:11px;background:#c6eaff30;color:white;margin:0 0 0 3px}
+#gy-nav button[aria-pressed=true]{color:#79ffe1}
+#gy-target{top:calc(70px + var(--t));right:calc(16px + var(--r));line-height:1.6;min-width:193px;text-align:right;background:linear-gradient(105deg,#081e37ba,#0a1e33f7);padding:8px 14px;border-radius:6px;border-right:4px solid var(--gold);pointer-events:none}
+#gy-target strong{display:block;font-size:16px;letter-spacing:.045em}
+#gy-target span{font:600 13px/1.5 var(--n);color:#ffdf9b;white-space:pre}
+#gy-ring{pointer-events:none;inset:0;overflow:hidden;z-index:1}
+#gy-ring canvas{position:absolute;left:0;top:0;will-change:transform}
+#gy-ring p{position:absolute;left:50%;margin:0;padding:0 13px;transform:translateX(-50%);background:#0d213ccd;color:#fff;font:bold 13px/30px var(--g);white-space:nowrap}
+#gy-atlas{position:absolute;inset:0;z-index:12;background:#091a2bf7;display:grid;grid-template-columns:minmax(0,1fr) min(350px,36%);grid-template-rows:auto minmax(0,1fr);gap:12px;padding:calc(16px + var(--t)) calc(18px + var(--r)) calc(24px + var(--b)) calc(18px + var(--l))}
+#gy-atlas header{display:flex;align-items:center;gap:10px;grid-column:1/-1}
+#gy-atlas h2{flex:1;font:600 clamp(17px,3vw,29px)/1.1 var(--m);letter-spacing:.12em}
+#gy-atlas button:hover,#gy-atlas button.psel,#gy-nav button:hover{background-color:#2b5373}
+#gy-sheet{position:relative;background:#102c42;border:1px solid #86b7d588;border-radius:8px;overflow:hidden}
+#gy-chart{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#gy-caption{position:absolute;bottom:0;left:0;right:0;background:#081e39cc;color:#cce2ef;font:11px/1.3 var(--n);padding:4px 10px;pointer-events:none}
+#gy-atlas aside{overflow:auto;touch-action:pan-y;padding:5px 5px 55px;scrollbar-width:thin}
+#gy-stats{font-weight:bold;color:#ffdb90;padding-bottom:10px}
+#gy-list,#gy-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#gy-list button{font-size:14px;text-align:left;padding:0 8px;white-space:nowrap}
+#gy-atlas button[aria-pressed=true],#gy-atlas #gy-set{background:#ffd36a;color:#11283f;border-color:#ffde96}
+#gy-atlas #gy-close{background:#ecfaf6;color:#102942}
+#gy-describe{margin:14px 0 12px;line-height:1.65;font-size:15px;color:#e3f1ff}
+#gy-actions button{padding:0 4px;font-size:14px}
+#gy-atlas p{font-size:13px;line-height:1.65;color:#b5cee0;margin-top:12px}
+@media(max-width:880px){#gy-list{grid-template-columns:1fr}#gy-actions{grid-template-columns:1fr}#gy-list button{height:33px}}
+@media(max-width:680px),(max-height:520px){
+#gy-nav{right:calc(104px + var(--r));top:calc(12px + var(--t));gap:4px}
+#gy-nav button,body.gy #b-menu{padding:0 9px;height:34px;font-size:13px}
+#gy-nav kbd{display:none}#gy-target{top:calc(56px + var(--t));min-width:0;padding:4px 8px}
+#gy-target strong{font-size:13px}#gy-target span{font-size:11px}
+#gy-atlas{gap:6px;padding:calc(8px + var(--t)) calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l))}
+#gy-atlas header{gap:5px}#gy-atlas header button{font-size:12px;height:34px;padding:0 7px}#gy-caption{font-size:9px}
+#gy-atlas h2{letter-spacing:.02em}
+#start .list{max-height:calc(69vh - var(--b))}
+}
+@media(max-width:620px) and (orientation:portrait){
+#gy-atlas{grid-template-columns:100%;grid-template-rows:auto minmax(0,1.25fr) minmax(0,1fr)}
+#gy-list,#gy-actions{grid-template-columns:1fr 1fr}
+#gy-list button{font-size:13px}#gy-atlas aside{display:flex;flex-direction:column}#gy-list{order:3}#gy-atlas p{order:4}
+#gy-describe{font-size:13px;line-height:1.4;margin:0 0 6px}#gy-stats{padding-bottom:5px;font-size:14px}#gy-actions{margin-bottom:8px}
+#start .lead .tx{display:none}
+}
+@media(max-width:510px){
+body.gy #team{transform:scale(.63)}
+#gy-nav{right:calc(92px + var(--r))}#gy-nav button{font-size:12px;padding:0 6px}
+body.gy #bit{top:calc(122px + var(--t))}
+#start .list{max-height:50vh}
+}
+@media(max-width:380px){body.gy #team{transform:scale(.53)}#gy-nav{right:calc(85px + var(--r))}}
+@media(max-height:490px){#start .lead .tx{display:none}#start .list{max-height:74vh}}
+#gy-photo{bottom:calc(30px + var(--b));left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;background:#0d1f38db;padding:4px;border-radius:7px;gap:8px;font-weight:700;font-size:15px}
+#gy-photo button{font-size:26px;width:44px;height:40px;line-height:1;background:#345575;border-radius:4px}
+#gy-photo #gy-resume{font-size:14px;background:#ffda7c;color:#10233a;width:78px}
+body.gy-photo-on :is(#team,#big,#bit,.pads,#stick){display:none!important}
+#gy-atlas #gy-view{grid-column:1/-1;background:#15555a;color:#bafff0}
+#gy-atlas #gy-view:hover{background:#177073}
+#gy-atlas #gy-view:focus-visible,#gy-atlas #gy-view.psel{outline:2px solid var(--gold)}
+@media(max-width:490px){#gy-photo{gap:4px;font-size:12px;bottom:calc(60px + var(--b))}#gy-photo button{width:31px}#gy-photo #gy-resume{font-size:12px;width:54px}}
+#start .list{touch-action:pan-y}
+#gy-atlas aside button{touch-action:pan-y}
+@media(min-width:620px) and (max-height:590px){#start .lead .tx{display:none}}
+@media(min-width:620px) and (max-width:900px){#gy-list{grid-template-columns:1fr 1fr}#gy-list button{font-size:12px;padding:0 4px}}
+@media(max-width:620px) and (orientation:portrait){#gy-list button{height:32px}}
+/* 小さな画面：ボタンの列を、縦書きの題と重ねない。場所の名前は下に出して、せりふと重ねない */
+@media(max-width:510px) and (orientation:portrait){#start .list{width:calc(90vw - 76px - var(--l) - var(--r));max-height:54vh}#start .list button{display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;column-gap:12px}#start .list small{margin-left:0}}
+@media(max-width:510px) and (max-height:700px){#start .list{gap:6px}#start .list button{min-height:44px}#start .list .go{min-height:52px}}
+@media(max-width:800px) and (max-height:470px){body.gy #big{top:auto;bottom:calc(10px + var(--b))}body.gy #big b{font-size:24px}}
+@media(max-width:340px){body.gy #team p{display:none}}
+
 </style>
 </head>
 <body class="title" data-kind="key" data-ph="open">
@@ -266,7 +342,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
   <div class="lead"><p class="no">第6章　第2話「空」</p><p class="tx"><span>紅い月が のぼるまえの、昼の鹿児島。</span><span>二つめの かけらを、空で さがす。</span></p></div>
   <hgroup><h1>つながれた風</h1></hgroup>
   <div class="load"><p id="loadp">凧に、風をはらませています</p><div class="rail"><div id="bar"></div></div></div>
-  <nav class="list"><p id="s-best" hidden></p><button id="s-cont" class="go" type="button" hidden>つづきから<small></small></button><button id="s-go" class="go" type="button">はじめる</button><button id="s-roam" type="button" hidden>自由に飛ぶ</button><button id="s-secs" type="button" hidden>区間をえらぶ</button><button id="s-ops" type="button">操作と設定</button><button id="s-quit" type="button" hidden>地図へもどる</button></nav>
+  <nav class="list"><p id="s-best" hidden></p><button id="s-cont" class="go" type="button" hidden>つづきから<small></small></button><button id="s-go" class="go" type="button">はじめる</button><button id="s-city" type="button">玉龍から飛ぶ<small>鹿児島市内遊覧</small></button><button id="s-roam" type="button" hidden>自由に飛ぶ</button><button id="s-secs" type="button" hidden>区間をえらぶ</button><button id="s-ops" type="button">操作と設定</button><button id="s-quit" type="button" hidden>地図へもどる</button></nav>
   <p id="cr">街の地図 © OpenStreetMap contributors</p>
 </section>
 
@@ -280,6 +356,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
     <label>曲<input id="o-bgm" type="range" min="0" max="1" step="0.05"></label>
     <label>効果音<input id="o-sfx" type="range" min="0" max="1" step="0.05"></label></div></div>
   <details class="src"><summary>街の地図と、土地の高さの資料</summary>
+    <p>玉龍の外観・配置は鹿児島市教育委員会施設課「鹿児島玉龍高等学校照明器具ＬＥＤ化業務委託」配置図（図番１）と玉龍中学校の学校案内を参考に再構成。高さ・細部・飛行ルートはゲーム用の表現です。遊覧地図も下記の地図データから描画しています。</p>
     <p>この街は、2026年12月に公開されていた地図の資料から、ゲームのために形と色を変えて作りました。店の看板は「種類」だけを使っています。物語に出てくる人や出来事は、実在の店・団体・施設とは関係ありません。</p>
     <p>建物・道・線路・水辺：© OpenStreetMap contributors. Available under the Open Database License. ／ Overture Maps Foundation, overturemaps.org ／ 一部の建物：Microsoft (Global ML Building Footprints, ODbL)、Qian Shi et al. (doi:10.5281/zenodo.8174931, CC BY 4.0)</p>
     <p>郊外の森と畑：© ESA WorldCover project 2020 / Contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium (CC BY 4.0)</p>
@@ -301,6 +378,461 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
   <p id="d-note"></p>
   <div class="row"><button id="d-title" class="pri" type="button">はじめの画面へ</button><button id="d-roam" type="button">自由に飛ぶ</button><button id="d-secs" type="button">区間をえらぶ</button><button id="d-go" type="button">はじめから</button></div>
 </div></section>
+<div id="gy-nav" class="hud" hidden>
+ <button id="gy-guide" type="button"></button>
+ <button id="gy-map" type="button">地図 <kbd>G</kbd></button>
+</div>
+<div class="hud" id="gy-ring" hidden><canvas></canvas><p hidden></p></div>
+<div class="hud" id="gy-target" hidden><strong></strong><span></span></div>
+<div class="hud" id="gy-photo" hidden><button id="gy-prev" aria-label="前の視点">‹</button><span></span><button id="gy-next" aria-label="次の視点">›</button><button id="gy-resume">飛行へ</button></div>
+<div id="gy-atlas" hidden role="dialog" aria-modal="true" aria-labelledby="gy-heading">
+ <header><h2 id="gy-heading">鹿児島飛行図</h2><button id="gy-area">玉龍を拡大</button><button id="gy-close">飛行に戻る</button></header>
+ <div id="gy-sheet"><canvas id="gy-chart" aria-label="北が上の飛行図。番号を押すと行き先を選べます"></canvas><div id="gy-caption">▲ 現在地　● 目的地　　© OpenStreetMap contributors · Overture Maps Foundation</div></div>
+ <aside><div id="gy-stats"></div><div id="gy-list"></div>
+ <div id="gy-describe"></div>
+ <div id="gy-actions"><button id="gy-view">玉龍を眺める　／　４つの視点</button><button id="gy-set">ここへ案内</button><button id="gy-jump">手前から飛ぶ</button></div>
+ <p>方向入力で手動飛行。輪の色と同じ人を先頭にして、手動で輪の中心を通ると金の印。顔をタップ、または Q で交代。F で加速。</p>
+ <p>地図はゲーム用の概略図です。遊覧の記録は本編と別に保存します。</p></aside>
+</div>
+
+<script>
+// 鹿児島市・池之上町。座標は元の Overture / OSM の輪郭から。
+// 市教育委員会施設課の配置図・玉龍中学校案内を参照。外装・高さ・白線はゲーム用の近似。
+(function(U){
+'use strict';
+const yaw=.475, cx=Math.cos(yaw), sx=Math.sin(yaw), xy=(u,v)=>[750.8+cx*u+sx*v,-1871.1-sx*u+cx*v];
+const local=(x,z)=>[(x-750.8)*cx-(z+1871.1)*sx,(x-750.8)*sx+(z+1871.1)*cx];
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), pi=Math.PI;
+const wings=[ // local x,z,width,depth,height,number of floors
+ [41.8,-6.4,83.6,12.8,16.2,4],[82.2,-15.8,12,6,16.2,4],[86,-19.2,5.3,32,15.6,4],
+ [113.3,1.8,49,12.2,16.2,4],[132.7,-6,10,3.5,16.2,4],[113.7,-29.8,50.4,11.5,15.8,4],
+ [99,-11.7,17.4,11.2,11.8,3],[119.5,21.2,39.5,11.2,11.8,3],[102,13.6,4.5,4,11.8,3],[137,14,5,3.5,11.8,3],
+ [4,-17.8,20,7,5.1,1],[-.4,-38,8.5,19.5,7.9,2],[138.7,76.7,7.5,37,8.3,2]];
+const field=[37.5,58,81,97], halls=[[112,54,43,50],[105.8,92.5,48,25.5]];
+// page.html の組立時にも元のエンジンを一切書き換えず登録。最初の代入後は通常の関数。
+function hook(key,wrap){
+ Object.defineProperty(U,key,{configurable:true,set(fn){Object.defineProperty(U,key,{value:wrap(fn),configurable:true,writable:true,enumerable:true})}});
+}
+hook('openMap',open=>async function(){
+ U.PAD.push([...xy(68.5,38),sx,cx,78,82,9,16]);
+ const Q=await open(), b=Q.b;
+ // 索引番号に依存しない。敷地を囲む道路を越えて住宅を消さない。
+ for(let i=0;i<b.n;i++){
+   const a=b.s[i],n=b.s[i+1]-a;
+   if(Math.abs(b.P[2*a]-820)>150||Math.abs(b.P[2*a+1]+1890)>160)continue;
+   let x=0,z=0;for(let j=a;j<a+n;j++){x+=b.P[2*j];z+=b.P[2*j+1]}
+   const [u,v]=local(x/n,z/n);
+   if((u>-6&&u<143&&v>-40&&v<108&&(v<102||u>75))||(u>115&&u<141&&v>=108&&v<118))b.h[i]=0;
+ }
+ U.mark(...xy(67,39),build,5400);return Q;
+});
+function build(P){
+ const K=U.kit(P,750.8,-1871.1,yaw,9), M=U.mt, solid=c=>M('conc',c), wall=solid([249,244,227]), chalk=solid([255,252,232]), gray=solid([161,164,162]),tile=M('renga',[213,132,93],{t:4}),blue=solid([60,95,107]),roof=M('bosui',[189,198,196]),metal=M('metal',[130,185,166],{up:1,t:5}), pine=solid([37,108,79]),silver=solid([205,216,218]);
+ function block(x,z,w,d,b,h,m,cap){return K.slab(x,z,w,d,b,h,m,cap)}
+ function rect(x,z,w,d,h,m){K.flat(K.rect(x,z,w,d),h,m)}
+ function bar(x,z,w,d,h,t,m){block(x,z,w,d,h,h+t,m)}
+ function post(x,z,h,t,m,b=0){block(x,z,t,t,b,b+h,m)}
+ function line(x,z,a,b,t,h,m){K.beam([x,h,z],[a,h,b],t,.046,m)}
+ function wing([x,z,w,d,h,n],id){
+   let R=K.rect(x,z,w,d),main=id===0||id===3||id===5;
+   K.ring(R,-.12,h,(l)=>l<6?wall:M('gakko',[245,239,225],{w:4,h:4}),{f:n});
+   K.top(R,h,roof,.52,wall,.22);K.vol(R,h+.6);
+   if(w>6){
+    for(let j=0;j<n;j++){
+     const y=j*h/n;
+     if(main){
+      for(let dir of [-1,1])bar(x,z+dir*(d/2+.065),w,.16,y+.12,1.14,tile);
+      K.band(R,y+1.2,.19,.34,wall);
+     }
+     K.band(R,y+h/n-.26,.26,main?.67:.28,wall);
+    }
+    const count=Math.round(w/7);
+    for(let j=0;j<=count;j++)post(x-w/2+.18+(w-.36)*j/count,z+d/2+.20,h,.5,wall);
+    if(main||w>30){
+     for(let a of [-1,1]){let xx=x+a*(w/2-5);block(xx,z-1,6,5.2,h,h+2.9,wall,roof);bar(xx,z-1,6.6,5.6,h+2.9,.24,gray);bar(xx,z+1.64,3,.12,h+.8,1.3,blue);K.vol(K.rect(xx,z,7,6),h+3.2)}
+     for(let j=-2;j<=2;j++)bar(x+j*2.1,z-2,1.4,1.4,h,.8,silver);
+    }
+   }
+ }
+ // 白壁と赤茶色の帯、階段室、ふれあい棟と渡り廊下
+ rect(69,36,148,152,.07,M('asph',[188,185,174]));
+ rect(116,-14.4,55,18,.11,M('kusa',[153,190,107]));
+ wings.forEach(wing);
+ block(86,1.2,6,6,0,18.5,wall,roof);
+ K.q([84.3,14.3,4.26],[87.7,14.3,4.26],[87.7,17.7,4.26],[84.3,17.7,4.26],U.mk(0));
+ for(let n=0;n<3;n++){bar(68,10.6-n*.86,19,.9,.17,.22+n*.21,gray)}
+ for(let i=0;i<7;i++)bar(33.7,1.2+i*1.08,74,1.15,.05,(7-i)*.35,solid(i%2?[167,161,154]:[196,189,178]));
+ for(let x of [6,31,56])for(let i=0;i<14;i++)bar(x,.92+i*.54,2,.54,.06,(14-i)*.175+.04,wall);
+ for(let i=0;i<3;i++){let x=43+i*3.4;post(x,9,13-i,.12,silver);K.q2([x,10.8-i,9],[x+2.7,10.5-i,9.7],[x+2.7,12.2-i,9.7],[x,12.5-i,9],i===0?wall:i===1?blue:pine)}
+ // 第１体育館のピロティ、屋内プールのある第２体育館。弧を描く金属屋根と明かり窓。
+ halls.forEach(([x,z,w,d],idx)=>{
+  let b=idx?.18:4.1,h=idx?11.5:15.2;
+  if(!idx){for(let a of [-1,0,1])for(let i=-3;i<=3;i++)post(x+a*(w/2-1),z+i*7.9,4.3,1.22,wall);block(121,z,23,d-1,0,b,gray);bar(x,z,w+.4,d+.4,3.75,.6,gray)}
+  block(x,z,w,d,b,h,wall);
+  const R=K.rect(x,z,w,d);
+  for(let a of [-1,1]){
+   bar(x+a*w/2,z,.15,d,h-4,2.6,blue);
+   for(let i=-5;i<=5;i++)post(x+a*w/2,z+i*(d-.65)/10,h-b,.62,wall,b);
+   bar(x,z+a*d/2,w,.13,h-4,2.6,blue);
+   for(let i=-4;i<=4;i++)post(x+i*(w-.6)/8,z+a*d/2,h-b,.6,wall,b);
+  }
+  K.band(R,h-4.5,.38,.64,gray);K.band(R,h-.25,.3,.85,wall);
+  let height=u=>h+3.6*(1-u*u);
+  for(let i=-8;i<8;i++){
+   let l=x+i*(w+2)/16,r=x+(i+1)*(w+2)/16,y=height(i/8),t=height((i+1)/8);
+   K.q([l,y,z+d/2+1],[r,t,z+d/2+1],[r,t,z-d/2-1],[l,y,z-d/2-1],metal);
+   for(let a of [-1,1]){let e=z+a*(d/2+.1);K.q2([l,h-.1,e],[r,h-.1,e],[r,t,e],[l,y,e],wall)}
+   if(i%2===0)bar(l,z,.18,d+2,y,.14,pine);
+  }
+  K.vol(R,h+3.8);
+ });
+ // 東側の多角形校舎
+ let oct=K.disk(129,109,10.7,8,pi/8);
+ K.ring(oct,-.1,10.8,M('gakko',[242,226,203]),{f:3});K.top(oct,10.8,roof,.5,wall);K.vol(oct,11.5);
+ for(let n=1;n<=3;n++)K.band(oct,n*3.6-.26,.3,.4,wall);
+ K.cyl(129,109,4,3,10.9,12.4,8,metal,{cap:silver});
+ // 土の運動場、コース、リレーのスタートライン、ゴール
+ rect(...field,.145,M('tsuchi',[237,202,150],{t:9}));
+ const mark=(x,z,u,v,t=.17)=>line(x,z,u,v,t,.206,chalk);
+ for(let j=0;j<5;j++){
+  let r=25+j*1.15;
+  for(let a of [-1,1]){
+   mark(37+a*r,42,37+a*r,75);
+   for(let k=0;k<25;k++){
+    let p=k*pi/25,q=(k+1)*pi/25,z=a>0?75:42;
+    mark(37+r*Math.cos(p),z+a*r*Math.sin(p),37+r*Math.cos(q),z+a*r*Math.sin(q),.21);
+   }
+  }
+ }
+ for(let i=0;i<5;i++)mark(61.8,45+i*2.8,66.8,45+i*2.8);
+ for(let z of [30,87]){
+  for(let x of [33.4,40.6])post(x,z,2.7,.18,chalk);
+  bar(37,z,7.45,.18,2.65,.18,chalk);
+ }
+ // グラウンド側の防球支柱、門柱、フェンス
+ function fence(x,z,X,Z,height){
+  let n=Math.ceil(Math.hypot(X-x,Z-z)/8);
+  for(let i=0;i<=n;i++)post(x+(X-x)*i/n,z+(Z-z)*i/n,height,.16,pine);
+  for(let i=1;i<=3;i++)line(x,z,X,Z,.1,height*i/3,pine)
+ }
+ fence(-4,10,-4,104,7);fence(77,13,77,99,9);fence(0,117,54,105,8);fence(144,24,144,107,2);
+ for(let x of [57,73]){post(x,106,3.3,1.5,gray);bar(x,106,1.85,1.85,3.3,.22,blue)}
+ fence(58,106,72,106,2);bar(65,106,14,.15,1.7,.4,blue);
+ for(let x of [140,144])post(x,-16,2.3,.82,gray);
+ function tree(x,z,r){
+  post(x,z,3,.45,solid([105,86,68]));
+  K.cyl(x,z,r*.42,r,2,3.6,7,pine);
+  const leaf=solid([83,145+Math.round(13*Math.cos(x+z)),76]);
+  K.cyl(x,z,r,r*.85,3.6,3.7+r*.56,7,leaf);
+  K.cyl(x,z,r*.85,r*.29,3.7+r*.56,3.8+r,7,leaf,{cap:leaf});
+  K.cyl(x+.53*r,z-.6,r*.59,.31*r,3.7,3.6+r*.83,6,pine,{cap:leaf});
+ }
+ for(let i=0;i<10;i++)tree(84,16+6.3*i,2.4+.45*Math.sin(i));
+ for(let i=0;i<6;i++){tree(111+i*5,-15,2);tree(2,14+i*15,2.35)}
+ for(let i=0;i<4;i++)tree(31+i*6,107-(i-3)*1.3,2);
+}
+// 本編から独立した「玉龍から飛ぶ」。本編の途中経過・羽・評価を書き換えない。
+hook('newFlow',make=>function(Z){
+ const W=make(Z),{F,H,SN,st,C,P,opt}=Z,s=F.s,S=U.SO,Q=U.MP,$=id=>document.getElementById(id);
+ const places=[
+ ['玉龍・運動場',...xy(36,50),43,0,'校舎の白い柱を目印に、グラウンドの上へ。','あのトラック、空からだと手のひらに乗りそう！'],
+ ['玉龍・普通教室棟',...xy(40,-6),49,1,'運動場側の長い棟。赤茶の帯と階段状の観覧席を探そう。','窓が光った。誰か、こっちを見てるのかな。'],
+ ['玉龍・体育館',...xy(112,58),54,0,'緑の屋根を越えた先に、屋内プールのある第２体育館。','あっ、二つ目の屋根まで競走しようよ！'],
+ ['鹿児島駅',1039,-952,74,1,'南へ。線路が海岸に寄り添うところで駅を探そう。','線路をたどって。海が近くなるよ。'],
+ ['水族館',1094,-293,71,0,'桜島フェリーの乗り場から海に張り出す、曲面の屋根。','海の色、上から見るとこんなに違うんだ！'],
+ ['天文館',231,212,106,1,'港から市電の通る大通りへ。商店街の屋根が交わる。','ここからでも、アーケードが見えるね。'],
+ ['鹿児島中央駅',-990,1001,115,0,'甲突川を越えた先。駅の屋上の観覧車が目印。','観覧車のてっぺんより高いよ、蒼！'],
+ ['照國神社',-237,-120,78,1,'城山のふもとに立つ大鳥居。大通りの突き当たりを探そう。','白い鳥居の先から、風が来る。'],
+ ['鶴丸城跡',237,-521,89,0,'お堀と石垣に沿って、御楼門の上を通ろう。','石垣の向こう、あれが御楼門だね！'],
+ ['城山展望台',S.DECK.x,S.DECK.z,148,1,'斜面に沿って上昇。桜島と市街地を一度に見渡せる丘へ。','紅、振り返って。今飛んだ街が、全部見える。']
+ ].map(([name,x,z,y,lead,info,voice],i)=>({name,x,z,y,lead,info,voice,i,r:i<3?17:40}));
+ const len=places.length,key='rebell_sora_city_v1',ring=$('gy-ring'),wheel=ring.firstElementChild,hint=ring.lastElementChild,nav=$('gy-nav'),tag=$('gy-target'),atlas=$('gy-atlas'),chart=$('gy-chart');
+ let camera=-1,active=false,auto=true,goal=0,peek=0,zoom=false,angle=0,selected=[],best=Array(len).fill(0),elapsed=0,trail=[],nextLog=0;
+ try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))best=best.map((_,i)=>a[i]===2?2:a[i]===1?1:0)}catch(_){}
+ const count=n=>best.filter(x=>x>=n).length,dist=p=>Math.hypot(p.x-s.x,p.z-s.z),deg=a=>S.ang(a);
+ function aim(p){return Math.atan2(p.x-s.x,p.z-s.z)}
+ function guide(v){auto=v;$('gy-guide').textContent=v?'自動案内中':'自動案内';$('gy-guide').setAttribute('aria-pressed',String(v))}
+ function leave(){
+   photo(-1);active=false;document.body.classList.remove('gy');nav.hidden=ring.hidden=tag.hidden=atlas.hidden=true;
+   $('m-retry').textContent='この区間のはじめから';
+ }
+ function jump(n){
+   photo(-1);goal=n;let p=places[n],a=n===0?yaw-pi:Math.atan2(p.x-places[n-1].x,p.z-places[n-1].z),d=n===0?126:n<3?79:235;
+   F.place('free',s.front);W.wait=0;F.ev.length=0;st.late=[];H.hush();H.hint('');H.why(null);
+   s.yaw=C.yaw=a;s.x=p.x-d*Math.sin(a);s.z=p.z-d*Math.cos(a);
+   s.y=s.y0=C.sy=Math.max(p.y+(n===0?20:9),F.floor(s.x,s.z)+20);
+   C.ox=C.oy=0;C.shot('chase',0);Z.X.clear();Z.SP.clear();st.fl=.3;
+   trail=[];nextLog=0;guide(true);angle=0;SN.hush(0);
+ }
+ // 遊覧中の二人の位置を保ったまま、カメラだけを切り替える。
+ const album=$('gy-photo');
+ const views=[
+  ['池之上町・校地全景',68,239,132,68,38,10,56],
+  ['普通教室棟と観覧席',39,94,25,42,-3,19,44],
+  ['ふれあい棟と中庭',169,-18,45,102,-12,17,48],
+  ['二つの体育館',9,116,59,111,61,15,51]
+ ];
+ function photo(n){
+   camera=n;album.hidden=n<0;ring.hidden=tag.hidden=nav.hidden=n>=0;document.body.classList.toggle('gy-photo-on',n>=0);
+   if(n>=0){album.querySelector('span').textContent=(n+1)+' / 4　'+views[n][0];H.hush()}
+ }
+ $('gy-view').onclick=()=>{close();photo(0)};
+ $('gy-prev').onclick=()=>photo((camera+3)%4);
+ $('gy-next').onclick=()=>photo((camera+1)%4);
+ $('gy-resume').onclick=()=>photo(-1);
+ function start(){
+   $('s-city').blur();W.roam();active=true;document.body.classList.add('gy');F.waves=false;W.run.part=true;
+   W.hane.forEach(q=>q.on=false);P.lead=null;elapsed=0;
+   nav.hidden=tag.hidden=ring.hidden=false;$('m-retry').textContent='今の輪の手前から';jump(0);
+   H.big('鹿児島玉龍','池之上町　／　空の寄り道');H.say(1,'方向を入れたら、操縦は任せるよ。',3.6);
+ }
+ $('s-city').onclick=start;
+ const retry=W.retry,mode=H.mode,step=F.step,tick=W.tick,camStep=C.step;
+ W.retry=function(){if(!active)return retry();jump(goal)};
+ H.mode=function(m){if(active&&m!=='play')leave();return mode(m)};
+ W.tick=function(dt,q){if(!active)return tick(dt,q);W.pt+=dt};
+ // 航路用の操縦。紅は小回り・上昇、蒼は直線・滑空。屋根を先読みして初心者の接触を防ぐ。
+ function collect(p){
+   let grade=!auto&&s.front===p.lead&&Math.abs(p.y-s.y)<=p.r*.72&&dist(p)<=p.r*.72?2:1;
+   if(grade===1&&!auto&&s.front===p.lead&&dist(p)<p.r&&Math.abs(p.y-s.y)<p.r*.8&&Math.abs(deg(aim(p)-s.yaw))<1.25)return;
+   let before=count(1),gold=count(2);
+   best[goal]=Math.max(best[goal],grade);
+   try{localStorage.setItem(key,JSON.stringify(best))}catch(_){}
+   SN.play('waveok',.75);Z.SP.fire('burst',[s.x,s.y+1,s.z],{r:3});
+   
+   let message=grade===2?'金の風印':'通過';
+   if(before<len&&count(1)===len)message='鹿児島十景、踏破！';
+   if(gold<len&&count(2)===len)message='紅蒼の飛行士　全地点・金';
+   H.big(p.name,message+'　'+count(1)+' / '+len,grade===2?'gold':'');
+   H.say(p.lead,p.voice,3.3);
+   goal=(goal+1)%len;
+ }
+ F.step=function(dt,q){
+  if(!active)return step(dt,q);
+  if(dt<=0)return;
+  if(camera>=0){if(q.ok||q.cut)photo(-1);else if(q.swap)photo((camera+1)%4);return}
+  if(H.k==='pad'&&q.cut){open();return}
+  s.T+=dt;s.t+=dt;elapsed+=dt;s.swap=Math.min(1,s.swap+dt/.45);
+  if(q.swap&&s.swap>=1){s.front^=1;s.swap=0;F.ev.push({k:'swap',front:s.front})}
+  if(q.cross&&s.power>=1){s.power=0;s.cross=2.1;s.used++;F.ev.push({k:'cross'})}
+  s.cross=Math.max(0,s.cross-dt);s.power=Math.min(1,s.power+dt*.115);
+  let p=places[goal],d=dist(p),dy=p.y-s.y,dx=q.sx||0,up=(q.sy||0)*(F.inv?-1:1);
+  if(auto&&Math.max(Math.abs(dx),Math.abs(up))>.14)guide(false);
+  let change=deg(aim(p)-s.yaw),near=Math.hypot(s.x-820,s.z+1885)<255;
+  const k=1-Math.exp(-dt*5),yawRate=s.front?.94:1.19;
+  let turn=auto?clamp(change*1.85,-yawRate,yawRate):-dx*yawRate;
+  const radius=Math.hypot(s.x,s.z);
+  if(radius>2530){
+    const pull=clamp((radius-2530)/135,0,1);
+    turn=turn*(1-pull)+clamp(deg(Math.atan2(-s.x,-s.z)-s.yaw)*2,-1.4,1.4)*pull;
+  }
+  angle+=(turn-angle)*k;s.yaw=deg(s.yaw+angle*dt);
+  s.lean+=(-angle*.65-s.lean)*k;
+  let speed=near?(s.front?13:11):(s.front?29:24);
+  if(auto)speed=Math.min(speed,10+d*.085)*(1-.42*clamp(Math.abs(change),0,1));
+  else speed*=1-up*.25;
+  let prev=s.v;s.v+=(speed+(s.cross>0?13:0)-s.v)*(1-Math.exp(-dt*2.3));s.dv0=(s.v-prev)/dt;
+  let fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),floor=F.floor(s.x,s.z);
+  for(let i=1;i<=6;i++){let l=i*s.v*.32;floor=Math.max(floor,F.floor(s.x+fx*l,s.z+fz*l)-l*.22)}
+  let vy=auto?clamp(dy*.72,-10,14):up*(up>0?(s.front?10:14):11);
+  vy=Math.max(vy,Math.min(24,(floor+12-s.y)*2));
+  let old=s.y;s.vy+=(vy-s.vy)*k;s.x+=fx*s.v*dt;s.z+=fz*s.v*dt;
+  s.y=clamp(s.y+s.vy*dt,F.floor(s.x,s.z)+7,325);
+  s.vy=(s.y-old)/dt;s.up=Math.max(0,s.vy);s.pit+=(-s.vy*.018-s.pit)*k;s.path+=s.v*dt;
+  if(elapsed>=nextLog){trail.push([s.x,s.z]);if(trail.length>560)trail.shift();nextLog=elapsed+.45}
+  if(dist(p)<p.r&&Math.abs(s.y-p.y)<(auto?Math.max(25,p.r):p.r*.8))collect(p);
+ };
+ C.step=function(dt,lk){
+  camStep(dt,lk);if(!active)return;
+  if(camera>=0){
+    const [,ex,ez,ey,ax,az,ay,f]=views[camera];
+    const r=clamp(1.25*innerHeight/innerWidth,1,1.75);
+    let [x,z]=xy(ax+(ex-ax)*r,az+(ez-az)*r),[a,b]=xy(ax,az);
+    C.eye=[x,Math.max(ay+(ey-ay)*r,F.floor(x,z)+4),z];C.at=[a,ay,b];C.fov=f+Math.min(19,(r-1)*25);return
+  }
+  if(C.now==='chase'){
+    const u=1-U.sm(200,410,Math.hypot(s.x-820,s.z+1885));
+    C.eye[1]+=2.1+2.9*u;C.at[1]-=1.2+1.4*u;
+  }
+  show();
+ };
+ function size(el,w,h){
+  let r=Math.min(devicePixelRatio||1,el===wheel?2:1.65),a=Math.round(w*r),b=Math.round(h*r);
+  if(el.width!==a||el.height!==b){el.width=a;el.height=b}
+  let c=el.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);return c
+ }
+ // 輪（turn があれば矢印）だけの小さな絵を、その場所へ動かす。画面いっぱいの絵にすると、内蔵グラフィックスでは、それだけで 1 こま 2〜4 ミリ秒かかる。
+ let drawn='';
+ function mark(x,y,r,col,turn){
+  let n=[64,96,128,192,256,384,512,768,1024,1536].find(v=>v>=r*2+28)||2048,k=[n,col,turn,Math.round(r*2)].join();
+  if(k!==drawn){
+   drawn=k;wheel.style.width=wheel.style.height=n+'px';
+   let c=size(wheel,n,n),line=(b,q)=>{c.lineWidth=b;c.strokeStyle=q;c.stroke()};
+   c.translate(n/2,n/2);c.beginPath();
+   if(turn===undefined){
+    c.arc(0,0,r,0,pi*2);line(11,'#08273e2b');line(8.5,'#08273e55');line(6,col);line(1.7,'white');c.fillStyle='#ffdf88';
+    for(let i=0;i<4;i++){c.rotate(pi*.5);c.beginPath();c.moveTo(0,r-6);c.lineTo(-4,r);c.lineTo(0,r+6);c.lineTo(4,r);c.fill()}
+   }else{
+    c.rotate(turn);c.moveTo(-10,-14);c.lineTo(9,0);c.lineTo(-10,14);line(12,'#08273e2b');line(9.5,'#08273e55');line(7,col);line(2,'white');
+   }
+  }
+  wheel.style.transform='translate('+(x-n/2).toFixed(2)+'px,'+(y-n/2).toFixed(2)+'px)';
+ }
+ // ワールド座標から輪を投影。画面の外にある時は進む向きに矢印。
+ function show(){
+   let w=innerWidth,h=innerHeight,p=places[goal],cam=C.view(w,h),d=dist(p),a=deg(aim(p)-s.yaw),dy=Math.round(p.y-s.y);
+   let at=C.on(cam,[p.x,p.y,p.z]),col=p.lead?'#63daff':'#ff557e';
+   const heading=(p.i+1)+'  '+p.name;
+   if(tag.firstElementChild.textContent!==heading)tag.firstElementChild.textContent=heading;
+   const detail=(p.lead?'蒼':'紅')+'の輪  '+Math.round(d)+' m  '+(Math.abs(dy)<4?'水平':(dy>0?'↑':'↓')+Math.abs(dy)+' m')+'   '+count(1)+'/10';
+   if(tag.lastElementChild.textContent!==detail)tag.lastElementChild.textContent=detail;
+   tag.style.borderColor=col;
+   let visible=at&&at[0]>.06&&at[0]<.94&&at[1]>.13&&at[1]<.88;
+   const vertical=!visible&&at&&at[0]>.06&&at[0]<.94;
+   let x=visible||vertical?at[0]*w:(a>0?.10:.9)*w,y=visible?at[1]*h:vertical?(at[1]>.5?h*.82:h*.18):h*.5;
+   let r=visible?clamp(h*p.r*.64/Math.max(1,d),15,h*.34):17;
+   mark(x,y,r,col,visible?undefined:vertical?(at[1]>.5?pi/2:-pi/2):a>0?pi:0);
+   let away=Math.hypot(s.x,s.z)>2510;hint.hidden=!((elapsed<7||away)&&h>420);
+   if(!hint.hidden){
+    let txt=away?'市街地へ折り返そう':H.k==='touch'?'ドラッグで手動飛行　顔で交代':H.k==='pad'?'スティックで操縦　LB / RB 交代　X 地図':'矢印で手動飛行　Q 交代　G 地図';
+    if(hint.textContent!==txt)hint.textContent=txt;hint.style.bottom=(H.k==='touch'&&w<620?160:35)+'px';   // 縦のスマホでは、右下のボタンの上に出す
+   }
+ }
+ $('gy-guide').onclick=()=>{guide(!auto);$('gy-guide').blur()};
+ function close(){
+  atlas.hidden=true;H.wall=null;document.body.classList.remove('open');SN.hush(0);document.activeElement?.blur();
+ }
+ function select(i){peek=i;update();paint()}
+ function open(){
+   if(!active||H.wall)return;
+   if(window.SORA&&SORA.N)SORA.N.clear();
+   peek=goal;zoom=goal<3&&Math.hypot(s.x-820,s.z+1885)<300;
+   H.wall='gy-atlas';document.body.classList.add('open');atlas.hidden=false;SN.hush(.7);update();paint();
+   $('gy-close').focus({preventScroll:true});
+ }
+ function update(){
+  $('gy-area').textContent=zoom?'市内全図':'玉龍を拡大';
+  $('gy-stats').textContent='通過  '+count(1)+' / 10　　金の風印  '+count(2)+' / 10';
+  let p=places[peek];$('gy-describe').textContent=p.name+'　'+(p.lead?'蒼':'紅')+'の輪・高度 '+p.y+' m　'+p.info;
+  places.forEach((q,i)=>{let b=$('gy-stop'+i);b.textContent=(best[i]===2?'★':best[i]?'✓':i+1)+' '+q.name;b.setAttribute('aria-pressed',String(i===peek))});
+ }
+ places.forEach((p,i)=>{let b=document.createElement('button');b.id='gy-stop'+i;b.onclick=()=>{zoom=zoom&&i<3;select(i)};$('gy-list').appendChild(b)});
+ $('gy-map').onclick=open;$('gy-close').onclick=close;
+ $('gy-area').onclick=()=>{zoom=!zoom;select(zoom&&peek>=3?0:peek)};
+ $('gy-set').onclick=()=>{goal=peek;guide(true);close()};
+ $('gy-jump').onclick=()=>{jump(peek);close()};
+ chart.onclick=e=>{
+  let b=chart.getBoundingClientRect(),i=selected.find(p=>Math.hypot(p.x-e.clientX+b.left,p.y-e.clientY+b.top)<21);
+  if(i){if(!zoom&&i.i<3){zoom=true;select(peek<3?peek:0)}else select(i.i)}
+ };
+ addEventListener('resize',()=>{if(active&&!atlas.hidden)paint()});
+ addEventListener('keydown',e=>{
+  if(!active||(H.wall&&atlas.hidden)||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(camera>=0&&['Escape','KeyG','ArrowLeft','ArrowRight','Enter','Space'].includes(e.code)){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!e.repeat)photo(e.code==='ArrowLeft'?(camera+3)%4:e.code==='ArrowRight'?(camera+1)%4:-1);
+    return
+  }
+  if(e.code==='KeyG'||(!atlas.hidden&&['Escape','KeyP'].includes(e.code))){
+   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(atlas.hidden)open();else close()}
+  }
+ },true);
+ const ui=H.ui;H.ui=function(d){if(!atlas.hidden&&d==='back')close();else ui(d)};
+ // 3D と同じ道路ポリライン・海岸・鉄道・建物輪郭で、北を上にした２縮尺の図を描く。
+ const tiles=[];
+ function basemap(w,h,scale,X,Y){
+   let k=+zoom,T=tiles[k];if(T&&T.w===w&&T.h===h&&T.d===devicePixelRatio)return T.el;
+   let el=document.createElement('canvas'),c=size(el,w,h);
+   tiles[k]={el,w,h,d:devicePixelRatio};
+   c.fillStyle='#104568';c.fillRect(0,0,w,h);
+   c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-X,-Y);
+   let L=Q.land;
+   c.beginPath();
+   for(let i=0;i<L.I.length;i+=3){
+     for(let j=0;j<3;j++){let m=L.I[i+j]*2;j?c.lineTo(L.P[m],L.P[m+1]):c.moveTo(L.P[m],L.P[m+1])}c.closePath()
+   }
+   c.fillStyle='#203b44';c.fill();c.strokeStyle=c.fillStyle;c.lineWidth=.6/scale;c.stroke();
+   function paths(g,ink,lw,filter){
+    c.beginPath();
+    for(let i=0;i<g.n;i++){
+     let a=g.s[i]*2,b=g.s[i+1]*2;
+     if(filter&&!filter(i))continue;
+     if(zoom&&g===Q.b&&(Math.abs(g.P[a]-X)>480||Math.abs(g.P[a+1]-Y)>480))continue;
+     c.moveTo(g.P[a],g.P[a+1]);for(let j=a+2;j<b;j+=2)c.lineTo(g.P[j],g.P[j+1]);
+     if(!lw)c.closePath();
+    }
+    if(lw){c.strokeStyle=ink;c.lineWidth=lw/scale;c.stroke()}else{c.fillStyle=ink;c.fill()}
+   }
+   paths(Q.a,'#23574c',0,i=>[1,2,8].includes(Q.a.k[i]));
+   paths(Q.a,'#365453',0,i=>[3,6,7].includes(Q.a.k[i]));
+   paths(Q.b,zoom?'#526874':'#415965',0,i=>Q.b.h[i]>0);
+   paths(Q.r,'#73929888',zoom?3:.65);paths(Q.r,'#9aadb9',zoom?5:1.4,i=>Q.r.a[i]+Q.r.b[i]>12);
+   paths(Q.rail,'#f7eadc',1.4);c.setLineDash([3/scale,3/scale]);paths(Q.rail,'#102636',1.1);c.setLineDash([]);
+   paths(Q.tram,'#fcad78',1.35);
+   c.translate(750.8,-1871.1);c.rotate(-yaw);
+   c.fillStyle='#327367';c.fillRect(-5,-26,149,133);c.fillRect(82,-40,62,155);
+   c.fillStyle='#bd9767';c.fillRect(-3,9.5,81,97);
+   c.strokeStyle='#f9e8bb';c.lineWidth=.7;
+   for(let r of [25,29.6]){c.beginPath();c.arc(37,42,r,pi,pi*2);c.arc(37,75,r,0,pi);c.closePath();c.stroke()}
+   for(let [x,z,a,b] of wings.concat(halls,[[129,109,19,19]])){
+    c.fillStyle=z>27?'#72dac3':'#ffdcc0';c.fillRect(x-a/2,z-b/2,a,b);
+    c.strokeStyle='#173448';c.lineWidth=.65;c.strokeRect(x-a/2,z-b/2,a,b)
+   }
+   return el;
+ }
+ function paint(){
+  let w=chart.clientWidth,h=chart.clientHeight;if(!w||!h)return;
+  let c=size(chart,w,h),small=Math.min(w,h)<460,scale=zoom?Math.min(w/306,h/316):Math.min(w/3530,(h-24)/3930);
+  let X=zoom?836:125,Y=zoom?-1859:-435;
+  const pt=(x,z)=>[w/2+(x-X)*scale,h/2+(z-Y)*scale];
+  c.drawImage(basemap(w,h,scale,X,Y),0,0,w,h);
+  function text(t,x,y,col='#fff',n=12,align='center'){
+    c.textAlign=align;c.textBaseline='middle';c.font='bold '+n+'px "Noto Sans CJK JP", "Noto Sans CJK SC", sans-serif';c.lineWidth=3;c.strokeStyle='#102a3c';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)
+  }
+  function route(path,col,dash,th){
+   c.beginPath();path.forEach(([x,z],i)=>i?c.lineTo(...pt(x,z)):c.moveTo(...pt(x,z)));
+   c.setLineDash(dash);c.lineWidth=th;c.strokeStyle=col;c.stroke();c.setLineDash([])
+  }
+  route(trail,'#75fbe2',[],2.4);route([[s.x,s.z],[places[peek].x,places[peek].z]],'#ffda79',[6,5],2);
+  if(zoom){
+   for(let [x,z,t] of [[113,-33,'特別教室棟'],[116,1,'管理教室棟'],[91,-19,'ふれあい棟'],[21,-22,'普通教室棟'],[101,92,'第２体育館'],[115,39,'第１体育館'],[37,71,'運動場']]){
+    if(scale<1.45&&['管理教室棟','ふれあい棟','運動場','第１体育館','普通教室棟'].includes(t)||scale<2.5&&t==='ふれあい棟')continue;
+    text(t,...pt(...xy(x,z)),'#fff',small?10:12)
+   }
+  }else{
+   text('錦 江 湾',...pt(1420,640),'#8ed7f7',small?11:16);
+   if(!small){
+    text('市電',...pt(-150,656),'#ffc89d',11);
+    text('甲突川',...pt(-777,364),'#93dbff',12);
+    text('稲荷川',...pt(1150,-1610),'#93dbff',12);
+    text('桜島方面 →',...pt(1450,-735),'#93dbff',11);
+   }
+  }
+  selected=[];
+  const offsets=[[0,-25],[0,-24],[0,24],[0,-24],[-19,0],[17,0],[0,24],[-20,6],[18,-6],[-19,-10]];
+  places.forEach((p,i)=>{
+    if(zoom?i>=3:i===1||i===2)return;
+    const hot=peek===i||(!zoom&&i===0&&peek<3),[x,y]=pt(p.x,p.z);
+    selected.push({x,y,i});
+    c.beginPath();c.arc(x,y,hot?14:11,0,pi*2);c.fillStyle=hot?'#ffda7c':'#102740';c.fill();
+    c.lineWidth=2;c.strokeStyle=best[i]===2?'#ffdb69':best[i]?'#57f9d9':'#fff';c.stroke();
+    c.font='bold 13px "Noto Sans CJK JP", "Noto Sans CJK SC", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=hot?'#122740':'#fff';c.fillText(!zoom&&i===0?'玉':String(i+1),x,y+1);
+    let [a,b]=offsets[i];if(!zoom&&(!small||hot||[0,3,4,6].includes(i))){
+     if(small&&i===6)b=-23;
+     if(small&&i===3&&hot)b=-23;
+     text(i===0?'鹿児島玉龍':p.name,x+a,clamp(y+b,12,h-37),'#fff',small?11:13,a===0?'center':a<0?'right':'left')
+    }
+  });
+  let [x,y]=pt(s.x,s.z);c.save();c.translate(x,y);c.rotate(-s.yaw);
+  c.beginPath();c.moveTo(0,13);c.lineTo(8,-9);c.lineTo(0,-5);c.lineTo(-8,-9);c.closePath();c.strokeStyle='#112534';c.lineWidth=3;c.stroke();c.fillStyle='#67ffe3';c.fill();c.restore();
+  text('↑ N',27,24,'#e6f7ff',15);
+  let unit=zoom?50:500,b=unit*scale;c.fillStyle='#d8eeff';c.fillRect(w-b-17,31,b,2);text(unit+' m',w-b/2-17,20);
+ }
+ return W;
+});
+
+})(window.UP=window.UP||{});
+</script>
 <!--GLB-->
 <!--JS-->
 </body>
