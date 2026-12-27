@@ -111,6 +111,8 @@
     var gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: !!opt.keep });
     if (!gl) throw new Error('この端末では 3D（WebGL2）が使えません');
     gl.getExtension('EXT_color_buffer_float'); var AF = gl.getExtension('EXT_texture_filter_anisotropic');
+    // 三角の中で変わらない値（flat）を、1 つめの点から取る決まりに変える。WebGL のはじめの決まり（3 つめの点）だと、Windows のブラウザーは、三角ごとによけいな手間（ジオメトリシェーダー）をかけて まねるので、とても重い
+    var PV = gl.getExtension('WEBGL_provoking_vertex'); if (PV) PV.provokingVertexWEBGL(PV.FIRST_VERTEX_CONVENTION_WEBGL);
     var K = { gl: gl, canvas: canvas, light: nrm([-0.42, 0.78, 0.62]), back: nrm([0.35, 0.55, -0.80]), rim: [1.0, 0.86, 0.80], back2: nrm([0.35, 0.55, -0.80]), rim2: [0, 0, 0], rimK: 0.75, rimK2: 0, ink: 0.92, exp: 1, hot: [1, 1, 1, 0], target: null, lineK: 0.00135, nodes: [], prims: [], anims: {}, hide: {}, figs: {}, shown: [], cur: null, shadowOn: true, ready: false };
     function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x) + '\n' + s.split('\n').map(function (l, i) { return (i + 1) + ': ' + l; }).join('\n').slice(0, 3000)); return x; }
     var ATT = ['aPos', 'aNor', 'aUV', 'aCol', 'aJ', 'aW', 'aG'];
@@ -128,7 +130,8 @@
       function one1(ix) {
         var a = gl.createVertexArray(); gl.bindVertexArray(a);
         [['POSITION', 0], ['NORMAL', 1], ['TEXCOORD_0', 2], ['COLOR_0', 3], ['JOINTS_0', 4], ['WEIGHTS_0', 5], ['_GID', 6]].forEach(function (q) { var ai = pr.attributes[q[0]]; if (ai === undefined) { if (q[1] === 6) gl.vertexAttrib4f(6, 0, 0, 1, 1); if (q[1] === 3) gl.vertexAttrib4f(3, 1, 1, 1, 1); if (q[1] === 4) gl.vertexAttribI4ui(4, 0, 0, 0, 0); return; } var A = g.accessors[ai]; if (!A.vbo) { A.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, A.vbo); gl.bufferData(gl.ARRAY_BUFFER, A.arr, gl.STATIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, A.vbo); gl.enableVertexAttribArray(q[1]); if (q[1] === 4) gl.vertexAttribIPointer(4, 4, A.componentType, 0, 0); else gl.vertexAttribPointer(q[1], A.nc, A.componentType, !!A.normalized, 0, 0); });
-        var I = g.accessors[ix], b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I.arr, gl.STATIC_DRAW); gl.bindVertexArray(null); return { vao: a, n: I.count, t: I.componentType };
+        var I = g.accessors[ix], b = gl.createBuffer(), J = I.arr, i; if (PV) { J = J.slice(); for (i = 0; i < J.length; i += 3) { J[i] = I.arr[i + 2]; J[i + 1] = I.arr[i]; J[i + 2] = I.arr[i + 1]; } }      // 3 つめの点を先頭へまわす（面の向きは同じ）：線や部品の色が、もとと同じになる
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, J, gl.STATIC_DRAW); gl.bindVertexArray(null); return { vao: a, n: I.count, t: I.componentType };
       }
     }
     // ---- 人物ごとの入れもの。K.nodes・K.byName・K.anims などは、いつも「いま選んでいる人物」の物。K.use(名前) で切りかえる。K.shown の人物が描かれる ----
