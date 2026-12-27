@@ -166,7 +166,7 @@
     // 「はじめから」は、2 度おして始まる。キーボードで選べるようになって、「つづきから」のとなりに来たので、押しまちがいで前のセーブを上書きしないように（ほかの行を選ぶと、1 度めは取り消し）
     var sure = false;
     R.Bar.add({ id: 'newBtn', order: 10, label: ['はじめから', 'はじめから'], sub: function () { if (R.Bar.now() !== 'newBtn') sure = false; return sure ? 'もう一度で上書き' : ''; }, show: function () { return R.onTitle() && has(); }, click: function () { sure = !sure; if (sure) R.snd('select'); else fresh(); } });
-    R.Bar.add({ id: 'codeBtn', order: 20, label: ['つづきコード', 'コード入力'], show: function () { return R.onTitle(); }, click: function () { openBox('in'); } });
+    R.Bar.add({ id: 'codeBtn', order: 20, label: ['つづきコード', 'つづきコード'], show: function () { return R.onTitle(); }, click: function () { openBox('in'); } });
     R.Bar.add({ id: 'showBtn', order: 50, label: ['つづきコード', 'つづきコード'], show: function () { return !open && G.state === 'map' && !!G.map && G.map.to === null && !!G.map.codeAt; }, click: function () { openBox('out'); }, at: function () { return G.map && G.map.codeAt; } });
     box = css(document.createElement('div'), 'position:fixed;inset:0;z-index:40;background:rgba(4,2,14,.72);display:none;align-items:center;justify-content:center;');
     panel = css(document.createElement('div'), 'box-sizing:border-box;width:min(94vw,674px);max-height:94vh;overflow:auto;padding:22px min(24px,4vw);background:#120a30;border:3px solid #37e6ff;border-radius:10px;box-shadow:0 0 24px rgba(55,230,255,.5);' +
