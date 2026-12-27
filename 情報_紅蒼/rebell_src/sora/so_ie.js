@@ -14,8 +14,9 @@
   var SZ = UP.MATM = { conc: 8, bosui: 8, kawara: 4.4, metal: 4.6, slate: 5, asph: 6, renga: 4, kusa: 5, tsuchi: 6, mori: 34, deck: 4, ki: 2 };
 
   // 頂点をためる入れもの。so_mark.js（目印の建物）も使う
+  //   T.h = 家ごとの、番号（I）のはじまり。手前の家から順に描くために使う（so_city.js の C.add）
   UP.newPile = function (ox, oz) {
-    var cap = 4096, B = new ArrayBuffer(cap * 20), s = new Int16Array(B), i8 = new Int8Array(B), u8 = new Uint8Array(B), I = [], T = { x: ox, z: oz, n: 0, I: I, y1: 0, y0: 1e9, r: 0, box: [] };
+    var cap = 4096, B = new ArrayBuffer(cap * 20), s = new Int16Array(B), i8 = new Int8Array(B), u8 = new Uint8Array(B), I = [], T = { x: ox, z: oz, n: 0, I: I, y1: 0, y0: 1e9, r: 0, box: [], h: [] };
     function grow() { cap *= 2; var b = new ArrayBuffer(cap * 20); new Uint8Array(b).set(u8); B = b; s = new Int16Array(B); i8 = new Int8Array(B); u8 = new Uint8Array(B); }
     T.v = function (x, y, z, w, nx, ny, nz, a, u, v, c, sd) { if (T.n >= cap) grow(); var q = T.n * 10, k = T.n * 20; x -= ox; z -= oz; s[q] = Math.round(x * 50); s[q + 1] = Math.round(y * 50); s[q + 2] = Math.round(z * 50); s[q + 3] = w; i8[k + 8] = Math.round(nx * 127); i8[k + 9] = Math.round(ny * 127); i8[k + 10] = Math.round(nz * 127); i8[k + 11] = Math.round(a * 127); s[q + 6] = cl(Math.round(u * 128), -32768, 32767); s[q + 7] = cl(Math.round(v * 128), -32768, 32767); u8[k + 16] = cl(c[0], 0, 255); u8[k + 17] = cl(c[1], 0, 255); u8[k + 18] = cl(c[2], 0, 255); u8[k + 19] = sd; if (y > T.y1) T.y1 = y; if (y < T.y0) T.y0 = y; var d = x * x + z * z; if (d > T.r) T.r = d; return T.n++; };
     // 四角：外から見て左まわりに a b c d（[x, y, z]）。uv = [左, 下, 右, 上]（a が左下）。n を省くと、形から計算
@@ -25,7 +26,7 @@
     T.flat = function (p, y, w, col, sz, sd, c, s1, ao, down) { var n = p.length / 2, k = UP.earcut(p, 0, n), i, f = T.n; c = c === undefined ? 1 : c; s1 = s1 || 0; for (i = 0; i < n; i++) T.v(p[2 * i], y, p[2 * i + 1], w, 0, down ? -1 : 1, 0, ao === undefined ? 1 : ao, ((p[2 * i] - ox) * c + (p[2 * i + 1] - oz) * s1) / sz, (-(p[2 * i] - ox) * s1 + (p[2 * i + 1] - oz) * c) / sz, col, sd); for (i = 0; i < k.length; i += 3) if (down) I.push(f + k[i], f + k[i + 2], f + k[i + 1]); else I.push(f + k[i], f + k[i + 1], f + k[i + 2]); };
     // 箱：まん中 x, z・底 y・大きさ（横 w・高さ h・奥行 d）・向き yaw（正面が +z のとき 0）・材質 m・絵のます k・色・種
     T.put = function (x, y, z, w, h, d, yaw, m, k, col, sd) { T.box.push(x - ox, y, z - oz, yaw, w, h, d, m, k || 0, col ? col[0] : 255, col ? col[1] : 255, col ? col[2] : 255, sd || 0); if (y + h > T.y1) T.y1 = y + h; };
-    T.out = function () { var n = T.box.length / 13, bb = new ArrayBuffer(n * 20), s2 = new Uint16Array(bb), q = new Int16Array(bb), u = new Uint8Array(bb), e = T.box, i, j; for (i = 0; i < n; i++) { j = i * 13; var k = i * 10; q[k] = Math.round(e[j] * 50); q[k + 1] = Math.round(e[j + 1] * 50); q[k + 2] = Math.round(e[j + 2] * 50); s2[k + 3] = Math.round((e[j + 3] % TAU + TAU) % TAU / TAU * 65535); s2[k + 4] = Math.min(65535, Math.round(e[j + 4] * 50)); s2[k + 5] = Math.min(65535, Math.round(e[j + 5] * 50)); s2[k + 6] = Math.min(65535, Math.round(e[j + 6] * 50)); u[i * 20 + 14] = e[j + 7]; u[i * 20 + 15] = e[j + 8]; u[i * 20 + 16] = cl(e[j + 9], 0, 255); u[i * 20 + 17] = cl(e[j + 10], 0, 255); u[i * 20 + 18] = cl(e[j + 11], 0, 255); u[i * 20 + 19] = e[j + 12]; } T.box = []; return { x: ox, z: oz, r: Math.sqrt(T.r), y0: T.y0, y1: T.y1, n: T.n, V: new Uint8Array(B, 0, T.n * 20).slice(), I: T.n > 65535 ? new Uint32Array(I) : new Uint16Array(I), nb: n, X: bb }; };
+    T.out = function () { var n = T.box.length / 13, bb = new ArrayBuffer(n * 20), s2 = new Uint16Array(bb), q = new Int16Array(bb), u = new Uint8Array(bb), e = T.box, i, j; for (i = 0; i < n; i++) { j = i * 13; var k = i * 10; q[k] = Math.round(e[j] * 50); q[k + 1] = Math.round(e[j + 1] * 50); q[k + 2] = Math.round(e[j + 2] * 50); s2[k + 3] = Math.round((e[j + 3] % TAU + TAU) % TAU / TAU * 65535); s2[k + 4] = Math.min(65535, Math.round(e[j + 4] * 50)); s2[k + 5] = Math.min(65535, Math.round(e[j + 5] * 50)); s2[k + 6] = Math.min(65535, Math.round(e[j + 6] * 50)); u[i * 20 + 14] = e[j + 7]; u[i * 20 + 15] = e[j + 8]; u[i * 20 + 16] = cl(e[j + 9], 0, 255); u[i * 20 + 17] = cl(e[j + 10], 0, 255); u[i * 20 + 18] = cl(e[j + 11], 0, 255); u[i * 20 + 19] = e[j + 12]; } T.box = []; return { x: ox, z: oz, r: Math.sqrt(T.r), y0: T.y0, y1: T.y1, n: T.n, V: new Uint8Array(B, 0, T.n * 20).slice(), I: T.n > 65535 ? new Uint32Array(I) : new Uint16Array(I), h: T.h, nb: n, X: bb }; };
     return T;
   };
   // 輪を、内がわへ d だけ縮める
@@ -40,7 +41,7 @@
     function mat(up, dn) { return up | (dn || 0) << 6; }
     // 200 m のますを、遠くでは 4 つずつまとめる
     var G0 = {}, list = []; Q.tiles.forEach(function (t) { var d = Math.max(Math.abs(t.x - at[0]), Math.abs(t.z - at[1])), k; if (d < near + 100) k = 'n' + t.x + ',' + t.z; else k = 'f' + Math.floor(t.x / 400) + ',' + Math.floor(t.z / 400); var g = G0[k]; if (!g) { g = G0[k] = { x: k[0] === 'n' ? t.x : Math.floor(t.x / 400) * 400 + 200, z: k[0] === 'n' ? t.z : Math.floor(t.z / 400) * 400 + 200, t: [], d: d }; list.push(g); } g.t.push(t); g.d = Math.min(g.d, d); }); H.list = list;
-    H.make = function (g) { var T = UP.newPile(g.x, g.z); g.t.forEach(function (t) { for (var i = t.a; i < t.b; i++) one(T, i); }); return T.out(); };
+    H.make = function (g) { var T = UP.newPile(g.x, g.z); g.t.forEach(function (t) { for (var i = t.a; i < t.b; i++) { T.h.push(T.I.length); one(T, i); } }); return T.out(); };
 
     function one(T, i) {
       var a = b.s[i], n = b.s[i + 1] - a, kd = b.k[i], rf = b.r[i], h = b.h[i], f = Math.max(1, b.f[i]), y = b.y[i], sd = Math.floor(hs(i, 1) * 256), p = new Array(2 * n), j, k, e, best = 0, ux = 1, uz = 0, cx = 0, cz = 0, r1 = hs(i, 2), r2 = hs(i, 3), r3 = hs(i, 4); if (n < 3 || !(h > 0)) return;
