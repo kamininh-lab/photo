@@ -122,12 +122,12 @@ def plate(m, t, x, th, L, dth, up, way, cell, fl, ao=1., ridge=1., sh=.50, rnd=N
         m.tri(ids[0], ids[1], ids[4], ids[1], ids[2], ids[4], ids[2], ids[3], ids[4])
 
 
-def leaf(m, c, d, w, n, L, W, lift, cell, bone, f=0, ao=1., ridge=2.):
+def leaf(m, c, d, w, n, L, W, lift, cell, bone, f=0, ao=1., ridge=2., kind=1):
     """どこにでも置ける、うろこの板: 根もとのまん中 c、のびる向き d、横の向き w、面の向き n、長さ L、横の半分 W、先のうき上がり lift"""
     c, d, n = np.asarray(c, float), unit(d), unit(n); w = unit(np.asarray(w, float) - d * (d @ np.asarray(w, float))); rnd = float(m.r.uniform(.06, 1)); u0, v0, u1, v1 = cell; tip = c + d * L + n * lift; mid = c + d * L * .42 + n * (lift * .45 + ridge)
     for s in (-1, 1):
         base = c + w * s * W * .86 - n * W * .18; sd = c + d * L * .52 + w * s * W + n * (lift * .2 - W * .22); g = np.cross(sd - c, tip - base); g = unit(unit(g if g @ n > 0 else -g) + .22 * n); e = u0 if s < 0 else u1; h = (u0 + u1) / 2
-        ids = [m.put(p, unit(g + k * n), 1, uv, a * ao, ed, f, *bone, rnd) for p, k, uv, a, ed in ((c, .2, (h, v0), .28, 0), (base, 0, (e, v0), .24, 1), (sd, 0, (e, v0 + (v1 - v0) * .52), .74, 1), (tip, 0, (h, v1), 1, 1), (mid, .35, (h, v0 + (v1 - v0) * .42), .94, 0))]; m.tri(ids[0], ids[1], ids[4], ids[1], ids[2], ids[4], ids[2], ids[3], ids[4])
+        ids = [m.put(p, unit(g + k * n), kind, uv, a * ao, ed, f, *bone, rnd) for p, k, uv, a, ed in ((c, .2, (h, v0), .28, 0), (base, 0, (e, v0), .24, 1), (sd, 0, (e, v0 + (v1 - v0) * .52), .74, 1), (tip, 0, (h, v1), 1, 1), (mid, .35, (h, v0 + (v1 - v0) * .42), .94, 0))]; m.tri(ids[0], ids[1], ids[4], ids[1], ids[2], ids[4], ids[2], ids[3], ids[4])
 
 
 def spike(m, p, d, bend, wide, thin, L, axis, bone, cell, f=0, seg=3, sides=6, kind=2, ao=(.45, 1), rnd=None, tipk=1.15):
@@ -241,6 +241,11 @@ def head(m, box, cells):
     spike(m, (62, -39, 0), (1, .02, 0), (0, .16, 0), 7.4, 2.8, 64, (0, 0, 1), (JAWB, JAWB, 1), cells['gul'], .95, 5, 8, 4, ao=(.6, 1), tipk=.6)      # 舌
     for y, x, L, W, dy, bn in ((-27, 64, 28, 9, .10, H_), (-36, 68, 32, 9.5, -.16, J_), (-45, 67, 26, 8, -.34, J_)):      # あごの関節をかくす、ほおの板
         for sd in (-1, 1): leaf(m, (x, y, sd * 19.5), (-1, dy, sd * .16), (0, 1, 0), (0, -.10, sd), L, W, 3.5, cells['scale'][int(m.r.integers(len(cells['scale'])))], bn, .70, 1, 2.4)
+    # 下あごの外がわ: 先から関節へ、だんだん大きくなるうろこ。先はうしろ下を向き、とげの根もとまで、すきまなくつづく
+    for i, (x, y) in enumerate(((128, -35.5), (116, -38.5), (104, -40.5), (92, -42.5), (80, -44), (69, -44.5))):
+        L, W = 15 + 2.9 * i, 5.4 + 1.25 * i; z = float(JWIDE(np.clip((x - NECKAT[0]) / SCALE, -14, 146))) * SCALE
+        for sd in (-1, 1): leaf(m, (x, y, sd * z * .96), (-1, -.30 - .03 * i, sd * .22), (0, 1, 0), (.12, .22, sd), L, W, 2.4 + .35 * i, cells['scale'][int(m.r.integers(len(cells['scale'])))], J_, .76, 1, 2.2, 3)
+        leaf(m, (x + 3, y - 2.5, 0), (-1, -.16, 0), (0, 0, 1), (0, -1, 0), L * 1.15, max(4., z * .86), 2.6, cells['scale'][int(m.r.integers(len(cells['scale'])))], J_, .76, .8, 2.4)      # あごの下
     # ほおのうしろの板: 絵をはった顔の、うしろのふち（まっすぐな切れ目）をかくす
     for x, y, L, W in ((44, 5, 25, 10), (47, -7, 27, 10.5), (52, -18, 25, 9.5)):
         for sd in (-1, 1): z = float(WIDE(np.clip((x - NECKAT[0]) / SCALE, -90, 190))) * SCALE; leaf(m, (x, y, sd * (z * .97)), (-1, .10, sd * .10), (0, 1, 0), (.10, .05, sd), L, W, 4.2, cells['scale'][int(m.r.integers(len(cells['scale'])))], H_, .74, 1, 2.2)

@@ -112,7 +112,7 @@
   var NJ = (CORE + SIDE) * 3, EYE = 'gl_Position=vec4(((vec2(600.,250.)-B.xy)*w+vec2(W.x,-W.y))*2./B.zw-w,1.00837*w-.1004,w);';
   var VS = 'precision highp float;attribute vec4 a,b,c,d;uniform vec4 B,J[' + NJ + '];varying vec3 N,W;varying vec4 K,Z;\n' +
     'void main(){int i=int(d.x+.5)*3,j=int(d.y+.5)*3;float g=d.z/32767.;vec4 p=vec4(a.xyz/32.,1.),q=b/32767.,x=mix(J[j],J[i],g),y=mix(J[j+1],J[i+1],g),z=mix(J[j+2],J[i+2],g);' +
-    'W=vec3(dot(x,p),dot(y,p),dot(z,p));N=vec3(dot(x.xyz,q.xyz),dot(y.xyz,q.xyz),dot(z.xyz,q.xyz));K=vec4(a.w,q.w,c.zw/32767.);Z=vec4(c.xy/32767.,d.w/32767.,0.);float w=(1500.-W.z)/1500.;' + EYE + 'if(a.w>5.5)gl_Position.z-=.002*w;}';
+    'W=vec3(dot(x,p),dot(y,p),dot(z,p));N=vec3(dot(x.xyz,q.xyz),dot(y.xyz,q.xyz),dot(z.xyz,q.xyz));K=vec4(a.w,q.w,c.zw/32767.);Z=vec4(c.xy/32767.,d.w/32767.,a.w>1.5&&a.w<2.5&&c.w>27852.?1.-smoothstep(-.45,.15,sign(a.z)*z.z):0.);float w=(1500.-W.z)/1500.;' + EYE + 'if(a.w>5.5)gl_Position.z-=.002*w;}';
   // 膜: 2 本の指の上の点の組。あいだを、はらませる。Y = ふくらみ・時計・左右、H = 翼の面の向きと、奥へずらす分（前から見ても、膜のうしろに腕の骨が消えないように）
   var WVS = 'precision highp float;attribute vec4 a,b,c;uniform vec4 B,Y,H,J[' + NJ + '];varying vec3 N,W;varying vec4 K;\n' +
     'vec3 at(vec4 p){int i=int(p.w+.5)*3;vec4 q=vec4(p.xyz/32.,1.);if(p.w<' + (CORE - 0.5).toFixed(1) + ')q.z*=Y.z;return vec3(dot(J[i],q),dot(J[i+1],q),dot(J[i+2],q));}\n' +
@@ -135,7 +135,7 @@
       'float kd=max(0.,dot(n,vec3(.30,.70,.65))),sp=pow(kd,16.);kd*=kd;' +      // 面の明るさと、照り
       'c=al*(vec3(.060,.048,.090)*(k>2.5?2.3:1.)+sky*(.55+1.15*kd)*(k>2.5?1.35:1.)+li)*K.y+vec3(.42,.36,.86)*(sp*.26+ed*(.05+.30*kd))*K.y*(.35+l)+m*(rim*(.55+.8*l)+ed*.16*(.3+.7*e))*(.35+.65*K.y);' +
       'c+=w*al*(((k>1.5&&k<2.5?vec3(.200,.172,.240)*(K.w>.85?2.1:1.):vec3(.105,.090,.140))+vec3(.40,.35,.52)*kd+vec3(.30,.27,.38)*sp)*(.35+.65*K.y)+m*(.06+.26*e*si)+vec3(1.,.30,.58)*ed*.10);' +      // 角と爪は、うす紫の白。牙（道のり .85 より先）は、もう少し明るい象牙色
-      'c+=vec3(1.,.16,.46)*g*(.26+1.1*pl)+step(k,1.5)*hot*(Z.z<.05?exp(min(0.,K.w)*6.)*(.30+.70*fract(Z.z*997.))*(smoothstep(.52,.22,K.y)*(.10+1.0*pl)+smoothstep(.98,.34,K.y)*(.05+.30*pl)+smoothstep(.84,1.,K.z)*step(.32,fract(Z.z*997.))*(.14+1.25*pl)):smoothstep(.40,.16,K.y)*step(.45,fract(Z.z*7.3))*(.10+pl*.85));}' +      // すきまの光。のどと腹では、うろこの継ぎ目を、胸から上がっていく
+      'c+=vec3(1.,.16,.46)*g*(.26+1.1*pl)+step(k,1.5)*hot*(Z.z<.05?exp(min(0.,K.w)*6.)*(.30+.70*fract(Z.z*997.))*(smoothstep(.52,.22,K.y)*(.10+1.0*pl)+smoothstep(.98,.34,K.y)*(.05+.30*pl)+smoothstep(.84,1.,K.z)*step(.32,fract(Z.z*997.))*(.14+1.25*pl)):smoothstep(.40,.16,K.y)*step(.45,fract(Z.z*7.3))*(.10+pl*.85));c=mix(c,c*.30+al*vec3(.13,.02,.06)+li*.05,Z.w);}' +      // すきまの光。のどと腹では、うろこの継ぎ目を、胸から上がっていく
     'else{float a=E.y*(.4+.6*F.z);c=al*al*(vec3(.30,.13,.20)+vec3(1.25,.40,.66)*a)*K.y+a*a*mix(vec3(1.30,.62,.90),vec3(.30,.04,.12),K.y)+m*rim*.4;}' +      // 口の中
     'gl_FragColor=vec4(air(c,m),1.);}';
   // 膜: 向こうの月の光が、赤く透ける。骨の近くは厚く、まん中はうすい。血のすじ、破れたふち
