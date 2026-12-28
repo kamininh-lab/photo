@@ -1,30 +1,29 @@
 # -*- coding: utf-8 -*-
-"""題の画面の右下の、ドット絵の劇（js/67_title_play.js）で使う絵を、js/07_title_cast.js にまとめる。
+"""題の画面の右下で、一人ずつ出てくるドット絵（js/67_title_play.js）を、js/07_title_cast.js にまとめる。
 
   使い方:  python rebell_src/tools/make_title_cast.py [確認用の一覧画像を出すフォルダ]
-           … 劇の筋書き（67_title_play.js の ACT と WHO）を読み、そこで使うコマだけを切り出す。筋書きで使うコマを変えたら、作りなおす。
+           … 舞台の筋書き（67_title_play.js の SHOW と WHO）を読み、そこで使うコマだけを切り出す。筋書きで使うコマを変えたら、作りなおす。
            art/source/ の PNG を読む（art/ は公開していないので、公開リポジトリだけでは動かない）
 
 絵の出どころ（どれも、もとからあるドット絵だけ。新しく生成した絵は無い）:
-  96 コマのシート（1 マス 4 コマずつの動き。番号 n のマスは (n % 8, n // 8)）をそのままの細かさで使う。1 ドット = 画面の 2 px。
-  たまりんの召喚獣は 1 ドット = 4 px のシートなので、4 分の 1 にする。三ノ宮先生は動きのシートが無いので、設定シートの立ち姿（make_moonbase_art.py の figure と同じ取り出し方）。
+  96 コマのシート（1 マス 4 コマずつの動き。番号 n のマスは (n % 8, n // 8)）をそのままの細かさで使う。1 ドット = 画面の 3 px。
+  たまりんの召喚獣は 1 ドット = 4 px のシートなので、4 分の 1 にする。
+  三ノ宮先生は 96 コマのシートが無いので、設定シート（三ノ宮先生_ドット絵.png）の「歩き」「走り」「特徴モーション」などから、一コマずつ切り抜く（TEACHER）。同じシートの「ホログラムスクリーン」（holo）と「修理ドローン」（sdrone）も使う。
   紅・蒼・帝国騎士・金の騎士・野間舌卿は、本編のドット絵（R.SPR）が同じ細かさなので、ページにもうある物を使う（map = コマの番号 → 本編の組の名前と順番）。本編に無いコマだけ、ここに入れる。
   機兵・ドローン・玉龍も、本編の物（R.SPR.robot・guard・drone、REBELL_DRAGON）を、67_title_play.js がじかに読む。
   兜をぬいだ四角と、兜の無い蒼木卿のコマは、入れない（物語の途中で明かされる顔なので）。67_title_play.js の LATER に書いた人（まだ出さない人）の絵も、入れない。
 """
-import base64, io, os, re, sys
+import os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 import art_find
-import make_kknight, make_sprites, make_title
+import make_kknight, make_sprites
 from make_imperial2 import N_CELLS
-from make_moonbase_art import figure
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src
 PLAY, OUT = os.path.join(HERE, 'js', '67_title_play.js'), os.path.join(HERE, 'js', '07_title_cast.js')
 GAP = 14                                   # コマとコマの間（光のにじみ 6 ドット × 2 より広く）
-FRAME = (988, 560, 680, 460)               # 集合写真に写る所（67_title_play.js の FRAME と同じ）
 # だれ: (シート, マスの幅, 高さ, 足もとの x, y)
 SHEET = {
     'kurenai': ('紅_96コマ_ゲーム用.png', 128, 96, 64, 87), 'aoi': ('蒼_96コマ_ゲーム用.png', 128, 96, 64, 87), 'rui': ('月詠ルイ_96コマ_ゲーム用.png', 108, 88, 54, 82),
@@ -37,7 +36,11 @@ SHEET = {
 }
 INPAGE = {'kurenai': make_sprites.CFG['kurenai'], 'aoi': make_sprites.CFG['aoi'], 'knight': make_kknight.CELLS, 'kknight': make_kknight.CELLS, 'noma': N_CELLS}      # 本編のドット絵の、組の名前 → コマの番号
 ONLY = {'shikaku': (36, 80), 'aoki': (36, 80)}      # この番号のコマだけが、兜の姿（範囲。ほかを使おうとしたら止まる）
-BARE = {'aoki': range(44, 48)}
+BARE = {'aoki': range(44, 48), 'shikaku': range(44, 64)}      # その範囲の中の、素顔のコマ
+# 三ノ宮先生の設定シートの [切り抜く枠, 倍率]。番号順に、歩き 0〜3・走り 4〜6・めがねを直す 7, 8・手を前へ 9・腕組み 10・クイックステップ 11, 12
+TEACHER = [((868, 86, 899, 132), 2), ((902, 86, 930, 132), 2), ((931, 86, 959, 132), 2), ((960, 86, 990, 132), 2), ((1018, 86, 1053, 132), 2), ((1056, 86, 1094, 132), 2), ((1097, 86, 1134, 132), 2),
+           ((743, 86, 772, 132), 2), ((791, 86, 815, 132), 2), ((632, 352, 662, 408), 1.8), ((1374, 562, 1408, 632), 1.24), ((1173, 86, 1207, 132), 2), ((1214, 86, 1249, 132), 2)]
+SDRONE, HOLO = ((1034, 684, 1118, 738), 0.6), (1236, 675, 1332, 742)
 
 
 def numbers(s):
@@ -90,14 +93,43 @@ def pack(cs, width):
     return at, f
 
 
+def matte(c, t=40):
+    """暗い地の上の絵を切り抜く: ふちから、地の色に近い所をたどって抜き、いちばん大きいかたまりだけを残す（星や枠の線は落ちる）"""
+    a = np.asarray(c).astype(int); h, w = a.shape[:2]; bg = np.median(np.concatenate([a[0], a[:, 0], a[:, -1]]), axis=0); near = np.abs(a - bg).sum(2) < t
+
+    def flood(ok, st, step):
+        got = np.zeros((h, w), bool)
+        while st:
+            y, x = st.pop()
+            if 0 <= y < h and 0 <= x < w and ok[y, x] and not got[y, x]: got[y, x] = True; st += [(y + j, x + i) for j, i in step]
+        return got
+    cross = [(1, 0), (-1, 0), (0, 1), (0, -1)]; body = ~flood(near, [(y, x) for y in range(h) for x in (0, w - 1)] + [(y, x) for x in range(w) for y in (0, h - 1)], cross); best = np.zeros((h, w), bool); left = body.copy()
+    while left.any():
+        y, x = np.argwhere(left)[0]; m = flood(body, [(y, x)], cross + [(1, 1), (1, -1), (-1, 1), (-1, -1)]); left &= ~m
+        if m.sum() > best.sum(): best = m
+    return best
+
+
+def teacher(box, z, colors=30):
+    """設定シートの小さな絵を、ほかの人のドットの細かさに合わせる。返すのは (絵, 基準 x, 基準 y)"""
+    c = Image.open(art_find.find('三ノ宮先生_ドット絵.png')).convert('RGB').crop(box); m = matte(c)
+    q = np.asarray(Image.fromarray(np.dstack([np.asarray(c) * m[..., None], m * 255]).astype(np.uint8), 'RGBA').resize((round(c.width * z), round(c.height * z)), Image.LANCZOS)).astype(float)
+    al = q[..., 3] / 255; rgb = np.where(al[..., None] > 0.02, q[..., :3] / np.maximum(al, 0.02)[..., None], 0).clip(0, 255).astype(np.uint8)
+    im = Image.fromarray(rgb, 'RGB').filter(ImageFilter.UnsharpMask(1.1, 45, 0)).quantize(colors, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'); o = np.dstack([np.asarray(im), np.where(al > 0.5, 255, 0).astype(np.uint8)]); o[o[..., 3] == 0] = 0
+    foot = np.nonzero((o[..., 3] > 0).sum(1) > 6)[0].max(); o[foot + 1:] = 0      # 足の下に残った、枠の線の切れはしを落とす
+    ys, xs = np.nonzero(o[..., 3]); o = o[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; up = np.nonzero(o[:max(1, o.shape[0] // 3), :, 3])[1]
+    return Image.fromarray(o.copy(), 'RGBA'), int(round(up.mean())), o.shape[0]      # 基準 x = 頭のまん中
+
+
 def one(who, ns):
     """一人ぶん: (だれ, 書き出す文, 絵, 大きさ, 知らせ)"""
-    if who == 'sannomiya':
-        im = Image.fromarray(figure('三ノ宮先生_ドット絵.png', (244, 270, 316, 476), 78, 50), 'RGBA'); cs, mp = {0: (im, im.width // 2, im.height), 1: (im, im.width // 2, im.height - 1)}, {}
+    mp = {}
+    if who == 'sannomiya': cs = {n: teacher(*TEACHER[n]) for n in ns}
+    elif who == 'sdrone': cs = {0: teacher(*SDRONE)}
+    elif who == 'holo': im = Image.open(art_find.find('三ノ宮先生_ドット絵.png')).convert('RGB').crop(HOLO).quantize(48, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGBA'); cs = {0: (im, im.width // 2, im.height // 2)}      # 光として重ねるので、地の黒は抜かない
     else:
         bad = [n for n in ns if who in ONLY and (not ONLY[who][0] <= n < ONLY[who][1] or n in BARE.get(who, ()))]
         if bad: raise SystemExit('%s の %s 番は、兜をぬいだ姿。題の画面では使わない' % (who, bad))
-        mp = {}
         for g, l in INPAGE.get(who, {}).items():
             for i, n in enumerate(l): mp.setdefault(n[0] if isinstance(n, tuple) else n, [g, i])
         mp = {n: mp[n] for n in ns if n in mp}; rest = [n for n in ns if n not in mp]
@@ -112,15 +144,14 @@ def one(who, ns):
 
 
 def main():
-    use = used(); total = 0
-    with ThreadPoolExecutor() as ex: got = list(ex.map(lambda k: one(k, sorted(use[k])), [k for k in sorted(use) if k in SHEET or k == 'sannomiya']))      # 機兵・ドローン・玉龍は、本編の物をじかに読むので、入れない
+    use = used(); total = 0; use['holo'] = {0}      # 設計図の光は、筋書きの行ではなく、合図 T が使う
+    with ThreadPoolExecutor() as ex: got = list(ex.map(lambda k: one(k, sorted(use[k])), [k for k in sorted(use) if k in SHEET or k in ('sannomiya', 'sdrone', 'holo')]))      # 機兵・ドローン・玉龍は、本編の物をじかに読むので、入れない
     with open(OUT, 'w', encoding='utf-8', newline='\n') as o:
-        o.write('// make_title_cast.py が生成したファイル（手で編集しない）。題の画面の右下の劇の絵: だれ: { img, f: { コマの番号: [x, y, 幅, 高さ, 基準 x, 基準 y] }, map: { コマの番号: [本編の組, 順番] } }\nwindow.REBELL_CAST = {\n')
+        o.write('// make_title_cast.py が生成したファイル（手で編集しない）。題の画面の右下に、一人ずつ出てくる人の絵: だれ: { img, f: { コマの番号: [x, y, 幅, 高さ, 基準 x, 基準 y] }, map: { コマの番号: [本編の組, 順番] } }\nwindow.REBELL_CAST = {\n')
         for who, s, at, size, log in got:
             o.write(s); total += size; print(log)
             if at and len(sys.argv) > 1: c = Image.new('RGB', at.size, (70, 76, 110)); c.paste(at, (0, 0), at); c.save(os.path.join(sys.argv[1], 'cast_%s.png' % who))
-        bg = make_title.walkway(Image.open(art_find.find('タイトル_空.png')).convert('RGB'), True).crop((FRAME[0], FRAME[1], FRAME[0] + FRAME[2], FRAME[1] + FRAME[3])).resize((FRAME[2] // 2, FRAME[3] // 2), Image.LANCZOS)      # 集合写真の、後ろの城
-        b = io.BytesIO(); bg.save(b, 'WEBP', quality=84, method=6); total += len(b.getvalue()); o.write("  photo: '%s'\n};\n" % ('data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode('ascii')))
+        o.write('};\n')
     print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB（絵は %d KB）' % (total // 1024))
 
 

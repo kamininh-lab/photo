@@ -1,17 +1,20 @@
-// 題の画面の右下、城壁の上の、ドット絵の小さな劇（2026-12-28。ユーザーの要望「右下のドット絵は主人公二人のモーションのみなので、これに今まで作成して導入できそうなキャラのドット絵をすべて出演させてほしい」）。
-//   見る人に感じてほしいこと = こんなに大勢が、この世界で生きている。敵も味方も、一枚の写真の中だけは、いっしょ。
-//   題の曲の拍（1 拍 = 0.625 秒）で動き、96 拍（1 分）で一まわりする。月の影（67_title_dragon.js、32 拍で一まわり）と同じ時計なので、月の龍がほえると、ここにも風が吹く。
-//   絵は 07_title_cast.js（tools/make_title_cast.py が、キャラごとの 96 コマのシートから、ここで使うコマだけを集めた物）と、本編のドット絵（R.SPR・REBELL_DRAGON）。
-//   題の画面だけの、お祭りの場面（集合写真など）で、物語の中の出来事ではない。名前は出さない（四角・蒼木卿は兜のまま）。
-//   R.Play.draw(g, s) … s = 劇が始まってからの拍。R.Play.load() … 絵の用意を一人ぶん進める（全員がそろったら true）。R.Play.free() … 手ばなす
+// 題の画面の右下、城壁の上の、ドット絵の小さな舞台（2026-12-29 に作りなおした。ユーザーの要望「ドット絵のキャラクターは一人ずつ出てくるイメージである。」）。
+//   見る人に感じてほしいこと = つぎは、だれが出てくるのだろう。出てきた一人の、いちばんいい所が、ひと目で分かる。
+//   舞台に立つのは、いつも一人だけ。登場 → 決め技 → その人らしいひとこま → 去る、で 8 拍（5 秒）。去ってから、つぎの一人が出る。たまりんの召喚獣と、三ノ宮先生・レオナのドローンは、その人の技の一部。
+//   はじめの要望「今まで作成して導入できそうなキャラのドット絵をすべて出演させてほしい」は、そのまま。24 人が、2 分で一まわりする。
+//   題の曲の拍（1 拍 = 0.625 秒）で動き、決め技は、どの人も 4 拍め（小節の頭）に当たる。月の影（67_title_dragon.js、32 拍で一まわり）と同じ時計なので、最後の玉龍は、紅い月の龍の影と、同時にほえる。
+//   絵は 07_title_cast.js（tools/make_title_cast.py が、キャラごとのシートから、ここで使うコマだけを集めた物）と、本編のドット絵（R.SPR・REBELL_DRAGON）。
+//   題だけのお披露目で、物語の中の出来事ではない。名前は出さない（四角・蒼木卿は兜のまま）。
+//   R.Play.draw(g, s, small) … s = 舞台が始まってからの拍（負のあいだは、風だけ）、small = 小さめに描く。R.Play.enter(first) … 題に来たとき。first でなければ、前に見た人たちのつぎの 4 人から始める
+//   R.Play.load() … 絵の用意を一人ぶん進める（全員がそろったら true）。R.Play.free() … 手ばなす
 (function () {
   'use strict';
-  var R = window.REBELL, PI = Math.PI, K = 2, LEN = 96, SHOT = 86, WIND = 92.4, MOON = 16;      // K = シートの 1 ドット → 画面の何ドットか。SHOT = 写真をとる拍、WIND = 月の龍がほえて風が来る拍、MOON = 劇の 0 拍のときの、月の影の拍
-  // 立つ高さ: 0 城壁の上 / 1 そのすぐ手前 / 2 門の屋根 / 3 右の見張り台。数字が 100 より大きければ、その高さそのもの
-  var FLOOR = [984, 1012, 721, 864], L0 = 996, L1 = 1050;
+  var R = window.REBELL, PI = Math.PI, K = 3, MOON = 16, FOUR = 32, LEN = 0;      // K = シートの 1 ドット → 画面の何ドットか。MOON = 舞台の 0 拍のときの、月の影の拍。FOUR = 4 人ぶんの拍（月の影の一まわりと同じ）。LEN = 一まわり（筋書きから数える）
+  // 立つ高さ: 0 城壁の手前 / 1 門の屋根 / 2 城壁の後ろ（玉龍）。数字が 100 より大きければ、その高さそのもの
+  var FLOOR = [1010, 721, 1036], L0 = 1030, L1 = 1104;      // L0〜L1 = 左のはしで、点々と現れる・消える所
   // 城壁の上で、見える所（右のはしは、手前へ張り出した見張り台の形。SIDE = そのいちばん左）と、城壁より後ろにいる物（玉龍）が見える所
-  var EDGE = [[940, 480], [1776, 480], [1776, 825], [1770, 861], [1747, 911], [1755, 936], [1749, 952], [1764, 967], [1764, 1021], [940, 1021]], SIDE = 1747;
-  var BEHIND = [[900, 480], [1776, 480], [1776, 976], [1420, 986], [1418, 966], [1346, 966], [1341, 974], [1056, 984], [1054, 978], [996, 978], [990, 1000], [900, 1000]];
+  var EDGE = [[940, 250], [1776, 250], [1776, 825], [1770, 861], [1747, 911], [1755, 936], [1749, 952], [1764, 967], [1764, 1021], [940, 1021]], SIDE = 1747;
+  var BEHIND = [[1000, 480], [1776, 480], [1776, 976], [1420, 986], [1418, 966], [1346, 966], [1341, 974], [1056, 984], [1054, 978], [1000, 978]];
   var calm = false;
   function mid(t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
   function out(t, p) { t = t < 0 ? 0 : t > 1 ? 1 : t; return 1 - Math.pow(1 - t, p || 3); }
@@ -21,91 +24,76 @@
   // ---------------------------------------------------------------- 役者: c = まわりの光の色。i 待つ・w 歩く・r 走る（シートのコマの番号）
   var WHO = {
     kurenai: { c: '#ff4fb0' }, aoi: { c: '#37e6ff' }, rui: { c: '#8fb4ff', w: '4-7', r: '8-11' }, tamarin: { c: '#7dff7a', i: '0-3' }, beasts: { c: '#5aa0ff' }, hinata: { c: '#3ff0d0' }, himari: { c: '#ff8ac8' }, leona: { c: '#8a9cff' },
-    idachi: { c: '#3aa8ff' }, saki: { c: '#4fd8ff' }, mako: { c: '#6affc0' }, honoka: { c: '#ffb45a' }, chizuru: { c: '#ffb060' }, kinji: { c: '#ff5a78' }, sannomiya: { c: '#5ab4ff', i: '0,1,0,1' }, kurose: { c: '#a878ff' },
-    teio: { c: '#ff3a4a', w: '12-15', r: '19,20,19,20' }, shikaku: { c: '#a35aff', i: '36,68,36,69', w: '40-43', r: '65-67,66' }, aoki: { c: '#ff3a90', i: '36,64,36,64', w: '40-43', r: '40-43' }, kado: { c: '#d06aff', w: '4-7', r: '8-11' }, noma: { c: '#ff4a7a' },
-    knight: { c: '#9a50ff' }, kknight: { c: '#ffb43a' }, robot: { c: '#ff5a64', i: '0', w: '0-5', r: '0-5' }, guard: { c: '#5a8cff', i: '0', w: '0-5', r: '0-5' }, drone: { c: '#48e0ff', i: '0,1,0,1' }, dragon: { c: '#e03cff', i: '0-3', w: '4-7' }
+    idachi: { c: '#3aa8ff' }, saki: { c: '#4fd8ff' }, mako: { c: '#6affc0' }, honoka: { c: '#ffb45a' }, chizuru: { c: '#ffb060' }, kinji: { c: '#ff5a78' }, sannomiya: { c: '#5ab4ff', i: '9', w: '0-3', r: '4-6' }, kurose: { c: '#a878ff' },
+    teio: { c: '#ff3a4a', w: '12-15', r: '19,20,19,20' }, shikaku: { c: '#2fd6e0', i: '36,68,36,69', w: '40-43', r: '65-67,66' }, aoki: { c: '#ff3a90', i: '36,64,36,64', w: '40-43', r: '40-43' }, kado: { c: '#d06aff', w: '4-7', r: '8-11' }, noma: { c: '#ff4a7a' },
+    knight: { c: '#9a50ff' }, kknight: { c: '#ffb43a' }, robot: { c: '#ff5a64', i: '0', w: '0-5', r: '0-5' }, guard: { c: '#5a8cff', i: '0', w: '0-5', r: '0-5' }, drone: { c: '#ff6a8a', i: '0,1,0,1' }, dragon: { c: '#e03cff', i: '0-3', w: '4-7' },
+    sdrone: { c: '#48c8ff', i: '0' }, holo: { c: '#2a8cff', i: '0' }
   };
-  // まだ出さない人。筋書きには書いてあるが、劇にも、ページの絵にも入れない。赤髪の近侍 = 2026-12-23 のユーザーの指示「このキャラクターは脱出ゲームにまだ出さないように」（帝王のそばに立たせると、だれなのかが題で分かってしまう）。
-  //   出すと決まったら、ここから消して、tools/make_title_cast.py と build.py を流す
+  // まだ出さない人。筋書きには書いてあるが、舞台にも、ページの絵にも入れない。赤髪の近侍 = 2026-12-23 のユーザーの指示「このキャラクターは脱出ゲームにまだ出さないように」。
+  //   出すと決まったら、ここから消して、tools/make_title_cast.py と build.py を流す。一まわりが 32 拍の倍数でなくなるので、ほかの人の長さも見なおす（玉龍と月の龍が、同時にほえるように）
   var LATER = ['kinji'];
   function list(s) { var o = []; s.split(',').forEach(function (q) { var m = q.split('-'), a = +m[0], b = m[1] === undefined ? a : +m[1]; for (; a <= b; a++) o.push(a); }); return o; }
   Object.keys(WHO).forEach(function (k) { var w = WHO[k]; w.I = list(w.i || '0,1,0,3'); w.W = list(w.w || '8-11'); w.R = list(w.r || '12-15'); });
 
-  // ---------------------------------------------------------------- 筋書き。1 行 = 一人: [だれ, 立つ高さ, 出てくる拍, そのときの x, 動き, { k: 大きさ, behind: 城壁の後ろ }]
+  // ---------------------------------------------------------------- 筋書き。[長さ（拍）, 主役の行, 技で出る物の行 …]。前の人の長さが過ぎてから、つぎの人が始まる
+  //   1 行 = [だれ, 立つ高さ, その人の番が始まってからの拍, そのときの x, 動き, { k: 大きさ, behind: 城壁の後ろ, wall: 影の立つ x }]
   //   動き = 空白で区切った一歩ずつ: [L/R 向き] 動き [xくり返し] [@行き先の x] [^跳ぶ高さ] [_浮く高さ] [|落ちてくる高さ] [~0 消える / ~1 現れる] [*残像] [!合図 …] /拍の長さ
   //     動きの字: r 走る・w 歩く・i 待つ・72-75 シートのコマ（長さの中で等分）
-  //     合図: !字[何枚目のコマで（9 = 終わり）][:前へ[,上へ]]。字の意味は FX の表。例 !h2:46,60 = 3 枚目のコマになったとき、前へ 46・上へ 60 の所に、当たりの光
-  var ACT = [
-    // 1 大行進（-2〜9.5 拍）: 月の龍がほえた風の中を、二人を先頭に、仲間が駆けぬける。そのあとを、帝国が追う
-    ['kurenai', 1, -2, 985, 'r@1800/2.9'], ['aoi', 0, -1.6, 985, 'r@1800/2.9'], ['hinata', 1, -1.1, 985, 'r@1800/2.9'], ['idachi', 0, -0.7, 985, 'r@1800/2.9'], ['saki', 1, -0.2, 985, 'r@1800/2.9'], ['himari', 0, 0.2, 985, 'r@1800/2.9'],
-    ['mako', 1, 0.7, 985, 'r@1800/2.9'], ['leona', 0, 1.1, 985, 'r@1800/2.9'], ['chizuru', 1, 1.6, 985, 'r@1800/2.9'], ['tamarin', 0, 2, 985, 'r_16@1800/2.9'], ['rui', 1, 2.4, 985, '12-15x2_24@1800/3.2'], ['honoka', 0, 2.9, 985, 'r@1400/1.5 72-75!！1!d2@1480/0.8 r@1800/1.1'],
-    ['sannomiya', 886, 1.2, 960, 'i@1960/3.9'], ['drone', 887, 1.2, 960, 'i_-18/0.01 i@1960/3.89'],
-    ['kurose', 0, 3.7, 985, 'r@1500/1.8 L28,29!d@1520/0.4 L68-71!h2:62@1500/0.8 L76-79!h2:56/0.8 R12-15@1800/1.1'],
-    ['knight', 1, 4.3, 985, 'r@1430/1.6 52-55!d9@1330^40/0.8 55~0!m/0.5'], ['knight', 0, 5, 985, 'r@1420/1.5 48-51/0.6 r@1800/1.3'], ['robot', 1, 5.1, 985, 'w@1800/3'], ['shikaku', 0, 5.6, 985, '64/0.2 65,66,67,66,65,67,66,67*@1800/2.2'], ['kado', 1, 5.9, 985, 'r@1800/2.9'], ['noma', 0, 6.2, 985, 'r@1800/2.9'],
-    ['robot', 1, 6.5, 985, 'w@1800/3'], ['knight', 0, 6.8, 985, 'r@1800/2.8'], ['aoki', 1, 6.9, 985, 'w@1800/3'],
-    ['teio', 2, 3.4, 1207, 'R40~1/0.6 40-43/1 43/1.4 36-39/1.6 39~0/0.6'], ['kinji', 2, 3.8, 1300, 'L0~1/0.6 48-51/1.6 0,1/1.4 1~0/0.6'],
-    // 2 紅蒼交錯（9.2〜22.6 拍）: 騎士をけちらす → 空から機兵 → 二人が入れちがいに斬りぬける → 静けさ → 小節の頭（20 拍）で、背中の後ろの爆発
-    ['kurenai', 0, 9.2, 985, 'r@1270/1.3 72-75!h2:64/1 76-79@1300!H2:64/1 28,29!d@1250/0.5 4-7/1 32,33/0.5 4-7/1 88-91@1340^90!h2:50,40/1 20-23!d1@1285/0.5 80-83!g/1 84-87*@1570/0.4 21/1.6 92-95/1.4 r@1800/1'],
-    ['aoi', 0, 9.6, 1800, 'r@1590/0.9 72-75!h2:64/1 76-79@1560!H2:64/1 L28,29!d@1610/0.5 L4-7/1 L32,33/0.5 L4-7/1 L88-91@1510^90!h2:50,40/1 L20-23!d1@1560/0.5 L80-83!g/1 L84-87*@1275/0.4 L21/1.6 L92-95/1.4 r@985/1.1'],
-    ['knight', 0, 8.3, 985, 'r@1360/1.5 L4,5/0.5 L64,65/0.7 L48,49@1368/1 L52-55!d9@1440^40/0.8 55~0!m/0.5'], ['knight', 0, 8.7, 985, 'r@1490/1.6 64,65/0.7 48,49@1482/1 52-55!d9@1405^40/0.8 55~0!m/0.5'],
-    ['guard', 0, 13.3, 1420, 'L0|340!q9!D9!g9/0.7 L0-5/0.8 L11-15!q3!D3:80/1.1 L16@1426/1.1 L6,7/1 L16,16,16,16,16,16,16,16!x1/2 L16~0!b0/0.25'],
-    // 3 こぶしの二人（21.8〜30.6 拍）
-    ['idachi', 0, 21.8, 985, 'r@1150/1 56-59@1180/0.8 80-83!g/0.9 84-87*@1330/0.5 87!H/0.5 L40,41!d@1290/0.5 R68-71@1310!h2/1 88-91/1 92-95!♪1/1 r@1800/1.6'],
-    ['hinata', 0, 22, 1800, 'r@1500/1 56-59/0.9 80,81/0.6 82,83/0.5 83/0.6 84-87/0.8 88-91x2/1.3 76-79!♪1/1.3 r@985/1.6'],
-    // 4 海と、いやし（29.4〜39 拍）
-    ['saki', 0, 29.4, 985, 'w@1100/1.5 92-95!w1!w3/1.5 95/0.5 80-83/1.1 84-87/1.1 56-59/1.3 59!♥/0.6 r@1800/2'],
-    ['mako', 0, 29.6, 1800, 'r@1400/1.4 R64-67/0.9 68-71!a/1 88-91!a1/1.3 90,91x2/1.1 92-95/1.3 95/0.4 r@1800/1.2'],
-    ['leona', 0, 30, 1800, 'L8-11@1630/1.3 L56-59/1.2 80-83!g/1 84-87/1.1 87/0.4 88-91/1 60-63!！1/1.1 R12-15@1800/0.8'],
-    // 5 道案内と、たまりん（37.2〜46 拍）
-    ['honoka', 0, 37.2, 985, 'r@1240/1.4 72-75!！1!d2@1310/1 57-59/0.6 R24-27/1 L40-43/1.2 R44-47@1480/1.2 88-91/1.4 91/0.4 r@1800/1.4'],
-    ['tamarin', 0, 38.4, 985, 'w@1130/1.5 64-67/1 68-71/1 72-75/1 76-79/1 79/0.8 36-39!♪/1 w@1000~0/1.2'],
-    ['beasts', 930, 40.7, 1160, '0-3@1330^90/1.4 3@1390~0/0.4'], ['beasts', 0, 41.6, 1200, '4-7x3@1810/2.2'], ['beasts', 0, 43.2, 1080, 'L12~1/0.4 R12-15/1 15/0.6 15~0/0.6'],
-    ['himari', 0, 38, 1800, 'w@1650/1.4 L56-59/1.2 59/0.4 58,59/0.6 58,59/0.6 60-63/1.2 L24-27@1560/0.6 L56-59/0.8 R12-15@1800/1.2'],
-    ['sannomiya', 3, 37.6, 1846, 'L0~1/0.6 i/7 0~0/0.6'], ['drone', 770, 37.8, 1960, 'i@1806/1.2 i_-16@1700/2 Li_10@1760/2 i@1960/1.6'],
-    // 6 花札と、月（45〜55 拍）: 静かな場面
-    ['chizuru', 0, 45, 985, 'w@1170/2 60-63/1 64-67/1 68-71/1 76-79x2!p/2.4 28-31/1.2 w@1000/1.4'],
-    ['rui', 0, 46.2, 1560, 'L12~1_26/1 12-15x2_30/1.6 56-59x2_18!w1!w5/1.8 64-67_10/1 68-71_6/1.4 71/0.4 60-63_40!p/1.4 63_70~0!p/0.6'],
-    // 7 帝国の貴族（53.6〜62 拍）
-    ['noma', 0, 53.6, 985, 'w@1160/1.3 36-39/0.7 38,39x3/1 72-75!d3@1220/0.9 76-79/1 81-83/0.8 r@1800/1.7'],
-    ['shikaku', 0, 54.6, 1800, 'L64-67*@1590/0.7 72-75/0.9 68-71/0.9 76-79_24/0.9 79_30/0.7 76_0/0.4 64-67*@1800/0.9'],
-    ['kado', 0, 55.6, 1800, 'L8-11@1440/1.1 44-47*@1330/0.6 48-51/0.9 52-55/0.9 72-75/1 75/0.3 77-79!p/1 79~0!p/0.4'],
-    // 9 帝王（59.8〜71 拍）: 月の龍がほえ（60.3〜63.4）、月から飛び出し（64〜68.2）、城に降りて、もう一度ほえる（68 拍 = 小節の頭）。金の騎士だけは、ひざをつかずに去る
-    ['teio', 2, 59.8, 1207, 'R4~1/0.7 0-3/0.9 28-31/1.1 31/0.9 84-87/1.2 87/0.6 88-91/1.3 91/0.7 80-83/1 92-95/1.2 95/1.4 95~0/0.5'],
-    ['kinji', 2, 60.6, 1300, 'L0~1/0.7 0-3/1.2 28-31/1.3 0,1/1 R24,25/0.6 R52-55/1.3 55/3.2 55~0/0.5'],
-    ['dragon', 1036, 66.6, 1357, 'L0-3~1/1 L8,9/0.4 L10,11x4!o0:300,190/1.7 L12/0.4 L0-3~0!m/0.9', { k: 3, behind: true }],
-    ['knight', 0, 60.2, 985, 'r@1100/0.9 R80-83/1.3 83/0.8 57/3.4 60-63/0.8 88-91x2/2 91~0!m/0.6'], ['knight', 0, 60, 980, 'r@1210/1.3 R80-83/1.3 83/0.8 57/3.4 60-63/0.8 88-91x2/2 91~0!m/0.6'],
-    ['knight', 0, 60, 1800, 'r@1500/1.2 L80-83/1.3 83/0.8 57/3.4 60-63/0.8 88-91x2/2 91~0!m/0.6'], ['knight', 0, 60.3, 1800, 'r@1620/0.8 L80-83/1.3 83/0.8 57/3.4 60-63/0.8 88-91x2/2 91~0!m/0.6'],
-    ['kknight', 0, 60.4, 985, 'r@1355/1.2 L0-3/1.8 L0,1/0.8 R0,1/0.7 w@1800/3.2'],
-    // 8 黒瀬と、兜の騎士（70〜79 拍）: 盾にはじかれ、横なぎを跳びこえて地を打ち、小節の頭（76 拍）で、拳と剣が正面からぶつかる。引きわけ
-    ['kurose', 0, 70.2, 985, 'r@1240/1.3 4-7/0.5 68-71@1316!h2:64,82/1 76-79!h2:66,98/1 48-50@1214!H0:0,60/0.4 17-19,89@1330^130/0.6 90,91!g0!D0!q0!h0:44,16/0.55 81,82/0.45 83@1368!c0:46,74*/0.3 83/0.6 28,30@1286!d0/0.5 92,93/0.8 94,95/0.6 4,5!？/0.8 L12-15@1190/0.5 L16-19@1118^40_62/0.7'],
-    ['aoki', 0, 70.2, 1800, 'L40-43@1440/1.4 64-67/0.6 48-51@1422/0.5 50,51@1432/0.9 52-55@1376/0.5 68-71/0.75 71/0.15 58,59@1490!d0/0.5 76,77/0.5 78,79@1452*/0.3 79/0.6 56,60@1530!d0/0.5 60/0.6 48/0.4 L36/0.9 L40-43@1288_62/1.7'],
-    // 10 記念写真（77.6〜96 拍）: 自動でとるカメラの合図に、ひまりが飛びこむ。光のあと、残るのは一枚の写真と、ひまりだけ。その写真も、月の龍の風にさらわれていく
-    ['himari', 0, 77.6, 985, 'r@1120/0.6 32-35!♪1/1.2 r@1660/1.7 R56,57/0.4 R57/1.1 L32-35!♪1/1 R57/0.7'], ['himari', 1, 84.3, 1660, 'L12-15!！@1490/0.8 L16@1478/0.2 L17,18!d9@1446^52/1.1 L20-23/0.6 L28-31/0.9 L0,1@1400/0.7 L92-95!p1:150,250/1.8 L95!p0:60,120/1.6 L88-91@1360/1.3 L36-39!！/0.5 R12-15@1800/1.6'],
-    ['saki', 1, 80.4, 985, 'r@1046/0.4 R56-59x3/4.4 57/0.8 59/1 59~0!m/0.9'],
-    ['tamarin', 1, 80, 985, 'w@1124/1.4 84-87x3/4.4 86/1.2 86~0!m/0.9'],
-    ['honoka', 1, 80.8, 985, 'r@1204/1.1 40-43x2/2.2 L40-43/1 R78,79/0.8 79/1.1 79~0!m/0.9'],
-    ['kurenai', 1, 81.4, 985, 'r@1288/1.4 44-47x2/1.7 92-95/1 95/1.5 95~0!m/0.9'],
-    ['aoi', 1, 81.8, 985, 'r@1368/1.6 32-35/0.7 36-39/1 92-95/0.8 95/1.1 95~0!m/0.9'],
-    ['hinata', 1, 81.2, 985, 'r@1536/1.7 L44-47/1 76-79x2/2 78/1.1 78~0!m/0.9'],
-    ['rui', 1, 82.4, 1614, 'L15_60~1/0.8 13_0/0.8 52,51/0.7 L53/1.2 53/1.1 53~0!p/0.9'],
-    ['mako', 966, 80.6, 985, 'r@1084/0.6 40-43/0.8 92-95x2/3.4 95/1.6 95~0!m/0.9'],
-    ['chizuru', 966, 80.8, 985, 'w@1164/1.5 40-43x2/3 43/1.7 43~0!m/0.9'],
-    ['idachi', 966, 81, 985, 'r@1246/1.4 92-95/1.4 94,95x2/2 95/1.2 95~0!m/0.9'],
-    ['leona', 966, 81.6, 985, 'r@1328/1.5 48-51/1 32-35/1.4 35/1.5 35~0!m/0.9'],
-    ['kado', 966, 80.8, 1800, 'L4-7@1512/1.5 R36-39/1.4 32-35/1.6 35/1.7 35~0!p/0.9'],
-    ['robot', 922, 81.6, 1800, 'L0-5x2@1634/1.2 L6,0/0.6 0/3.6 0~0!m/0.9'],
-    ['kurose', 922, 80.8, 1118, 'R22,23/0.4 0-3/1.2 4,5/0.8 R94,95/1 95/2.8 95~0!m/0.9'],
-    ['sannomiya', 922, 81.4, 1202, 'R0_60~1/0.6 0_0/0.5 i/3.4 0/1.1 0~0!m/0.9'],
-    ['aoki', 922, 81, 1288, 'L36/0.6 R36/5.4 36~0!m/0.9'],
-    ['knight', 922, 81.8, 1378, 'R0~1/0.5 80-83/1 83/3.7 83~0!m/0.9'],
-    ['noma', 922, 81.2, 1800, 'L8-11@1470/1.6 R36-39/1 38,39x2/2 77/1.2 77~0!m/0.9'],
-    ['shikaku', 922, 82, 1800, 'L64-67*@1556/0.8 R36/4.2 36~0!m/0.9'],
-    ['drone', 826, 81.4, 1960, 'Li@1668/1.4 L0/4.2 i@1800_90~0/1.4'],
-    ['teio', 2, 80.6, 1207, 'R48~1/0.8 48-51/1.4 52-55/1.4 56-59/1.4 58/1.4 58~0/0.9'],
-    ['kinji', 2, 81, 1310, 'L0~1/0.8 32-35/1.4 0,1/1 L28,29/0.4 R52-55/0.8 55/1.6 55~0/0.9'],
-    ['dragon', 934, 84, 1238, 'L0-3~1/0.8 L0-3/0.8 L1/1.4 L1~0/0.9', { k: 2, behind: true }],
+  //     合図: !字[何枚目のコマで（9 = 終わり）][:前へ[,上へ]]。字の意味は FX の表（長さは、1 ドット = 2 と数える）。例 !h2:46,60 = 3 枚目のコマになったとき、前へ 46・上へ 60 の所に、当たりの光
+  //     !Z = 決め技の光で、城壁に大きく立ちあがる影（!Z0:76,79 = 本人に合わせず、76〜79 の動きをして 79 で止まる）。!L = 影なしの、光だけ。どの人も、どちらか一つを 4 拍めに置く
+  var SHOW = [
+    // 紅: まっすぐ走ってきて、大鎌で三度。まっすぐ駆けぬける
+    [8, ['kurenai', 0, 0, 985, 'r@1230/0.55 28,29!d@1268/0.3 64,65!i0:40,84/0.5 66,67/0.3 72-75!h2:62,46/0.7 76-79!h2:64,84/0.7 88!d0/0.25 89,90@1316^120/0.7 75!H0:52,16!g0!B0:52!Z0:76,79/0.55 92,93/0.5 94/0.25 95!♪0/1.15 r@1920/1.35']],
+    // 蒼: 右から来て、目を閉じる。一瞬で斬りぬけ、半拍おくれて、斬った跡がひらく。ふり返って、静かに去る
+    [8, ['aoi', 0, 0, 1920, 'Lr@1560/0.9 L28,29!d@1522/0.3 L64,65!i0:40,84/0.45 L66,67/0.3 L80/0.3 L81-83!g0/0.75 L84/0.25 L86*@1226/0.25 L87!s0/0.22 L92/0.28 L92!q0!Z0/0.65 L93,94/0.6 R95!i1:40,112/1.1 Lw@985/1.5']],
+    // 快晴: 拳と蹴りを休みなくつなぎ、地面を打つ
+    [8, ['idachi', 0, 0, 985, 'r@1200/0.5 56-59!h1:44,72@1236/0.6 60-63!h1:50,88/0.55 84-87*@1340!h3:62,70/0.5 68-71!h2:60,84/0.6 80-83!g3/0.6 88,89^70/0.65 90!H0:20,8!B0!Z0:68,70/0.2 91/0.65 26,27/0.4 92,93/0.45 94,95!♪0/0.9 r@1920/1.3']],
+    // ひなた: ころがって来て、蹴って、海の守りをひらく。うれしくて、とびはねる
+    [8, ['hinata', 0, 0, 1920, 'Lr@1600/0.7 L28-31x2!d0@1330/0.9 L56-59!h2:62,84/0.6 L60-63!h3:58,96/0.6 L80,81/0.4 L82/0.8 L83!W0!g0!L0/1 L88-91x2!w2/1.1 R76-79!♥1/1 Lr@985/0.75']],
+    // 咲: 魚の群れ、くらげ、かめ。イルカが跳ねて、最後はペンギンをなでる
+    [8, ['saki', 0, 0, 985, 'r@1210/0.45 w@1290/0.5 80-83!y1/0.7 84-87/0.7 88-91/0.65 92/0.35 93!w0:80,10/0.65 94!W0:84,0!Z0/0.3 95/0.75 56-58/0.7 59!♥0:0,150/0.8 r@1920/1.4']],
+    // ほのか: 道案内に出てきて、いきなり転ぶ。気を取りなおして、旗を立てる
+    [8, ['honoka', 0, 0, 985, 'r@1200/0.42 72,73!！0@1262/0.38 74!d0@1310^26/0.35 78!D0!q0/0.25 78!…0:0,172/0.5 79/0.8 65,66/0.45 67/0.5 88,89/0.35 90!g0:34,2!i0:36,90!r0!Z0/0.3 91/0.85 24-27x2!♥1/1.15 r@1920/1.4']],
+    // レオナ: 本をひらき、陣を組み、しのびよるドローンを、光の矢で射ぬく
+    [8, ['leona', 0, 0, 1920, 'Lr@1580/0.75 Lw@1490/0.65 L52-55/0.6 L56-59!g3/0.8 L88,89/0.5 L90/0.7 L91!j0:58,104!Z0/0.9 L84-87/0.6 L44-47/0.8 R92-95/0.7 Rr@1920/0.95'], ['drone', 850, 1.5, 985, 'i_30@1140/1.5 i_0@1132/1.28 i~0!b0:0,0/0.02']],
+    // 茉子: 手当ての光が、小さな十字から、大きな輪へ
+    [8, ['mako', 0, 0, 985, 'r@1230/0.5 w@1310/0.45 64-67/0.6 68-71!a3/0.7 76-79!h3:50,60/0.6 88/0.3 89/0.85 90!A0!g0!L0/0.45 91,90,91/0.9 92-94/0.6 95!♥0/0.65 r@1920/1.35']],
+    // たまりん: 四つの召喚獣を、つぎつぎに呼ぶ
+    [8, ['tamarin', 0, 0, 985, 'w@1128/0.6 64-67!w3/0.55 68-71/0.55 72-75/0.6 76-78/0.6 79/2.2 86,87x2!♪0/1.1 12-15x3*@1920/1.5'], ['beasts', 930, 0.9, 1240, '0-3@1470^130/1.1 3@1540~0/0.3'], ['beasts', 0, 1.55, 1230, '4-7~1@1330/0.3 4-7x4*@1920/1.1'], ['beasts', 0, 2.3, 1260, '8~1/0.25 8-10/0.45 11!h0:50,90/0.35 11~0/0.25'],
+      ['beasts', 0, 3.2, 1350, '12~1/0.4 13,14/0.4 15!o0:52,104!q0!L0/1.5 14,13/0.3 12~0!m0/0.5', { k: 5 }]],
+    // ひまり: 青い月を見つけて、ひざをつき、息を止めて、一枚
+    [8, ['himari', 0, 0, 1920, 'Lr@1390/0.95 L27!d0@1352/0.3 L80-82/0.6 L83!！0/0.5 L56,57/0.45 L58/1.2 L59!f0:54,64!Z0:58/0.35 L58/0.25 L59!f0:54,64/0.4 L60-63!P0/1 L79/0.9 Rr@1920/1.1', { wall: 1462 }]],
+    // 三ノ宮先生: めがねを直して、設計図とドローンを呼び出す
+    [8, ['sannomiya', 0, 0, 985, 'w@1196/1.25 7/0.45 8!i0:14,138/0.8 9/1.5 9!T0!g0:110,2!L0/1 10!i0:30,150/1.35 11,12x3*@1920/1.25'], ['sdrone', 900, 2.55, 1136, 'i~1_44/0.35 i_132@1096/0.9 i_116@1090/1.5 i_132@1098/1.1 i_92*@1920/1.35'], ['sdrone', 900, 2.75, 1290, 'i~1_20/0.35 i_96@1654/1 i_80@1662/1.4 i_96@1650/0.9 i_84*@1920/0.8']],
+    // 千鶴: 扇をかざし、花札を舞わせる
+    [8, ['chizuru', 0, 0, 985, 'w@1262/1.2 60-63/0.6 64-67/0.6 68-71!k2/0.8 76,77/0.8 78!K0!L0/0.5 79/1.1 24-27/0.5 28-31/0.8 Lw@985/1.1']],
+    // ルイ: 月の光の中に降りてきて、てのひらから三日月を上げ、花びらになって消える
+    [8, ['rui', 0, 0, 1330, '12~1_70/0.7 13-15,12_46/0.9 56-59_24/0.8 64-66_0/1 67/0.6 67!M0:34,104!g0!L0/0.9 70/0.4 71/1.2 60,61!p0/0.7 62_20/0.3 63_60~0!p0/0.5']],
+    // 黒瀬: ゆっくり歩いてきて、打ち、蹴り、地をくだく。腕を組み、ふり返らずに去る
+    [8, ['kurose', 0, 0, 985, 'w@1208/1.2 4-7/0.35 68-71!h1:56,82!h3:58,80/0.6 72-75!h2:62,72/0.45 76-79!h2:66,98/0.55 88/0.2 89@1300^70/0.65 90!H0:24,4!B0!D0!Z0:88,89/0.2 91/0.65 92,93!d0/0.6 94,95/1.1 Lw@985/1.45']],
+    // 帝国騎士: 突進、回転、瘴気。剣を地に突き立て、敬礼する
+    [8, ['knight', 0, 0, 1920, 'L24-27x2*@1520/0.8 L28,29!d0@1470/0.3 L64-67!h2:60,64/0.6 L76-79!h2:50,60/0.65 L88-91!g1/0.9 L92,93/0.75 L94!H0:22,8!B0!Z0:64,66/0.5 L95/0.45 L80-83/0.75 L83/0.6 Lr@985/1.3']],
+    // 機兵: 重い足どりで来て、目の光で城壁をなぎはらい、空へ飛び去る
+    [8, ['robot', 0, 0, 985, 'w@1190/1.5 11,12/0.5 13!D0!q0/0.3 14,15/0.4 6,7/0.5 7!i0:30,78/0.8 8!l0!Z0/1.3 9,10,0/0.5 0/0.4 13!D0!J0/0.3 0_520~0/1.2', { k: 4 }]],
+    // 大きな機兵: 空から落ちてくる。力まかせに地を打ちすぎて、自分がこわれる
+    [8, ['guard', 0, 0.62, 1252, '0|330/0.38 13!D0!g0!q0/0.5 14,15/0.4 0-3/0.6 6-10!h2:56,62/0.7 11,12/0.8 13!H0:44,6!B0:44!D0!Z0:8,9/0.6 14,15/0.5 0/0.3 16,0,16,0,16!？0!z0/0.9 16!z0/0.3 16~0!b0/0.2', { k: 5 }]],
+    // 野間舌卿: その煙の中から出てきて、手もとの記録を見る。薬を光らせ、高笑い
+    [8, ['noma', 0, 0, 985, 'w@1262/1.4 84-86/0.6 87!！0/0.5 80-83!m3:40,110/0.8 72,73/0.7 74!H0:66,70!v0:66,70!q0!Z0:72,74/0.3 75/0.4 36-39x2/1.3 92-94/0.5 95/0.3 Lw@985/1.2']],
+    // 角崎卿: 花びらから現れ、札と月、龍の気を舞わせて、花びらへ帰る
+    [8, ['kado', 0, 0, 1366, '79~1!p0/0.3 78,77/0.4 0-3/0.4 24-27/0.7 64-67/0.6 68-71/0.6 72/0.4 73/0.6 74!Z0/0.15 75!o0:96,108!q0/1.15 48-51!h2:56,60/0.6 52-55!h1:60,80/0.6 32-35/0.5 77,78!p0/0.6 79~0/0.4']],
+    // 四角（兜のまま）: すべりこんで二発。浮きあがり、大きく斬りおろす
+    [8, ['shikaku', 0, 0, 1920, 'L64-67*@1520/0.75 L68!d0/0.2 L69-71!j2:64,92/0.65 L69-71!j2:64,92/0.6 L76-78_64!g0/0.7 L79_84/0.5 L72,73_60/0.6 L74_0!S0!q0!Z0:79/0.35 L75!d0/0.55 L68/0.3 L36/1.2 L40-43@1410/0.7 L64-67*@985/0.85']],
+    // 蒼木卿（兜のまま）: 盾で押し、斬り、ひと突き。背中の紋を見せて、闇へ消える
+    [8, ['aoki', 0, 0, 985, '40-43x2@1236/1.15 48-51/0.5 52-55@1316!h3:56,60/0.5 64-67/0.48 68-71!h2:60,50/0.55 72,73!h1:60,90/0.3 76,77/0.4 78*@1430/0.12 79!H0:76,64!v0:76,64!q0!Z0:78,79!g0/0.7 60/0.35 48/0.35 36/0.75 37,38/0.55 38/0.55 38~0!m0/0.75']],
+    // 金の騎士: ひざをつかずに、前だけを見て去る
+    [8, ['kknight', 0, 0, 985, 'w@1186/1.2 80-82/0.5 44-47@1256!h2:50,60/0.5 72-75!h2:64,20/0.5 88-91!g0/0.6 16!d0/0.15 18,69,70@1350^120/0.55 71!H0:40,6!B0!G0!Z0:69,70/0.6 22,23/0.4 84,85/0.8 0-3/0.6 r@1920/1.35']],
+    // 赤髪の近侍（まだ出さない）
+    [8, ['kinji', 0, 0, 1290, 'L0~1/0.7 L0-3/0.8 L28-31/1.3 L48-51/1.2 L52-55!g0!Z0/1.4 L32-35/1.2 L0,1/0.7 L1~0!m0/0.7']],
+    // 帝王: 門の屋根の玉座から立ち、金の龍をまとう。背中の龍と紅い月を見せて、消える
+    [8, ['teio', 1, 0, 1207, '48~1/0.7 52-55/1.1 60-62/0.7 63/0.4 63~0/0.25 88~1/0.25 89,90/0.6 91!R0!q0!L0/1.2 92,93/0.6 94!g0/0.4 95/1.1 95~0!m0/0.7']],
+    // 玉龍: 城壁の後ろから身を起こし、翼をひらいて、月の龍の影と同時にほえる
+    [8, ['dragon', 2, 0, 1450, 'L0_-230/0.01 L0-3_0/1.2 L0-2/0.5 L8,9/0.5 L26,27/1 L28/0.79 L29!O0:85,115!L0/0.6 L28,29x3/1.5 L28/0.3 L27/0.3 L0-2_-230~0/1.3', { k: 2.5, behind: true }]]
   ];
-
   function parse(s) {
     return s.trim().split(/\s+/).map(function (w) {
       var m = /^([LR]?)([rwi]|[\d,\-]+)(?:x(\d+))?(.*)$/.exec(w), o = { d: m[1] === 'L' ? -1 : m[1] === 'R' ? 1 : 0, m: m[2], n: 1, fx: [] }, f, i;
@@ -113,19 +101,23 @@
       m[4].replace(/([@^_|~*\/])(-?[\d.]*)|!([^\d:!\/@^_|~*])(\d*)(?::(-?\d+)(?:,(-?\d+))?)?/g, function (_, k, v, c, n, x, y) { if (c) o.fx.push([c, +n || 0, x, y]); else o[k] = v === '' ? 1 : +v; }); o.n = o['/'] || 1; return o;
     });
   }
-  var cues = [], quakes = [];
-  function build(l) {
-    cues = []; quakes = [];
-    var L = l.map(function (q) {
-      var t = q[2], P = parse(q[4]), e = t, o = q[5] || {}, A; P.forEach(function (p) { e += p.n; });
-      A = { w: q[0], y: FLOOR[q[1]] === undefined ? q[1] : FLOOR[q[1]], t: t, e: e, x: q[3], P: P, k: o.k || K, behind: o.behind }; A.lane = A.y > 890 && !A.behind;
-      P.forEach(function (p) { p.fx.forEach(function (c) { cue(A, p, t, c); }); t += p.n; }); return A;
+  var ACT = [], cues = [], looms = [], quakes = [];      // ACT = 舞台に出る人と物を、出る順にならべた物。cues = 合図、looms = 城壁に立ちあがる影
+  function build() {
+    SHOW.forEach(function (T) {
+      var L = T.slice(1).filter(function (q) { return LATER.indexOf(q[0]) < 0; }); if (!L.length) return;
+      L.forEach(function (q, i) {
+        var t = LEN + q[2], P = parse(q[4]), e = t, o = q[5] || {}, A; P.forEach(function (p) { e += p.n; });
+        A = { w: q[0], y: FLOOR[q[1]] === undefined ? q[1] : FLOOR[q[1]], t: t, e: e, x: q[3], P: P, k: o.k || K, behind: o.behind, wall: o.wall, star: !i, turn: LEN, len: T[0] }; A.lane = A.y > 890 && !A.behind; ACT.push(A);
+        P.forEach(function (p) { p.fx.forEach(function (c) { cue(A, p, t, c); }); t += p.n; });
+      });
+      LEN += T[0];
     });
-    return L.concat(SET).sort(function (a, b) { return (a.behind ? 880 : a.y) - (b.behind ? 880 : b.y); });
   }
-  function cue(A, p, t, c) {
-    var F = FX[c[0]], n = p.f ? p.f.length : 1, at0 = t + Math.min(c[1], n) / n * p.n, q = at(A, Math.min(at0 + 0.001, A.e - 0.001)), k = A.k / K; if (!F) { if (window.console) console.warn('劇の合図が無い: ' + c[0]); return; }
-    var e = { t: at0, L: F.L, x: q.x + q.d * (c[2] === undefined ? F.x : +c[2]), y: q.y - (c[3] === undefined ? F.y * k : +c[3]), fy: A.y, d: q.d, c: WHO[A.w].c, r: rnd(at0 * 3.7 + q.x), f: F.f, s: F.s, A: A, go: F.go }; if (F.q) quakes.push([at0, F.q]); cues.push(e);
+  function cue(A, p, t, c) {      // 場所は、足もと（bx, by）から数えて、1 ドット = 2 の長さで持つ。描くときに k 倍する
+    var F = FX[c[0]], n = p.f ? p.f.length : 1, at0 = t + Math.min(c[1], n) / n * p.n, q = at(A, Math.min(at0 + 0.001, A.e - 0.001)), k = A.k / 2, e, i; if (!F) { if (window.console) console.warn('舞台の合図が無い: ' + c[0]); return; }
+    e = { t: at0, L: F.L, k: k, bx: q.x, by: A.y, x: q.d * (c[2] === undefined ? F.x : +c[2]), y: -q.z / k - (c[3] === undefined ? F.y : +c[3]), d: q.d, c: WHO[A.w].c, r: rnd(at0 * 3.7 + q.x), f: F.f, s: F.s, A: A, go: F.go, back: F.back, both: F.both, low: F.low, lone: F.lone, pose: c[2] === undefined ? null : [+c[2], c[3] === undefined ? +c[2] : +c[3]], sc: F.sc || k, z: (F.sc || k) / k, up: c[3] === undefined ? F.y : +c[3] };
+    if (F.go) for (n = t, i = A.P.indexOf(p); i < A.P.length; i++) { if (A.P[i].m === 'r' && n > at0) { e.L = Math.min(e.L, n + 0.06 - at0); break; } n += A.P[i].n; }      // ふき出しは、走りだすときに消える
+    if (F.q) quakes.push([at0, F.q]); (F.loom ? looms : cues).push(e);
   }
   // ある拍の、役者のようす → { f コマ, x, y, z 浮いた高さ, d 向き, a 濃さ, v 1 拍に進む幅 }
   function at(A, s) {
@@ -136,7 +128,7 @@
       if (t < p.n || i === A.P.length - 1) break; if (to !== x) run += Math.abs(to - x); x = to; if (p['~'] !== undefined) a = p['~']; t -= p.n;
     }
     u = Math.min(1, t / p.n); q = Math.abs(to - x) * u + run;
-    if (p.m === 'r') f = W.R[Math.floor(to !== x ? q / 38 : t * 8) % W.R.length]; else if (p.m === 'w') f = W.W[Math.floor(to !== x ? q / 24 : t * 4) % W.W.length];
+    if (p.m === 'r') f = W.R[Math.floor(to !== x ? q / (19 * A.k) : t * 8) % W.R.length]; else if (p.m === 'w') f = W.W[Math.floor(to !== x ? q / (12 * A.k) : t * 4) % W.W.length];
     else if (p.m === 'i') f = W.I[Math.floor((s + A.x * 0.013) * 2) % W.I.length]; else f = p.f[Math.min(p.f.length - 1, Math.floor(u * p.f.length))];
     if (p['~'] !== undefined) a = p['~'] ? u : a * (1 - u); if (p._ !== undefined) z += (p._ - z) * mid(u);
     if (p['^']) z += p['^'] * 4 * u * (1 - u); if (p['|']) { z += p['|'] * (1 - u * u); a *= Math.min(1, u * 3.4); }      // 落ちてくる物は、空中に現れながら
@@ -145,20 +137,21 @@
 
   // ---------------------------------------------------------------- 絵: { だれ: { img, glow, f: { 番号: [x, y, 幅, 高さ, 基準 x, 基準 y] } } }（glow = 同じ並びの、ぼかした光）
   var CAST = window.REBELL_CAST, art = {}, pics = null, todo = [], scr = null, sg, net = [], SW = 1024, SH = 512, GP = 6, GAP = 14;
-  function uses(w) {      // この劇で使うコマの番号（筋書きから）
+  function uses(w) {      // この舞台で使うコマの番号（筋書きから）
     var o = {}; ACT.forEach(function (A) { if (A.w === w) A.P.forEach(function (p) { (p.f || (p.m === 'r' ? WHO[w].R : p.m === 'w' ? WHO[w].W : WHO[w].I)).forEach(function (n) { o[n] = 1; }); }); }); return Object.keys(o).map(Number);
   }
-  function load() {      // 一人ぶんずつ用意する（まとめてすると、起動のロゴが引っかかる）。全員そろったら true
+  function due(w) { var m = LEN; ACT.forEach(function (A) { if (A.w === w) m = Math.min(m, (A.turn - base + LEN) % LEN); }); return m; }      // その人の出番まで、あと何拍か
+  function soon(a, b) { return due(a) - due(b); }
+  function load() {      // 一人ぶんずつ、出番の早い人から用意する（まとめてすると、起動のロゴが引っかかる）。全員そろったら true
     var w, D, i, q; if (!CAST) return true;
     if (!pics) {
-      pics = {}; todo = Object.keys(WHO);
-      todo.concat('photo').forEach(function (k) { var u = k === 'photo' ? CAST.photo : k === 'dragon' ? (window.REBELL_DRAGON || {}).img : CAST[k] && CAST[k].img, im; if (!u) return; im = pics[k] = new Image(); im.onload = function () { (im.decode ? im.decode().catch(function () { }) : Promise.resolve()).then(function () { im.ok = true; }); }; im.src = u; });
+      pics = {}; todo = Object.keys(WHO).sort(soon);
+      todo.forEach(function (k) { var u = k === 'dragon' ? (window.REBELL_DRAGON || {}).img : CAST[k] && CAST[k].img, im; if (!u) return; im = pics[k] = new Image(); im.onload = function () { (im.decode ? im.decode().catch(function () { }) : Promise.resolve()).then(function () { im.ok = true; }); }; im.src = u; });
     }
-    for (i = 0; i < todo.length; i++) { w = todo[i]; if (pics[w] && !pics[w].ok) continue; q = gather(w); if (!q) continue; todo.splice(i, 1); D = CAST[w]; if (q.length || pics[w]) art[w] = sheet(w, w === 'dragon' ? null : pics[w], D && D.f, q); delete pics[w]; break; }
-    if (pics.photo && pics.photo.ok) { art.photo = pics.photo; delete pics.photo; }
+    for (i = 0; i < todo.length; i++) { w = todo[i]; if (pics[w] && !pics[w].ok) continue; q = gather(w); if (!q) continue; todo.splice(i, 1); D = CAST[w]; if (q.length || pics[w]) { art[w] = sheet(w, w === 'dragon' ? null : pics[w], D && D.f, q); art[w].dark = shades(w, art[w]); } delete pics[w]; break; }
     return !todo.length;
   }
-  function free() { art = {}; pics = card = back = null; todo = []; }
+  function free() { art = {}; pics = null; todo = []; }
   function gather(w) {      // 本編のドット絵から借りるコマ [番号, 絵, その中の x, y, 幅, 高さ, 基準 x, 基準 y]。まだ届いていなければ null
     var m = CAST[w] && CAST[w].map, S = R.SPR[w === 'knight' ? 'kcap' : w], o = [], n, f, L, D = window.REBELL_DRAGON;
     if (w === 'dragon') { if (!D) return []; L = []; ['idle', 'walk', 'roar', 'claw', 'breath', 'hurt', 'wing', 'fall'].forEach(function (k) { L = L.concat(D.frames[k]); }); uses(w).forEach(function (n) { f = L[n]; o.push([n, pics[w], f[0], f[1], f[2], f[3], f[4], f[5]]); }); return o; }
@@ -173,7 +166,7 @@
     l = mk(c.width, c.height); g = l.getContext('2d'); g.shadowColor = WHO[w].c; g.shadowBlur = GP; g.shadowOffsetX = c.width + 40; g.drawImage(c, -c.width - 40, 0); g.drawImage(c, -c.width - 40, 0); return { img: c, glow: l, f: f };
   }
   function m0(g) { var m = g.__m; g.setTransform(m.a, m.b, m.c, m.d, m.e, m.f); }
-  function sieve(L) {      // 点々と欠けて消える・現れる人（16 段）を、下書きの 1 枚にまとめて並べる。一人ごとに下書きを使いまわすと、そのたびに描画が止まり、全員が光になって消える所で重くなる。
+  function sieve(L) {      // 点々と欠けて消える・現れる人（16 段）を、下書きの 1 枚にまとめて並べる。使いまわす下書きに 1 コマの中で何度も描き直すと、そのたびに描画が止まる。
     //   16 段め（何も欠けない）は、ここに入れない。何も描いていない絵を模様にすると、ユーザーの PC では、使うたびに 15 ミリ秒ほど止まる
     var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], x = 0, y = 0, h = 0; if (!L.length) return;
     if (!scr) { scr = mk(SW, SH); sg = scr.getContext('2d'); }
@@ -192,9 +185,15 @@
     if (o) { g.globalAlpha = 1; g.drawImage(scr, o.sx, o.sy, f[2], f[3], -f[4], -f[5], f[2], f[3]); } else { g.globalAlpha = a; g.drawImage(A.img, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); }
   }
 
-  // ---------------------------------------------------------------- 光とほこり。どれも 2 px の四角（ドットの大きさ）で描く。L = 続く拍、x・y = 役者からのずれ（前へ・上へ）、s = 横への広がり、q = 揺れ、f(g, u 過ぎた拍, e)
+  // ---------------------------------------------------------------- 光とほこり。どれも四角（1 ドット = 2）で描く。(0, 0) = 合図のときの足もと、上がマイナス
+  //   L = 続く拍、x・y = 役者からのずれ（前へ・上へ）、q = 揺れ、go = 役者について動く、back = 役者の後ろ、both = 後ろと前の 2 回（e.pass = 0, 1）、low = 城壁の上だけに描く、f(g, u 過ぎた拍, e)
   function dot(g, x, y, w, h) { g.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, w, h || w); }
-  function disc(g, x, y, r) { r = Math.round(r); if (r < 1) return; if (r < 2) { dot(g, x - 1, y - 1, 2); return; } dot(g, x - r, y - r / 2, r * 2, Math.max(2, r)); dot(g, x - r / 2, y - r, Math.max(2, r), r * 2); }
+  function disc(g, x, y, r) {      // まるい点。小さい物は十字の形で足りる
+    r = Math.round(r); if (r < 1) return; if (r < 2) { dot(g, x - 1, y - 1, 2); return; } if (r < 7) { dot(g, x - r, y - r / 2, r * 2, Math.max(2, r)); dot(g, x - r / 2, y - r, Math.max(2, r), r * 2); return; }
+    for (var h = r < 16 ? 2 : 4, j = -r, w; j < r; j += h) { w = Math.sqrt(Math.max(0, r * r - (j + h / 2) * (j + h / 2))); dot(g, x - w, y + j, Math.round(w) * 2, h); }
+  }
+  function ball(g, x, y, r) { for (var j = -r; j < r; j += 2) { var w = Math.sqrt(r * r - (j + 1) * (j + 1)); dot(g, x - w, y + j, Math.round(w) * 2, 2); } }      // まるい月
+  function ray(g, x, y, an, l, w) { var c = Math.cos(an), s = Math.sin(an), j, p; for (j = -l; j <= l; j += 4) { p = (1 - Math.abs(j) / l) * w; if (p > 0.7) dot(g, x + c * j - 2, y + s * j - p / 2, 4, Math.max(2, Math.round(p / 2) * 2)); } }      // 両はしの細い光のすじ
   function burst(g, u, e, k) {      // 当たりの光: 八方の針と、飛びちる火花
     var q = u / (0.3 + 0.1 * k), i, r, an, v, s, j;
     if (q < 1) for (j = 0; j < 2; j++) {
@@ -205,13 +204,15 @@
     g.fillStyle = e.c; g.globalAlpha = 1; q = u / (0.8 * Math.sqrt(k)); if (q < 1) for (i = 0; i < 9 * k; i++) { if (i === 5) g.fillStyle = '#ffffff'; an = rnd(e.r * 50 + i) * PI * 2; v = (60 + 90 * rnd(e.r * 70 + i)) * k; s = q > 0.6 ? 2 : 4; dot(g, e.x + Math.cos(an) * v * out(q, 2), e.y + Math.sin(an) * v * out(q, 2) * 0.8 + 60 * q * q, s); }
   }
   function glare(g, x, y, r, c, a) { if (a < 0.01) return; if (calm) a *= 0.5; var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + c + ',' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; }
-  function hoop(g, q, x, y, rx, ry, c, n) { if (q <= 0 || q >= 1) return; var i, a, r = out(q, 2), s = q > 0.65 ? 2 : 4; g.globalAlpha = 1 - q * 0.6; g.fillStyle = c; n = n || 44; for (i = 0; i < n; i++) { a = i / n * PI * 2; dot(g, x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, s, s > 2 ? 4 : 2); } }
-  function dust(g, u, e, k) { var i, q, r, h; g.fillStyle = '#b8a8d8'; for (i = 0; i < 6 * k; i++) { r = rnd(e.r * 90 + i); q = u / (0.5 + 0.4 * r); if (q >= 1) continue; h = i % 2 ? 1 : -1; g.globalAlpha = 0.62 * (1 - q); disc(g, e.x + h * (8 + (20 + 46 * r) * k * out(q, 2)), e.fy - 3 - (8 + 14 * r) * q * k, (7 - 5 * q) * (0.6 + 0.5 * r) * Math.sqrt(k)); } }
+  function hoop(g, q, x, y, rx, ry, c, n, half) { if (q <= 0 || q >= 1) return; var i, a, r = out(q, 2), s = q > 0.65 ? 2 : 4; g.globalAlpha = 1 - q * 0.6; g.fillStyle = c; n = Math.min(230, Math.max(n || 44, Math.ceil(Math.sqrt((rx * rx + ry * ry) / 2) * 0.86))); for (i = 0; i < n; i++) { a = i / n * PI * 2; if (half !== undefined && (a < PI) !== !!half) continue; dot(g, x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, s, s > 2 ? 4 : 2); } }
+  function dust(g, u, e, k) { var i, q, r, h; g.fillStyle = '#b8a8d8'; for (i = 0; i < 6 * k; i++) { r = rnd(e.r * 90 + i); q = u / (0.5 + 0.4 * r); if (q >= 1) continue; h = i % 2 ? 1 : -1; g.globalAlpha = 0.62 * (1 - q); disc(g, e.x + h * (8 + (20 + 46 * r) * k * out(q, 2)), -3 - (8 + 14 * r) * q * k, (7 - 5 * q) * (0.6 + 0.5 * r) * Math.sqrt(k)); } }
   function drift(g, u, e, n, C, L, wind, up) {      // 花びら・火の粉・光のつぶ: C = 色の並び、wind = 横へ、up = 上へ
     var i, r, q, x, y, f; for (i = 0; i < n; i++) { r = rnd(e.r * 31 + i * 1.7); q = (u - r * 0.5) / (L - 0.5); if (q <= 0 || q >= 1) continue; f = rnd(i * 7.3 + e.r); x = e.x + (f - 0.5) * 90 + wind * q * (0.5 + f) + Math.sin(q * 7 + i) * 12; y = e.y + (rnd(i * 3.1 + e.r) - 0.5) * 110 - up * q * (0.6 + r) + (up < 0 ? 0 : 20 * q * q); g.globalAlpha = Math.min(1, (1 - q) * 2.4); g.fillStyle = C[i % C.length]; if (Math.sin(q * 16 + i * 2) > 0) dot(g, x, y, 6, 2); else dot(g, x + 1, y - 1, 2, 4); }
   }
-  function sign(g, u, e, rows, col) {      // 頭の上の、小さなふき出し（音の代わりの記号だけ）。役者について動く
-    var q = at(e.A, Math.min(e.t + u, e.A.e - 0.001)), x = q ? q.x : e.x, y = (q ? q.y : e.y + 168) - 164 - (u < 0.24 ? 8 : 0), i, j; g.globalAlpha = 1; if (u < 0.1) { g.fillStyle = '#ffffff'; disc(g, x, y + 8, 8); return; }
+  function cross(g, u, e, n, w, h) { var i, r, q, x, y; for (i = 0; i < n; i++) { r = rnd(e.r * 20 + i); q = (u - r * 0.7) / 1.1; if (q <= 0 || q >= 1) continue; x = e.x + (rnd(i * 2.3 + e.r) - 0.5) * w; y = e.y + 30 - h * q; g.globalAlpha = Math.min(1, 3 * (1 - q)); g.fillStyle = i % 3 ? '#7dffc4' : '#ffffff'; r = r > 0.6 ? 4 : 2; dot(g, x - r / 2, y - r * 2.5, r, r * 5); dot(g, x - r * 2.5, y - r / 2, r * 5, r); } }      // のぼる十字
+  function star(g, x, y, r) { for (var i = 0; i < r; i += 2) { var w = Math.max(2, Math.round((r - i) * (r - i) / r / 7) * 2); dot(g, x + i, y - w / 2, 2, w); dot(g, x - i - 2, y - w / 2, 2, w); dot(g, x - w / 2, y + i, w, 2); dot(g, x - w / 2, y - i - 2, w, 2); } }      // 四方へとがった、きらめき
+  function sign(g, u, e, rows, col) {      // 頭の上の、小さなふき出し（音の代わりの記号だけ）
+    var x = e.x, y, i, j, A = art[e.A.w], q; if (!e.up) { q = at(e.A, Math.min(e.t + 0.01, e.A.e - 0.001)); q = q && A && A.f[q.f]; e.up = (q ? q[5] * 2 : 156) + 34; } y = -e.up / e.z + (u < 0.24 ? -8 : 0); g.globalAlpha = 1; if (u < 0.1 || u > e.L - 0.07) { g.fillStyle = '#ffffff'; disc(g, x, y + 8, 8); return; }
     g.fillStyle = '#140a2c'; dot(g, x - 24, y - 18, 48, 36); dot(g, x - 20, y - 22, 40, 44); dot(g, x - 6, y + 20, 12, 8); dot(g, x - 2, y + 28, 4, 4); g.fillStyle = '#ffffff'; dot(g, x - 20, y - 16, 40, 32); dot(g, x - 18, y - 18, 36, 36); dot(g, x - 4, y + 18, 8, 6); g.fillStyle = col;
     for (j = 0; j < 7; j++) for (i = 0; i < 7; i++) if (rows[j].charAt(i) === '#') dot(g, x - 14 + i * 4, y - 14 + j * 4, 4);
   }
@@ -219,116 +220,207 @@
     '！': ['...#...', '..###..', '..###..', '...#...', '...#...', '.......', '...#...'], '？': ['..###..', '.#...#.', '.....#.', '...##..', '...#...', '.......', '...#...'], '♪': ['...##..', '...#.#.', '...#..#', '...#...', '.###...', '####...', '.##....'],
     '…': ['.......', '.......', '.......', '#..#..#', '.......', '.......', '.......'], '♥': ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']
   };
+  // 花札（千鶴）。1 枚 12×18 ドット。月・鶴・桜・紅葉・鳳凰・菊
+  var DECK = null, INK = { r: '#d8283c', w: '#fff8ec', k: '#241420', y: '#f3dfae', p: '#ff9ac0', q: '#e0508a', v: '#6a3aa0', g: '#2f7a4a', o: '#ffa52c', b: '#8a4a24' };
+  var CARD = [
+    'rrrrrrrrrr rrrrrrrrrr rrrwwwwrrr rrwwwwwwrr rrwwwwwwrr rrwwwwwwrr rrwwwwwwrr rrrwwwwrrr rrrrrrrrrr rrrrrrrrrr rrrrrkkkkk rrrkkkkkkk rkkkkkkkkk kkkkkkkkkk kkkkkkkkkk kkkkkkkkkk',
+    'yyyyyyrrry yyyyyrrrrr yyyyyrrrrr ykkyyyrrry yrkyyyyyyy yywyyyyyyy yywwyyyyyy yywwwwyyyy yywwwwwkyy yyywwwwwkk yyyywwwkky yyyyykyyyy ygggykyggy gggggkgggg gkgggggggk gggggggggg',
+    'ppypppyypp ppppqpppyp pqpppppqpp ppppppppyp yppqpppppp yypppyypqp yyypyyyypy yyyyyyyyyy vvvvvvvvvv wwwwwwwwww rrrrrrrrrr wwwwwwwwww rrrrrrrrrr wwwwwwwwww vvvvvvvvvv vvvvvvvvvv',
+    'rryrrryyrr rrrrorrrry orrryrrorr yrrrrrrryy yyorryyrry yyyyyyyyyy yyyyybybyy yyyyyybbyy yyyyyybbby yybbbbbyyy yybbbbbyyy yybbbbbyyy yybyybyyyy yybyybyyyy gggggggggg gggggggggg',
+    'yyyvyyyvyy yvyvvyvvyy yvvvvvvvvy yyvvvvvvyy yyggggggyy yggggggggy yygggggggy oyyyyyyyyy ooyyorryyy oooooorryy yooooooyyy yyooorryyy yyyyoorryy ooooooooor oooooooooo oooooooooo',
+    'yyyyyyyyyy yyoooyyyyy yoorooyrry yorrroyrrr yoorooyrry yyoooyygyy yyygyygyyy yggyggyggy yygggggyyy yyyygyyyyy yyyyyyyyyy yyrrrrrryy yyrrrrrryy yyyrrrryyy yyyyrryyyy yyyrrrryyy'
+  ];
+  function deck() {
+    DECK = mk(12 * CARD.length, 18); var g = DECK.getContext('2d'); CARD.forEach(function (c, n) { g.fillStyle = '#3a0c18'; g.fillRect(n * 12, 0, 12, 18); c.split(' ').forEach(function (r, j) { for (var i = 0; i < 10; i++) { g.fillStyle = INK[r.charAt(i)]; g.fillRect(n * 12 + 1 + i, 1 + j, 1, 1); } }); }); return DECK;
+  }
+  function card(g, n, x, y, an, f, a) { var D = DECK || deck(); g.save(); g.translate(x, y); g.rotate(an); g.scale(2 * (Math.abs(f) < 0.12 ? 0.12 : f), 2); g.globalAlpha = a; g.imageSmoothingEnabled = false; if (f > 0) g.drawImage(D, n % CARD.length * 12, 0, 12, 18, -6, -9, 12, 18); else { g.fillStyle = '#3a0c18'; g.fillRect(-6, -9, 12, 18); g.fillStyle = '#c0283c'; g.fillRect(-5, -8, 10, 16); } g.restore(); }
+  function crescent(g, x, y, r, c0, c1) {      // 右に口をあけた三日月。c0 = 外、c1 = 内側のふち
+    var j, w, q, n = r * 0.86, x1; for (j = -r; j < r; j += 2) { w = Math.sqrt(Math.max(0, r * r - (j + 1) * (j + 1))); q = j + 1 + r * 0.1; x1 = Math.abs(q) < n ? Math.min(w, r * 0.44 - Math.sqrt(n * n - q * q)) : w; if (x1 + w < 1.5) continue; g.fillStyle = c0; dot(g, x - w, y + j, Math.max(2, Math.round((x1 + w) / 2) * 2), 2); if (x1 + w > 7) { g.fillStyle = c1; dot(g, x + x1 - 4, y + j, 4, 2); } }
+  }
+  function spout(g, x, y, l, w, u, r, n, C) {      // 一点から上へ、扇の形に噴きあがる光の針。C = [外の色, 内の色]
+    var q = u / 0.95, i, j, z, an, c, v, len, h, up; if (q >= 1) return; g.globalAlpha = 1;
+    for (z = 0; z < 2; z++) { g.fillStyle = C[z]; for (i = 0; i < n; i++) {
+      an = -PI / 2 + ((i + 0.5) / n - 0.5) * 2.7 + (rnd(i + r) - 0.5) * 0.16; c = Math.cos(an); v = Math.sin(an); up = Math.abs(v) > 0.6; len = l * (0.5 + 0.5 * rnd(i * 2.3 + r)) * (1 - 0.84 * Math.abs(i / (n - 1) - 0.5)) * (z ? 0.74 : 1);
+      for (j = len * q * q; j < len * out(q * 3.2, 2); j += 6) { h = Math.round((1 - j / len) * w * (1 - q * 0.75) * (z ? 0.5 : 1) / 2) * 2; if (h > 0) dot(g, x + c * j - (up ? h : 8) / 2, y + v * j - (up ? 8 : h) / 2, up ? h : 8, up ? 8 : h); }
+    } }
+  }
+  function stream(g, x, y, vx, vy, u, L, w, c0, c1) {      // 弧をえがいて飛ぶ、水のすじ。先とすそが細く、まん中が太い
+    var k, q, h; g.globalAlpha = 1; for (k = 15; k >= 0; k--) { q = (u / L) - k * 0.022; if (q <= 0 || q >= 1) continue; h = Math.max(2, Math.round(w * Math.sin(PI * (k + 1.5) / 18) * (1 - q * 0.7) / 2) * 2); g.fillStyle = k < 3 ? c1 : c0; dot(g, x + vx * q - h / 2, y - vy * 4 * q * (1 - q) - 3, h, 6); if (h > 5) { g.fillStyle = c1; dot(g, x + vx * q - h / 2, y - vy * 4 * q * (1 - q) - 3, 2, 6); } }
+  }
+  function blade(g, x, y, r, d, C) {      // 飛ぶ斬撃: 三日月。C = [尾, 腹, 刃]
+    for (var j = -r, o, i, t; j < r; j += 2) { o = Math.sqrt(r * r - (j + 1) * (j + 1)); i = Math.sqrt(r * r * 1.21 - (j + 1) * (j + 1)) - r * 0.52; t = o - i; if (t < 1.5) continue; [[0, 0.4], [0.32, 0.86], [0.74, 1]].forEach(function (b, n) { g.fillStyle = C[n]; var a = i + t * b[0] - (n ? 0 : 12 * rnd(j * 1.7 + r)), w = i + t * b[1] - a; dot(g, x + (d > 0 ? a : -a - w), y + j, Math.max(2, Math.round(w / 2) * 2), 2); }); }
+  }
+  function beam(g, x0, y0, x1, y1, w) { var n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 3), i; for (i = 0; i <= n; i++) dot(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, Math.max(2, Math.round(w / 2) * 2)); }
+  function heat(q) { return q < 0.2 ? '#ffffff' : q < 0.45 ? '#ffe27a' : q < 0.75 ? '#ff9a2c' : '#ff3a3a'; }
+  var FISH = ['c..ccc..', 'ccccwcc.', '.ccccckc', 'ccccccc.', 'c..cc...'];
   var FX = {
-    h: { L: 0.9, x: 52, y: 62, s: 170, f: function (g, u, e) { burst(g, u, e, 1); } },      // 当たり
-    H: { L: 1.3, x: 52, y: 62, q: 4, s: 280, f: function (g, u, e) { burst(g, u, e, 1.8); hoop(g, u / 0.6, e.x, e.y, 120, 104, e.c, 40); } },      // 重い当たり
-    d: { L: 0.9, x: 0, y: 0, s: 90, f: function (g, u, e) { dust(g, u, e, 1); } }, D: { L: 1.2, x: 0, y: 0, s: 180, f: function (g, u, e) { dust(g, u, e, 2.2); } },      // 土ぼこり
-    g: { L: 0.8, x: 0, y: 2, s: 140, f: function (g, u, e) { hoop(g, u / 0.8, e.x, e.fy, 130, 15, e.c); hoop(g, (u - 0.12) / 0.6, e.x, e.fy, 86, 10, '#ffffff', 30); } },      // 足もとに広がる輪
-    q: { L: 0.1, x: 0, y: 0, q: 7, s: 0, f: function () { } },      // 揺れるだけ
-    c: { L: 2, x: 46, y: 74, q: 11, s: 360, f: function (g, u, e) { var i, r, q, v; glare(g, e.x, e.y, 330, '255,110,220', 0.8 * Math.exp(-u * 2.8)); hoop(g, u / 0.7, e.x, e.y, 230, 150, '#ff6ac8', 66); hoop(g, (u - 0.1) / 0.7, e.x, e.y, 160, 104, '#b48aff', 50); hoop(g, (u - 0.05) / 0.9, e.x, e.fy, 290, 22, '#ffffff', 70); for (i = 0; i < 26; i++) { r = rnd(e.r * 60 + i); q = u / (0.5 + 0.5 * r); if (q >= 1) continue; v = (i % 2 ? 1 : -1) * (70 + 230 * rnd(i * 3.7 + e.r)) * out(q, 2.4); g.globalAlpha = 1; g.fillStyle = i % 3 ? (i % 2 ? '#c8a0ff' : '#ff8ad8') : '#ffffff'; dot(g, e.x + v - 8 * (1 - q), e.y + (r - 0.5) * 70 * out(q, 2) + 46 * q * q, Math.max(2, 18 * (1 - q)), q > 0.5 ? 2 : 4); } burst(g, u, e, 2.3); } },      // 正面からのぶつかりあい
-    x: { L: 1.6, x: 0, y: 70, q: 3, s: 200, f: function (g, u, e) { [['#ff3a86', '#ffc0dc', -1], ['#2fb8ff', '#c8f2ff', 1]].forEach(function (c, i) { var v = u - i * 0.06, l, w, j, p; if (v <= 0) return; l = 190 * out(v / 0.16, 2); w = 9 * (1 - mid((v - 0.2) / 1.3)); for (j = -l; j <= l; j += 4) { p = Math.max(0, 1 - Math.abs(j) / 190) * w; if (p < 0.6) continue; g.globalAlpha = 1; g.fillStyle = c[0]; dot(g, e.x + j - 2, e.y + c[2] * j * 0.5 - p, 4, Math.max(2, Math.round(p) * 2)); if (p > 2.6) { g.fillStyle = v < 0.5 ? '#ffffff' : c[1]; dot(g, e.x + j - 2, e.y + c[2] * j * 0.5 - p * 0.4, 4, Math.max(2, Math.round(p * 0.8))); } } }); } },      // 紅と蒼の、交わる刃
-    b: { L: 2.4, x: 0, y: 70, q: 9, s: 370, f: function (g, u, e) { var i, v, o; glare(g, e.x, e.y, 330, '255,150,60', 0.8 * Math.exp(-u * 3.2)); for (i = 0; i < 9; i++) { v = (u - 0.1 - i * 0.05) / 2; if (v <= 0 || v >= 1) continue; o = rnd(i * 3 + e.r); g.globalAlpha = 0.6 * (1 - v); g.fillStyle = i % 2 ? '#4a3a6a' : '#2a1c44'; disc(g, e.x + (o - 0.5) * 170 * out(v * 1.6, 2), e.y + 40 - 120 * o - 70 * v, (16 + 18 * o) * (1 - v * 0.5)); } for (i = 0; i < 5; i++) { v = u - i * 0.13; if (v < 0) continue; o = { x: e.x + (i ? (rnd(i * 9 + e.r) - 0.5) * 110 : 0), y: e.y + (i ? (rnd(i * 5 + e.r) - 0.5) * 110 : 0), c: i % 2 ? '#ff5a3c' : '#ffc83c', r: rnd(i + e.r) }; burst(g, v, o, i ? 1.1 : 2.4); } hoop(g, u / 0.7, e.x, e.y, 190, 150, '#ffd9a0', 60); dust(g, u * 0.6, e, 3.4); } },      // こわれる
-    p: { L: 2.6, x: 0, y: 70, s: 260, f: function (g, u, e) { drift(g, u, e, 22, [e.c, '#ffd8ec', '#ff6aa8'], 2.6, 130, 40); } },      // 花びら
-    m: { L: 2, x: 0, y: 60, s: 100, f: function (g, u, e) { drift(g, u, e, 14, [e.c, '#ffffff', e.c], 2, 20, 90); } },      // 消えるときの光のつぶ
-    w: { L: 1.1, x: 40, y: 20, s: 90, f: function (g, u, e) { var i, r, q, n = 14; for (i = 0; i < n; i++) { r = rnd(e.r * 40 + i); q = u / (0.6 + 0.5 * r); if (q >= 1) continue; g.globalAlpha = 1; g.fillStyle = i % 3 ? '#4fd8ff' : '#e8fbff'; dot(g, e.x + (i / n - 0.5) * 150 * out(q, 1.6), e.y - (60 + 90 * r) * q * (1 - q) * 2.4 + 20 * q, q > 0.6 ? 2 : 4); } } },      // 水しぶき
-    a: { L: 1.8, x: 0, y: 50, s: 120, f: function (g, u, e) { var i, r, q, x, y; for (i = 0; i < 9; i++) { r = rnd(e.r * 20 + i); q = (u - r * 0.7) / 1.1; if (q <= 0 || q >= 1) continue; x = e.x + (rnd(i * 2.3 + e.r) - 0.5) * 210; y = e.y + 30 - 100 * q; g.globalAlpha = Math.min(1, 3 * (1 - q)); g.fillStyle = i % 3 ? '#7dffc4' : '#ffffff'; dot(g, x - 1, y - 5, 2, 10); dot(g, x - 5, y - 1, 10, 2); } } },      // いやしの光
-    o: { L: 1.9, x: 0, y: 0, q: 10, s: 300, f: function (g, u, e) { var j, i, r, a, q; glare(g, e.x - e.d * 40, e.y + 10, 170, '255,80,190', 0.4 * Math.min(1, u * 6) * (1 - mid((u - 1.3) / 0.6))); for (j = 0; j < 4; j++) { q = (u - j * 0.2) / 0.9; if (q <= 0 || q >= 1) continue; r = 30 + 250 * out(q, 1.6); g.globalAlpha = 0.9 * (1 - q); g.fillStyle = j % 2 ? '#ffffff' : '#ff7ae0'; for (i = -9; i <= 9; i++) { a = i * 0.085; dot(g, e.x + e.d * Math.cos(a) * r, e.y + Math.sin(a) * r - 10 * q, q > 0.6 ? 2 : 4, 6); } } } }      // ほえ声
+    h: { L: 0.9, x: 52, y: 62, f: function (g, u, e) { burst(g, u, e, 1); } },      // 当たり
+    H: { L: 1.3, x: 52, y: 62, q: 6, f: function (g, u, e) { burst(g, u, e, 1.9); hoop(g, u / 0.6, e.x, e.y, 126, 108, e.c, 40); } },      // 重い当たり
+    d: { L: 0.9, x: 0, y: 0, low: true, f: function (g, u, e) { dust(g, u, e, 1); } }, D: { L: 1.2, x: 0, y: 0, low: true, f: function (g, u, e) { dust(g, u, e, 2.2); } },      // 土ぼこり
+    g: { L: 1, x: 0, y: 0, both: true, f: function (g, u, e) { hoop(g, u / 0.95, e.x, e.y, 136, 17, e.c, 52, e.pass); hoop(g, (u - 0.14) / 0.75, e.x, e.y, 92, 12, '#ffffff', 34, e.pass); } },      // 足もとに広がる輪
+    q: { L: 0.1, x: 0, y: 0, q: 8, f: function () { } },      // 揺れるだけ
+    i: { L: 0.8, x: 40, y: 84, f: function (g, u, e) { var r = Math.sin(Math.min(1, u / 0.8) * PI); g.globalAlpha = 1; g.fillStyle = e.c; star(g, e.x, e.y, 34 * r + 4); g.fillStyle = '#ffffff'; star(g, e.x, e.y, 24 * r + 2); } },      // きらめき
+    s: { L: 2, x: 0, y: 70, f: function (g, u, e) {      // 居合: 細い線が走り、半拍おくれて、斬った跡がひらく
+      var v = u - 0.5, i, j, p, a, l = 320 * out(u / 0.1, 2), x = e.x - e.d * 92; g.globalAlpha = 1;
+      if (v < 0) { g.fillStyle = '#ffffff'; for (j = -l; j < l; j += 8) dot(g, x + j, e.y + j * 0.06, 8, 2); return; }
+      for (i = 0; i < 8; i++) { p = (v - i * 0.045) / 0.75; if (p <= 0 || p >= 1) continue; a = 0.42 + i * 0.83 + (e.r - 0.5) * 0.3; j = 11 * Math.pow(1 - p, 1.3); l = [x + (i % 4 - 1.5) * 86 + (rnd(i + e.r) - 0.5) * 30, e.y + (i % 2 ? 24 : -26) + (rnd(i * 5.1 + e.r) - 0.5) * 26]; g.fillStyle = i % 2 ? '#ff6ab0' : e.c; ray(g, l[0], l[1], a, 112, j * 2); g.fillStyle = '#ffffff'; ray(g, l[0], l[1], a, 96, j); }
+      j = 34 * Math.exp(-v * 3.4); g.fillStyle = e.c; ray(g, x, e.y, 0.06, 340, j); g.fillStyle = '#ffffff'; ray(g, x, e.y, 0.06, 320, j * 0.5);
+      for (i = 0; i < 16; i++) { p = v / (0.6 + 0.7 * rnd(i + e.r)); if (p >= 1) continue; a = i % 2 ? 1 : -1; g.fillStyle = i % 3 ? e.c : '#ffffff'; dot(g, x + (i / 15 - 0.5) * 520, e.y + a * (20 + 90 * rnd(i * 2.7 + e.r)) * out(p, 2) + 40 * p * p, p > 0.55 ? 2 : 6, p > 0.55 ? 2 : 4); }
+    } },
+    S: { L: 1.4, x: 30, y: 78, q: 4, low: true, f: function (g, u, e) {      // 地を走る、三日月の斬撃
+      var q = u / 1.2, x = e.x + e.d * 300 * out(q, 1.7), a = 1 - mid((q - 0.55) / 0.45), i, p; if (q < 1) { g.globalAlpha = 0.34 * a; blade(g, x - e.d * 46, e.y, 74, e.d, ['#3a2aff', '#2a6cff', '#37c8ff']); g.globalAlpha = a; blade(g, x, e.y, 80, e.d, ['#4a34ff', '#1fc4d8', '#f2ffff']); }
+      for (i = 0; i < 14; i++) { p = (u - i * 0.032) / 0.6; if (p <= 0 || p >= 1) continue; g.globalAlpha = 1 - p; g.fillStyle = i % 3 ? '#5ff0f0' : '#ffffff'; r = 14 + 46 * rnd(i + e.r); dot(g, e.x + e.d * (50 + i * 26), -r * Math.sin(p * PI) - 2, 4, Math.round(r * 0.4 / 2) * 2); } var r;
+    } },
+    v: { L: 1.3, x: 70, y: 70, low: true, f: function (g, u, e) {      // 突きぬける衝撃
+      var q = u / 0.75, l = 330 * out(u / 0.2, 2), i, j, p, w; if (q < 1) for (i = 0; i < 2; i++) { g.fillStyle = i ? '#ffffff' : e.c; g.globalAlpha = 1; for (j = l * q * q; j < l * (i ? 0.86 : 1); j += 6) { w = (i ? 14 : 30) * (1 - q) * Math.sqrt(Math.max(0, 1 - j / (l + 1))); if (w > 1) dot(g, e.x + e.d * j - 3, e.y - w / 2, 6, Math.max(2, Math.round(w / 2) * 2)); } }
+      for (i = 0; i < 3; i++) { p = (u - i * 0.1) / 0.8; hoop(g, p, e.x + e.d * (40 + 84 * i + 60 * out(p, 2)), e.y, 15 - i * 2, 74 - i * 15, i % 2 ? '#ffffff' : e.c, 40); }
+      for (i = 0; i < 10; i++) { p = (u - rnd(i + e.r) * 0.2) / 0.6; if (p <= 0 || p >= 1) continue; g.globalAlpha = 1 - p; g.fillStyle = i % 2 ? '#ffffff' : e.c; dot(g, e.x + e.d * (30 + 330 * out(p, 2)) - 13, e.y + (rnd(i * 3.3 + e.r) - 0.5) * 130, 26, 2); }
+    } },
+    r: { L: 2.6, x: 40, y: 0, low: true, f: function (g, u, e) {      // 道しるべ: 足もとから、矢じりの光が先へ先へとともる
+      for (var i = 0, j, p, a; i < 9; i++) { p = u - i * 0.085; if (p <= 0) continue; a = Math.min(1, p * 12) * (1 - mid((u - 1.7 - i * 0.06) / 0.4)) * (0.62 + 0.38 * Math.cos((u * 2 - i * 0.24) * PI * 2)); if (a <= 0.02) continue; g.globalAlpha = a; g.fillStyle = p < 0.12 ? '#ffffff' : i % 3 ? e.c : '#ffe08a'; for (j = -5; j <= 5; j++) dot(g, e.x + e.d * (i * 34 + 14 - Math.abs(j) * 2.6), -14 + j * 2, 8, 2); }
+    } },
+    j: { L: 0.75, x: 62, y: 72, low: true, f: function (g, u, e) {      // 光の矢・光の弾
+      var i, v, w; for (i = 0; i < 24; i++) { v = 620 * u - i * 8; if (v < 0) break; w = i < 3 ? 4 + i * 4 : Math.max(2, 11 - i * 0.42); g.globalAlpha = 1 - i / 24; g.fillStyle = i < 6 ? '#ffffff' : e.c; dot(g, e.x + e.d * v - 4, e.y - w / 2, 8, Math.max(2, Math.round(w / 2) * 2)); if (i === 5) { g.globalAlpha = 0.6; g.fillStyle = e.c; dot(g, e.x + e.d * v - 30, e.y - 9, 60, 2); dot(g, e.x + e.d * v - 30, e.y + 8, 60, 2); } }
+      hoop(g, u / 0.4, e.x, e.y, 12, 44, '#ffffff', 22); hoop(g, (u - 0.06) / 0.5, e.x + e.d * 26, e.y, 9, 30, e.c, 18); g.globalAlpha = 1; if (u < 0.2) { g.fillStyle = e.c; disc(g, e.x, e.y, 18 * (1 - u / 0.2)); g.fillStyle = '#ffffff'; disc(g, e.x, e.y, 10 * (1 - u / 0.2)); }
+    } },
+    l: { L: 2.1, x: 30, y: 78, q: 5, low: true, f: function (g, u, e) {      // 目からの光。手前から先へなぎはらい、なぞった所から火が立つ
+      var T = 1.1, p = Math.min(1, u / T), W = Math.min(330, (SIDE - 10 - e.bx) / e.sc - 66), x = e.x + e.d * (36 + W * p * p * (1.6 - 0.6 * p)), i, j, v, q, h, w; glare(g, e.x, e.y, 90, '255,90,110', u < T ? 0.7 : 0);
+      for (i = 0; i < 15; i++) { q = i / 14; v = (u - T * Math.sqrt(q) * (1 - 0.14 * Math.sqrt(q)) - 0.03) / 0.9; if (v <= 0 || v >= 1) continue; h = (34 + 34 * rnd(i + e.r)) * Math.sin(Math.min(1, v * 1.5) * PI * 0.5) * (1 - v * v); g.globalAlpha = 1; for (j = 0; j < h; j += 4) { w = ((1 - j / h) * 20 + 2) * (1 - 0.5 * v); g.fillStyle = heat(0.1 + j / h * 0.75 + v * 0.35); dot(g, e.x + e.d * (36 + W * q) - w / 2 + Math.sin(j * 0.16 - u * 22 + i) * 4, -j - 4, Math.round(w / 2) * 2, 4); } }
+      if (u < T) { v = 3 * Math.sin(u * 70); g.globalAlpha = 0.55; g.fillStyle = '#ff2a4a'; beam(g, e.x, e.y, x, 0, 13 + v); g.globalAlpha = 1; g.fillStyle = '#ff8a9a'; beam(g, e.x, e.y, x, 0, 7 + v * 0.5); g.fillStyle = '#ffffff'; beam(g, e.x, e.y, x, 0, 3); disc(g, x, -4, 12 + v); disc(g, e.x, e.y, 9); }
+    } },
+    J: { L: 1.5, x: 0, y: 0, go: true, f: function (g, u, e) { var i, j, h = 78 * out(u / 0.2, 2) * (0.85 + 0.15 * Math.sin(u * 60)), w; for (i = -1; i < 2; i += 2) for (j = 0; j < h; j += 4) { w = (1 - j / h) * 20 + 2; g.globalAlpha = 1; g.fillStyle = heat(j / h); dot(g, i * 17 - w / 2 + Math.sin(j * 0.2 + u * 50) * 2, j - 4, Math.round(w / 2) * 2, 4); } } },      // 足の裏からの噴射
+    f: { L: 0.9, x: 54, y: 64, both: true, f: function (g, u, e) { if (!e.pass) { glare(g, e.x, e.y, 300, '225,235,255', 0.95 * Math.exp(-u * 5)); return; } var r = 84 * (1 - u / 0.45); if (r > 3) { g.globalAlpha = 1; g.fillStyle = '#ffffff'; star(g, e.x, e.y, r); disc(g, e.x, e.y, r * 0.24); } } },      // カメラの光
+    P: { L: 1.7, x: 0, y: 208, go: true, sc: 1.5, f: function (g, u, e) {      // とれた写真: 青い月
+      var y = -e.up / e.z + 16 * (1 - out(u / 0.25, 3)), h = u < 0.12 ? 8 : 0; g.globalAlpha = 1; g.fillStyle = '#140a2c'; dot(g, -34, y - 30 + h, 68, 62 - h * 2); g.fillStyle = '#fffaf0'; dot(g, -32, y - 28 + h, 64, 58 - h * 2); if (h) return;
+      g.fillStyle = '#101a4a'; dot(g, -26, y - 22, 52, 40); g.fillStyle = '#2f8cff'; ball(g, 0, y - 2, 16); g.fillStyle = '#a8dcff'; ball(g, -2, y - 4, 12); g.fillStyle = '#5ab0ff'; dot(g, -8, y - 8, 6, 4); dot(g, 2, y, 6, 4); dot(g, -4, y + 4, 4, 2); g.fillStyle = '#ffffff'; dot(g, -20, y - 16, 2); dot(g, 18, y + 8, 2); dot(g, 16, y - 18, 2); if (u < 0.6) { g.globalAlpha = 1 - u / 0.6; dot(g, -26, y - 22, 52, 40); }
+    } },
+    T: { L: 2.2, x: 178, y: 100, back: true, f: function (g, u, e) {      // 宙にひらく、設計図の光
+      var H = art.holo, f = H && H.f[0], o = Math.min(1, u / 0.16), c = 1 - mid((u - 1.95) / 0.2), w, h, i; if (!f) return; w = f[2] * 2; h = f[3] * 2 * out(o, 2) * c; if (h < 3) return; glare(g, e.x, e.y, 190, '40,140,255', 0.34 * c);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.82 + 0.1 * Math.sin(u * 40)) * (u < 0.3 && (u * 26) % 1 < 0.4 ? 0.4 : 1); g.imageSmoothingEnabled = false; g.drawImage(H.img, f[0], f[1], f[2], f[3], e.x - w / 2, e.y - h / 2, w, h); g.fillStyle = '#7fd4ff'; g.globalAlpha = 0.35; dot(g, e.x - w / 2, e.y - h / 2 + (u * 0.9 % 1) * h, w, 4); g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 0.5 * c; for (i = 0; i < 9; i++) dot(g, e.x - e.d * (w / 2 + 8 + i * 5), e.y + 8 - i * 0.8, 4, Math.max(2, 26 - i * 3));      // 手もとからの光
+    } },
+    k: { L: 1.7, x: 44, y: 92, f: function (g, u, e) { for (var i = 0, q; i < 5; i++) { q = (u - i * 0.12) / 1.2; if (q > 0 && q < 1) card(g, i, e.x + e.d * (12 + (96 + i * 10) * out(q, 1.5)), e.y - (74 - i * 6) * Math.sin(q * PI * 0.8) + 64 * q * q, e.d * (0.3 + q * 3.2), Math.cos(q * 9), Math.min(1, (1 - q) * 4)); } } },      // 扇から舞う花札
+    K: { L: 2.9, x: 0, y: 76, back: true, f: function (g, u, e) {      // 花札が、扇の形にひらき、散っていく
+      for (var i = 0, q, a, r, o; i < 9; i++) { q = u - i * 0.055; if (q <= 0) continue; a = (i - 4) * 0.36 * out(q / 0.35, 3); r = 60 + 66 * out(q / 0.3, 3); o = Math.max(0, q - 1.35 - 0.05 * i); card(g, i, Math.sin(a) * r * 1.12 + 70 * o * o * (i - 3), e.y - Math.cos(a) * r - 46 * o + 30 * o * o, a + o * (i - 4) * 0.7, o > 0 ? Math.cos(o * 8 + i) : q < 0.22 ? -Math.cos(q / 0.22 * PI) : 1, Math.min(1, Math.max(0, 1.25 - o) * 2.4)); }
+    } },
+    M: { L: 2.9, x: 34, y: 104, both: true, f: function (g, u, e) {      // てのひらから、三日月がのぼる
+      var q = out(u / 1.2, 2.4), r = 5 + 41 * q, y = e.y - 74 * q + 3 * Math.sin(u * 3), a = 1 - mid((u - 2.1) / 0.8), x = e.x + e.d * 6 * q; if (!e.pass) { glare(g, x, y, r * 4, '110,180,255', 0.7 * a * Math.min(1, u * 5)); return; } g.globalAlpha = a; crescent(g, x, y, r, '#eef8ff', '#8cc8ff'); hoop(g, (u - 0.3) / 1.1, x, y, 118, 118, '#8fc4ff', 60); hoop(g, (u - 0.55) / 1.1, x, y, 88, 88, '#ffffff', 44); drift(g, Math.max(0, u - 0.5), { x: x, y: y, r: e.r }, 16, ['#bfe0ff', '#ffffff', '#7db8ff'], 2.4, 60, 50);
+    } },
+    w: { L: 1.1, x: 40, y: 20, low: true, f: function (g, u, e) { var i, r, q, n = 14; for (i = 0; i < n; i++) { r = rnd(e.r * 40 + i); q = u / (0.6 + 0.5 * r); if (q >= 1) continue; g.globalAlpha = 1; g.fillStyle = i % 3 ? '#4fd8ff' : '#e8fbff'; dot(g, e.x + (i / n - 0.5) * 150 * out(q, 1.6), e.y - (60 + 90 * r) * q * (1 - q) * 2.4 + 20 * q, q > 0.6 ? 2 : 4); } } },      // 小さな水しぶき
+    W: { L: 1.7, x: 0, y: 0, q: 4, both: true, f: function (g, u, e) {      // 大きな水しぶき。王冠の形に上がって、雨になる
+      var i, r, q, n = 15; for (i = e.pass; i < n; i += 2) { r = rnd(e.r * 40 + i); q = (i / (n - 1) - 0.5) * 2; stream(g, e.x + q * 30, e.y, q * (170 + 70 * r), (136 - 50 * Math.abs(q)) * (0.7 + 0.42 * r), u, 1.05 + 0.4 * r, 11, i % 3 ? '#2f9cff' : '#4fd8ff', '#eafcff'); }
+      if (e.pass) { hoop(g, u / 0.85, e.x, e.y - 2, 170, 15, '#dff8ff', 54, 1); hoop(g, (u - 0.2) / 0.9, e.x, e.y - 2, 120, 11, '#4fd8ff', 40, 1); } else hoop(g, u / 0.85, e.x, e.y - 2, 170, 15, '#dff8ff', 54, 0);
+      for (i = e.pass; i < 30; i += 2) { r = rnd(e.r * 40 + i * 1.7); q = u / (0.9 + 0.7 * r); if (q >= 1) continue; g.globalAlpha = 1; g.fillStyle = i % 3 ? i % 4 ? '#4fd8ff' : '#2f9cff' : '#f0fcff'; dot(g, e.x + (i / 29 - 0.5) * 420 * q, e.y - (150 + 190 * r) * q * (1 - q) * 2 - 4, q > 0.7 ? 2 : 4); }
+    } },
+    y: { L: 1.7, x: 46, y: 74, f: function (g, u, e) {      // 魚の群れ
+      for (var n = 0, i, j, q, x, y, c; n < 6; n++) { q = (u - n * 0.09) / 1.2; if (q <= 0 || q >= 1) continue; x = e.x + e.d * (200 * q + (n % 3) * 8); y = e.y + (n - 2.5) * 15 * Math.min(1, q * 3) - 34 * Math.sin(q * PI) + 7 * Math.sin(q * 16 + n); g.globalAlpha = Math.min(1, q * 9, (1 - q) * 4); for (j = 0; j < 5; j++) for (i = 0; i < 8; i++) { c = FISH[j].charAt(i); if (c === '.') continue; g.fillStyle = c === 'k' ? '#0a1a3c' : c === 'w' ? '#ffffff' : n % 2 ? '#4fd8ff' : '#9af0ff'; dot(g, x + e.d * (i - 4) * 2, y + (j - 2) * 2, 2); } }
+    } },
+    a: { L: 1.8, x: 0, y: 50, f: function (g, u, e) { cross(g, u, e, 9, 210, 100); } },      // いやしの光
+    A: { L: 2.6, x: 0, y: 0, both: true, f: function (g, u, e) {      // 大きないやし: やわらかな光の柱と、のぼる十字
+      var a = Math.min(1, u * 5) * (1 - mid((u - 1.6) / 0.9)), i; if (!e.pass) { light(g, e.A.w, e.x, -60, 150, 380, 0.75 * a); light(g, e.A.w, e.x, -40, 70, 330, 0.75 * a); }
+      for (i = 0; i < 3; i++) hoop(g, (u - i * 0.42) / 1.2, e.x, e.y, 150, 20, i % 2 ? '#ffffff' : '#7dffc4', 56, e.pass); if (e.pass) cross(g, u, { x: e.x, y: e.y - 60, r: e.r }, 20, 300, 190);
+    } },
+    B: { L: 1.5, x: 26, y: 0, q: 8, low: true, both: true, f: function (g, u, e) {      // 地をくだき、光が噴きあがる
+      var i, j, v, n; if (!e.pass) { spout(g, e.x, 0, 250, 26, u, e.r, 11, [e.c, '#ffffff']); return; } v = u / 1.4; g.globalAlpha = Math.max(0, 1 - v * v); g.fillStyle = v < 0.3 ? '#ffffff' : e.c; n = 190 * out(u / 0.25, 2); for (i = -1; i < 2; i += 2) for (j = 8; j < n; j += 6) dot(g, e.x + i * j, 2 + 3 * Math.sin(j * 0.23 + e.r * 9) + (j % 18 < 6 ? 3 : 0), 6, j < n * 0.5 ? 4 : 2);      // 地面のひび
+      for (i = 0; i < 11; i++) { v = u / (0.7 + 0.6 * rnd(i * 4 + e.r)); if (v >= 1) continue; g.globalAlpha = 1; g.fillStyle = i % 3 ? '#54466e' : '#8a7aac'; n = (i / 10 - 0.5) * 2.4; dot(g, e.x + Math.sin(n) * 210 * v, -Math.cos(n) * (200 + 120 * rnd(i + e.r)) * v * (1 - v) * 1.5 - 4, v > 0.7 ? 2 : 6, v > 0.7 ? 2 : 4); }      // 飛ぶ石
+    } },
+    G: { L: 2.3, x: 26, y: 0, q: 5, both: true, f: function (g, u, e) {      // 金の光が、二度に分けて噴きあがる
+      if (!e.pass) { light(g, e.A.w, e.x, -40, 190, 330, 0.8 * Math.exp(-u * 1.2)); spout(g, e.x, 0, 330, 26, u, e.r, 13, ['#ffb02c', '#fff6d8']); spout(g, e.x, 0, 250, 18, Math.max(0, u - 0.4), e.r + 5, 15, ['#ff8a2c', '#ffe08a']); }
+      hoop(g, u / 1, e.x, e.y, 230, 20, '#ffd86a', 70, e.pass); if (e.pass) drift(g, u, { x: e.x, y: -70, r: e.r }, 26, ['#ffe9a0', '#ffc83c', '#ffffff'], 2.3, 0, 130);
+    } },
+    R: { L: 2.6, x: 0, y: 96, back: true, f: function (g, u, e) {      // 帝王の後光: 金の光のすじが、ひらいて、ゆっくり回る
+      var a = Math.min(1, u * 5) * (1 - mid((u - 1.5) / 1.1)), l = 330 * out(u / 0.5, 3), i, an, w, G = g.createRadialGradient(e.x, e.y, 0, e.x, e.y, 330); G.addColorStop(0, 'rgba(255,220,130,.62)'); G.addColorStop(0.35, 'rgba(255,165,64,.34)'); G.addColorStop(1, 'rgba(255,70,50,0)');
+      glare(g, e.x, e.y, 210, '255,120,50', 0.4 * a); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (calm ? 0.5 : 1); g.fillStyle = G; g.beginPath(); for (i = 0; i < 18; i++) { an = i * PI / 9 + u * 0.09; w = (i % 2 ? 0.032 : 0.07) * (1 + 0.25 * Math.sin(u * 5 + i * 2.4)); g.moveTo(e.x, e.y); g.lineTo(e.x + Math.cos(an - w) * l, e.y + Math.sin(an - w) * l); g.lineTo(e.x + Math.cos(an + w) * l, e.y + Math.sin(an + w) * l); g.closePath(); } g.fill(); g.globalCompositeOperation = 'source-over';
+      hoop(g, u / 0.7, e.x, e.y, 200, 200, '#fff0b8', 90); drift(g, u, { x: e.x, y: e.y + 30, r: e.r }, 34, ['#ffe9a0', '#ff6a4a', '#ffc83c'], 2.6, 0, 150);
+    } },
+    z: { L: 0.7, x: 0, y: 84, f: function (g, u, e) {      // 火花
+      var i, j, x, y, n = Math.floor(u * 14); for (i = 0; i < 4; i++) { if (rnd(i * 3.1 + n + e.r) < 0.35) continue; x = e.x + (rnd(i * 7 + e.r) - 0.5) * 90; y = e.y + (rnd(i * 5 + e.r) - 0.5) * 110; for (j = 0; j < 9; j++) { x += (rnd(i * 13 + j + n) - 0.5) * 22; y += (rnd(i * 17 + j * 2 + n) - 0.4) * 14; g.globalAlpha = 1; g.fillStyle = j % 3 ? '#ffe27a' : '#ffffff'; dot(g, x, y, j < 4 ? 4 : 2); } }
+    } },
+    b: { L: 2.4, x: 0, y: 70, q: 10, f: function (g, u, e) { var i, v, o; glare(g, e.x, e.y, 330, '255,150,60', 0.8 * Math.exp(-u * 3.2)); for (i = 0; i < 9; i++) { v = (u - 0.1 - i * 0.05) / 2; if (v <= 0 || v >= 1) continue; o = rnd(i * 3 + e.r); g.globalAlpha = 0.6 * (1 - v); g.fillStyle = i % 2 ? '#4a3a6a' : '#2a1c44'; disc(g, e.x + (o - 0.5) * 170 * out(v * 1.6, 2), e.y + 40 - 120 * o - 70 * v, (16 + 18 * o) * (1 - v * 0.5)); } for (i = 0; i < 5; i++) { v = u - i * 0.13; if (v < 0) continue; o = { x: e.x + (i ? (rnd(i * 9 + e.r) - 0.5) * 110 : 0), y: e.y + (i ? (rnd(i * 5 + e.r) - 0.5) * 110 : 0), c: i % 2 ? '#ff5a3c' : '#ffc83c', r: rnd(i + e.r) }; burst(g, v, o, i ? 1.1 : 2.4); } hoop(g, u / 0.7, e.x, e.y, 190, 150, '#ffd9a0', 60); } },      // こわれる
+    p: { L: 2.6, x: 0, y: 70, f: function (g, u, e) { drift(g, u, e, 26, [e.c, '#ffd8ec', '#ff6aa8'], 2.6, 130, 40); } },      // 花びら
+    m: { L: 2, x: 0, y: 60, f: function (g, u, e) { drift(g, u, e, 18, [e.c, '#ffffff', e.c], 2, 20, 90); } },      // 消えるときの光のつぶ
+    o: { L: 1.9, x: 0, y: 0, q: 10, f: function (g, u, e) { var j, i, r, a, q, n; for (j = 0; j < 4; j++) { q = (u - j * 0.2) / 0.9; if (q <= 0 || q >= 1) continue; r = 30 + 270 * out(q, 1.6); g.globalAlpha = 0.9 * (1 - q); g.fillStyle = j % 2 ? '#ffffff' : '#ff7ae0'; n = Math.ceil(0.76 * r / 6); for (i = -n; i <= n; i++) { a = i * 6 / r; dot(g, e.x + e.d * Math.cos(a) * r, e.y + Math.sin(a) * r - 10 * q, q > 0.6 ? 2 : 4, 6); } } } },      // ほえ声
+    O: { L: 2.8, x: 0, y: 150, q: 13, both: true, f: function (g, u, e) { var j; if (!e.pass) { glare(g, e.x, e.y, 380, '255,60,190', 0.7 * Math.min(1, u * 5) * (1 - mid((u - 1.5) / 0.9))); return; } for (j = 0; j < 7; j++) hoop(g, (u - j * 0.24) / 1.15, e.x, e.y, 350, 270, j % 2 ? '#ffffff' : '#ff7ae0', 78); } },      // 正面へのほえ声
+    Z: { L: 2.5, x: 0, y: 0, loom: true }, L: { L: 2.5, x: 0, y: 0, loom: true, lone: true }      // 決め技の光が城壁を照らし、その人の大きな影が立ちあがる（loom）。L = 光だけ
   };
-  Object.keys(SIGN).forEach(function (c) { FX[c] = { L: 1.3, x: 0, y: 168, s: 30, go: true, f: function (g, u, e) { sign(g, u, e, SIGN[c], c === '！' ? '#e0204a' : c === '♥' ? '#ff4f8a' : c === '♪' ? '#1c8ad8' : '#3a2a5c'); } }; });
+  Object.keys(SIGN).forEach(function (c) { FX[c] = { L: 1.3, x: 0, y: 0, go: true, sc: 1.5, f: function (g, u, e) { sign(g, u, e, SIGN[c], c === '！' ? '#e0204a' : c === '♥' ? '#ff4f8a' : c === '♪' ? '#1c8ad8' : '#3a2a5c'); } }; });
 
-  // ---------------------------------------------------------------- 舞台の道具: ひな壇と、三脚のカメラ
-  var STEP = [922, 966], CAM = [1716, 986];
-  function stand(g, s) {
-    var o = 110 * (1 - out((s - 79.4) / 0.7, 3)) + 120 * mid((s - 87.3) / 0.7) - 6 * Math.sin(Math.max(0, Math.min(1, (s - 80.1) / 0.3)) * PI), i;
-    m0(g); g.globalAlpha = 1;
-    [[1026, 612, STEP[0]], [1004, 656, STEP[1]]].forEach(function (b, j) {
-      var x = b[0], w = b[1], y = b[2] + Math.round(o / 2) * 2, h = 1020 - y; if (h <= 0) return;
-      g.fillStyle = '#12061c'; g.fillRect(x - 2, y - 10, w + 4, h + 10); g.fillStyle = j ? '#d02848' : '#b01e40'; g.fillRect(x, y - 8, w, 8); g.fillStyle = '#ff6a7c'; g.fillRect(x, y - 8, w, 2);
-      g.fillStyle = j ? '#6a0c26' : '#560a22'; g.fillRect(x, y + 2, w, h - 2); g.fillStyle = '#ffcf6a'; g.fillRect(x, y, w, 2); g.fillStyle = '#c8862c'; g.fillRect(x, y + 4, w, 2);
-      g.fillStyle = 'rgba(20,2,14,.5)'; for (i = 14; i < w; i += 26) g.fillRect(x + i, y + 8, 4, h - 8);
-    });
+  // ---------------------------------------------------------------- 舞台の明かり: その人の色の光が、いつも一人だけを照らし、拍に合わせて息をする
+  var LIT = {};
+  function rgb(c) { return LIT[c] || (LIT[c] = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }).join(',')); }
+  function light(g, w, x, y, rx, ry, a) {
+    var A = art[w], q, r; if (!A || a < 0.01) return; if (calm) a *= 0.6;
+    if (!A.halo) { A.halo = mk(128, 128); q = A.halo.getContext('2d'); r = q.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.22, 0.62], [0.5, 0.24], [0.76, 0.06], [1, 0]].forEach(function (s) { r.addColorStop(s[0], 'rgba(' + rgb(WHO[w].c) + ',' + s[1] + ')'); }); q.fillStyle = r; q.fillRect(0, 0, 128, 128); }
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); g.imageSmoothingEnabled = true; g.drawImage(A.halo, x - rx, y - ry, rx * 2, ry * 2); g.globalCompositeOperation = 'source-over';
   }
-  var CAMERA = ['......kkkkk.....', '..kkkkkgggkkkk..', 'kkkggggggggggk..', 'kcckgwwggggrgk..', 'kcckggggggggggk.', 'kcckggggggggggk.', 'kkkkkkkkkkkkkkk.', '.......kk.......'], INK = { k: '#120a22', g: '#5a5478', w: '#d8e4ff', c: '#48e0ff', r: '#ff3050' };
-  function tripod(g, s) {
-    var a = mid((s - 81.6) / 0.3) * (1 - mid((s - 87.4) / 0.6)), x = CAM[0], y = CAM[1], i, j, c, on; if (a <= 0) return; m0(g); g.globalAlpha = a;
-    g.fillStyle = '#120a22'; for (i = 0; i < 48; i++) { dot(g, x - i * 0.36 - 1, y - 62 + i * 1.3, 4); dot(g, x + i * 0.36 - 1, y - 62 + i * 1.3, 4); dot(g, x - 1, y - 62 + i * 1.2, 4); } g.fillStyle = '#8a84b0'; for (i = 0; i < 48; i++) { dot(g, x - i * 0.36, y - 62 + i * 1.3, 2); dot(g, x + i * 0.36, y - 62 + i * 1.3, 2); }
-    on = s > 82.4 && s < SHOT && (s > SHOT - 1 ? (s * 4) % 1 < 0.5 : s % 1 < 0.35);      // 自動でとるまでの合図。最後の 1 拍は速くなる
-    for (j = 0; j < CAMERA.length; j++) for (i = 0; i < 16; i++) { c = CAMERA[j].charAt(i); if (c === '.') continue; g.fillStyle = c === 'r' && !on ? '#5a1430' : INK[c]; g.fillRect(x - 16 + i * 2, y - 78 + j * 2, 2, 2); }
-    if (on) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * a; g.fillStyle = '#ff3050'; disc(g, x + 7, y - 71, 6); g.globalCompositeOperation = 'source-over'; }
+  function lamp(g, A, q, e, s, k) { var b = Math.exp(-(s - Math.floor(s)) * 3), h = Math.max(0, 1 - q.z / 300); m0(g); k *= Math.min(1.5, A.k / 3); light(g, A.w, q.x, q.y - 112 * k, 250 * k, 230 * k, (0.17 + 0.08 * b) * e); light(g, A.w, q.x, A.y - 1, (190 + 24 * b) * k, 24 * k, (0.6 + 0.3 * b) * e * h); }
+  function shades(w, A) {      // 影になるコマを、暗い色にぬって並べておく
+    var L = {}, x = 0, h = 0, c, g; looms.forEach(function (e) { if (e.A.w !== w || e.lone) return; var t, q; if (e.pose) { for (t = e.pose[0]; t <= e.pose[1]; t++) L[t] = 1; return; } for (t = 0.01; t < e.L; t += 0.04) { q = at(e.A, e.t + t); if (q) L[q.f] = 1; } });
+    Object.keys(L).forEach(function (n) { var f = A.f[n]; if (!f) { delete L[n]; return; } L[n] = x + 2; x += f[2] + 4; h = Math.max(h, f[3] + 4); }); if (!x) return null;
+    c = mk(x, h); g = c.getContext('2d'); Object.keys(L).forEach(function (n) { var f = A.f[n]; g.drawImage(A.img, f[0], f[1], f[2], f[3], L[n], 2, f[2], f[3]); }); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#060216'; g.fillRect(0, 0, x, h); return { img: c, x: L };
   }
-  var SET = [{ y: 915, t: 79.3, e: 88.2, draw: stand, lane: true }, { y: 990, t: 81.5, e: 88.2, draw: tripod, lane: true }];
+  function loom(g, e, u, k) {      // 決め技の光が城壁を照らし、大きな影が立ちあがる（題の二つの月の影と、同じ見せ方）。影は、その人の前のほうへずらす。本人は明るい壁の前に立ち、技の光は暗い影の上で光る
+    var A = art[e.A.w], S = A && A.dark, q = at(e.A, Math.min(e.t + u, e.A.e - 0.001)), n, f, a, z, x, y, P = e.pose; if (!A || !q) return; m0(g); a = Math.max(Math.exp(-u * 3.2), 0.62 * (1 - mid((u - 0.4) / 1.9)));
+    x = e.lone ? e.bx : e.A.wall || Math.max(1330, Math.min(1450, e.bx + e.d * 110)); y = e.by; if (!e.A.lane && !e.A.behind) { a *= 0.42; y += 90; } light(g, e.A.w, x, y - 200 * k, 720 * k, 540 * k, a); light(g, e.A.w, x, y - 130 * k, 430 * k, 340 * k, 0.66 * a); if (e.lone || !S) return;
+    n = P ? P[0] + Math.min(P[1] - P[0], Math.floor(u / 0.5 * (P[1] - P[0] + 1))) : q.f; f = A.f[n]; if (!f || S.x[n] === undefined) return; z = e.A.k * k * (e.A.k > 3 ? 1.4 + 0.1 * u : 2 + 0.2 * u); a = 0.86 * Math.min(1, u * 14) * (1 - mid((u - 0.8) / 1.4)) * (calm ? 0.6 : 1);
+    g.save(); g.beginPath(); g.rect(986, 200, 940, 822); g.clip(); g.translate(Math.round(x), Math.round(y + 40 * k)); g.scale(e.d * z, z); g.imageSmoothingEnabled = true; g.globalAlpha = a; g.drawImage(S.img, S.x[n] - 1, 1, f[2] + 2, f[3] + 2, -f[4] - 1, -f[5] - 1, f[2] + 2, f[3] + 2); g.restore();
+  }
+  function motes(g, A, s, k) {      // 通った所に、その人の色の光のつぶが舞い上がる
+    var i, b = Math.floor(s * 3), t, u, q, r; m0(g); for (i = 0; i < 9; i++) { t = (b - i) / 3; u = (s - t) / 3; if (t < A.t || u <= 0 || u >= 1) continue; q = at(A, t); if (!q || q.a < 0.5 || (A.lane && q.x < L0 + 20)) continue; r = rnd(t * 5.3 + A.t); g.globalAlpha = Math.sin(u * PI) * 0.95; g.fillStyle = i % 3 ? WHO[A.w].c : '#ffffff'; t = A.k * k * (r > 0.6 ? 2 : 1); g.fillRect(Math.round(q.x + ((r - 0.5) * 190 + 16 * Math.sin(u * 6 + r * 9)) * k), Math.round(A.y - (12 + 190 * u * (0.5 + r)) * k), t, t); }
+  }
+  function wind(g, s) {      // 左の紅い月で、龍がほえ、翼で打った風が、城壁まで吹いてくる
+    var w = R.MoonDragon ? Math.min(1.3, R.MoonDragon.gust(s + MOON - 0.5)) : 0, i, q, r, x, y, l; w = (w - 0.45) * (calm ? 0.5 : 1); if (w <= 0.02) return; m0(g);
+    for (i = 0; i < 22; i++) { r = rnd(i * 3.7); q = s * (0.55 + 0.5 * r) + rnd(i * 9.1); y = Math.floor(q); q -= y; x = 960 + 960 * q; y = 640 + 370 * rnd(i * 5.3 + y * 1.9) - 26 * Math.sin(q * 3 + i); if (i < 13) { l = Math.round((36 + 130 * r) * Math.min(1, w + 0.3)); g.globalAlpha = Math.min(0.5, 0.55 * w) * Math.sin(q * PI); g.fillStyle = i % 4 ? '#d8ccff' : '#ff9ac0'; g.fillRect(Math.round(x), Math.round(y), l, 3); } else { g.globalAlpha = Math.min(1, 1.6 * w) * Math.sin(q * PI); g.fillStyle = i % 2 ? '#ff5a7c' : '#ffb0c8'; if (Math.sin(q * 21 + i) > 0) g.fillRect(Math.round(x), Math.round(y), 9, 3); else g.fillRect(Math.round(x) + 3, Math.round(y) - 1, 3, 6); } }
+  }
 
-  // ---------------------------------------------------------------- 切り抜き方 z: 0 切り抜かない / 1 城壁の後ろ / 2 城壁の上 / 3 城壁の上で、右のはしに届く物。
-  //   多角形で切り抜くと、その中に描く点の一つずつが重くなる（ユーザーの PC の Intel の GPU で、500 点が 10 ミリ秒。四角で切り抜けば、ほぼ 0）。だから、右のはしに届かない物は、ただの四角（2）で切り抜く
+  // ---------------------------------------------------------------- 切り抜き方 z: 0 切り抜かない / 1 城壁の後ろ / 2 城壁の上（四角）/ 3 城壁の上（見張り台の形どおり）。
+  //   多角形で切り抜くと、その中に描く点の一つずつが重くなる（ユーザーの PC の Intel の GPU で、500 点が 10 ミリ秒。四角で切り抜けば、ほぼ 0）。だから 3 は、右のはしに届く人の絵だけに使う。点をたくさん打つ光やほこりは、いつも四角（2）で切り抜く
   function cut(g, z0, z) {
     if (z0 === z) return z; if (z0) g.restore(); if (!z) return z; g.save(); g.__m = g.__n; m0(g); g.beginPath();
-    if (z === 2) g.rect(EDGE[0][0], EDGE[0][1], EDGE[1][0] - EDGE[0][0], EDGE[9][1] - EDGE[0][1]); else (z === 1 ? BEHIND : EDGE).forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); return z;
+    if (z === 2) g.rect(EDGE[0][0], EDGE[0][1], SIDE + 5 - EDGE[0][0], EDGE[9][1] - EDGE[0][1]); else (z === 1 ? BEHIND : EDGE).forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); return z;
   }
-  function wide(o) {      // その人の絵が、右へどこまで届くか（光・影・足もとのほこり・残像もこみ）
-    var q = o.q, f = o.F, w = f ? (Math.max(f[4], f[2] - f[4]) + GP) * o.A.k : 0; return q.x + Math.max(w, q.run ? 146 : 76) + (q.g ? Math.abs(q.v) * 0.17 : 0);
+  function wide(o, k) {      // その人の絵が、右へどこまで届くか（光・影・足もとのほこり・残像もこみ）
+    var q = o.q, f = o.F, w = f ? (Math.max(f[4], f[2] - f[4]) + GP) * o.A.k * k : 0; return q.x + Math.max(w, q.run ? 214 : 110) + (q.g ? Math.abs(q.v) * 0.17 : 0);
   }
-  // ---------------------------------------------------------------- 全員をならべる。snap = 写真の中（足もとの影と残像だけ、光やほこりは無し）
-  function stage(g, s, snap) {
-    var L = [], N = [], i, o, A, q, j, e, z = 0, r;
+  // ---------------------------------------------------------------- 舞台の人と、技で出る物をならべる
+  function stage(g, s, k) {
+    var L = [], N = [], i, o, A, q, j, e, z = 0, r, c;
     for (i = 0; i < ACT.length; i++) {      // いま舞台にいる人と、その様子
-      A = ACT[i]; j = s; if (s < A.t || s >= A.e) { if (A.t < 0 && s - LEN >= A.t && s - LEN < A.e) j = s - LEN; else continue; }
-      if (A.draw) { L.push({ A: A, j: j }); continue; }
-      q = at(A, j); if (!q || q.a <= 0) continue; e = q.a * (A.lane ? mid((q.x - L0) / (L1 - L0)) : 1); if (e <= 0.02) continue;
-      o = { A: A, q: q, e: e, S: art[A.w] }; o.F = o.S && o.S.f[q.f]; L.push(o); if (o.F && e < 0.968) { o.dots = o; N.push(o); }
+      A = ACT[i]; if (s < A.t || s >= A.e) continue; q = at(A, s); if (!q || q.a <= 0) continue; if (k !== 1) { q.z *= k; q.y = A.y - q.z; }
+      e = q.a * (A.lane ? mid((q.x - L0) / (L1 - L0)) : 1); if (e <= 0.02) continue; o = { A: A, q: q, e: e, S: art[A.w] }; o.F = o.S && o.S.f[q.f]; L.push(o); if (o.F && e < 0.968) { o.dots = o; N.push(o); }
     }
-    sieve(N);
+    sieve(N); L.forEach(function (o) { if (o.A.star) lamp(g, o.A, o.q, o.e, s, k); });
     for (i = 0; i < L.length; i++) {
-      o = L[i]; A = o.A; q = o.q; e = o.e;
-      z = cut(g, z, A.behind ? 1 : !A.lane ? 0 : !A.draw && wide(o) > SIDE ? 3 : 2);
-      if (A.draw) { A.draw(g, o.j); continue; }
-      if (A.w === 'dragon') { gloom(g, q, e, A.k); put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), -q.d, e, A.k, false, o.dots); continue; }
-      if (q.z < 60 && A.w !== 'beasts' && A.w !== 'drone') { m0(g); g.globalAlpha = 0.42 * e * (1 - q.z / 60); g.fillStyle = '#05020d'; r = A.w === 'guard' ? 74 : 34; dot(g, q.x - r, A.y - 2, r * 2, 6); dot(g, q.x - r + 8, A.y - 4, r * 2 - 16, 10); }
-      if (q.run && !snap) for (j = 0; j < 3; j++) { r = q.run - q.run % 76 - j * 76; r = (q.run - r) / 76; if (r < 1.7 && q.run >= r * 76) { m0(g); g.fillStyle = '#b8a8d8'; g.globalAlpha = 0.5 * e * (1 - r / 1.7); disc(g, q.x - q.d * (18 + r * 70), A.y - 4 - r * 5, 5.4 - r * 2.4); } }      // 走る足もとの、小さなほこり
-      if (q.g && !snap) for (j = 3; j > 0; j--) put(g, A.w, q.f, Math.round(q.x - q.v * 0.055 * j), Math.round(q.y), q.d, e * (0.42 - 0.11 * j), A.k, true);
-      put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), q.d, e, A.k, false, o.dots);
+      o = L[i]; A = o.A; q = o.q; e = o.e; c = A.k * k; z = cut(g, z, A.behind ? 1 : !A.lane ? 0 : wide(o, k) > SIDE ? 3 : 2);
+      if (A.w === 'dragon') { gloom(g, q, e, c); put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), -q.d, e, c, false, o.dots); continue; }
+      if (q.z < 60 && A.star) { m0(g); g.globalAlpha = 0.5 * e * (1 - q.z / 60); g.fillStyle = '#05020d'; r = (A.w === 'guard' ? 26 : 16) * c; g.fillRect(Math.round(q.x - r), A.y - 3, Math.round(r * 2), 9); g.fillRect(Math.round(q.x - r + 4 * c), A.y - 6, Math.round(r * 2 - 8 * c), 15); }
+      if (q.run) { m0(g); g.translate(Math.round(q.x), A.y); g.scale(c / 2, c / 2); g.fillStyle = '#b8a8d8'; for (j = 0; j < 3; j++) { r = q.run - q.run % (38 * A.k) - j * 38 * A.k; r = (q.run - r) / (38 * A.k); if (r < 1.7 && q.run >= r * 38 * A.k) { g.globalAlpha = 0.5 * e * (1 - r / 1.7); disc(g, -q.d * (18 + r * 70), -4 - r * 5, 5.4 - r * 2.4); } } }      // 走る足もとの、小さなほこり
+      if (q.g) for (j = 3; j > 0; j--) put(g, A.w, q.f, Math.round(q.x - q.v * 0.05 * j), Math.round(q.y), q.d, e * (0.44 - 0.11 * j), c, true);
+      put(g, A.w, q.f, Math.round(q.x), Math.round(q.y), q.d, e, c, false, o.dots);
     }
-    cut(g, z, 0);
+    cut(g, z, 0); L.forEach(function (o) { if (o.A.star && !o.A.behind) motes(g, o.A, s, k); });
   }
   function gloom(g, q, e, k) {      // 玉龍の後ろの、暗い気
-    m0(g); var gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(10,0,26,.88)'); gr.addColorStop(0.55, 'rgba(18,0,40,.62)'); gr.addColorStop(1, 'rgba(18,0,40,0)'); g.globalAlpha = e; g.translate(q.x - q.d * -40 * k / 3, q.y - 52 * k); g.scale(150 * k, 74 * k); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2);
+    m0(g); var gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(10,0,26,.88)'); gr.addColorStop(0.55, 'rgba(18,0,40,.62)'); gr.addColorStop(1, 'rgba(18,0,40,0)'); g.globalAlpha = e; g.translate(q.x + q.d * 14 * k, q.y - 52 * k); g.scale(150 * k, 74 * k); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2);
   }
 
-  // ---------------------------------------------------------------- 写真: その瞬間の全員を、一度だけ小さな紙に焼く。ふくらんで見えたあと、月の龍の風にさらわれて、青い月の方へ飛んでいく
-  var card = null, back = null, SEE = [1204, 642], BIG = 1.12, FRAME = [988, 560], CW = 372, CH = 288;
-  function develop() {
-    var p = mk(340, 230), q = p.getContext('2d'), c = mk(CW, CH), g = c.getContext('2d'), i, gr; q.imageSmoothingEnabled = true;
-    if (art.photo) q.drawImage(art.photo, 0, 0, 340, 230); else { gr = q.createLinearGradient(0, 0, 0, 230); gr.addColorStop(0, '#2a1a66'); gr.addColorStop(1, '#8a2a7a'); q.fillStyle = gr; q.fillRect(0, 0, 340, 230); }
-    q.setTransform(0.5, 0, 0, 0.5, -FRAME[0] / 2, -FRAME[1] / 2); q.__m = q.__n = q.getTransform(); stage(q, SHOT, true); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1;
-    q.globalCompositeOperation = 'screen'; gr = q.createRadialGradient(300, 150, 0, 300, 150, 380); gr.addColorStop(0, 'rgba(255,214,180,.2)'); gr.addColorStop(1, 'rgba(255,150,170,.05)'); q.fillStyle = gr; q.fillRect(0, 0, 340, 230);      // フラッシュの、あたたかい光
-    g.fillStyle = '#f7f1e6'; g.fillRect(0, 0, CW, CH); g.fillStyle = '#e4d8c6'; g.fillRect(0, CH - 2, CW, 2); g.fillRect(CW - 2, 0, 2, CH); g.drawImage(p, 16, 16); g.strokeStyle = 'rgba(40,10,50,.35)'; g.lineWidth = 1; g.strokeRect(15.5, 15.5, 341, 231);
-    g.lineCap = 'round'; g.lineWidth = 3.4; [['#e8284e', 312], ['#2a7ce0', 327]].forEach(function (m) { g.strokeStyle = m[0]; g.beginPath(); for (i = 0; i <= 24; i++) g.lineTo(m[1] + Math.cos(i / 22 * PI * 2 - 1.2) * (10.5 + i * 0.05), 267 + Math.sin(i / 22 * PI * 2 - 1.2) * (9.6 + i * 0.06)); g.stroke(); });      // すみに、手がきの二つの月
-    card = c; back = mk(CW, CH); g = back.getContext('2d'); g.fillStyle = '#e9e0d0'; g.fillRect(0, 0, CW, CH);
+  // ---------------------------------------------------------------- 描く
+  var base = 0, last = -1;      // base = 舞台の 0 拍を、筋書きの何拍めから始めるか
+  function past(e, q, s) { var u = q - e.t; if (u < 0) u += LEN; return u < e.L && u <= s ? u : -1; }      // 合図から何拍すぎたか。終わったか、舞台が始まる前の物なら -1
+  function effects(g, q, s, k, pass) {      // pass: 0 = 役者の後ろ、1 = 前
+    var i, e, u, z = 0, p, x, y; for (i = 0; i < cues.length; i++) {
+      e = cues[i]; if (e.both ? false : (e.back ? 0 : 1) !== pass) continue; u = past(e, q, s); if (u < 0) continue; x = e.bx; y = e.by; if (e.go) { p = at(e.A, Math.min(q, e.A.e - 0.001)); if (p && q >= e.t) { x = p.x; y = e.A.y - p.z * k; } }
+      z = cut(g, z, e.low && e.A.lane ? 2 : 0); m0(g); g.translate(Math.round(x), Math.round(y)); g.scale(e.sc * k, e.sc * k); e.pass = e.both ? pass : undefined; e.f(g, u, e);
+    } cut(g, z, 0);
   }
-  function photo(g, s) {
-    var t = s - SHOT - 0.4, u, x, y, k, r, f = 1, a = 1, w, i; if (t < 0 || s > WIND + 2.6) return; if (!card) develop();
-    u = out(t / 1.3, 3); x = CAM[0] + (SEE[0] - CAM[0]) * u; y = CAM[1] - 84 + (SEE[1] - CAM[1] + 84) * u - 60 * Math.sin(u * PI); k = 0.1 + (BIG - 0.1) * u; r = 0.9 * (1 - u) - 0.075 + 0.02 * Math.sin((s - SHOT) * PI / 2) * u; y += 4 * Math.sin((s - SHOT) * PI / 4) * u;
-    w = (s - WIND) / 2.5; if (w > 0) { u = w * w * (1.7 - 0.7 * w); x += 150 * Math.sin(w * PI * 1.15) * (1 - w) - 300 * u; y -= 330 * u - 30 * Math.sin(w * 9) * (1 - w); k *= 1 - 0.86 * mid(w * 1.1); r -= 2.2 * u; f = Math.cos(w * w * 13); a = 1 - mid((w - 0.78) / 0.22); }
-    m0(g); g.globalAlpha = a; g.translate(x, y); g.rotate(r); g.scale(k * (Math.abs(f) < 0.06 ? 0.06 : f), k); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.fillStyle = 'rgba(6,0,20,.4)'; g.fillRect(-CW / 2 + 8, -CH / 2 + 10, CW, CH); g.drawImage(f > 0 ? card : back, -CW / 2, -CH / 2);
-    u = 1 - mid((t - 0.9) / 1.3); if (u > 0) { g.globalAlpha = u; g.fillStyle = '#fff6ee'; g.fillRect(-170, -128, 340, 230); }      // 紙から、少しずつ浮かび上がる
-    if (w > 0.45) { m0(g); for (i = 0; i < 12; i++) { u = (w - 0.45 - i * 0.03) / 0.5; if (u <= 0 || u >= 1) continue; g.globalAlpha = 1 - u; g.fillStyle = i % 3 ? '#bfe0ff' : '#ffffff'; dot(g, x + (rnd(i) - 0.5) * 120 + 60 * u, y + (rnd(i + 40) - 0.5) * 90 + 50 * u, i % 2 ? 4 : 2); } }
-  }
-  function flash(g, s) {      // シャッターの光
-    var u = s - SHOT, a, gr, i; if (u < 0 || u > 1.2) return; m0(g); a = Math.exp(-u * 4.2) * (calm ? 0.4 : 0.95); g.globalCompositeOperation = 'lighter'; gr = g.createRadialGradient(CAM[0], CAM[1] - 70, 0, CAM[0], CAM[1] - 70, 760); gr.addColorStop(0, 'rgba(255,250,240,' + a.toFixed(3) + ')'); gr.addColorStop(0.5, 'rgba(255,240,240,' + (a * 0.62).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,220,240,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(CAM[0] - 760, CAM[1] - 830, 1920 - CAM[0] + 760, 924);
-    g.fillStyle = '#ffffff'; g.globalAlpha = Math.max(0, 1 - u * 2.4); for (i = 0; i < 60; i += 4) { a = (60 - i) / 12 * (1 - u); if (a < 1) continue; dot(g, CAM[0] - 18 - i, CAM[1] - 70 - a, 4, a * 2); dot(g, CAM[0] - 10 + i, CAM[1] - 70 - a, 4, a * 2); dot(g, CAM[0] - 14 - a, CAM[1] - 70 - i, a * 2, 4); dot(g, CAM[0] - 14 - a, CAM[1] - 70 + i, a * 2, 4); } g.globalCompositeOperation = 'source-over';
-  }
-
-  function draw(g, s) {
-    var i, e, u, y = 0, z = 0; if (!CAST) return; if (s >= LEN) s %= LEN; g.save(); g.__m = g.getTransform();      // はじめの一まわりだけは、負の拍から（走りこんでくる所だけが出る）
-    if (!calm) for (i = 0; i < quakes.length; i++) { u = s - quakes[i][0]; if (u >= 0 && u < 1.4) y += quakes[i][1] * Math.exp(-u * 4) * Math.sin(u * 46); }
+  function draw(g, s, small) {
+    var i, u, y = 0, q, k = small ? 2 / 3 : 1; if (!CAST) return; g.save(); g.__m = g.getTransform(); q = s < 0 ? -1 : (s + base) % LEN; if (s >= 0) last = q;
+    if (!calm && s >= 0) for (i = 0; i < quakes.length; i++) { u = q - quakes[i][0]; if (u >= 0 && u < 1.4 && u <= s) y += quakes[i][1] * Math.exp(-u * 4) * Math.sin(u * 46); }
     if (y) { g.translate(0, Math.round(y)); g.__m = g.getTransform(); } g.__n = g.__m;
-    stage(g, s, false);
-    for (i = 0; i < cues.length; i++) {
-      e = cues[i]; u = s - e.t; if (e.t < 0 && u > LEN / 2) u -= LEN; if (u < 0 || u >= e.L) continue;
-      z = cut(g, z, e.fy <= 890 ? 0 : (e.go ? (at(e.A, Math.min(s, e.A.e - 0.001)) || e).x : e.x) + e.s > SIDE ? 3 : 2); m0(g); e.f(g, u, e);
-    }
-    cut(g, z, 0); g.__m = g.__n; flash(g, s); photo(g, s); g.restore(); g.globalAlpha = 1;
+    if (s >= 0) { looms.forEach(function (e) { var u = past(e, q, s); if (u >= 0) loom(g, e, u, k); }); effects(g, q, s, k, 0); stage(g, q, k); effects(g, q, s, k, 1); }
+    wind(g, s); g.restore(); g.globalAlpha = 1;
   }
-  ACT = build(ACT.filter(function (q) { return LATER.indexOf(q[0]) < 0; }));
-  R.Play = { LEN: LEN, SHOT: SHOT, MOON: MOON, draw: draw, load: load, free: free, calm: function (v) { calm = v; }, WHO: WHO, uses: uses, at: at, all: function () { return ACT; }, cues: function () { return cues; }, art: function (a) { if (a) art = a; return art; } };      // calm より後ろは確認用
+  function enter(first) { base = first || last < 0 ? 0 : (Math.floor(last / FOUR) + 1) * FOUR % LEN; last = -1; todo.sort(soon); }      // ほかの画面から戻ったら、前に見た人たちの、つぎの 4 人から（いつも紅から始まると、うしろの人に会えない）
+  build();
+  R.Play = { LEN: LEN, MOON: MOON, draw: draw, load: load, free: free, calm: function (v) { calm = v; }, enter: enter, WHO: WHO, SHOW: SHOW, uses: uses, at: at, all: function () { return ACT; }, cues: function () { return cues.concat(looms); }, art: function (a) { if (a) art = a; return art; }, from: function (v) { if (v !== undefined) base = v; return base; } };      // WHO より後ろは確認用
 })();

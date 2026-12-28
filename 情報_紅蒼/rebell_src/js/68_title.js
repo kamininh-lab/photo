@@ -6,7 +6,7 @@
 //     → 2 小節目の頭で軌跡が走り、紅・蒼・交・錯 → 「交わる運命、ぶつかる色。」→ メニュー。何か押せば、終わりまで進む。
 //   ほかの画面から戻ってきたときは、題字も一枚絵も、はじめからそろっている。
 //   前の題から残した物（ユーザーの要望）: 逆向きに回る二つの月、紅い月の前の龍の影、青い月の少女の影、城壁の上で動くドット絵、点いたり消えたりする窓、10 秒ごとに強まるネオン、操作の一覧。
-//   2026-12-28 の要望で、月の影（67_title_dragon.js・67_title_lady.js）と、ドット絵（全員が出る劇になった。67_title_play.js）を作りなおした。この三つは、同じ時計 lead で動く。
+//   2026-12-28 の要望で、月の影（67_title_dragon.js・67_title_lady.js）と、ドット絵（67_title_play.js。12-29 の要望で、一人ずつ出てくる形にした）を作りなおした。この三つは、同じ時計 lead で動く。
 //   R.Title.open()  … つぎに題へ来たとき、登場の演出を頭から見せる（90_main.js の、起動のロゴの終わり）
 //   R.Title.tick()  … 題の 1 コマ。返すのは、登場の途中か（そのあいだは、ほかの操作を受けつけない）
 //   R.Title.busy()  … 登場の途中か（63_pv.js の R.onTitle。メニューを出さない）
@@ -17,7 +17,7 @@
   var MIN = '"REBELL Mincho","Yu Mincho","Hiragino Mincho ProN",Georgia,serif', INK = '#0a0420';
   var BEAT = 37.5, RED = 37, BLUE = 56, MEET = 75, LOGO = 112, TAG = 206, MENU = 225, DONE = 262;      // 登場の時刻（コマ）
   var LX = 1002, LY = 34, LW = 896, CX = LX + LW / 2, RING = [512, 677];      // 題字の場所と幅、魔法陣のまん中（刃が交わる所）
-  var c = DONE, full = false, want = false, n = 0, hold = 0, away = 0, calm = false, lead = 8, P = R.Play;      // lead = 月の影と、城壁の劇の時計（拍）
+  var c = DONE, full = false, want = false, n = 0, hold = 0, away = 0, calm = false, lead = 8, P = R.Play;      // lead = 月の影と、城壁の舞台の時計（拍）
   try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }      // 端末が「動きを少なく」なら、引きと光を弱め、奥行きのずれを止める（登場の流れと、ただよう動きは同じ）
   var cut = {}; if (A && A.cutK) ['cutK', 'cutA'].forEach(function (k) { var im = new Image(); im.onload = function () { cut[k] = im; if (im.decode) im.decode().catch(function () { }); }; im.src = A[k][1]; });
   function fhash(q) { q = Math.imul(q ^ 0x2545f491, 0x9e3779b1); q ^= q >>> 15; q = Math.imul(q, 0x85ebca6b); q ^= q >>> 13; return (q >>> 0) / 4294967296; }
@@ -30,7 +30,7 @@
   }
   function tick() {
     var was = c, b, u, a;
-    if (!G.stateT) { full = want && !!A; want = false; c = was = full ? 0 : MENU - 1; n = hold = 0; lead = full ? 8 : 12; R.bgm('title'); if (full) G.titleFade = 0; }      // 月の龍は、題字が打ち出されるころ（ほかの画面から戻ったときは、すぐ）に、ほえる
+    if (!G.stateT) { full = want && !!A; want = false; c = was = full ? 0 : MENU - 1; n = hold = 0; lead = full ? 8 : 12; if (P) P.enter(full); R.bgm('title'); if (full) G.titleFade = 0; }      // 月の龍は、題字が打ち出されるころ（ほかの画面から戻ったときは、すぐ）に、ほえる
     G.stateT++; n++; if (c < DONE) c++;
     b = beats(); lead += 1 / BEAT; if (b.on) { u = b.n - lead; u -= Math.round(u / 4) * 4; a = full && c < MENU ? 0.06 : 0.006; lead += clamp(u, -a, a); }      // 小節の頭を、曲に少しずつ合わせる。曲が鳴りはじめたときや止まっていたときも、絵は飛ばない
     if (full && c < MENU) {
@@ -134,11 +134,11 @@
       var bar4 = (b.n % 4) / 4, tw = Math.exp(-bar4 * 5); R.Logo.spark(g, LX + 355 * LW / 638, LY + 150 * LW / 638, 26 + 60 * tw, '255,150,215', 0.28 + 0.5 * tw);      // 交わる所の星は、小節の頭でまたたく
     }
     if (!full || c >= TAG) tagline(g, full && c < DONE ? c - TAG : undefined);
-    // 城壁の上の劇と、下の帯
+    // 城壁の上の舞台と、下の帯
     a = full ? clamp((c - MENU + 6) / 22, 0, 1) : 1;
     if (a > 0) {
       g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 396, 1000, 22, '#d8d0ff', 'left', R.UI.font, INK, 5); g.globalAlpha = 1;      // 右下のすみに置くと、城壁の上の人にかくれる
-      if (P && R.Bar.low() < 860) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); P.draw(g, lead - P.MOON); g.restore(); }      // メニューが城壁まで届くほど背の低い画面では、出さない
+      if (P && R.Bar.low() < 860) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); P.draw(g, lead - P.MOON, R.Bar.low() > 800); g.restore(); }      // メニューが城壁の近くまで届く、背の低い画面では小さめに。城壁まで届くなら、出さない
       g.globalAlpha = a; strip(g); g.globalAlpha = 1;
     }
     g.restore();
