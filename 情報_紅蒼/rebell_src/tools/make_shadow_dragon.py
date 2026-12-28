@@ -60,8 +60,8 @@ SPINE = [170, 148, 126, 104, 82, 60, 38, 18, 0, -36, -72, -108, -142, -172] + [-
 HEAD, JAWB = len(SPINE), len(SPINE) + 1; NCORE = len(SPINE) + 2
 # 片側の骨: 前足 0〜3（上腕・下腕・手・指）、後ろ足 4〜7、翼 8〜22（上腕・下腕・手首・指 4 本 × 3 ふし）
 FORE, HIND, WING, NSIDE = 0, 4, 8, 23
-LEG = {'fore': dict(at=[0, 64, 132, 156], r=[(0, 21, 24), (18, 21, 25), (40, 17, 20), (62, 12.5, 14), (76, 14.5, 16.5), (94, 13.5, 15), (120, 10, 10.5), (132, 10.5, 9.5), (150, 15, 9), (158, 15, 8)], digit=27, claw=43, wide=11.5, fan=24, rad=6.6),
-       'hind': dict(at=[0, 72, 136, 168], r=[(0, 26, 33), (22, 26, 33), (48, 19, 23), (70, 13, 15), (84, 13.5, 16), (104, 10.5, 12), (130, 7.6, 8.4), (146, 8.2, 8.4), (164, 13, 8), (170, 13, 7.6)], digit=22, claw=36, wide=10, fan=22, rad=5.8)}
+LEG = {'fore': dict(at=[0, 64, 132, 156], r=[(0, 21, 24), (18, 21, 25), (40, 17, 20), (62, 12.5, 14), (76, 14.5, 16.5), (94, 13.5, 15), (120, 10, 10.5), (132, 10.5, 9.5), (150, 15, 9), (158, 15, 8)], digit=27, claw=50, wide=12.4, fan=25, rad=7.4),
+       'hind': dict(at=[0, 72, 136, 168], r=[(0, 26, 33), (22, 26, 33), (48, 19, 23), (70, 13, 15), (84, 13.5, 16), (104, 10.5, 12), (130, 7.6, 8.4), (146, 8.2, 8.4), (164, 13, 8), (170, 13, 7.6)], digit=22, claw=42, wide=10.6, fan=23, rad=6.4)}
 ARM, FOREARM, FINGER, KNOT = 92, 132, [322, 302, 256, 190], (.40, .73)      # 翼: 上腕、下腕、4 本の指の長さ、指のふしの場所
 
 
@@ -161,14 +161,22 @@ WIDE = PchipInterpolator([-90, -60, -30, 0, 30, 60, 90, 120, 150, 172, 190], [30
 JWIDE = PchipInterpolator([-14, 0, 30, 60, 90, 120, 146], [38, 40, 33, 26, 20, 13, 3])
 
 
-def lump(m, line, width, uv, bone, nx, ny, power, f0, f1, flesh=False):
-    """輪郭の中を、左右へふくらませる。uv = 頭の骨の場所 → はる絵の場所"""
+def relief(s, k):
+    """顔のほりの深さ（横幅の何倍か）。s = 鼻先への道のり（もとの絵の画素）、k = 口もと 0 〜 頭の上 1。目のくぼみ、まゆの張り出し、ほお骨、平たい鼻すじ"""
+    g = lambda x, c, w: np.exp(-((x - c) / w) ** 2); near = g(s, 48, 40)
+    return 1 - .20 * g(k, .49, .10) * g(s, 54, 24) + .15 * g(k, .70, .085) * near + .07 * g(k, .27, .10) * g(s, 30, 46) - .16 * smooth(.74, .96, k) * smooth(-40, 20, s) + .10 * g(k, .80, .10) * smooth(70, 110, s)
+
+
+def lump(m, line, width, uv, bone, nx, ny, power, f0, f1, flesh=False, carve=None):
+    """輪郭の中を、左右へふくらませる。uv = 頭の骨の場所 → はる絵の場所、carve = ほりの深さ"""
     q = np.vstack([line, line[:1]]); lo, hi = q[:, 0].min(), q[:, 0].max(); rows = []
     for i in range(nx + 1):
         x = lo + (hi - lo) * (.004 + .992 * (i / nx)); c = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(q[:-1], q[1:]) if (a[0] - x) * (b[0] - x) < 0]; rows.append((x, min(c), max(c)))
     X = np.array([[r[0]] * (ny + 1) for r in rows]); k = np.array([(1 - math.cos(math.pi * j / ny)) / 2 for j in range(ny + 1)]); Y = np.array([r[1] + (r[2] - r[1]) * k for r in rows])
-    s = (X - NECKAT[0]) / SCALE; W_ = np.maximum(.5, width(np.clip(s, width.x[0], width.x[-1]))) * SCALE; e = np.clip(1 - np.abs(2 * k - 1) ** power, 0, 1) ** .5; Z = W_ * e; Z = np.minimum(Z, (Y.max(1, keepdims=True) - Y.min(1, keepdims=True)) * .95 * e + .2)
-    P_ = np.dstack([X, Y, Z]); du, dv = np.gradient(P_, axis=0), np.gradient(P_, axis=1); N = np.cross(dv, du); N *= np.where((N[..., 2:] < 0), -1, 1); N[:, 0], N[:, -1] = (0, -1, .15), (0, 1, .15)
+    s = (X - NECKAT[0]) / SCALE; W_ = np.maximum(.5, width(np.clip(s, width.x[0], width.x[-1]))) * SCALE; e = np.clip(1 - np.abs(2 * k - 1) ** power, 0, 1) ** .5; Z = W_ * e * (1 if carve is None else carve(s, k[None, :])); Z = np.minimum(Z, (Y.max(1, keepdims=True) - Y.min(1, keepdims=True)) * .95 * e + .2); Z[0], Z[-1] = Z[0] * .3, Z[-1] * .05
+    P_ = np.dstack([X, Y, Z]); du, dv = np.gradient(P_, axis=0), np.gradient(P_, axis=1); N = np.cross(dv, du); N *= np.where((N[..., 2:] < 0), -1, 1)
+    for j, o, y in ((0, 1, -1), (ny, ny - 1, 1)):      # 左右の合わせ目: 面の向きを、となりの列からもらう（継ぎ目に、すじを出さない）
+        for i in range(nx + 1): a = N[i, o, :2] + (0, y * 1e-3); N[i, j] = (*(unit(a) if a[1] * y > -.2 * abs(a[0]) else (0, y)), .12)
     for sd in (1, -1):
         ids = [[m.put((*P_[i, j, :2], sd * P_[i, j, 2]), (*unit(N[i, j])[:2], sd * unit(N[i, j])[2]), 4 if flesh and j >= ny - 1 else 3, uv(np.array((P_[i, j, 0], Y[i].mean() + (P_[i, j, 1] - Y[i].mean()) * (.90 if j in (0, ny) else .97)))), .55 + .45 * k[j], 0, f0 + (f1 - f0) * i / nx, *bone, .5) for j in range(ny + 1)] for i in range(nx + 1)]
         for i in range(nx):
@@ -179,7 +187,7 @@ def even(line, n):
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]; t = np.linspace(0, d[-1], n); return np.c_[np.interp(t, d, line[:, 0]), np.interp(t, d, line[:, 1])]
 
 
-def blade(m, A, B, thick, z0, splay, uv, bone, n, f):
+def blade(m, A, B, thick, z0, splay, uv, bone, n, f, kind=2):
     """平たい角: 前の線 A と後ろの線 B のあいだ。まん中に、折れ目が通る。根もとを z0 に置いて、外へ splay 度開く"""
     A, B = even(A, n), even(B, n); root = (A[0] + B[0]) / 2; c, s = math.cos(math.radians(splay)), math.sin(math.radians(splay))
     for sd in (1, -1):
@@ -190,7 +198,7 @@ def blade(m, A, B, thick, z0, splay, uv, bone, n, f):
                 last = None
                 for i in range(n):
                     e = (A, B)[half][i]; mid = A[i] * .42 + B[i] * .58; th = thick * np.linalg.norm(A[i] - B[i]) * .5 + .15; p, q = at(e, 0), at(mid, face * th); j = min(n - 2, i); t = (A[j + 1] + B[j + 1] - A[j] - B[j]); g = np.cross(q - p, (*unit(t), 0)); g = unit(g if g[2] * sd * face > 0 else -g); a = min(1, .45 + i / n)
-                    row = [m.put(p, g, 3, uv(e), a, 1, f, *bone, .5), m.put(q, g, 3, uv(mid), a, .15, f, *bone, .5)]
+                    row = [m.put(p, g, kind, uv(e), a, 1, f, *bone, .5), m.put(q, g, kind, uv(mid), a, .15, f, *bone, .5)]
                     if last: m.tri(last[0], row[0], row[1], last[0], row[1], last[1])
                     last = row
 
@@ -199,11 +207,11 @@ def head(m, box, cells):
     top, jaw = box['head'], box['jaw']; H_, J_ = (HEAD, HEAD, 1), (JAWB, JAWB, 1)
     def uvh(l): return top(source(l)[..., :])
     def uvj(l): return jaw(unshut(source(l)))
-    lump(m, local(poly(SKULL)), WIDE, uvh, H_, 22, 8, 2.6, .66, .92); lump(m, local(shut(poly(JAW))), JWIDE, uvj, J_, 12, 5, 2.4, .70, .92, True)
+    lump(m, local(poly(SKULL)), WIDE, uvh, H_, 28, 14, 2.6, .66, .92, carve=relief); lump(m, local(shut(poly(JAW))), JWIDE, uvj, J_, 12, 5, 2.4, .70, .92, True)
     for _, a, b, splay, thick, z in HORN:
         A, B = local(poly(a)), local(poly(b)); x = ((A[0] + B[0]) / 2 - NECKAT)[0] / SCALE; blade(m, A, B, thick, float(WIDE(np.clip(x, -90, 190))) * SCALE * z, splay, uvh, H_, 9 if len(poly(a)) > 7 else 6, .72)
     for a, b in SPUR:
-        A, B = local(shut(poly(a))), local(shut(poly(b))); x = ((A[0] + B[0]) / 2 - NECKAT)[0] / SCALE; blade(m, A, B, .4, float(JWIDE(np.clip(x, -14, 146))) * SCALE * .8, 34, uvj, J_, 4, .76)
+        A, B = local(shut(poly(a))), local(shut(poly(b))); x = ((A[0] + B[0]) / 2 - NECKAT)[0] / SCALE; blade(m, A, B, .4, float(JWIDE(np.clip(x, -14, 146))) * SCALE * .8, 34, uvj, J_, 4, .76, 3)
     for k, (x0, y0, x1, y1) in enumerate(NOSE):      # 鼻すじのとげ。まん中に 1 列と、その両わきに小さく
         p, q = local((x0, y0)), local((x1, y1)); L = np.linalg.norm(q - p); d = unit((*(q - p), 0))
         spike(m, (*p, 0), d, (-.10, 0, 0), 4.2, 2.6, L * 1.08, (1, 0, 0), H_, cells['horn'], .8, 2, 6)
@@ -212,10 +220,10 @@ def head(m, box, cells):
     for T, w, bone, close in ((FANG_U, WIDE, H_, lambda p: p), (FANG_L, JWIDE, J_, shut)):
         for x0, y0, x1, y1, r in T:
             p, q = local(close(np.array((x0, y0), float))), local(close(np.array((x1, y1), float))); L = np.linalg.norm(q - p); z = max(1.2, float(w(np.clip((p[0] - NECKAT[0]) / SCALE, w.x[0], w.x[-1]))) * SCALE * .80)
-            for sd in (-1, 1): spike(m, (*p, sd * z), (*unit(q - p), sd * .10), (0, 0, 0), r * SCALE * .62, r * SCALE * .5, L * 1.05, (1, 0, 0), bone, cells['tooth'], .9, 1, 5, ao=(.8, 1))
+            for sd in (-1, 1): spike(m, (*p, sd * z), (*unit(q - p), sd * .10), (0, 0, 0), r * SCALE * .90, r * SCALE * .66, L * 1.05, (1, 0, 0), bone, cells['tooth'], .9, 1, 5, ao=(.8, 1))
     e = local(EYE_PIC[:2]); w = float(WIDE((e[0] - NECKAT[0]) / SCALE)) * SCALE; r = EYE_PIC[2] * SCALE * .5      # 目
     for sd in (-1, 1):
-        ids = [m.put((e[0] + a * r, e[1] + b * r, sd * (w * .985 + .9 - b * 1.2)), (0, .1, sd), 5, box['eye'](a, b), 1, 0, .85, *H_, .5) for a, b in ((-1, -1), (1, -1), (-1, 1), (1, 1))]; m.g += [ids[0], ids[1], ids[2], ids[1], ids[3], ids[2]]
+        ids = [m.put((e[0] + a * r, e[1] + b * r, sd * (w * (.985 - .20) + 1.5 - b * .4)), (0, .1, sd), 5, box['eye'](a, b), 1, 0, .85, *H_, .5) for a, b in ((-1, -1), (1, -1), (-1, 1), (1, 1))]; m.g += [ids[0], ids[1], ids[2], ids[1], ids[3], ids[2]]
     # 口の奥: 上あごと下あごをつなぐ、ほおの膜（口を開くと、のびる）、舌、のど
     g0, g1, gw, gh = cells['gul'][0], cells['gul'][1], cells['gul'][2] - cells['gul'][0], cells['gul'][3] - cells['gul'][1]
     hi, lo = local(poly('1272,262 1264,266 1250,260 1236,256 1222,257 1208,261')), local(shut(poly('1274,284 1262,292 1258,304 1255,316 1251,328 1246,341')))
@@ -233,6 +241,9 @@ def head(m, box, cells):
     spike(m, (62, -39, 0), (1, .02, 0), (0, .16, 0), 7.4, 2.8, 64, (0, 0, 1), (JAWB, JAWB, 1), cells['gul'], .95, 5, 8, 4, ao=(.6, 1), tipk=.6)      # 舌
     for y, x, L, W, dy, bn in ((-27, 64, 28, 9, .10, H_), (-36, 68, 32, 9.5, -.16, J_), (-45, 67, 26, 8, -.34, J_)):      # あごの関節をかくす、ほおの板
         for sd in (-1, 1): leaf(m, (x, y, sd * 19.5), (-1, dy, sd * .16), (0, 1, 0), (0, -.10, sd), L, W, 3.5, cells['scale'][int(m.r.integers(len(cells['scale'])))], bn, .70, 1, 2.4)
+    # ほおのうしろの板: 絵をはった顔の、うしろのふち（まっすぐな切れ目）をかくす
+    for x, y, L, W in ((44, 5, 25, 10), (47, -7, 27, 10.5), (52, -18, 25, 9.5)):
+        for sd in (-1, 1): z = float(WIDE(np.clip((x - NECKAT[0]) / SCALE, -90, 190))) * SCALE; leaf(m, (x, y, sd * (z * .97)), (-1, .10, sd * .10), (0, 1, 0), (.10, .05, sd), L, W, 4.2, cells['scale'][int(m.r.integers(len(cells['scale'])))], H_, .74, 1, 2.2)
     # 頭のうしろを囲む、大きな板（首とのつなぎ目を、かくす）
     for row, (x, r, L, W, up) in enumerate(((34, 25, 40, 15, 9), (16, 24.5, 44, 15, 11))):
         for a in ((18, 52, 86, 120, 152) if row else (0, 36, 70, 104, 138, 170)):
@@ -253,9 +264,9 @@ def core(box, cells):
         x -= L * .48; row += 1
     x, row = 176., 0
     while x > -182:      # のどと腹: 場面絵のとおり、幅の広いうろこを、互いちがいに重ねる。すきまから、胸の光がもれる（乱数 .05 より下 = すきまが光る印）
-        L = 31 if x > 40 else 36
+        L = 31 if x > 40 else 36; q = .34 if x > -40 else .10      # q = 根もとを、上のうろこの下へ、よけいに差しこむ分（首がそり返っても、すきまがあかない）
         for a in ((0, 41) if row % 2 else (20.5, 61)):
-            for sd in ((1, -1) if a else (1,)): plate(m, t, x + m.r.normal(0, 1.2), D(180 + sd * a + m.r.normal(0, 1.2)), L * m.r.uniform(.94, 1.10), D(21), 3.8, -1, cells['belly'][int(m.r.integers(len(cells['belly'])))], flow, 1 if a < 50 else .85, 1.1, .68, float(m.r.uniform(.004, .046)) if a < 50 else None)
+            for sd in ((1, -1) if a else (1,)): plate(m, t, x + L * q + m.r.normal(0, 1.2), D(180 + sd * a + m.r.normal(0, 1.2)), L * (1 + q) * m.r.uniform(.95, 1.08), D(21), 3.8 + 4 * q, -1, cells['belly'][int(m.r.integers(len(cells['belly'])))], flow, 1 if a < 50 else .85, 1.1 - q, .68, float(m.r.uniform(.004, .046)) if a < 50 else None)
         x -= L * .47; row += 1
     # 背びれ: 首では後ろへ流れる長いとげ、胴と尾では、三角のひれ
     for x in np.arange(156, 12, -17.): k = (156 - x) / 150; p, _ = t.on(x, 0, -2); spike(m, p, (-.78, .62, 0), (-.16, -.06, 0), 7.5, 3.2, 40 - 8 * abs(k - .45), (1, 0, 0), t.bone(x), cells['horn'], flow(x), 3, 6)
@@ -430,8 +441,8 @@ def atlas():
     for q in BELLY_PIC: cells['belly'].append(put(x, y, warp(im, up(q), 70, 104), np.maximum(warp(hot, up(q), 70, 104), .16))); x += 74
     cells['gul'] = put(828, 250, warp(im, up([(1212, 262), (1272, 250), (1284, 296), (1238, 330)]), 96, 96))      # のどの奥
     def bone_white(a): l = a.astype(float) @ (.35, .5, .15); return np.dstack([l * 1.02, l * .93, l * 1.06])      # 角と爪: 火花の色を取りのぞいて、うす紫の白に
-    cells['claw'] = put(964, 4, bone_white(cv2.medianBlur(strip(im, [(*up(p[:2]), p[2]) for p in CLAW_PIC], 56, 250), 5))); cells['horn'] = put(964, 260, bone_white(strip(im, [(*up(p[:2]), p[2]) for p in HORN_PIC], 44, 130)))
-    t = strip(im, [(*up(p[:2]), p[2]) for p in CLAW_PIC], 20, 60); t = bone_white(t); t = 90 + t * .62; cells['tooth'] = put(828, 180, t * np.linspace(.72, 1.05, 60)[:, None, None])
+    cells['claw'] = put(964, 4, 28 + bone_white(cv2.medianBlur(strip(im, [(*up(p[:2]), p[2]) for p in CLAW_PIC], 56, 250), 5)) * 1.22); cells['horn'] = put(964, 260, bone_white(strip(im, [(*up(p[:2]), p[2]) for p in HORN_PIC], 44, 130)))
+    t = strip(im, [(*up(p[:2]), p[2]) for p in CLAW_PIC], 20, 60); t = bone_white(t); t = (118 + t * .56) * (1.05, .94, 1.0); cells['tooth'] = put(828, 180, t * np.linspace(.72, 1.05, 60)[:, None, None])
     w = warp(im, up(WEB_PIC), 176, 300).astype(float); l = w @ (.4, .3, .3); l = l / (cv2.GaussianBlur(l, (0, 0), 26) + 1); web = put(474, 4, np.dstack([l * 128] * 3))      # 膜: 筆のすじだけを残す（色は、月の光が透けて決まる）
     return Image.fromarray(out, 'RGBA'), box, cells, web
 
