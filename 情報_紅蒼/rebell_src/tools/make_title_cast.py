@@ -55,7 +55,9 @@ def used():
     s = open(PLAY, encoding='utf-8').read(); who, use = {}, {}; later = re.findall(r"'(\w+)'", re.search(r'var LATER = \[(.*?)\];', s).group(1))      # LATER = まだ出さない人
     for k, body in re.findall(r"(\w+): \{ (c: '#[^}]*)\}", s):
         who[k] = {m: numbers(v) for m, v in re.findall(r"\b([iwr]): '([\d,\-]+)'", body)}
-    for k, prog in re.findall(r"\['(\w+)', [\d.]+, -?[\d.]+, [\d.]+, '([^']+)'", s):
+    show = s[s.index('var SHOW = ['):s.index('function parse(')]; rows = re.findall(r"\['(\w+)', [\d.]+, -?[\d.]+, (?:[\d.]+|OFF), '([^']+)'", show); n = len(re.findall(r"\['\w+',", show))      # OFF = 右の外から出てくる人
+    if len(rows) != n: raise SystemExit('筋書きの %d 行のうち、%d 行しか読めない。行の書き方を変えたら、ここも合わせる（読めない人のコマが、だまって抜ける）' % (n, len(rows)))
+    for k, prog in rows:
         if k in later: continue
         u = use.setdefault(k, set())
         for w in prog.split():

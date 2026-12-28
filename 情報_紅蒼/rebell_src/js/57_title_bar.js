@@ -78,5 +78,5 @@
   }
   function move(d) { var v = rows(), i = v.indexOf(cur); if (!v.length) return false; choose(v[(i + d + v.length) % v.length]); R.snd('select'); return true; }
   function go(first) { var v = rows(), o = first || v.indexOf(cur) < 0 ? v[0] : cur; if (!o) return false; press(o); return true; }
-  R.Bar = { add: add, tick: tick, move: move, go: go, now: function () { return cur && cur.id; }, low: function () { return low; } };      // low = メニューの下のはし（1920x1080 の座標。絵の外に出しているときは 0）
+  R.Bar = { add: add, tick: tick, move: move, go: go, now: function () { return cur && cur.id; }, low: function () { return low; }, wide: function () { return two && !under; } };      // low = メニューの下のはし（1920x1080 の座標。絵の外に出しているときは 0）、wide = 横に広がって、城壁の上の半分までかかっているか
 })();

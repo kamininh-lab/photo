@@ -138,7 +138,7 @@
     a = full ? clamp((c - MENU + 6) / 22, 0, 1) : 1;
     if (a > 0) {
       g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 396, 1000, 22, '#d8d0ff', 'left', R.UI.font, INK, 5); g.globalAlpha = 1;      // 右下のすみに置くと、城壁の上の人にかくれる
-      if (P && R.Bar.low() < 860) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); P.draw(g, lead - P.MOON, R.Bar.low() > 800); g.restore(); }      // メニューが城壁の近くまで届く、背の低い画面では小さめに。城壁まで届くなら、出さない
+      if (P && R.Bar.low() < 860) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); P.draw(g, lead - P.MOON, 1 - 0.25 * ((R.Bar.low() > 800) + R.Bar.wide())); g.restore(); }      // メニューが城壁の近くまで届くとき（背の低い画面）と、横に広がるとき（横に持ったスマホ）は、そのぶん小さめに。城壁まで届くなら、出さない
       g.globalAlpha = a; strip(g); g.globalAlpha = 1;
     }
     g.restore();
