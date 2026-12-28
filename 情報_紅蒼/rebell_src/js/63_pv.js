@@ -80,7 +80,7 @@
   }
   // 題のボタン（57_title_bar.js の列に並ぶ）
   R.onTitle = function () { return !on && !(R.Net && R.Net.role === 'guest') && G.state === 'title' && !(R.Title && R.Title.busy()) && !(G.titleFade > 8) && !(R.Save && R.Save.isOpen()); };
-  R.Bar.add({ id: 'pvBtn', order: 30, label: ['PV を見る', 'PV'], show: function () { return R.onTitle(); }, click: function () { open(); } });
+  R.Bar.add({ id: 'pvBtn', order: 30, label: ['PV を見る', 'PV を見る'], show: function () { return R.onTitle(); }, click: function () { open(); } });
   var started = false;
   function start() { if (started || !document.body) return; started = true; build(); }
   window.addEventListener('DOMContentLoaded', start);

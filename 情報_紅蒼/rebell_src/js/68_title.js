@@ -5,18 +5,19 @@
 //     暗やみと火の粉 → 1 拍目に紅の目もと、つづけて蒼の目もと → 2 拍目に二つの刃が交わって光り、一枚絵が引いて現れる → 3 拍目から題字を 1 字ずつ打ち出す
 //     → 2 小節目の頭で軌跡が走り、紅・蒼・交・錯 → 「交わる運命、ぶつかる色。」→ メニュー。何か押せば、終わりまで進む。
 //   ほかの画面から戻ってきたときは、題字も一枚絵も、はじめからそろっている。
-//   前の題から残した物（ユーザーの要望）: 逆向きに回る二つの月、紅い月の前の龍の影、青い月の少女の影、走って技を出すドット絵の二人、点いたり消えたりする窓、10 秒ごとに強まるネオン、操作の一覧。
+//   前の題から残した物（ユーザーの要望）: 逆向きに回る二つの月、紅い月の前の龍の影、青い月の少女の影、城壁の上で動くドット絵、点いたり消えたりする窓、10 秒ごとに強まるネオン、操作の一覧。
+//   2026-12-28 の要望で、月の影（67_title_dragon.js・67_title_lady.js）と、ドット絵（全員が出る劇になった。67_title_play.js）を作りなおした。この三つは、同じ時計 lead で動く。
 //   R.Title.open()  … つぎに題へ来たとき、登場の演出を頭から見せる（90_main.js の、起動のロゴの終わり）
 //   R.Title.tick()  … 題の 1 コマ。返すのは、登場の途中か（そのあいだは、ほかの操作を受けつけない）
 //   R.Title.busy()  … 登場の途中か（63_pv.js の R.onTitle。メニューを出さない）
 //   R.Title.frame() … どの画面でも、1 コマごと。一枚絵を GPU へ送る・手ばなす
 (function () {
   'use strict';
-  var R = window.REBELL, G = R.game, I = R.input, A = window.REBELL_TITLE, PI = Math.PI, clamp = R.clamp;
+  var R = window.REBELL, G = R.game, I = R.input, A = window.REBELL_TITLE, clamp = R.clamp;
   var MIN = '"REBELL Mincho","Yu Mincho","Hiragino Mincho ProN",Georgia,serif', INK = '#0a0420';
   var BEAT = 37.5, RED = 37, BLUE = 56, MEET = 75, LOGO = 112, TAG = 206, MENU = 225, DONE = 262;      // 登場の時刻（コマ）
   var LX = 1002, LY = 34, LW = 896, CX = LX + LW / 2, RING = [512, 677];      // 題字の場所と幅、魔法陣のまん中（刃が交わる所）
-  var c = DONE, full = false, want = false, n = 0, hold = 0, away = 0, calm = false;
+  var c = DONE, full = false, want = false, n = 0, hold = 0, away = 0, calm = false, lead = 8, P = R.Play;      // lead = 月の影と、城壁の劇の時計（拍）
   try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }      // 端末が「動きを少なく」なら、引きと光を弱め、奥行きのずれを止める（登場の流れと、ただよう動きは同じ）
   var cut = {}; if (A && A.cutK) ['cutK', 'cutA'].forEach(function (k) { var im = new Image(); im.onload = function () { cut[k] = im; if (im.decode) im.decode().catch(function () { }); }; im.src = A[k][1]; });
   function fhash(q) { q = Math.imul(q ^ 0x2545f491, 0x9e3779b1); q ^= q >>> 15; q = Math.imul(q, 0x85ebca6b); q ^= q >>> 13; return (q >>> 0) / 4294967296; }
@@ -28,11 +29,12 @@
     return q && q.name === 'title' && q.t >= 0 ? { n: q.t * q.bpm / 60, on: true } : { n: n / BEAT, on: false };
   }
   function tick() {
-    var was = c, b;
-    if (!G.stateT) { full = want && !!A; want = false; c = was = full ? 0 : MENU - 1; n = hold = 0; R.bgm('title'); if (full) G.titleFade = 0; }
+    var was = c, b, u, a;
+    if (!G.stateT) { full = want && !!A; want = false; c = was = full ? 0 : MENU - 1; n = hold = 0; lead = full ? 8 : 12; R.bgm('title'); if (full) G.titleFade = 0; }      // 月の龍は、題字が打ち出されるころ（ほかの画面から戻ったときは、すぐ）に、ほえる
     G.stateT++; n++; if (c < DONE) c++;
+    b = beats(); lead += 1 / BEAT; if (b.on) { u = b.n - lead; u -= Math.round(u / 4) * 4; a = full && c < MENU ? 0.06 : 0.006; lead += clamp(u, -a, a); }      // 小節の頭を、曲に少しずつ合わせる。曲が鳴りはじめたときや止まっていたときも、絵は飛ばない
     if (full && c < MENU) {
-      b = beats(); if (b.on && hold === 0) c = clamp(Math.round(b.n * BEAT), c, c + 3);      // 描くのが遅れたら、曲に追いつく
+      if (b.on && hold === 0) c = clamp(Math.round(b.n * BEAT), c, c + 3);      // 描くのが遅れたら、曲に追いつく
       if (c >= MEET && was < MEET && R.Scene && !R.Scene.ready() && hold++ < 120) c = MEET - 1;      // 一枚絵がまだ届いていない（遅い端末）: 二人の目もとのまま、少し待つ
       if (I.any && n > 4) c = MENU;
       [[RED, 'slash_red1'], [BLUE, 'slash_blue1'], [MEET, 'cross'], [LOGO, 'slam_red'], [LOGO + R.Logo.CUT, 'just']].forEach(function (q) { if (c < MENU && was < q[0] && c >= q[0]) R.snd(q[1]); });
@@ -42,8 +44,8 @@
   }
   function frame() {
     if (!R.Scene) return; var s = G.state;
-    if (s === 'title' || s === 'logo') { away = 0; if (s === 'logo' && G.stateT > 4 && G.stateT % 6 === 0) R.Scene.prepare(); }      // 続けて送ると、起動のロゴが引っかかる（ユーザーの PC で測った。2026-12-27）
-    else if (++away === 150) R.Scene.release();
+    if (s === 'title' || s === 'logo') { away = 0; if (s === 'logo' && G.stateT > 4 && G.stateT % 6 === 0) R.Scene.prepare(); if (P && (s === 'title' || G.stateT % 6 === 3)) P.load(); }      // 続けて送ると、起動のロゴが引っかかる（ユーザーの PC で測った。2026-12-27）
+    else if (++away === 150) { R.Scene.release(); if (P) P.free(); }
   }
 
   // ---------------------------------------------------------------- 登場: 二人の目もと
@@ -73,56 +75,6 @@
     g.save(); g.globalCompositeOperation = 'lighter'; g.translate(x, y); g.rotate(an);
     [[t * 2.6, 'rgba(' + col + ',' + (0.35 * a).toFixed(3) + ')'], [t * 1.3, 'rgba(' + col + ',' + (0.75 * a).toFixed(3) + ')'], [t * 0.55, 'rgba(255,255,255,' + a.toFixed(3) + ')']].forEach(function (q) { g.fillStyle = q[1]; g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -q[0], L, 0); g.quadraticCurveTo(0, q[0], -L, 0); g.fill(); });
     g.restore();
-  }
-
-  // ---------------------------------------------------------------- 城壁の上の、ドット絵の二人
-  //   塔のかげから走り出て、ゲームと同じ並びのコマで連続攻撃（ATK.g）→ 遠距離攻撃（ATK.s）→ となりの塔のかげへ走りぬける。二人は交互に出る。
-  //   斬撃の光・紅の鎖鎌・蒼の飛ぶ刃は、この画面用に簡単に描く（当たり判定や音はない）。
-  var TH = { cycle: 440, k: 2.25, x0: 1296, x1: 1852, y: 981, v: 5.6 }, moves = {}, PINK = '#ff4fb0', CYAN = '#37e6ff';      // k = シートの 1 ドット → 画面の何ドットか
-  // 二人が見える所 = 手前の二つの塔のあいだ。城の絵の形をなぞる（左 = 塔の壁と、水晶の灯。右 = 張り出した見張り台）。まっすぐな線で切ると、何も無い所で体が切れて見える
-  var GAP = [[1376, 700], [1376, 914], [1386, 920], [1400, 946], [1397, 965], [1417, 973], [1417, 1021], [1764, 1021], [1764, 967], [1749, 952], [1755, 936], [1747, 911], [1770, 861], [1776, 825], [1776, 700]];
-  function between(g) { g.beginPath(); GAP.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip(); }
-  function seqFrame(seq, tt) { var e = seq[0], i; for (i = 0; i < seq.length; i++) if (seq[i][0] <= tt) e = seq[i]; return [e[1], e[2]]; }
-  function movesOf(who) {      // [{ a: 技, t0: 始まる時刻 }]（走り終わってから）
-    var T = R.ATK[who], L = [], t0 = 0; T.g.forEach(function (a) { L.push({ a: a, t0: t0 }); t0 += a.dur; }); t0 += 10; T.s.forEach(function (a) { L.push({ a: a, t0: t0 }); t0 += a.dur; }); return { list: L, end: t0 + 6 };
-  }
-  function hero(g, who, stop, t) {
-    if (t < 0 || !R.SPR[who]) return;
-    var K = who === 'kurenai', col = K ? PINK : CYAN, k = TH.k, y = TH.y, ph = t % TH.cycle, M = moves[who] || (moves[who] = movesOf(who)), came = (stop - TH.x0) / TH.v, tt = ph - came, x, f, fx = null, i, m;
-    if (tt < 0) x = TH.x0 + ph * TH.v; else if (tt < M.end) x = stop; else x = stop + (tt - M.end) * TH.v;
-    if (x > TH.x1) return;
-    if (tt >= 0 && tt < M.end) {
-      for (i = 0; i < M.list.length; i++) { m = M.list[i]; if (tt >= m.t0 && tt < m.t0 + m.a.dur) fx = { a: m.a, at: tt - m.t0 }; }
-      if (fx) { m = seqFrame(fx.a.seq, fx.at); f = R.frame(who, m[0], m[1]); } else f = R.frame(who, 'stance', R.STAND[who].stance.i);      // 技と技の間の構え
-    } else f = R.frame(who, 'run', Math.floor(ph / (K ? 5 : 4)) % R.SPR[who].run.length);
-    g.save(); between(g);      // 塔の後ろから出て、塔の後ろへ
-    var lg = g.createRadialGradient(x, y, 0, x, y, 80); lg.addColorStop(0, col); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34; g.fillStyle = lg; g.fillRect(x - 80, y - 26, 160, 40); g.restore();
-    if (fx && fx.a.kusari) kusari(g, x, y, k, fx.a, fx.at);      // 鎖は、体の後ろから伸びる
-    g.save(); between(g); g.imageSmoothingEnabled = false; g.shadowColor = col; g.shadowBlur = 14; R.drawFrame(g, f, x, y, k, 1); g.restore();
-    if (fx && !fx.a.shot && !fx.a.kusari) slash(g, x, y, k, fx.a, fx.at, K);
-    if (tt >= 0) M.list.forEach(function (q) { if (q.a.shot && tt >= q.t0 && tt - q.t0 < q.a.dur + 40) shot(g, x, y, k, q.a, tt - q.t0); });      // 飛ぶ刃は、技が終わってからも飛び続ける
-  }
-  function slash(g, x, y, k, a, at, K) {      // 当たるあいだ（h0〜h1）、体の前に三日月形の光の弧
-    if (at < a.h0 - 1 || at > a.h1 + 4) return;
-    var u = clamp((at - a.h0 + 1) / (a.h1 - a.h0 + 5), 0, 1), r = (K ? 34 : 24) * k, up = a.fx ? a.fx[1] < 0 : (at & 1), s0 = up ? 0.9 : -1.3, s1 = up ? -1.3 : 0.9, now = s0 + (s1 - s0) * R.ease(Math.min(1, u * 1.6));
-    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    [[K ? PINK : CYAN, 12, 0.55], ['#ffffff', 4, 0.9]].forEach(function (L) { g.strokeStyle = L[0]; g.lineWidth = L[1] * (1 - u * 0.6); g.globalAlpha = L[2] * (1 - u); g.beginPath(); g.arc(x + (K ? 16 : 12) * k, y - 20 * k, r, Math.min(s0, now), Math.max(s0, now)); g.stroke(); });
-    g.restore();
-  }
-  function kusari(g, x, y, k, a, at) {      // 伸びる（out）→ 止まる（hold）→ 戻る（back）。鎖は小さな輪の連なり、先に鎌
-    var q = a.kusari, u = at - a.h0, len, i; if (u < 0) return;
-    if (u < q.out) len = R.ease(u / q.out); else if (u < q.out + q.hold) len = 1; else if (u < q.out + q.hold + q.back) len = 1 - R.ease((u - q.out - q.hold) / q.back); else return;
-    var L = 150 * len, hx = x + 12 * k, hy = y + q.hy * k;
-    g.save(); for (i = 0; i < Math.floor(L / 11); i++) { g.fillStyle = i % 2 ? '#c8b8d8' : '#8a7aa0'; g.fillRect(hx + i * 11, hy - 2 + Math.sin(i * 0.9 + at) * 1.5, 8, 5); }
-    g.translate(hx + L, hy); g.rotate(at * 0.6);
-    [['#ffe2f0', 6], [PINK, 2.5]].forEach(function (p) { g.strokeStyle = p[0]; g.lineWidth = p[1]; g.beginPath(); g.arc(0, 0, 18, -2.4, 0.6); g.stroke(); });
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.fillStyle = PINK; g.beginPath(); g.arc(0, 0, 24, 0, PI * 2); g.fill(); g.restore();
-  }
-  function shot(g, x, y, k, a, at) {      // 右へ飛ぶ三日月（big = 3 発目の大きな刃）
-    var s = a.shot, age = at - s.at, r = s.big ? 32 : 19, px = x + 16 * k + age * 17, py = y + s.y * k; if (age < 0 || age > 40 || px > 1960) return;
-    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, (40 - age) / 10);
-    [['rgba(55,230,255,.5)', 1, 0.45, 0.8], ['#ffffff', 0.8, 0.3, 0.7]].forEach(function (q) { g.fillStyle = q[0]; g.beginPath(); g.arc(px, py, r * q[1], -PI / 2, PI / 2); g.arc(px - r * q[2], py, r * q[3], PI / 2, -PI / 2, true); g.fill(); });
-    g.fillStyle = 'rgba(55,230,255,.35)'; g.fillRect(px - r - 76, py - 1.5, 76, 3); g.restore();
   }
 
   // ---------------------------------------------------------------- 字
@@ -168,7 +120,7 @@
     }
     e = full ? out((c - MEET) / 66, 3.4) : 1;
     u = c - LOGO; if (full && !calm && u >= 0 && u < 12) { a = 7 * Math.pow(1 - u / 12, 2); sx = Math.sin(u * 2.4) * a; sy = Math.cos(u * 3.1) * a; g.translate(sx, sy); }      // R が打ちこまれた重さ
-    if (!(R.Scene && R.Scene.draw(g, t, { zoom: e, z: calm ? 0.25 : 1, beat: hit * 0.9, star: Math.floor(b.n), still: calm, burn: full ? Math.exp(-(c - MEET) / 11) * (calm ? 0.3 : 1) : 0 }))) plain(g);
+    if (!(R.Scene && R.Scene.draw(g, t, { zoom: e, z: calm ? 0.25 : 1, beat: hit * 0.9, star: Math.floor(b.n), song: lead, still: calm, burn: full ? Math.exp(-(c - MEET) / 11) * (calm ? 0.3 : 1) : 0 }))) plain(g);
     if (full && c < DONE) {
       u = (c - MEET) / 30; blade(g, RING[0], RING[1], -0.62, u, 46, '255,44,84'); blade(g, RING[0], RING[1], 0.50, u - 0.05, 40, '44,150,255');
       if (u < 1 && R.Logo) R.Logo.spark(g, RING[0], RING[1], 160 + 760 * out(u, 2), '255,120,200', Math.pow(1 - u, 2));
@@ -182,13 +134,15 @@
       var bar4 = (b.n % 4) / 4, tw = Math.exp(-bar4 * 5); R.Logo.spark(g, LX + 355 * LW / 638, LY + 150 * LW / 638, 26 + 60 * tw, '255,150,215', 0.28 + 0.5 * tw);      // 交わる所の星は、小節の頭でまたたく
     }
     if (!full || c >= TAG) tagline(g, full && c < DONE ? c - TAG : undefined);
-    // 二人と、下の帯
+    // 城壁の上の劇と、下の帯
     a = full ? clamp((c - MENU + 6) / 22, 0, 1) : 1;
     if (a > 0) {
-      if (R.Bar.low() < 850) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); hero(g, 'kurenai', 1476, n - (full ? MENU + 12 : 20)); hero(g, 'aoi', 1500, n - (full ? MENU + 12 : 20) - TH.cycle / 2); g.restore(); }      // 横に持ったスマホでは、メニューが城壁まで届くので出さない
-      g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 1894, 1006, 22, '#d8d0ff', 'right', R.UI.font, INK, 5); strip(g); g.globalAlpha = 1;
+      g.globalAlpha = a; R.UI.T(g, 'キャラクターデザイン：このみ', 26, 1000, 24, '#ffffff', 'left', R.UI.font, INK, 6); R.UI.T(g, 'ゲームパッドでも遊べます', 396, 1000, 22, '#d8d0ff', 'left', R.UI.font, INK, 5); g.globalAlpha = 1;      // 右下のすみに置くと、城壁の上の人にかくれる
+      if (P && R.Bar.low() < 860) { e = R.Scene ? R.Scene.drift('sky') : [0, 0]; g.save(); g.translate(Math.round(e[0]), Math.round(e[1])); P.draw(g, lead - P.MOON); g.restore(); }      // メニューが城壁まで届くほど背の低い画面では、出さない
+      g.globalAlpha = a; strip(g); g.globalAlpha = 1;
     }
     g.restore();
   };
-  R.Title = { open: function () { want = true; }, tick: tick, frame: frame, busy: function () { return full && c < MENU; }, at: function (v) { if (v !== undefined) { c = v; full = v < DONE; } return c; }, calm: function (v) { if (v !== undefined) calm = v; return calm; } };      // at・calm は確認用
+  R.Title = { open: function () { want = true; }, tick: tick, frame: frame, busy: function () { return full && c < MENU; }, at: function (v) { if (v !== undefined) { c = v; full = v < DONE; } return c; }, calm: function (v) { if (v !== undefined) { calm = v; if (P) P.calm(v); } return calm; }, lead: function (v) { if (v !== undefined) lead = v; return lead; } };      // at・calm・lead は確認用
+  if (P) P.calm(calm);
 })();

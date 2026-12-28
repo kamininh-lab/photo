@@ -670,7 +670,6 @@
     for (i = 0; i < a.length; i++) { p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = 255; p[i * 4 + 3] = clamp((a[i] - 112) * 5 + 128, 0, 255); }
     q.putImageData(d, 0, 0); embHi = c; return c;
   }
-  R.bendWings = bendWings; R.emblemHi = emblemHi; R.EMBLEM_K = EK;      // 題の画面の、紅い月の前の龍の影（67_title_scene.js）でも使う
   // 炎を浴びた「玉龍」の文字が焦げていく。BURN.start で炎が届き、BURN.full で焦げきる。焦げた文字には、くすぶる火の粉と煙が残る
   var BURN = { start: 70, full: 108 }, burnC = null;
   // ぼけた像・にじむ光: 1/q に小さく写し、少しずつずらして重ねることを 2 回くりかえして、なめらかにぼかした小さな絵を返す（広げて描けば、ぼかしの広さは約 1.7 × q）。col = その色に塗る。fine = 4 回にして、もっとなめらかに。
