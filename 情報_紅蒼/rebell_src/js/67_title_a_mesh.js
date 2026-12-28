@@ -1,11 +1,9 @@
-// 月の前の影（龍と少女）を、立体で組み立てる道具（2026-12-28 の要望「青い月・赤い月の影をもっと迫力ある陰にしてほしい」）。
-//   絵を 1 枚はるのではなく、骨の形から、筒・とがった物・布の面を毎コマ作りなおす。向きも、翼の曲がりも、髪の流れも、本当に奥行きのある形で変わる。
-//   使うのは 67_title_dragon.js（龍）と 67_title_lady.js（少女）。描くのは 67_title_scene.js。
+// 月の前の影（龍と少女）を動かすための計算（2026-12-28 の要望「青い月・赤い月の影をもっと迫力ある陰にしてほしい」、2026-12-29 の作りこみ）と、WebGL が使えない端末のための、2D の影絵。
+//   使うのは 67_title_dragon.js（龍）・67_title_lady.js（少女）・67_title_scene.js（描く）。形と絵は 07_title_shadow.js。
 //   場所は、画面の 1920 × 1080 の点を単位にした奥行きのある空間（x = 右、y = 上、z = 手前）。z = 0 で、1 が画面の 1 点になる。
-//   1 頂点 = 場所 3・面の向き 3・種類・u・v・光り。種類: 0 = 肌、1 = 薄い膜（向こうの光が通る）、2 = 角と爪、3 = 光る所、4 = 布、5 = 髪、6 = 龍の胸の魔法陣、7 = 花びら、8 = 三日月の陣、9 = 少女の目、10 = 体をめぐる光の帯
 (function () {
   'use strict';
-  var R = window.REBELL, PI = Math.PI, ST = 10, D = 1500, CX = 600, CY = 250;      // D = カメラまでの遠さ、CX・CY = カメラの正面（画面の上の場所）
+  var R = window.REBELL, PI = Math.PI, D = 1500, CX = 600, CY = 250;      // D = カメラまでの遠さ、CX・CY = カメラの正面（画面の上の場所）
   var V = {
     add: function (a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; },
     mix: function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; },
@@ -24,68 +22,6 @@
   function at(sx, sy, k) { var z = D * (1 - 1 / k); return [(sx - CX) / k, -(sy - CY) / k, z]; }      // 画面の sx・sy に、k 倍の大きさで見える所
   function seen(p) { var k = D / (D - p[2]); return [CX + p[0] * k, CY - p[1] * k, k]; }
 
-  // 切り口の形。w・h = 角度ごとのふくらみ（0 = 上、1 = 下）。v は上から下へ 0〜1（左右で同じ値なので、つぎ目が出ない）
-  function cut(n, w, h) {
-    var c = { n: n, a: [], b: [], na: [], nb: [], v: [] }, i, t, x, y, l;
-    for (i = 0; i < n; i++) { t = i / n * PI * 2; x = Math.sin(t); y = Math.cos(t); l = Math.abs(1 - i / n * 2); l = 1 - l; c.a.push(x * (w ? w(l) : 1)); c.b.push(y * (h ? h(l) : 1)); c.na.push(x); c.nb.push(y); c.v.push(l); }
-    return c;
-  }
-
-  function Shape(max) { this.v = new Float32Array(max * ST); this.max = max; this.n = 0; this.solid = []; this.film = []; this.made = false; this.k = 0; }
-  var S = Shape.prototype;
-  S.begin = function () { this.n = 0; };
-  S.end = function () { if (!this.made) { this.made = true; this.count = this.n; } return this; };
-  S.put = function (x, y, z, nx, ny, nz, k, u, w, e) {
-    var i = this.n * ST, v = this.v; v[i] = x; v[i + 1] = y; v[i + 2] = z; v[i + 3] = nx; v[i + 4] = ny; v[i + 5] = nz; v[i + 6] = k; v[i + 7] = u; v[i + 8] = w; v[i + 9] = e || 0; return this.n++;
-  };
-  S.tri = function (a, b, c, film) { if (!this.made) (film ? this.film : this.solid).push(a, b, c); };
-  // 輪: 中心 c、横の向き s、上の向き u、半径 rs・ru
-  S.ring = function (c, s, u, rs, ru, cutter, k, along, e) {
-    var i0 = this.n, i, a, b, na, nb, l, C = cutter;
-    for (i = 0; i < C.n; i++) {
-      a = C.a[i] * rs; b = C.b[i] * ru; na = C.na[i] * ru; nb = C.nb[i] * rs; l = 1 / (Math.sqrt(na * na + nb * nb) || 1); na *= l; nb *= l;
-      this.put(c[0] + s[0] * a + u[0] * b, c[1] + s[1] * a + u[1] * b, c[2] + s[2] * a + u[2] * b, s[0] * na + u[0] * nb, s[1] * na + u[1] * nb, s[2] * na + u[2] * nb, k, along || 0, C.v[i], e);
-    }
-    return i0;
-  };
-  S.skin = function (i, j, n) { if (this.made) return; for (var a = 0, b; a < n; a++) { b = (a + 1) % n; this.solid.push(i + a, j + a, j + b, i + a, j + b, i + b); } };
-  S.tip = function (i, n, p, d, k, along, e) { var t = this.put(p[0], p[1], p[2], d[0], d[1], d[2], k, along || 0, 0.5, e), a; if (!this.made) for (a = 0; a < n; a++) this.solid.push(i + a, t, i + (a + 1) % n); return t; };
-  // 筒: 点の列 P と、太さの列 r（数か [横, 上]）。up = 上の向き（だいたいでよい）
-  S.tube = function (P, r, up, cutter, k, tipLen) {
-    var i, d, u = up, s, was = -1, now, q, n = cutter.n;
-    for (i = 0; i < P.length; i++) {
-      d = V.unit(V.add(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)], -1)); u = V.square(u, d); s = V.cross(d, u); q = r[i]; now = this.ring(P[i], s, u, q.length ? q[0] : q, q.length ? q[1] : q, cutter, k, i);
-      if (was >= 0) this.skin(was, now, n); was = now;
-    }
-    if (tipLen !== undefined) this.tip(was, n, V.add(P[P.length - 1], d, tipLen), d, k, i);
-  };
-  // とがった物: 根もと p、向き d、反りの向き c（長さに対する割合）、太さ r、長さ L、節の数
-  var SPIKE = cut(4), HORN = cut(5);
-  S.horn = function (p, d, c, r, L, seg, k, flat) {
-    var i, t, q, a, was = -1, now, u, s, C = seg > 1 ? HORN : SPIKE; d = V.unit(d); u = Math.abs(d[1]) < 0.9 ? V.square([0, 1, 0], d) : V.square([1, 0, 0], d); if (flat) u = V.square(flat, d); s = V.cross(d, u);
-    for (i = 0; i < seg; i++) { t = i / seg; q = V.add(V.add(p, d, L * t), c, L * t * t); a = r * (1 - t * 0.92); now = this.ring(q, s, u, flat ? a * 0.42 : a, a, C, k, t); if (was >= 0) this.skin(was, now, C.n); was = now; }
-    return this.tip(was, C.n, V.add(V.add(p, d, L), c, L), d, k, 1);
-  };
-  // 面（膜・布）: 横 nu + 1、縦 nv + 1 の格子を、G（x・y・z の並び）から。向きは、となりの点との差で出す
-  S.sheet = function (G, nu, nv, k, film, e) {
-    var w = nu + 1, i, j, a, b, c, d, ux, uy, uz, vx, vy, vz, nx, ny, nz, l, i0 = this.n, o;
-    for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
-      o = (j * w + i) * 3; a = (j * w + (i ? i - 1 : 0)) * 3; b = (j * w + (i < nu ? i + 1 : nu)) * 3; c = ((j ? j - 1 : 0) * w + i) * 3; d = ((j < nv ? j + 1 : nv) * w + i) * 3;
-      ux = G[b] - G[a]; uy = G[b + 1] - G[a + 1]; uz = G[b + 2] - G[a + 2]; vx = G[d] - G[c]; vy = G[d + 1] - G[c + 1]; vz = G[d + 2] - G[c + 2];
-      nx = uy * vz - uz * vy; ny = uz * vx - ux * vz; nz = ux * vy - uy * vx; l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-      this.put(G[o], G[o + 1], G[o + 2], nx * l, ny * l, nz * l, k, i / nu, j / nv, e);
-    }
-    if (!this.made) for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { a = i0 + j * w + i; this.tri(a, a + 1, a + w, film); this.tri(a + 1, a + w + 1, a + w, film); }
-    return i0;
-  };
-
-  // 2D の画面へ、影だけを塗る（WebGL が使えない端末）。向きをそろえた三角を 1 つの道にまとめるので、つぎ目が出ない。film = 光る所・膜・髪のうち、翼の膜と髪だけを塗る
-  S.trace = function (g, ix, film) {
-    var v = this.v, n = this.n, X = this.X || (this.X = new Float32Array(this.max)), Y = this.Y || (this.Y = new Float32Array(this.max)), i, k, a, b, c, t; for (i = 0; i < n; i++) { k = D - v[i * ST + 2]; k = k > 60 ? D / k : NaN; X[i] = CX + v[i * ST] * k; Y[i] = CY - v[i * ST + 1] * k; }
-    g.beginPath(); for (i = 0; i < ix.length; i += 3) { a = ix[i]; b = ix[i + 1]; c = ix[i + 2]; if (film && v[a * ST + 6] !== 1 && v[a * ST + 6] !== 5) continue; k = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]); if (!(k > 0.2 || k < -0.2)) continue; if (k < 0) { t = b; b = c; c = t; } g.moveTo(X[a], Y[a]); g.lineTo(X[b], Y[b]); g.lineTo(X[c], Y[c]); }
-    g.fill();
-  };
-
   // 動きの表: rows = [[拍, 値…], …]。ひとまわり len 拍で、なめらかにつながる。span = ひとまわりで進む量（向きが 1 回転するときなど）
   function track(len, rows, span) {
     var n = rows.length, m = rows[0].length - 1, o = new Float64Array(m);
@@ -102,5 +38,43 @@
       return r;
     };
   }
-  R.Mesh = { V: V, basis: basis, at: at, seen: seen, cut: cut, Shape: Shape, track: track, STRIDE: ST, D: D, CX: CX, CY: CY };
+  // ---------------------------------------------------------------- 2D の影絵（WebGL が使えないとき・遅いとき）。骨の動きは、立体のときと同じ物を使う
+  // 龍: 首から尾は太さの変わる線、頭と角は輪郭、翼は指の先を結んだ膜。o = R.MoonDragon.frame の返し、A = REBELL_SHADOW.dragon
+  function dragon(g, o, A) {
+    var J = o.J, X = A.spine, B = A.body, n = X.length, i, p = [], r = [], dark = '#0b0415';
+    function dot(M, k, x, y, z) { var c = k * 12; return seen([M[c] * x + M[c + 1] * y + M[c + 2] * z + M[c + 3], M[c + 4] * x + M[c + 5] * y + M[c + 6] * z + M[c + 7], Math.min(1440, M[c + 8] * x + M[c + 9] * y + M[c + 10] * z + M[c + 11])]); }
+    function size(x) { for (var i = 1, a, b, t; i < B.length - 1 && B[i][0] > x; i++); a = B[i - 1]; b = B[i]; t = Math.max(0, Math.min(1, (a[0] - x) / (a[0] - b[0]))); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    function poly(L) { L.forEach(function (a, i) { if (i) g.lineTo(a[0], a[1]); else g.moveTo(a[0], a[1]); }); g.closePath(); }
+    function limb(L, w) { for (var i = 1; i < L.length; i++) { g.lineWidth = Math.max(0.8, (w[i - 1] + w[i]) / 2 * L[i][2]); g.beginPath(); g.moveTo(L[i - 1][0], L[i - 1][1]); g.lineTo(L[i][0], L[i][1]); g.stroke(); } }
+    g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = dark;
+    [o.far, 1 - o.far].forEach(function (k) {      // 翼: 膜を先に、骨を上に
+      var S = o.S[k], arm = [dot(S, 8, 0, 0, 0), dot(S, 8, A.arm[0], 0, 0), dot(S, 9, A.arm[1], 0, 0)], F = A.finger.map(function (L, i) { return [0, A.knot[0], A.knot[1], 1].map(function (t, j) { return dot(S, 11 + i * 3 + Math.min(j, 2), t * L, 0, 0); }); }), q = dot(J, X.indexOf(-172), -172, 12, k ? -20 : 20);
+      g.beginPath(); arm.concat(F[0]).forEach(function (a, i) { if (i) g.lineTo(a[0], a[1]); else g.moveTo(a[0], a[1]); });
+      for (i = 1; i < 4; i++) g.quadraticCurveTo((F[i - 1][2][0] + F[i][2][0]) / 2, (F[i - 1][2][1] + F[i][2][1]) / 2, F[i][3][0], F[i][3][1]); g.quadraticCurveTo((F[3][1][0] + q[0]) / 2, (F[3][1][1] + q[1]) / 2, q[0], q[1]); g.closePath(); g.fillStyle = 'rgba(92,8,32,.86)'; g.fill(); g.fillStyle = dark;
+      limb(arm, [22, 13, 10]); F.forEach(function (L) { limb(L, [8, 5, 3, 1]); });
+    });
+    for (i = 0; i < n; i++) { p.push(dot(J, i, X[i], 0, 0)); r.push(size(X[i])); }
+    for (i = 1; i < n; i++) limb([p[i - 1], p[i]], [r[i - 1][0] + r[i - 1][1], r[i][0] + r[i][1]]);
+    g.beginPath(); for (i = 1; i < n - 1; i++) poly([dot(J, i, X[i] + 10, r[i][1] * 0.85, 0), dot(J, i, X[i] - 24, r[i][1] * 1.25 + 9, 0), dot(J, i, X[i] - 13, r[i][1] * 0.85, 0)]); g.fill();      // 背のとげ
+    [-13, 0, 13].forEach(function (z) { [[A.line.skull, n], [A.line.jaw, n + 1]].concat(z ? A.line.horn.map(function (h) { return [h, n]; }) : []).forEach(function (q) { g.beginPath(); poly(q[0].map(function (a) { return dot(J, q[1], a[0], a[1], z); })); g.fill(); }); });
+    o.S.forEach(function (S) {      // 足と爪
+      [[0, A.fore, [32, 24, 15, 11]], [4, A.hind, [44, 30, 16, 12]]].forEach(function (q) {
+        var a = q[1], k = q[0], e; limb([dot(S, k, 0, 0, 0), dot(S, k + 1, a[1], 0, 0), dot(S, k + 2, a[2], 0, 0), e = dot(S, k + 3, a[3], 0, 0)], q[2]); [-11, 0, 11].forEach(function (z) { limb([e, dot(S, k + 3, a[3] + 20, 2, z), dot(S, k + 3, a[3] + 36, -10, z * 1.2)], [9, 6, 1]); });
+      });
+    });
+  }
+  // 少女: 絵のとおりの姿を、1 度だけ焼く。[絵, 画面の左, 画面の上]。S = ほどいた形（v・i）、K = 絵の 1 画素が画面の何画素か、at = その場所（67_title_lady.js の AT）
+  function lady(S, pic, at) {
+    var v = S.v, ix = S.i, N = 16, K = at[2], ox = 150, oy = 150, c = R.mk(480, 500), e = R.mk(480, 500), g = c.getContext('2d'), n = ix.length, i, j, a, b, d, t;
+    function x(a) { return (v[a * N] / 16 - ox) * K; } function y(a) { return (v[a * N + 1] / 16 - oy) * K; }
+    g.beginPath(); for (i = 0; i < n; i += 3) { a = ix[i]; b = ix[i + 1]; d = ix[i + 2]; if (v[a * N + 3] !== 1 || v[a * N + 11] < 16000) continue; if ((x(b) - x(a)) * (y(d) - y(a)) - (x(d) - x(a)) * (y(b) - y(a)) < 0) { t = b; b = d; d = t; } g.moveTo(x(a), y(a)); g.lineTo(x(b), y(b)); g.lineTo(x(d), y(d)); } g.fillStyle = '#0a0d2a'; g.fill();
+    for (i = 0; i < n; i += 6) { a = ix[i]; b = ix[i + 4]; if (v[a * N + 3] !== 0) continue; j = [v[a * N + 4], v[a * N + 5], v[b * N + 4], v[b * N + 5]].map(function (k, i) { return k / 32767 * (i % 2 ? pic.height : pic.width); }); g.drawImage(pic, j[0], j[1], j[2] - j[0], j[3] - j[1], x(a), y(a), x(b) - x(a) + 0.5, y(b) - y(a) + 0.5); }
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(6,9,36,.80)'; g.fillRect(0, 0, 480, 500); g = e.getContext('2d'); g.shadowColor = 'rgba(120,190,255,.9)'; g.shadowBlur = 5; g.drawImage(c, 0, 0); return [e, at[0] + (ox - 690) * K, at[1] + (oy - 265) * K];
+  }
+  // 三日月の陣: 3 色に分けてしまってある輪の絵を、1 枚の青白い光にする
+  function seal(q, pic) {
+    var n = 256, c = R.mk(n, n), g = c.getContext('2d'), d, a, i, l; g.drawImage(pic, (q[0] - q[2]) * pic.width, (q[1] - q[3]) * pic.height, q[2] * 2 * pic.width, q[3] * 2 * pic.height, 0, 0, n, n); d = g.getImageData(0, 0, n, n); a = d.data;
+    for (i = 0; i < a.length; i += 4) { l = Math.min(1, (a[i] + a[i + 1] + a[i + 2]) / 255); a[i] = 90 + 150 * l; a[i + 1] = 160 + 90 * l; a[i + 2] = 255; a[i + 3] = 255 * l; } g.putImageData(d, 0, 0); return c;
+  }
+  R.Mesh = { V: V, basis: basis, at: at, seen: seen, track: track, D: D, CX: CX, CY: CY, ink: { dragon: dragon, lady: lady, seal: seal } };
 })();
