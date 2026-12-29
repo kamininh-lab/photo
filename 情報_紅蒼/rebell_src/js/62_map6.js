@@ -3,6 +3,7 @@
 //   R.Map6.under(g, m, C)  下絵のすぐ上: 雲の影・海のきらめき・フェリー・小舟・路面電車・電車・カモメ・トンビ・桜島の煙・
 //                          学園のまわりの「色の抜けた」円（はじめのマス = 玉龍学園をクリアすると、色がもどる）・いちばん上の白い雲
 //                          空のマス（2 つめ）をクリアするまでは、城山から糸でつながれた三つの凧。クリアすると糸が切れて、町に風のすじが流れる（2026-12-27）
+//                          城山のマス（3 つめ）をクリアするまでは、城山から橋までの坂だけが、夕方のまま止まっている。クリアすると日が沈んで、橋のむこうに赤いポストと鳩がのこる（2026-12-29）
 //   R.Map6.ring(g, m, C)   時の輪（四つに割れた輪）。集めたかけら = クリアしたマスの数（四つのかけら・時の輪の見せ方は、私の案）
 //   R.Map6.over(g, m)      はじめて来たときの、時の巻きもどし: 第1章の夜の地図が、時計の針の動きで、昼の地図に変わる（m.rew = 残りのコマ、m.rewT = 全体のコマ）
 (function () {
@@ -59,6 +60,14 @@
   function windK(m, C) {      // 空の風: 0 = 糸で留められている、1 = もどった（クリアして帰ってきたときは、2 秒ほどかけて広がる）
     if (!done(C, 1)) return 0;
     return m.windNew && m.wait > 0 ? clamp((m.windNew - m.wait - 40) / 110, 0, 1) : 1;
+  }
+  function duskIn(m, C) {      // 城山の、止まった夕方が見えている: 空をクリアしてから（はじめて帰ってきたときは、風がもどったあとに、うかび上がる）
+    if (!done(C, 1)) return 0;
+    return m.windNew && m.wait > 0 ? clamp((m.windNew - m.wait - 130) / 50, 0, 1) : 1;
+  }
+  function duskK(m, C) {      // 城山の日: 0 = 沈まない、1 = 沈んだ（クリアして帰ってきたときは、3 秒ほどかけて、灯が橋をわたり、日が沈む）
+    if (!done(C, 2)) return 0;
+    return m.duskNew && m.wait > 0 ? clamp((m.duskNew - m.wait - 30) / 190, 0, 1) : 1;
   }
   // ---- 空（2026-12-27、第2話「つながれた風」）: 城山の糸車に、糸で留められた三つの見張り凧と、もどった風
   //   凧とトンビは、上から見た同じ形の絵（24 の向き）。凧だけ、竹の骨と赤い布がある。凧は動かず、トンビは輪をかく
@@ -118,12 +127,68 @@
       g.closePath(); g.globalAlpha = al * (z ? 1 : 0.42); g.fillStyle = z ? '#ffffff' : '#2a5a92'; g.fill();
     }
   }
-  function wind(g, t, k) {      // もどった風。はじめの一吹きは、町をいっきに渡る。そのあとは、ときどき流れる
+  function wind(g, t, k, dk) {      // もどった風。はじめの一吹きは、町をいっきに渡る。そのあとは、ときどき流れる
     var i, u, p, a, x, y; if (k < 1) for (i = 0; i < 16; i++) ribbon(g, i, k * 2.1 - (i * 0.37) % 0.55, 0.46, 18 - i % 3 * 3, 0.92 * clamp(k * 6, 0, 1));
     a = clamp(k * 3 - 2, 0, 1); for (i = 0; i < 7; i++) { u = (t * (0.0019 + i % 3 * 0.0003) + i * 0.377) % 1; ribbon(g, i * 3 + 1, u * 1.5, 0.30, 11 - i % 2 * 3, 0.78 * a * Math.min(1, u * 5)); }
     for (i = 0; i < LEAF.length; i++) { p = LEAF[i]; if (k >= 1 && i % 3) continue; u = k < 1 ? k * 1.9 * p[2] - p[0] * 0.55 : (t * 0.0028 * p[2] + p[0]) % 1; if (u <= 0 || u >= 1) continue; a = flow(u, i % 13); x = a[0] / 2 + Math.sin(t * 0.09 + p[3]) * 8; y = a[1] / 2 + (p[1] - 0.5) * 70 + Math.cos(t * 0.11 + p[3]) * 7; a = t + i * 5 >> 3 & 3; dot(g, x + 8, y + 12, 3, 2, 'rgba(14,36,68,.28)'); dot(g, x - 1, y - 1, a === 1 ? 7 : 6, a === 3 ? 4 : 5, '#1f4a24'); dot(g, x, y, a === 1 ? 5 : 4, a === 3 ? 2 : 3, p[4]); dot(g, x + 1, y, 2, 1, '#e4f8b8'); }      // 舞う葉
-    for (i = 0; i < HILL.length; i++) { p = HILL[i]; u = Math.sin(t * 0.055 + p[0] * 0.022 - p[1] * 0.008 + p[2] * 0.7); if (u > 0.55) { g.globalAlpha = (u - 0.55) * 2.0 * k; dot(g, p[0] / 2, p[1] / 2, 3 + (i & 1), 1 + (i & 1), '#c4ec8c'); } }      // 木々の葉うらが、波のように光る
+    for (i = 0; i < HILL.length; i++) { p = HILL[i]; u = Math.sin(t * 0.055 + p[0] * 0.022 - p[1] * 0.008 + p[2] * 0.7); if (u > 0.55) { g.globalAlpha = (u - 0.55) * 2.0 * k; dot(g, p[0] / 2, p[1] / 2, 3 + (i & 1), 1 + (i & 1), dk && inDusk(p[0], p[1]) ? '#ffc070' : '#c4ec8c'); } }      // 木々の葉うらが、波のように光る
     g.globalAlpha = 1;
+  }
+  // ---- 城山（2026-12-29、第3話「沈まない夕日」）: 坂だけが夕方のまま。日は沈みかけては引きもどされ、伝令の灯が、同じ坂を何度も下る。灯は、橋の手まえで消える
+  //   DK = 夕方のだ円（中心と半径）、SUN = 夕日（西のはし。y は、沈む線の高さ）、RUN = 灯の道すじ（下絵の座標。展望所 → 九十九折 → 橋 → ポスト）、RB = 橋の手まえの番号
+  var DK = { x: 528, y: 552, a: 216, b: 176 }, SUN = [330, 622], SR = 21, dusk = null, duskOf = null, sun = null, halo = null, air = null, POST = [187, 337];
+  var RUN = [[300, 256], [317, 263], [324, 271], [303, 273], [286, 268], [271, 266], [258, 281], [240, 303], [222, 325], [208, 341], [200, 349], [189, 345]], RB = 9, UL = lens(RUN);
+  function inDusk(x, y) { var u = (x - DK.x) / DK.a, v = (y - DK.y) / DK.b; return u * u + v * v < 0.86; }
+  function buildDusk(img) {      // 下絵を切り出して、1 ドットずつ、夕日の色に直す（明るさ → むらさき・赤・だいだい・金。西ほど明るく、東へ長い影）
+    var w = DK.a, h = DK.b, c = R.mk(w, h), x = c.getContext('2d', { willReadFrequently: true }), r = rng(29), i, j, k, q, u, v, L, m, gr, d, D, E, hw;
+    var RAMP = [[0, 36, 20, 74], [0.26, 92, 38, 92], [0.46, 190, 72, 84], [0.64, 246, 128, 70], [0.82, 255, 190, 104], [1, 255, 240, 190]];
+    x.imageSmoothingEnabled = false; x.drawImage(img, (DK.x - w) / 2, (DK.y - h) / 2, w, h, 0, 0, w, h); D = x.getImageData(0, 0, w, h); d = D.data; E = new Float32Array(w * h);
+    for (i = 0; i < E.length; i++) E[i] = (d[i * 4] * 0.34 + d[i * 4 + 1] * 0.50 + d[i * 4 + 2] * 0.16) / 255;
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
+      k = (j * w + i) * 4; L = E[j * w + i]; m = L; for (q = 1; q < 7; q++) { u = i - q; v = j + (q >> 1); if (u >= 0 && v < h) m = Math.min(m, E[v * w + u] + 0.05 * q); }      // 西どなりの暗い所（木・壁）から、影がのびる
+      u = Math.hypot(i - (SUN[0] - DK.x + w) / 2, (j - (SUN[1] - DK.y + h) / 2) * 1.1) / w; L = L * 0.52 + m * 0.48; L = clamp((L - 0.12) * 1.05 + 0.30 * (1 - clamp(u * 1.5, 0, 1)) - 0.16 * clamp(u * 1.3 - 0.35, 0, 1), 0, 1);
+      for (q = 1; q < RAMP.length - 1 && L > RAMP[q][0];) q++; u = (L - RAMP[q - 1][0]) / (RAMP[q][0] - RAMP[q - 1][0]); v = d[k + 1] > d[k] + 12 && d[k + 1] > d[k + 2] + 12 ? 0.30 : 0.18;      // 緑は、もとの色を少しのこす
+      for (gr = 0; gr < 3; gr++) { m = RAMP[q - 1][gr + 1] + (RAMP[q][gr + 1] - RAMP[q - 1][gr + 1]) * u; d[k + gr] = m * (1 - v) + d[k + gr] * v * 0.86; }
+    }
+    for (i = 0; i < E.length; i++) if (E[i] < 0.50 && r() < 0.05 && i > w && i % w > w * 0.42) { k = i * 4; if (d[k + 1] < d[k] + 4) { d[k] = 255; d[k + 1] = 226; d[k + 2] = 130; } }      // 家々の、窓のあかり
+    x.putImageData(D, 0, 0);
+    x.globalCompositeOperation = 'destination-in'; x.save(); x.translate(w / 2, h / 2); x.scale(1, h / w); gr = x.createRadialGradient(0, 0, 0, 0, 0, w / 2); gr.addColorStop(0, '#000'); gr.addColorStop(0.86, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(-w, -w * 2, w * 2, w * 4); x.restore();
+    dusk = R.mk(w * 2, h * 2); i = dusk.getContext('2d'); i.imageSmoothingEnabled = false; i.drawImage(c, 0, 0, w * 2, h * 2);
+    function glow(S) { var a = R.mk(128, 128), y = a.getContext('2d'), z = y.createRadialGradient(64, 64, 0, 64, 64, 64); S.forEach(function (e) { z.addColorStop(e[0], e[1]); }); y.fillStyle = z; y.fillRect(0, 0, 128, 128); return a; }
+    halo = glow([[0, 'rgba(255,214,130,1)'], [0.22, 'rgba(255,160,70,.55)'], [0.6, 'rgba(255,110,60,.16)'], [1, 'rgba(255,90,60,0)']]); air = glow([[0, 'rgba(255,196,96,.96)'], [0.28, 'rgba(255,142,58,.72)'], [0.62, 'rgba(244,92,64,.28)'], [1, 'rgba(230,70,80,0)']]);
+    sun = R.mk((SR + 2) * 4, (SR + 2) * 4); x = sun.getContext('2d');      // 夕日（ドットの丸。下のほうに、雲の切れ目）
+    for (k = 0; k < 2; k++) for (j = -SR - 1; j <= SR + 1; j++) { i = SR + (k ? 0 : 1); if (Math.abs(j) > i) continue; hw = Math.round(Math.sqrt(i * i - j * j)); x.fillStyle = !k ? '#5a1626' : j === 1 || j === 6 || j === 10 || j === 13 ? '#a02a44' : j < -14 ? '#ffe06a' : j < -7 ? '#ffb83c' : j < 0 ? '#ff8a34' : j < 7 ? '#fa5a36' : '#e0303c'; x.fillRect((SR + 2 - hw) * 2, (SR + 2 + j) * 2, hw * 4, 2); }
+  }
+  function lamp(g, q, len, al, c1, c2) {      // 坂を下る灯と、光の尾。q = 道のり
+    var i, p, n = 26; for (i = n; i > 0; i--) { if (q - i * len / n < 0) continue; p = on(RUN, UL, q - i * len / n); g.globalAlpha = al * Math.min(1, 1.5 * (1 - i / n)); dot(g, p[0] - (i < 9 ? 1 : 0), p[1], i < 9 ? 3 : 2, i < 14 ? 2 : 1, i > 12 ? c2 : c1); }
+    p = on(RUN, UL, q); g.globalAlpha = al * 0.9; g.globalCompositeOperation = 'lighter'; g.drawImage(halo, p[0] * 2 - 38, p[1] * 2 - 38, 78, 78); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; dot(g, p[0] - 1, p[1] - 1, 3, 3, c1); dot(g, p[0], p[1], 1, 1, '#ffffff');
+  }
+  function sunset(g, t, k, al) {      // 止まった夕方。k = 日の沈みぐあい、al = うかび上がりぐあい
+    var P = 330, u = (t % P) / P, e = UL[RB], q, s, i, a, c, fl = 0, x = SUN[0], y = SUN[1], hv; if (k >= 1 || al <= 0 || !dusk) return;
+    if (k > 0) { s = clamp((k - 0.46) / 0.46, 0, 1); s = s * s * (3 - 2 * s); c = 1 - clamp((k - 0.52) / 0.44, 0, 1); c = c * c * (3 - 2 * c); s = 0.30 + 0.76 * s; }
+    else { a = clamp((u - 0.80) / 0.07, 0, 1); s = 0.30 + 0.17 * Math.min(1, u / 0.80) * (1 - a); c = 1; fl = u > 0.80 ? 1 - clamp((u - 0.80) / 0.16, 0, 1) : 0; }      // 沈みかけて、引きもどされる
+    g.globalAlpha = al * Math.min(1, c * 3);
+    if (c < 1) { g.save(); g.beginPath(); g.arc(x, y - 20, 30 + 460 * c, 0, PI * 2); g.clip(); g.drawImage(dusk, DK.x - DK.a, DK.y - DK.b); g.restore(); g.globalAlpha = 0.8 * Math.min(1, c * 3); g.lineWidth = 5; g.strokeStyle = '#ffe9b0'; g.beginPath(); g.arc(x, y - 20, 30 + 460 * c, -0.85, 0.42); g.stroke(); }      // 夕方の光が、西へ引いていく
+    else { g.drawImage(dusk, DK.x - DK.a, DK.y - DK.b); g.globalAlpha = al * (0.8 + 0.2 * fl); g.setLineDash([14, 10]); g.lineDashOffset = -t * 0.12; g.lineWidth = 3 + 3 * fl; g.strokeStyle = fl > 0.3 ? '#ffffff' : '#ffe6b0'; g.beginPath(); g.ellipse(DK.x, DK.y, DK.a - 10, DK.b - 8, 0, 0, PI * 2); g.stroke(); g.setLineDash([]); }
+    // 夕日
+    g.globalAlpha = al * (0.86 + 0.08 * Math.sin(t * 0.05)) * (1 - clamp((s - 0.8) / 0.26, 0, 1)); hv = 270 + 70 * fl; g.drawImage(air, x - hv / 2, y - 26 - hv / 2, hv, hv);
+    hv = Math.round(clamp((SR * 2 + 2) * (1 - s), 0, SR * 2 + 2)) * 2; if (hv > 1) { g.globalAlpha = al; g.drawImage(sun, 0, 2, sun.width, hv, x - sun.width / 2, y - hv, sun.width, hv); }
+    a = 1 - clamp((s - 0.75) / 0.31, 0, 1); g.globalAlpha = al * Math.min(1, a * 2); i = 28 + Math.round(8 * (s - 0.3)); dot(g, x / 2 - i, y / 2, i * 2, 1, '#fff0b0'); dot(g, x / 2 - i, y / 2 + 1, i * 2, 1, '#8a2a40'); dot(g, x / 2 - i + 6 + (t >> 4) % 3, y / 2 + 3, i + 4, 1, '#ffe08a'); dot(g, x / 2 - 8 - (t >> 5) % 2, y / 2 + 6, 18, 1, '#ffc060');      // 沈む線と、光のゆれ
+    if (fl > 0) { g.globalAlpha = al * fl; g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(x, y - 26, 54 + 50 * (1 - fl), -PI * 0.5 - PI * 1.6 * fl, -PI * 0.5); g.stroke(); }      // 時計の針を、もどすように
+    // 伝令の灯
+    if (k <= 0) { if (u < 0.80) { q = u / 0.80; q = e * (q < 0.06 ? q * 0.6 : 0.036 + (q - 0.06) * 1.0255); lamp(g, q, 74, al * Math.min(1, u * 24), '#fff6c4', '#ffd45c'); } else if (u < 0.92) { a = (u - 0.80) / 0.12; for (i = 0; i < 40; i++) { q = e * (1 - i / 40); if (Math.abs(1 - q / e - a) > 0.16) continue; c = on(RUN, UL, q); g.globalAlpha = al * 0.8 * (1 - Math.abs(1 - q / e - a) / 0.16); dot(g, c[0], c[1], 2, 2, '#ffffff'); } } }      // 光が、坂の上へ巻きもどる
+    else if (k < 0.46) { q = k / 0.42; a = UL[UL.length - 1] * Math.min(1, q); i = Math.sin(q * PI * 3) * 6; c = Math.min(1, q * 12) * (1 - clamp((q - 1) / 0.09, 0, 1)); if (q < 0.86) { lamp(g, Math.min(UL[RB] - 1, a + 17 + i), 40, c, '#ff3c58', '#c8143a'); lamp(g, Math.min(UL[RB] - 1, a + 17 - i), 40, c, '#4c8cff', '#1c3cc8'); } lamp(g, a, 74, c, '#fff6c4', '#ffd45c'); }      // 紅と蒼の灯が、かわるがわる前で風をよける
+    g.globalAlpha = 1;
+  }
+  function post(g, t, k) {      // 日が沈んだあと: 橋のむこうの赤いポストと、鳩。手紙が着くと、光がこぼれる
+    var i, u, x, y, a, X = POST[0], Y = POST[1], f; if (k < 0.36) return; a = clamp((k - 0.36) / 0.08, 0, 1); g.globalAlpha = a;
+    dot(g, X - 3, Y + 5, 9, 1, 'rgba(20,20,50,.4)'); dot(g, X - 2, Y - 5, 5, 11, '#4a1018'); dot(g, X - 1, Y - 4, 3, 9, '#e02a34'); dot(g, X - 1, Y - 4, 1, 8, '#ff7a6a'); dot(g, X - 2, Y - 5, 5, 1, '#ff5a50'); dot(g, X - 1, Y - 6, 3, 1, '#4a1018'); dot(g, X - 1, Y - 1, 3, 1, '#fff2d8'); dot(g, X - 2, Y + 4, 5, 1, '#7a1a24');
+    if (k > 0.42 && k < 1) { u = (k - 0.42) / 0.58; g.globalAlpha = 1 - clamp(u * 2.4, 0, 1); g.lineWidth = 6; g.strokeStyle = '#fff2c0'; g.beginPath(); g.arc(X * 2, Y * 2, 12 + 150 * u, 0, PI * 2); g.stroke(); for (i = 0; i < 22; i++) { a = clamp(u * 1.6 - i * 0.022, 0, 1); if (a <= 0 || a >= 1) continue; g.globalAlpha = Math.sin(PI * a); x = X + Math.sin(i * 2.4 + a * 5) * (5 + 16 * a); y = Y - 2 - a * (34 + i % 5 * 9); dot(g, x, y, i % 3 ? 1 : 2, i % 3 ? 1 : 2, i % 2 ? '#ffe9a0' : '#ffb84c'); } }      // 金の光になって、のぼっていく
+    a = clamp((k - 0.80) / 0.2, 0, 1); for (i = 0; i < 5; i++) {      // 鳩。ときどき、橋のまわりを一まわり
+      f = (t + i * 7) % 760; u = f > 520 ? (f - 520 - i * 4) / 210 : 0; x = X * 2 + [-26, -44, -14, -62, 14][i]; y = Y * 2 + [8, -6, -16, 6, -10][i]; g.globalAlpha = a;
+      if (u > 0 && u < 1) { u = u * u * (3 - 2 * u) * PI * 2; bird(g, x + Math.sin(u) * (96 + i * 8) + (1 - Math.cos(u)) * 26, y - (1 - Math.cos(u)) * (62 + i * 5), 7, Math.sin(t * 0.55 + i) * 0.9, i % 2 ? '#ffffff' : '#d8dee8', 9); }
+      else { f = (t >> 4) + i * 3 & 7; dot(g, x / 2 - 1, y / 2 - 1, 5, 4, 'rgba(24,30,64,.78)'); dot(g, x / 2, y / 2, 3, 2, i % 2 ? '#ffffff' : '#c2cad8'); dot(g, x / 2 + (i % 2 ? 3 : -1), y / 2 - (f === 2 || f === 4 ? 0 : 1), 1, 1, '#5a6a8a'); }
+    } g.globalAlpha = 1;
   }
   function under(g, m, C) {
     var t = m.t, i, p, x, y, k; if (!clouds) build();
@@ -149,10 +214,13 @@
     }
     if (ck > 0 && ck < 1) for (i = 0; i < 3; i++) { var rk = ck * 1.3 - i * 0.15; if (rk > 0 && rk < 1) { g.globalAlpha = 0.9 * (1 - rk); g.lineWidth = 9 - i * 2; g.strokeStyle = i % 2 ? '#ffffff' : GOLD; g.beginPath(); g.ellipse(SC[0], SC[1], SC[2] * (0.3 + rk * 3), SC[3] * (0.3 + rk * 3), 0, 0, PI * 2); g.stroke(); } }
     g.globalAlpha = 1;
+    // 城山の、止まった夕方（と、日が沈んだあとのポストと鳩）
+    if (C.img && C.img.complete && C.img.naturalWidth && duskOf !== C.img) { duskOf = C.img; buildDusk(C.img); }
+    var di = duskIn(m, C), dk = duskK(m, C); if (di > 0) { sunset(g, t, dk, di); if (dk > 0) post(g, t, dk); }
     // カモメとトンビ
     for (i = 0; i < 9; i++) { var a = t * (0.006 + i % 3 * 0.0016) + i * 2.1, bx = 1320 + (i * 97) % 220 + Math.cos(a) * (70 + i * 9), by = (i < 5 ? 420 : 820) + (i * 53) % 130 + Math.sin(a * 1.3) * 46; bird(g, bx, by, 9 + i % 3 * 2, Math.sin(t * 0.17 + i * 1.7) * 0.6, '#ffffff', 16); }
     // 空の、糸でつながれた凧と、もどった風（風がもどると、三羽のトンビが加わって、大きな輪をかく）
-    if (!birds) buildSky(); var wk = windK(m, C); if (wk > 0) wind(g, t, wk); tako(g, t, wk);
+    if (!birds) buildSky(); var wk = windK(m, C); if (wk > 0) wind(g, t, wk, di > 0.5 && dk < 0.6); tako(g, t, wk);
     p = t * 0.0075; soar(g, birds.t, 640 + Math.cos(p) * 116, 420 + Math.sin(p) * 60, Math.atan2(Math.cos(p) * 60, -Math.sin(p) * 116), 1, 34);
     if (wk > 0.5) for (i = 0; i < 3; i++) { p = t * (0.0085 + i * 0.0011) + i * 2.1; k = 1 + 2.4 * (1 - clamp(wk * 2 - 1, 0, 1)); soar(g, birds.t, 790 + i * 60 + Math.cos(p) * (120 + i * 34) * k, 500 + i * 34 + Math.sin(p) * (70 + i * 16) * k, Math.atan2(Math.cos(p) * (70 + i * 16), -Math.sin(p) * (120 + i * 34)), clamp(wk * 4 - 2, 0, 1), 44); }
     g.globalAlpha = 1;
@@ -219,5 +287,5 @@
   }
   // 巻きもどしのあいだの、針の音（はやくなっていく）
   function rewTick(m, C) { var u = 1 - m.rew / m.rewT, F = m.rewT > 120 ? 1 : 1.55, iv = u < 0.12 * F ? 24 : Math.max(4, Math.round(16 - 18 * u / F)); if (u < 0.58 * F && m.rew % iv === 0) R.snd('tick'); if (!m.day6 && u >= 0.60 * F) { m.day6 = true; R.snd('levelup'); R.bgm(C.bgm); } }
-  R.Map6 = { under: under, ring: ring, over: over, rewTick: rewTick, clock: clock, SC: SC, colorK: colorK };
+  R.Map6 = { under: under, ring: ring, over: over, rewTick: rewTick, clock: clock, SC: SC, colorK: colorK, duskK: duskK };
 })();
