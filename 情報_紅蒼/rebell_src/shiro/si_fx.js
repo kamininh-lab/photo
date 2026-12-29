@@ -28,7 +28,7 @@
     X.cross = function (tm) { X.gl[0] = X.gl[1] = 1.35; var a = Z.W.at(0), b = Z.W.at(1), p = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.2, (a[2] + b[2]) / 2], v = vel(1); X.star = { t: 0, s: Z.R.P.s - 1, d: Z.R.P.d, y: p[1] }; many(40, function (i, n) { var q = rn() * TAU, e = rs(1), w = 3 + rn() * 5; add('st', p[0], p[1], p[2], v[0] * 0.9 + Math.cos(q) * w, e * 5, v[1] * 0.9 + Math.sin(q) * w, 0.5 + rn() * 0.5, 0.11 + rn() * 0.07, i % 4 ? CO2[i % 2] : WH, { a: 1, d: 2.2, g: 1 }); }); };
     // 前の夕方の影が ほどける：手紙の紙きれになって、光の中へ
     X.burst = function (p, v, yaw, k) { k = k || 1; var s = Math.sin(yaw) * v * 0.7, c = Math.cos(yaw) * v * 0.7; many(34 * k, function (i) { add('pa', p[0] + rs(0.6), p[1] + rs(0.7), p[2] + rs(0.6), s + rs(3.4), 1.2 + rn() * 4.2, c + rs(3.4), 0.9 + rn() * 0.9, 0.09 + rn() * 0.09, i % 4 ? PAPER : GOLD, { a: 1, d: 1.7, g: 2.2 }); }); many(20 * k, function () { add('st', p[0], p[1], p[2], s + rs(4), rs(3) + 1.5, c + rs(4), 0.5 + rn() * 0.4, 0.12, rn() < 0.6 ? GOLD : WH, { a: 1, d: 2 }); }); Z.SP.fire('burst', p, { r: 1.2 * k }); };
-    X.launch = function (a, b) { [a, b].forEach(function (p) { if (!p) return; many(12, function () { add('du', p[0] + rs(0.3), p[1] - 0.5, p[2] + rs(0.3), rs(2.0) - 2.2 * Math.sin(C.yaw(4)), 0.5 + rn(), rs(2.0) - 2.2 * Math.cos(C.yaw(4)), 0.9 + rn() * 0.5, 0.34, SOIL, { a: 0.42, gr: 1.8, d: 2.2 }); }); }); };
+    X.launch = function (a, b) { [a, b].forEach(function (p) { if (!p) return; many(16, function () { var w = 1.2 + rn() * 3.4; add('du', p[0] + rs(0.22), p[1] - 0.52, p[2] + rs(0.22), rs(1.3) - w * Math.sin(C.yaw(4)), 0.3 + rn() * 1.7, rs(1.3) - w * Math.cos(C.yaw(4)), 0.7 + rn() * 0.8, 0.13 + rn() * 0.20, SOIL, { a: 0.30 + rn() * 0.22, gr: 2.0, d: 2.2 }); }); }); };
     X.stamp = function (i) { var p = Z.W.at(); many(18, function (j, n) { var a = j / n * TAU; add('pa', p[0], p[1] + 0.6, p[2], vel(0.9)[0] + Math.cos(a) * 3, 1.5 + rn() * 2.5, vel(0.9)[1] + Math.sin(a) * 3, 0.8 + rn() * 0.5, 0.07, j % 2 ? GOLD : WH, { a: 1, d: 1.8, g: 3 }); }); };
     // 道がめくれ上がる：へりから、ほこりと小石が走る
     var peelL = []; X.peel = function (o) { peelL.push({ o: o, t: 0, n: 0 }); };
@@ -50,10 +50,10 @@
       if (Z.R && Z.R.mode === 'guard') X.wind += (0.35 + 0.65 * Z.R.gust - X.wind) * (1 - Math.exp(-dt * 3)); else X.wind *= Math.exp(-dt * 3); };
     X.add = add; X.count = function () { return L.length; };
 
-    // ---------- 並べる ----------
-    function parts(Q) {
+    // ---------- 並べる ----------      （ほこりの板は、半径のぶん 上へずらす。道に もぐると、まっすぐ切れて見える）
+    function parts(Q, e) {
       for (var i = 0; i < L.length; i++) { var q = L[i], u = q.t / q.T, a = q.a === undefined ? 1 : q.a, r = q.r; switch (q.k) {
-        case 'du': r *= 1 + (q.gr || 1) * Math.sqrt(u); Q.sheet(9, q.x, q.y, q.z, r, r * 0.86, q.c, a * (1 - u) * sm(0, 0.10, u), 0, q.s, 0, 1); break;
+        case 'du': r *= 1 + (q.gr || 1) * Math.sqrt(u); a *= (1 - u) * sm(0, 0.10, u) * sm(1.4, 5.0, Math.hypot(q.x - e[0], q.y - e[1], q.z - e[2]) - r * 0.5); if (a > 0.004) Q.sheet(9, q.x, q.y + r * (0.64 + 0.22 * q.s), q.z, r, r * 0.86, q.c, a, 0, q.s, 0, 1); break;      // 目の すぐ前では うすくする（画面が ほこりで うまらないように）
         case 'pe': Q.leaf(8, q.x, q.y, q.z, r, q.t, q.s, q.c, 1 - sm(0.8, 1, u)); break;
         case 'sp': Q.streak(q.x - q.vx * 0.022, q.y - q.vy * 0.022, q.z - q.vz * 0.022, q.x, q.y, q.z, r, q.c, 1 - u, 0, 1.9); break;
         case 'dr': Q.streak(q.x - q.vx * 0.016, q.y - q.vy * 0.016, q.z - q.vz * 0.016, q.x, q.y, q.z, r, q.c, a * (1 - u), 1, 1.25, 0.4); break;
@@ -75,7 +75,7 @@
       var n = UP.night || 0; if (n <= 0.02) return; if (!LAMP) { LAMP = []; var N = UP.NORI, k, g = UP.CO.pos(2990, 0); for (k in N.cell) N.cell[k].L.forEach(function (a) { var y, r; if (a[0] !== 'lamp' && a[0] !== 'koen' || Math.hypot(a[1] - g[0], a[3] - g[2]) > 420) return; y = a[4]; r = a[0] === 'lamp' ? [1.25, 7.95] : [0, 3.7]; LAMP.push([a[1] + Math.sin(y) * r[0], a[2] + r[1], a[3] + Math.cos(y) * r[0], a[2], a[0] === 'lamp' ? 1 : 0.6, Math.abs(Math.sin(a[1] * 12.9898 + a[3] * 78.233) * 43758.5453) % 1]); }); }
       LAMP.forEach(function (a) { var d = Math.hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]), k = n > 0.12 + 0.55 * a[5] ? Math.min(1, (n - 0.12 - 0.55 * a[5]) * 14) : 0, w = a[4]; if (k <= 0 || d > 380) return; Q.sheet(0, a[0], a[1], a[2], 0.62 * w + d * 0.010, 0.55 * w + d * 0.010, [1.0, 0.86, 0.62], 0.85 * k, 0, 0, 0, 1.6); if (d < 45) Q.sheet(0, a[0], a[1] - 0.2, a[2], 2.3 * w, 2.0 * w, [1.0, 0.78, 0.48], 0.22 * k, 0, 0, 0, 1.0); if (d < 120) Q.flat(0, a[0], a[3] + 0.09, a[2], 5.4 * w, [1.0, 0.78, 0.46], 0.40 * k * (1 - d / 130), 0, 0, 1.0); });
     }
-    X.life = function (Q, t, e) { lamps(Q, e); still(Q, t, e); trails(Q, e); parts(Q); draft(Q, t); rivals(Q, t); star(Q); };
+    X.life = function (Q, t, e) { lamps(Q, e); still(Q, t, e); trails(Q, e); parts(Q, e); draft(Q, t); rivals(Q, t); star(Q); };
     return X;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -111,10 +111,10 @@
     ln.glow = a.glow; ln.th = a.th; ln.vig = 0.24; ln.sat = 1.05; ln.ray = lv.a ? UP.sunRay(cam, a) : null; ln.flash = [1, 1, 1, 0]; K.end(ln); SN.ear = e; r = Math.hypot(fw[0], fw[2]) || 1; SN.right = [-fw[2] / r, 0, fw[0] / r]; st.calls = V.calls;
   }
   // ---------- 画面の数字 ----------
-  // とんでいる間の計器：着く所の道のかたむきと、いまの車体のかたむき。前を走る人のとなりに出す
+  // とんでいる間の計器：着く所の道のかたむきと、いまの車体のかたむき。前を走る人の、行く先のがわに出す（うしろの人に かさねない）
   function tilt() {
     var R = Z.R, B = R.P, f, D, k, o, w = innerWidth, h = innerHeight, x, y, p; if (!B.air || B.st !== 'run' || W.wait > 0) return null; f = R.fore(); if (!f || B.at + f.t < 0.46 || !(f.t > 0.03) || B.top < 0.12 && B.at < 0.10) return null; D = B.p - Math.atan(f.m); k = R.WHO[B.f].ok * (R.soft ? 1.5 : 1); p = P.at(B.f); o = C.on(st.cam, [p.x, p.y + 0.9, p.z]); if (!o) return null;
-    x = o[0] * w + (C.sd > 0 ? -1 : 1) * Math.min(150, w * 0.17); y = o[1] * h - 26; if (h > w * 1.1) { x = o[0] * w; y = Math.max(240, o[1] * h - h * 0.150); } return { x: cl(x, 70, w - 70), y: cl(y, 150, h - 130),      // スマホ縦では、頭の上に
+    x = o[0] * w + (C.sd > 0 ? 1 : -1) * Math.min(150, w * 0.17); y = o[1] * h - 26; if (h > w * 1.1) { x = o[0] * w; y = Math.max(240, o[1] * h - h * 0.150); } return { x: cl(x, 70, w - 70), y: cl(y, 150, h - 130),      // スマホ縦では、頭の上に
       r: D > -0.15 * k && D < 0.21 * k ? 'pita' : D > -0.36 * k && D < 0.46 * k ? 'ok' : D > -0.66 * k && D < 0.92 * k || R.soft ? 'ara' : 'fall', k: k, m: Math.atan(f.m), p: B.p, f: C.sd < 0 ? -1 : 1 };
   }
   function show() {

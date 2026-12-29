@@ -20,13 +20,14 @@
     function fresh(cp) { return { cp: cp || 'open', t: 0, f: 0, m: 0, p: 0, x: 0, h: 0, o: 0, go: 1 }; } W.fresh = fresh;
     function save() { var r = W.run; if (r && (r.part || r.time)) { Z.keep(); return; } sv.s = r && r.go ? { cp: r.cp, t: Math.round(r.t * 10) / 10, f: r.f, m: r.m, p: r.p, x: r.x, h: r.h, o: r.o } : null; Z.keep(); }
     function mark(cp) { W.run.cp = cp; W.fails = 0; save(); } W.save = save;
+    function side() { return !R.P.air || innerHeight > innerWidth * 1.1 ? '' : K.sd > 0 ? ' r' : ' l'; }      // 大きな字：空中では、走る人に かさねないで、行く先のがわに出す
     function at(i) { var q = P.at(i === undefined ? R.P.f : i); return [q.x, q.y + 0.6, q.z]; }
 
     // ================= 区切りから始める =================
     W.from = function (cp, re) {
       var q = CP[cp], r = W.run; Z.wipe(); W.wait = 0; W.count = 0; W.meet = 0; W.pt = 0; W.gi = 0; W.combo = 0; W.warn = 0; st.sc = 'play'; H.menu(false); H.done(null); H.mode('play'); H.scene(false); H.skip(false); H.hint(''); H.why(null); H.card(null); r.cp = cp; if (cp === 'open' || cp === 'mid' || cp === 'end') { save(); Z.scene.run(cp); return; }
       if (!re) { W.fails = 0; st.told = {}; } W.ph = cp === 'guard' ? 'guard' : cp.charAt(0); W.easy = opt.soft || W.fails > 1; R = Z.newRace({ run: q.r, s: q.s, v: q.v, gap: q.gap, soft: W.easy, seed: 7 + W.fails * 13 }); P.auto = true; P.fresh(); K.shot('chase', 0); X.clear();
-      W.sec = C.sec(q.s); W.gi = 0; GH[q.r].forEach(function (g, i) { if (g[0] < q.s) W.gi = i + 1; }); H.phase(W.ph === 'guard' ? 'guard' : W.ph); SN.music(q.mus); SN.hush(0); R.cap = undefined; IDS.forEach(function (id) { GS[id].face = 'auto'; });
+      W.sec = C.sec(q.s); W.nm = null; W.gi = 0; GH[q.r].forEach(function (g, i) { if (g[0] < q.s) W.gi = i + 1; }); H.phase(W.ph === 'guard' ? 'guard' : W.ph); SN.music(q.mus); SN.hush(0); R.cap = undefined; IDS.forEach(function (id) { GS[id].face = 'auto'; });
       if (W.easy && !opt.soft && once('soft')) Z.later(1.2, function () { say(B.soft); });
       if (cp === 'guard') { R.guard(); R.T.d = 0; R.P.d = 0; big('guard'); H.hint('guard'); st.hintT = st.T; } else if (q.s < 20) { W.count = 2.9; if (!re) big(cp); } else if (!re) big(cp); else Z.later(0.5, function () { tell(B.again[W.fails % B.again.length]); }); save(); };
     W.begin = function () { W.run = fresh('open'); W.fails = 0; st.told = {}; W.from('open'); };
@@ -34,7 +35,7 @@
     W.pickup = function (cp) { W.run = fresh(cp); W.run.part = 1; W.fails = 0; st.told = {}; W.from(cp); };
     W.retry = function () { if (W.run.time) { W.time(); return; } W.from(W.run.cp, true); };
     // 坂くだり：伝令なし。しわは、はじめから全部めくれている。前の いちばん速い走りが、影になって いっしょに走る
-    W.time = function () { W.run = fresh('time'); W.run.time = 1; Z.wipe(); W.wait = 0; st.sc = 'play'; H.menu(false); H.done(null); H.mode('play'); H.scene(false); H.skip(false); H.hint(''); H.why(null); H.card(null); W.ph = 'time'; W.easy = opt.soft; W.combo = 0; W.pt = 0; W.meet = 0; R = Z.newRace({ run: 1, s: 4, v: 0, gap: null, soft: opt.soft, flat: 1 }); P.auto = true; P.fresh(); K.shot('chase', 0); X.clear(); W.sec = 0; W.gi = 99; H.phase('time'); SN.music('run2'); SN.hush(0); IDS.forEach(function (id) { GS[id].face = 'auto'; }); W.count = 2.9; big('time'); W.rec = []; W.old = ghostLoad(); st.told = { lead: 1 }; };
+    W.time = function () { W.run = fresh('time'); W.run.time = 1; Z.wipe(); W.wait = 0; st.sc = 'play'; H.menu(false); H.done(null); H.mode('play'); H.scene(false); H.skip(false); H.hint(''); H.why(null); H.card(null); W.ph = 'time'; W.easy = opt.soft; W.combo = 0; W.pt = 0; W.meet = 0; R = Z.newRace({ run: 1, s: 4, v: 0, gap: null, soft: opt.soft, flat: 1 }); P.auto = true; P.fresh(); K.shot('chase', 0); X.clear(); W.sec = 0; W.nm = null; W.gi = 99; H.phase('time'); SN.music('run2'); SN.hush(0); IDS.forEach(function (id) { GS[id].face = 'auto'; }); W.count = 2.9; big('time'); W.rec = []; W.old = ghostLoad(); st.told = { lead: 1 }; };
     var GK = 'rebell_shiro_ghost'; function ghostLoad() { var a; try { a = JSON.parse(localStorage.getItem(GK) || 'null'); } catch (_) { } return a && Array.isArray(a.L) && a.L.length > 80 && a.L.length < 24000 && a.L.length % 4 === 0 && a.L.every(function (v) { return typeof v === 'number' && isFinite(v); }) && a.t === sv.tt ? a : null; }
     function ghostStep() { // 0.1 秒ごとの、道のり・よこ・高さ・かたむき
       var t = W.run.t, B0 = R.P, L = W.rec, a = W.old, i, u, o; while (L.length / 4 <= t * 10 && L.length < 24000) L.push(Math.round(B0.s * 20), Math.round(B0.d * 100), Math.round((B0.y - C.y(B0.s, B0.d)) * 100), Math.round(B0.p * 200));
@@ -50,14 +51,14 @@
       fall: function (e) { W.run.f++; W.combo = 0; H.pop('ころんだ', 'ng'); SN.play('fall', 1); K.jolt = 1.6; X.crash(at()); K.shot('fall', 0.35); face(0, 'surprise', 1.6); face(1, 'surprise', 1.6); if (R.mode !== 'guard') { H.hush(); if (Math.random() < 0.6) tell(R.P.f ? B.fall2 : B.fall); } },
       back: function () { K.shot('chase', 0.8); SN.play('start', 0.6); },
       swap: function (e) { SN.play('swap', 0.7 + 0.5 * e.tm, null, null, e.tm); X.swap(e.tm); if (R.P.f) { if (once('swapped')) say(B.swapped); } else if (once('swapped2')) say(B.swapped2); if (H.hinted() === 'swap') H.hint(''); if (e.tm > 0.6) H.pop('とび出した！', 'gold'); if (R.mode === 'guard' && once('kawaru')) say(B.kawaru); },
-      cross: function (e) { W.run.x++; SN.play('cross', 1, null, null, e.tm); st.stop = opt.calm ? 0.04 : 0.07; X.cross(e.tm); H.big('紅蒼交錯', '', 'cross', 1.0); st.fl = Math.max(st.fl, opt.calm ? 0.12 : 0.34); face(0, 'shout', 1.0); face(1, 'grin', 1.2); if (H.hinted() === 'cross') H.hint(''); st.told.cross = 1; },
+      cross: function (e) { W.run.x++; SN.play('cross', 1, null, null, e.tm); st.stop = opt.calm ? 0.04 : 0.07; X.cross(e.tm); H.big('紅蒼交錯', '', 'cross' + side(), 1.0); st.fl = Math.max(st.fl, opt.calm ? 0.12 : 0.34); face(0, 'shout', 1.0); face(1, 'grin', 1.2); if (H.hinted() === 'cross') H.hint(''); st.told.cross = 1; },
       over: function (e) { W.run.o++; W.combo = 0; K.jolt = Math.max(K.jolt, 1.1); SN.play('over', 1); H.pop('熱くなりすぎた！', 'ng'); X.steam(at(), 1); if (once('over')) tell(B.over); face(e.f, 'surprise', 1.6); H.hint('swap'); st.hintT = st.T; }, cool: function () { SN.play('cool', 0.8); },
       mizu: function () { SN.play('mizu', 1); H.pop('ひんやり', 'jade'); X.splash(at()); },
       nami: function (e) { SN.play(e.ok ? 'suri' : 'gata', 0.7); if (!e.ok && once('nami2')) say(B.nami2); }, suri: function () { H.pop('すべりこえた！', 'jade'); SN.play('pita', 0.6, null, null, 2); if (H.hinted() === 'nami') H.hint(''); },
       haji: function (e) { var q = e.e, p = C.pos(q.s, q.d); p[1] = q.y + 0.8; W.run.h++; SN.play('haji', 1); H.pop({ fumi: 'とびこえた！', ate: 'はじいた！', kiri: '切りこんだ！' }[e.how], 'gold'); X.burst(p, q.v, C.yaw(q.s)); st.stop = opt.calm ? 0.03 : 0.045; K.jolt = Math.max(K.jolt, 0.6); if (once('haji')) say(B.haji); },
       nuku: function (e) { var q = e.e, p = C.pos(q.s, q.d); p[1] = q.y + 0.8; SN.play('nuku', 0.7); X.burst(p, q.v, C.yaw(q.s), 0.5); }, osu: function () { SN.play('ate', 0.8); K.jolt = Math.max(K.jolt, 0.4); X.spark(at(), 8); }, osare: function () { SN.play('ate', 1); K.jolt = 0.9; H.pop('ぶつけられた', 'ng'); X.spark(at(), 14); }, tsuku: function () { SN.play('ate', 1.1); K.jolt = 1.0; H.pop('ぶつかった', 'ng'); X.spark(at(), 12); W.combo = 0; },
       nerai: function (e) { SN.play('nerai', 0.9); e.e.aim = 1; if (once('nerai')) tell(B.nerai); }, kasuru: function () { SN.play('suru', 1); K.jolt = 0.5; X.spark(at(), 10); W.combo = 0; }, shomen: function () { X.spark(at(), 20); },
-      kitte: function (e) { var had = sv.kitte >> e.i & 1; sv.kitte |= 1 << e.i; Z.keep(); SN.play('kitte', 1); H.big('切手「' + UP.KITTE[e.i] + '」', had ? '' : UP.bits(sv.kitte) + ' / ' + NK, 'gold', 1.5); SP.fire('grab', at()); X.stamp(e.i); },
+      kitte: function (e) { var had = sv.kitte >> e.i & 1; sv.kitte |= 1 << e.i; Z.keep(); SN.play('kitte', 1); H.big('「' + UP.KITTE[e.i] + '」', '切手' + (had ? '' : '　' + UP.bits(sv.kitte) + ' / ' + NK), 'gold' + side(), 1.5); SP.fire('grab', at()); X.stamp(e.i); },
       meku: function (e) { var o = e.o, p = C.pos(o.s0 + o.L * 0.7, cl((Math.max(o.d0, -C.w(o.s0)) + Math.min(o.d1, C.w(o.s0))) / 2, -5, 5)); SN.play('meku', cl(o.h * 0.55, 0.4, 1.2), p); X.peel(o); if (R.run === 1 && once('meku')) tell(B.meku); if (R.run === 2 && once('more')) say(B.more); },
       kaze: function () { SN.play('kaze', 1); H.pop('向かい風！', 'gold'); if (once('kaze') || Math.random() < 0.3) say(B.kaze); }, tomaru: function () { fail('tomaru'); } };
 
@@ -72,7 +73,8 @@
       if (W.count > 0) { i = Math.ceil(W.count); W.count -= dt; if (W.count <= 0) { go(); } else if (Math.ceil(W.count) !== i && Math.ceil(W.count) <= 2 || W.count > 2.89) SN.play('count', 0.8, null, null, 0); return; }
       if (W.run.go) W.run.t += dt; if (W.run.time) ghostStep();
       // 区間の かわりめ
-      i = C.sec(s); if (i > W.sec) { W.sec = i; if (ph === 'a' || ph === 'b') { k = ph + i; if (CP[k]) { mark(k); big(k); sect(k); } } else if (ph === 'time') { H.big3('坂くだり', C.SEC[i].n, H.mms(W.run.t)); SN.play('note', 0.5, null, null, 4 + i); } }
+      i = C.sec(s); if (i > W.sec) { W.sec = i; if (ph === 'a' || ph === 'b') { k = ph + i; if (CP[k]) { mark(k); W.nm = UP.BIGS[k]; sect(k); } } else if (ph === 'time') { W.nm = ['坂くだり', C.SEC[i].n, H.mms(W.run.t)]; SN.play('note', 0.5, null, null, 4 + i); } }
+      if (W.nm && !B0.air) { H.big3(W.nm[0], W.nm[1], W.nm[2]); W.nm = null; }      // 区間の名は、着地してから（とんでいる二人に かさねない）
       // 前の夕方の影
       if (ph === 'a' || ph === 'b') { L = GH[R.run]; while (W.gi < L.length && s >= L[W.gi][0]) { g = L[W.gi++]; if (R.E.length < 4) { R.spawn(g[1], undefined, g[2]); if (once('ghost')) Z.later(0.8, function () { tell(B.ghost); }); else if (R.run === 1 && s > 1140 && once('ghost2')) say(B.ghost2); } } }
       teach(s, ph); if (ph === 'time') { if (s >= C.END) finishTime(); return; }
