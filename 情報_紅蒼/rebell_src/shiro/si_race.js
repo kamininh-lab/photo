@@ -9,7 +9,7 @@
   var WHO = [{ al: 16.0, tv: 10.5, ht: 0.33, ok: 1, lat: 8.2, ac: 15 }, { al: 23.0, tv: 6.5, ht: 0.235, ok: 1.28, lat: 8.8, ac: 11 }];
   function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function body(s, d) { return { s: s, d: d || 0, v: 0, vd: 0, y: C.gy(s, d || 0), vy: 0, p: 0, vp: 0, air: false, at: 0, top: 0, wob: 0, bst: 0, bT: 0, lean: 0, st: 'run', sT: 0, inv: 0, m: 0, whl: 0, nami: 0, k: 0 }; }
-  function slope(s, d, y) { return (C.gy(s + 0.45, d, y) - C.gy(s - 0.45, d, y)) / 0.9; }
+  var slope = C.slope;
   C.GAP = GAP;
 
   // ================= 1 台ぶんの、1 こまの動き =================
@@ -18,7 +18,7 @@
     var e = b.ev, s = b.s, k = C.k(s), ak = Math.abs(k), rd = (C.y0(s + 3) - C.y0(s - 3)) / 6, su = b.air ? null : C.surf(s, b.d), vt, a, i, L, nk = 0, lim, x = c.x || 0;
     b.k = k; for (i = 0; i <= 16; i += 4) nk = Math.max(nk, Math.abs(C.k(s + i))); b.sf = su ? su.k : ''; if (b.inv > 0) b.inv -= dt; if (b.wob > 0) b.wob = Math.max(0, b.wob - dt); if (b.bT > 0) { b.bT -= dt; if (b.bT <= 0) b.bst = 0; }
     // ---- 前へ ----
-    if (b.st === 'fall') { b.sT -= dt; b.v += (0 - b.v) * (1 - Math.exp(-dt * 2.6)); b.vd *= Math.exp(-dt * 3); if (b.sT <= 0) { b.st = 'run'; b.v = 11; b.inv = 1.6; b.p = Math.atan(rd); b.vp = 0; e.push({ k: 'back' }); } }
+    if (b.st === 'fall') { b.sT -= dt; b.v += (0 - b.v) * (1 - Math.exp(-dt * 2.6)); b.vd *= Math.exp(-dt * 3); if (b.sT <= 0) { b.st = 'run'; b.v = 6; b.inv = 1.6; b.p = Math.atan(rd); b.vp = 0; e.push({ k: 'back' }); } }
     else {
       vt = o.v + (c.tb ? q.tv : 0) + (b.bT > 0 ? b.bst * Math.min(1, b.bT * 2.2) : 0) - rd * 15; lim = Math.sqrt(q.al / Math.max(nk, 1e-3)) * (c.tb ? 1.16 : 1); b.hot = lim < vt; vt = Math.min(vt, lim, TOP); if (su && su.k === 'hai') vt *= 0.70; if (b.wob > 0) vt *= 0.80; if (o.cap !== undefined) vt = Math.min(vt, o.cap); if (o.pace !== undefined) vt = o.pace;
       if (b.air) a = c.tb ? 1.5 : -0.6; else a = b.v < vt ? (c.tb || b.bT > 0 ? q.ac + 6 : q.ac * 0.62) * cl((vt - b.v) / 2.2, 0, 1) : -Math.min(17, (b.v - vt) * 2.2); b.v = cl(b.v + a * dt, 2, TOP + 3);
@@ -36,15 +36,15 @@
         var bs = C.y(b.s, b.d), ok = b.p > Math.atan(rd) + 0.13; G1 = bs + nm.h * (ok ? 0.92 : 0.5) + (G1 - bs - nm.h * 0.5) * (ok ? 0.12 : 0.55); if (!b.nami) { b.nami = 1; e.push({ k: 'nami', ok: ok }); } if (!ok && b.st === 'run') { b.v -= b.v * 0.42 * dt; b.sh = 1; } if (ok) b.nmOk = (b.nmOk || 0) + ds; b.y += (G1 - b.y) * (1 - Math.exp(-dt * 24)); b.vy = b.v * rd; }
       else {
         if (b.nami) { if (b.nmOk > 11) e.push({ k: 'suri' }); b.nami = 0; b.nmOk = 0; b.y = Math.max(b.y, G1); }
-        var ball = b.y + b.vy * dt - 0.5 * GR * dt * dt; if (G1 < ball - 0.010 && b.st === 'run') { // 道が、体より早く さがる → うく
-          b.air = true; b.at = 0; b.y0 = b.y; b.top = 0; b.m0 = b.vy / Math.max(6, b.v); var pop = c.y < -0.3 ? 1 : 0; if (b.vy - b.v * rd > 1.6) { b.vy += 0.55 * pop; b.vp = 0.10 + 0.034 * (b.vy - b.v * rd) + 0.22 * pop; e.push({ k: 'jump', vy: b.vy - b.v * rd, pop: pop }); } b.vy -= GR * dt; b.y = ball; }
+        var ball = b.y + b.vy * dt - 0.5 * GR * dt * dt; if (G1 < ball - (b.st === 'run' ? 0.010 : 0.12)) { // 道が、体より早く さがる → うく
+          b.air = true; b.at = 0; b.y0 = b.y; b.top = 0; b.m0 = b.vy / Math.max(6, b.v); var pop = c.y < -0.3 ? 1 : 0; if (b.st === 'run' && b.vy - b.v * rd > 1.6) { b.vy += 0.55 * pop; b.vp = 0.10 + 0.034 * (b.vy - b.v * rd) + 0.22 * pop; e.push({ k: 'jump', vy: b.vy - b.v * rd, pop: pop }); } b.vy -= GR * dt; b.y = ball; }
         else { var vg = (G1 - y0) / dt; if (vg - b.vy > 26) { b.hit = vg; vg = b.vy + 26; } b.vy += (vg - b.vy) * Math.min(1, dt * 34); b.y = G1; } }
     } else {
-      b.at += dt; var up = cl(b.p - Math.atan(b.vy / Math.max(8, b.v)) * 0.5, -0.6, 0.7), g = GR * (1 - 0.16 * Math.max(0, up) / 0.7 + 0.30 * Math.max(0, -up) / 0.6); b.vy -= g * dt; b.y += b.vy * dt; b.top = Math.max(b.top, b.y - G1); if (b.y <= G1) land(b, q, o, G1);
+      b.at += dt; var up = cl(b.p - Math.atan(b.vy / Math.max(8, b.v)) * 0.5, -0.6, 0.7), g = GR * (1 - 0.16 * Math.max(0, up) / 0.7 + 0.30 * Math.max(0, -up) / 0.6); b.vy -= g * dt; b.y += b.vy * dt; b.top = Math.max(b.top, b.y - G1); if (b.y <= G1) { if (b.st === 'fall') { b.air = false; b.y = G1; b.vy = 0; } else land(b, q, o, G1); }
     }
-    // ---- 前後のかたむき ----
+    // ---- 前後のかたむき ----（手をはなしていると、頭は とぶ弧に ゆっくり ついていく。そのまま着くと「まあまあ」、自分で合わせると「ぴたり」になる速さ）
     var gd = Math.atan(slope(b.s, b.d, b.y)), t; if (b.st === 'fall') { b.p += b.vp * dt; b.vp *= Math.exp(-dt * 2); }
-    else if (b.air) { if (o.auto || o.soft) { t = (Math.atan(rd) + 0.03 - b.p) * 2.6; if (Math.abs(c.y || 0) > 0.12) t = -c.y * 2.0; } else t = Math.abs(c.y || 0) > 0.12 ? -c.y * 2.35 : b.vp * 0.9; b.vp += (t - b.vp) * (1 - Math.exp(-dt * (Math.abs(c.y || 0) > 0.12 ? 11 : o.auto || o.soft ? 10 : 2.2))); b.p = cl(b.p + b.vp * dt, -1.25, 1.35); }
+    else if (b.air) { if (o.auto || o.soft) { t = (Math.atan(rd) + 0.03 - b.p) * 2.6; if (Math.abs(c.y || 0) > 0.12) t = -c.y * 2.0; } else t = Math.abs(c.y || 0) > 0.12 ? -c.y * 2.35 : (Math.atan(b.vy / Math.max(8, b.v)) - b.p) * 0.6; b.vp += (t - b.vp) * (1 - Math.exp(-dt * (Math.abs(c.y || 0) > 0.12 ? 11 : o.auto || o.soft ? 10 : 2.2))); b.p = cl(b.p + b.vp * dt, -1.25, 1.35); }
     else { t = c.y < -0.25 ? 0.42 * Math.min(1, -c.y) * (b.v > 8 ? 1 : 0) : c.y > 0.25 ? -0.02 : 0; b.whl += (t - b.whl) * (1 - Math.exp(-dt * (t > b.whl ? 6.5 : 9))); if (nm && !(b.whl > 0.1)) gd += 0.10 * Math.cos((b.s - nm.s0) * 2 * Math.PI / nm.p); b.vp = 0; b.p += (gd + b.whl - b.p) * (1 - Math.exp(-dt * 26)); }
     // 体のかたむき（右へ＋）
     t = b.air ? b.vd * 0.05 : cl(-Math.atan(b.v * b.v * k / 15) * 0.80 + b.vd * 0.055, -0.86, 0.86); b.lean += (t - b.lean) * (1 - Math.exp(-dt * 8)); if (b.sh > 0) b.sh = Math.max(0, b.sh - dt * 3);
@@ -54,16 +54,16 @@
   // 着地：バイクのかたむきと、道のかたむきのちがいで決まる
   function land(b, q, o, G1) {
     var late = b.sw && b.sw.air && b.sw.t < 0.86; b.x1 = 0;
-    var m = slope(b.s, b.d, G1 + 0.05), D = b.p - Math.atan(m), vi = b.v * m - b.vy, k = q.ok * (o.soft ? 1.5 : 1), big = b.at > 0.34 || b.top > 0.7, r = D > -0.15 * k && D < 0.21 * k ? 'pita' : D > -0.36 * k && D < 0.46 * k ? 'ok' : D > -0.66 * k && D < 0.92 * k || o.soft || o.auto || !big ? 'ara' : 'fall'; if (late && r !== 'fall') { r = 'ara'; big = true; b.bT = 0; b.sw = null; } b.air = false; b.y = G1; b.vy = b.v * m; b.whl = Math.max(0, D * 0.4); b.imp = cl(vi / 14, 0, 1.4);
+    var m = slope(b.s, b.d, G1 + 0.05), D = b.p - Math.atan(m), vi = b.v * m - b.vy, k = q.ok * (o.soft ? 1.5 : 1), big = b.at > 0.34 || b.top > 0.7, r = D > -0.15 * k && D < 0.21 * k ? 'pita' : D > -0.36 * k && D < 0.46 * k ? 'ok' : D > -0.66 * k && D < 0.92 * k || o.soft || o.auto || !big ? 'ara' : 'fall'; if (late && r !== 'fall') { r = 'ara'; big = true; b.bT = 0; b.sw.air = false; b.sw.fy = 1; } b.air = false; b.y = G1; b.vy = b.v * m; b.whl = Math.max(0, D * 0.4); b.imp = cl(vi / 14, 0, 1.4);
     if (!big) { if (r === 'ara') b.v *= 0.93; b.ev.push({ k: 'ton', imp: b.imp }); return; } b.last = { r: r, D: D, at: b.at, top: b.top }; b.ev.push({ k: 'land', r: r, D: D, at: b.at, top: b.top, imp: b.imp, late: !!late });
     if (r === 'pita') { b.bst = Math.max(b.bT > 0 ? b.bst : 0, 4.6 + 0.7 * Math.min(6, b.ren || 0)); b.bT = Math.max(b.bT, 1.0); b.ren = (b.ren || 0) + 1; } else { b.ren = 0; if (r === 'ok') b.v *= 0.965; else if (r === 'ara') { b.v *= 0.74; b.wob = 0.55; } else fall(b, D > 0 ? 'back' : 'front'); }
     if (b.zan && r !== 'fall' && r !== 'ara') { b.bst = Math.max(b.bst, b.zan * (r === 'pita' ? 1.15 : 1)); b.bT = Math.max(b.bT, 1.7); b.v += 2.5; } b.zan = 0;      // 紅蒼交錯の いきおいは、着地で はじける
   }
-  function fall(b, why) { if (b.st === 'fall' || b.inv > 0) return false; b.st = 'fall'; b.sT = 1.45; b.air = false; b.y = C.gy(b.s, b.d, b.y); b.vp = why === 'front' ? -4.5 : why === 'back' ? 3.2 : 0; b.fallK = why; b.bT = 0; b.ev.push({ k: 'fall', why: why }); return true; }
+  function fall(b, why) { if (b.st === 'fall' || b.inv > 0) return false; var g = C.gy(b.s, b.d, b.y); b.st = 'fall'; b.sT = 1.45; if (!b.air || b.y < g + 0.2) { b.air = false; b.y = g; } b.vp = why === 'front' ? -4.5 : why === 'back' ? 3.2 : 0; b.fallK = why; b.bT = 0; b.ev.push({ k: 'fall', why: why }); return true; }
 
   // ================= レース =================
   UP.newRace = function (o) {
-    o = o || {}; var rnd = rng(o.seed || 7), R = { t: 0, run: o.run || 1, ev: [], P: null, E: [], T: null, hard: o.hard || 0, mode: 'chase', gap: 0, far: 0, n: { pita: 0, cross: 0, haji: 0, fall: 0, over: 0, suri: 0, sw: 0, mizu: 0 }, kt: {}, id: 0, end: false, gust: 0, soft: !!o.soft }, P, tr = [];
+    o = o || {}; var rnd = rng(o.seed || 7), R = { t: 0, run: o.run || 1, ev: [], P: null, E: [], T: null, hard: o.hard || 0, mode: 'chase', gap: 0, far: 0, n: { pita: 0, cross: 0, haji: 0, fall: 0, over: 0, suri: 0, sw: 0, mizu: 0 }, kt: {}, id: 0, end: false, gust: 0, soft: !!o.soft, ln: o.v || (o.s || 0) > 20 ? 0 : 1, gf: 1, fl: null }, P, tr = [];
     C.run = R.run; C.GIM[R.run].forEach(function (g) { g.t = g.big && g.s0 > (o.s || 0) + 70 && !o.flat ? -1 : 9; g.up = g.t < 0 ? 0 : 1; }); P = R.P = body(o.s || 0, o.d || 0); P.f = o.f || 0; P.h = [0.12, 0.12]; P.tm = 0; P.sw = null; P.cd = 0; P.over = -1; P.ram = 0; P.ev = []; P.tail = 0;
     // 伝令：いつも先を走る。はじめの間は、周ごとに決める
     var T = R.T = body((o.s || 0) + (o.gap === undefined ? 60 : o.gap), 0); T.ev = []; T.h = 0.3; T.on = o.gap !== null; if (T.on) R.gap = o.gap === undefined ? 60 : o.gap; T.sl = 0; T.c = { x: 0, y: 0, tb: false }; T.dt = 0; T.w = 0;
@@ -118,7 +118,7 @@
     R.step = function (dt, c) {
       if (R.end) return; c = c || {}; R.t += dt; var q = WHO[P.f], i, L, vm = C.vmax(P.s), op = { v: vm, soft: R.soft }, tb = !!c.tb && P.over < 0 && P.st === 'run'; if (P.cd > 0) P.cd -= dt; if (c.sw) swap(); P.tb = tb;
       if (P.over >= 0) op.cap = 9.5; if (P.tail > 0.3) op.v += 2.2 * P.tail; if (R.mode === 'guard') { var g = P.s - T.s; op.pace = T.v + cl((6.4 - g) * 1.1, -5, 5) + (P.bT > 0 ? 1.5 : 0); if (P.over >= 0) op.pace = Math.min(op.pace, T.v - 5); } if (R.cap !== undefined) op.cap = R.cap;
-      step(P, { x: c.x, y: c.y, tb: tb }, q, op, dt); if (P.sw) { P.sw.t += dt / P.sw.D; if (P.sw.t >= 1) P.sw = null; }
+      step(P, { x: c.x, y: c.y, tb: tb }, q, op, dt); if (P.sw) { P.sw.t += dt / P.sw.D; if (P.sw.fy) P.sw.fy = Math.max(0, P.sw.fy - dt * 6); if (P.sw.t >= 1) P.sw = null; } if (R.ln > 0) R.ln = Math.max(0, R.ln - dt / 1.5); R.gf += ((P.st === 'fall' ? 0.75 : 1) - R.gf) * (1 - Math.exp(-dt * 5)); if (P.st === 'fall' && !R.fl) { i = past(GAP * R.gf); if (i[5]) R.fl = { y: i[2], v: i[6] }; } if (R.fl) { R.fl.v -= GR * dt; R.fl.y += R.fl.v * dt; }
       peel(dt); messenger(dt); ghosts(dt); meet(dt); cars(); heat({ tb: tb }, dt); if (R.mode === 'guard') guard(dt);
       // 切手
       C.KITTE.forEach(function (k, i) { if (k[0] !== R.run || R.kt[i]) return; if (Math.abs(P.s - k[1]) < 1.6 && Math.abs(P.d - k[2]) < 1.35 && Math.abs(P.y + 0.8 - C.y(k[1], k[2]) - k[3]) < 1.55) { R.kt[i] = 1; R.ev.push({ k: 'kitte', i: i }); } });
@@ -130,10 +130,13 @@
     function guard(dt) { R.gT += dt; var g = P.s - T.s, on = P.st === 'run' && g > 0.6 && g < 14 && Math.abs(P.d - T.d) < 1.15 ? 1 : 0, w; R.shield += (on - R.shield) * (1 - Math.exp(-dt * 6)); w = (R.gT % 9.5) - 5.2; R.gust = sm(0, 0.6, w) * (1 - sm(2.7, 3.4, w)); if (w > -1.1 && w - dt <= -1.1) R.ev.push({ k: 'kaze' }); T.h = Math.max(0.05, T.h + dt * (on ? -0.055 : (0.082 + 0.10 * R.gust) * (R.soft ? 0.6 : 1))); if (T.h >= 1) { T.h = 1; if (!T.dead) { T.dead = true; R.ev.push({ k: 'tomaru' }); } } }
 
     // ---------- 2 台の、いまの場所と姿 ----------
-    function past(b) { var s = P.s - b, i = tr.length - 1, a, c, t; if (b <= 0.01 || !tr.length) return [P.s, P.d, P.y, P.p, P.lean, P.air ? 1 : 0, P.vy, P.st === 'fall' ? 1 : 0]; while (i > 0 && tr[i][0] > s) i--; a = tr[i]; c = tr[i + 1]; if (!c || a[0] > s) { var d = a[1], y = C.gy(s, d); return [s, d, y, Math.atan((C.gy(s + 1, d) - C.gy(s - 1, d)) / 2), a[4], 0, 0, 0]; } t = cl((s - a[0]) / (c[0] - a[0] || 1), 0, 1); return a.map(function (v, j) { return j === 5 || j === 7 ? v : v + (c[j] - v) * t; }); }
+    function past(b) { var s = P.s - b, i = tr.length - 1, a, c, t; if (b <= 0.01) return [P.s, P.d, P.y, P.p, P.lean, P.air ? 1 : 0, P.vy, P.st === 'fall' ? 1 : 0]; while (i > 0 && tr[i][0] > s) i--; a = tr[i] || [P.s, P.d, P.y, P.p, P.lean]; c = tr[i + 1]; if (!c || a[0] > s) { var d = a[1], y = C.gy(s, d); return [s, d, y, Math.atan(slope(s, d, y)), a[4], 0, 0, 0]; } t = cl((s - a[0]) / (c[0] - a[0] || 1), 0, 1); return a.map(function (v, j) { return j === 5 || j === 7 ? v : v + (c[j] - v) * t; }); }
     R.pose = function (i, o) { // o = { s, d, y, p, lean, air, off うしろへ m }
-      o = o || {}; var w = P.f === i ? 0 : 1, e = 0, a; if (P.sw) { e = P.sw.t * P.sw.t * (3 - 2 * P.sw.t); w = P.f === i ? 1 - e : e; } var b = GAP * w * (P.st === 'fall' && P.f !== i ? 0.75 : 1); a = past(b); o.s = a[0]; o.d = a[1]; o.y = a[2]; o.p = a[3]; o.lean = a[4]; o.air = !!a[5]; o.vy = a[6]; o.w = w; o.fall = P.st === 'fall' && P.f === i; o.sw = 0; if (P.sw) { var n = Math.sin(Math.PI * P.sw.t), in_ = P.f === i; o.sw = in_ ? 1 : -1; o.swt = P.sw.t; o.d = cl(o.d + P.sw.side * n * (in_ ? 1.05 : -0.45), -C.w(o.s) + 0.4, C.w(o.s) - 0.4); if (P.sw.air) o.y += n * (in_ ? 1.35 : -0.10); else o.lean += P.sw.side * (in_ ? 1 : -0.4) * Math.sin(2 * Math.PI * P.sw.t) * 0.42; } var g = C.gy(o.s, o.d, o.y); if (o.y < g) o.y = g; return o; };
+      o = o || {}; var w = P.f === i ? 0 : 1, e = 0, a; if (P.sw) { e = P.sw.t * P.sw.t * (3 - 2 * P.sw.t); w = P.f === i ? 1 - e : e; } var ln = R.ln * R.ln * (3 - 2 * R.ln), b = GAP * w * R.gf * (1 - 0.92 * ln); a = past(b); o.s = a[0]; o.d = a[1] + ln * lerp(-0.85, 0.85, w); o.y = a[2]; o.p = a[3]; o.lean = a[4]; o.air = !!a[5]; o.vy = a[6]; o.w = w; o.fall = P.st === 'fall' && P.f === i; if (a[7] && w > 0.5) { o.p = Math.atan(slope(o.s, o.d, o.y)); o.lean = 0; } if (R.fl && w > 0.5) { if (!a[5]) R.fl = null; else if (R.fl.y < o.y) { o.y = Math.max(C.gy(o.s, o.d, R.fl.y), R.fl.y); if (o.y > R.fl.y) { o.air = false; o.p = Math.atan(slope(o.s, o.d, o.y)); } } } o.sw = 0;      // 空中で前の人がころぶと、うしろの人は 前へ進まないまま うく：高さだけは、自分の重さで落とす
+      if (P.sw) { var n = Math.sin(Math.PI * P.sw.t), in_ = P.f === i; o.sw = in_ ? 1 : -1; o.swt = P.sw.t; o.d = cl(o.d + P.sw.side * n * (in_ ? 1.05 : -0.45), -C.w(o.s) + 0.4, C.w(o.s) - 0.4); if (P.sw.air || P.sw.fy) o.y += n * (in_ ? 1.35 : -0.10) * (P.sw.air ? 1 : P.sw.fy * P.sw.fy * (3 - 2 * P.sw.fy)); else if (P.sw.fy === undefined) o.lean += P.sw.side * (in_ ? 1 : -0.4) * Math.sin(2 * Math.PI * P.sw.t) * 0.42; } var g = C.gy(o.s, o.d, o.y); if (o.y < g) o.y = g; return o; };
     R.fore = function () { if (!P.air) return null; var s = P.s, y = P.y, vy = P.vy, v = P.v, t = 0, h = 1 / 30, g; while (t < 3) { t += h; s += v * h; vy -= GR * h; y += vy * h; g = C.gy(s, P.d, y); if (y <= g) return { s: s, y: g, m: slope(s, P.d, g + 0.05), t: t }; } return null; };
+    // 合図を待つ間（のこり left 秒）：伝令は もう走っている。合図のときに、決めた間合いになる
+    R.idle = function (left) { if (!T.on) return; if (!T.s1) { T.s1 = T.s; T.vw = Math.min(T.v, (T.s - P.s - 2.4) / 2.9); } T.s = T.s1 - T.vw * Math.max(0, left); T.d = C.rut(T.s); T.y = C.gy(T.s, T.d); T.p = Math.atan(slope(T.s, T.d)); R.gap = T.s - P.s; };
     R.reset = function () { tr.length = 0; }; P.v = o.v === undefined ? 0 : o.v; T.v = T.on ? C.vmax(T.s) : 0; R.WHO = WHO; return R;
   };
   UP.raceBody = body; UP.raceStep = step;

@@ -50,6 +50,8 @@
   C.hump = function (s, d) { var L = C.here(s), y = 0, i, o; for (i = 0; i < L.length; i++) { o = L[i]; if (o.big && s > o.s0 && s < o.s1 && d > o.d0 && d < o.d1) y = Math.max(y, prof(o, s - o.s0) * edge(o, d) * o.up); } return y; };
   // 走れる高さ。y = いまの高さ（屋根の上にいるときだけ、屋根を地面と見る）
   C.gy = function (s, d, y) { var b = C.y(s, d), r = b + C.hump(s, d), L, i, o; if (y !== undefined) { L = C.here(s); for (i = 0; i < L.length; i++) { o = L[i]; if (o.k === 'kuruma' && o.roof && s > o.s0 && s < o.s1 && Math.abs(d - o.d) < o.a + 0.12 && y > b + o.h - 0.55) r = Math.max(r, b + o.h); } } return r; };
+  // 道のかたむき（前へ 1 m で上がる高さ）。とび出し台の はしは がけなので、がけの向こうは かたむきに入れない（入れると、とぶ瞬間に 1 こまだけ 頭が下がる）
+  C.slope = function (s, d, y) { var g = C.gy(s, d, y), a = (C.gy(s + 0.45, d, y) - g) / 0.45, b = (g - C.gy(s - 0.45, d, y)) / 0.45; return a < -1.2 && b > a + 0.8 ? b : b < -1.2 && a > b + 0.8 ? a : (a + b) / 2; };
   // 路面の種類（灰・水）
   C.surf = function (s, d) { var L = C.here(s), i, o; for (i = 0; i < L.length; i++) { o = L[i]; if ((o.k === 'hai' || o.k === 'mizu') && s > o.s0 && s < o.s1 && d > o.d0 && d < o.d1) return o; } return null; };
   // 前にある、よけるべき車（s〜s+r、横のはば w）

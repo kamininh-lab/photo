@@ -68,7 +68,7 @@
     play = st.sc === 'play'; R = Z.R; d = dt * (st.sc === 'scene' ? st.slow : 1); if (st.stop > 0) { st.stop -= dt; d *= 0.12; } st.w += d; st.flow += (st.flowTo - st.flow) * (1 - Math.exp(-dt * 1.3)); if (Math.abs(st.flow - st.flowTo) < 0.004) st.flow = st.flowTo; st.wt += d * st.flow;
     Z.hold = inp.hold; Z.holdT = inp.hold.cut ? Z.holdT + dt : 0;
     if (play && R) {
-      if (W.wait <= 0) { c.x = inp.sx; c.y = (opt.inv ? -1 : 1) * inp.sy; c.tb = !!inp.hold.cut; c.sw = !!(hit.swap || hit.cross); if (api.bot) c = api.bot(R, d); } if (!(W.count > 0)) { R.step(d, c); for (i = 0, L = R.ev.splice(0); i < L.length; i++) if (W.ON[L[i].k]) W.ON[L[i].k](L[i]); }
+      if (W.wait <= 0) { c.x = inp.sx; c.y = (opt.inv ? -1 : 1) * inp.sy; c.tb = !!inp.hold.cut; c.sw = !!(hit.swap || hit.cross); if (api.bot) c = api.bot(R, d); } if (W.count > 0) R.idle(W.count); else { R.step(d, c); for (i = 0, L = R.ev.splice(0); i < L.length; i++) if (W.ON[L[i].k]) W.ON[L[i].k](L[i]); }
       W.tick(d, { ok: hit.ok || hit.tap, sw: hit.swap || hit.cross, hit: hit.cut });
     } else if (st.sc === 'done' && R && W.lastTime && R.P.v > 0) { if (R.P.v > 2.3 && R.P.s < CO.GOAL) R.step(d, {}); else R.P.v = 0; R.ev.length = 0; }
     if (Z.move) Z.move(d); P.step(d, c); HE.step(d); X.tick(d); PR.step(d); SP.t = st.w; C.step(dt); H.tick(dt); st.fl *= Math.exp(-dt * 3.4); H.fade(st.sc === 'title' ? 0 : cl(st.fl, 0, 1) * (st.sc === 'scene' ? 1 : 0.75)); H.white(st.dark || st.white, st.dark > 0); SN.tick(dt, { y: 0, fall: 0, gust: 0, up: false, still: 0, warn: 0 }); ride(dt, c);

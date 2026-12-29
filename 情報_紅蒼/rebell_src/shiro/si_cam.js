@@ -11,7 +11,7 @@
   UP.rel = rel; UP.vadd = add; UP.vmix = mix; UP.ease = ease;
 
   UP.newCamera = function (Z) {
-    var st = Z.st, opt = Z.opt, cv = Z.cv, C = { now: 'title', was: null, k: 1, T: 1, t: 0, wasT: 0, eye: null, at: [0, 0, 0], fov: 58, jolt: 0, sw: 0 }, c = { d: 0, a: 0, o: -1.4, sw: 0, sd: 1, f: 0, b: 0, h: 0, fresh: 1 };
+    var st = Z.st, opt = Z.opt, cv = Z.cv, C = { now: 'title', was: null, k: 1, T: 1, t: 0, wasT: 0, eye: null, at: [0, 0, 0], fov: 58, jolt: 0, sw: 0 }, c = { d: 0, a: 0, o: -1.4, sw: 0, s1: 0, x: 0, x1: 0, sd: 1, f: 0, b: 0, h: 0, g: 0, g1: 0, fresh: 1 };
     C.tall = function () { return cv.height > cv.width * 1.05; }; var tall = C.tall;
     C.shot = function (n, sec) { if (sec > 0 && C.eye) { C.was = C.now; C.wasT = C.t; C.k = 0; C.T = sec; } else { C.was = null; C.k = 1; } C.now = n; C.t = 0; if (n === 'chase' && !(sec > 0)) c.fresh = 1; };
     // 道の上の点：道のり s・よこ d・道からの高さ h
@@ -20,9 +20,11 @@
     function side(s) { if (s < CO.MT - 40) { var l = CO.at(CO.rise[0], cl(s, 0, CO.N - 1)), r = CO.at(CO.rise[1], cl(s, 0, CO.N - 1)); return l < r ? -1 : 1; } return Math.floor(s / 260) % 2 ? 1 : -1; }
     function follow(dt) {
       var R = Z.R, P = R.P, j = c.fresh, calm = opt.calm, k = function (r) { return j ? 1 : 1 - Math.exp(-dt * r); }, a = P.y - CO.y(P.s, P.d), f = P.air && P.st === 'run' ? R.fore() : null, T = f ? P.at + f.t : 0, big = f && T > 0.80 && f.t > 0.16, guard = R.mode === 'guard'; c.fresh = 0;
-      if (big && c.sw < 0.06) c.sd = side(P.s + 14); c.d += (P.d * 0.80 - c.d) * k(3.2); c.a += (a - c.a) * k(a > c.a ? 4.2 : 5.5); c.sw += ((big ? cl((T - 0.6) * 1.3, 0, 1) * (calm ? 0.5 : 1) : 0) - c.sw) * k(big ? 3.4 : 2.6); C.sw = c.sw; C.sd = c.sd;
-      var cv0 = CO.k(P.s + 12); c.o += ((guard ? -2.2 : -1.45) + 2.5 * cl(cv0 * 24, -1, 1) - c.o) * k(1.5); c.f += (((P.tb ? 6 : 0) + (P.bT > 0 ? 4 : 0) + cl((P.v - 24) * 0.35, 0, 4)) * (calm ? 0.5 : 1) - c.f) * k(calm ? 1.6 : 3); c.b += ((P.bT > 0 ? 1.0 : 0) + (P.tb ? 0.5 : 0) - c.b) * k(2.6);
-      var p = tall(), b = (guard ? 12.4 : lerp(6.35, 6.1, c.sw)) + c.b * 0.8 + (p ? 3.0 : 0) + c.a * 0.20, w = CO.w(P.s - b), lim = w + (P.s < CO.MT ? 0.35 : 2.2), d = cl(c.d + c.o * (1 - c.sw) + c.sd * c.sw * 6.0, -lim, lim), s = P.s - b, h = (p ? 3.2 : guard ? 2.9 : 2.05) - 0.15 * c.sw + 0.50 * c.a, E = CO.pos(s, d), g = CO.gy(cl(s, 0, CO.N - 3), d) - E[1] + 1.55; c.h += (Math.max(0, g - h) - c.h) * k(g - h > c.h ? 16 : 3); E[1] += h + c.h;
+      if (big && c.sw < 0.06) c.sd = side(P.s + 14); c.d += (P.d * 0.80 - c.d) * k(3.2); c.a += (a - c.a) * k(a > c.a ? 4.2 : 5.5);
+      // sw まわりこみの深さ・x よこへ出る分・g 守る場面の引き：2 段でならす（1 段だと、動きだしが カクッとする）
+      var t1 = big ? cl((T - 0.6) * 1.3, 0, 1) * (calm ? 0.5 : 1) : 0, r2 = k(big ? 6.8 : 5.2); c.s1 += (t1 - c.s1) * r2; c.sw += (c.s1 - c.sw) * r2; c.x1 += (c.sd * t1 * 6.0 - c.x1) * r2; c.x += (c.x1 - c.x) * r2; c.g1 += ((guard ? 1 : 0) - c.g1) * k(4); c.g += (c.g1 - c.g) * k(4); C.sw = c.sw; C.sd = c.sd;
+      var cv0 = CO.k(P.s + 12); c.o += (lerp(-1.45, -2.2, c.g) + 2.5 * cl(cv0 * 24, -1, 1) - c.o) * k(1.5); c.f += (((P.tb ? 6 : 0) + (P.bT > 0 ? 4 : 0) + cl((P.v - 24) * 0.35, 0, 4)) * (calm ? 0.5 : 1) - c.f) * k(calm ? 1.6 : 3); c.b += ((P.bT > 0 ? 1.0 : 0) + (P.tb ? 0.5 : 0) - c.b) * k(2.6);
+      var p = tall(), b = lerp(lerp(6.35, 6.1, c.sw), 12.4, c.g) + c.b * 0.8 + (p ? 3.0 : 0) + c.a * 0.20, w = CO.w(P.s - b), lim = w + (P.s < CO.MT ? 0.35 : 2.2), d = cl(c.d + c.o * (1 - c.sw) + c.x, -lim, lim), s = P.s - b, h = (p ? 3.2 : lerp(2.05, 2.9, c.g)) - 0.15 * c.sw + 0.50 * c.a, E = CO.pos(s, d), g = CO.gy(cl(s, 0, CO.N - 3), d) - E[1] + 1.55; c.h += (Math.max(0, g - h) - c.h) * k(g - h > c.h ? 16 : 3); E[1] += h + c.h;
       var q = CO.pos(P.s + lerp(8.5, 2.2, c.sw), P.d * 0.62), L = CO.pos(P.s, P.d), up = lerp(0.62, 0.86, c.sw), A; A = [lerp(q[0], L[0], 0.42 * c.sw), lerp(q[1] + 1.0, L[1] + (P.y - CO.y(P.s, P.d)) + 0.75, up * cl(c.a, 0, 1) * 0.9 + 0.1), lerp(q[2], L[2], 0.42 * c.sw)]; return { E: E, A: A, f: (p ? 70 : 59) + c.f + 3 * c.sw };
     }
     var SHOT = C.SHOT = {

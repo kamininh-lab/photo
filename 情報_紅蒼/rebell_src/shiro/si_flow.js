@@ -14,7 +14,7 @@
   var GH = { 1: [[905, 62, 0], [930, 74, 0], [1150, 66, 1], [1500, 72, 0], [1512, 84, 1], [1700, 70, 1], [1712, 84, 0], [1880, 72, 1], [2150, 78, 0], [2160, 92, 1], [2300, 80, 1], [2480, 84, 0]], 2: [[150, 58, 0], [330, 60, 1], [500, 56, 0], [640, 60, 1], [895, 62, 0], [906, 76, 1], [1030, 64, 1], [1200, 66, 0], [1210, 80, 1], [1480, 72, 1], [1490, 86, 0], [1500, 98, 1], [1680, 74, 1], [1692, 88, 1], [1840, 76, 0], [1850, 88, 1]] };
   UP.newFlow = function (Z) {
     var H = Z.H, SN = Z.SN, SP = Z.SP, X = Z.X, K = Z.C, P = Z.P, st = Z.st, opt = Z.opt, sv = Z.sv, GS = Z.GS, W = { ph: 'a', pt: 0, run: null, wait: 0, sec: 0, count: 0, NK: NK, fails: 0 }, R = null;
-    function say(L) { if (L) L.forEach(function (q) { H.say(q[0], q[1], q[2]); }); } W.say = say; function tell(L) { H.hush(); say(L); }
+    function say(L, k) { if (L && (k || !R || R.P.st !== 'fall')) L.forEach(function (q) { H.say(q[0], q[1], q[2]); }); } W.say = say; function tell(L) { H.hush(); say(L, 1); }      // say ＝ 走りながらの ひとこと（ころんでいる間は言わない）・tell ＝ かならず言う
     function once(k) { return Z.once(k); }
     function big(k) { var q = UP.BIGS[k]; H.big3(q[0], q[1], q[2]); } function face(i, f, sec) { P.face(i, f, sec); }
     function fresh(cp) { return { cp: cp || 'open', t: 0, f: 0, m: 0, p: 0, x: 0, h: 0, o: 0, go: 1 }; } W.fresh = fresh;
@@ -47,7 +47,7 @@
       land: function (e) {
         var r = W.run, f = R.P.f, p = at(); K.jolt = Math.max(K.jolt, 0.35 + e.imp * 0.8); X.land(p, e.imp, e.r); if (e.r === 'pita') { r.p++; W.combo++; PIT = W.combo; SN.play('pita', 1, null, null, Math.min(7, W.combo - 1)); H.pop(W.combo > 1 ? 'ぴたり！ ×' + W.combo : 'ぴたり！', 'jade'); st.stop = opt.calm ? 0.02 : 0.035; SP.fire('nice', [p[0], p[1] - 0.6, p[2]]); if (once('pita1')) say(B.pita1); face(f, 'grin', 1.4); if (H.hinted() === 'air') H.hint(''); }
         else { W.combo = 0; SN.play(e.r === 'ok' ? 'chaku' : 'ara', cl(0.5 + e.imp * 0.6, 0.4, 1.1)); if (e.r === 'ara') { H.pop(e.late ? '入れかわりが、間にあわない' : '着地が みだれた', 'ng'); face(f, 'surprise', 1.0); if (!e.late && once('ara1')) { say(B.ara1); H.hint('air'); st.hintT = st.T; } } } },
-      fall: function (e) { W.run.f++; W.combo = 0; H.pop('ころんだ', 'ng'); SN.play('fall', 1); K.jolt = 1.6; X.crash(at()); K.shot('fall', 0.35); face(0, 'surprise', 1.6); face(1, 'surprise', 1.6); if (R.mode !== 'guard') { if (Math.random() < 0.6) tell(R.P.f ? B.fall2 : B.fall); } },
+      fall: function (e) { W.run.f++; W.combo = 0; H.pop('ころんだ', 'ng'); SN.play('fall', 1); K.jolt = 1.6; X.crash(at()); K.shot('fall', 0.35); face(0, 'surprise', 1.6); face(1, 'surprise', 1.6); if (R.mode !== 'guard') { H.hush(); if (Math.random() < 0.6) tell(R.P.f ? B.fall2 : B.fall); } },
       back: function () { K.shot('chase', 0.8); SN.play('start', 0.6); },
       swap: function (e) { SN.play('swap', 0.7 + 0.5 * e.tm, null, null, e.tm); X.swap(e.tm); if (R.P.f) { if (once('swapped')) say(B.swapped); } else if (once('swapped2')) say(B.swapped2); if (H.hinted() === 'swap') H.hint(''); if (e.tm > 0.6) H.pop('とび出した！', 'gold'); if (R.mode === 'guard' && once('kawaru')) say(B.kawaru); },
       cross: function (e) { W.run.x++; SN.play('cross', 1, null, null, e.tm); st.stop = opt.calm ? 0.04 : 0.07; X.cross(e.tm); H.big('紅蒼交錯', '', 'cross', 1.0); st.fl = Math.max(st.fl, opt.calm ? 0.12 : 0.34); face(0, 'shout', 1.0); face(1, 'grin', 1.2); if (H.hinted() === 'cross') H.hint(''); st.told.cross = 1; },
