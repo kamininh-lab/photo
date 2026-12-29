@@ -52,13 +52,23 @@
       warp: function (k) { tone(0, 0.02, 0.24, 0.07, 'sine', k ? 660 : 550, k ? 1980 : 1650); noise(0, 0.03, 0.26, 0.09, 'bandpass', 1400, 6400, 1.6); bell(0.10, k ? 1976 : 1760, 0.35, 0.05); },
       swap: function (k) { chord(0, k ? [784, 1175, 1568] : [659, 988, 1319], 0.045, 0.40, 0.075); noise(0, 0.01, 0.15, 0.09, 'bandpass', 1400, 4200, 1.0); },
       cross: function () { noise(0, 0.004, 0.42, 0.46, 'bandpass', 900, 7200, 0.7); tone(0, 0.002, 0.60, 0.50, 'sine', 170, 36); tone(0.01, 0.002, 0.9, 0.05, 'sine', 2794, 2637); tone(0.03, 0.002, 1.0, 0.05, 'sine', 3520, 3322); noise(0.02, 0.004, 0.30, 0.22, 'highpass', 3500, 9000); },
+      // 新しい動きの音：手をたたく・地面をたたく・刃がつき出る・消える・くさり・氷の刃・漫符・いねむり
+      clap: function (k) { var f = rnd(0.10); noise(0, 0.001, 0.030, 0.42, 'bandpass', 1500 * f, 1000, 1.1); noise(0.004, 0.001, 0.075, 0.20, 'bandpass', (k ? 2500 : 2200) * f, 1500, 0.9); tone(0, 0.001, 0.030, 0.10, 'triangle', 520 * f, 260); },
+      boom: function () { tone(0, 0.002, 0.42, 0.55, 'sine', 105, 30); noise(0, 0.002, 0.34, 0.34, 'lowpass', 1500, 140); noise(0.02, 0.02, 0.45, 0.09, 'bandpass', 1800, 500, 0.6); },
+      stab: function () { noise(0, 0.002, 0.10, 0.26, 'bandpass', 3200, 1200, 1.2); tone(0, 0.001, 0.16, 0.16, 'triangle', 420, 120); bell(0.004, 1865, 0.34, 0.035); },
+      blink: function () { noise(0, 0.004, 0.16, 0.20, 'highpass', 2200, 9000); tone(0, 0.004, 0.14, 0.06, 'sine', 1900, 4200); },
+      chain: function () { [0, 0.035, 0.075, 0.12, 0.17].forEach(function (t, i) { var f = 2500 + 620 * ((i * 7) % 4); tone(t, 0.001, 0.05, 0.05, 'square', f * rnd(0.03), f * 0.93); noise(t, 0.001, 0.035, 0.09, 'bandpass', 4200, 3000, 2.2); }); noise(0, 0.02, 0.24, 0.12, 'bandpass', 700, 2300, 0.9); },
+      ice: function () { var f = 2350 * rnd(0.09); bell(0, f, 0.30, 0.040); noise(0, 0.001, 0.05, 0.13, 'highpass', 4200, 7600); tone(0, 0.001, 0.06, 0.07, 'triangle', 900, 300); },
+      pop: function (k) { tone(0, 0.004, 0.075, 0.11, 'sine', k ? 660 : 560, k ? 1180 : 1010); },
+      snooze: function () { tone(0, 0.12, 0.55, 0.045, 'sine', 210, 150); tone(0.02, 0.10, 0.45, 0.018, 'triangle', 420, 300); },
+      page: function () { noise(0, 0.004, 0.05, 0.07, 'bandpass', 2600, 4200, 1.0); bell(0.01, 1480, 0.14, 0.035); },
       ui: function () { bell(0, 1175, 0.16, 0.05); }, open: function () { chord(0, [880, 1319], 0.05, 0.22, 0.05); }, go: function () { chord(0, [659, 988, 1319, 1976], 0.07, 0.8, 0.08); }
     };
     // 音ごとの、曲とのつりあい（足す dB。m_snd.js で測って決めた）
-    var GN = { step: 10, jump: 10, jump2: 5, land: 8, landL: 6, dash: 12, slide: 9, guard: 5, swing: 9, hit: 12, hitL: 9, hurt: 10, emote: 5, gem: 2, burst: 3, warp: 6, swap: 3, cross: 4, ui: 8, open: 6 };
+    var GN = { step: 10, jump: 10, jump2: 5, land: 8, landL: 6, dash: 12, slide: 9, guard: 5, swing: 9, hit: 12, hitL: 9, hurt: 10, emote: 5, gem: 2, burst: 3, warp: 6, swap: 3, cross: 4, ui: 8, open: 6, clap: 9, boom: 6, stab: 8, blink: 8, chain: 9, ice: 6, pop: 6, snooze: 8, page: 8 };
     // 名前・大きさ・場所（遠い音は小さく、右の音は右から）・だれの音か
     A.play = function (name, v, pos, who) {
-      A.log[name] = (A.log[name] || 0) + 1; if (!cx || !R[name] || A.muted || cx.state !== 'running') return; var t = cx.currentTime, k = name + (who || ''), gap = name === 'step' ? 0.05 : name === 'hit' || name === 'hitL' ? 0.03 : 0.05; if (last[k] && t - last[k] < gap) return; last[k] = t; if (A.n > 46) return; var g = cx.createGain(), p = cx.createStereoPanner ? cx.createStereoPanner() : null, a = 1, x = 0; if (pos) { var dx = pos[0] - A.ear[0], dy = pos[1] - A.ear[1], dz = pos[2] - A.ear[2], d = Math.hypot(dx, dy, dz) || 1; a = 1 / (1 + Math.pow(Math.max(0, d - 3) / 6, 1.4)); x = cl((dx * A.right[0] + dy * A.right[1] + dz * A.right[2]) / d * 0.75, -0.8, 0.8); }
+      A.log[name] = (A.log[name] || 0) + 1; if (!cx || !R[name] || A.muted || cx.state !== 'running') return; var t = cx.currentTime, k = name + (who || ''), gap = name === 'pop' ? 0.12 : name === 'step' ? 0.05 : name === 'hit' || name === 'hitL' ? 0.03 : 0.05; if (last[k] && t - last[k] < gap) return; last[k] = t; if (A.n > 46) return; var g = cx.createGain(), p = cx.createStereoPanner ? cx.createStereoPanner() : null, a = 1, x = 0; if (pos) { var dx = pos[0] - A.ear[0], dy = pos[1] - A.ear[1], dz = pos[2] - A.ear[2], d = Math.hypot(dx, dy, dz) || 1; a = 1 / (1 + Math.pow(Math.max(0, d - 3) / 6, 1.4)); x = cl((dx * A.right[0] + dy * A.right[1] + dz * A.right[2]) / d * 0.75, -0.8, 0.8); }
       g.gain.value = 1; if (p) { p.pan.value = x; g.connect(p); p.connect(out); } else g.connect(out); T = t + 0.004; G = g; V = v * a * Math.pow(10, (GN[name] || 0) / 20); R[name](who === 'aoi'); A.n++; setTimeout(function () { A.n--; try { g.disconnect(); if (p) p.disconnect(); } catch (_) { } }, 2300);
     };
     return A;

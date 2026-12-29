@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第6章 第2話「つながれた風」の sky_wind.html を作る（index.html のとなり）。
 
-  rebell_src/sora/ の page.html に、JS と、詰めた 3D モデル 2 つ（紅と蒼。広場と同じ物）、第1話と同じ兵士（school/src/m_bone.js・m_data.js）を入れて、1 つの HTML にする。街の建物・道・木の場所と、桜島の形は、公開の地図の資料（so_chizu.js・so_toku.js）から。壁や看板の絵、凧、曲、効果音は、ページの中で計算して作る。
+  rebell_src/sora/ の page.html に、JS と、詰めた 3D モデル 2 つ（紅と蒼。`sora/data/`。2026-12-29 に広場のモデルが 111 の動きの新しい形になったので、それまで一緒に使っていた 24 の動きの物を、ここに分けた）、第1話と同じ兵士（school/src/m_bone.js・m_data.js）を入れて、1 つの HTML にする。街の建物・道・木の場所と、桜島の形は、公開の地図の資料（so_chizu.js・so_toku.js）から。壁や看板の絵、凧、曲、効果音は、ページの中で計算して作る。
   会話の顔（so_face.js）は make_sora_faces.py が作る。会話の文（so_talk.js）で新しい顔を使ったら、先にそちらを走らせる。
 
 使い方:  python rebell_src/tools/make_sora.py [書き出し先]
@@ -32,13 +32,13 @@ def used(src):
 
 
 def model(name):
-    """紅と蒼の 3D モデル。手元の hiroba/data/ か、組み上がった hiroba.html から"""
-    p = os.path.join(SRC, '..', 'hiroba', 'data', name + '.kvz')
+    """紅と蒼の 3D モデル（24 の動きの物）。手元の sora/data/ か、組み上がった sky_wind.html から。広場の新しいモデルは詰め方がちがい、ここの kv.js では読めない"""
+    p = os.path.join(SRC, 'data', name + '.kvz')
     if os.path.exists(p):
         with open(p, 'rb') as f: b = f.read()
     else:
         import page_data
-        b = page_data.read('hiroba', name + '.kvz')
+        b = page_data.read('sora', name + '.kvz')
     if len(gzip.decompress(b)) < 4 << 20: sys.exit('モデルが小さすぎます: ' + name)
     return b
 

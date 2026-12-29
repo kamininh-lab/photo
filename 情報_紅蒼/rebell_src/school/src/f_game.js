@@ -340,10 +340,10 @@ function toTop() {
   storyLeave(); ST.started = false; ST.mode = 'story'; document.body.classList.remove('walk', 'res'); $('res').classList.add('hidden'); ST.resOn = false; const lit = !!ST.cleared; for (let i = 0; i < 5; i++) lampState(i, lit || !!(ST.story && ST.story.lamps > i)); ST.todS = ST.cleared ? 1 : 0.7; setTod(true); RD.gray = RD.grayT = 0; titleSet(); showMenu('top');
 }
 const titleSq = () => { const w = innerWidth / Math.max(1, innerHeight); return w > 1.1 ? Math.max(0, Math.min(1, (1.6 - w) / 0.27)) : 0; };      // 4:3 に近い画面：蒼を少し紅へよせて、題の字がかからないようにする
-function titleSet() { DUO.stage = 1; DUO.mode = 'follow'; stagePut(0, 44.72, null, 59.5, 172); stagePut(1, 45.58 - 0.16 * titleSq(), null, 59.72, 194); for (const h of H) { h.mood = h.i ? 'smile' : 'smile'; h.moodT = 1e9; h.lk = null; } CINE = { t: 0, T: 1e9, i: 0, on: [], title: 1, cam: titleCam }; ST.cine = 2; }
+function titleSet() { titleOff(); DUO.stage = 1; DUO.mode = 'follow'; stagePut(0, 44.72, null, 59.5, 172); stagePut(1, 45.58 - 0.16 * titleSq(), null, 59.72, 194); for (const h of H) { h.mood = h.i ? 'smile' : 'smile'; h.moodT = 1e9; h.lk = null; } CINE = { t: 0, T: 1e9, i: 0, on: [], title: 1, cam: titleCam }; ST.cine = 2; }
 function titleCam(t) { const a = CF.calm ? 0 : Math.sin(t * 0.11) * 0.10, wide = innerWidth / Math.max(1, innerHeight), R = wide > 1.1 ? 3.1 + 0.4 * titleSq() : 4.6, off = wide > 1.1 ? -0.95 : -0.44, e = [45.6 + off + Math.sin(0.10 + a) * R, LOW + 1.02 + (wide > 1.1 ? 0 : 0.5), 59.7 + Math.cos(0.10 + a) * R], q = lookAt(e, [45.6 + off, LOW + 1.16 + (wide > 1.1 ? 0 : -0.35), 59.7]); q.fov = 0.80; return q; }
 // 遊びはじめる（物語・散歩のどちらでも）
-function enter(mode) { ST.mode = mode; const first = !ST.started; ST.started = true; DUO.stage = null; for (const h of H) { h.mood = null; h.moodT = 0; h.lk = null; } $('res').classList.add('hidden'); ST.resOn = false; document.body.classList.remove('res'); document.body.classList.toggle('walk', mode === 'walk'); ST.room = undefined; auStart(); showMenu(false); hudKeys(); lock(); return first; }
+function enter(mode) { ST.mode = mode; const first = !ST.started; ST.started = true; DUO.stage = null; titleOff(); for (const h of H) { h.mood = null; h.moodT = 0; h.lk = null; } $('res').classList.add('hidden'); ST.resOn = false; document.body.classList.remove('res'); document.body.classList.toggle('walk', mode === 'walk'); ST.room = undefined; auStart(); showMenu(false); hudKeys(); lock(); return first; }
 // 昼休みの学園を歩く：敵も、とばりも無い。色と、みんなの声が帰ってきた学園。ワープ・時間・天気つき
 function walkBegin() {
   storyLeave(); enter('walk'); for (const h of H) h.bare = true; RD.gray = RD.grayT = 0; for (const z of RD.zones) z.g = 0; for (const L of LAMPS) { L.lit = true; L.k = 1; } plFull(); PL.wep = 1; hudObj(''); if (ST.tdW === undefined) ST.tdW = 1; setTod(true); applyEnv(); tp(SPAWN.x, SPAWN.y, SPAWN.z, SPAWN.yaw); if (typeof minnaWalk === 'function') minnaWalk(true);
@@ -391,7 +391,7 @@ function counts() { $('stN').textContent = visited.size; $('stT').textContent = 
 function tickGame(dt) {
   inTick(dt); if (TS.t > 0) { TS.t -= dt; if (TS.t <= 0) { TS.t = 0; TS.k = 1; } } const sd = dt * TS.k; ST.t += sd; ST.playT += dt; ST.sdt = sd;
   if (ST.cine === 2) duoStill(sd); else duoTick(sd); if (ST.mode === 'story') { if (!ST.cine || CINE) { if (ST.cine !== 2 || BOSS.end) foeTick(sd); alTick(sd); trapTick(sd); arrowTick(sd); lensTick(sd); boxTick(sd); throwTick(sd); orbTick(sd); snipeRun(sd); } bossFx(sd); bossClamp(); } else if (IN.q.atk > 0) IN.q.atk = 0;
-  objTick(sd); storyTick(sd); sfTick(dt); cineTick(sd); stageTick(sd); boyTick(sd); talkTick(dt); waveTick(sd); fxTick(sd); vqTick(dt); hudTick(dt); guideTick(dt); todTick(dt); camTick(sd); ST.acc = (ST.acc || 0) + dt;
+  objTick(sd); storyTick(sd); sfTick(dt); cineTick(sd); stageTick(sd); boyTick(sd); talkTick(dt); actsTick(sd); waveTick(sd); fxTick(sd); vqTick(dt); hudTick(dt); guideTick(dt); todTick(dt); camTick(sd); ST.acc = (ST.acc || 0) + dt;
   if (ST.acc > 0.1) { ST.acc = 0; updateRoom(); if (!ST.cine) { checkKoma(); checkOmoi(); } ST.indoor = hmapAt(P.x, P.z) > P.eyeY; ST.tick10 = 1; }
   if (ST.noDraw) { mdBegin(); shutTick(sd); deskTick(sd); for (const k in VEIL) VEIL[k].a = VEIL[k].on ? 1 : 0; FX.q.length = 0; }      // 絵をかかない早回し（検査）でも、シャッターと机は進める
 }
@@ -408,12 +408,12 @@ function frame(now) {
   ST.slow = (ST.started ? !ST.menu && !ST.map : true) && now - ST.bootT > 6000 && document.hasFocus() && ST.fps < 36 ? (ST.slow || 0) + dt : 0;
   if (ST.slow > 2.5) { ST.slow = 0; if (RD.q === 2) { RD.q = 1; RD.shadowDirty = true; applyEnv(); toast('重いので、画質を「標準」にしました', '「操作と設定」で、いつでも変えられます'); } else if ((ST.scale || 1) > 0.7) ST.scale = (ST.scale || 1) - 0.15; else if (RD.q === 1) { RD.q = 0; applyEnv(); toast('重いので、画質を「軽量」にしました', '「操作と設定」で、いつでも変えられます'); } }
   if (!ST.started) {                                         // はじめの画面
-    inTick(0); if (CINE) CINE.t += dt; ST.t += dt; ST.sdt = dt; ST.cine = 0; DUO.stage = null; duoStill(dt); DUO.stage = 1; ST.cine = 2; fxTick(dt); camTick(dt); waveTick(dt); drawGame(w, h, now, dt); if (beat) auTick(false, null); return;
+    inTick(0); if (CINE) CINE.t += dt; ST.t += dt; ST.sdt = dt; ST.cine = 0; DUO.stage = null; duoStill(dt); DUO.stage = 1; ST.cine = 2; actsTick(dt); fxTick(dt); camTick(dt); waveTick(dt); drawGame(w, h, now, dt); if (beat) auTick(false, null); return;
   }
   if (!ST.menu && !ST.map && !ST.warping && !ST.panel && !ST.resOn) {
     tickGame(dt); drawCompass(); ST.play = (ST.play || 0) + Math.min(1, (now - (ST.lastP || now)) / 1000); ST.lastP = now;
     if (ST.play - (ST.restT || 0) >= 1800 && FG.war === 0 && !ST.cine) { ST.restT = ST.play; toast('遊びはじめて ' + Math.round(ST.play / 60) + ' 分。少し休みませんか', '遠くを見て、目を休めましょう。気分が悪いときは、すぐにやめてください', 6); }
-  } else { ST.lastP = 0; ST.sdt = 0; inTick(dt); IN.dx = IN.dy = 0; if (ST.panel && ST.panel.tick) ST.panel.tick(dt); if (ST.resOn) { ST.sdt = dt; ST.t += dt; if (CINE) CINE.t += dt; duoStill(dt); stageTick(dt); boyTick(dt); fxTick(dt); camTick(dt); } }
+  } else { ST.lastP = 0; ST.sdt = 0; inTick(dt); IN.dx = IN.dy = 0; if (ST.panel && ST.panel.tick) ST.panel.tick(dt); if (ST.resOn) { ST.sdt = dt; ST.t += dt; if (CINE) CINE.t += dt; duoStill(dt); stageTick(dt); boyTick(dt); actsTick(dt); fxTick(dt); camTick(dt); } }
   if (beat) { const r = ST.room; auTick(!!ST.indoor, !r || isOut(r) ? null : /プール/.test(r.name) ? 'pool' : !r.pass && (r.x1 - r.x0) * (r.z1 - r.z0) < 300 ? 'room' : null); if (ST.map) drawMap(); else if (!ST.menu) { const m = $('mini'); drawPlan(m.getContext('2d'), m.width, m.height, P.x, P.z, 1.7, 0, false); } $('fps').textContent = Math.round(ST.fps) + ' fps'; } else if (AL.on && ST.mode === 'story' && !ST.menu && !ST.map && (ST.rf = (ST.rf || 0) + 1) % 3 === 0) alMini($('mini'));
   drawGame(w, h, now, dt); phGrab();
 }

@@ -10,12 +10,14 @@
 # 出すことになったら、この 2 行を外して、2 つのファイルも一緒に上げる（rebell_src/tools/make_escape.py の KINJI）
 /情報_紅蒼/rebell_src/escape/esc_kinji.js
 /情報_紅蒼/rebell_src/escape/esc_kinji_data.js
-# 第2章の寄り道「ふたつの月の広場」のモデルと曲（約 6 MB）。組み上がった hiroba.html に全部入っているので、二重に載せない
+# 第2章の寄り道「ふたつの月の広場」のモデルと曲（約 8 MB）。組み上がった hiroba.html に全部入っているので、二重に載せない
 /情報_紅蒼/rebell_src/hiroba/data/
 # 第2章の寄り道「谷山の空」の、紅と蒼のモデル（約 5 MB）。組み上がった sky_climb.html に全部入っているので、二重に載せない
 /情報_紅蒼/rebell_src/climb/data/
 # 第6章 第1話「玉龍学園」の、紅・蒼・昔の四角のモデル（約 7 MB）。組み上がった school_light.html に全部入っているので、二重に載せない
 /情報_紅蒼/rebell_src/school/data/
+# 第6章 第2話「つながれた風」の、紅と蒼のモデル（約 6 MB。24 の動きの物）。組み上がった sky_wind.html に全部入っているので、二重に載せない
+/情報_紅蒼/rebell_src/sora/data/
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/

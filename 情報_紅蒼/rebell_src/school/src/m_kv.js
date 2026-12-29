@@ -31,12 +31,17 @@
   KV.unpack = function (ab) {
     var d = new DataView(ab), u8 = new Uint8Array(ab); if (d.getUint32(0, true) !== 0x3150564B) return KV.parse(ab); var jl = d.getUint32(4, true), js = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, jl))), B = 8 + jl, CT = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array, 5120: Int8Array, 5122: Int16Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
     // n 個ずつ c 列：下の桁の列、上の桁の列 → 差をたして もどす
-    function dif(o, n, c) { var A = new Uint16Array(n * c), k, i, p = B + o, v; for (k = 0; k < c; k++) { v = 0; for (i = 0; i < n; i++) { v = v + (u8[p + i] | u8[p + n + i] << 8) & 65535; A[i * c + k] = v; } p += n * 2; } return A; }
+    function dif(o, n, c, z) { var A = new Uint16Array(n * c), k, i, p = B + o, v, d; for (k = 0; k < c; k++) { v = 0; for (i = 0; i < n; i++) { d = u8[p + i] | u8[p + n + i] << 8; if (z) d = un(d); v = v + d & 65535; A[i * c + k] = v; } p += n * 2; } return A; }
+    function un(z) { return z & 1 ? -(z + 1 >> 1) : z >> 1; }                                                 // 折りたたんだ差（0,-1,1,-2…）を もどす
+    // 回転（新しい詰め方）：大きい 1 つを省いてあるので、長さ 1 から計算で もどす。差は、まっすぐ進むと見こした先から
+    var ql = js.rq ? B + js.rq[0] : 0, qh = js.rq ? B + js.rq[1] : 0;
+    function rq(n, e) { var o = new Float32Array(n * 4), d = e.d % 5, g = e.d > 4 ? -1 : 1, s = e.s / 32767, c, i, p, q, x; for (c = 0; c < 4; c++) { if (c === d) continue; p = q = 0; for (i = 0; i < n; i++) { x = un(u8[ql++] | u8[qh++] << 8) + (i > 1 ? 2 * p - q : p); q = p; p = x; o[i * 4 + c] = x * s; } } if (d < 4) for (i = 0; i < n; i++) { x = 1; for (c = 0; c < 4; c++) if (c !== d) x -= o[i * 4 + c] * o[i * 4 + c]; o[i * 4 + d] = g * Math.sqrt(Math.max(0, x)); } return o; }
     js.accessors.forEach(function (a) {
       var e = a.enc, n = a.count, c = a.nc = NC[a.type], i, k, q, o; delete a.enc;
-      if (e.k === 'pos') { q = dif(e.o, n, 3); o = new Float32Array(n * 3); for (i = 0; i < n; i++) for (k = 0; k < 3; k++) o[i * 3 + k] = e.m[k] + q[i * 3 + k] * e.s[k]; }
-      else if (e.k === 'nor') { q = dif(e.o, n, 2); o = new Float32Array(n * 3); for (i = 0; i < n; i++) { var x = (q[i * 2] - 2047) / 2047, y = (q[i * 2 + 1] - 2047) / 2047, z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0), l; x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; l = Math.sqrt(x * x + y * y + z * z) || 1; o[i * 3] = x / l; o[i * 3 + 1] = y / l; o[i * 3 + 2] = z / l; } }
+      if (e.k === 'pos') { q = dif(e.o, n, 3, e.z); o = new Float32Array(n * 3); for (i = 0; i < n; i++) for (k = 0; k < 3; k++) o[i * 3 + k] = e.m[k] + q[i * 3 + k] * e.s[k]; }
+      else if (e.k === 'nor') { q = dif(e.o, n, 2, e.z); o = new Float32Array(n * 3); for (i = 0; i < n; i++) { var x = (q[i * 2] - 2047) / 2047, y = (q[i * 2 + 1] - 2047) / 2047, z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0), l; x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; l = Math.sqrt(x * x + y * y + z * z) || 1; o[i * 3] = x / l; o[i * 3 + 1] = y / l; o[i * 3 + 2] = z / l; } }
       else if (e.k === 'rot') { q = dif(e.o, n, 4); o = new Float32Array(n * 4); for (i = 0; i < n * 4; i++) o[i] = (q[i] << 16 >> 16) / 32767; }
+      else if (e.k === 'rq') o = rq(n, e);
       else if (e.k === 'idx') { q = new Uint32Array(n); var p = B + e.o, v = 0; for (i = 0; i < n; i++) { var z2 = u8[p + i] | u8[p + n + i] << 8 | u8[p + 2 * n + i] << 16; v += z2 & 1 ? -(z2 + 1 >> 1) : z2 >> 1; q[i] = v; } o = a.componentType === 5125 ? q : new CT[a.componentType](q); }
       else if (e.k === 'pl') { var w = e.w, L = n * c * w, r = new Uint8Array(L), p2 = B + e.o, st = c * w; for (k = 0; k < st; k++) for (i = 0; i < n; i++) r[i * st + k] = u8[p2 + k * n + i]; o = new CT[a.componentType](r.buffer, 0, n * c); }
       else { var W = CT[a.componentType]; o = new W(ab.slice(B + e.o, B + e.o + n * c * W.BYTES_PER_ELEMENT)); }

@@ -69,8 +69,8 @@ stepAdd('shiori', {
     if (f.k === 0) {
       if (P.y < 14) return false; f.k = 0.5; delObj('wa'); if (once('ch4')) chapBig(4); foeClear('lb'); const go = () => { DUO.stage = null; yaneGo(f); }, Y = FY(5); if (!once('yane')) { go(); return false; }
       DUO.stage = 1; pairTo([[121.16, 11.05, 122], [121.84, 9.95, 122]], Y); talk([
-        ['K', 'joy', '屋上だーっ！\n桜島、おっきい！', { cam: [118.7, Y + 1.62, 8.9, 128.0, Y + 2.75, 14.7, 1.0, 118.1, Y + 1.95, 8.5, 7], k: 'joy' }], ['A', 'smile', 'きれい……。\nでも、紅。……下、見て。', { cam: 'two', lk: [128, 1, -6] }], ['S', 'serious', '理科棟の前の、光の輪。……消えてる。\nだれかが行って、ともさないと。', { cam: 'two2' }], ['A', 'cool', 'じゃあ、ふたてに 分かれよう。\nひとりは下、ひとりは ここから。', { cam: 'a', lk: 'each' }],
-        ['K', 'resolve', 'うん！\n上の人が、弓で 守るんだね。', { cam: 'k' }], ['S', 'smile', '……屋上は ほんとは、生徒だけで\n出ちゃ だめなんだけど。', { cam: 'two2', lk: null }], ['S', 'smile', '今日は、見なかったことに する。'],
+        ['K', 'joy', '屋上だーっ！\n桜島、おっきい！', { cam: [118.7, Y + 1.62, 8.9, 128.0, Y + 2.75, 14.7, 1.0, 118.1, Y + 1.95, 8.5, 7], k: 'joy', fa: 'sparkle', a: 'gentle' }], ['A', 'smile', 'きれい……。\nでも、紅。……下、見て。', { cam: 'two', lk: [128, 1, -6], a: ['lookout', { id: 'point', at: 2.2, own: 0 }], fa: [[0, 'melt'], [1.5, 'focus']], k: 'beam', fk: [[0, 'sparkle'], [1.9, 'hatena']] }], ['S', 'serious', '理科棟の前の、光の輪。……消えてる。\nだれかが行って、ともさないと。', { cam: 'two2', a: 'think', k: 'lookout', fk: 'hatena', fa: 'serious' }], ['A', 'cool', 'じゃあ、ふたてに 分かれよう。\nひとりは下、ひとりは ここから。', { cam: 'a', lk: 'each', a: 'point', ha: 'nod' }],
+        ['K', 'resolve', 'うん！\n上の人が、弓で 守るんだね。', { cam: 'k', k: 'cheer', fk: [[0, 'laugh'], [1.4, 'proud']] }], ['S', 'smile', '……屋上は ほんとは、生徒だけで\n出ちゃ だめなんだけど。', { cam: 'two2', lk: null, k: 'awkward', fk: 'awkward', a: 'laugh', fa: 'happy' }], ['S', 'smile', '今日は、見なかったことに する。', { k: 'pray', fk: 'happy', a: 'bow', fa: 'smile' }],
       ], go, { stage: 1 }); return false;
     }
     if (f.k === 0.5) return false; const m = H[f.who]; arrDrip(f, dt, 3);

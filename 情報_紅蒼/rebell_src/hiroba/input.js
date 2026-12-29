@@ -7,7 +7,8 @@
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
     Space: 'jump', KeyJ: 'atk', KeyZ: 'atk', KeyK: 'awake', KeyX: 'awake', KeyL: 'dash', KeyC: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', KeyG: 'guard', KeyU: 'guard', KeyI: 'guard',
     KeyQ: 'swap', KeyE: 'swap', KeyF: 'cross', KeyV: 'cross', KeyR: 'back', KeyT: 'walk', KeyM: 'mute', Escape: 'menu', KeyP: 'menu',
-    Digit1: 'e1', Digit2: 'e2', Digit3: 'e3', Digit4: 'e4', Digit5: 'e5', Digit6: 'e6', Digit7: 'e7', Digit8: 'e8', Numpad1: 'e1', Numpad2: 'e2', Numpad3: 'e3', Numpad4: 'e4', Numpad5: 'e5', Numpad6: 'e6', Numpad7: 'e7', Numpad8: 'e8'
+    Digit1: 'e1', Digit2: 'e2', Digit3: 'e3', Digit4: 'e4', Digit5: 'e5', Digit6: 'e6', Digit7: 'e7', Digit8: 'e8', Numpad1: 'e1', Numpad2: 'e2', Numpad3: 'e3', Numpad4: 'e4', Numpad5: 'e5', Numpad6: 'e6', Numpad7: 'e7', Numpad8: 'e8',
+    Digit9: 'eprev', Digit0: 'enext', Numpad9: 'eprev', Numpad0: 'enext', KeyB: 'epanel'
   };
   var PAD = { 0: 'jump', 2: 'atk', 3: 'awake', 1: 'dash', 7: 'dash', 6: 'guard', 9: 'menu', 11: 'back' };
   function cl(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -64,8 +65,9 @@
       for (i = 0; i < 16; i++) { var w = on(i); if (w && !all[i]) N.pb[i] = 1; all[i] = w; } var hx = g.axes[0] || 0, hy = g.axes[1] || 0; N.pd = on(12) || hy < -0.6 ? 'up' : on(13) || hy > 0.6 ? 'down' : on(14) || hx < -0.6 ? 'left' : on(15) || hx > 0.6 ? 'right' : '';
       for (i in PAD) { var v = on(i); if (v !== !!was[i]) { was[i] = v; if (v) { any = true; press(PAD[i], 'p' + i); } else lift(PAD[i], 'p' + i); } }
       // LB・RB：片方なら入れかわり、いっしょに押すと紅蒼交錯
-      var l4 = on(4), l5 = on(5), n = (l4 ? 1 : 0) + (l5 ? 1 : 0); if (n && !pairN) { pairN = 1; pair = 0; any = true; } if (pairN === 1) { pair += dt; if (n === 2) { hit.cross = 1; pairN = 2; } else if (!n || pair > 0.13) { hit.swap = 1; pairN = 2; } } if (!n) pairN = 0;
-      // 十字：しぐさ 1〜4。View を押しながらだと 5〜8
+      //   View を押しながらの LB・RB は、しぐさのページをめくる
+      var l4 = on(4), l5 = on(5), n = (l4 ? 1 : 0) + (l5 ? 1 : 0); if (n && on(8)) { pairN = 2; any = true; if (l4 && !was.l4) hit.eprev = 1; if (l5 && !was.l5) hit.enext = 1; } was.l4 = l4; was.l5 = l5; if (n && !pairN) { pairN = 1; pair = 0; any = true; } if (pairN === 1) { pair += dt; if (n === 2) { hit.cross = 1; pairN = 2; } else if (!n || pair > 0.13) { hit.swap = 1; pairN = 2; } } if (!n) pairN = 0;
+      // 十字：しぐさ 1〜4（いまのページの物）。View を押しながらだと 5〜8
       [[12, 1], [15, 2], [13, 3], [14, 4]].forEach(function (q) { var v = on(q[0]); if (v && !was['d' + q[0]]) { hit['e' + (q[1] + (on(8) ? 4 : 0))] = 1; any = true; } was['d' + q[0]] = v; });
       var a = dead(g.axes[0] || 0, g.axes[1] || 0), b = dead(g.axes[2] || 0, g.axes[3] || 0); if (a[0] || a[1] || b[0] || b[1]) any = true; if (any) kind('pad'); look.x += b[0] * Math.abs(b[0]) * 3.1 * dt; look.y += b[1] * Math.abs(b[1]) * 2.0 * dt; return a;
     }

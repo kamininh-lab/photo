@@ -6,7 +6,7 @@
   絵の模様・曲・効果音は、ページの中で計算して作るので、画像や音のファイルは無い。
 
   会話の顔（src/t_face.js）は school/mk_face2d.py が作る。会話の文で新しい顔を使ったら、先にそちらを走らせる:  python rebell_src/school/mk_face2d.py rebell_src
-  .kvz は、3D モデル（GLB）から、このステージで使う動きだけを取り出して gzip にした物（作る道具は rebell_src/dev/school/。公開しない）。
+  .kvz は、3D モデル（GLB）から、このステージで使う動きだけを取り出して gzip にした物（公開しない）。紅と蒼は、art/3Dモデル/紅と蒼/作成用/ の thin_anim.js → pack_kvz.js で作る（動きの名前の一覧と命令は、そこの 設計と計画.md の「第6章第1話のモデル」）。四角は art/3Dモデル/昔の四角/作成用/ステージ用/。
 
 使い方:  python rebell_src/tools/make_school.py [書き出し先]
 """

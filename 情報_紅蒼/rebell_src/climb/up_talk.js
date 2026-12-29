@@ -1,5 +1,7 @@
 // 会話と、ひとこと。台詞はぜんぶ「私の解釈」（ユーザーの答え「龍の、やさしい風」と、第2章 谷山の会話のつづきから書いた）
 //   場面 = [{ who: 'kurenai' | 'aoi', face, text: [1 行（29 字まで）, 2 行め], act: { kurenai: 動き, aoi: 動き }, ev } | { cap: '字幕', ev }]
+//   act の 'bow/sad' = 動き「おじぎ」を、「かなしい」の顔で。/ が無いときは、動きに付いている表情で動き、終わると face の顔にもどる
+//     'bow/sad/1.2-1.3/0.6' = 0.6 倍の速さで 1.3 秒の所まで動き、1.2〜1.3 秒の姿のまま、つぎの台詞を待つ。'think/auto/*' = つぎのしぐさまで、くりかえす
 //   face は、本体の会話の顔の名前（05_assets.js の face_k_○○・face_a_○○）。要る顔は tools/make_climb_faces.py が、ここから数える
 //   ひとこと（SAY）は、画面の左上に小さく出る。1 行 20 字まで。[紅の言葉の列, 蒼の言葉の列]
 (function (G) {
@@ -12,39 +14,39 @@
     // 臨海通りを抜けて、港へ出た所。黒瀬のカメラの光が、上をさす
     start: [
       k('surprise', 'わあっ……！　見て見て、蒼！', '木箱も、クレーンも、空に浮いてる！', { act: { kurenai: 'surprise' }, ev: 'up' }),
-      a('surprise', 'ほんとだ……。', '下から、風がささえてるみたい。'),
+      a('surprise', 'ほんとだ……。', '下から、風がささえてるみたい。', { act: { aoi: 'lookout' } }),
       { cap: '黒瀬のカメラが、ぽうっと光る。光のすじは、まっすぐ上へのびていた。', ev: 'beam' },
-      k('cheer', '黒瀬のカメラも、「上」って言ってる！', 'よーし！　てっぺんから、写真とろうよ！', { act: { kurenai: 'joy' } }),
-      a('joy', 'うん。あんなに高い所からなら、', '町も海も、ぜんぶ見えるね。', { act: { aoi: 'joy' } }),
-      k('wonder', 'ねえ、落ちたら、どうなるのかな？', '', { ev: 'two' }),
-      a('smile', 'この風、やさしいから……。', 'きっと、ふわって受けとめてくれるよ。', { act: { aoi: 'shy' } }),
-      k('joy', 'じゃあ、こわくない！', 'とことん、上へ行くよー！', { act: { kurenai: 'win' } }),
-      a('normal', '高くとぶのは紅、遠くへとぶのは私。', 'いつでもかわるから、声をかけてね。', { ev: 'end' })
+      k('cheer', '黒瀬のカメラも、「上」って言ってる！', 'よーし！　てっぺんから、写真とろうよ！', { act: { kurenai: 'idea' }, ev: 'us' }),
+      a('joy', 'うん。あんなに高い所からなら、', '町も海も、ぜんぶ見えるね。', { act: { aoi: 'beam' } }),
+      k('wonder', 'ねえ、落ちたら、どうなるのかな？', '', { act: { kurenai: 'hatena' }, ev: 'two' }),
+      a('smile', 'この風、やさしいから……。', 'きっと、ふわって受けとめてくれるよ。', { act: { aoi: 'gentle' } }),
+      k('joy', 'じゃあ、こわくない！', 'とことん、上へ行くよー！', { act: { kurenai: 'cheer', aoi: 'clap' } }),
+      a('normal', '高くとぶのは紅、遠くへとぶのは私。', 'いつでもかわるから、声をかけてね。', { act: { aoi: 'nod' }, ev: 'end' })
     ],
     // てっぺん。風の正体に、二人が気づく
     top: [
-      k('cheer', '……着いたー！　てっぺんだー！', '', { act: { kurenai: 'joy' } }),
-      a('surprise', 'すごい……。雲の海が、あんなに下。', '星が、すぐそこにあるね。', { ev: 'look' }),
+      k('cheer', '……着いたー！　てっぺんだー！', '', { act: { kurenai: 'cheer', aoi: 'relief' } }),
+      a('surprise', 'すごい……。雲の海が、あんなに下。', '星が、すぐそこにあるね。', { act: { aoi: 'lookout' }, ev: 'look' }),
       { cap: 'あたたかい風が、二人のまわりを、そっとひとまわりした。', ev: 'wind' },
-      k('surprise', 'この風……。あたし、知ってる気がする。', '学園で、最後に戦ったとき……。'),
-      a('normal', 'うん。……あの龍の、風だね。', 'ほどけたあとも、空に残ってたんだ。', { ev: 'near' }),
-      k('sad', 'あたしたちが、倒したのに……。', 'ずっと、受けとめてくれてたんだ。'),
-      k('sad', '……ごめんね。', '', { ev: 'sorry' }),
-      a('smile', '……ありがとう。', '', { ev: 'wind2' }),
-      { cap: '風が、ふわりと強くなって、二人の髪をなでていった。' },
-      k('smile', 'へへっ……。くすぐったい！', 'ね、写真とろう！　風も、いっしょに！', { act: { kurenai: 'joy' } }),
-      a('cheer', 'ふふっ。うん、みんなでね。', '', { act: { aoi: 'joy' }, ev: 'end' })
+      k('surprise', 'この風……。あたし、知ってる気がする。', '学園で、最後に戦ったとき……。', { act: { kurenai: 'think/auto/*' } }),
+      a('normal', 'うん。……あの龍の、風だね。', 'ほどけたあとも、空に残ってたんだ。', { act: { aoi: 'listen/calm' }, ev: 'near' }),
+      k('sad', 'あたしたちが、倒したのに……。', 'ずっと、受けとめてくれてたんだ。', { act: { kurenai: 'sad/auto/2.4-3.5' } }),
+      k('sad', '……ごめんね。', '', { act: { kurenai: 'bow/sad/1.19-1.32/0.62' }, ev: 'sorry' }),
+      a('smile', '……ありがとう。', '', { act: { aoi: 'pray/calm/1.2-2.6' }, ev: 'wind2' }),
+      { cap: '風が、ふわりと強くなって、二人の髪をなでていった。', ev: 'blow' },
+      k('smile', 'へへっ……。くすぐったい！', 'ね、写真とろう！　風も、いっしょに！', { act: { kurenai: 'laugh' } }),
+      a('cheer', 'ふふっ。うん、みんなでね。', '', { act: { aoi: 'beam' }, ev: 'end' })
     ],
     // 写真をとったあと
     after: [
-      k('surprise', 'あっ、見て！　下はまだ、夕焼けだよ。', '平川のほう、急がなくちゃ！'),
-      a('relief', 'ふふっ。帰りは、この風にのって、', 'ゆっくり、おりていこう。', { ev: 'end' })
+      k('surprise', 'あっ、見て！　下はまだ、夕焼けだよ。', '平川のほう、急がなくちゃ！', { act: { kurenai: 'point' } }),
+      a('relief', 'ふふっ。帰りは、この風にのって、', 'ゆっくり、おりていこう。', { act: { aoi: 'gentle', kurenai: 'nod' }, ev: 'end' })
     ],
     // 空の果てへ（はじめての 1 回だけ）
     beyond: [
-      k('surprise', 'うそっ、まだ上があるの！？', '', { act: { kurenai: 'surprise' } }),
-      a('blank', '風が、まだ上へふいてる……。', '行けるとこまで、行ってみる？'),
-      k('grin', 'もちろん！　とことん、ね！', '', { act: { kurenai: 'win' }, ev: 'end' })
+      k('surprise', 'うそっ、まだ上があるの！？', '', { act: { kurenai: 'startle' } }),
+      a('blank', '風が、まだ上へふいてる……。', '行けるとこまで、行ってみる？', { act: { aoi: 'lookout' } }),
+      k('grin', 'もちろん！　とことん、ね！', '', { act: { kurenai: 'resolve/proud', aoi: 'nod' }, ev: 'end' })
     ]
   };
 
@@ -98,15 +100,29 @@
     pump: [['水で、どばーっと上るよ！'], ['水柱にのるの、ちょっと楽しい']],
     steam: [['あっつ……くない！　上へー！'], ['湯気に、のれるなんて']]
   };
-  // 旗ごとの、二人のひとこと（旗にさわったとき）
+  // ひとことに合わせたしぐさ（SAY と同じならび）。立ちどまっているときだけ出る。長く落ちたあと（lost）は、起きあがってから
+  UP.FEEL = {
+    zone: [[['resolve'], ['think']], [['startle'], ['nod']], [['point'], ['laugh']], [['joy'], ['hungry']], [['dance'], ['gentle']], [['stretch'], ['lookout']]],
+    lost: [['awkward', 'kuyashi', 'wave', 'proud'], ['nod', 'kuyashi', 'gentle', 'relief']], nice: [['relief', 'proud', 'peace'], ['relief', 'relief', 'laugh']],
+    flag: [['joy', 'wave', 'stretch'], ['relief', 'gentle', 'nod']], helper: [['wave'], ['gentle']], best: [['joy'], ['beam']], save: [['relief'], ['relief']],
+    idle: [['hatena', 'stretch'], ['point', 'gentle']], fork: [['hatena', 'joy'], ['think', 'point']], wayend: [['cheer', 'proud'], ['nod', 'think']], car: [['point'], ['gentle']]
+  };
+  // 旗ごとの、二人のひとこと（旗にさわったとき）。act はその人のしぐさ、PAIRS は、そのあと旗のそばにいるときの、ふたりの動き
+  UP.PAIRS = { '港の灯台': 'p_hifive', '鉄塔のてっぺん': 'p_fist', '空の駅': 'p_whisper', '雲の広場': 'p_back', '灯ろうの社': 'p_promise' };
   UP.FLAGS = {
-    '港の灯台': [k('joy', '灯台のてっぺんまで来たよ！'), a('smile', '港が、もうあんなに小さいね。')],
-    '鉄塔のてっぺん': [k('silly', '煙突の中、ぶわーって飛んだね！'), a('joy', 'ちょっと、くせになりそう。')],
-    '空の駅': [k('surprise', '駅だ！　お客さん、だれかな？'), a('smile', '雲に乗る人……かもね。')],
-    '雲の広場': [k('joy', '夕焼けが、はじまったよ！'), a('surprise', 'ずいぶん長く、上ってきたんだね。')],
-    '灯ろうの社': [k('silly', 'おねがい、しとく？'), a('shy', '……もう、かなってるよ。')],
+    '港の灯台': [k('joy', '灯台のてっぺんまで来たよ！', '', { act: 'cheer' }), a('smile', '港が、もうあんなに小さいね。', '', { act: 'gentle' })],
+    '鉄塔のてっぺん': [k('silly', '煙突の中、ぶわーって飛んだね！', '', { act: 'laugh' }), a('joy', 'ちょっと、くせになりそう。', '', { act: 'shy' })],
+    '空の駅': [k('surprise', '駅だ！　お客さん、だれかな？', '', { act: 'lookout' }), a('smile', '雲に乗る人……かもね。', '', { act: 'think' })],
+    '雲の広場': [k('joy', '夕焼けが、はじまったよ！', '', { act: 'point' }), a('surprise', 'ずいぶん長く、上ってきたんだね。', '', { act: 'relief' })],
+    '灯ろうの社': [k('silly', 'おねがい、しとく？', '', { act: 'pray' }), a('shy', '……もう、かなってるよ。', '', { act: 'shy' })],
     'てっぺん': []
   };
-  // 一人ずつの言葉から 1 つ選ぶ（同じ物が続かないように）
-  var last = {}; UP.pickSay = function (kind, who, z) { var L = kind === 'zone' || kind === 'way' ? UP.SAY[kind][z] : UP.SAY[kind], q, i; if (!L) return ''; q = L[who]; i = q.length > 1 ? Math.floor(Math.random() * q.length) : 0; if (q.length > 1 && last[kind + who] === i) i = (i + 1) % q.length; if (q.length > 1) last[kind + who] = i; return q[i]; };
+  // 一人ずつの言葉から 1 つ選ぶ（同じ物が続かないように）。UP.sayN = 選んだ番号
+  var last = {}; UP.pickSay = function (kind, who, z) { var L = kind === 'zone' || kind === 'way' ? UP.SAY[kind][z] : UP.SAY[kind], q, i; if (!L) return ''; q = L[who]; i = q.length > 1 ? Math.floor(Math.random() * q.length) : 0; if (q.length > 1 && last[kind + who] === i) i = (i + 1) % q.length; if (q.length > 1) last[kind + who] = i; UP.sayN = i; return q[i]; };
+  // しゃべる口：かなの母音（a i u e o、ん = n）を、1 秒に 8 つの速さで。漢字は読みが分からないので、2 つぶん動かす。o.t を進めて o.at() で、いまの口（'' = とじる）
+  var VW = {}, HUSH = { '…': 0.14, '。': 0.30, '、': 0.20, '！': 0.25, '？': 0.25, '　': 0.08, 'っ': 0.09, '\n': 0.22, '「': 0, '」': 0 }; [['a', 'あかさたなはまやらわがざだばぱぁゃ'], ['i', 'いきしちにひみりぎじぢびぴぃ'], ['u', 'うくすつぬふむゆるぐずづぶぷぅゅ'], ['e', 'えけせてねへめれげぜでべぺぇ'], ['o', 'おこそとのほもよろをごぞどぼぽぉょ'], ['n', 'ん']].forEach(function (v) { v[1].split('').forEach(function (c) { VW[c] = v[0]; }); });
+  UP.speech = function (t) {
+    var L = [], s = 0, v = 'a', k = 0; t.split('').forEach(function (c) { var n = c.charCodeAt(0), d = 0.125; if (n > 0x30a0 && n < 0x30f7) c = String.fromCharCode(n - 96); if (HUSH[c] !== undefined) { L.push([s, '']); s += HUSH[c]; return; } if (/[ぁぃぅぇぉゃゅょ]/.test(c) && L.length) { v = L[L.length - 1][1] = VW[c]; return; } if (c !== 'ー') v = VW[c] || 'aiueo'.charAt(n % 5); L.push([s, v]); s += d; if (!VW[c] && c !== 'ー') { v = 'aoeiu'.charAt((n >> 3) % 5); L.push([s, v]); s += d; } });
+    return { t: 0, len: s, at: function () { while (k + 1 < L.length && L[k + 1][0] <= this.t) k++; return this.t < s && L.length ? L[k][1] : ''; } };
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
