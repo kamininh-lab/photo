@@ -132,6 +132,7 @@ button.chip:hover{background:#ffeccd}
 /* 下：操作の案内 */
 #hint{left:50%;bottom:calc(16px + var(--b));transform:translateX(-50%);width:max-content;max-width:calc(100% - 420px);display:flex;flex-wrap:wrap;justify-content:center;gap:5px 18px;padding:9px 18px;border-radius:8px;background:var(--plate);font-size:14px;line-height:1.5;opacity:0;pointer-events:none}
 .play #hint.on{opacity:1}
+[data-kind=touch] #hint{bottom:calc(54px + var(--b))}      /* 速さの数字の、すぐ上 */
 #hint span{white-space:nowrap}
 #skip{right:calc(16px + var(--r));top:calc(7.2vh + 12px + var(--t));z-index:6;height:38px;padding:0 16px;border-radius:4px;background:rgba(255,253,249,.94);color:var(--nv);font-size:14px;font-weight:700}#skip:hover{background:#ffeccd}
 #skip:not(.on){opacity:0;visibility:hidden}
@@ -222,9 +223,11 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 #fps{position:absolute;left:50%;top:4px;transform:translateX(-50%);font:12px monospace;z-index:5;text-shadow:var(--sh)}
 
 @media (max-width:1000px){#hint{max-width:calc(100% - 330px)}#speed b{font-size:44px}}
+/* 上の三つ（熱・道のり・切手）と、下の案内とボタンが、かさなる広さ */
+@media (max-width:900px){#way{width:24vw}#way .e0,#way .e1{display:none}[data-kind=touch] #hint{bottom:calc(164px + var(--b))}}
 @media (max-width:760px){
 .cols{grid-template-columns:1fr;gap:20px}.panel{padding:18px 16px 32px}.panel h2{font-size:22px}
-#hint{font-size:13px;gap:4px 12px;padding:8px 12px;max-width:calc(100% - 28px)}
+#hint{font-size:13px;gap:4px 12px;padding:8px 12px;max-width:calc(100% - 28px)}#speed{bottom:calc(60px + var(--b))}
 #team{transform:scale(.84);transform-origin:0 0}#bit{top:calc(112px + var(--t));font-size:15px}
 #way{width:34vw}#c-time{display:none}#way .e0,#way .e1{display:none}
 #box{padding:14px 26px 24px 126px;min-height:128px;width:calc(100% - 16px)}#box img{width:104px;height:104px;object-position:50% 20%;left:10px;bottom:20px}#box .tx{font-size:15px;line-height:1.6;min-height:4.8em}#box .nx{right:14px;bottom:16px}#box.nof{padding-left:22px}.emb #box{bottom:calc(44px + var(--b))}
@@ -247,13 +250,14 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 @media (max-height:470px){
 #team{transform:scale(.72);transform-origin:0 0}#bit{top:calc(92px + var(--t));font-size:14px;padding:6px 12px 6px 10px;max-width:40vw}
 #way{width:32vw}#way .e0,#way .e1{display:none}#gap{margin-top:7px;font-size:13px}#gap b{font-size:20px}
-[data-kind=touch] #hint{bottom:calc(6px + var(--b));font-size:13px;padding:5px 12px;max-width:46%}[data-kind=touch] #speed{bottom:calc(46px + var(--b))}[data-kind=touch] #speed b{font-size:28px}
-.pads{transform:scale(.86);transform-origin:100% 100%}#big{top:24%}
+[data-kind=touch] #hint{bottom:calc(5px + var(--b));font-size:13px;padding:5px 12px;max-width:calc(100% - 28px)}[data-kind=touch] #speed{bottom:calc(46px + var(--b))}[data-kind=touch] #speed b{font-size:28px}
+.pads{bottom:calc(6px + var(--b));transform:scale(.86);transform-origin:100% 100%}#tilt{width:84px;height:84px;margin:-42px 0 0 -42px}#big{top:24%}
 .lead{top:calc(4vh + var(--t))}.lead .tx{font-size:14px;line-height:1.6;margin-top:6px}.list{gap:7px;bottom:calc(4vh + var(--b));width:min(400px,54vw);grid-template-columns:1fr 1fr}.list button{min-height:40px;font-size:15px}.list .go{min-height:48px;font-size:18px}.list .go,#s-best{grid-column:1/-1}.list button:not(.go){padding-left:22px}#s-time small{display:none}.list.few{width:206px;grid-template-columns:1fr}
 .panel{padding:16px 20px 30px}.zip{margin-bottom:8px}.card th,.card td{padding:4px 0 4px 10px}.card th{padding-left:0}.mark{height:140px}
 #box{min-height:112px;padding:11px 48px 17px 194px;bottom:calc(8px + var(--b))}#box img{width:168px;height:112px;left:11px;bottom:17px}#box .nm{font-size:13px;padding:3px 9px 4px;margin-bottom:4px}#box .tx{font-size:16px;line-height:1.55;min-height:3.1em}#box.nof{padding-left:24px;min-height:84px}.emb #box{width:min(860px,calc(100% - 104px));bottom:calc(8px + var(--b))}
 #t3 small,#t3 span{font-size:14px}#t3 b{font-size:38px}#t3.zone b{font-size:28px}#t3.zone{top:19vh}
 }
+@media (max-height:470px) and (max-width:640px){#way{width:24vw}}
 @media (max-height:590px) and (min-width:620px){#start .lead .tx{display:none}}
 @media (prefers-reduced-motion:reduce){.face,.list button,#bit{transition-duration:.01s}.play #big.on{animation-name:bigq}@keyframes bigq{0%,82%{opacity:1}100%{opacity:0}}#t3.on b,#done.on .mark svg{animation:none}#duo.on{animation-name:bigq2}@keyframes bigq2{0%,82%{opacity:1}100%{opacity:0}}#gap.far,#team.hot .g1{animation:none}#gap.far{background:rgba(200,50,30,.86);color:#fff}#team.hot .g1{background:rgba(200,50,30,.80)}}
 </style>
