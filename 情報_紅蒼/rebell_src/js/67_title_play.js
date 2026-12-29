@@ -1,15 +1,16 @@
 // 題の画面の右下、城壁の上の、ドット絵の小さな舞台（2026-12-29 に作りなおした。ユーザーの要望「ドット絵のキャラクターは一人ずつ出てくるイメージである。」）。
 //   見る人に感じてほしいこと = つぎは、だれが出てくるのだろう。出てきた一人の、いちばんいい所が、ひと目で分かる。
-//   舞台に立つのは、いつも一人だけ。登場 → 決め技 → その人らしいひとこま → 去る、で 8 拍（5 秒）。去ってから、つぎの一人が出る。たまりんの召喚獣と、三ノ宮先生・レオナのドローンは、その人の技の一部。
-//   はじめの要望「今まで作成して導入できそうなキャラのドット絵をすべて出演させてほしい」は、そのまま。24 人が、2 分で一まわりする。
-//   題の曲の拍（1 拍 = 0.625 秒）で動き、決め技は、どの人も 4 拍め（小節の頭）に当たる。月の影（67_title_dragon.js、32 拍で一まわり）と同じ時計なので、最後の玉龍は、紅い月の龍の影と、同時にほえる。
+//   舞台に立つのは、いつも一人だけ。登場 → 決め技 → その人らしいひとこま → 去る、で 12 拍（7.5 秒）。去ってから、つぎの一人が出る。たまりんの召喚獣と、三ノ宮先生・レオナのドローンは、その人の技の一部。
+//   はじめの要望「今まで作成して導入できそうなキャラのドット絵をすべて出演させてほしい」は、そのまま。24 人が、3 分で一まわりする。
+//   同じ日の夜の要望「タイトル画面のドット絵は少しゆっくりで、三ノ宮先生のドット絵を更新したので変更を願いします。」で、一人 8 拍から 12 拍へ、技や身ぶりの 1 枚も、およそ 1.5 倍の長さにした（歩く・走る足だけは、すべって見えないように、もとの速さに近い）。三ノ宮先生は、新しいシートで見せ場を作りなおした。
+//   題の曲の拍（1 拍 = 0.625 秒）で動き、決め技は、どの人も 6 拍め（曲の小節の頭）に当たる。月の影（67_title_dragon.js、32 拍で一まわり）と同じ時計なので、最後の玉龍は、紅い月の龍の影と、同時にほえる。
 //   絵は 07_title_cast.js（tools/make_title_cast.py が、キャラごとのシートから、ここで使うコマだけを集めた物）と、本編のドット絵（R.SPR・REBELL_DRAGON）。
 //   題だけのお披露目で、物語の中の出来事ではない。名前は出さない（四角・蒼木卿は兜のまま）。
-//   R.Play.draw(g, s, k) … s = 舞台が始まってからの拍（負のあいだは、風だけ）、k = 大きさ（1 = そのまま。メニューとかさなる画面では小さく）。R.Play.enter(first) … 題に来たとき。first でなければ、前に見た人たちのつぎの 4 人から始める
+//   R.Play.draw(g, s, k) … s = 舞台が始まってからの拍（負のあいだは、風だけ）、k = 大きさ（1 = そのまま。メニューとかさなる画面では小さく）。R.Play.enter(first) … 題に来たとき。first でなければ、前に見た人の、つぎの人から始める
 //   R.Play.load() … 絵の用意を一人ぶん進める（全員がそろったら true）。R.Play.free() … 手ばなす
 (function () {
   'use strict';
-  var R = window.REBELL, PI = Math.PI, K = 4, MOON = 16, FOUR = 32, LEN = 0;      // K = シートの 1 ドット → 画面の何ドットか。MOON = 舞台の 0 拍のときの、月の影の拍。FOUR = 4 人ぶんの拍（月の影の一まわりと同じ）。LEN = 一まわり（筋書きから数える）
+  var R = window.REBELL, PI = Math.PI, K = 4, MOON = 18, ROUND = 32, HOLD = 1.7, LEN = 0;      // K = シートの 1 ドット → 画面の何ドットか。MOON = 舞台の 0 拍のときの、月の影の拍。ROUND = 月の影の一まわりの拍。HOLD = ひと続きの動きの、終わりの 1 枚を、ほかの何倍長く見せるか。LEN = 舞台の一まわり（筋書きから数える）
   // 立つ高さ: 0 城壁の手前 / 1 門の屋根 / 2 城壁の後ろ（玉龍）
   var FLOOR = [1010, 721, 1036], L0 = 1046, L1 = 1126;      // L0〜L1 = 左のはしで、点々と現れる・消える所
   // 城壁の上で、見える所と、城壁より後ろにいる物（玉龍）が見える所。右のはしは、手前へ張り出した見張り台の形（上の線は、ふちの石・青い水晶の灯・左の角のとがり）。人は台より背が高いので、頭は台の上に見えたまま、画面の右の外へ走りぬける
@@ -26,10 +27,10 @@
   // ---------------------------------------------------------------- 役者: c = まわりの光の色。i 待つ・w 歩く・r 走る（シートのコマの番号）
   var WHO = {
     kurenai: { c: '#ff4fb0' }, aoi: { c: '#37e6ff' }, rui: { c: '#8fb4ff', w: '4-7', r: '8-11' }, tamarin: { c: '#7dff7a', i: '0-3' }, beasts: { c: '#5aa0ff' }, hinata: { c: '#3ff0d0' }, himari: { c: '#ff8ac8' }, leona: { c: '#8a9cff' },
-    idachi: { c: '#3aa8ff' }, saki: { c: '#4fd8ff' }, mako: { c: '#6affc0' }, honoka: { c: '#ffb45a' }, chizuru: { c: '#ffb060' }, kinji: { c: '#ff5a78' }, sannomiya: { c: '#5ab4ff', i: '9', w: '0-3', r: '4-6' }, kurose: { c: '#a878ff' },
+    idachi: { c: '#3aa8ff' }, saki: { c: '#4fd8ff' }, mako: { c: '#6affc0' }, honoka: { c: '#ffb45a' }, chizuru: { c: '#ffb060' }, kinji: { c: '#ff5a78' }, sannomiya: { c: '#5ab4ff' }, kurose: { c: '#a878ff' },
     teio: { c: '#ff3a4a', w: '12-15', r: '19,20,19,20' }, shikaku: { c: '#2fd6e0', i: '36,68,36,69', w: '40-43', r: '65-67,66' }, aoki: { c: '#ff3a90', i: '36,64,36,64', w: '40-43', r: '40-43' }, kado: { c: '#d06aff', w: '4-7', r: '8-11' }, noma: { c: '#ff4a7a' },
     knight: { c: '#9a50ff' }, kknight: { c: '#ffb43a' }, robot: { c: '#ff5a64', i: '0', w: '0-5', r: '0-5' }, guard: { c: '#5a8cff', i: '0', w: '0-5', r: '0-5' }, drone: { c: '#ff6a8a', i: '0,1,0,1' }, dragon: { c: '#e03cff', i: '0-3', w: '4-7' },
-    sdrone: { c: '#48c8ff', i: '0' }, holo: { c: '#2a8cff', i: '0' }
+    sdrone: { c: '#48c8ff', i: '0,1' }
   };
   // まだ出さない人。筋書きには書いてあるが、舞台にも、ページの絵にも入れない。赤髪の近侍 = 2026-12-23 のユーザーの指示「このキャラクターは脱出ゲームにまだ出さないように」。
   //   出すと決まったら、ここから消して、tools/make_title_cast.py と build.py を流す。一まわりが 32 拍の倍数でなくなるので、ほかの人の長さも見なおす（玉龍と月の龍が、同時にほえるように）
@@ -38,86 +39,87 @@
   Object.keys(WHO).forEach(function (k) { var w = WHO[k]; w.I = list(w.i || '0,1,0,3'); w.W = list(w.w || '8-11'); w.R = list(w.r || '12-15'); });
 
   // ---------------------------------------------------------------- 筋書き。[長さ（拍）, 主役の行, 技で出る物の行 …]。前の人の長さが過ぎてから、つぎの人が始まる
-  //   1 行 = [だれ, 立つ高さ（3 より大きければ、城壁の手前から、それだけ浮いて始まる）, その人の番が始まってからの拍, そのときの x, 動き, { k: 大きさ, sc: 技の光の大きさ, behind: 城壁の後ろ, wall: 影の立つ x, air: 左のはしで点々にしない }]
-  //   動き = 空白で区切った一歩ずつ: [L/R 向き] 動き [xくり返し] [@行き先の x（OFF = 右の外）] [^跳ぶ高さ] [_浮く高さ] [|落ちてくる高さ] [~0 消える / ~1 現れる] [*残像] [!合図 …] /拍の長さ
+  //   1 行 = [だれ, 立つ高さ（3 より大きければ、城壁の手前から、それだけ浮いて始まる）, その人の番が始まってからの拍, そのときの x, 動き, { k: 大きさ, sc: 技の光の大きさ, behind: 城壁の後ろ, wall: 影の立つ x, air: 左のはしで点々にしない, hub: この x を中心に、舞台の大きさに合わせて寄せる（ほかの人の手もとから飛びたつ物） }]
+  //   動き = 空白で区切った一歩ずつ: [L/R 向き] 動き [xくり返し] [@行き先の x（OFF = 右の外）] [^跳ぶ高さ] [_浮く高さ] [|落ちてくる高さ（_ と いっしょに | とだけ書けば、その高さへ、速まりながら落ちる）] [~0 消える / ~1 現れる] [*残像] [!合図 …] /拍の長さ
   //     動きの字: r 走る・w 歩く・i 待つ・72-75 シートのコマ（長さの中で等分）
   //     合図: !字[何枚目のコマで（9 = 終わり）][:前へ[,上へ]]。字の意味は FX の表（長さは、1 ドット = 2 と数える）。例 !h2:46,60 = 3 枚目のコマになったとき、前へ 46・上へ 60 の所に、当たりの光
-  //     !Z = 決め技の光で、城壁に大きく立ちあがる影（!Z0:76,79 = 本人に合わせず、76〜79 の動きをして 79 で止まる）。!L = 影なしの、光だけ。どの人も、どちらか一つを 4 拍めに置く
+  //     !Z = 決め技の光で、城壁に大きく立ちあがる影（!Z0:76,79 = 本人に合わせず、76〜79 の動きをして 79 で止まる）。!L = 影なしの、光だけ。どの人も、どちらか一つを 6 拍めに置く
   var SHOW = [
     // 紅: まっすぐ走ってきて、大鎌で三度。まっすぐ駆けぬける
-    [8, ['kurenai', 0, 0, 1010, 'r@1230/0.55 28,29!d@1268/0.3 64,65!i0:40,84/0.5 66,67/0.3 72-75!h2:62,46/0.7 76-79!h2:64,84/0.7 88!d0/0.25 89,90@1316^120/0.7 75!H0:52,16!g0!B0:52!Z0:76,79/0.55 92,93/0.5 94/0.25 95!♪0/1.15 r@OFF/1.35']],
-    // 蒼: 右から来て、目を閉じる。一瞬で斬りぬけ、半拍おくれて、斬った跡がひらく。ふり返って、静かに去る
-    [8, ['aoi', 0, 0, OFF, 'Lr@1440/0.9 L28,29!d@1404/0.3 L64,65!i0:40,84/0.45 L66,67/0.3 L80/0.3 L81-83!g0/0.75 L84/0.25 L86*@1196/0.22 L87!s0/0.25 L92/0.28 L92!q0!Z0/0.65 L93,94/0.6 R95!i1:40,112/1.1 Lw@985/1.5']],
+    [12, ['kurenai', 0, 0, 1010, 'r@1230/0.65 28,29!d@1268/0.45 64,65!i0:40,84/0.75 66,67/0.5 72-75!h2:62,46/1.1 76-79!h2:64,84/1.1 88!d0/0.4 89,90@1316^120/1.05 75!H0:52,16!g0!B0:52!Z0:76,79/0.85 92,93/0.75 94/0.4 95!♪0/1.95 r@OFF/1.85']],
+    // 蒼: 右から来て、目を閉じる。一瞬で斬りぬけ、ひと呼吸おくれて、斬った跡がひらく。ふり返って、静かに去る
+    [12, ['aoi', 0, 0, OFF, 'Lr@1440/1.45 L28,29!d@1404/0.45 L64,65!i0:40,84/0.7 L66,67/0.45 L80/0.5 L81-83!g0/1.05 L84/0.4 L86*@1196/0.25 L87!s0/0.35 L92/0.4 L92!q0!Z0/1.1 L93,94/0.95 R95!i1:40,112/2.1 Lw@985/1.7']],
     // 快晴: 拳と蹴りを休みなくつなぎ、地面を打つ
-    [8, ['idachi', 0, 0, 1010, 'r@1200/0.5 56-59!h1:44,72@1236/0.6 60-63!h1:50,88/0.55 84-87*@1340!h3:62,70/0.5 68-71!h2:60,84/0.6 80-83!g3/0.6 88,89^70/0.65 90!H0:20,8!B0!Z0:68,70/0.2 91/0.65 26,27/0.4 92,93/0.45 94,95!♪0/0.9 r@OFF/1.3']],
+    [12, ['idachi', 0, 0, 1010, 'r@1200/0.6 56-59!h1:44,72@1236/0.95 60-63!h1:50,88/0.95 84-87*@1340!h3:62,70/0.8 68-71!h2:60,84/0.95 80-83!g3/0.95 88,89^70/0.8 90!H0:20,8!B0!Z0:68,70/0.3 91/1.05 26,27/0.6 92,93/0.75 94,95!♪0/1.35 r@OFF/1.8']],
     // ひなた: ころがって来て、蹴って、海の守りをひらく。うれしくて、とびはねる
-    [8, ['hinata', 0, 0, OFF, 'Lr@1600/0.7 L28-31x2!d0@1330/0.9 L56-59!h2:62,84/0.6 L60-63!h3:58,96/0.6 L80,81/0.4 L82/0.8 L83!W0!g0!L0/1 L88-91x2!w2/1.1 R76-79!♥1/1 Lr@985/0.75']],
+    [12, ['hinata', 0, 0, OFF, 'Lr@1600/1.12 L28-31x2!d0@1330/1.3 L56-59!h2:62,84/0.95 L60-63!h3:58,96/0.95 L80,81/0.6 L82/1.08 L83!W0!g0!L0/1.45 L88-91x2!w2/1.7 R76-79!♥1/1.7 Lr@985/1']],
     // 咲: 魚の群れ、くらげ、かめ。イルカが跳ねて、最後はペンギンをなでる
-    [8, ['saki', 0, 0, 1010, 'r@1210/0.45 w@1290/0.5 80-83!y1:46,60/0.7 84-87/0.7 88-91/0.65 92/0.35 93!w0:80,10/0.65 94!W0:84,0!Z0/0.3 95/0.75 56-58/0.7 59!♥0:0,150/0.8 r@OFF/1.4']],
+    [12, ['saki', 0, 0, 1010, 'r@1210/0.6 w@1290/0.5 80-83!y1:46,60/1.1 84-87/1.1 88-91/1.05 92/0.6 93!w0:80,10/1.05 94!W0:84,0!Z0/0.45 95/1.2 56-58/1.05 59!♥0:0,150/1.25 r@OFF/1.9']],
     // ほのか: 道案内に出てきて、いきなり転ぶ。気を取りなおして、旗を立てる
-    [8, ['honoka', 0, 0, 1010, 'r@1200/0.42 72,73!！0@1262/0.38 74!d0@1310^26/0.35 78!D0!q0/0.25 78!…0:0,172/0.5 79/0.8 65,66/0.45 67/0.5 88,89/0.35 90!g0:34,2!i0:36,90!r0!Z0/0.3 91/0.85 24-27x2!♥1/1.15 r@OFF/1.4']],
+    [12, ['honoka', 0, 0, 1010, 'r@1200/0.55 72,73!！0@1262/0.55 74!d0@1310^26/0.45 78!D0!q0/0.35 78!…0:0,172/0.9 79/1.15 65,66/0.7 67/0.75 88,89/0.6 90!g0:34,2!i0:36,90!r0!Z0/0.45 91/1.45 24-27x2!♥1/2 r@OFF/1.95']],
     // レオナ: 本をひらき、陣を組み、しのびよるドローンを、光の矢で射ぬく
-    [8, ['leona', 0, 0, OFF, 'Lr@1540/0.8 Lw@1415/0.6 L52-55/0.6 L56-59!g3/0.8 L88,89/0.5 L90/0.7 L91!j0:58,104!Z0/0.9 L84-87/0.6 L44-47/0.8 R92-95/0.7 Rr@OFF/0.95'], ['drone', 238, 1.5, 1010, 'i_238@1122/1.5 i_208@1112/1.2 i~0!b0:0,0/0.02']],
+    [12, ['leona', 0, 0, OFF, 'Lr@1540/1.25 Lw@1415/0.8 L52-55/0.95 L56-59!g3/1.2 L88,89/0.75 L90/1.05 L91!j0:58,104!Z0/1.3 L84-87/0.95 L44-47/1.1 R92-95/1 Rr@OFF/1.5'], ['drone', 238, 2.25, 1010, 'i_238@1122/2.2 i_208@1112/1.82 i~0!b0:0,0/0.02']],
     // 茉子: 手当ての光が、小さな十字から、大きな輪へ
-    [8, ['mako', 0, 0, 1010, 'r@1220/0.5 w@1290/0.45 64-67/0.6 68-71!a3/0.7 76-79!h3:50,60/0.6 88/0.3 89/0.85 90!A0!g0!L0/0.45 91,90,91/0.9 92-94/0.6 95!♥0/0.65 r@OFF/1.35']],
+    [12, ['mako', 0, 0, 1010, 'r@1220/0.6 w@1290/0.5 64-67/1 68-71!a3/1.1 76-79!h3:50,60/0.95 88/0.5 89/1.35 90!A0!g0!L0/0.7 91,90,91/1.35 92-94/0.95 95!♥0/1 r@OFF/1.9']],
     // たまりん: 四つの召喚獣を、つぎつぎに呼ぶ
-    [8, ['tamarin', 0, 0, 1010, 'w@1156/0.6 64-67!w3/0.55 68-71/0.55 72-75/0.6 76-78/0.6 79/2.2 86,87x2!♪0/1.1 12-15x3*@OFF/1.5'], ['beasts', 40, 0.9, 1250, '0-3@1408^110/1.1 3@1480_10~0/0.3'], ['beasts', 0, 1.55, 1230, '4-7~1@1330/0.3 4-7x4*@OFF/1.1'], ['beasts', 0, 2.3, 1260, '8~1/0.25 8-10/0.45 11!h0:50,90/0.35 11~0/0.25'],
-      ['beasts', 0, 3.2, 1322, '12~1/0.4 13,14/0.4 15!o0:52,104!q0!L0/1.5 14,13/0.3 12~0!m0/0.5', { k: 5, sc: 2.5 }]],
+    [12, ['tamarin', 0, 0, 1010, 'w@1156/0.8 64-67!w3/0.9 68-71/0.9 72-75/0.95 76-78/0.95 79/3.4 86,87x2!♪0/1.8 12-15x3*@OFF/2'], ['beasts', 40, 1.35, 1250, '0-3@1408^110/1.6 3@1480_10~0/0.45'], ['beasts', 0, 2.35, 1230, '4-7~1@1330/0.45 4-7x3*@OFF/1.65'], ['beasts', 0, 3.5, 1260, '8~1/0.4 8-10/0.7 11!h0:50,90/0.55 11~0/0.4'],
+      ['beasts', 0, 4.8, 1322, '12~1/0.6 13,14/0.6 15!o0:52,104!q0!L0/2.2 14,13/0.5 12~0!m0/0.8', { k: 5, sc: 2.5 }]],
     // ひまり: 青い月を見つけて、ひざをつき、息を止めて、一枚
-    [8, ['himari', 0, 0, OFF, 'Lr@1370/0.95 L27!d0@1334/0.3 L80-82/0.6 L83!！0/0.5 L56,57/0.45 L58/1.2 L59!f0:54,64!Z0:58/0.35 L58/0.25 L59!f0:54,64/0.4 L60-63!P0/1 L79/0.9 Rr@OFF/1.1', { wall: 1462 }]],
-    // 三ノ宮先生: めがねを直して、設計図とドローンを呼び出す
-    [8, ['sannomiya', 0, 0, 1010, 'w@1240/1.25 7/0.45 8!i0:14,138/0.8 9/1.5 9!T0:134,75!g0:110,2!L0/1 10!i0:30,150/1.35 11,12x3*@OFF/1.25'], ['sdrone', 130, 2.55, 1146, 'i~1_160/0.35 i_272@1108/0.9 i_254@1102/1.5 i_272@1110/1.1 i_150*@OFF/1.35', { k: 3, air: true }], ['sdrone', 120, 2.75, 1290, 'i~1_130/0.35 i_176@1672/1 i_160@1680/1.4 i_176@1668/0.9 i_150*@OFF/0.8', { k: 3, air: true }]],
+    [12, ['himari', 0, 0, OFF, 'Lr@1370/1.6 L27!d0@1334/0.4 L80-82/0.9 L83!！0/0.75 L56,57/0.7 L58/1.65 L59!f0:54,64!Z0:58/0.55 L58/0.4 L59!f0:54,64/0.6 L60-63!P0/1.5 L79/1.15 Rr@OFF/1.7', { wall: 1462 }]],
+    // 三ノ宮先生: 落ちてきたドローンを、ひざをついて直し、空へ返す。片手で守りの壁をひらき、もう大丈夫だと親指を立てる
+    [12, ['sannomiya', 0, 0, 1010, 'w@1240/1.15 0/0.2 56-59/1.05 56-59/1.05 60-63/1.5 68-70/1.05 71!X0:26,76!g0!q0!L0/0.55 88-91x2/1.75 92-94/0.9 95/0.9 16/0.2 17-19x3@2190/1.6'], ['sdrone', 452, 0.05, 2010, 'i_410@1450!x0!h9:0,12/0.8 i_0|@1336!D9/0.5', { hub: 1240, air: true }], ['sdrone', 236, 4.95, 1352, 'i_352@1214/1 i_338@1206/1.2 i_350@1218/1.2 i_304@1336/0.9 i_312@1342/1.1 i_330@2400/1.5', { hub: 1240, air: true }]],
     // 千鶴: 扇をかざし、花札を舞わせる
-    [8, ['chizuru', 0, 0, 1010, 'w@1236/1.2 60-63/0.6 64-67/0.6 68-71!k2/0.8 76,77/0.8 78!K0!L0/0.5 79/1.1 24-27/0.5 28-31/0.8 Lw@985/1.1']],
+    [12, ['chizuru', 0, 0, 1010, 'w@1236/1.4 60-63/1 64-67/1 68-71!k2/1.3 76,77/1.3 78!K0!L0/0.8 79/1.75 24-27/0.8 28-31/1.05 Lw@985/1.45']],
     // ルイ: 月の光の中に降りてきて、てのひらから三日月を上げ、花びらになって消える
-    [8, ['rui', 0, 0, 1290, '12~1_70/0.7 13-15,12_46/0.9 56-59_24/0.8 64-66_0/1 67/0.6 67!M0:34,104!g0!L0/0.9 70/0.4 71/1.2 60,61!p0/0.7 62_20/0.3 63_60~0!p0/0.5']],
+    [12, ['rui', 0, 0, 1290, '12~1_70/1 13-15,12_46/1.35 56-59_24/1.25 64-66_0/1.5 67/0.9 67!M0:34,104!g0!L0/1.35 70/0.6 71/1.75 60,61!p0/1.05 62_20/0.45 63_60~0!p0/0.75']],
     // 黒瀬: ゆっくり歩いてきて、打ち、蹴り、地をくだく。腕を組み、ふり返らずに去る
-    [8, ['kurose', 0, 0, 1010, 'w@1208/1.2 4-7/0.35 68-71!h1:56,82!h3:58,80/0.6 72-75!h2:62,72/0.45 76-79!h2:66,98/0.55 88/0.2 89@1300^70/0.65 90!H0:24,4!B0!D0!Z0:88,89/0.2 91/0.65 92,93!d0/0.6 94,95/1.1 Lw@985/1.45']],
+    [12, ['kurose', 0, 0, 1010, 'w@1208/1.25 4-7/0.6 68-71!h1:56,82!h3:58,80/1.05 72-75!h2:62,72/0.9 76-79!h2:66,98/0.95 88/0.4 89@1300^70/0.85 90!H0:24,4!B0!D0!Z0:88,89/0.3 91/1.05 92,93!d0/0.95 94,95/1.65 Lw@985/1.9']],
     // 帝国騎士: 突進、回転、瘴気。剣を地に突き立て、敬礼する
-    [8, ['knight', 0, 0, OFF, 'L24-27x2*@1392/0.8 L28,29!d0@1346/0.3 L64-67!h2:60,64/0.6 L76-79!h2:50,60/0.65 L88-91!g1/0.9 L92,93/0.75 L94!H0:22,8!B0!Z0:64,66/0.5 L95/0.45 L80-83/0.75 L83/0.6 Lr@985/1.3']],
+    [12, ['knight', 0, 0, OFF, 'L24-27x2*@1392/1.25 L28,29!d0@1346/0.45 L64-67!h2:60,64/0.95 L76-79!h2:50,60/1 L88-91!g1/1.3 L92,93/1.05 L94!H0:22,8!B0!Z0:64,66/0.9 L95/0.8 L80-83/1.3 L83/1.3 Lr@985/1.45']],
     // 機兵: 重い足どりで来て、目の光で城壁をなぎはらい、空へ飛び去る
-    [8, ['robot', 0, 0, 1010, 'w@1222/1.5 11,12/0.5 13!D0!q0/0.3 14,15/0.4 6,7/0.5 7!i0:30,78/0.8 8!l0!Z0/1.3 9,10,0/0.5 0/0.4 13!D0!J0/0.3 0_360~0/1.2', { k: 5, sc: 2 }]],
+    [12, ['robot', 0, 0, 1010, 'w@1222/1.75 11,12/0.8 13!D0!q0/0.5 14,15/0.65 6,7/0.85 7!i0:30,78/1.45 8!l0!Z0/2.1 9,10,0/0.8 0/0.6 13!D0!J0/0.5 0_360~0/1.8', { k: 5, sc: 2 }]],
     // 大きな機兵: 空から落ちてくる。力まかせに地を打ちすぎて、自分がこわれる
-    [8, ['guard', 0, 0.62, 1238, '0|236/0.36 13!D0!g0!q0/0.52 14,15/0.4 0-3/0.6 6-10!h2:56,62/0.7 11,12/0.8 13!H0:44,6!B0:44!D0!Z0:8,9/0.6 14,15/0.5 0/0.3 16,0,16,0,16!？0:0,160!z0/0.9 16!z0/0.3 16~0!b0/0.2', { k: 6, sc: 2.5 }]],
+    [12, ['guard', 0, 0.9, 1238, '0|236/0.5 13!D0!g0!q0/0.85 14,15/0.65 0-3/0.95 6-10!h2:56,62/1.05 11,12/1.1 13!H0:44,6!B0:44!D0!Z0:8,9/1.1 14,15/0.95 0/0.5 16,0,16,0,16!？0:0,160!z0/1.7 16!z0/0.6 16~0!b0/0.3', { k: 6, sc: 2.5 }]],
     // 野間舌卿: その煙の中から出てきて、手もとの記録を見る。薬を光らせ、高笑い
-    [8, ['noma', 0, 0, 1010, 'w@1246/1.4 84-86/0.6 87!！0/0.5 80-83!m3:40,110/0.8 72,73/0.7 74!H0:66,70!v0:66,70!q0!Z0:72,74/0.3 75/0.4 36-39x2/1.3 92-94/0.5 95/0.3 Lw@985/1.2']],
+    [12, ['noma', 0, 0, 1010, 'w@1246/1.5 84-86/0.95 87!！0/0.85 80-83!m3:40,110/1.5 72,73/1.2 74!H0:66,70!v0:66,70!q0!Z0:72,74/0.5 75/0.65 36-39x2/1.9 92-94/0.8 95/0.45 Lw@985/1.55']],
     // 角崎卿: 花びらから現れ、札と月、龍の気を舞わせて、花びらへ帰る
-    [8, ['kado', 0, 0, 1316, '79~1!p0/0.3 78,77/0.4 0-3/0.4 24-27/0.7 64-67/0.6 68-71/0.6 72/0.4 73/0.6 74!Z0/0.15 75!o0:96,108!q0/1.15 48-51!h2:56,60/0.6 52-55!h1:60,80/0.6 32-35/0.5 77,78!p0/0.6 79~0/0.4']],
+    [12, ['kado', 0, 0, 1316, '79~1!p0/0.45 78,77/0.6 0-3/0.6 24-27/1.05 64-67/0.95 68-71/0.95 72/0.55 73/0.85 74!Z0/0.2 75!o0:96,108!q0/1.7 48-51!h2:56,60/0.95 52-55!h1:60,80/0.95 32-35/0.75 77,78!p0/0.8 79~0/0.6']],
     // 四角（兜のまま）: すべりこんで二発。浮きあがり、大きく斬りおろす
-    [8, ['shikaku', 0, 0, OFF, 'L64-67*@1420/0.75 L68!d0/0.2 L69-71!j2:64,92/0.65 L69-71!j2:64,92/0.6 L76-78_64!g0/0.7 L79_84/0.5 L72,73_60/0.6 L74_0!S0!q0!Z0:79/0.35 L75!d0/0.55 L68/0.3 L36/1.2 L40-43@1320/0.7 L64-67*@985/0.85']],
+    [12, ['shikaku', 0, 0, OFF, 'L64-67*@1420/1.1 L68!d0/0.3 L69-71!j2:64,92/1 L69-71!j2:64,92/0.9 L76-78_64!g0/1.05 L79_84/0.75 L72,73_60/0.9 L74_0!S0!q0!Z0:79/0.45 L75!d0/0.9 L68/0.45 L36/1.7 L40-43@1320/1.05 L64-67*@985/1.3']],
     // 蒼木卿（兜のまま）: 盾で押し、斬り、ひと突き。背中の紋を見せて、闇へ消える
-    [8, ['aoki', 0, 0, 1010, '40-43x2@1216/1.15 48-51/0.5 52-55@1290!h3:56,60/0.5 64-67/0.48 68-71!h2:60,50/0.55 72,73!h1:60,90/0.3 76,77/0.4 78*@1392/0.12 79!H0:76,64!v0:76,64!q0!Z0:78,79!g0/0.7 60/0.35 48/0.35 36/0.75 37,38/0.55 38/0.55 38~0!m0/0.75']],
+    [12, ['aoki', 0, 0, 1010, '40-43x2@1216/1.5 48-51/0.8 52-55@1290!h3:56,60/0.85 64-67/0.8 68-71!h2:60,50/0.9 72,73!h1:60,90/0.45 76,77/0.55 78*@1392/0.15 79!H0:76,64!v0:76,64!q0!Z0:78,79!g0/1.1 60/0.5 48/0.5 36/1.1 37,38/0.85 38/0.75 38~0!m0/1.1']],
     // 金の騎士: ひざをつかずに、前だけを見て去る
-    [8, ['kknight', 0, 0, 1010, 'w@1204/1.2 80-82/0.5 44-47@1264!h2:50,60/0.5 72-75!h2:64,20/0.5 88-91!g0/0.6 16!d0/0.15 18,69,70@1340^120/0.55 71!H0:40,6!B0!G0!Z0:69,70/0.6 22,23/0.4 84,85/0.8 0-3/0.6 r@OFF/1.35']],
+    [12, ['kknight', 0, 0, 1010, 'w@1204/1.25 80-82/0.8 44-47@1264!h2:50,60/0.9 72-75!h2:64,20/0.9 88-91!g0/1 16!d0/0.25 18,69,70@1340^120/0.9 71!H0:40,6!B0!G0!Z0:69,70/1 22,23/0.65 84,85/1.25 0-3/1.05 r@OFF/1.85']],
     // 赤髪の近侍（まだ出さない）
-    [8, ['kinji', 0, 0, 1290, 'L0~1/0.7 L0-3/0.8 L28-31/1.3 L48-51/1.2 L52-55!g0!Z0/1.4 L32-35/1.2 L0,1/0.7 L1~0!m0/0.7']],
+    [12, ['kinji', 0, 0, 1290, 'L0~1/1.05 L0-3/1.2 L28-31/1.95 L48-51/1.8 L52-55!g0!Z0/2.1 L32-35/1.8 L0,1/1 L1~0!m0/1.05']],
     // 帝王: 門の屋根の玉座から立ち、金の龍をまとう。背中の龍と紅い月を見せて、消える
-    [8, ['teio', 1, 0, 1207, '48~1/0.7 52-55/1.1 60-62/0.7 63/0.4 63~0/0.25 88~1/0.25 89,90/0.6 91!R0!q0!L0/1.2 92,93/0.6 94!g0/0.4 95/1.1 95~0!m0/0.7', { k: 3 }]],
+    [12, ['teio', 1, 0, 1207, '48~1/1 52-55/1.7 60-62/1.1 63/0.6 63~0/0.35 88~1/0.35 89,90/0.9 91!R0!q0!L0/1.8 92,93/0.9 94!g0/0.6 95/1.6 95~0!m0/1', { k: 3 }]],
     // 玉龍: 城壁の後ろから身を起こし、翼をひらいて、月の龍の影と同時にほえる
-    [8, ['dragon', 2, 0, 1450, 'L0_-230/0.01 L0-3_0/1.2 L0-2/0.5 L8,9/0.5 L26,27/1 L28/0.79 L29!O0:85,115!L0/0.6 L28,29x3/1.5 L28/0.3 L27/0.3 L0-2_-230~0/1.3', { k: 2.5, behind: true }]]
+    [12, ['dragon', 2, 0, 1450, 'L0_-230/0.01 L0-3_0/1.8 L0-2/0.75 L8,9/0.75 L26,27/1.5 L28/1.19 L29!O0:85,115!L0/0.9 L28,29x3/2.2 L28/0.45 L27/0.45 L0-2_-230~0/1.9', { k: 2.5, behind: true }]]
   ];
   function parse(s) {
     return s.trim().split(/\s+/).map(function (w) {
       var m = /^([LR]?)([rwi]|[\d,\-]+)(?:x(\d+))?(.*)$/.exec(w), o = { d: m[1] === 'L' ? -1 : m[1] === 'R' ? 1 : 0, m: m[2], n: 1, fx: [] }, f, i;
-      if (!/[rwi]/.test(o.m)) { f = list(o.m); o.f = []; for (i = 0; i < (+m[3] || 1); i++) o.f = o.f.concat(f); }
+      if (!/[rwi]/.test(o.m)) { f = list(o.m); o.f = []; for (i = 0; i < (+m[3] || 1); i++) o.f = o.f.concat(f); o.hold = m[3] ? 1 : HOLD; }
       m[4].replace('OFF', OFF).replace(/([@^_|~*\/])(-?[\d.]*)|!([^\d:!\/@^_|~*])(\d*)(?::(-?\d+)(?:,(-?\d+))?)?/g, function (_, k, v, c, n, x, y) { if (c) o.fx.push([c, +n || 0, x, y]); else o[k] = v === '' ? 1 : +v; }); o.n = o['/'] || 1; return o;
     });
   }
-  var ACT = [], cues = [], looms = [], quakes = [];      // ACT = 舞台に出る人と物を、出る順にならべた物。cues = 合図、looms = 城壁に立ちあがる影
+  var ACT = [], TURN = [], cues = [], looms = [], quakes = [];      // ACT = 舞台に出る人と物を、出る順にならべた物。TURN = それぞれの出番の始まり。cues = 合図、looms = 城壁に立ちあがる影
+  function when(p, i) { return p.f ? Math.min(1, i / (p.f.length - 1 + p.hold)) : Math.min(1, i); }      // その動きの中で、i 枚目のコマが始まる時（0〜1）。終わりの 1 枚は長く見せる（キャラごとの動作プレビューと同じ、溜めと決めのある間）。くり返す動き（x の付いた物）と、歩く・走るコマは、等分
   function build() {
     SHOW.forEach(function (T) {
-      var L = T.slice(1).filter(function (q) { return LATER.indexOf(q[0]) < 0; }); if (!L.length) return;
+      var L = T.slice(1).filter(function (q) { return LATER.indexOf(q[0]) < 0; }); if (!L.length) return; TURN.push(LEN);
       L.forEach(function (q, i) {
-        var t = LEN + q[2], P = parse(q[4]), e = t, o = q[5] || {}, A; P.forEach(function (p) { e += p.n; });
-        A = { w: q[0], y: FLOOR[q[1]] || FLOOR[0], up: q[1] > 2 ? q[1] : 0, t: t, e: e, x: q[3], P: P, k: o.k || K, sc: o.sc || 1.5, behind: o.behind, wall: o.wall, star: !i, turn: LEN, len: T[0] }; A.lane = A.y === FLOOR[0]; A.edge = A.lane && !o.air; ACT.push(A);
+        var t = LEN + q[2], P = parse(q[4]), e = t, o = q[5] || {}, W = WHO[q[0]], A; P.forEach(function (p) { e += p.n; if (p.f && p.f.every(function (n) { return W.W.indexOf(n) >= 0 || W.R.indexOf(n) >= 0; })) p.hold = 1; });
+        A = { w: q[0], y: FLOOR[q[1]] || FLOOR[0], up: q[1] > 2 ? q[1] : 0, t: t, e: e, x: q[3], P: P, k: o.k || K, sc: o.sc || 1.5, behind: o.behind, wall: o.wall, hub: o.hub, star: !i, turn: LEN, len: T[0] }; A.lane = A.y === FLOOR[0]; A.edge = A.lane && !o.air; ACT.push(A);
         P.forEach(function (p) { p.fx.forEach(function (c) { cue(A, p, t, c); }); t += p.n; });
       });
       LEN += T[0];
     });
   }
   function cue(A, p, t, c) {      // 場所は、足もと（bx, by）から数える。合図の数字は、その人の 1 ドット = 2 の長さ。技の光は、体ほど大きくすると、メニューの字にかかるので、sc 倍までにおさえる（FX の s が付いた小さな物だけは、体のドットにそろえる）
-    var F = FX[c[0]], n = p.f ? p.f.length : 1, at0 = t + Math.min(c[1], n) / n * p.n, q = at(A, Math.min(at0 + 0.001, A.e - 0.001)), k = A.k / 2, z, e, i; if (!F) { if (window.console) console.warn('舞台の合図が無い: ' + c[0]); return; }
-    z = F.sc || (F.s ? k : Math.min(k, A.sc)); e = { t: at0, L: F.L, bx: q.x, by: A.y, x: q.d * (c[2] === undefined ? F.x : +c[2]) * k / z, y: -(q.z + (c[3] === undefined ? F.y : +c[3]) * k) / z, d: q.d, c: WHO[A.w].c, r: rnd(at0 * 3.7 + q.x), f: F.f, A: A, go: F.go, back: F.back, both: F.both, low: F.low, lone: F.lone, pose: c[2] === undefined ? null : [+c[2], c[3] === undefined ? +c[2] : +c[3]], sc: z, z: z / k, up: c[3] === undefined ? F.y : +c[3] };
+    var F = FX[c[0]], n, at0 = t + when(p, c[1]) * p.n, q = at(A, Math.min(at0 + 0.001, A.e - 0.001)), k = A.k / 2, z, e, i; if (!F) { if (window.console) console.warn('舞台の合図が無い: ' + c[0]); return; }
+    z = F.sc || (F.s ? k : Math.min(k, A.sc)); e = { t: at0, L: F.L, bx: q.x, by: A.y, x: q.d * (c[2] === undefined ? F.x : +c[2]) * k / z, y: -(q.z + (c[3] === undefined ? F.y : +c[3]) * k) / z, d: q.d, c: WHO[A.w].c, r: rnd(at0 * 3.7 + q.x), f: F.f, A: A, n: F.n, go: F.go, back: F.back, both: F.both, low: F.low, lone: F.lone, pose: c[2] === undefined ? null : [+c[2], c[3] === undefined ? +c[2] : +c[3]], sc: z, z: z / k, up: c[3] === undefined ? F.y : +c[3] };
     if (F.go) for (n = t, i = A.P.indexOf(p); i < A.P.length; i++) { if (A.P[i].m === 'r' && n > at0) { e.L = Math.min(e.L, n + 0.06 - at0); break; } n += A.P[i].n; }      // ふき出しは、走りだすときに消える
     if (F.q) quakes.push([at0, F.q]); (F.loom ? looms : cues).push(e);
   }
@@ -131,9 +133,9 @@
     }
     u = Math.min(1, t / p.n); q = Math.abs(to - x) * u + run;
     if (p.m === 'r') f = W.R[Math.floor(to !== x ? q / (19 * A.k) : t * 8) % W.R.length]; else if (p.m === 'w') f = W.W[Math.floor(to !== x ? q / (12 * A.k) : t * 4) % W.W.length];
-    else if (p.m === 'i') f = W.I[Math.floor((s + A.x * 0.013) * 2) % W.I.length]; else f = p.f[Math.min(p.f.length - 1, Math.floor(u * p.f.length))];
-    if (p['~'] !== undefined) a = p['~'] ? u : a * (1 - u); if (p._ !== undefined) z += (p._ - z) * mid(u);
-    if (p['^']) z += p['^'] * 4 * u * (1 - u); if (p['|']) { z += p['|'] * (1 - u * u); a *= Math.min(1, u * 3.4); }      // 落ちてくる物は、空中に現れながら
+    else if (p.m === 'i') f = W.I[Math.floor((s + A.x * 0.013) * 2) % W.I.length]; else f = p.f[Math.min(p.f.length - 1, Math.floor(u * (p.f.length - 1 + p.hold)))];
+    if (p['~'] !== undefined) a = p['~'] ? u : a * (1 - u); if (p._ !== undefined) z += (p._ - z) * (p['|'] ? u * u : mid(u));
+    if (p['^']) z += p['^'] * 4 * u * (1 - u); if (p['|'] && p._ === undefined) { z += p['|'] * (1 - u * u); a *= Math.min(1, u * 3.4); }      // 落ちてくる物は、空中に現れながら
     return { f: f, x: x + (to - x) * u, y: A.y - z, z: z, d: d, a: a, v: (to - x) / p.n, g: p['*'], run: p.m === 'r' && to !== x ? q : 0 };
   }
 
@@ -214,7 +216,7 @@
   function cross(g, u, e, n, w, h) { var i, r, q, x, y; for (i = 0; i < n; i++) { r = rnd(e.r * 20 + i); q = (u - r * 0.7) / 1.1; if (q <= 0 || q >= 1) continue; x = e.x + (rnd(i * 2.3 + e.r) - 0.5) * w; y = e.y + 30 - h * q; g.globalAlpha = Math.min(1, 3 * (1 - q)); g.fillStyle = i % 3 ? '#7dffc4' : '#ffffff'; r = r > 0.6 ? 4 : 2; dot(g, x - r / 2, y - r * 2.5, r, r * 5); dot(g, x - r * 2.5, y - r / 2, r * 5, r); } }      // のぼる十字
   function star(g, x, y, r) { for (var i = 0; i < r; i += 2) { var w = Math.max(2, Math.round((r - i) * (r - i) / r / 7) * 2); dot(g, x + i, y - w / 2, 2, w); dot(g, x - i - 2, y - w / 2, 2, w); dot(g, x - w / 2, y + i, w, 2); dot(g, x - w / 2, y - i - 2, w, 2); } }      // 四方へとがった、きらめき
   function sign(g, u, e, rows, col) {      // 頭の上の、小さなふき出し（音の代わりの記号だけ）
-    var x = e.x, y, i, j, A = art[e.A.w], q; if (!e.up) { q = at(e.A, Math.min(e.t + 0.01, e.A.e - 0.001)); q = q && A && A.f[q.f]; e.up = (q ? q[5] * 2 : 156) + 48 / e.A.k * 2; } y = -e.up / e.z + (u < 0.24 ? -8 : 0); g.globalAlpha = 1; if (u < 0.1 || u > e.L - 0.07) { g.fillStyle = '#ffffff'; disc(g, x, y + 8, 8); return; }
+    var x = e.x, y, i, j, A = art[e.A.w], q; if (!e.up) { q = at(e.A, Math.min(e.t + 0.01, e.A.e - 0.001)); q = q && A && A.f[q.f]; e.up = (q ? q[5] * 2 : 156) + 48 / e.A.k * 2; } y = -e.up / e.z + (u < 0.24 ? -8 : 0); g.globalAlpha = 1; if (u < 0.1 || u * e.n > e.L - 0.1) { g.fillStyle = '#ffffff'; disc(g, x, y + 8, 8); return; }
     g.fillStyle = '#140a2c'; dot(g, x - 24, y - 18, 48, 36); dot(g, x - 20, y - 22, 40, 44); dot(g, x - 6, y + 20, 12, 8); dot(g, x - 2, y + 28, 4, 4); g.fillStyle = '#ffffff'; dot(g, x - 20, y - 16, 40, 32); dot(g, x - 18, y - 18, 36, 36); dot(g, x - 4, y + 18, 8, 6); g.fillStyle = col;
     for (j = 0; j < 7; j++) for (i = 0; i < 7; i++) if (rows[j].charAt(i) === '#') dot(g, x - 14 + i * 4, y - 14 + j * 4, 4);
   }
@@ -254,6 +256,11 @@
   }
   function beam(g, x0, y0, x1, y1, w) { var n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 3), i; for (i = 0; i <= n; i++) dot(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, Math.max(2, Math.round(w / 2) * 2)); }
   function heat(q) { return q < 0.2 ? '#ffffff' : q < 0.45 ? '#ffe27a' : q < 0.75 ? '#ff9a2c' : '#ff3a3a'; }
+  var HEX = null;
+  function comb() {      // 守りの壁の六角形 1 つ分（11 × 13 ドット）を、ふだん・光りはじめ・白、の 3 通り
+    var F = ['.....#.....', '...##o##...', '.##ooooo##.', '#ooooooooo#', '#ooooooooo#', '#ooooooooo#', '#ooooooooo#', '#ooooooooo#', '#ooooooooo#', '#ooooooooo#', '.##ooooo##.', '...##o##...', '.....#.....'], C = [['rgba(120,240,255,.62)', 'rgba(0,150,200,.3)'], ['rgba(200,252,255,.9)', 'rgba(40,200,235,.6)'], ['#ffffff', 'rgba(110,232,255,.78)']], g;
+    HEX = mk(33, 13); g = HEX.getContext('2d'); C.forEach(function (c, n) { F.forEach(function (r, j) { for (var i = 0; i < 11; i++) { if (r.charAt(i) === '.') continue; g.fillStyle = c[r.charAt(i) === '#' ? 0 : 1]; g.fillRect(n * 11 + i, j, 1, 1); } }); }); return HEX;
+  }
   var FISH = ['c..ccc..', 'ccccwcc.', '.ccccckc', 'ccccccc.', 'c..cc...'];
   var FX = {
     h: { s: true, L: 0.9, x: 52, y: 62, f: function (g, u, e) { burst(g, u, e, 1); } },      // 当たり
@@ -296,10 +303,18 @@
       var y = -e.up / e.z + 16 * (1 - out(u / 0.25, 3)), h = u < 0.12 ? 8 : 0; g.globalAlpha = 1; g.fillStyle = '#140a2c'; dot(g, -34, y - 30 + h, 68, 62 - h * 2); g.fillStyle = '#fffaf0'; dot(g, -32, y - 28 + h, 64, 58 - h * 2); if (h) return;
       g.fillStyle = '#101a4a'; dot(g, -26, y - 22, 52, 40); g.fillStyle = '#2f8cff'; ball(g, 0, y - 2, 16); g.fillStyle = '#a8dcff'; ball(g, -2, y - 4, 12); g.fillStyle = '#5ab0ff'; dot(g, -8, y - 8, 6, 4); dot(g, 2, y, 6, 4); dot(g, -4, y + 4, 4, 2); g.fillStyle = '#ffffff'; dot(g, -20, y - 16, 2); dot(g, 18, y + 8, 2); dot(g, 16, y - 18, 2); if (u < 0.6) { g.globalAlpha = 1 - u / 0.6; dot(g, -26, y - 22, 52, 40); }
     } },
-    T: { L: 2.2, x: 178, y: 100, back: true, f: function (g, u, e) {      // 宙にひらく、設計図の光
-      var H = art.holo, f = H && H.f[0], o = Math.min(1, u / 0.16), c = 1 - mid((u - 1.95) / 0.2), w, h, i; if (!f) return; w = f[2] * 2; h = f[3] * 2 * out(o, 2) * c; if (h < 3) return; glare(g, e.x, e.y, 190, '40,140,255', 0.34 * c);
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.82 + 0.1 * Math.sin(u * 40)) * (u < 0.3 && (u * 26) % 1 < 0.4 ? 0.4 : 1); g.imageSmoothingEnabled = false; g.drawImage(H.img, f[0], f[1], f[2], f[3], e.x - w / 2, e.y - h / 2, w, h); g.fillStyle = '#7fd4ff'; g.globalAlpha = 0.35; dot(g, e.x - w / 2, e.y - h / 2 + (u * 0.9 % 1) * h, w, 4); g.globalCompositeOperation = 'source-over';
-      g.globalAlpha = 0.5 * c; for (i = 0; i < 9; i++) dot(g, e.x - e.d * (w / 2 + 8 + i * 5), e.y + 8 - i * 0.8, 4, Math.max(2, 26 - i * 3));      // 手もとからの光
+    X: { s: true, L: 3, x: 26, y: 76, back: true, f: function (g, u, e) {      // 守りの壁: てのひらの先の壁と同じ六角形が、外へひらいて、大きな弧になる。(x, y) = 弧の中心、R = 弧の半径
+      var H = HEX || comb(), R = 120, end = 1.3, i, j, x, y, r, a, q, v, w = 1 - mid((u - 1.95) / 0.8), n = end * out(u / 0.55, 2); glare(g, e.x + e.d * 50, e.y, 260, '60,220,255', 0.55 * w * Math.min(1, u * 6)); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter';
+      for (j = -8; j <= 4; j++) for (i = 0; i < 8; i++) {
+        x = (i + (j & 1) / 2) * 16; y = j * 16; r = Math.sqrt(x * x + y * y); a = Math.abs(Math.atan2(y, x)); if (r > R - 5 || (x + 90) * (x + 90) + y * y < 27800 || e.y + y > -10) continue;
+        q = u - 0.05 - a * 0.36 - (r - 76) / 420; if (q <= 0) continue; v = Math.max(0, 1 - q / 0.3); g.globalAlpha = Math.max(0, w * Math.min(1, 0.62 + 0.38 * Math.sin(u * 5 - x * 0.05 - y * 0.03) + v)); g.drawImage(H, v > 0.4 && !calm ? 22 : v > 0 ? 11 : 0, 0, 11, 13, e.x + e.d * x - 11, e.y + y - 13, 22, 26);
+      }
+      g.globalCompositeOperation = 'source-over'; for (j = 0; j < 2; j++) { g.fillStyle = j ? '#ffffff' : '#35e4ff'; for (a = -n; a <= n; a += 0.034) { y = e.y + Math.sin(a) * R; if (y > -4) continue; r = 1 - Math.abs(a) / end; g.globalAlpha = w * (j ? 0.95 : 0.8); v = j ? 2 + 2 * r : 5 + 4 * r; dot(g, e.x + e.d * Math.cos(a) * R - v / 2, y - 2, Math.round(v / 2) * 2, 4); } }      // ふちの光
+      for (i = 0; i < 3; i++) { q = (u - 0.35 - i * 0.5) / 0.9; if (q <= 0 || q >= 1) continue; r = R + 46 * out(q, 2); g.globalAlpha = 0.6 * (1 - q); g.fillStyle = '#8ff4ff'; for (a = -0.9; a <= 0.9; a += 0.05) { y = e.y + Math.sin(a) * r; if (y < -4) dot(g, e.x + e.d * Math.cos(a) * r, y, 2, 4); } }      // 外へ渡っていく波
+      for (i = 0; i < 22; i++) { v = rnd(i * 3.1 + e.r); q = (u - 0.25 - v * 1.9) / 0.8; if (q <= 0 || q >= 1) continue; a = (rnd(i * 5.7 + e.r) - 0.62) * 2.2; r = R - 6 + (22 + 30 * v) * q; y = e.y + Math.sin(a) * r - 16 * q; if (y > -6) continue; g.globalAlpha = 1 - q; g.fillStyle = i % 3 ? '#37d8ff' : '#e8fdff'; v = i % 2 ? 6 : 4; dot(g, e.x + e.d * Math.cos(a) * r, y, v); }      // 壁からこぼれる、四角い光
+    } },
+    x: { L: 2, x: 0, y: 0, f: function (g, u, e) {      // こわれた機械の、けむりと火花の尾。通った所に残る
+      for (var i = 0, t, v, p, r, x, y, n = e.A.k / 2 / e.sc; i < 26; i++) { t = i * 0.055; if (t > u || e.t + t >= e.A.e) break; v = (u - t) / 0.85; if (v >= 1) continue; p = at(e.A, e.t + t); r = rnd(i * 3.7 + e.r); x = (near(e.A, p.x, e.m) - near(e.A, e.bx, e.m)) / (e.sc * e.m); y = -(p.z + 22) / e.sc; g.globalAlpha = 0.62 * (1 - v) * Math.min(1, v * 8); g.fillStyle = i % 3 ? '#6a5a90' : '#9484b8'; disc(g, x + (r - 0.5) * 20 * v, y - 24 * v, (5 + 9 * v) * n); if (i % 2 === 0 && v < 0.6) { g.globalAlpha = 1; g.fillStyle = v < 0.2 ? '#ffffff' : v < 0.4 ? '#ffd66a' : '#ff8a3a'; dot(g, x + (r - 0.3) * 60 * v, y + 90 * v * v, v < 0.35 ? 6 : 4); } }
     } },
     k: { s: true, L: 1.7, x: 44, y: 92, f: function (g, u, e) { for (var i = 0, q; i < 5; i++) { q = (u - i * 0.12) / 1.2; if (q > 0 && q < 1) card(g, i, e.x + e.d * (12 + (96 + i * 10) * out(q, 1.5)), e.y - (74 - i * 6) * Math.sin(q * PI * 0.8) + 64 * q * q, e.d * (0.3 + q * 3.2), Math.cos(q * 9), Math.min(1, (1 - q) * 4)); } } },      // 扇から舞う花札
     K: { L: 2.9, x: 0, y: 76, back: true, f: function (g, u, e) {      // 花札が、扇の形にひらき、散っていく
@@ -345,7 +360,10 @@
     O: { L: 2.8, x: 0, y: 150, q: 13, both: true, f: function (g, u, e) { var j; if (!e.pass) { glare(g, e.x, e.y, 380, '255,60,190', 0.7 * Math.min(1, u * 5) * (1 - mid((u - 1.5) / 0.9))); return; } for (j = 0; j < 7; j++) hoop(g, (u - j * 0.24) / 1.15, e.x, e.y, 350, 270, j % 2 ? '#ffffff' : '#ff7ae0', 78); } },      // 正面へのほえ声
     Z: { L: 2.5, x: 0, y: 0, loom: true }, L: { L: 2.5, x: 0, y: 0, loom: true, lone: true }      // 決め技の光が城壁を照らし、その人の大きな影が立ちあがる（loom）。L = 光だけ
   };
+  // 技の光の、のばし方（表の L と、中の動きの両方にかける）。体の動きに合わせて、ゆっくりにした分。小さな当たりは歯切れよく短いまま、大きな光ほど長く残す
+  var LONG = { h: 1.15, H: 1.2, j: 1.1, f: 1.2, i: 1.2, z: 1.2, O: 1.2, v: 1.2, B: 1.2, s: 1.5, J: 1.5, l: 1.35, y: 1.4, P: 1.4, r: 1.4, M: 1.4, A: 1.35, K: 1.35, R: 1.35, G: 1.3, W: 1.3, k: 1.3, a: 1.3, p: 1.3, m: 1.3, b: 1.35, Z: 1.35, L: 1.35, X: 1, x: 1 };
   Object.keys(SIGN).forEach(function (c) { FX[c] = { L: 1.3, x: 0, y: 0, go: true, sc: 1.5, f: function (g, u, e) { sign(g, u, e, SIGN[c], c === '！' ? '#e0204a' : c === '♥' ? '#ff4f8a' : c === '♪' ? '#1c8ad8' : '#3a2a5c'); } }; });
+  Object.keys(FX).forEach(function (c) { var F = FX[c]; F.n = LONG[c] || 1.25; F.L *= F.n; });
 
   // ---------------------------------------------------------------- 舞台の明かり: その人の色の光が、いつも一人だけを照らし、拍に合わせて息をする
   var LIT = {};
@@ -361,8 +379,8 @@
     Object.keys(L).forEach(function (n) { var f = A.f[n]; if (!f) { delete L[n]; return; } L[n] = x + 2; x += f[2] + 4; h = Math.max(h, f[3] + 4); }); if (!x) return null;
     c = mk(x, h); g = c.getContext('2d'); Object.keys(L).forEach(function (n) { var f = A.f[n]; g.drawImage(A.img, f[0], f[1], f[2], f[3], L[n], 2, f[2], f[3]); }); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#060216'; g.fillRect(0, 0, x, h); return { img: c, x: L };
   }
-  function loom(g, e, u, k) {      // 決め技の光が城壁を照らし、大きな影が立ちあがる（題の二つの月の影と、同じ見せ方）。影は、その人の前のほうへずらす。本人は明るい壁の前に立ち、技の光は暗い影の上で光る
-    var A = art[e.A.w], S = A && A.dark, q = at(e.A, Math.min(e.t + u, e.A.e - 0.001)), n, f, a, z, x, y, P = e.pose; if (!A || !q) return; m0(g); a = Math.max(Math.exp(-u * 3.2), 0.62 * (1 - mid((u - 0.4) / 1.9)));
+  function loom(g, e, t, k) {      // 決め技の光が城壁を照らし、大きな影が立ちあがる（題の二つの月の影と、同じ見せ方）。影は、その人の前のほうへずらす。本人は明るい壁の前に立ち、技の光は暗い影の上で光る
+    var A = art[e.A.w], S = A && A.dark, q = at(e.A, Math.min(e.t + t, e.A.e - 0.001)), u = t / e.n, n, f, a, z, x, y, P = e.pose; if (!A || !q) return; m0(g); a = Math.max(Math.exp(-u * 3.2), 0.62 * (1 - mid((u - 0.4) / 1.9)));
     x = e.lone ? e.bx : e.A.wall || Math.max(1330, Math.min(1470, e.bx + e.d * 140)); y = e.by; if (!e.A.lane && !e.A.behind) { a *= 0.42; y += 90; } light(g, e.A.w, x, y - 200 * k, 720 * k, 540 * k, a); light(g, e.A.w, x, y - 130 * k, 430 * k, 340 * k, 0.66 * a); if (e.lone || !S) return;
     n = P ? P[0] + Math.min(P[1] - P[0], Math.floor(u / 0.5 * (P[1] - P[0] + 1))) : q.f; f = A.f[n]; if (!f || S.x[n] === undefined) return; z = e.A.k * k * (e.A.k > 4 ? 1.4 + 0.1 * u : e.A.k > 3 ? 1.6 + 0.16 * u : 2 + 0.2 * u); a = 0.86 * Math.min(1, u * (calm ? 4 : 14)) * (1 - mid((u - 0.8) / 1.4));      // 動きを少なくする設定でも、影の濃さは変えない（ゆっくり現れるだけ）
     g.save(); g.beginPath(); g.rect(986, 200, 940, 822); g.clip(); g.translate(Math.round(x), Math.round(y + 40 * k)); g.scale(e.d * z, z); g.imageSmoothingEnabled = true; g.globalAlpha = a; g.drawImage(S.img, S.x[n] - 1, 1, f[2] + 2, f[3] + 2, -f[4] - 1, -f[5] - 1, f[2] + 2, f[3] + 2); g.restore();
@@ -388,7 +406,7 @@
   function stage(g, s, k) {
     var L = [], N = [], i, o, A, q, j, e, z = 0, r, c;
     for (i = 0; i < ACT.length; i++) {      // いま舞台にいる人と、その様子
-      A = ACT[i]; if (s < A.t || s >= A.e) continue; q = at(A, s); if (!q || q.a <= 0) continue; if (k !== 1) { q.z *= k; q.y = A.y - q.z; }
+      A = ACT[i]; if (s < A.t || s >= A.e) continue; q = at(A, s); if (!q || q.a <= 0) continue; if (k !== 1) { q.z *= k; q.y = A.y - q.z; q.x = near(A, q.x, k); }
       e = q.a * (A.edge ? mid((q.x - L0) / (L1 - L0)) : 1); if (e <= 0.02) continue; o = { A: A, q: q, e: e, S: art[A.w] }; o.F = o.S && o.S.f[q.f]; L.push(o); if (o.F && e < 0.968) { o.dots = o; N.push(o); }
     }
     sieve(N); L.forEach(function (o) { if (o.A.star) lamp(g, o.A, o.q, o.e, s, k); });
@@ -407,22 +425,26 @@
   }
 
   // ---------------------------------------------------------------- 描く
-  var base = 0, last = -1;      // base = 舞台の 0 拍を、筋書きの何拍めから始めるか
+  var base = 0, early = 0, last = -1;      // base = 舞台の始まりを、筋書きの何拍めにするか。early = 舞台を何拍早く始めるか（月の影との合わせ方を、くずさないため）
+  function near(A, x, k) { if (!A.hub || k === 1) return x; var d = x - A.hub; return x - Math.max(-200, Math.min(200, d)) * (1 - k); }      // 小さい舞台では、hub から 200 までの間だけ、大きさに合わせて寄せる（遠くへ飛び去る先は、そのまま）
   function past(e, q, s) { var u = q - e.t; if (u < 0) u += LEN; return u < e.L && u <= s ? u : -1; }      // 合図から何拍すぎたか。終わったか、舞台が始まる前の物なら -1
   function effects(g, q, s, k, pass) {      // pass: 0 = 役者の後ろ、1 = 前
     var i, e, u, z = 0, p, x, y; for (i = 0; i < cues.length; i++) {
-      e = cues[i]; if (e.both ? false : (e.back ? 0 : 1) !== pass) continue; u = past(e, q, s); if (u < 0) continue; x = e.bx; y = e.by; if (e.go) { p = at(e.A, Math.min(q, e.A.e - 0.001)); if (p && q >= e.t) { x = p.x; y = e.A.y - p.z * k; } }
-      z = cut(g, z, e.low && e.A.lane ? 2 : 0); m0(g); g.translate(Math.round(x), Math.round(y)); g.scale(e.sc * k, e.sc * k); e.pass = e.both ? pass : undefined; e.f(g, u, e);
+      e = cues[i]; if (e.both ? false : (e.back ? 0 : 1) !== pass) continue; u = past(e, q, s); if (u < 0) continue; x = e.bx; y = e.by; if (e.go) { p = at(e.A, Math.min(q, e.A.e - 0.001)); if (p && q >= e.t) { x = p.x; y = e.A.y - p.z * k; } } x = near(e.A, x, k);
+      z = cut(g, z, e.low && e.A.lane ? 2 : 0); m0(g); g.translate(Math.round(x), Math.round(y)); g.scale(e.sc * k, e.sc * k); e.pass = e.both ? pass : undefined; e.m = k; e.f(g, u / e.n, e);
     } cut(g, z, 0);
   }
   function draw(g, s, k) {
-    var i, u, y = 0, q; if (!CAST) return; g.save(); g.__m = g.getTransform(); q = s < 0 ? -1 : (s + base) % LEN; if (s >= 0) last = q;
+    var i, u, y = 0, q, moon = s; if (!CAST) return; s += early; g.save(); g.__m = g.getTransform(); q = s < 0 ? -1 : (s + base) % LEN; if (s >= 0) last = q;
     if (!calm && s >= 0) for (i = 0; i < quakes.length; i++) { u = q - quakes[i][0]; if (u >= 0 && u < 1.4 && u <= s) y += quakes[i][1] * Math.exp(-u * 4) * Math.sin(u * 46); }
     if (y) { g.translate(0, Math.round(y)); g.__m = g.getTransform(); } g.__n = g.__m;
     if (s >= 0) { looms.forEach(function (e) { var u = past(e, q, s); if (u >= 0) loom(g, e, u, k); }); effects(g, q, s, k, 0); stage(g, q, k); effects(g, q, s, k, 1); }
-    wind(g, s); g.restore(); g.globalAlpha = 1;
+    wind(g, moon); g.restore(); g.globalAlpha = 1;
   }
-  function enter(first) { base = first || last < 0 ? 0 : (Math.floor(last / FOUR) + 1) * FOUR % LEN; last = -1; todo.sort(soon); }      // ほかの画面から戻ったら、前に見た人たちの、つぎの 4 人から（いつも紅から始まると、うしろの人に会えない）
+  function enter(first) {      // ほかの画面から戻ったら、前に見た人たちの、つぎの人から（いつも紅から始まると、うしろの人に会えない）。玉龍と月の龍が同時にほえるのは、舞台と月の影の拍のずれが、いつも同じだから。だから始めてよいのは、月の影の一まわり（ROUND）の頭と、出番の頭が、4 拍とずれない所だけ（1・6・9・14・17・22 人め）。ずれている分は、舞台のほうを早く始める
+    var m = 0, t = 0; if (!first && last >= 0) for (m = Math.floor(last / ROUND) * ROUND; ;) { m = (m + ROUND) % LEN; t = TURN.filter(function (q) { return q <= m; }).pop(); if (m - t <= 4) break; }
+    base = t; early = m - t; last = -1; todo.sort(soon);
+  }
   build();
-  R.Play = { LEN: LEN, MOON: MOON, draw: draw, load: load, free: free, calm: function (v) { calm = v; }, enter: enter, WHO: WHO, SHOW: SHOW, uses: uses, at: at, all: function () { return ACT; }, cues: function () { return cues.concat(looms); }, art: function (a) { if (a) art = a; return art; }, from: function (v) { if (v !== undefined) base = v; return base; } };      // WHO より後ろは確認用
+  R.Play = { LEN: LEN, MOON: MOON, draw: draw, load: load, free: free, calm: function (v) { calm = v; }, enter: enter, WHO: WHO, SHOW: SHOW, uses: uses, at: at, all: function () { return ACT; }, cues: function () { return cues.concat(looms); }, art: function (a) { if (a) art = a; return art; }, from: function (v) { if (v !== undefined) { base = v; early = 0; } return base; }, early: function () { return early; } };      // WHO より後ろは確認用
 })();
