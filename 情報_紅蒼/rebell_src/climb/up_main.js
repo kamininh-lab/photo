@@ -41,7 +41,7 @@
     IDS.forEach(function (id) { K.use(GS[id].f); FR[id] = window.FXV.create(K, id).free(); }); faces(); H.load('空に、足場をならべています', 0.56); await next();
     W = UP.buildCourse(); P = UP.newPlayer(W); F = UP.newFlow(W, P, { load: function () { return get(KS); }, save: function (s) { put(KS, s); }, on: function (k, d) { if (ON[k]) ON[k](d); }, pev: pev }); SN = UP.newSound(); SN.vol(opt.bgm, opt.sfx); SN.mute(opt.mute);
     V = UP.newView(K, W, { atlas: tch || opt.q === 'low' ? 256 : 512, low: tch }); J = V.jobs.concat(SN.jobs); t0 = performance.now(); for (i = 0; i < J.length; i++) { J[i](); if (performance.now() - t0 > 24) { js = V.atlas.jobs.length; H.load(i < js ? '足場に、色をぬっています' : i < js + V.sky.jobs.length ? '桜島と、入道雲を描いています' : i < V.jobs.length ? '空に、足場をならべています' : '楽器の音を合わせています', 0.58 + 0.41 * (i + 1) / J.length); await next(); t0 = performance.now(); } }
-    SP = UP.newSpark(K, W); A = UP.newActor(K, GS, FR, { snd: snd }); C = UP.newCam(); N = UP.newInput(cv, { kind: H.kind, busy: H.busy, ui: H.ui }); N.speed = opt.cam; N.flip = opt.flip; A.calm = opt.calm; P.put(0, 0, 18.5, PI); A.put(P);
+    SP = UP.newSpark(K, W); A = UP.newActor(K, GS, FR, { snd: snd, eye: function () { return C.eye; }, gap: function (x, z, y) { return !W.ground(x, z, y, 0.05, 0.25, 0.45).ref; }, edge: function () { var c = P.c, b = c && c.b; return c ? [W.topAt(b, b.x + c.lx * b.c + c.lz * b.s, b.z - c.lx * b.s + c.lz * b.c, 0.3), (P.x - c.x) * c.ux + (P.z - c.z) * c.uz] : null; } }); C = UP.newCam(); N = UP.newInput(cv, { kind: H.kind, busy: H.busy, ui: H.ui }); N.speed = opt.cam; N.flip = opt.flip; A.calm = opt.calm; P.put(0, 0, 18.5, PI); A.put(P);
     level(true); addEventListener('resize', function () { level(true); if (st.sc === 'title' && st.tall !== undefined && st.tall !== innerWidth < innerHeight * 0.78 && !H.wall) title(); }); addEventListener('orientationchange', function () { setTimeout(function () { level(true); }, 200); }); ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(function (n) { addEventListener(n, function () { if (!lost) SN.start(); }, true); });
     Object.assign(api, { K: K, W: W, P: P, F: F, V: V, SP: SP, C: C, A: A, N: N, SN: SN, H: H, GS: GS, FR: FR, opt: opt, st: st, q: q, LV: LV, sim: sim, draw: draw, level: level, act: act, title: title, take: take, pics: pics, album: album, photo: photo, manual: false, frame: function (n, dt) { for (var i = 0; i < (n === undefined ? 1 : n); i++) sim(dt || 1 / 60); draw(); show(); } }); window.CLIMB = api;
     var k = tag('touch') || (!EMB && tch) ? 'touch' : 'key'; N.kind = k; H.kind(k); H.mark(); if (tag('fps')) api.fps = 1; H.load('', 1); D.body.classList.add('ready'); title(); if (EMB) SN.start(); requestAnimationFrame(tick);
@@ -56,7 +56,7 @@
   }
 
   // ---- 状態。sc = title はじめ / talk 会話 / play 上る / photo 写真 / result 評価 / over 空の果ての終わり ----
-  var st = { sc: 'title', t: 0, q: [], mat: 'stone', hold: 0, free: true, fl: 0, wh: 0, sh: null, S: null, bl: null, gd: 0, tp: 0, bt: 0, lt: 0, ln: 0, ding: 6, felt: 0, idle: 0, sure: 0, over: null, sun: 0, fk: 0, rt: -99, sb: -99, wb: 0, cam: null, hr: 0, br: 0 };
+  var st = { sc: 'title', fg: 3, fw: 1, t: 0, q: [], mat: 'stone', hold: 0, free: true, fl: 0, wh: 0, sh: null, S: null, bl: null, gd: 0, tp: 0, bt: 0, lt: 0, ln: 0, ding: 6, felt: 0, idle: 0, sure: 0, over: null, sun: 0, fk: 0, rt: -99, sb: -99, wb: 0, cam: null, hr: 0, br: 0 };
   function later(s, f) { st.q.push({ t: st.t + s, f: f }); }
   function scene(s, m) { st.sc = s; if (m) H.mode(m); }
   // カメラを、いまの絵からなめらかに、いつもの場所へ
@@ -66,7 +66,10 @@
   // ---- 音・光のうけとり ----
   function snd(n, v, pos, id) { SN.play(n, v, pos, id, st.mat); }
   function at(it) { return [it.x, it.y, it.z]; }
-  function bit(kind, z, wait) { if (wait) { later(wait, function () { bit(kind, z); }); return; } if (F.mode !== 'play' && F.mode !== 'endless') return; st.bt = st.t; H.bit(P.who, UP.pickSay(kind, P.who, z)); }
+  function bit(kind, z, wait) { if (wait) { later(wait, function () { bit(kind, z); }); return; } if (F.mode !== 'play' && F.mode !== 'endless') return; st.bt = st.t; var t = UP.pickSay(kind, P.who, z), f = UP.FEEL[kind]; H.bit(P.who, t); A.speak(P.who, t, P); if (kind === 'zone') f = f[z]; if (f) A.feel(f[P.who][UP.sayN], P); }
+  // 旗の所のひとこと：言う人が、しぐさもする。そのあと、まだ旗のそばに立っていれば、ふたりで
+  function cue(i, q) { H.bit(i, q.text[0], 2.4); A.speak(i, q.text[0], P); if (P.who === i) A.feel(q.act, P); else if (A.mt.on) A.mt.act = q.act; }
+  function together(id, n) { if (F.mode !== 'play' || st.sc !== 'play' || !A.mt.on) return; if (!A.meet(id, P) && n > 0) later(1.2, function () { together(id, n - 1); }); }
   function tip(id, max, sec) { var c = cnt[id] || 0; if (c >= max) return false; cnt[id] = c + 1; H.tip(id, sec || 6); st.tp = (sec || 6) + 0.8; keep(); return true; }
 
   // 体の知らせ（up_play.js の P.ev）
@@ -95,7 +98,7 @@
   var ON = {
     zone: function (d) { SN.music(d.zone); if (d.first) { var z = UP.ZONES[d.zone]; H.zone(z.name, z.sub); bit('zone', d.zone, d.zone ? 1.4 : 0.8); } },
     way: function (d) { var l = d.lane; if (st.t - st.t0 > 0.5) H.way(l, d.first); SN.play('way', 0.9); if (!(st.wb >> l.id & 1)) { st.wb |= 1 << l.id; bit('way', l.id, 1.1); } },
-    wayend: function (d) { later(2.4, function () { if (F.mode !== 'play') return; H.big(d.first ? 'この道を、通りきった！' : 'また、通りきった！', d.lane.name + '　（通った道 ' + d.got + ' / 18）', 'light'); SN.play('wayend', 1); if (d.first && A.mt.on) A.mt.act = 'joy'; }); if (d.first) later(6.1, function () { bit('wayend'); }); },
+    wayend: function (d) { later(2.4, function () { if (F.mode !== 'play') return; H.big(d.first ? 'この道を、通りきった！' : 'また、通りきった！', d.lane.name + '　（通った道 ' + d.got + ' / 18）', 'light'); SN.play('wayend', 1); if (d.first && A.mt.on) A.mt.act = P.who ? 'cheer' : 'clap'; }); if (d.first) later(6.1, function () { bit('wayend'); }); },
     back: function (d) { H.noDrop(); A.put(P, true); C.snap(P); st.bl = null; white(0.8); SP.clear(); if (!d.flag && F.run.backs === 1) H.say('旗にさわると、つぎからは そこへもどれます'); },
     helper: function (d) { later(1.6, function () { SN.play('helper', 1); H.big('小さな旗が立った', Math.round(d.flag.y) + ' m　「' + UP.ZONES[d.zone].name + '」のとちゅう'); bit('helper', 0, 0.6); }); },
     cut: function (d) { H.big(d.first ? '近道、はっけん！' : '近道！', '龍の風が、' + d.up + ' m 上へ はこんでくれる' + (d.first ? '　（' + d.got + ' / 6）' : ''), 'light'); SN.play(d.first ? 'best' : 'nice', 1); C.jolt(0.2); bit('cut', 0, 0.8); },
@@ -105,8 +108,8 @@
     mark: function (d) { H.pop(); later(0.2, function () { H.big(d.y + ' m', d.text); SN.play('mark', 1); }); },
     light: function (d) { st.ln = st.t - st.lt < 2.2 ? Math.min(9, st.ln + 1) : 0; st.lt = st.t; SP.fire('light', d.p); SN.play('light', 1, d.p, null, st.ln); if (d.en) { F.life(); tip('life', 2, 5); } else if (d.got === 1 || (d.got % 15 === 0)) bit('light', 0, 0.3); },
     flag: function (d) {
-      var f = d.flag, L = UP.FLAGS[f.name]; SP.fire('flag', [f.x, f.y, f.z]); SN.play('flag', 1); C.jolt(0.1); if (f.small) { bit('flag', 0, 0.6); return; } st.fk = -55; H.big(f.name, Math.round(f.y) + ' m　ここから、やり直せる'); later(0.9, function () { if (A.mt.on) A.mt.act = 'joy'; });
-      if (L && L.length) { later(1.0, function () { H.bit(0, L[0].text[0], 2.2); }); later(3.3, function () { H.bit(1, L[1].text[0], 2.6); }); } st.bt = st.t + 6; if (d.n < W.route.length && d.flag.y < UP.TOP) later(2.4, function () { tip('flag', 2, 6); });
+      var f = d.flag, L = UP.FLAGS[f.name]; SP.fire('flag', [f.x, f.y, f.z]); SN.play('flag', 1); C.jolt(0.1); if (f.small) { bit('flag', 0, 0.6); return; } st.fk = -55; H.big(f.name, Math.round(f.y) + ' m　ここから、やり直せる');
+      if (L && L.length) { later(1.0, function () { cue(0, L[0]); }); later(3.4, function () { cue(1, L[1]); }); later(7.2, function () { together(UP.PAIRS[f.name], 6); }); } st.bt = st.t + 6; if (d.n < W.route.length && d.flag.y < UP.TOP) later(2.4, function () { tip('flag', 2, 6); });
     },
     photo: function (d) { photo(d.n, d.photo); },
     top: function () { top(); },
@@ -116,22 +119,27 @@
   };
 
   // ================= 場面 =================
-  var FACE3 = { surprise: 'surprise', cheer: 'laugh', joy: 'happy', wonder: 'normal', smile: 'smile', normal: 'normal', puzzled: 'calm', blank: 'normal', warm: 'smile', relief: 'closed', grin: 'smile', silly: 'wink', shy: 'shy', sad: 'sad' };
-  function duo(x, y, z, yaw, w, k, a) { // 二人をならべる。w = まん中からの長さ、向き yaw。紅は、向いている側から見て右（こちらを向くと、画面の左）
+  var FACE3 = { surprise: 'surprise', cheer: 'laugh', joy: 'happy', wonder: 'hatena', smile: 'smile', normal: 'normal', puzzled: 'trouble', blank: 'hatena', warm: 'gentle', relief: 'relief', grin: 'proud', silly: 'wink', shy: 'shy', sad: 'sad' };
+  // しぐさを始める。'動き' か '動き/顔'、from = 動きのとちゅうから。'動き/顔/1.2-1.4' = 1.4 秒まで動いて、そのあいだの姿のまま、つぎの台詞を待つ
+  function move(id, a, from) { var q = st.S && st.S[id]; if (!q || !a) return; a = a.split('/'); q.act = a[0]; q.af = a[1] || 'auto'; q.from = from || 0; q.was = null; q.stay = a[2] === '*'; q.hl = a[2] && !q.stay ? a[2].split('-').map(Number) : null; q.hd = 0; q.rt = +a[3] || 1; }
+  function duo(x, y, z, yaw, w, k, a) { // 二人をならべる。w = まん中からの長さ、向き yaw。紅は、向いている側から見て右（こちらを向くと、画面の左。大鎌の刃が、蒼の顔にかからない）
     var rx = Math.cos(yaw), rz = -Math.sin(yaw); return { kurenai: Object.assign({ x: x - rx * w, y: y, z: z - rz * w, yaw: yaw, act: 'idle', face: 'auto' }, k || {}), aoi: Object.assign({ x: x + rx * w, y: y, z: z + rz * w, yaw: yaw, act: 'idle', face: 'auto' }, a || {}) };
   }
   function story(L, ev, end) {
     scene('talk', 'scene'); H.story(L, {
-      ev: ev, end: end, line: function (q) { var S = st.S; if (!S || q.cap) return; IDS.forEach(function (id) { S[id].face = id === q.who ? FACE3[q.face] || 'smile' : S[id].face === 'surprise' ? 'normal' : S[id].face; var a = q.act && q.act[id]; if (a) { S[id].act = a; S[id].was = null; } }); }
+      ev: ev, end: end, line: function (q) { var S = st.S; if (S) IDS.forEach(function (id) { GS[id].say = id === q.who ? UP.speech(q.text.join('\n')) : null; if (q.cap) return; S[id].face = id === q.who ? FACE3[q.face] || 'smile' : S[id].face === 'surprise' ? 'normal' : S[id].face; if (q.act) move(id, q.act[id]); }); }
     });
   }
   function stage(S) { st.S = S; A.stage(S); }
+  // はじめの画面と評価の画面：ときどき、どちらか一人がしぐさをする
+  var FID = { title: [['wave', 'stretch', 'peace', 'goofy', 'lookout', 'dance', 'yawn', 'cheer'], ['gentle', 'lookout', 'think', 'stretch', 'nod', 'listen', 'clap', 'beam']], result: [['peace', 'laugh', 'cheer', 'proud', 'dance', 'goofy'], ['clap', 'gentle', 'beam', 'laugh', 'nod', 'joy']] };
+  function fidget(dt) { var i, q; if (!st.S || (st.fg -= dt) > 0) return; st.fg = 3.2 + Math.random() * 2.4; i = st.fw = st.fw ? 0 : 1; q = st.S[IDS[i]]; if (!q.act || q.act === 'idle') move(IDS[i], A.pick(st.sc + i, FID[st.sc][i])); }
 
   // はじめの画面
   function title() {
     st.q = []; st.sure = 0; st.over = st.sh = st.bl = null; st.wh = st.fl = 0; F.home(); H.ways(null); H.finder(false); H.noTip(); W.reset(W.t); SP.clear(); P.put(0, 0, 18.5, PI); A.put(P); var tall = innerWidth < innerHeight * 0.78; st.tall = tall; stage(duo(0, 0, 18.5, 0, tall ? 0.45 : 0.60, { yaw: 0.30, ly: 0.05, face: 'smile' }, { yaw: -0.22, ly: -0.05, face: 'smile' }));
     // たて長の画面では、下に並ぶボタンの上に二人が立つように、少し引いて、左へよせる
-    C.play(tall ? [{ t: 0, eye: [0.16, 1.40, 25.2], at: [0.60, 0.05, 14], fov: 46 }, { t: 9, eye: [0.70, 1.50, 25.4], at: [0.24, 0.00, 14], fov: 46 }, { t: 18, eye: [0.16, 1.40, 25.2], at: [0.60, 0.05, 14], fov: 46 }] : [{ t: 0, eye: [-1.7, 1.55, 22.6], at: [-0.55, 2.55, 14], fov: 46 }, { t: 9, eye: [-1.0, 1.70, 22.9], at: [-0.35, 2.75, 14], fov: 46 }, { t: 18, eye: [-1.7, 1.55, 22.6], at: [-0.55, 2.55, 14], fov: 46 }], true); st.sc = 'title'; SN.music(7); H.rule(false); D.body.classList.remove('far');
+    C.play(tall ? [{ t: 0, eye: [0.16, 1.40, 25.2], at: [0.60, 0.05, 14], fov: 46 }, { t: 9, eye: [0.70, 1.50, 25.4], at: [0.24, 0.00, 14], fov: 46 }, { t: 18, eye: [0.16, 1.40, 25.2], at: [0.60, 0.05, 14], fov: 46 }] : [{ t: 0, eye: [-1.7, 1.55, 22.6], at: [-0.55, 2.55, 14], fov: 46 }, { t: 9, eye: [-1.0, 1.70, 22.9], at: [-0.35, 2.75, 14], fov: 46 }, { t: 18, eye: [-1.7, 1.55, 22.6], at: [-0.55, 2.55, 14], fov: 46 }], true); st.sc = 'title'; st.fg = 2.4; st.fw = 1; SN.music(7); H.rule(false); D.body.classList.remove('far');
     var s = F.saved(); H.title({ saved: s, clear: F.rec.clear, rank: F.rec.rank, best: F.rec.best, end: F.rec.end, photos: sum(album.map(function (u) { return u ? 1 : 0; })), ways: sum(F.rec.ways) });
   }
   function ready() { st.q = []; st.t0 = st.t; st.tp = 0; st.bt = st.t; st.ding = 6; st.idle = 0; st.gd = 0; st.lt = -9; st.sb = -99; st.wb = 0; st.fk = 0; N.clear(); H.close(); H.ways(null); H.noDrop(); H.rule(false); D.body.classList.remove('far'); H.finder(false); }
@@ -139,28 +147,30 @@
   function play(sec) { st.S = null; A.stage(null); A.put(P); blend(opt.calm ? 0 : sec || 0, undefined); scene('play', 'play'); N.clear(); F.go(); }
 
   function begin() {
-    F.begin(); F.mode = 'talk'; ready(); SN.play('go', 1); SN.music(0); P.put(0, 0, 18.5, PI); stage(duo(0, 0, 18.5, PI, -0.52, { lx: -0.30, face: 'surprise' }, { lx: -0.34, face: 'surprise' }));
+    F.begin(); F.mode = 'talk'; ready(); SN.play('go', 1); SN.music(0); P.put(0, 0, 18.5, PI); stage(duo(0, 0, 18.5, PI, 0.52, { lx: -0.30, face: 'surprise' }, { lx: -0.34, face: 'surprise' }));
     var S = st.S; C.play([{ t: 0, eye: [1.7, 1.45, 15.4], at: [0, 1.30, 18.5], fov: 42 }, { t: 3, eye: [1.2, 1.55, 15.2], at: [0, 1.32, 18.5], fov: 42 }]);
     story(UP.TALK.start, function (ev) {
       if (ev === 'up') later(1.3, function () { if (st.sc !== 'talk' || P.y > 5) return; C.play([{ t: 0, eye: [1.5, 2.0, 23.4], at: [0.2, 3.2, 14], fov: 50 }, { t: 5, eye: [1.1, 2.2, 23.9], at: [0, 15, 4], fov: 56 }]); });
       if (ev === 'beam') { SP.fire('beam', [0, 1.05, 18.05]); SN.play('beam', 1); IDS.forEach(function (id) { S[id].lx = -0.45; S[id].face = 'normal'; }); C.play([{ t: 0, eye: [2.6, 1.9, 22.2], at: [0, 1.4, 18], fov: 46 }, { t: 3.4, eye: [2.2, 2.0, 22.9], at: [0, 11, 12], fov: 58 }]); }
-      if (ev === 'two') { SP.clear(); S.kurenai.yaw = PI - 0.75; S.aoi.yaw = PI + 0.75; S.kurenai.lx = S.aoi.lx = 0; S.kurenai.ly = 0.25; S.aoi.ly = -0.25; C.play([{ t: 0, eye: [0.5, 1.50, 15.6], at: [0, 1.10, 18.5], fov: 40 }, { t: 12, eye: [-0.5, 1.45, 15.7], at: [0, 1.10, 18.5], fov: 40 }]); }
+      if (ev === 'us') { SP.clear(); S.kurenai.lx = S.aoi.lx = -0.12; C.play([{ t: 0, eye: [-0.95, 0.92, 15.7], at: [0, 1.22, 18.5], fov: 42 }, { t: 10, eye: [-0.35, 1.12, 15.6], at: [0, 1.16, 18.5], fov: 42 }]); }      // 二人の顔へもどる
+      if (ev === 'two') { SP.clear(); S.kurenai.yaw = PI + 0.75; S.aoi.yaw = PI - 0.75; S.kurenai.lx = S.aoi.lx = 0; S.kurenai.ly = -0.25; S.aoi.ly = 0.25; C.play([{ t: 0, eye: [0.5, 1.50, 15.6], at: [0, 1.10, 18.5], fov: 40 }, { t: 12, eye: [-0.5, 1.45, 15.7], at: [0, 1.10, 18.5], fov: 40 }]); }
       if (ev === 'end') { S.kurenai.yaw = S.aoi.yaw = PI; S.kurenai.ly = S.aoi.ly = 0; }
     }, function () { play(0.9); tip('go', 99, 9); });
   }
   function resume() { if (!F.resume()) { begin(); return; } ready(); SN.play('go', 1); var z = UP.zoneAt(P.y); SN.music(z); play(0); A.put(P, true); C.snap(P); white(0.9); tip('go', 2, 7); }
 
   // 写真：二人がならんで、その場の本当の景色で撮る
-  //   動きと顔（道の番号の順。18 = てっぺん）
-  var POSE = 'joy laugh joy smile,surprise laugh shy smile,win happy joy closed,win happy shy smile,joy wink joy smile,surprise surprise shy smile,surprise surprise joy happy,idle happy idle closed,win laugh win happy,joy happy joy laugh,surprise happy joy smile,win wink shy smile,idle smile idle smile,shy smile joy closed,win laugh surprise surprise,win laugh joy happy,win happy win smile,joy closed joy smile,win laugh joy laugh'.split(',').map(function (s) { s = s.split(' '); return [[s[0], s[1]], [s[2], s[3]]]; });
+  //   ポーズ（道の番号の順。18 = てっぺん）：「動き@シャッターの時刻」を、紅・蒼の順に。1 つだけのときは、ふたりでする動き。/ のうしろは顔。すわるときは、カメラも低く
+  var POSE = 'joy@0.7 peace@1.6,sit@3 sit@4.5,goofy@1.2 laugh@1.4,lookout@2.6 point@1.6,balance@1.2/laugh balance@0.8/happy,point@1.1 think@1.3,peace@2 gentle@1.3,hungry@2.4 awkward@1.5,p_hifive@0.84,wave@1.6 joy@1.3,p_whisper@1.7,eat@3 eat@2.4,p_back@1.4,bow@1.9 pray@1.6,cheer@0.8 clap@2,stretch@1.4 lookout@2.8,p_hug@1.4,p_promise@1.6,win@0.62/laugh joy@1.2/laugh'.split(',').map(function (s) { s = s.split(' '); return { k: spec(s[0]), a: spec(s[1] || s[0]), pair: !s[1], low: s[0].indexOf('sit') === 0 }; });
+  function spec(s) { var m = /^(\w+)@([\d.]+)(\/\w+)?$/.exec(s); return [m[1] + (m[3] || ''), +m[2], m[1]]; }
   function photo(n, q) {
-    var x, y, z, look, w, spot = n >= 0; H.noTip(); H.ways(null); if (spot) { x = q.it.x; y = q.it.y; z = q.it.z; look = q.look; } else { x = 0; y = UP.TOP; z = 0.6; look = q.look; } var d = [Math.sin(look), Math.cos(look)], S = duo(x, y, z, look + PI, 0.35, { act: 'idle', face: 'smile' }, { act: 'idle', face: 'smile' }), me = IDS[P.who]; H.noDrop(); scene('photo', 'scene shoot');
+    var x, y, z, look, w, spot = n >= 0; H.noTip(); H.ways(null); if (spot) { x = q.it.x; y = q.it.y; z = q.it.z; look = q.look; } else { x = 0; y = UP.TOP; z = 0.6; look = q.look; } var d = [Math.sin(look), Math.cos(look)], ps = POSE[spot ? laneOf(n) : 18], S = duo(x, y, z, look + PI, ps.pair ? GS.kurenai.by[ps.k[2]].pair.g / 2 : 0.35, { act: 'idle', face: 'smile' }, { act: 'idle', face: 'smile' }); S.gust = spot ? 0.45 : 1.5; if (!spot) S.wy = look + PI + 1.6; var me = IDS[P.who]; H.noDrop(); scene('photo', 'scene shoot');
     if (spot) { var to = Object.assign({}, S[me]); S[me] = Object.assign({}, S[me], { x: P.x, z: P.z, yaw: P.yaw }); stage(S); A.fx(A.mate, 'warp'); SN.play('warp', 0.8); S[me].x = to.x; S[me].z = to.z; S[me].yaw = to.yaw; } else stage(S);
-    var a = C.from(), h = y + 1.50, r = spot ? 2.75 : 3.1, e = { eye: [x - d[0] * r, h, z - d[1] * r], at: [x, y + 1.20, z], fov: spot ? 44 : 48 }; C.play([{ t: 0, eye: a.eye, at: a.at, fov: a.fov }, { t: opt.calm ? 0.02 : 0.75, eye: e.eye, at: e.at, fov: e.fov }]); if (spot) SP.fire('guest', [x, y, z], { n: n, d: d }); H.finder(true, '二人で、ならんで……'); st.sh = { n: n, lane: spot ? laneOf(n) : 18, t: 0, k: 0, cap: q.cap, y: y, e: e };
+    var a = C.from(), h = y + (ps.low ? 0.95 : 1.50), r = ps.low ? 2.35 : spot ? 2.75 : 3.1, e = { eye: [x - d[0] * r, h, z - d[1] * r], at: [x, y + (ps.low ? 0.66 : 1.20), z], fov: spot ? 44 : 48 }; if (!spot) a = { eye: [x - d[0] * (r + 1.7), h + 0.45, z - d[1] * (r + 1.7)], at: e.at, fov: e.fov }; C.play([{ t: 0, eye: a.eye, at: a.at, fov: a.fov }, { t: opt.calm ? 0.02 : 0.75, eye: e.eye, at: e.at, fov: e.fov }]); if (spot) SP.fire('guest', [x, y, z], { n: n, d: d }); H.finder(true, '二人で、ならんで……'); st.sh = { n: n, lane: spot ? laneOf(n) : 18, t: 0, k: 0, cap: q.cap, y: y, e: e };
   }
   function shoot(dt) {
-    var s = st.sh, S = st.S; s.t += dt; if (s.k === 0 && s.t > 1.05) { s.k = 1; H.finder(true, 'はい、チーズ！'); IDS.forEach(function (id, i) { S[id].act = POSE[s.lane][i][0]; S[id].was = null; S[id].face = POSE[s.lane][i][1]; S[id].stay = 1; }); }
-    if (s.k === 1 && s.t > 1.05 + (POSE[s.lane][0][0] === 'idle' ? 0.7 : 0.62)) { s.k = 2; SN.play('shutter', 1); album[slot(s.n)] = take(); put(KA, JSON.stringify(album)); st.fl = 1; }
+    var s = st.sh, S = st.S; s.t += dt; if (s.k === 0 && s.t > 1.05) { s.k = 1; H.finder(true, 'はい、チーズ！'); IDS.forEach(function (id, i) { var q = POSE[s.lane][i ? 'a' : 'k']; move(id, q[0], Math.max(0, q[1] - 0.62)); S[id].stay = 1; }); }
+    if (s.k === 1 && s.t > 1.05 + 0.62) { s.k = 2; SN.play('shutter', 1); album[slot(s.n)] = take(); put(KA, JSON.stringify(album)); st.fl = 1; }
     if (s.k === 2 && s.t > 1.95 && !s.up) { s.up = 1; H.finder(false); /* わくは、カメラが上を向く前に消す */ var g = s.e; C.play([{ t: 0, eye: g.eye, at: g.at, fov: g.fov }, { t: opt.calm ? 0.02 : 0.7, eye: g.eye, at: [g.at[0], g.eye[1] + 1.75, g.at[2]], fov: g.fov + 4 }]); }
     if (s.k === 2 && s.t > 2.45) { s.k = 3; SN.play('print', 1); var c = sum(F.run.photos); H.card(album[slot(s.n)], s.cap, s.n >= 0 ? '写真 ' + c + ' / 18' : UP.TOP + ' m', function () { st.sh = null; if (s.n >= 0) { var m = A.mate; play(0.6); A.fx(m, 'warp'); } else after(); }); }
   }
@@ -170,29 +180,32 @@
   // てっぺん
   var LOOK = 262 * RAD;      // てっぺんで見る向き（夕日のなごりの空）
   function top() {
-    H.noDrop(); H.noTip(); SN.music(8); H.pop(); var d = [Math.sin(LOOK), Math.cos(LOOK)], x = 0, y = UP.TOP, z = 0.6, S = duo(x, y, z, LOOK, -0.46, { face: 'laugh' }, { face: 'happy' }), me = IDS[P.who]; stage(S); if (opt.calm === false) white(0.5); SN.play('flag', 1);
+    H.noDrop(); H.noTip(); SN.music(8); H.pop(); var d = [Math.sin(LOOK), Math.cos(LOOK)], x = 0, y = UP.TOP, z = 0.6, S = duo(x, y, z, LOOK, 0.46, { face: 'laugh' }, { face: 'happy' }), me = IDS[P.who]; stage(S); if (opt.calm === false) white(0.5); SN.play('flag', 1);
     function side(t, r, h, ah, fov, b) { var a = LOOK + PI + b * RAD; return { t: t, eye: [x + Math.sin(a) * r, y + h, z + Math.cos(a) * r], at: [x + d[0] * 0.1, y + ah, z + d[1] * 0.1], fov: fov }; }
     C.play([side(0, 3.0, 1.55, 0.98, 42, 150), side(6, 2.7, 1.5, 0.98, 42, 170)]);
     story(UP.TALK.top, function (ev) {
       if (ev === 'look') C.play([side(0, 3.1, 1.9, 1.20, 52, -14), side(7, 3.6, 2.2, 1.35, 54, 6)]);
-      if (ev === 'wind') { SP.fire('dragon', [x, y, z], { ph: 0.6 }); SN.play('dragon', 1); IDS.forEach(function (id) { S[id].face = 'surprise'; }); C.play([side(0, 4.1, 1.75, 1.02, 48, 128), side(7, 3.7, 1.9, 1.02, 48, 200)]); }
-      if (ev === 'near') { S.kurenai.yaw = LOOK + 0.55; S.aoi.yaw = LOOK - 0.55; C.play([side(0, 2.7, 1.55, 1.22, 40, 172), side(9, 2.5, 1.50, 1.22, 40, 186)]); }
-      if (ev === 'sorry') { S.kurenai.lx = 0.30; S.aoi.lx = 0.12; S.aoi.face = 'calm'; }
-      if (ev === 'wind2') { S.kurenai.face = 'smile'; SP.fire('dragon', [x, y, z], { ph: 3.4 }); SP.fire('catch', [x, y, z]); SN.play('dragon', 1); S.kurenai.yaw = S.aoi.yaw = LOOK; S.kurenai.lx = S.aoi.lx = -0.25; C.play([side(0, 3.4, 1.6, 1.02, 46, 190), side(6, 4.0, 1.9, 1.45, 50, 170)]); }
+      if (ev === 'wind') { S.gust = 1.1; S.wv = 1.75; later(3.8, function () { S.wv = 0; S.wy = undefined; if (S.gust === 1.1) S.gust = 0.32; });      // 風が、二人のまわりをひとまわり
+        SP.fire('dragon', [x, y, z], { ph: 0.6 }); SN.play('dragon', 1); IDS.forEach(function (id) { S[id].face = 'surprise'; }); move('aoi', 'listen/gentle'); [0.6, 0.1, -0.6, 0].forEach(function (v, i) { later(0.2 + i * 0.8, function () { if (st.S === S) S.kurenai.ly = v; }); }); C.play([side(0, 4.1, 1.75, 1.02, 48, 128), side(7, 3.7, 1.9, 1.02, 48, 200)]); }
+      if (ev === 'near') { S.kurenai.yaw = LOOK + 0.35; S.aoi.yaw = LOOK - 0.50; C.play([side(0, 2.7, 1.55, 1.22, 40, 172), side(9, 2.5, 1.50, 1.22, 40, 186)]); }
+      if (ev === 'blow') { S.gust = 2.4; S.wy = LOOK - 1.78; later(5.5, function () { if (S.gust === 2.4) S.gust = 0.7; }); SN.play('up', 0.8); SP.fire('catch', [x, y, z]); S.kurenai.af = S.kurenai.face = 'happy'; S.aoi.face = 'calm'; S.kurenai.lx = S.aoi.lx = -0.18; C.play([side(0, 3.0, 1.45, 1.06, 42, 196), side(8, 2.5, 1.35, 1.12, 40, 176)]); }      // 風が、二人の髪をなでていく
+      if (ev === 'sorry') { S.kurenai.lx = 0.12; S.aoi.lx = 0.12; S.aoi.face = 'calm'; }
+      if (ev === 'wind2') { S.gust = 0.55; S.kurenai.face = 'smile'; later(1.1, function () { if (S.kurenai.hd) S.kurenai.af = 'gentle'; }); SP.fire('dragon', [x, y, z], { ph: 3.4 }); SP.fire('catch', [x, y, z]); SN.play('dragon', 1); S.kurenai.yaw = S.aoi.yaw = LOOK; S.kurenai.lx = S.aoi.lx = -0.25; C.play([side(0, 3.4, 1.6, 1.02, 46, 190), side(6, 4.0, 1.9, 1.45, 50, 170)]); }
     }, function () { photo(-1, { look: LOOK, cap: 'てっぺんで、風もいっしょに！' }); });
   }
-  function after() { var S = duo(0, UP.TOP, 0.6, LOOK, -0.46, { face: 'surprise', lx: 0.25 }, { lx: 0.2, face: 'smile' }); stage(S); var d = [Math.sin(LOOK), Math.cos(LOOK)]; C.play([{ t: 0, eye: [-d[0] * 4.2, UP.TOP + 3.0, 0.6 - d[1] * 4.2], at: [d[0] * 3, UP.TOP + 0.2, 0.6 + d[1] * 3], fov: 54 }, { t: 8, eye: [-d[0] * 4.8, UP.TOP + 3.4, 0.6 - d[1] * 4.8], at: [d[0] * 4, UP.TOP - 0.4, 0.6 + d[1] * 4], fov: 54 }]); story(UP.TALK.after, null, result); }
+  function after() { var S = duo(0, UP.TOP, 0.6, LOOK, 0.46, { face: 'surprise', lx: 0.25 }, { lx: 0.2, face: 'smile' }); stage(S); var d = [Math.sin(LOOK), Math.cos(LOOK)]; C.play([{ t: 0, eye: [-d[0] * 4.2, UP.TOP + 3.0, 0.6 - d[1] * 4.2], at: [d[0] * 3, UP.TOP + 0.2, 0.6 + d[1] * 3], fov: 54 }, { t: 8, eye: [-d[0] * 4.8, UP.TOP + 3.4, 0.6 - d[1] * 4.8], at: [d[0] * 4, UP.TOP - 0.4, 0.6 + d[1] * 4], fov: 54 }]); story(UP.TALK.after, null, result); }
   // 評価
   var last = null; function result() {
-    last = F.finish(); post('result', memo({ data: last })); var S = duo(0, UP.TOP, 0.6, LOOK + PI, 0.5, { face: 'happy', act: 'win' }, { face: 'smile', act: 'joy' }); stage(S); C.play([{ t: 0, eye: [Math.sin(LOOK + PI) * 4.4, UP.TOP + 1.9, 0.6 + Math.cos(LOOK + PI) * 4.4], at: [0, UP.TOP + 1.5, 0.6], fov: 50 }]); scene('result', 'scene'); SN.music(7); SN.play('rank', 1); H.result(last, pics(), { emb: EMB });
+    last = F.finish(); post('result', memo({ data: last })); var g = 'SA'.indexOf(last.rank) >= 0 ? ['win', 'joy'] : last.rank === 'B' ? ['peace', 'clap'] : ['resolve', 'cheer'], S = duo(0, UP.TOP, 0.6, LOOK + PI, 0.5, { face: 'happy', act: g[0], af: 'auto' }, { face: 'smile', act: g[1], af: 'auto' }); stage(S); st.fg = 5.5; C.play([{ t: 0, eye: [Math.sin(LOOK + PI) * 4.4, UP.TOP + 1.9, 0.6 + Math.cos(LOOK + PI) * 4.4], at: [0, UP.TOP + 1.5, 0.6], fov: 50 }]); scene('result', 'scene'); SN.music(7); SN.play('rank', 1); H.result(last, pics(), { emb: EMB });
   }
   // 空の果て
   function endless() {
     var first = !(cnt.beyond > 0), wz = first || st.sc !== 'title' ? 0 : 0.65; ready(); function go() { F.leave(); F.endless(api.seed); st.S = null; A.stage(null); A.put(P); C.snap(P); st.bl = null; scene('play', 'play'); D.body.classList.add('far'); SN.music(6); later(wz, function () { H.zone('空の果て', '行けるところまで、どこまでも'); }); H.rule(true, Math.max(F.rec.end, UP.TOP + 100)); N.clear(); tip('life', 1, 6); }
-    if (!first) { SN.play('go', 1); white(0.6); go(); return; } cnt.beyond = 1; keep(); F.mode = 'end'; SN.music(8); P.put(0, UP.TOP, 0.6, LOOK); stage(duo(0, UP.TOP, 0.6, LOOK, -0.46, { lx: -0.45, face: 'surprise' }, { lx: -0.45, face: 'normal' })); C.play([{ t: 0, eye: [Math.sin(LOOK) * 3.2, UP.TOP + 1.6, 0.6 + Math.cos(LOOK) * 3.2], at: [0, UP.TOP + 1.3, 0.6], fov: 44 }, { t: 6, eye: [Math.sin(LOOK) * 3.0, UP.TOP + 1.5, 0.6 + Math.cos(LOOK) * 3.0], at: [0, UP.TOP + 1.3, 0.6], fov: 44 }]); story(UP.TALK.beyond, null, go);
+    if (!first) { SN.play('go', 1); white(0.6); go(); return; } cnt.beyond = 1; keep(); F.mode = 'end'; SN.music(8); P.put(0, UP.TOP, 0.6, LOOK); stage(duo(0, UP.TOP, 0.6, LOOK, 0.46, { lx: -0.45, face: 'surprise' }, { lx: -0.45, face: 'normal' })); C.play([{ t: 0, eye: [Math.sin(LOOK) * 3.2, UP.TOP + 1.6, 0.6 + Math.cos(LOOK) * 3.2], at: [0, UP.TOP + 1.3, 0.6], fov: 44 }, { t: 6, eye: [Math.sin(LOOK) * 3.0, UP.TOP + 1.5, 0.6 + Math.cos(LOOK) * 3.0], at: [0, UP.TOP + 1.3, 0.6], fov: 44 }]); story(UP.TALK.beyond, null, go);
   }
   function over(dt) {
-    H.ways(null);     var o = st.over; o.t += dt; if (!o.sh && o.t < 1.5) { W.step(dt); P.step(dt, UP.blank()); P.ev.length = 0; } if (o.sh || o.t < 1.15) return; o.sh = 1; SN.play('over', 1); SN.music(7); white(1); var it = F.en.last.it, a = UP.TOP; H.noDrop(); P.put(it.x, it.y + 0.02, it.z, P.yaw); A.put(P); A.lead.play('sad', { fade: 0 }); A.lead.hold = 9; C.snap(P, P.yaw + 0.5);
+    H.ways(null);     var o = st.over; o.t += dt; if (!o.sh && o.t < 1.5) { W.step(dt); P.step(dt, UP.blank()); P.ev.length = 0; } if (o.sh || o.t < 1.15) return; o.sh = 1; SN.play('over', 1); SN.music(7); white(1); var it = F.en.last.it, a = UP.TOP, r = F.en.route, i; if (it.st && (it.st.k === 'crumble' || it.st.k === 'blink')) for (i = r.length - 1; i >= 0; i--) if (!r[i].it.st && !r[i].it.cut && r[i].it.by <= it.by) { it = r[i].it; break; }      // 消える足場の上では、おわらない
+    H.noDrop(); P.put(it.x, it.y + 0.02, it.z, P.yaw); A.put(P); A.end(o.d.best); C.snap(P, P.yaw + 0.5);
     H.over({ y: o.d.y, nw: o.d.best, top: F.rec.end, cmp: 'てっぺんから、さらに ' + Math.max(0, Math.floor(o.d.y - a)) + ' m　／　' + UP.clock(o.d.t) }); F.keep();
   }
 
@@ -225,7 +238,7 @@
       n = cl(Math.ceil(dt / 0.0175), 1, 5); for (i = 0; i < n; i++) { I.jump = !i && !!h.jump; I.dash = !i && !!h.dash; I.swap = !i && !!h.swap; F.tick(dt / n, I); if (F.mode !== 'play' && F.mode !== 'endless') break; }
       pl = st.sc === 'play'; if (pl) { mate(); guide(dt); }
     } else if (st.sc !== 'over') W.step(dt);
-    if (st.sc === 'photo' && st.sh) shoot(dt); if (st.sc === 'over') over(dt);
+    if (st.sc === 'title' || st.sc === 'result') fidget(dt); if (st.sc === 'photo' && st.sh) shoot(dt); if (st.sc === 'over') over(dt);
     A.step(dt, P, pl ? F.next : null); V.tick(dt, W.items); C.step(dt, P, { look: pl ? s.look : null, next: pl ? F.next : null, follow: opt.follow, calm: opt.calm, roof: W.ceil(P.x, P.z, P.y, 2.4, 0.25), hit: inside });
     if (st.bl) { var b = st.bl; b.t += dt; i = cl(b.t / b.s, 0, 1); i = i * i * (3 - 2 * i); for (n = 0; n < 3; n++) { C.eye[n] = lerp(b.a.eye[n], C.eye[n], i); C.fw[n] = lerp((b.a.at[n] - b.a.eye[n]) / 5, C.fw[n], i); } n = Math.hypot(C.fw[0], C.fw[1], C.fw[2]) || 1; C.fw = [C.fw[0] / n, C.fw[1] / n, C.fw[2] / n]; C.fov = lerp(b.a.fov, C.fov, i); if (b.t >= b.s) st.bl = null; }
     // くずれて落ちた足場・市電の鈴

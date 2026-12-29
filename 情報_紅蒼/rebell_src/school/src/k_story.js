@@ -127,8 +127,8 @@ function storyAt() { const s = SM.s; if (!s || bothDown() || ST.cine) return nul
 function storyTick(dt) {
   if (SM.steal.length) stealTick(dt); endTick(dt); if (SM.sv > 0) { SM.sv -= dt; if (SM.sv <= 0) setC('#stamp', 'saved', false); } if (ST.mode !== 'story' || ST.resOn) return;
   if (bothDown()) {
-    SM.dn += dt; if (KE.on) { if (SM.dn > 3.8) toTop(); return; } if (MIS.on) { if (SM.dn > 2.8) { misBegin(MIS.m.id); toast('任務を、もう一度', 'はじめから'); } return; } if (SM.dn > 3.5) $('fade').classList.add('on');
-    if (SM.dn > 4.0 && ST.story) { const v = ST.story; v.ease = Math.min(3, (v.ease || 0) + 1); stLoad(v.cp, true); save(); toast('もう一度、ここから', v.ease < 3 || v.down < 5 ? '敵の力が、少し弱まった' : ''); } return;
+    SM.dn += dt; if (KE.on) { if (SM.dn > 3.8) toTop(); return; } if (MIS.on) { if (SM.dn > 2.8) { misBegin(MIS.m.id); toast('任務を、もう一度', 'はじめから'); idleNow(0, 'kuyashi', 0.9); idleNow(1, 'nod', 2.0); } return; } if (SM.dn > 3.5) $('fade').classList.add('on');
+    if (SM.dn > 4.0 && ST.story) { const v = ST.story; v.ease = Math.min(3, (v.ease || 0) + 1); stLoad(v.cp, true); save(); idleNow(0, 'kuyashi', 0.9); idleNow(1, 'nod', 2.0); toast('もう一度、ここから', v.ease < 3 || v.down < 5 ? '敵の力が、少し弱まった' : ''); } return;
   }
   SM.dn = 0; if (KE.on) return keikoTick(dt); if (MIS.on && misTick(dt)) return; if ((SM.tt = (SM.tt || 0) + dt) > 0.5) { SM.tt = 0; ttlTick(); } const s = SM.s; if (!s) return; if (ST.story && !ST.cine) ST.story.t += dt; const f = SM.f; if (ST.cine === 2) return; SM.t += dt; f.t = SM.t; const r = s.tick ? s.tick(f, dt) : false; if (SM.s === s && (r === true || r === 1 || (s.fin && s.fin(f)))) { if (MIS.on) misDone(); else stGo(SM.i + 1); }
 }

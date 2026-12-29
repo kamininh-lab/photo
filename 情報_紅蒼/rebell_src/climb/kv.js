@@ -31,12 +31,17 @@
   KV.unpack = function (ab) {
     var d = new DataView(ab), u8 = new Uint8Array(ab); if (d.getUint32(0, true) !== 0x3150564B) return KV.parse(ab); var jl = d.getUint32(4, true), js = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, jl))), B = 8 + jl, CT = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array, 5120: Int8Array, 5122: Int16Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
     // n 個ずつ c 列：下の桁の列、上の桁の列 → 差をたして もどす
-    function dif(o, n, c) { var A = new Uint16Array(n * c), k, i, p = B + o, v; for (k = 0; k < c; k++) { v = 0; for (i = 0; i < n; i++) { v = v + (u8[p + i] | u8[p + n + i] << 8) & 65535; A[i * c + k] = v; } p += n * 2; } return A; }
+    function dif(o, n, c, z) { var A = new Uint16Array(n * c), k, i, p = B + o, v, d; for (k = 0; k < c; k++) { v = 0; for (i = 0; i < n; i++) { d = u8[p + i] | u8[p + n + i] << 8; if (z) d = un(d); v = v + d & 65535; A[i * c + k] = v; } p += n * 2; } return A; }
+    function un(z) { return z & 1 ? -(z + 1 >> 1) : z >> 1; }                                                 // 折りたたんだ差（0,-1,1,-2…）を もどす
+    // 回転（新しい詰め方）：大きい 1 つを省いてあるので、長さ 1 から計算で もどす。差は、まっすぐ進むと見こした先から
+    var ql = js.rq ? B + js.rq[0] : 0, qh = js.rq ? B + js.rq[1] : 0;
+    function rq(n, e) { var o = new Float32Array(n * 4), d = e.d % 5, g = e.d > 4 ? -1 : 1, s = e.s / 32767, c, i, p, q, x; for (c = 0; c < 4; c++) { if (c === d) continue; p = q = 0; for (i = 0; i < n; i++) { x = un(u8[ql++] | u8[qh++] << 8) + (i > 1 ? 2 * p - q : p); q = p; p = x; o[i * 4 + c] = x * s; } } if (d < 4) for (i = 0; i < n; i++) { x = 1; for (c = 0; c < 4; c++) if (c !== d) x -= o[i * 4 + c] * o[i * 4 + c]; o[i * 4 + d] = g * Math.sqrt(Math.max(0, x)); } return o; }
     js.accessors.forEach(function (a) {
       var e = a.enc, n = a.count, c = a.nc = NC[a.type], i, k, q, o; delete a.enc;
-      if (e.k === 'pos') { q = dif(e.o, n, 3); o = new Float32Array(n * 3); for (i = 0; i < n; i++) for (k = 0; k < 3; k++) o[i * 3 + k] = e.m[k] + q[i * 3 + k] * e.s[k]; }
-      else if (e.k === 'nor') { q = dif(e.o, n, 2); o = new Float32Array(n * 3); for (i = 0; i < n; i++) { var x = (q[i * 2] - 2047) / 2047, y = (q[i * 2 + 1] - 2047) / 2047, z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0), l; x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; l = Math.sqrt(x * x + y * y + z * z) || 1; o[i * 3] = x / l; o[i * 3 + 1] = y / l; o[i * 3 + 2] = z / l; } }
+      if (e.k === 'pos') { q = dif(e.o, n, 3, e.z); o = new Float32Array(n * 3); for (i = 0; i < n; i++) for (k = 0; k < 3; k++) o[i * 3 + k] = e.m[k] + q[i * 3 + k] * e.s[k]; }
+      else if (e.k === 'nor') { q = dif(e.o, n, 2, e.z); o = new Float32Array(n * 3); for (i = 0; i < n; i++) { var x = (q[i * 2] - 2047) / 2047, y = (q[i * 2 + 1] - 2047) / 2047, z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0), l; x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; l = Math.sqrt(x * x + y * y + z * z) || 1; o[i * 3] = x / l; o[i * 3 + 1] = y / l; o[i * 3 + 2] = z / l; } }
       else if (e.k === 'rot') { q = dif(e.o, n, 4); o = new Float32Array(n * 4); for (i = 0; i < n * 4; i++) o[i] = (q[i] << 16 >> 16) / 32767; }
+      else if (e.k === 'rq') o = rq(n, e);
       else if (e.k === 'idx') { q = new Uint32Array(n); var p = B + e.o, v = 0; for (i = 0; i < n; i++) { var z2 = u8[p + i] | u8[p + n + i] << 8 | u8[p + 2 * n + i] << 16; v += z2 & 1 ? -(z2 + 1 >> 1) : z2 >> 1; q[i] = v; } o = a.componentType === 5125 ? q : new CT[a.componentType](q); }
       else if (e.k === 'pl') { var w = e.w, L = n * c * w, r = new Uint8Array(L), p2 = B + e.o, st = c * w; for (k = 0; k < st; k++) for (i = 0; i < n; i++) r[i * st + k] = u8[p2 + k * n + i]; o = new CT[a.componentType](r.buffer, 0, n * c); }
       else { var W = CT[a.componentType]; o = new W(ab.slice(B + e.o, B + e.o + n * c * W.BYTES_PER_ELEMENT)); }
@@ -57,7 +62,7 @@
   var WISP = 'bool wisp(vec2 uv, float nv){ return uv.x > 0.8 && abs(uv.x * 5.0 - 4.5) * 2.4 > 1.0 - smoothstep(0.26, 0.66, nv); }\n';
   var FS = HEAD + WISP + [
     'in vec3 vP, vN; in vec2 vUV; in vec4 vC; flat in vec4 vG; out vec4 o;',
-    'uniform sampler2D uT; uniform sampler2DShadow uSh, uSh2; uniform mat4 uLVP, uHVP; uniform vec3 uL, uLh, uB, uCam, uS1, uS2, uTint, uHi, uInk, uHc; uniform vec4 uPar; uniform float uShOn, uFace, uFade; uniform vec3 uFwd, uRt, uUp; uniform float uExp, uBl, uDi; uniform vec4 uHot, uRing; uniform vec3 uAmb; uniform vec2 uSp;', BY,
+    'uniform sampler2D uT; uniform sampler2DShadow uSh, uSh2; uniform mat4 uLVP, uHVP; uniform vec3 uL, uLh, uB, uCam, uS1, uS2, uTint, uHi, uInk, uHc; uniform vec4 uPar; uniform float uShOn, uFace, uFade; uniform vec3 uFwd, uRt, uUp; uniform float uFw, uExp, uBl, uDi; uniform vec4 uHot, uRing; uniform vec3 uAmb; uniform vec2 uSp;', BY,
     // uPar: x = 種類（0 布 1 肌 2 髪 3 金 4 つやのある黒 5 光る 6 銀 7 革 8 刃）, y = 1 影の境目, z = 2 影までの差, w = くぼみ（点の色）の効き
     'float aa(float e, float v){ float w = clamp(fwidth(v) * 0.75, 0.0012, 0.05); return smoothstep(e - w, e + w, v); }',
     'float cut(float s){ float w = clamp(fwidth(s) * 0.7, 0.05, 0.40); return smoothstep(0.5 - w, 0.5 + w, s); }',
@@ -65,7 +70,9 @@
     'float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }',
     'float tri(float x){ return abs(fract(x) - 0.5) * 2.0; }',
     'void main(){',
-    '  vec4 tx = texture(uT, vUV); if (tx.a < 0.4 || (uDi < 0.99 && uDi < by4(gl_FragCoord.xy))) discard; float k = uPar.x; vec3 vc = clamp(vC.rgb, 0.0, 1.0); float ao = vc.g, a0 = ao; bool skn = k > 0.5 && k < 1.5; if (skn) ao = max(ao, 0.70); vec3 base = tx.rgb * uTint;',
+    // 顔の絵は、見下ろすと まゆと目じりが上がって（うつむくと怒って見える）、見上げると下がって見える。頭の丸みのぶんだけ絵をずらして、描いたとおりの表情に見せる（uFw = K.faceW。まん中は動かない）
+    '  vec2 tu = vUV; if (uFace > 0.5 && uFace < 1.5) { float fx = tu.x - 0.5; tu.y -= uFw * (sqrt(fx * fx + 0.00265) - 0.0515); }',
+    '  vec4 tx = texture(uT, tu); if (tx.a < 0.4 || (uDi < 0.99 && uDi < by4(gl_FragCoord.xy))) discard; float k = uPar.x; vec3 vc = clamp(vC.rgb, 0.0, 1.0); float ao = vc.g, a0 = ao; bool skn = k > 0.5 && k < 1.5; if (skn) ao = max(ao, 0.70); vec3 base = tx.rgb * uTint;',
     '  if (k > 4.5 && k < 5.5) { vec3 g = tx.rgb * uTint * vC.rgb * uExp; o = vec4(g * 1.6, uFade); if (uBl > 0.5) { float a = uFade * vC.a; o = vec4(g * a * 2.1, a * 0.55); } return; }',
     '  vec3 N = normalize(vN), G; vec3 Vw = normalize(uCam - vP); if (!gl_FrontFacing) N = -N; G = N; bool hair = k > 1.5 && k < 2.5, face = uFace > 0.5;',
     '  if (hair && wisp(vUV, dot(G, Vw))) discard;',
@@ -177,6 +184,9 @@
     };
     // 1 コマの中で何度も姿を変えて描くとき（残像）は、姿ごとに別の表を使う。同じ表を書きかえると、描き終える前に中身が変わって面がくずれる端末がある
     K.slot = function (i) { var L = K.cur.jTs; while (L.length <= i) L.push(jtex(K.skin.joints.length)); jT = L[i]; };
+    // 顔の絵を、頭の丸みに合わせてずらす量：頭から見て、見る人がどれだけ上（＋）か下（−）にいるか。faceDrop = まん中から x m はなれた所の絵が下がる長さ（m）
+    K.faceW = function (eye, h) { if (!h || !h.up) return 0; var d = [eye[0] - h.c[0], eye[1] - h.c[1], eye[2] - h.c[2]], u = dt(d, h.up), f = dt(d, h.F), n = Math.max(0.001, Math.sqrt(Math.max(0, dt(d, d) - u * u))); return 0.44 * Math.max(-0.7, Math.min(0.7, u / n)) * Math.max(0, Math.min(1, f / n)); };
+    K.faceDrop = function (eye, x) { return K.faceW(eye, K.cur && K.cur.hl) * (Math.hypot(x * 5.15, 0.0515) - 0.0515) / 5.2; };
     K.head = function () { var h = K.byName.head; if (!h) return [[0, 0, 1], [1, 0, 0]]; return [nrm([h.w[8], h.w[9], h.w[10]]), nrm([h.w[0], h.w[1], h.w[2]])]; };
     function visible(p) { if (K.hide[p.name] || K.hide[p.node.name]) return false; var w = p.node.w; return p.skin || Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) > 0.01; }
     function setJ(u) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, jT); gl.uniform1i(u.uJT, 2); }
@@ -214,6 +224,7 @@
     function one(cam, o, f, ri, rq, rd, fi) {
       var fy = 1, mir = o.mirror ? -1 : 1, di = f.di === undefined || o.mirror ? 1 : f.di, fade = o.fade === undefined ? 1 : o.fade, H = K.head(); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
       gl.useProgram(P.p); var u = P.u, hl = f.hl || { L: turn(f, K.light), S: turn(f, K.light), F: [0, 0, 1], c: [0, 1.3, 0], up: [0, 1, 0] }; gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, f.m ? M.mul(f.lvp || NOVP, f.m) : f.lvp || NOVP); gl.uniformMatrix4fv(u.uHVP, false, f.hvp || NOVP); gl.uniform2f(u.uSp, 1 / SN, 1 / HN); gl.uniform1f(u.uDi, di); gl.uniform3fv(u.uAmb, f.amb); gl.uniform3fv(u.uL, turn(f, K.light)); gl.uniform3fv(u.uLh, hl.L); gl.uniform3fv(u.uHc, hl.c); gl.uniform3fv(u.uUp, hl.up); gl.uniform3fv(u.uFwd, hl.F); gl.uniform3fv(u.uCam, cam.eye); gl.uniform1f(u.uFlipY, fy); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uExp, (o.exp || 1) * K.exp); gl.uniform3fv(u.uRt, H[1]); setJ(u); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, f.sm ? f.sm.t : sT); gl.uniform1i(u.uSh, 1); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, f.hm ? f.hm.t : sT); gl.uniform1i(u.uSh2, 3); gl.uniform1f(u.uShOn, K.shadowOn ? 1 : 0); gl.uniform4fv(u.uHot, f.hot || o.hot || K.hot); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uT, 0);
+      gl.uniform1f(u.uFw, K.faceW(cam.eye, hl));
       var each = function (p) { var x = p.x; gl.uniform1f(u.uOb, x.kind === 2 ? 0.01275 : 0); gl.uniform1f(u.uBl, x.blend ? 1 : 0); gl.uniform1i(u.uSkin, p.skin ? 1 : 0); gl.uniformMatrix4fv(u.uM, false, p.node.w); gl.uniform3fv(u.uS1, x.s1 || [0.7, 0.6, 0.72]); gl.uniform3fv(u.uS2, x.s2 || [0.5, 0.4, 0.55]); gl.uniform3fv(u.uTint, x.tint || [1, 1, 1]); gl.uniform4f(u.uPar, x.kind || 0, x.edge === undefined ? 0.5 : x.edge, x.gap === undefined ? 0.27 : x.gap, x.ao === undefined ? 0.55 : x.ao); gl.uniform1f(u.uFace, x.face || 0); gl.uniform1f(u.uShOn, x.nosh || !K.shadowOn ? 0 : 1); gl.uniform3fv(u.uHi, x.hi || [1, 1, 1]); gl.uniform3fv(u.uInk, x.ink || [0.1, 0.05, 0.1]); if (u.uRing) gl.uniform4fv(u.uRing, x.ring || [0.43, 0.075, 0.018, 5.2]); gl.bindTexture(gl.TEXTURE_2D, p.over || (p.tx >= 0 ? K.tex[p.tx] : white)); gl.frontFace(mir < 0 ? gl.CW : gl.CCW); if (p.two) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); } var q = o.lod ? p.lod : p; gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.n, q.t, 0); }; K.prims.forEach(function (p) { if (!p.line && !p.x.blend && visible(p)) each(p); });
       if (o.lines !== false) {
         gl.useProgram(PL.p); u = PL.u; gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uCam, cam.eye); gl.uniform1f(u.uFlipY, fy); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uExp, (o.exp || 1) * K.exp); gl.uniform4f(u.uLn, K.lineK, 0.0004, 0.0042, cam.dist || 0); gl.uniform1f(u.uLf, K.lineF === undefined ? 0.5 : K.lineF); gl.uniform1f(u.uDi, di); setJ(u); gl.enable(gl.CULL_FACE); gl.frontFace(mir < 0 ? gl.CW : gl.CCW);

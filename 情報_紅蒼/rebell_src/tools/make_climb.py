@@ -2,7 +2,7 @@
 """第2章 第1話（谷山）の寄り道「谷山の空」の sky_climb.html を作る（index.html のとなり）。
 
   rebell_src/climb/ の up_page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）と JS を入れて、1 つの HTML にする。曲も効果音も、ページの中で計算して作るので、音のファイルは無い。
-  .kvz は、紅と蒼の 3D モデル（GLB）から、このステージで使う動きだけを取り出して gzip にした物（読む側は kv.js の KV.unpack）。作り直しは rebell_src/dev/climb/pack_chara.js（公開しない道具）。
+  .kvz は、紅と蒼の 3D モデル（GLB）から、このステージで使う動きだけを取り出して gzip にした物（読む側は kv.js の KV.unpack）。もとは art/3Dモデル/紅と蒼/作成用/。作り直しは、そこの thin_anim.js（使う 58 の動きを選んで、コマを間引く）→ pack_kvz.js（詰める）。動きの名前の一覧と、打つ命令は、そこの 設計と計画.md の「谷山の空のモデル」（公開しない道具）。
   会話の顔（up_face.js）は make_climb_faces.py が作る。会話の文（up_talk.js）で新しい顔を使ったら、先にそちらを走らせる。
 
 使い方:  python rebell_src/tools/make_climb.py [書き出し先]
@@ -15,7 +15,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'sky_climb.html')
 ALT = os.environ.get('CLIMB_ALT')      # 試しの組み立て：このフォルダーに同じ名前のファイルがあれば、そちらを使う（ふつうは使わない）
 LIMIT = 10 * 1024 * 1024
-JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'up_ride', 'up_col', 'up_play', 'up_kit', 'up_z1', 'up_z3', 'up_z5', 'up_w1', 'up_w3', 'up_w5', 'up_course', 'up_endless', 'up_mesh', 'up_atlas', 'up_atlas2', 'up_shape', 'up_shape2', 'up_port', 'up_nature', 'up_bake', 'up_sky', 'up_land', 'up_relief', 'up_depth', 'up_life', 'up_view', 'up_spark', 'up_cam', 'up_actor', 'up_input', 'up_sound', 'up_face', 'up_talk', 'up_flow', 'up_chart', 'up_hud', 'up_main']
+JS = ['kv', 'face', 'marks', 'fx', 'fx2', 'chara', 'up_base', 'up_ride', 'up_col', 'up_play', 'up_kit', 'up_z1', 'up_z3', 'up_z5', 'up_w1', 'up_w3', 'up_w5', 'up_course', 'up_endless', 'up_mesh', 'up_atlas', 'up_atlas2', 'up_shape', 'up_shape2', 'up_port', 'up_nature', 'up_bake', 'up_sky', 'up_land', 'up_relief', 'up_depth', 'up_life', 'up_view', 'up_spark', 'up_cam', 'up_actor', 'up_input', 'up_sound', 'up_face', 'up_talk', 'up_flow', 'up_chart', 'up_hud', 'up_main']
 
 
 def at(name):

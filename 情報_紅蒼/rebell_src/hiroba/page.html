@@ -41,11 +41,25 @@ button.chip:hover{border-color:rgba(255,255,255,.55)}
 #gems svg{width:14px;height:18px}
 #gems.pop svg{animation:pop .4s}
 @keyframes pop{40%{transform:scale(1.5)}}
-#emos{right:calc(14px + var(--r));top:calc(62px + var(--t));display:none;grid-template-columns:repeat(2,96px);gap:6px}
-.emo #emos{display:grid}
-#emos button{height:40px;border-radius:10px;background:var(--plate);border:1px solid var(--line);font-size:14px;text-align:left;padding:0 10px}
-#emos button:hover,#emos button:active{border-color:var(--c);background:rgba(44,28,74,.86)}
-#emos i{font-style:normal;color:var(--sub);font-size:12px;display:inline-block;width:16px}
+/* しぐさ・表情・歩き方を選ぶ所 */
+#emos{right:calc(14px + var(--r));top:calc(62px + var(--t));display:none;width:292px;padding:8px;border-radius:16px;background:rgba(13,9,28,.87);border:1px solid var(--line)}
+.emo #emos{display:block}
+.et,.ep,#el{display:grid;gap:5px}
+.et{grid-template-columns:repeat(3,1fr)}
+.et button{height:34px;border-radius:9px;font-size:13px;color:var(--sub);padding:0}
+.et [aria-selected=true]{background:#efe6ff;color:#1c1033;font-weight:700}
+.ep{grid-template-columns:42px 1fr 42px;align-items:center;margin:5px 0}
+.ep button{height:36px;border-radius:9px;background:rgba(255,255,255,.08);padding:0}
+#ep-l,#ep-r{font-size:20px;line-height:1}
+.ep span{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;white-space:nowrap}
+.ep small{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+#ep-a{font-size:12px;height:28px!important;padding:0 10px!important}
+#ep-a[aria-pressed=true]{background:#efe6ff;color:#1c1033;font-weight:700}
+#el{grid-template-columns:1fr 1fr}
+#el button{height:38px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid transparent;font-size:13.5px;text-align:left;padding:0 8px;white-space:nowrap;overflow:hidden}
+#emos button:hover,#emos button:active{border-color:var(--c)}
+#el [aria-pressed=true]{border-color:var(--c);background:rgba(255,255,255,.22);font-weight:700}
+#emos i{font-style:normal;color:var(--sub);font-size:12px;display:inline-block;width:14px}
 [data-kind=touch] #emos i,[data-kind=pad] #emos i{display:none}
 
 /* 続けて当てた数 */
@@ -135,7 +149,7 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
 
 @media (max-width:760px){.cols{grid-template-columns:1fr;gap:18px}.panel{padding:18px 16px 20px}#hint{font-size:12px;gap:5px 10px;padding:8px 12px}#gems,#tools .chip{padding:0 11px;font-size:13px}}
 @media (max-width:420px){#team{width:148px;transform:scale(.86);transform-origin:0 0}#team small{display:none}}
-@media (max-height:430px){#start{padding-top:calc(4vh + var(--t));padding-bottom:calc(4vh + var(--b))}.foot{min-height:70px}#go{padding:14px 40px 14px 46px;font-size:18px}#hits{top:26%}[data-kind=touch] #hint,[data-kind=touch] #say{top:calc(62px + var(--t));max-width:46%}#team{transform:scale(.88);transform-origin:0 0}}
+@media (max-height:430px){#emos{width:min(352px,calc(100% - 28px))}#el{grid-template-columns:repeat(3,1fr)}#el button{padding:0 6px;font-size:13px}#start{padding-top:calc(4vh + var(--t));padding-bottom:calc(4vh + var(--b))}.foot{min-height:70px}#go{padding:14px 40px 14px 46px;font-size:18px}#hits{top:26%}[data-kind=touch] #hint,[data-kind=touch] #say{top:calc(62px + var(--t));max-width:46%}#team{transform:scale(.88);transform-origin:0 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -147,7 +161,11 @@ body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
   <button id="b-emo" class="chip" type="button" aria-expanded="false" aria-controls="emos">しぐさ</button>
   <button id="b-menu" class="chip" type="button">メニュー</button>
 </div>
-<div id="emos" class="hud"></div>
+<div id="emos" class="hud" role="group" aria-label="しぐさ・表情・歩き方">
+  <div class="et" role="tablist"><button type="button" role="tab" data-book="emo">しぐさ</button><button type="button" role="tab" data-book="face">表情</button><button type="button" role="tab" data-book="gait">歩き方</button></div>
+  <div class="ep"><button id="ep-l" type="button" aria-label="前のページ">‹</button><span><b id="ep-n"></b><small id="ep-c"></small><button id="ep-a" type="button" hidden>自動</button></span><button id="ep-r" type="button" aria-label="次のページ">›</button></div>
+  <div id="el"></div>
+</div>
 <div id="hits" class="hud" aria-hidden="true"><b id="hitn">0</b><span>HIT</span></div>
 <div id="hint" class="hud"></div>
 <div id="say" class="hud" role="status"></div>

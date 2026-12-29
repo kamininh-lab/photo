@@ -2,7 +2,7 @@
 """第2章の寄り道「ふたつの月の広場」の hiroba.html を作る（index.html のとなり）。
 
   rebell_src/hiroba/ の page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）・曲（data/bgm.m4a と、くり返しの秒 bgm.json）・JS を入れて、1 つの HTML にする。
-  .kvz は、紅と蒼の 3D モデル（GLB）から、広場で使う分だけを取り出して gzip にした物（読む側は kv.js の KV.unpack）。作り直しは、独立した広場の「作成用」の pack_glb.js。
+  .kvz は、紅と蒼の 3D モデル（111 の動きの入った軽い GLB）を詰めた物（読む側は kv.js の KV.unpack）。作り直しは、art/3Dモデル/紅と蒼/作成用/ の pack_kvz.js（同じ所の 設計と計画.md に手順）。2026-12-29 から、詰め方が新しい（ほかのページの古い kv.js では読めない）。
 
 使い方:  python rebell_src/tools/make_hiroba.py [書き出し先]
 """
@@ -12,8 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, '..', 'hiroba'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'hiroba.html')
-LIMIT = 10 * 1024 * 1024
-JS = ['kv', 'face', 'fx', 'sky', 'world', 'chara', 'play', 'input', 'sound', 'main']
+LIMIT = 12 * 1024 * 1024
+JS = ['kv', 'face', 'marks', 'fx', 'fx2', 'sky', 'world', 'chara', 'play', 'input', 'sound', 'main']
 
 
 def read(name):

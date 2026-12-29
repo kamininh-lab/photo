@@ -3,15 +3,12 @@
 //  k_talk.js : 会話の枠・校内放送・二人のひとこと・見せ場で立たせる道具
 //    talk([[だれ, 顔, '1 行め\n2 行め', {…}], …], おわったとき)   止まって聞く会話（ST.cine = 2）。クリック・Enter・Space・E・A で送る。Enter を長く押すと、とばす
 //      だれ: K 紅・A 蒼・B 昔の四角（名のる前）・S 四角・N 地の文・W 何も言わない（{ t 秒 } だけ、動きを見せる）
+//      （表情・口・しぐさの仕組みは k_acts.js。k, a, fk, fa に書ける形も、そちらの はじめに）
 //      {…}: cam カメラ（'two' 二人・'k'・'a' ひとり・'b' 少年・[目 x,y,z, 見る点 x,y,z, 視野]・関数 t→{eye,yaw,pitch,fov}） / k, a, b その行の動き / fk, fa, fb 3D の顔（fb = 少年。書かなければ、会話の絵の顔に合わせる） / lk 見る所 / ev(とばしたか) 合図 / auto 秒 で自分から進む
 //    say([[だれ, 顔, 文], …], { pr, foot, then })                  遊びながら出る言葉。S = 校内放送の枠（上）、K・A = ひとこと（下）
 //    stagePut・stageGo・stageAct                                     見せ場で、二人を立たせる・歩かせる・しぐさ
 // ============================================================
 const WHO = { K: { nm: '紅', c: '#ff7d9c' }, A: { nm: '蒼', c: '#7cc6ff' }, S: { nm: '四角', c: '#ffcf70', past: 1 }, B: { nm: '？？？', c: '#dbe5ff', past: 1, f: 'S' }, N: { nm: '', c: '#9fdcff' }, W: { nm: '', c: '#fff' } };
-// 会話の顔の名前 → 3D の顔の名前
-const F3 = { normal: 'normal', joy: 'laugh', cheer: 'happy', grin: 'smile', smile: 'smile', warm: 'smile', tehe: 'wink', wonder: 'surprise', blank: 'surprise', surprise: 'surprise', serious: 'serious', resolve: 'serious', anger: 'shout', regret: 'sad', sad: 'sad', shy: 'shy', wry: 'smile', silly: 'laugh', damage: 'pain', puzzled: 'normal', relief: 'calm', awaken: 'serious', dream: 'happy', fluster: 'surprise', cool: 'calm', tease: 'wink' };
-// 相手が話しはじめたら、大きな表情は 少し落ち着かせる（笑いっぱなし・おどろきっぱなしに ならないように）
-const CALM = { laugh: 'smile', happy: 'smile', wink: 'smile', shout: 'serious', surprise: 'normal', shy: 'normal' };
 const TALK = { L: null, i: 0, t: 0, n: 0, full: '', w: 0, then: null, sh: null, st: 0, hold: 0, lt: null };
 const faceOf = (w, f) => FACE[(WHO[w].f || w) + '_' + f] || FACE[(WHO[w].f || w) + '_smile'] || '';
 
@@ -21,7 +18,7 @@ function talk(L, then, o) {
 }
 function talkNext() {
   const T = TALK; if (!T.L) return; T.i++; T.t = 0; if (T.i >= T.L.length) { talkEnd(); return; } const l = T.L[T.i], w = l[0], o = l[3] || {}, b = $('box');
-  for (const [q, i] of [['k', 0], ['a', 1]]) { if (o[q]) stageAct(i, o[q]); const f = o['f' + q] || (w === (i ? 'A' : 'K') ? F3[l[1]] || 'normal' : null); if (f) H[i].mood = f; else if (CALM[H[i].mood]) H[i].mood = CALM[H[i].mood]; } BOY.mood = o.fb || (w === 'S' || w === 'B' ? ({ smile: 'smile', serious: 'serious', shout: 'shout' })[l[1]] || null : null); if (o.b) boyAct(o.b); if (o.lk !== undefined) talkLook(o.lk);
+  for (const [q, i] of [['k', 0], ['a', 1]]) { const me = w === (i ? 'A' : 'K'), f = o['f' + q] || (me ? faceBy(w, l[1], l[2]) : null); if (o[q]) actSet(i, o[q]); else actNext(i); headSet(i, o['h' + q]); H[i].say = me ? sayLip(l[2], o) : null; if (f) faceSet(i, f); else faceHear(i); } BOY.say = (w === 'S' || w === 'B') && BOY.on ? sayLip(l[2], o) : null; BOY.mood = o.fb || (w === 'S' || w === 'B' ? ({ smile: 'smile', serious: 'serious', shout: 'shout' })[l[1]] || null : null); if (o.b) boyAct(o.b); if (o.lk !== undefined) talkLook(o.lk);
   if (o.ev) o.ev(false); if (T.L === null) return; const s = o.cam || (T.sh ? T.nr || null : 'two'); if (s) { const S = shotOf(s), q = shotNarrow(S, w, (T.L[T.i + 1] || [])[0]); T.nr = q !== S && !Array.isArray(s) && typeof s !== 'function' ? s : null; if (!(q !== S && T.sh && q.who !== undefined && q.who === T.sh.who)) { T.sh = q; T.st = 0; } }
   if (w === 'W') { b.classList.remove('on'); T.w = o.t || 1; T.full = ''; T.n = 0; return; } T.w = 0;
   const W = WHO[w]; b.className = 'on typing' + (w === 'N' ? ' cap' : '') + (W.past ? ' past' : ''); b.style.setProperty('--bc', W.c); if (w !== 'N') { const u = faceOf(w, l[1]), im = b.children[0]; if (im.dataset.u !== u.slice(-60)) { im.src = u; im.dataset.u = u.slice(-60); } b.children[1].textContent = o.nm || W.nm; }
@@ -37,7 +34,7 @@ function talkTick(dt) {
 // 送る：字が出きっていなければ、ぜんぶ出す
 function talkPush() { const T = TALK; if (!T.L || T.w > 0) return; const N = T.full.replace(/\n/g, '').length; if (T.t < 0.12) return; if (T.n < N) { T.n = N; talkType(); $('box').classList.remove('typing'); return; } sfx('tynx'); talkNext(); }
 function talkSkip() { const T = TALK, L = T.L; if (!L) return; for (let i = T.i + 1; i < L.length; i++) { const o = L[i][3]; if (o && o.ev) o.ev(true); if (T.L !== L) return; } T.i = L.length; talkEnd(); }
-function talkEnd() { const T = TALK, f = T.then; T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); stageFree(); }
+function talkEnd() { const T = TALK, f = T.then; actEnd(); T.L = null; T.then = null; $('box').classList.remove('on'); document.body.classList.remove('talk'); $('skip').style.setProperty('--h', 0); for (const h of H) { h.mood = null; h.lk = null; } STG.M[0] = STG.M[1] = null; if (CINE && CINE.talk) { CINE.end = null; cineEnd(); } camReset(); if (f) f(); stageFree(); }
 // 見せ場が終わったら、決めポーズの「待ち」をといて、すぐ動けるようにする（歩いている途中で、会話をとばしたときも）
 function stageFree() { if (TALK.L || DUO.stage || ST.cine === 2) return; for (const h of H) if (h.on && h.g && h.st === 'act' && (h.g.m.id === 'idle' || !STG.M[h.i] && (h.g.m.id === 'walk' || h.g.m.id === 'run')) && h.lock > 0.3) withHero(h, () => { h.lock = 0; hGo('loco'); hPlay('idle', { fade: 0.25 }); }); }
 function talkLook(l) { const k = H[0].P, a = H[1].P, b = typeof BOY !== 'undefined' ? BOY : null; H[0].lk = l === 'each' ? [a.x, a.y + 1.3, a.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; H[1].lk = l === 'each' ? [k.x, k.y + 1.3, k.z] : l === 'b' && b ? [b.x, b.y + 1.57, b.z] : Array.isArray(l) ? l : null; }
@@ -78,9 +75,11 @@ function shotEdge(e, hd, wp) {                                // カメラ e か
 }
 // 歩いている途中の人は、これから立つ所と向きで
 function shotAt(i) { const p = H[i].P, m = STG.M[i]; if (!m) return p; if (m.W) { const q = m.W[m.W.length - 1]; return { x: q[0], y: p.y, z: q[1], by: m.yf === undefined ? p.by : m.yf }; } return { x: p.x, y: p.y, z: p.z, by: m.yaw }; }
+// これから頭を向ける角度（体の前から。k_cam.js の headLook と同じ決まり）。大写しは、顔の見える側から写す（相手の方を向くと、髪で目がかくれるため）
+function shotLook(i, q) { const l = H[i].lk, a = l ? angD(Math.atan2(l[0] - q.x, -(l[2] - q.z)), q.by) : 0; return Math.abs(a) < 2.3 ? clamp(a, -1.05, 1.05) : 0; }
 function shotOf(s) {
   if (typeof s === 'function') return { fn: s }; if (Array.isArray(s)) return { e: s.slice(0, 3), t: s.slice(3, 6), fov: s[6] || 0.9, e2: s.length > 9 ? s.slice(7, 10) : null, T: s[10] || 6 }; const k = shotAt(0), a = shotAt(1), B = BOY.on ? BOY : null, bo = B ? [[B.x, B.z]] : [], fc = (p, i) => [p.x, p.y + (H[i].g && H[i].g.hI || 1.31), p.z];
-  if (s === 'k' || s === 'a') { const q = s === 'k' ? k : a, o = s === 'k' ? a : k, d = angD(Math.atan2(o.x - q.x, -(o.z - q.z)), q.by), g = d > 0 ? -1 : 1, S = shotTry([q.x, q.y, q.z], [q.x, q.y + 1.12, q.z], q.by + 0.42 * g, 1.28, 1.36, 0.72, bo.concat([[o.x, o.z]]), null, [fc(q, q === k ? 0 : 1)], [fc(o, q === k ? 1 : 0)]); if (S) S.who = q === k ? 0 : 1; return S; }
+  if (s === 'k' || s === 'a') { const q = s === 'k' ? k : a, o = s === 'k' ? a : k, d = angD(Math.atan2(o.x - q.x, -(o.z - q.z)), q.by), g = d > 0 ? -1 : 1, v = shotLook(q === k ? 0 : 1, q), r = 0.42 * g - v, S = shotTry([q.x, q.y, q.z], [q.x, q.y + 1.12, q.z], q.by + (Math.abs(r) > 0.80 ? v + 0.55 * Math.sign(r) : 0.42 * g), 1.28, 1.36, 0.72, bo.concat([[o.x, o.z]]), null, [fc(q, q === k ? 0 : 1)], [fc(o, q === k ? 1 : 0)]); if (S) S.who = q === k ? 0 : 1; return S; }
   if (s === 'b' && B) return shotTry([B.x, B.y, B.z], [B.x, B.y + 1.34, B.z], (B.ty === undefined || B.ty === null ? B.yaw : B.ty) + 0.4, 1.7, 1.64, 0.72, [[k.x, k.z], [a.x, a.z]], null, [[B.x, B.y + 1.66, B.z]]);
   if (s === 'over' && B) { const L = Math.atan2(B.x - k.x, -(B.z - k.z)), e = [k.x - Math.sin(L) * 1.5 + Math.cos(L) * 0.62, k.y + 1.62, k.z + Math.cos(L) * 1.5 + Math.sin(L) * 0.62]; return { e, t: [B.x, B.y + 1.14, B.z], fov: 0.86 }; }
   const x = (k.x + a.x) / 2, z = (k.z + a.z) / 2, y = (k.y + a.y) / 2, d = Math.hypot(k.x - a.x, k.z - a.z), f = Math.atan2(Math.sin(k.by) + Math.sin(a.by), Math.cos(k.by) + Math.cos(a.by)); const S = shotTry([x, y, z], [x, y + 1.0, z], f + (s === 'two2' ? 0.5 : 0.12), 1.75 + d * 0.42, 1.42, 0.86, bo, q => { const w = d * Math.abs(Math.sin(q - Math.atan2(a.x - k.x, -(a.z - k.z)))), m = Math.min(0.66, d * 0.94); return w < m ? 0.5 * (1 - w / m) + 0.02 : 0; }, [fc(k, 0), fc(a, 1)]); if (S) S.two = 1; return S;
@@ -106,7 +105,7 @@ function talkCam() {
 const STG = { M: [null, null] };
 const rad = d => d * Math.PI / 180;
 function stagePut(i, x, y, z, deg) { const h = H[i]; h.hidden = false; h.on = true; STG.M[i] = null; withHero(h, () => { P.x = x; P.z = z; P.y = y === null ? floorAt(x, 3, z, 9) : y; P.vx = P.vz = P.vy = 0; P.by = P.yaw = rad(deg); P.pitch = PITCH0; P.grounded = true; P.eyeY = P.y + 1.38; PL.cr = 0; PL.crouch = false; PL.sp = 0; h.sy = h.lean = h.pit = 0; h.by0 = undefined; if (h.g) h.g.cut = 1; hGo('loco', 'idle', { fade: 0 }); }); }
-function stageAct(i, id, o) { const h = H[i]; STG.M[i] = null; if (h.PL.dead || !h.g) return; const q = typeof id === 'object' ? id : { id }; withHero(h, () => { hGo('act', q.id, { from: q.from || 0, fade: q.fade || 0.16, rate: q.rate || 1 }); h.lock = 0; if (q.turn !== undefined) P.by = rad(q.turn); }); }
+function stageAct(i, id, o) { const h = H[i]; STG.M[i] = null; h.fw = false; if (h.PL.dead || !h.g) return; const q = typeof id === 'object' ? id : { id }; withHero(h, () => { hGo('act', q.id, { from: q.from || 0, fade: q.fade || 0.16, rate: q.rate || 1, mk: q.mk, fx: q.fx }); h.lock = 0; if (q.turn !== undefined) P.by = rad(q.turn); }); }
 function stageGo(i, W, v, then) { STG.M[i] = { W, v: v || 1.6, j: 0, then }; }
 function stageTurn(i, deg) { STG.M[i] = { yaw: rad(deg) }; }
 function stageTick(dt) {
@@ -133,7 +132,7 @@ function vqTick(dt) {
 }
 function speak(w, foot) {
   const S = w[0] === 'S' || w[0] === 'B', e = $(S ? 'pa' : 'bit'), u = faceOf(w[0], w[1]), im = e.querySelector('img'), was = e.classList.contains('on'); sayOff(); if (im.dataset.u !== u.slice(-60)) { im.src = u; im.dataset.u = u.slice(-60); }
-  if (S) { e.querySelector('.pn span').textContent = '校内放送　' + (ST.nameK ? '四角' : '？？？'); e.querySelector('p').textContent = kfill(w[2]); if (!was) sfx('pa'); } else { e.classList.toggle('a', w[0] === 'A'); const p = e.querySelector('p'); p.textContent = kfill(w[2]); const s = document.createElement('small'); s.textContent = foot || ''; p.appendChild(s); const h = H[w[0] === 'A' ? 1 : 0]; h.mood = h.moodV = F3[w[1]] || null; h.moodT = 2.6; sfx('ty' + w[0]); }
+  if (S) { e.querySelector('.pn span').textContent = '校内放送　' + (ST.nameK ? '四角' : '？？？'); e.querySelector('p').textContent = kfill(w[2]); if (!was) sfx('pa'); } else { e.classList.toggle('a', w[0] === 'A'); const p = e.querySelector('p'); p.textContent = kfill(w[2]); const s = document.createElement('small'); s.textContent = foot || ''; p.appendChild(s); const h = H[w[0] === 'A' ? 1 : 0]; h.fq = null; h.mood = h.moodV = w[3] || faceBy(w[0], w[1], w[2]); h.say = sayLip(w[2]); h.moodT = Math.max(2.6, h.say ? h.say.len + 0.7 : 0); sfx('ty' + w[0]); }
   e.classList.add('on');
 }
 // 光のかけらを見つけたとき：その場所の、二人のひとこと
