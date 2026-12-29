@@ -55,6 +55,23 @@ EDITS = [
     ('so_land', "M.tri([16, 3.1, z - s], [25, 3.1, z - s], [20.5, 5.3, z - s], 'white',", "M.tri([i ? 25 : 16, 3.1, z - s], [i ? 16 : 25, 3.1, z - s], [20.5, 5.3, z - s], 'white',"),
     ('so_kata', "if (s > 0) I.push(b[i], a[i], a[e], b[i], a[e], b[e]); else I.push(b[i], a[e], a[i], b[i], b[e], a[e]);", "if (s < 0) I.push(b[i], a[i], a[e], b[i], a[e], b[e]); else I.push(b[i], a[e], a[i], b[i], b[e], a[e]);"),
     ('so_kata', "tube([[0, 0, 0], [0, 0.9, 0]], 0.13, 7); tube([[0, 0.9, 0],", "tube([[0, 0, 0], [0, 0.9, 0]], 0.13, 7, 1); tube([[0, 0.9, 0],"),
+    # ---- 止まった車：うしろから近づいて、すぐ横をぬけるので、48 m より近くでは、灯・窓わく・ドアの線・バンパーなどを足した形（名前 + '+'。中身は si_prop.js の UP.carMore など）に ----
+    ('so_kata', "R = {}, ox = 0, oy = 0, oz = 0;", "R = {}, ox = 0, oy = 0, oz = 0, fine = 0;"),
+    ('so_kata', "g[4] + 0.18, z + 0.06); });\n    }\n    var CAR = {", "g[4] + 0.18, z + 0.06); }); if (fine) UP.carMore({ quad: quad, box: box, col: col, nor: nor }, S, g, w, o, m);\n    }\n    var CAR = {"),
+    ('so_kata', "quad([-b, y1, g[1]], [b, y1, g[1]], [b, y1, g[2]], [-b, y1, g[2]]);", "if (fine) UP.carRoof(quad, b, y1, g[1], g[2]); else quad([-b, y1, g[1]], [b, y1, g[1]], [b, y1, g[2]], [-b, y1, g[2]]);"),
+    ('so_kata', "col(0.86, 0.10, 0.09, 3); quad([r, yr - 0.12, z], [l, yr - 0.12, z], [l, yr + 0.12, z], [r, yr + 0.12, z]);", "if (!fine) { col(0.86, 0.10, 0.09, 3); quad([r, yr - 0.12, z], [l, yr - 0.12, z], [l, yr + 0.12, z], [r, yr + 0.12, z]); }"),
+    ('so_kata', "var i, m = 10, s = x > 0 ? 1 : -1, a = [], b = [];", "var i, m = fine ? 18 : 10, s = x > 0 ? 1 : -1, a = [], b = [];"),
+    ('so_kata', "disc(x + s * (w / 2 + 0.012), y, z, r * 0.62, 8, s); }", "disc(x + s * (w / 2 + 0.012), y, z, r * 0.62, fine ? 14 : 8, s); if (fine) UP.carWheel(disc, tri, col, x + s * w / 2, y, z, r, s); col(0.07, 0.07, 0.08); disc(x - s * w / 2, y, z, r, m, -s); }"),
+    ('so_kata', "[B[1] * 0.955, B[3], B[0]], [-B[1] * 0.955, B[3], B[0]]);\n      if (g) {", "[B[1] * 0.955, B[3], B[0]], [-B[1] * 0.955, B[3], B[0]]); [1, -1].forEach(function (s) { [[A, -1], [B, 1]].forEach(function (q) { var a = q[0], p = [s * a[1], a[2], a[0]], u = [s * a[1] * 1.025, a[2] * 0.42 + a[3] * 0.58, a[0]], e = [s * a[1] * 0.955, a[3], a[0]]; if (s * q[1] > 0) tri(p, u, e); else tri(p, e, u); }); });\n      if (g) {"),
+    ('so_kata', "var x = s * (g[6] + 0.10), z = g[0] - 0.18;", "var x = s * (g[6] + 0.015), z = g[0] - 0.18;"),
+    ('so_kata', "if (far) return; col(0.16, 0.14, 0.12); quad([-0.86, 2.54, 5.13]", "if (far) return; if (fine) UP.busMore({ quad: quad, box: box, col: col, nor: nor }); col(0.16, 0.14, 0.12); quad([-0.86, 2.54, 5.13]"),
+    ('so_kata', "col(0.86, 0.12, 0.10, 3); box(s * 1.0 - 0.12, 0.70, -5.24, s * 1.0 + 0.12, 1.02, -5.2);", "if (!fine) { col(0.86, 0.12, 0.10, 3); box(s * 1.0 - 0.12, 0.70, -5.24, s * 1.0 + 0.12, 1.02, -5.2); }"),
+    ('so_kata', "col(0.2, 0.2, 0.24); box(-0.8, 0.50, -3.0, 0.8, 0.86, 1.3); } }", "col(0.2, 0.2, 0.24); box(-0.8, 0.50, -3.0, 0.8, 0.86, 1.3); if (fine) UP.trkMore({ quad: quad, box: box, col: col, nor: nor }); } }"),
+    ('so_kata', "col(0.30, 0.50, 0.62); box(0.12, 0.66, -1.20, 0.56, 0.98, -0.60); } }", "col(0.30, 0.50, 0.62); box(0.12, 0.66, -1.20, 0.56, 0.98, -0.60); if (fine) UP.ktrMore({ quad: quad, box: box, col: col, nor: nor }); } }"),
+    ('so_kata', "add('bus', function () { bus(0); });", "add('bus', function () { bus(0); }); fine = 1; ['kei', 'hat', 'sed', 'van', 'taxi'].forEach(function (q) { var a = CAR[q] || CAR.sed; add(q + '+', function () { car(a[0], a[1], a[2], a[3]); if (q === 'taxi') { col(1.0, 0.93, 0.62, 3); box(-0.26, 1.47, -0.30, 0.26, 1.63, -0.12, { x: 0.04 }); } }); }); add('ktr+', function () { bed(0); }); add('trk+', function () { lorry(0); }); add('bus+', function () { bus(0); }); fine = 0;"),
+    ('so_nori', "man: [0.20, 0.13, 1.6], dent: [0.75, 7.0, 2.8] };", "man: [0.20, 0.13, 1.6], dent: [0.75, 7.0, 2.8] }; Object.keys(EXT).forEach(function (q) { EXT[q + '+'] = EXT[q]; }); function fineK(k, d, e) { return d < (LO ? 30 : 48) && N.R[k + '+'] ? k + '+' : d < e ? k : k + '_'; }"),
+    ('so_nori', "push(o.d < ne * (c.L > 6 ? 1.5 : 1) ? c.k : c.k + '_',", "push(fineK(c.k, o.d, ne * (c.L > 6 ? 1.5 : 1)),"),
+    ('so_nori', "push(d < ne ? q[0] : q[0] + '_', q[1],", "push(fineK(q[0], d, ne), q[1],"),
     # ---- 木の葉：夕方の色。昼の みずみずしい緑を、金とオリーブへ寄せる ----
     ('so_ki', "if (y > 0.93) vC = mix(vC, vec3(0.55, 0.62, 0.30), 0.5);", "vC = mix(vC, vec3(0.50, 0.43, 0.24) * (0.55 + 0.9 * dot(vC, vec3(0.333))), 0.34); if (y > 0.93) vC = mix(vC, vec3(0.62, 0.56, 0.28), 0.5);"),
     # ---- 人物：バイクに乗る姿（si_body.js）を、手を合わせる前に入れる。にぎる指の形を、持ち手ごとに変えられるように ----
