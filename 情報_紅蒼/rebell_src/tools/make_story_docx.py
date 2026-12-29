@@ -140,7 +140,7 @@ for s in ['序章　あらすじ',
           '外伝　月が分かたれた夜（第4章 第5話をクリアすると、第4章のマップに「外」のマスが開く。大昔の与論島の、二つの月の話。プレイヤーだけが見る）',
           '第5章　OSUMI PENINSULA（大隅半島）　第1話 佐多岬（2026-12-16）・第2話 雄川の滝・第3話 垂水（2026-12-17）／ 第4話 鹿屋（2026-12-18）／ 第5話 内之浦（2026-12-20）／ 第6話 志布志（2026-12-23。第5章の終わり。別のページ moon_flight.html）',
           '外伝　月の裏側（2026-12-24。第5章 第6話をクリアすると、第5章のマップに「外」のマスが開く。紅い月の裏側の、帝国の月面基地。終わりに、二人は過去の学園へ飛ぶ。別のページ moon_base.html）',
-          '第6章　KAGOSHIMA CITY　過去編（紅い月がのぼるまえの鹿児島市）　第1話 玉龍学園（2026-12-25、12-26 に潜入と狙撃のステージへ作りかえ。別のページ school_light.html）／ 第2話 空（2026-12-27。別のページ sky_wind.html）／ 城山・甲突川は、まだ無い',
+          '第6章　KAGOSHIMA CITY　過去編（紅い月がのぼるまえの鹿児島市）　第1話 玉龍学園（2026-12-25、12-26 に潜入と狙撃のステージへ作りかえ。別のページ school_light.html）／ 第2話 空（2026-12-27。別のページ sky_wind.html）／ 第3話 城山（2026-12-29。別のページ sunset_ride.html）／ 甲突川は、まだ無い',
           '寄り道　谷山の空（2026-12-24。第2章 第1話 谷山をクリアすると、谷山のマスから上へ枝道が開く。空に浮いた足場をつたって、港から星空まで、とことん上へ上る 3D のゲーム。別のページ sky_climb.html）',
           '寄り道　ふたつの月の広場（2026-12-24。第2章 第3話 喜入をクリアすると、喜入のマスから上へ枝道が開く。3D の紅と蒼を、好きなだけ動かせる夜の港の広場。喜入の夜に二人が見た夢。別のページ hiroba.html）',
           '寄り道　桜島桟橋（2026-12-22。第5章 第3話 垂水をクリアすると、垂水のマスから上へ枝道が開く。桟橋の渡し守と、花札のこいこいで 3 局の勝負。別のページ hanafuda.html）']:
@@ -2288,6 +2288,80 @@ line('aoi', [re.search(r"H\.say\(1,'([^']*)'", SORA_PG).group(1)], '（飛びは
 for _n, _w, _i, _v in SORA_PL: line('aoi' if _w == '1' else 'kurenai', [_v], '（' + _n + '）')
 _left = [('T', k) for k in SORA_T if ('T', k) not in SORA_DONE] + [('B', k) for k in SORA_B if ('B', k) not in SORA_DONE] + [('G', k) for k in SORA_BIG if ('G', k) not in SORA_DONE]
 assert SORA_T and SORA_B and not _left, _left      # 台詞を、もれなく
+
+# ---- 第6章 第3話 ----（2026-12-29。別のページ sunset_ride.html。rebell_src\shiro\・90_m_y_shiro.js。STAGES[35]）
+#   依頼:「ステージ3に、城山からの坂道を下る3dバイクのレースを作成して欲しい。エキサイトバイクのような感じにして欲しい。また、これは別のHTMLファイルで作って欲しい」
+#   場面の会話と、走っている間のひとことは shiro\si_talk.js から、そのまま取り出す（読み方は第2話と同じ）。もれがあれば、最後の assert で止まる
+SHIRO_JS = io.open(SRC + r'\shiro\si_talk.js', encoding='utf-8').read(); SHIRO_JS = re.sub(r'(?m)(^|\s)//.*$', '', SHIRO_JS)
+def shiro_cut(a): i = SHIRO_JS.index('UP.' + a + ' = {'); return SHIRO_JS[i:SHIRO_JS.index('\n  }' if a in ('TALK', 'BITS') else '};', i)]
+SHIRO_T = {m.group(1): [('den' if w == 'h' else 'kurenai' if w == 'k' else 'aoi', re.findall(r"'([^']*)'", t)[0 if w == 'h' else 1:]) for w, t in re.findall(r"\b([kah])\(([^)]*)\)", m.group(2))] for m in re.finditer(r"\n +(\w+): \[(.*)\],?", shiro_cut('TALK'))}
+SHIRO_B = {}
+for m in re.finditer(r"(\w+): \[|\[(\d), '([^']*)', [\d.]+\]", shiro_cut('BITS')):
+    if m.group(1): _k = m.group(1); SHIRO_B[_k] = []
+    else: SHIRO_B[_k].append((('kurenai', 'aoi', 'den')[int(m.group(2))], m.group(3)))
+SHIRO_BIG = {m.group(1): re.findall(r"'([^']*)'", m.group(2)) for m in re.finditer(r"(\w+): \[([^\]]*)\]", shiro_cut('BIGS'))}
+SHIRO_DONE = set(); NAME['den'] = '帝国の伝令'; COL['den'] = RGBColor(0x7A, 0x2A, 0x32)
+def shiro_talk(k, *rows):      # 場面の会話。rows = どの行を出すか（なければ、ぜんぶ）
+    L = SHIRO_T[k]; SHIRO_DONE.update(('T', k, i) for i in (rows or range(len(L))))
+    for i in (rows or range(len(L))): line(L[i][0], L[i][1])
+def shiro_says(rows):      # 走っている間の、ひとこと。rows = [(名前, いつ)]
+    for k, when in rows:
+        SHIRO_DONE.add(('B', k))
+        for i, (who, t) in enumerate(SHIRO_B[k]): line(who, [t], '（' + when + '）' if i == 0 and when else None)
+def shiro_big(k):      # 画面に大きく出る題
+    a, b, c = SHIRO_BIG[k]; para((a + '「' + b + '」' if a else b) + ('　' + c if c else ''), bold=True, after=2); SHIRO_DONE.add(('G', k))
+
+doc.add_heading('第3話　城山　沈まない夕日', level=2)
+para('SHIROYAMA  -  THE SUN THAT WILL NOT SET', size=9, color=RGBColor(0x80, 0x80, 0x90))
+note('風のもどった城山の展望所で、二人は夕日を見ている。その夕日が、いつまでも沈まない。帝国の伝令が、時のかけらの力で日を止め、城山から橋までの同じ坂を、何度も走りつづけていた。かばんの中には、手紙が一通。'
+     '二人は、かけらを追って、2 台のバイクで坂を下る。')
+note('（2026-12-29。依頼は「ステージ3に、城山からの坂道を下る3dバイクのレースを作成して欲しい。エキサイトバイクのような感じにして欲しい。また、これは別のHTMLファイルで作って欲しい」。物語は、案の中から「沈まない夕日」が選ばれた: 帝国の伝令が、かけらの力で日を止め、同じ坂を走り続ける。追いついた二人は、最後は風よけになって届けさせる。'
+     '別のページ（sunset_ride.html）が画面いっぱいに開き、終わるとマップへ戻る。とばさずに見て 6 分くらい。伝令は、倒す相手ではない。）')
+note('遊び方: 紅と蒼が、縦にならんで走る。前を走るほうが風を受けて、バイクが熱くなり、うしろは冷える。熱くなったら、入れかわる。入れかわると、風のかげから飛び出して速くなり、とんでいる間に入れかわると「紅蒼交錯」になる。紅はターボが速く、体あたりで影をはじく。蒼は曲がり角でふくらまず、着地がゆるい。'
+     '同じ夕方をくり返しすぎて、道には「しわ」ができている。とんだら、道と同じかたむきで着くと、速くなる。伝令から はなれすぎると見うしない、その区間のはじめから（つづけて失敗すると、やさしくなる）。キーボードでも、パッドでも、指でも遊べる。')
+note('はじまり「夕日」。城山の展望所の手すりの前。二人が、西の山へ沈んでいく夕日を見ている:')
+shiro_talk('op1')
+note('うしろの広場を、黒いバイクが一台、林から坂のほうへ通りすぎる。蒼が、空を見ている:'); shiro_talk('op2', 0)
+note('沈みかけたまま動かない日。はばたいたまま、空中で止まった鳩と、落ちてこない葉:'); shiro_talk('op2', 1)
+note('同じバイクが、同じ線の上を、また通る。石だたみには、すりへった みぞが できている:'); shiro_talk('op3')
+note('紅は、夕日にむきなおる。胸の前で、手を重ねて:'); shiro_talk('op4')
+note('蒼は、紅の横顔を見る。返事はしない。三度めに通ったバイクの、荷台の かばんから、金の光がこぼれる:'); shiro_talk('op5')
+note('茶屋の前に、乗り手のいない黒いバイクが 2 台:'); shiro_talk('op6')
+note('二人の手がふれると、黒いバイクに、紅と青の色がつく。坂の上。伝令が、二人のすぐ横を、かけおりていく:')
+shiro_big('title')
+shiro_big('a0'); shiro_says([('go', '走りだす'), ('lead', None), ('meku', '伝令が通ったあとの道が、めくれて、とび台になる'), ('pita1', 'はじめて ぴたりと着いたとき'), ('ara1', '着地が みだれたとき'), ('nami', 'こまかい しわの前'), ('nami2', 'そのまま入ったとき'),
+    ('hot', '前の一台が、熱くなってきたとき'), ('swapped', '入れかわって、蒼が前'), ('swapped2', '入れかわって、紅が前'), ('over', '熱くなりすぎたとき')])
+shiro_big('a1'); shiro_says([('hair', 'つづく曲がり角の前'), ('cross', '大きな とび台の前')])
+shiro_big('a2'); note('谷の道。前を、伝令と同じ姿の 影が走っている。ひとつ前の夕方の、そのまた前の夕方の、伝令:')
+shiro_says([('ghost', 'はじめの影'), ('rut', '道のまん中の、深い みぞ'), ('ghost2', '影が、また ふえたとき'), ('nerai', '影が、光って ねらうとき'), ('haji', '影を はじいたとき。影は、紙きれになって ほどける')])
+shiro_big('a3'); note('国道。車も、バスも、歩道の人も、みんな止まっている:')
+shiro_says([('town', '街へ出る'), ('roof', '止まったバスの屋根を 走ったとき')])
+shiro_big('a4'); shiro_says([('near', '伝令の背中が 見えてくる'), ('smoke', '橋の手前。伝令のバイクから、煙が上がる')])
+note('「届かない」。橋のたもとで、伝令のバイクが、力つきて止まる。伝令は、橋のむこうへ手をのばす:'); shiro_talk('mid1')
+note('かばんの かけらが光り、夕方が まきもどる。光の波が、坂を かけのぼっていく。二人は、坂の上に立っていた:'); shiro_talk('mid2')
+note('同じバイクが、また、すぐ横を通りすぎる。道のみぞが、深くなっている:'); shiro_talk('mid3'); shiro_talk('mid4'); shiro_talk('mid5')
+note('紅は、だまって夕日を見る。それから、蒼を見る:'); shiro_talk('mid6')
+shiro_big('b0'); shiro_says([('go2', '走りだす'), ('more', '一周めより、しわの多い道')])
+shiro_big('b1'); shiro_big('b2'); shiro_says([('ours', '谷の道。伝令の みぞの横に、二人のタイヤの跡')])
+shiro_big('b3'); shiro_says([('call', '背中が 見えたとき'), ('call2', None), ('meet', '伝令と ならぶ')])
+shiro_big('guard'); note('伝令の前に出て、向かい風を、二人が かわるがわる受ける:')
+shiro_says([('kaze', '強い風が くる前'), ('kawaru', '入れかわるとき'), ('out', '伝令の前から 外れたとき'), ('hot2', '伝令のバイクが 熱くなったとき'), ('karui', '風のかげで、しばらく走ったあと'), ('hashi', '橋が見えたとき')])
+note('結び「橋の むこう」。二人が左右に分かれ、伝令が、その間をぬけて、夕日のほうへ走っていく。橋のむこうに、赤い丸ポスト。伝令は、かばんから手紙を出し、差し入れ口の前で、少し ためらって、手をはなす。ことり、と音がする。'
+     '伝令は二人をふりかえり、胸に手をあてて頭を下げると、バイクごと、光になって ほどけた。あとに、時の輪のかけらが浮かんでいる:')
+shiro_talk('end1'); note('紅は、夕日を見ている。長い間:'); shiro_talk('end2'); shiro_talk('end3')
+note('紅が、かけらを取る。日が沈みはじめ、鳩が とび立ち、止まっていた葉が落ちる。街に、灯がともっていく。だれも、台詞は言わない:')
+shiro_big('fin')
+note('さいごに、ポストの札が大きく うつる。「つぎの とりあつめ　あした あさ 8時」。')
+note('区間のはじめから やりなおすとき（順に、どれか一つ）:'); shiro_says([('again', None), ('soft', '着地が やさしくなったとき')])
+note('そのほかの、ひとこと:'); shiro_says([('far', '伝令から はなれたとき'), ('far2', None), ('fall', 'ころんだとき（紅が前）'), ('fall2', 'ころんだとき（蒼が前）')])
+_why = [re.findall(r"'([^']*)'", x) for x in re.findall(r"\w+: \[([^\]]*)\]", shiro_cut('WHY'))]; assert len(_why) >= 5, len(_why)
+note('走りが とぎれたときの、わけと、次の手がかり:'); p = para('　'.join(a + '（' + b + '）。' for a, b in _why), size=9.5); p.paragraph_format.left_indent = Mm(8)
+note('クリアの評価は、走った時間・ころんだ回数・ぴたり着地・紅蒼交錯・はじいた影。クリアすると第6章のマップへ戻り、紅と蒼の灯が、伝令の灯を橋のむこうまで送りとどけて、止まっていた日が沈む。のこりのかけらは、一つ。クリアのあとは、区間をえらんで走る・坂くだり（伝令なしで、いちばん速い時間をめざす）もできる。'); shiro_big('time')
+_kitte = re.findall(r"'([^']*)'", re.search(r"UP\.KITTE = \[([^\]]*)\]", SHIRO_JS).group(1)); assert len(_kitte) == 12, len(_kitte)
+note('道の上の、鹿児島の切手 12 枚: ' + '・'.join(_kitte) + '。')
+note('私が決めたこと（まだ、ユーザーに確かめている所）: 題と、すべての台詞・道にできた「時のしわ」・前の夕方を走る影・日が止まって動かない町の人・切手・橋のむこうの赤いポスト・伝令が、手紙を出したあとに ほどけること・地図の止まった夕方と、日の沈む場面。手紙が だれにあてた物かは、決めていない（謎のまま置いてある）。伝令は名乗らず、橋の名前も出していない。')
+_left = [('T', k, i) for k in SHIRO_T for i in range(len(SHIRO_T[k])) if ('T', k, i) not in SHIRO_DONE] + [('B', k) for k in SHIRO_B if ('B', k) not in SHIRO_DONE] + [('G', k) for k in SHIRO_BIG if ('G', k) not in SHIRO_DONE]
+assert SHIRO_T and SHIRO_B and not _left, _left      # 台詞を、もれなく
 
 doc.save(OUT)
 print('saved', OUT, {k: len(v) for k, v in TALKS.items()})
