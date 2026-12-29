@@ -17,7 +17,7 @@ SRC = os.path.normpath(os.path.join(HERE, '..', 'shiro'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 LIMIT = 16 * 1024 * 1024
 JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'so_base', 'so_chizu', 'so_toku', 'so_map', 'si_road', 'si_slope', 'up_mesh', 'up_atlas', 'up_atlas2', 'so_mon', 'so_ground', 'so_kabe', 'so_ie', 'so_ki', 'so_kata', 'so_nori', 'so_kit', 'so_mark', 'so_mark2', 'so_mark3',
-      'si_sora', 'so_sora', 'so_city', 'so_yama', 'so_land', 'si_course', 'si_prop', 'si_bike', 'si_heishi', 'si_life', 'up_relief', 'up_depth', 'si_view',
+      'si_sora', 'so_sora', 'so_city', 'so_yama', 'si_mieru', 'si_matome', 'so_land', 'si_course', 'si_prop', 'si_bike', 'si_heishi', 'si_life', 'up_relief', 'up_depth', 'si_view',
       'up_input', 'up_sound', 'si_sound', 'up_spark', 'si_fx', 'si_body', 'si_race', 'si_cam', 'si_crew', 'si_face', 'si_talk', 'si_hud', 'si_scene', 'si_flow', 'si_main']
 SHAPES = ['so_land', 'si_prop', 'si_bike', 'si_heishi', 'si_life', 'si_scene']      # 絵（アトラス）の名前を使うファイル
 
@@ -61,6 +61,23 @@ EDITS = [
     # ---- 城山の上の鉄塔と大きなホテルは、この話には出さない（鉄塔が建つまえの、緑の丘。夕日の真下なので） ----
     ('so_mark3', 'UP.mark(-431.7, -337, function (P) {', 'if (0) UP.mark(-431.7, -337, function (P) {'),
     ('so_mark2', 'UP.mark(-500, -190, function (P) {', 'if (0) UP.mark(-500, -190, function (P) {'),
+    # ---- 見える物だけを、まとめて描く（si_matome.js）：中の形と、描く式をわたす。表が使えない所では、もとの描き方のまま ----
+    ('so_city', 'C.look = function (cam) { planes(cam.vp); pick(cam.eye); };', 'C.look = function (cam) { planes(cam.vp); pick(cam.eye); }; C.core = function () { return { A: A, GR: GR, RD: RD, BX: BX, PW: PW, PB: PB, PZ: PZ, PG: PG, PR: PR }; };'),
+    ('so_city', 'g.v = gl.createVertexArray(); gl.bindVertexArray(g.v); buf(q.V);', 'g.V = q.V; g.v = gl.createVertexArray(); gl.bindVertexArray(g.v); buf(q.V);'),
+    ('so_city', 'if (q.nb) { q.X = buf(q.X);', 'if (q.nb) { g.B = q.X; q.X = buf(q.X);'),
+    ('so_city', 'GR = { v: gl.createVertexArray(), n: q.I.length, t: q.t };', 'GR = { v: gl.createVertexArray(), n: q.I.length, t: q.t, I: q.I };'),
+    ('so_city', 'RD.v = gl.createVertexArray();', 'RD.I = I; RD.v = gl.createVertexArray();'),
+    ('so_city', 'vis = [], nw = 0; C.calls = C.drawn = 0;', 'vis = [], nw = 0; C.calls = C.drawn = 0; if (C.fast && C.fast(cam, s, t)) return;'),
+    ('so_ki', 'gl.bufferData(gl.ARRAY_BUFFER, t.b, gl.STATIC_DRAW); t.b = b;', 'gl.bufferData(gl.ARRAY_BUFFER, t.b, gl.STATIC_DRAW); t.B = t.b; t.b = b;'),
+    ('so_ki', "T.tiles.forEach(function (g) { var d = Math.hypot(g.x - e[0],", "if (T.fast && T.fast(ac, d0, d1)) return; T.tiles.forEach(function (g) { var d = Math.hypot(g.x - e[0],"),
+    ('so_ki', 'T.draw = function (cam, s, t, ac) {', 'T.core = function () { return { P: P, TX: TX, VB: VB, IB: IB, d: [D0, D1, DF] }; }; T.draw = function (cam, s, t, ac) {'),
+    ('so_yama', 'F.draw = function (cam, s, t) {', 'F.core = function () { return { X: X, PX: PX, PJ: PJ, PY: PY, VJ: VJ, VY: VY, QJ: QJ, QY: QY }; }; F.shapes = shapes; F.draw = function (cam, s, t) { if (F.fast && F.fast(cam, s, t)) return;'),
+    ('so_yama', 'gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); buf(B);', 'gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); g.B = B; buf(B);'),
+    ('so_yama', 'gl.bindVertexArray(VJ); gl.drawElements(gl.TRIANGLES, QJ, gl.UNSIGNED_INT, 0); set(PY, cam, s, t, pv); gl.bindVertexArray(VY); gl.drawElements(gl.TRIANGLES, QY, gl.UNSIGNED_INT, 0);', 'gl.bindVertexArray(VJ); if (!(F.no & 1)) gl.drawElements(gl.TRIANGLES, QJ, gl.UNSIGNED_INT, 0); if (!(F.no & 2)) { set(PY, cam, s, t, pv); gl.bindVertexArray(VY); gl.drawElements(gl.TRIANGLES, QY, gl.UNSIGNED_INT, 0); }'),
+    # ---- 影の絵：f.old の人は、前のこまの絵を、体に合わせて動かして使う（si_main.js が、かわりばんこに決める） ----
+    ('kv', 'gl.bindFramebuffer(gl.FRAMEBUFFER, sm.b); gl.viewport(0, 0, SN, SN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.polygonOffset(1.5, 2);', 'if (!f.old) { gl.bindFramebuffer(gl.FRAMEBUFFER, sm.b); gl.viewport(0, 0, SN, SN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.polygonOffset(1.5, 2); }'),
+    ('kv', 'K.shown.forEach(function (e) { var d = e.mid || [e.x, e.y + 0.8, e.z]; if (e !== f &&', 'if (!f.old) K.shown.forEach(function (e) { var d = e.mid || [e.x, e.y + 0.8, e.z]; if (e !== f &&'),
+    ('kv', 'gl.bindFramebuffer(gl.FRAMEBUFFER, f.hm.b); gl.viewport(0, 0, HN, HN); gl.clear(gl.DEPTH_BUFFER_BIT); if (f.far) return;', 'if (f.old || f.far && f.hc) return; f.hc = f.far; gl.bindFramebuffer(gl.FRAMEBUFFER, f.hm.b); gl.viewport(0, 0, HN, HN); gl.clear(gl.DEPTH_BUFFER_BIT); if (f.far) return;'),
     # ---- 遠い陸：桜島の絵も、夕日にそめる ----
     ('so_yama', 'vec3 c = texture(uT, vU).rgb; float n = texture(uNz, vP.xz / 97.0).g;', 'vec3 c = texture(uT, vU).rgb * mix(uSc, uLc, 0.66); float n = texture(uNz, vP.xz / 97.0).g;'),
 ]

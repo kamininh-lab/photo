@@ -133,7 +133,7 @@
     R.cast = function (U, c, r) { if (R.flat) return; R.W[C.run].forEach(function (q) { if (q.o.up < 0.6 || Math.hypot(q.x - c[0], q.z - c[2]) > q.r + r) return; gl.bindVertexArray(q.v); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); }); };
     // 描く。film = 街の帯（道の色のあとに重ねる）
     R.draw = function (cam, s, t, sh, moonN, film) {
-      var P = film ? R.Q : R.P, L = film ? R.M : R.L, e = cam.eye, V = []; R.calls = 0; L.forEach(function (q) { q.d = Math.hypot(q.x - e[0], q.z - e[2]) - q.r; if (q.d < (film ? 520 : 900) && CT.seen(q.x, q.z, q.r, q.y0, q.y1)) V.push(q); }); if (!V.length && film) return; V.sort(function (a, b) { return a.d - b.d; }); set(P, cam, s, t, sh, moonN);
+      var P = film ? R.Q : R.P, L = film ? R.M : R.L, e = cam.eye, V = []; R.calls = 0; L.forEach(function (q) { q.d = Math.hypot(q.x - e[0], q.z - e[2]) - q.r; if (!q.hid && q.d < (film ? 520 : 900) && CT.seen(q.x, q.z, q.r, q.y0, q.y1)) V.push(q); }); if (!V.length && film) return; V.sort(function (a, b) { return a.d - b.d; }); set(P, cam, s, t, sh, moonN);
       if (film) { gl.uniform1f(P.u.uBz, 8.4e-7); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); } else gl.uniform1f(P.u.uBz, 0); gl.disable(gl.CULL_FACE);
       V.forEach(function (q) { gl.bindVertexArray(q.v); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); R.calls++; }); if (!film) wrinkles(P, e); gl.enable(gl.CULL_FACE); if (film) { gl.disable(gl.BLEND); gl.depthMask(true); } gl.bindVertexArray(null);
     };
