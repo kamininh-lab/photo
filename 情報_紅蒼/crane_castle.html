@@ -24,6 +24,7 @@ h1,h2,h3,p,ol,ul,dl,dd,dt,figure{margin:0;padding:0;font-weight:inherit}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.6s;touch-action:none}
 .ready #view{opacity:1}
 .tate{writing-mode:vertical-rl;text-orientation:upright}
+.tan>span,#ask button>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}      /* ボタンそのものは、古い iPad（Safari 17.4 より前）では縦に書けない。中の span を縦にする */
 kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.7em;padding:0 .42em;border-radius:.28em;background:var(--kami);color:var(--sumi);font:700 .82em/1 var(--g);box-shadow:0 .16em 0 var(--kami2);vertical-align:.08em;margin:0 .18em}
 
 /* ==== 絵の上にかぶせる物 ==== */
@@ -371,7 +372,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;hei
 <div id="fade"></div>
 <div id="owari"><canvas></canvas></div>
 <div id="talk"><div><p id="name" class="tate"></p><p id="line" aria-live="polite"></p><canvas id="next" width="48" height="48"></canvas></div></div>
-<div id="ask"><button class="tate b1" data-n="1"></button><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg><span></span></div><button class="tate b0" data-n="0"></button></div>
+<div id="ask"><button class="b1" data-n="1"><span class="tate"></span></button><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg><span></span></div><button class="b0" data-n="0"><span class="tate"></span></button></div>
 <p id="cap"></p>
 <button id="hold" aria-label="手を取って、渡す（押しつづける）"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44"/></svg><span></span></button>
 <button id="skip"><span>とばす</span></button>
@@ -790,7 +791,7 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
 
     // ---- 名を聞かれる。輪がとじるまで、だまっていることもできる ----
     K.ask = function (id, s) {
-      var a = s.split('|'); K.asking = id; ring.querySelector('span').textContent = a[0]; var b = ask.querySelectorAll('button'); b[0].textContent = a[2]; b[1].textContent = a[1]; ring.querySelector('span').innerHTML = a[0].replace('、', '、<br>'); askMax = askT = id === 'na3' ? 14 : 8; guard = 0.55; sel = 0; mark(); cls(ask, 'hiku', id === 'na3'); ask.classList.add('on'); o.snd('ask');
+      var a = s.split('|'); K.asking = id; ring.querySelector('span').textContent = a[0]; var b = ask.querySelectorAll('button'); b[0].firstChild.textContent = a[2]; b[1].firstChild.textContent = a[1]; ring.querySelector('span').innerHTML = a[0].replace('、', '、<br>'); askMax = askT = id === 'na3' ? 14 : 8; guard = 0.55; sel = 0; mark(); cls(ask, 'hiku', id === 'na3'); ask.classList.add('on'); o.snd('ask');
     };
     function mark() { ask.querySelectorAll('button').forEach(function (b) { cls(b, 'psel', +b.getAttribute('data-n') === sel); }); }
     function pick(i) { if (!K.asking) return; K.asking = ''; ask.classList.remove('on'); o.snd(i ? 'nanoru' : 'damaru'); o.answer(i); }
@@ -852,11 +853,11 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
   T.newOwari = function (cv) {
     var A = {}, t = 0, m = 1, k2 = 0, g, w, h, bg = null, na = null, ST = []; for (var i = 0; i < 70; i++) ST.push([Math.random(), Math.random() * 0.42, 0.4 + Math.random() * 1.1, Math.random() * 6]);
     function glow(x, y, r, c, a) { var q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(' + c + ',' + a + ')'); q.addColorStop(0.35, 'rgba(' + c + ',' + a * 0.36 + ')'); q.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-    // 灯籠 1 つ。s = 高さ。白い灯籠には、名を書いた字のあとだけが、うらから透ける（読めない）
+    // 灯籠 1 つ。s = 高さ。白い灯籠には、名を書いた字のあとだけが、うらから透ける（読めない）。ぼかしは影で作る（iPhone の Safari では、canvas の filter が効かない）
     function tou(x, y, s, a, col, mark, sw) {
       g.save(); g.translate(x, y); g.rotate(sw); g.globalAlpha = a; glow(0, s * 0.5, s * 2.5, col === 'w' ? '236,240,255' : '255,186,96', 0.46); g.globalAlpha = a; g.strokeStyle = 'rgba(230,220,200,.5)'; g.lineWidth = Math.max(1, s * 0.012); g.beginPath(); g.moveTo(0, -s * 0.9); g.lineTo(0, 0); g.stroke();
       var q = g.createLinearGradient(0, 0, 0, s); if (col === 'w') { q.addColorStop(0, '#eef1ff'); q.addColorStop(0.55, '#ffffff'); q.addColorStop(1, '#d8dcf4'); } else { q.addColorStop(0, '#f2a850'); q.addColorStop(0.55, '#ffe9b4'); q.addColorStop(1, '#e8893c'); } g.fillStyle = q; g.fillRect(-s * 0.30, s * 0.06, s * 0.60, s * 0.88); g.fillStyle = '#1d1420'; g.fillRect(-s * 0.34, 0, s * 0.68, s * 0.07); g.fillRect(-s * 0.34, s * 0.93, s * 0.68, s * 0.07); g.fillRect(-s * 0.31, 0, s * 0.03, s); g.fillRect(s * 0.28, 0, s * 0.03, s);
-      if (mark === 'crane' && T.crane) { g.globalAlpha = a * 0.85; T.tiny(g, 0, s * 0.52, s * 0.20, -9, 1); } if (mark === 'na') { if (!na || na.__s !== s) { na = D.createElement('canvas'); na.width = Math.ceil(s * 0.4); na.height = Math.ceil(s); na.__s = s; var c = na.getContext('2d'); c.filter = 'blur(' + (s * 0.022).toFixed(1) + 'px)'; c.fillStyle = '#2a2238'; c.beginPath(); for (var i = 0; i < 4; i++) { var yy = s * (0.20 + i * 0.17), X = na.width / 2; c.rect(X - s * 0.075, yy, s * 0.15, s * 0.026); c.rect(X - s * 0.012, yy - s * 0.03, s * 0.026, s * 0.12); c.rect(X - s * 0.06, yy + s * 0.075, s * 0.12, s * 0.022); } c.fill(); } g.globalAlpha = a * k2 * 0.30; g.drawImage(na, -na.width / 2, 0); } g.restore();
+      if (mark === 'crane' && T.crane) { g.globalAlpha = a * 0.85; T.tiny(g, 0, s * 0.52, s * 0.20, -9, 1); } if (mark === 'na') { if (!na || na.__s !== s) { na = D.createElement('canvas'); na.width = Math.ceil(s * 0.4); na.height = Math.ceil(s); na.__s = s; var c = na.getContext('2d'), off = na.width * 4; c.shadowColor = '#2a2238'; c.shadowBlur = s * 0.044; c.shadowOffsetX = off; c.translate(-off, 0); c.fillStyle = '#000'; c.beginPath(); for (var i = 0; i < 4; i++) { var yy = s * (0.20 + i * 0.17), X = na.width / 2; c.rect(X - s * 0.075, yy, s * 0.15, s * 0.026); c.rect(X - s * 0.012, yy - s * 0.03, s * 0.026, s * 0.12); c.rect(X - s * 0.06, yy + s * 0.075, s * 0.12, s * 0.022); } c.fill(); } g.globalAlpha = a * k2 * 0.30; g.drawImage(na, -na.width / 2, 0); } g.restore();
     }
     function mizu(y0, L) { // 水：灯の下に、ゆれる帯
       var q = g.createLinearGradient(0, y0, 0, h); q.addColorStop(0, '#0f1636'); q.addColorStop(1, '#05060f'); g.fillStyle = q; g.fillRect(0, y0, w, h - y0); L.forEach(function (l) { for (var i = 0; i < 34; i++) { var u = i / 34, y = y0 + (h - y0) * (0.02 + u * u * 0.94), a = l.a * (1 - u) * 0.62, ww = l.s * (0.30 + u * 0.9) * (0.75 + 0.25 * Math.sin(t * 1.9 + i * 1.7 + l.x)); g.fillStyle = 'rgba(' + l.c + ',' + a.toFixed(3) + ')'; g.beginPath(); g.ellipse(l.x + Math.sin(t * 1.3 + i * 0.9) * l.s * 0.10 * (1 + u * 2), y, ww, Math.max(1, (h - y0) * 0.006 * (1 + u)), 0, 0, 6.3); g.fill(); } }); }
@@ -908,7 +909,7 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
 
     // ---- はじめの画面 ----
     M.title = function (q) {
-      var m = $('menu1'); m.innerHTML = ''; function tan(s, go, main, sub, val) { var b = el('button', 'tan tate' + (main ? ' main' : '')); if (sub) b.appendChild(el('small', '', sub)); b.appendChild(D.createTextNode(s)); b.setAttribute('data-go', go); b.__val = val; m.appendChild(b); return b; }
+      var m = $('menu1'); m.innerHTML = ''; function tan(s, go, main, sub, val) { var b = el('button', 'tan' + (main ? ' main' : '')), u = el('span', 'tate'); if (sub) u.appendChild(el('small', '', sub)); u.appendChild(D.createTextNode(s)); b.appendChild(u); b.setAttribute('data-go', go); b.__val = val; m.appendChild(b); return b; }
       if (q.run) tan('つづきから', 'resume', 1, q.run); tan('はじめから', 'begin', !q.run); if (q.clear) { tan('千人渡し', 'hard', 0, 'むずかしい'); tan('章をえらぶ', 'shou'); } if (q.mem) tan('思い出の花札', 'omoide'); tan('設定', 'menu'); tan(q.emb ? '地図へもどる' : '本編へもどる', 'map');
       $('sub1').innerHTML = 'REBELL ― 紅蒼交錯　寄り道<br>第六章　第二話「つながれた風」の夜' + (q.rank >= 0 ? '<br>いちばんの役　' + T.RANKS[q.rank] : ''); titleT = 0; M.show('title');
     };
@@ -1312,12 +1313,14 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
       var w = cx.createBufferSource(); w.buffer = noi; w.loop = true; [['kaze', 'bandpass', 420, .5], ['taka', 'bandpass', 1700, .9], ['mizu', 'lowpass', 520, .4], ['sara', 'bandpass', 2300, .6], ['unari', 'lowpass', 95, .9], ['hi', 'lowpass', 640, .5]].forEach(function (b) { var f = filt(b[1], b[2], b[3]), g = gain(0, out); w.connect(f); f.connect(g); W[b[0]] = { f: f, g: g }; }); w.start();
       ['musi', 'mure'].forEach(function (n) { var s = cx.createBufferSource(), g = gain(0, n === 'musi' ? dry : out); s.buffer = buf[n]; s.loop = true; s.connect(g); s.start(); W[n] = { g: g, s: s }; });
     }
+    // 止まっていたら、鳴らしなおす。iPhone では、ほかのアプリや画面消しから戻ると、'suspended' ではなく 'interrupted' になり、戻った時の合図だけでは鳴らないことがある。つぎに触れた時に、もう一度ためす
+    function wake(yes) { if (cx.state === 'closed' || !yes && cx.state === 'running') return; var p = cx.resume(); if (p && p.catch) p.catch(function () { }); }
     A.start = function () {
-      if (cx) { if (cx.state === 'suspended' && !held && !given) cx.resume(); return; } if (given) cx = given; else { var AC = G.AudioContext || G.webkitAudioContext; if (!AC) return; try { cx = new AC({ latencyHint: 'interactive' }); } catch (_) { return; } } build(); A.ready = true; A.apply(.01); if (A.id !== 'none') { var id = A.id; A.id = 'none'; A.music(id); }
+      if (cx) { if (!held && !given) wake(); return; } if (given) cx = given; else { var AC = G.AudioContext || G.webkitAudioContext; if (!AC) return; try { cx = new AC({ latencyHint: 'interactive' }); } catch (_) { return; } } build(); A.ready = true; A.apply(.01); if (A.id !== 'none') { var id = A.id; A.id = 'none'; A.music(id); }
     };
     A.apply = function (tc) { if (!cx) return; var t = cx.currentTime, m = cl(A.bgmV * A.bgmV * 1.25, 0, 2) * LEVEL; tc = tc || .03; A.mv = m; top.gain.setTargetAtTime(A.muted ? 0 : 1, t, .02); out.gain.setTargetAtTime(A.sfxV * .82, t, tc); dry.gain.setTargetAtTime(A.sfxV * .82, t, tc); bell.gain.setTargetAtTime(A.sfxV * .40, t, tc); to.mus = to.musw = undefined; };
     A.mute = function (m) { A.muted = !!m; A.apply(); }; A.vol = function (b, s) { A.bgmV = b; A.sfxV = s; A.apply(); }; A.hush = function (k) { hushK = k; };
-    A.pause = function (p) { held = !!p; if (cx && !given) { if (p) cx.suspend(); else cx.resume(); } };
+    A.pause = function (p) { held = !!p; if (cx && !given) { if (p) cx.suspend(); else wake(1); } };
     A.cx = function () { return cx; }; A.now = function () { return { state: cx ? cx.state : '', t: cx ? cx.currentTime : 0, id: A.id, bar: cur ? cur.b : -1, notes: A.notes, heat: heat, vo: vo }; };
 
     // ================= 曲 =================

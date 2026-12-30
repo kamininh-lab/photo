@@ -134,12 +134,14 @@
       var w = cx.createBufferSource(); w.buffer = noi; w.loop = true; [['kaze', 'bandpass', 420, .5], ['taka', 'bandpass', 1700, .9], ['mizu', 'lowpass', 520, .4], ['sara', 'bandpass', 2300, .6], ['unari', 'lowpass', 95, .9], ['hi', 'lowpass', 640, .5]].forEach(function (b) { var f = filt(b[1], b[2], b[3]), g = gain(0, out); w.connect(f); f.connect(g); W[b[0]] = { f: f, g: g }; }); w.start();
       ['musi', 'mure'].forEach(function (n) { var s = cx.createBufferSource(), g = gain(0, n === 'musi' ? dry : out); s.buffer = buf[n]; s.loop = true; s.connect(g); s.start(); W[n] = { g: g, s: s }; });
     }
+    // 止まっていたら、鳴らしなおす。iPhone では、ほかのアプリや画面消しから戻ると、'suspended' ではなく 'interrupted' になり、戻った時の合図だけでは鳴らないことがある。つぎに触れた時に、もう一度ためす
+    function wake(yes) { if (cx.state === 'closed' || !yes && cx.state === 'running') return; var p = cx.resume(); if (p && p.catch) p.catch(function () { }); }
     A.start = function () {
-      if (cx) { if (cx.state === 'suspended' && !held && !given) cx.resume(); return; } if (given) cx = given; else { var AC = G.AudioContext || G.webkitAudioContext; if (!AC) return; try { cx = new AC({ latencyHint: 'interactive' }); } catch (_) { return; } } build(); A.ready = true; A.apply(.01); if (A.id !== 'none') { var id = A.id; A.id = 'none'; A.music(id); }
+      if (cx) { if (!held && !given) wake(); return; } if (given) cx = given; else { var AC = G.AudioContext || G.webkitAudioContext; if (!AC) return; try { cx = new AC({ latencyHint: 'interactive' }); } catch (_) { return; } } build(); A.ready = true; A.apply(.01); if (A.id !== 'none') { var id = A.id; A.id = 'none'; A.music(id); }
     };
     A.apply = function (tc) { if (!cx) return; var t = cx.currentTime, m = cl(A.bgmV * A.bgmV * 1.25, 0, 2) * LEVEL; tc = tc || .03; A.mv = m; top.gain.setTargetAtTime(A.muted ? 0 : 1, t, .02); out.gain.setTargetAtTime(A.sfxV * .82, t, tc); dry.gain.setTargetAtTime(A.sfxV * .82, t, tc); bell.gain.setTargetAtTime(A.sfxV * .40, t, tc); to.mus = to.musw = undefined; };
     A.mute = function (m) { A.muted = !!m; A.apply(); }; A.vol = function (b, s) { A.bgmV = b; A.sfxV = s; A.apply(); }; A.hush = function (k) { hushK = k; };
-    A.pause = function (p) { held = !!p; if (cx && !given) { if (p) cx.suspend(); else cx.resume(); } };
+    A.pause = function (p) { held = !!p; if (cx && !given) { if (p) cx.suspend(); else wake(1); } };
     A.cx = function () { return cx; }; A.now = function () { return { state: cx ? cx.state : '', t: cx ? cx.currentTime : 0, id: A.id, bar: cur ? cur.b : -1, notes: A.notes, heat: heat, vo: vo }; };
 
     // ================= 曲 =================

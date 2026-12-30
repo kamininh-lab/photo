@@ -24,6 +24,7 @@ h1,h2,h3,p,ol,ul,dl,dd,dt,figure{margin:0;padding:0;font-weight:inherit}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.6s;touch-action:none}
 .ready #view{opacity:1}
 .tate{writing-mode:vertical-rl;text-orientation:upright}
+.tan>span,#ask button>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}      /* ボタンそのものは、古い iPad（Safari 17.4 より前）では縦に書けない。中の span を縦にする */
 kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;height:1.7em;padding:0 .42em;border-radius:.28em;background:var(--kami);color:var(--sumi);font:700 .82em/1 var(--g);box-shadow:0 .16em 0 var(--kami2);vertical-align:.08em;margin:0 .18em}
 
 /* ==== 絵の上にかぶせる物 ==== */
@@ -371,7 +372,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.3rem;hei
 <div id="fade"></div>
 <div id="owari"><canvas></canvas></div>
 <div id="talk"><div><p id="name" class="tate"></p><p id="line" aria-live="polite"></p><canvas id="next" width="48" height="48"></canvas></div></div>
-<div id="ask"><button class="tate b1" data-n="1"></button><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg><span></span></div><button class="tate b0" data-n="0"></button></div>
+<div id="ask"><button class="b1" data-n="1"><span class="tate"></span></button><div id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/></svg><span></span></div><button class="b0" data-n="0"><span class="tate"></span></button></div>
 <p id="cap"></p>
 <button id="hold" aria-label="手を取って、渡す（押しつづける）"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44"/></svg><span></span></button>
 <button id="skip"><span>とばす</span></button>
