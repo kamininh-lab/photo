@@ -20,6 +20,9 @@
 /情報_紅蒼/rebell_src/sora/data/
 # 第2章の寄り道「竜宮の海へ」の、紅と蒼の体と動き（約 18 MB）。組み上がった ryugu_sea.html に全部入っているので、二重に載せない（rebell_src/unity/Tools/export_hero.js で作り直せる）
 /情報_紅蒼/rebell_src/unity/Assets/Ryugu/Data/*.bytes
+# 第6章の寄り道「名を呼ぶ城」の、千鶴と城の形・動き・絵の箱と、城の絵。組み上がった crane_castle.html に全部入っているので、二重に載せない（rebell_src/tools/make_tsuru.py が、そこから取り出して使う）
+/情報_紅蒼/rebell_src/tsuru/data/
+/情報_紅蒼/rebell_src/tsuru/katachi/*.png
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/

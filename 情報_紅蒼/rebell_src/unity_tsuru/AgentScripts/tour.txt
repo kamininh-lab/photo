@@ -1,0 +1,50 @@
+out shin
+size 1280 720
+call {"k":"manual","on":true}
+call {"k":"start","level":0,"save":"b1"}
+wait 6
+step 150
+cam -9.5 -0.6 -70 -6.6 .4 -46 50
+shot fune0
+step 260
+cam -4.6 -.4 -56.5 -7.2 -.9 -62 40
+shot fune1
+step 200
+cam
+cam -10.5 .3 -60 -5.5 2.2 -40 50
+shot fune2
+step 200
+cam -5.2 -.5 -52.2 -7 -.9 -54.7 46
+shot fune3
+call {"k":"start","level":0,"save":"b2"}
+wait 6
+step 20
+cam 3.4 1.4 13.5 -.3 .4 8 46
+shot asa0
+step 170
+shot asa1
+step 200
+cam 2.0 1.0 4.6 .2 .5 12 50
+shot asa2
+call {"k":"start","level":0,"save":"a1"}
+wait 6
+step 40
+cam
+fight 70 3
+shot ote
+call {"k":"start","level":0,"save":"a2"}
+wait 6
+fight 160 3
+shot niwa0
+fight 50 4
+shot niwa1
+call {"k":"start","level":0,"save":"a6"}
+wait 6
+step 260
+shot oku0
+step 60
+shot oku1
+step 60
+shot oku2
+step 60
+shot oku3
