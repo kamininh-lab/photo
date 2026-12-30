@@ -8,7 +8,7 @@
     書き出し・箱・絵は GitHub に載せていない。手元に無い物は、組み上がった crane_castle.html から、そのまま取り出して使う。
     だから、会話・字・音・台本（せりふ、敵の数、強さ）だけなら、Unity の無い所でも、引数なしで直せる
 """
-import argparse, base64, gzip, io, json, os, re
+import argparse, base64, gzip, io, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'tsuru')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'crane_castle.html'))
@@ -89,6 +89,8 @@ def main():
     page = page.replace('<!--SCRIPTS-->', '\n'.join('<script>\n%s\n</script>' % re.sub(r'(?i)</(script)', r'<\\/\1', text(os.path.join(SRC, n + '.js')).strip('\n')) for n in JS))
     with io.open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB（前のページから取り出した物 %d）' % (o.out, os.path.getsize(o.out) / 1e6, len(used)))
+    sys.dont_write_bytecode = True; import check_tsuru      # 台本と音に書いた名が、ぜんぶあるか（無い名は、遊んでも、黙って見のがされる）
+    if check_tsuru.check(o.out): raise SystemExit('ページは作ったが、上の × を直して、もう一度作る')
 
 
 if __name__ == '__main__': main()
