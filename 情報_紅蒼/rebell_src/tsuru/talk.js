@@ -72,7 +72,7 @@
       if (K.asking) { guard -= dt; askT -= dt; ring.style.setProperty('--v', Math.max(0, askT / askMax).toFixed(3)); if (askT <= 0) pick(0); else if (o.auto && askT < askMax - 2.5) pick(o.pick ? o.pick(K.asking) : 0); }
       if (K.holding) { var h = hHold || q.hold || !!o.auto; hv = Math.max(0, Math.min(1, hv + (h ? dt / 3.6 : -dt / 2.4))); hold.style.setProperty('--v', hv.toFixed(3)); o.hold(hv); if (h) o.snd('hikari', hv); if (hv >= 1) K.holdOff(); }
       var s = (sHold || q.skip) && q.can; sv = s ? sv + dt / 0.7 : 0; if (skip.__v !== sv) { skip.__v = sv; skip.style.setProperty('--v', Math.min(1, sv).toFixed(2)); } if (sv >= 1) { sv = -9; sHold = false; o.skip(); if (K.on) { K.on = false; } } if (!s && sv < 0) sv = 0;
-      if (lg) { lg.t += dt; K.logo(logo.firstChild, lg.t / 3.9, 0.155, 0.27, 0.13); } if (ow) ow.tick(dt);
+      if (lg) { lg.t += dt; var W = innerWidth, V = innerHeight, S = V > W ? Math.min(0.24 * W, 0.12 * V) : 0; K.logo(logo.firstChild, lg.t / 3.9, S ? S / V : 0.155, S ? 1 - 0.86 * S / W : 0.27, 0.13); } if (ow) ow.tick(dt);
     };
     K.mouth = function (w) { return K.lip && K.lip.who === w ? K.lip.s.at(K.lip.t) : ''; };
     K.clear = function () { if (ow && o.hide) o.hide(false); K.hush(); linger = 0; K.feel = ['', '']; K.asking = ''; ask.classList.remove('on'); K.holdOff(); cap.classList.remove('on'); oki.classList.remove('on'); logo.classList.remove('on'); lg = null; toge.textContent = ''; owari.classList.remove('on'); ow = null; $('ttl').classList.remove('on'); };

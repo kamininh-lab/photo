@@ -1,5 +1,6 @@
 # 名を呼ぶ城　―― 千鶴、千の夜わたり（台本。上から順に進む）
 # say だれ 顔 せりふ（| で改行）  voice だれ:顔 せりふ（遊びを止めない）  ev = ページへの合図
+# when tate=0 … のうしろの cam は、縦の画面（スマホを立てて持った時）だけのカメラ。二人が横にならぶ絵は、縦だと二人とも外へ出るので、奥と手前に置きなおす。縦かどうかは、始める時にページが渡す（main.js の tate）
 
 # ---- 手ざわりの数字（ここを書きかえると、難しさが変わる） ----
 tune tok0 3
@@ -69,6 +70,9 @@ act chi kogu
 say chi resolve いいわ。迎えに来ないなら、|こちらから、迎えに行くだけ。
 music dai
 cam abs -10.6,.5,-85.5 -3.2,2.6,-30 42 > -9.4,1.6,-74.5 -2.6,2.8,-24 42 11
+when tate=0 yoko1
+cam abs -10.6,.5,-85.5 -1.6,2.4,-32 52 > -9.4,1.6,-74.5 -1.2,2.6,-26 52 11
+:yoko1
 prop fune 0 .1
 ride chi -7,-2.13,-54.7 9.6
 wait 1.6
@@ -90,6 +94,9 @@ snd nawoyobu
 voice koe ……そなた……
 wait 2.1
 cam hero .95,1.62,-2.5 -.2,2.0,8 48 > .75,1.62,-2.1 -.2,2.2,8 46 7
+when tate=0 yoko2
+cam hero .35,1.62,-3.2 -2.4,2.6,8 50 > .30,1.62,-2.8 -2.2,2.7,8 48 7
+:yoko2
 ask na1 ……そなた、名は。|だまる|名乗る
 when na1=1 nanoru1
 say chi alert 夜の水辺で、名を聞かれても、|答えてはいけない。
@@ -108,6 +115,9 @@ say chi trouble 先代に、あれほど言われたのに。|夜の水辺で、
 set taken=1
 :ote1
 cam hero .95,1.62,-2.5 -.2,2.0,8 48
+when tate=0 yoko3
+cam hero .35,1.62,-3.2 -2.4,2.6,8 50
+:yoko3
 say koe - 千の名を得て、城は、また立った。|そなたの名で、千と、一つ。
 check s1a 一　大手橋
 scene
@@ -116,9 +126,12 @@ cam abs 3.4,1.0,-32.6 -1.0,1.05,-39.5 46 > 2.4,1.1,-33.0 -1.0,1.05,-39.5 44 4
 wait 1.9
 cam hero .62,1.36,1.7 0,1.34,0 30
 say chi think 顔に、白い紙。|……名を、とられたのね。
-act chi kamae
-say chi provoke 千人も、いるの。いいわ。|千人ぜんぶ、私が、渡してあげる。
 armed 1
+act chi matsu
+when tate=0 kamae1
+cam hero .55,1.36,2.05 .12,1.28,0 30
+:kamae1
+say chi provoke 千人も、いるの。いいわ。|千人ぜんぶ、私が、渡してあげる。
 free cut
 goal 霊を、渡す
 music ote
@@ -156,6 +169,9 @@ put chi hashi
 look chi yaw 0
 act chi iki
 cam hero .85,1.70,-2.9 -.35,2.9,12 50 > .78,1.65,-2.4 -.35,2.7,12 47 4
+when tate=0 yoko4
+cam hero .5,1.70,-3.2 -.3,2.9,12 50 > .42,1.65,-2.7 -.3,2.7,12 47 4
+:yoko4
 wait .8
 snd hodokeru
 bar mon off
@@ -329,7 +345,10 @@ put chi 2.4,0,.6,0
 put wata 2.4,0,3.5,180
 act chi iki
 act wata hiza
-cam duo 3.5,1.25,-.3 0,.95,-.05 38 > 3.1,1.2,-.2 0,.95,.05 38 7
+cam duo 4.5,1.25,-.3 0,.95,0 38 > 4.1,1.2,-.2 0,.95,0 38 7
+when tate=0 yoko5
+cam duo 1.05,1.45,4.0 -.18,1.0,-1.4 43 > .95,1.35,3.7 -.16,1.05,-1.4 42 7
+:yoko5
 fade in .5
 wait 1.3
 say wata - ……よい札だ。|だれに、ならった。
@@ -391,6 +410,9 @@ scene
 music none
 wait .5
 cam hero .7,1.6,-2.2 -.1,1.45,6 46 > .5,1.55,-1.7 -.1,1.45,6 44 8
+when tate=0 yoko6
+cam hero .42,1.6,-2.5 -.15,1.45,6 46 > .32,1.55,-2.0 -.15,1.45,6 44 8
+:yoko6
 snd inori
 wait 1.0
 say mane - 帰ったぞ。|……おそくなった。
@@ -398,13 +420,19 @@ act chi odoroku
 cam hero -.5,1.38,1.45 0,1.37,0 29
 say chi surprise ……先代？
 cam hero .7,1.6,-2.2 -.1,1.45,6 44
+when tate=0 yoko7
+cam hero .36,1.6,-2.3 -.15,1.45,6 44
+:yoko7
 say mane - 迎えに来た。|おまえの名を、言うてみよ。
 ask na2 おまえの名を、言うてみよ。|だまる|名乗る
 when na2=1 nanoru2
 cam hero .45,1.38,1.35 0,1.37,0 28
 act chi utsumuku
 say chi sad ……先代なら、私の名を、|知っているわ。
-act chi kamae
+act chi matsu
+when tate=0 kamae2
+cam hero .55,1.36,2.05 .12,1.28,0 30
+:kamae2
 say chi angry 聞いたり、しない。
 goto roka2
 :nanoru2
@@ -569,7 +597,10 @@ wait 1.9
 say koe - 主は、お戻りになる。|それまで、だれも、通すな。
 cam hero .5,1.38,1.45 0,1.37,0 29
 say chi sad 待つのは、つらいものね。
-act chi kamae
+act chi matsu
+when tate=0 kamae3
+cam hero .55,1.36,2.05 .12,1.28,0 30
+:kamae3
 say chi resolve ……いま、楽にしてあげる。
 calm 0
 quiet 0
@@ -669,7 +700,10 @@ ev card off
 act chi utsumuku
 say chi sad 負けそうになると、いつも、そうするの。|……先代は。
 act wata iki
-cam duo 2.9,1.35,-.4 0,1.15,.2 40 > 2.4,1.3,-.2 0,1.15,.2 38 8
+cam duo 2.5,1.5,-3.9 -.1,1.15,.4 40 > 2.2,1.45,-3.6 -.1,1.15,.4 39 8
+when tate=0 yoko8
+cam duo .8,1.65,-4.7 -.2,1.2,1.6 42 > .7,1.6,-4.3 -.2,1.2,1.6 41 8
+:yoko8
 say chi surprise あなた、先代なのね。
 say wata - ……先代。|それが、わたしの、名か。
 cam hero -.45,1.38,1.35 0,1.37,0 28
@@ -770,6 +804,9 @@ look chi yaw 72
 look wata yaw 72
 music omoide
 cam abs 3.0,3.25,36.1 9.0,2.4,37.9 40 > 3.9,3.15,36.3 9.4,2.4,37.9 38 10
+when tate=0 yoko9
+cam abs 1.9,3.25,35.8 9.0,2.35,37.75 45 > 2.3,3.15,35.9 9.2,2.35,37.75 45 10
+:yoko9
 fade in .9
 wait 2.4
 say wata - 下に、灯が、見える。
@@ -778,6 +815,9 @@ cam abs 7.2,3.4,36.8 30,-2,46 54
 wait 1.4
 say wata - 覚えて、おらぬ。|……だが、悪くない。
 cam abs 9.7,2.6,39.7 7.3,2.32,37.4 34
+when tate=0 yoko10
+cam abs 9.1,2.4,41.4 7.4,2.2,37.4 42
+:yoko10
 wait .8
 say wata - わたしは、札が、強かったのか。
 say chi laugh ふふ。いじわるなくらいに。|一度も、勝たせて、くれなかったわ。
@@ -794,6 +834,9 @@ bell
 shake .5
 wait 1.4
 cam duo 2.6,1.5,0 0,1.2,0 42
+when tate=0 yoko11
+cam duo 4.6,1.7,-.05 0,1.25,-.05 48
+:yoko11
 say wata - ……呼ばれて、いる。
 rival veil 1
 snd kieru
@@ -803,7 +846,10 @@ say chi shout 待って！
 rival off
 wait .5
 cam hero .4,1.38,1.25 0,1.37,0 27
-act chi kamae
+act chi matsu
+when tate=0 kamae4
+cam hero .55,1.36,2.05 .12,1.28,0 30
+:kamae4
 say chi resolve ……もう、待たない。|そう、決めたのよ。
 free cut
 music hashiru
@@ -849,7 +895,10 @@ cam abs 0,2.0,-7.0 0,5.4,9 50 > 0,2.0,-6.0 0,5.6,9 48 4
 say rusui - 戻ると、仰せになった。
 cam hero .45,1.38,1.3 0,1.37,0 28
 say chi sad ……わかるわ。|私も、そう言われたもの。
-act chi kamae
+act chi matsu
+when tate=0 kamae5
+cam hero .55,1.36,2.05 .12,1.28,0 30
+:kamae5
 say chi resolve でも、その人の名は、返して。
 free cut
 music rusui
@@ -899,8 +948,11 @@ wait 1.0
 say rusui - ならば。
 act chi furimuku
 say chi normal でも。
-act chi kamae
-cam hero .0,1.40,1.0 0,1.40,0 25 > .0,1.40,.8 0,1.40,0 23 4
+act chi matsu
+cam hero .0,1.40,1.1 .05,1.40,0 26 > .0,1.40,.9 .055,1.40,0 25 4
+when tate=0 kamae6
+cam hero .10,1.40,1.80 .13,1.36,0 30 > .08,1.40,1.45 .12,1.37,0 29 4
+:kamae6
 snd tomoru
 say chi resolve 誰を渡すかは、|私が決める。
 cards 3
@@ -995,7 +1047,10 @@ goal 舟へ
 reach saki 2.4
 scene
 goal
-cam duo 2.7,1.5,-.3 0,1.2,.2 38 > 2.3,1.45,-.1 0,1.2,.2 36 6
+cam duo 4.2,1.5,-.3 0,1.1,0 38 > 3.9,1.45,-.1 0,1.1,0 38 6
+when tate=0 yoko12
+cam duo .9,1.6,-3.9 -.1,1.3,1.2 44 > .8,1.55,-3.6 -.1,1.3,1.2 43 6
+:yoko12
 look wata chi
 look chi wata
 wait .8
@@ -1013,6 +1068,9 @@ prop kishi0 1
 prop kishi4 1
 prop dawn .25 .02
 cam abs 4.6,1.0,14.8 .1,.30,9.0 40 > 3.6,.9,14.2 .1,.35,9.0 38 14
+when tate=0 yoko13
+cam abs 1.5,1.7,15.4 .0,.55,9.0 40 > 1.1,1.5,14.6 .0,.6,9.0 38 14
+:yoko13
 fade in 1.4
 wait 5.5
 cam abs -.70,.14,10.36 .0,.35,11.25 34
@@ -1020,7 +1078,10 @@ say wata - ……よい、渡し守だ。
 act chi iki
 cam abs -.85,.98,9.6 .05,.98,7.3 32
 say chi smile ふふ。まだ、見習いよ。
-cam abs -4.7,1.25,9.2 .2,.22,9.35 40 > -4.2,1.15,9.5 .2,.27,9.35 40 12
+cam abs -5.4,1.35,9.25 .2,.28,9.28 40 > -5.0,1.25,9.35 .2,.3,9.28 40 12
+when tate=0 yoko14
+cam abs 1.1,2.0,4.0 -.1,.45,10.5 44 > 1.0,1.9,4.2 -.15,.45,10.5 44 12
+:yoko14
 wait 3.2
 cam abs -.62,.12,10.40 .0,.35,11.25 34
 say wata - そなた、名は。
@@ -1040,7 +1101,10 @@ say chi cry ……もう、夜は、明けたわ。
 prop dawn .7 .05
 act chi iki
 walk chi mukai .95
-cam abs -4.6,1.05,10.9 .1,.42,9.6 33 > -4.1,.70,10.9 .0,.12,10.7 29 5.4
+cam abs -4.8,1.1,10.5 .1,.42,9.4 38 > -4.1,.70,10.9 .0,.12,10.7 29 5.4
+when tate=0 yoko15
+cam abs -2.2,1.5,14.6 0,.5,9.3 46 > -2.7,1.0,13.4 0,.12,10.75 38 5.4
+:yoko15
 wait 3.3
 look chi wata
 act chi suwaru
@@ -1074,6 +1138,9 @@ wait 1.6
 say wata - おそくなって、すまない。|……千鶴。
 act chi suwanaku
 cam abs -3.0,.42,10.2 .0,.16,10.66 27
+when tate=0 yoko16
+cam abs -3.2,.50,10.55 .0,.22,10.80 32
+:yoko16
 say chi cry ……おそいわよ。|ほんとうに。
 say chi cry 私の、せいで。|名前まで、なくして。
 cam abs -.60,.18,10.45 .0,.36,11.25 32
@@ -1081,11 +1148,15 @@ say wata - 名ひとつで、千羽だ。|……いい、買い物だった。
 # 頭に、手をおく
 act wata naderu
 act chi nade
-cam abs -2.6,.52,10.5 .0,.26,10.68 27 > -2.3,.46,10.55 .0,.27,10.66 26 7
+cam abs -2.75,.54,10.66 .0,.26,10.75 29 > -2.5,.48,10.72 .0,.30,10.78 31 7
+when tate=0 yoko17
+cam abs -3.7,.62,10.76 .0,.30,10.79 40 > -3.5,.58,10.76 .0,.32,10.79 40 7
+:yoko17
 wait 3.0
 say wata smile 名乗るのは、|勝ってから、だったな。
 wait 1.6
 act chi suwa
+act wata suwaemi
 cam abs -.52,.36,11.1 0,.44,10.41 30
 say chi laugh ……そういう、ところよ。
 cam abs -.58,.16,10.5 .0,.36,11.25 30 > -.46,.17,10.55 .0,.37,11.25 27 5
@@ -1102,6 +1173,9 @@ act wata suwami
 prop dawn 1 .06
 prop hinode .72 .05
 cam abs -2.5,.95,8.7 .1,.35,10.9 38 > -2.0,.9,9.0 .1,.42,11.0 36 12
+when tate=0 yoko18
+cam abs -2.9,1.05,8.3 .0,.38,10.75 42 > -2.5,1.0,8.5 .0,.42,10.8 41 12
+:yoko18
 wait 2.6
 act chi suwainoru2
 act wata suwami2
@@ -1125,7 +1199,7 @@ prop eda0 show
 prop eda4 show
 prop kishi0 .4
 prop kishi4 .4
-cam abs -2.6,1.3,5.6 4.6,2.1,20 46
+cam abs -2.6,1.3,5.6 4.6,2.1,20 43
 flock 40 omote 10 8,30,70
 wait 2.2
 ev fuda matsu
@@ -1173,5 +1247,14 @@ put chi -7,-2.13,-60.26,205
 act chi iki
 gaze -6.7,-.9,-63.9
 cam abs -6.72,-1.08,-63.78 -6.28,1.0,-33.9 34 > -6.64,-1.04,-63.5 -6.28,1.1,-33.9 33 40
+fade in 1.2
+wait 86400
+# 縦の画面（スマホを立てて持った時）。千鶴を左、題字を右に
+check t1 題
+scene iki
+put chi -7,-2.13,-60.26,205
+act chi iki
+gaze -6.7,-.9,-63.6
+cam abs -6.70,-1.06,-63.45 -7.97,-2.04,-33.9 34 > -6.62,-1.02,-63.17 -7.97,-1.95,-33.9 33 40
 fade in 1.2
 wait 86400

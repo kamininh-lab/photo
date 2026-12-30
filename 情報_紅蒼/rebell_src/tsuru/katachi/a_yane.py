@@ -50,11 +50,16 @@ def town(A,seed=3):
             for q in (0,1):
                 if rg.random()<.86: house(x+q*7.2,z+(0 if q else 7.4)+rg.normal(0,.6),rg.uniform(4.4,6.6),rg.uniform(4,5.4),rg.uniform(2.6,3.6)*(1.7 if rg.random()<.07 else 1),rg.choice([0,np.pi/2])+rg.normal(0,.05),rg.random()<.8)
     # 海と、漁の火
-    S=A.m(0,'far_s'); A.nocast.add('far_s'); a=np.radians(np.linspace(10,156,30)); R_=(112,128,160,205,305); G=np.array([[V(np.sin(t)*(r+(5*np.sin(t*9)+3*np.sin(t*23) if r<113 else 0)),-21.5,np.cos(t)*(r+(5*np.sin(t*9)+3*np.sin(t*23) if r<113 else 0))) for t in a] for r in R_]); S.grid(G,'shiro',1,N=np.broadcast_to(V(0,1,0),G.shape).copy(),col=np.broadcast_to(np.array([[.17,.21,.42],[.20,.25,.50],[.27,.30,.58],[.40,.37,.66],[.62,.48,.74]])[:,None,:],G.shape).copy())
+    # 岸の線は、家なみのすぐ東を、南北に通る（x = 121 あたり）。北と南は、山のすそが海へ入る所まで
+    S=A.m(0,'far_s'); A.nocast.add('far_s'); kishi=lambda z:121+8*np.sin(z*.05); a=np.radians(np.linspace(23.2,156.8,60)); r0=121/np.sin(a)
+    for _ in range(30): r0=np.minimum(.5*r0+.5*kishi(r0*np.cos(a))/np.sin(a),304.)
+    G=np.array([[V(np.sin(t)*r,-21.5,np.cos(t)*r) for t,r in zip(a,r0+(305-r0)*f)] for f in (0,.09,.24,.48,1.)]); Rr=np.hypot(G[...,0],G[...,2]); S.grid(G,'shiro',1,N=np.broadcast_to(V(0,1,0),G.shape).copy(),col=np.stack([np.interp(Rr,(112,128,160,205,305),c) for c in ((.17,.20,.27,.40,.62),(.21,.25,.30,.37,.48),(.42,.50,.58,.66,.74))],-1))
     for i in range(70):   # 波のすじ
-        t=np.radians(rg.uniform(14,150)); r=rg.uniform(122,250); p=V(np.sin(t)*r,-21.42,np.cos(t)*r); e=np.cross((0,1,0),nz(V(p[0],0,p[2]))); L_=rg.uniform(3,9)*(r/150); d=nz(V(p[0],0,p[2]))*.35*(r/120); M.grid(np.array([[p-e*L_-d*.2,p-d,p+e*L_-d*.2],[p-e*L_,p+d,p+e*L_]]),'shiro',1,out=(0,1,0),col=(.62,.66,1.05))
+        t=np.radians(rg.uniform(14,150)); r=rg.uniform(122,250); p=V(np.sin(t)*r,-21.42,np.cos(t)*r); e=np.cross((0,1,0),nz(V(p[0],0,p[2]))); L_=rg.uniform(3,9)*(r/150)
+        if p[0]-abs(e[0])*L_<kishi(p[2])+3: continue
+        d=nz(V(p[0],0,p[2]))*.35*(r/120); M.grid(np.array([[p-e*L_-d*.2,p-d,p+e*L_-d*.2],[p-e*L_,p+d,p+e*L_]]),'shiro',1,out=(0,1,0),col=(.62,.66,1.05))
     for i in range(13):
-        t=np.radians(rg.uniform(34,118)); r=rg.uniform(135,215); p=V(np.sin(t)*r,-20.3,np.cos(t)*r); d=-nz(V(p[0],0,p[2])); e=np.cross((0,1,0),d); M.box(p,(1.1,.8,1.1),'andon',ex=1,col=(1.4,.86,.42)); M.box(p+V(0,-1.0,0),(4.4,.6,1.4),'koge',R=ry(np.arctan2(e[0],e[2])+1.57))
+        t=np.radians(rg.uniform(34,118)); r=max(rg.uniform(135,215),150/np.sin(t)); p=V(np.sin(t)*r,-20.3,np.cos(t)*r); d=-nz(V(p[0],0,p[2])); e=np.cross((0,1,0),d); M.box(p,(1.1,.8,1.1),'andon',ex=1,col=(1.4,.86,.42)); M.box(p+V(0,-1.0,0),(4.4,.6,1.4),'koge',R=ry(np.arctan2(e[0],e[2])+1.57))
         M.grid(np.array([[p-e*.9-V(0,1.2,0),p+e*.9-V(0,1.2,0)],[p+d*15-e*.3-V(0,1.2,0),p+d*15+e*.3-V(0,1.2,0)]]),'shiro',1,out=(0,1,0),ex=1,col=(.42,.23,.10))
 def build():
     A=Area('yane',TI); M=A.m(0); F=A.m(1)
@@ -90,9 +95,9 @@ def build():
         for sg in (1,-1): chochin(A,(sg*2.25,(3.9 if z<-5 else 2.7),z),.2,.52,1.,R=7.5); post(M,sg*2.25,z,1.,(4.0 if z<-5 else 2.8),.10)
     for x,z,y in ((-5.8,-24,1.0),(5.8,-14,1.0),(-7.6,3,.25),(7.6,9,.25),(-6.4,16.5,.5),(6.2,-27.5,.9)): M.box((x,y+.22,z),(.30,.40,.30),'andon',ex=1); M.box((x,y+.45,z),(.42,.06,.42),'urushi'); A.lamp((x,y+.6,z),(1.,.62,.28),8.5,1.15); A.disc(x,z,.36)
     # まわりの景色
-    sky(A,r=320,bot=-.35); q_=A.m(2).v[-2]; farland(A,-22.2,.4,230,(.20,.22,.38)); town(A); 
+    sky(A,r=320,bot=-.35); q_=A.m(2).v[-2]; farland(A,-22.2,.4,230,(.20,.22,.38)); farland(A,-22.2,230,306,(.20,.22,.38)); town(A); 
     board(A,'yama',72,238,348,68,-22.5,col=(1.5,1.5,1.62)); 
-    board(A,'ki',-96,150,128,46,-23,bend=1,rep=4,taper=5,col=(1.5,1.55,1.7)); board(A,'ki',-90,118,100,24,-23,bend=1,rep=4,taper=4,col=(1.1,1.1,1.25))
+    board(A,'ki',-90.5,150,124,46,-23,bend=1,rep=5,taper=5,col=(1.5,1.55,1.7)); board(A,'ki',-90,118,106,24,-23,bend=1,rep=4,taper=4,col=(1.1,1.1,1.25))      # 山のすそは、海の手前まで（町の地面のはしが、黒い段に見えないように）
     for x,z,l in ((-16,-22,(.4,.2)),(15.5,-26,(-.4,.3)),(17,2,(-.5,.1)),(16,30,(-.4,.2))): pine(A,x,z,-9,9.5,l,int(80+x),9,False,1.25)
     A.spot('start',1.7,-27.8,0,1); A.spot('mado',5.2,-30.1,0,.6); A.spot('y1',0,-20,0,3); A.spot('y1w',-5.5,-18,60,1.6); A.spot('y1e',5.5,-22,-60,1.6); A.spot('y1n',0,-11,180,2); A.spot('hashi',0,-4.6,0,1); A.spot('y2',0,7,0,3); A.spot('y2w',-7.5,9,70,1.8); A.spot('y2e',7.5,6,-70,1.8); A.spot('y2n',0,16.5,180,2); A.spot('dai',0,32,0,3); A.spot('dai_n',0,39,180,2.5); A.spot('dai_w',-7.5,33,90,2); A.spot('dai_e',7.5,33,-90,2); A.spot('dai_s',0,25,0,1.5); A.spot('miharashi',7.6,37.6,72,.8); A.spot('oku',-8.9,39.4,-45,.6)
     A.bar('hashi',-2.3,-8.,2.3,-8.,True); A.bar('dai',-2.4,19.8,2.4,19.8,True); seal(A,'hashi',(-2.1,-8.25),(2.1,-8.25),1.75,2.2); seal(A,'dai',(-2.3,19.45),(2.3,19.45),1.75,1.7)
