@@ -25,7 +25,7 @@
   var st = { sc: 'load', h: null, stop: false, area: '', where: '', check: '', lv: 0, full: false, goalOn: false, t: 0, pad: 0, pdir: '', fails: 0, clock: 0, wait: 0, cards: 0, rest: 0 };
   function tell(o) { api.last = o; T.tell(o); }
   function size() { var w = innerWidth, h = innerHeight, d = Math.min(window.devicePixelRatio || 1, opt.q === 1 ? 2 : 1.5), m = Math.min(1, (opt.q === 1 ? 2560 : 1920) / (Math.max(w, h) * d)), x = Math.max(320, Math.round(w * d * m / 2) * 2), y = Math.max(180, Math.round(h * d * m / 2) * 2); if (cv.width !== x || cv.height !== y) { cv.width = x; cv.height = y; } }
-  function fit() { if (H) H.fit(); if (M) M.fit(); if (N && N.home) N.home(); size(); }
+  function fit() { if (H) H.fit(); if (M) M.fit(); if (N && N.home) N.home(); size(); if (st.sc === 'title' && st.tate !== innerHeight > innerWidth) ushiro(); }
   function fade(on, sec, col) { var e = $('fade'); e.style.background = /^#[0-9a-f]{3,6}$/i.test(col || '') || /^[a-z]+$/.test(col || '') ? (col || '#000') : '#000'; e.style.transition = 'opacity ' + Math.max(0, sec || 0) + 's linear'; e.style.opacity = on ? 1 : 0; }
 
   // ================= Unity のできごと =================
@@ -54,7 +54,9 @@
 
   // ================= 場面 =================
   function pause(b) { if (st.stop === b) return; st.stop = b; tell({ k: 'pause', on: b }); SN.hush(b ? 1 : 0); }
-  function title() { st.sc = 'title'; st.where = ''; K.clear(); H.clear(); $('mem').classList.remove('on'); memT = 0; memQ = []; ['play', 'cine', 'calm', 'canskip', 'yakuok'].forEach(function (k) { H.cls(B, k, false); B.classList.remove(k); }); pause(false); fade(true, 0); SN.pause(false); tell({ k: 'start', level: 0, save: 't0' }); tell({ k: 'cam', v: 1 }); M.title({ run: sv.run ? sv.run.t : '', clear: sv.rec.clear, mem: sv.rec.mem, rank: sv.rec.rank, emb: EMB }); SN.music('dai0'); setTimeout(function () { if (st.sc === 'title') fade(false, 1.4); }, 450); }
+  function title() { st.sc = 'title'; st.where = ''; K.clear(); H.clear(); $('mem').classList.remove('on'); memT = 0; memQ = []; ['play', 'cine', 'calm', 'canskip', 'yakuok'].forEach(function (k) { H.cls(B, k, false); B.classList.remove(k); }); pause(false); fade(true, 0); SN.pause(false); ushiro(); M.title({ run: sv.run ? sv.run.t : '', clear: sv.rec.clear, mem: sv.rec.mem, rank: sv.rec.rank, emb: EMB }); SN.music('dai0'); }
+  /** 題のうしろの絵。縦の画面では、題字が千鶴の顔にかからない置き方（t1）にする。幕は、場所の用意ができた合図（Fade）で上がる */
+  function ushiro() { st.tate = innerHeight > innerWidth; fade(true, 0); tell({ k: 'start', level: 0, save: st.tate ? 't1' : 't0' }); tell({ k: 'cam', v: 1 }); setTimeout(function () { if (st.sc === 'title') fade(false, 0.4); }, 6000); }
   function start(lv, s, o) { o = o || {}; st.sc = 'play'; st.lv = lv; st.full = !!o.full; st.fails = 0; st.where = o.where || ''; st.goalWas = ''; B.classList.add('play'); M.hide(); K.clear(); H.clear(); H.fit(); N.clear(); pause(false); SN.hush(0); fade(true, 0); SN.music('none'); SN.play('go'); tell({ k: 'start', level: lv, save: s }); applyOpt(); if (BOT) tell({ k: 'bot', skill: tag('weak') ? 0 : tag('mid') ? 1 : 2, seed: 7 }); }
   /** 章の頭から。見つけた思い出の札は、のこしたまま */
   function from(ch) { return ch + ';;0;0;0;0;0;0;0;0;' + sv.rec.mem + ';0;0;0;;0;0'; }
