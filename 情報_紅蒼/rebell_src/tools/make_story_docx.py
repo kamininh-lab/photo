@@ -2079,7 +2079,7 @@ for s in _pro6[3:]:
     big = s.startswith('!')
     para(s.lstrip('#*!'), align=WD_ALIGN_PARAGRAPH.CENTER, after=2, bold=big, size=(13 if big else None), color=(RGBColor(0xB0, 0x80, 0x20) if big else None))
 doc.add_heading('全体マップ', level=2)
-_map6 = io.open(SRC + r'\js\62_map.js', encoding='utf-8').read(); _map6 = _map6[_map6.index("no: '第6章'"):]
+_map6 = io.open(SRC + r'\js\62_map.js', encoding='utf-8').read(); _map6 = _map6[_map6.index('INFO: [', _map6.index("no: '第6章'")):]      # マスの説明だけ。枝道（SIDES）の説明は、その寄り道の章に書く
 note('プロローグが終わると、第6章の全体マップが出る。第1章と同じ鹿児島市を、紅い月がのぼるまえの昼の姿で描いた地図（北が上）。時の輪が巻きもどって、第1章の夜の地図が昼へ変わり、二人は空から、玉龍学園へ落ちてくる。'
      '第1章の道を逆にたどる 4 つのマスで、飛空艇も、鉄塔も、水道橋も、まだ無い。玉龍学園と空のほかは、ステージができるまで「準備中」。ステージを終えると、時の輪のかけらが 1 つもどり、その町に色がもどる。'
      '空の上には、城山から糸でつながれた、三つの凧。第2話を終えると、糸が一本ずつ切れて、町に風がもどる。')
