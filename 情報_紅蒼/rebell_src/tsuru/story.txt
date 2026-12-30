@@ -1,0 +1,1177 @@
+# 名を呼ぶ城　―― 千鶴、千の夜わたり（台本。上から順に進む）
+# say だれ 顔 せりふ（| で改行）  voice だれ:顔 せりふ（遊びを止めない）  ev = ページへの合図
+
+# ---- 手ざわりの数字（ここを書きかえると、難しさが変わる） ----
+tune tok0 3
+tune tempo0 1
+tune pow0 1
+
+# ---- 思い出の花札 十二枚（ページが読む） ----
+#omoide 1|松に鶴|正月。負けると、先代は、餅を一つくれた。|勝てば二つ、と言ったけれど、|勝ったことは、一度もない。
+#omoide 2|梅に鶯|札の切りかたを、ならった日。|こぼしてばかりの私に、先代は、|夜が明けるまで、つきあってくれた。
+#omoide 3|桜に幕|泣いている人が、舟に乗った。|先代は、わけを聞かずに、舟を出した。|『聞かれたくない涙も、ある』
+#omoide 4|藤に不如帰|先代が、私に、名をつけてくれた日。|どうして、千なの。そう聞いたら、|『いつか、話す』とだけ、言った。
+#omoide 5|菖蒲に八橋|菖蒲の湯に、つかった夜。|帰る家ができて、はじめての五月。|湯がぬるくなるまで、出なかった。
+#omoide 6|牡丹に蝶|言いつけをやぶって、ひとりで舟を出した。|流されて、泣いて、見つかって。|先代は、怒らずに、櫂の持ちかたを、なおした。
+#omoide 7|萩に猪|六月灯の晩。先代は、いつも一つだけ、|何も書かない、白い灯籠を吊った。|『名を忘れられた人の、分だ』
+#omoide 8|芒に月|夜、だれかが、私を呼んだ。|返事をしかけた口を、先代の手が、ふさいだ。|そのまま舟を出して、戻らなかった。
+#omoide 9|菊に盃|『酒は、まだ早い』|盃には、水と、菊の花を一輪。|私は、酔ったふりをして、笑わせた。
+#omoide 10|紅葉に鹿|山で鹿が鳴くと、先代は、歌った。|とても、へただった。|鹿のほうが、だまった。
+#omoide 11|柳に小野道風|熱を出した、雨の夜。|先代は、舟を待つ人に頭を下げて、|朝まで、渡しを休んだ。
+#omoide 12|桐に鳳凰|『来年は、勝てよ』|そう言って、頭に手を置いてくれた。|来年は、来なかった。
+
+# ==================================================================
+# 一　大手橋　（0 → 150）
+# ==================================================================
+area ote
+limit 150
+cap 72
+armed 0
+prop fune 1 -1
+prop lamps 0 -1
+tally 0
+check s1 一　大手橋
+scene kogu
+put chi -7,-2.13,-77.7,0
+fade out 0
+music mizu
+goal
+ev cap 過去の鹿児島。
+wait 2.4
+ev cap 止まっていた風が、もどった夜。
+wait 2.8
+ev cap
+cam abs -5.5,-1.35,-66.4 -6.9,-1.0,-76 30 > -5.7,-1.15,-68.7 -6.9,-.8,-77 30 10
+fade in 2.4
+wait 5.2
+# 風が、札を一枚、はこんでくる
+snd kaze
+ev card moon
+act chi miageru
+cam hero .75,1.42,1.75 .02,1.36,0 32 > .55,1.40,1.55 .02,1.38,0 31 5
+wait 2.0
+say chi surprise ……芒に、月。
+ev card fit
+snd awase
+wait 1.7
+say chi sad 札と、舟と、名前をくれた人。|あの城へ渡ったきり、戻らない。
+say chi sad 『必ず、迎えに戻る』|その約束に、札の角を、くれたのに。
+ev card off
+# 焼けたはずの城に、灯がともる
+cam abs -9.6,.15,-71 -2.6,3.0,-20 46 > -9.0,.3,-69 -2.0,3.2,-20 44 8
+wait .9
+prop lamps 1 .35
+snd tomoru
+wait 2.4
+say chi alert ……おかしいわね。|あの城は、焼けて、もう無いはずよ。
+cam hero -.62,1.34,1.55 .04,1.34,0 30
+act chi kogu
+say chi resolve いいわ。迎えに来ないなら、|こちらから、迎えに行くだけ。
+music dai
+cam abs -10.6,.5,-85.5 -3.2,2.6,-30 42 > -9.4,1.6,-74.5 -2.6,2.8,-24 42 11
+prop fune 0 .1
+ride chi -7,-2.13,-54.7 9.6
+wait 1.6
+ev logo
+wait 7.2
+ev logo off
+fade out .8
+wait .9
+# 着く
+prop fune 0 -1
+put chi start
+act chi iki
+music shizuka
+cam abs -1.6,2.2,-37.5 -5.0,1.0,-44.5 40 > -2.0,2.0,-38.2 -4.8,1.1,-43.6 38 5
+fade in .8
+wait 1.7
+look chi hiroba
+snd nawoyobu
+voice koe ……そなた……
+wait 2.1
+cam hero .95,1.62,-2.5 -.2,2.0,8 48 > .75,1.62,-2.1 -.2,2.2,8 46 7
+ask na1 ……そなた、名は。|だまる|名乗る
+when na1=1 nanoru1
+say chi alert 夜の水辺で、名を聞かれても、|答えてはいけない。
+say chi think 先代に、いちばん初めに、|おそわったわ。
+goto ote1
+:nanoru1
+act chi munete
+say chi smile 私は、花小――
+snd torareru
+ev whisper はな
+shake .4
+act chi odoroku
+cam hero .45,1.40,1.35 0,1.38,0 30
+say chi surprise ……声が、とられた。
+say chi trouble 先代に、あれほど言われたのに。|夜の水辺で、名を答えては、いけないと。
+set taken=1
+:ote1
+cam hero .95,1.62,-2.5 -.2,2.0,8 48
+say koe - 千の名を得て、城は、また立った。|そなたの名で、千と、一つ。
+check s1a 一　大手橋
+scene
+wave A ashi*9 hiroba .08
+cam abs 3.4,1.0,-32.6 -1.0,1.05,-39.5 46 > 2.4,1.1,-33.0 -1.0,1.05,-39.5 44 4
+wait 1.9
+cam hero .62,1.36,1.7 0,1.34,0 30
+say chi think 顔に、白い紙。|……名を、とられたのね。
+act chi kamae
+say chi provoke 千人も、いるの。いいわ。|千人ぜんぶ、私が、渡してあげる。
+armed 1
+free cut
+goal 霊を、渡す
+music ote
+tip light
+do light 3 16
+left A 4
+voice chi:relief 鶴に折れば、舟がなくても、渡れる。|……先代の、言ったとおり。
+tip heavy
+do heavy 1 14
+left A 0
+check s1b 一　大手橋
+wave B ashi*9,ban*2 hiroba,start .06
+voice chi:provoke 光ったら、よける。|先代の、口ぐせね。
+tip dodge
+do dodge 1 14
+left B 0
+cards 1
+voice chi:smile 札が、そろった。|……役よ。
+rows C ashi*27 1.2,-27 3 1.2,1.12 180 stand
+goal 橋の霊を、まとめて渡す
+tip yaku
+do yaku 1 24
+left C 9
+memory 1 hidari
+goal 橋を渡って、御楼門へ
+wave D ashi*18,ban*5,cho*4 hashi_m,hashi_n .035
+or D 9 40
+voice koe 名を……置いてゆけ……
+left C 0
+left D 0
+check s1c 御楼門
+scene
+music shizuka
+put chi hashi
+look chi yaw 0
+act chi iki
+cam hero .85,1.70,-2.9 -.35,2.9,12 50 > .78,1.65,-2.4 -.35,2.7,12 47 4
+wait .8
+snd hodokeru
+bar mon off
+wait 1.3
+cam abs .0,1.2,8.6 0,1.45,-17 30 > .0,1.2,7.0 0,1.35,-17 17 5
+snd mon
+prop mon open
+shake .5
+wait 2.6
+say chi alert 門が、ひとりでに。|……まねかれているのね。
+free cut
+music ote
+goal 御楼門を、くぐる
+past z > 9 masu
+prop mon shut 1.6
+bar mon on
+snd mon
+shake .7
+cap 96
+goal 枡形を、切りぬける
+voice chi:alert 閉じこめて、三方から討つ。|枡形は、そういう造りよ。
+wave E ashi*20,ban*7,yumi*5 masu_n,masu_w,masu_e .03
+memory 2 masu_w
+or E 14 26
+wave F yoroi*2,ashi*6 masu_n,masu_e .06
+voice chi:provoke 鎧は、大札で、くずす。
+tip heavy 鎧の霊は、大札で、守りをくずす
+or F 3 30
+or E 5 20
+tip off
+wave G taisho*1,ashi*25,ban*10 masu_x,kado,masu_n .025 tai
+voice chi:think 大きいのが、組頭ね。|渡せば、組の者も、ついてくる。
+left G 0
+left F 0
+left E 0
+all
+tally 150
+wait .7
+music shizuka
+bar deguchi off
+prop deguchi open
+snd mon
+voice chi:pray 百と、五十人。|……数は、忘れない。
+goal 東の口から、御殿の庭へ
+reach deguchi
+fade out .5
+wait .6
+
+# ==================================================================
+# 二　能舞台の庭　（150 → 310）
+# ==================================================================
+area niwa
+limit 310
+cap 104
+armed 1
+tally 150
+cards 1
+put chi start
+check s2 二　能舞台の庭
+quiet 1
+gaze butai
+rows K ashi*36,ban*12 -1.4,4.8 8 1.3,1.42 0 stand
+scene
+music tsuzumi
+goal
+cam abs 9.5,2.6,-9.5 3,1.9,12 44 > 6.0,2.1,-7.0 3,2.0,12 42 7
+fade in 1
+title 二　能舞台の庭
+wait 3.6
+say chi think 鼓の音。……打つ人が、|どこにも、いない。
+say chi alert だれもいない舞台を、|みんなで、見ているのね。
+free cut
+goal 舞台のほうへ
+memory 3 minami
+reach niwa 6.2
+music none
+snd hitari
+wait .9
+scene
+put chi 2,0,-5.4,0
+look chi yaw 0
+cam hero .55,1.72,-2.3 -.35,1.3,7 46 > .5,1.68,-1.9 -.3,1.3,7 44 3
+wait 1.3
+gaze off
+snd furimuku
+wait 1.2
+cam hero .55,1.36,1.55 0,1.35,0 30
+say chi provoke ……お邪魔、だったかしら。
+free cut
+quiet 0
+music niwa
+goal 庭の霊を、渡す
+or K 24 34
+wave L yumi*6,hi*8,ashi*20 niwa_w,niwa_e,butai .035
+tip swat 飛んでくる矢と火は、札で、打ちかえせる
+memory 4 ike
+or L 16 30
+or K 6 20
+tip off
+wave M cho*10,koshi*8,ashi*16 niwa_w,niwa_e,minami .035
+voice chi:smile 提灯は、寄せて、はじく。|花火みたいで、好きよ。
+memory 5 higashi
+or M 16 30
+or L 5 20
+wave N taisho*1,yoroi*2,ban*14,ashi*27 niwa_n,niwa,niwa_e .025 tai
+left N 0
+left M 0
+all
+tally 310
+check s2b 名なしの渡し守
+scene
+music none
+goal
+wait 1.0
+fade out .5
+wait .6
+put chi mae
+look chi yaw 0
+put wata -8.8,.95,19.04,105
+act wata aruku2
+ride wata -.9,.95,16.83 7.2
+music tsuzumi
+cam abs -5.9,1.75,12.4 -7.9,1.85,18.8 40 > -1.5,1.75,11.0 -1.7,1.8,17.0 40 7.4
+fade in .8
+wait 5.4
+cam hero -.55,1.36,1.6 0,1.36,0 30
+say chi alert その、櫂……。|あなた、渡し守ね。
+put wata 3,.95,12.5,180
+act wata iki
+look chi wata
+cam duo .95,1.95,4.9 -.25,1.05,-3 38 > .85,1.9,4.5 -.2,1.05,-3 36 6
+wait .7
+say wata - 霊を、渡すな。
+cam hero .5,1.36,1.5 0,1.36,0 29
+say chi smile ……渡し守が、|それを、言うの。
+cam rival .35,1.25,1.55 0,1.38,0 30
+say wata - 帰る家も、名も、無い者を、|どこへ、追いたてる。
+cam hero -.5,1.36,1.5 0,1.36,0 29
+say chi think 無いかどうかは、|舟に乗ってから、決めることよ。
+cam rival -.3,1.2,1.35 0,1.38,0 28
+say wata - ……名を、置いてゆけ。|そなたの、名だ。
+cam hero .42,1.38,1.25 0,1.38,0 27
+say chi smile ふふ。名乗るのは、|勝ってからね。
+music none
+cam rival .0,1.42,1.05 0,1.42,0 26 > .0,1.42,.95 0,1.42,0 25 3
+wait 1.3
+say wata - ……その、言いぐさ。
+check s2c 名なしの渡し守
+put chi niwa
+look chi yaw 0
+put wata niwa_n
+camset 4.6 .20 48
+free cut
+music ketto
+goal 名なしの渡し守に、勝つ
+koe uke ……軽い。
+koe ate 光ったら、よけるものだ。
+koe mikiri ……よく、しつけられた目だ。
+koe kuzure ……重い、札だ。
+rival fight 720 1 8
+rivalhp .5
+voice chi:alert この、札の切りかた……。
+rivalwait
+camset 5.6 .28 52
+scene
+music none
+wait .7
+fade out .14 #fff
+wait .2
+put chi 2.4,0,.6,0
+put wata 2.4,0,3.5,180
+act chi iki
+act wata hiza
+cam duo 3.5,1.25,-.3 0,.95,-.05 38 > 3.1,1.2,-.2 0,.95,.05 38 7
+fade in .5
+wait 1.3
+say wata - ……よい札だ。|だれに、ならった。
+rival veil 1
+snd kieru
+wait 1.4
+rival off
+act chi odoroku
+cam hero .5,1.38,1.45 0,1.37,0 29
+say chi surprise 待って。……いまの、払いかた。
+act chi iki
+say chi sad ……先代と、同じ。
+free cut
+music shizuka
+bar shoin off
+prop shoin open
+snd fusuma
+goal 書院から、御殿の中へ
+reach shoin 1.6
+fade out .5
+wait .6
+
+# ==================================================================
+# 三　御殿の廊下　（310 → 470）
+# ==================================================================
+area roka
+limit 470
+cap 64
+armed 1
+tally 310
+cards 1
+put chi start
+check s3 三　御殿の廊下
+music roka
+goal 奥へ、進む
+fade in .8
+title 三　御殿の廊下
+past z > 5 r1b
+snd fusuma
+bar f2 off
+prop f2 open
+shake .4
+wave A ashi*9,koshi*3 f2,r1b .04
+past z > 9 r1b
+bar f3 off
+prop f3 open
+snd fusuma
+wave A ashi*6,ban*4 f3,r1n .04
+memory 6 r1n
+left A 7
+wave B ashi*10,ban*4 ma1,ma1n .04
+left A 0
+left B 4
+reach ma1 3
+left B 0
+# 城が、先代の声をまねる
+check s3a 三　御殿の廊下
+scene
+music none
+wait .5
+cam hero .7,1.6,-2.2 -.1,1.45,6 46 > .5,1.55,-1.7 -.1,1.45,6 44 8
+snd inori
+wait 1.0
+say mane - 帰ったぞ。|……おそくなった。
+act chi odoroku
+cam hero -.5,1.38,1.45 0,1.37,0 29
+say chi surprise ……先代？
+cam hero .7,1.6,-2.2 -.1,1.45,6 44
+say mane - 迎えに来た。|おまえの名を、言うてみよ。
+ask na2 おまえの名を、言うてみよ。|だまる|名乗る
+when na2=1 nanoru2
+cam hero .45,1.38,1.35 0,1.37,0 28
+act chi utsumuku
+say chi sad ……先代なら、私の名を、|知っているわ。
+act chi kamae
+say chi angry 聞いたり、しない。
+goto roka2
+:nanoru2
+cam hero .45,1.38,1.35 0,1.37,0 28
+say chi trouble ちづ――
+snd torareru
+ev whisper ちづ
+shake .6
+say chi angry ……先代の声で、|私を、呼ばないで。
+set taken=2
+:roka2
+free cut
+music hashiru
+snd fusuma
+bar f5 off
+prop f5 open
+bar f6 off
+prop f6 open
+bar f4 off
+prop f4 open
+shake .5
+goal 襖のむこうの霊を、渡す
+wave C ashi*18,ban*8,koshi*4 f4,f5,f6 .04
+when taken<1 roka3
+wave C ashi*4 f5,f6 .04
+:roka3
+or C 12 30
+voice chi:angry その声は、|あなたたちのものじゃ、ないわ。
+wave D ashi*10,koshi*5 r2,r2b .05
+left C 0
+goal 東の廊下へ
+past x > 18 ma2w
+bar f9 off
+prop f9 open
+bar f8 off
+prop f8 open
+snd fusuma
+shake .4
+wave D ban*7,ashi*8 f8,f9 .04
+memory 7 r2e
+left D 7
+wave E taisho*1,yoroi*2,ashi*24,ban*7 ma2,f10,f11,f12 .03 tai
+bar f10 off
+prop f10 open
+bar f11 off
+prop f11 open
+bar f12 off
+prop f12 open
+snd fusuma
+left D 0
+left E 0
+all
+# 灯が、うしろから消えてくる
+check s3b 追う闇
+scene
+music none
+put chi ma2n
+look chi yaw 180
+act chi iki
+cam hero .5,1.4,1.5 0,1.37,0 32
+snd kieruhi
+wait 1.1
+dark on 13 2.2
+cam hero .55,1.72,-2.3 -.3,1.25,7 50 > .5,1.68,-2.0 -.3,1.25,7 50 4
+shake .3
+wait 1.7
+say koe - 名を、置いてゆけ。|主が、お戻りになる日まで。
+cam hero -.5,1.38,1.45 0,1.37,0 29
+say chi alert 灯が。……うしろから、|消えてくる。
+check s3c 追う闇
+put chi ushiro
+look chi yaw 0
+free cut
+music hashiru
+goal 闇に追いつかれる前に、廊下を駆けぬける
+tip dash
+dark on 8 4.1
+past z > 41 r3a
+bar g1 off
+prop g1 open
+snd fusuma
+rows F ashi*6 38.7,49 3 1.2,1.2 180 stand
+past z > 50 r3b
+bar g3 off
+prop g3 open
+bar g4 off
+prop g4 open
+snd fusuma
+wave F koshi*4,ashi*3 g3,g4 .03
+voice chi:shout どいて。急いでるの！
+past z > 62 r3c
+bar g5 off
+prop g5 open
+snd fusuma
+rows F ban*6 38.7,76 3 1.2,1.2 180 stand
+past z > 74 r3c
+bar g7 off
+prop g7 open
+snd fusuma
+wave F ashi*7 g7,r3z .03
+past z > 88.5 r3z
+clear
+bar oobusuma off
+prop oobusuma open
+snd mon
+dark off
+tally 470
+voice chi:relief ……走るのは、得意よ。
+goal 大広間へ
+past z > 93.2
+fade out .35
+wait .5
+
+# ==================================================================
+# 四　大広間　（470 → 700）
+# ==================================================================
+area hiroma
+limit 700
+cap 170
+armed 1
+tally 470
+cards 2
+put chi start
+check s4 四　大広間
+quiet 1
+gaze butai
+calm 1
+rows K ashi*24,ban*12 -8.6,11 6 1.2,1.75 0 bow
+rows K ashi*24,ban*12 2.6,11 6 1.2,1.75 0 bow
+rows K ashi*18,koshi*6,ban*12 -8.6,.5 6 1.2,1.75 0 bow
+rows K ashi*18,koshi*6,ban*12 2.6,.5 6 1.2,1.75 0 bow
+scene
+music none
+goal
+cam abs 0,4.6,13.5 0,.9,-12 50 > 0,4.0,15.0 0,1.0,-10 48 8
+fade in 1
+title 四　大広間
+wait 1.6
+prop oobusuma shut 1.2
+snd fusuma
+wait 2.8
+cam hero .0,1.75,-2.7 0,1.1,8 52
+wait .6
+free
+goal 上段へ、歩く
+past z > -9 naka
+voice chi:think だれもいない席に、|頭を、下げているのね。
+past z > -.5 kita
+voice chi:sad ……待っているのね。|あなたたちも。
+past z > 7.5 butai
+scene
+put chi 0,0,9.4,180
+look chi yaw 180
+act chi iki
+cam abs .0,1.95,13.6 0,1.25,2 48 > .0,1.8,12.6 0,1.25,2 45 7
+snd hyoshigi
+wait 1.1
+gaze off
+pose K up .02
+snd furimuku
+wait 1.9
+say koe - 主は、お戻りになる。|それまで、だれも、通すな。
+cam hero .5,1.38,1.45 0,1.37,0 29
+say chi sad 待つのは、つらいものね。
+act chi kamae
+say chi resolve ……いま、楽にしてあげる。
+calm 0
+quiet 0
+free cut
+music hiroma
+goal 大広間の霊を、渡す
+left K 96
+cards 3
+tip sanko
+voice chi:smile 松、月、桜。……三光よ。
+do yaku 1 26
+or K 40 60
+tip off
+voice chi:think 一枚で上がるか、三光を狙うか。|先代は、いつも『待て』と言ったわ。
+snd fusuma
+bar w1 off
+prop w1 open
+bar e2 off
+prop e2 open
+wave L yoroi*4,ban*12,ashi*22 w1,e2,nw,se .025
+memory 9 nishi
+or K 20 34
+or L 18 26
+bar w2 off
+prop w2 open
+bar e1 off
+prop e1 open
+snd fusuma
+wave M taisho*1,hi*6,yumi*6,cho*7,ashi*28 w2,e1,kita .025 tai
+left K 0
+left L 0
+left M 0
+all
+tally 700
+check s4b 名なしの渡し守
+scene
+music none
+goal
+flock 40 naka 9
+wait 1.4
+fade out .5
+wait .6
+put chi kita
+look chi yaw 0
+put wata butai
+cam abs -4.6,1.5,6.4 .2,1.7,16 40 > -3.6,1.5,6.0 .2,1.6,15.5 38 6
+fade in .7
+wait 2.0
+say wata - ……だれを、迎えに来た。
+cam hero -.5,1.38,1.45 0,1.37,0 29
+say chi sad 私を、置いていった人よ。
+cam rival .32,1.25,1.45 0,1.38,0 29
+say wata - 戻らぬ者を、待つのは、|この城だけで、よい。
+cam hero .45,1.38,1.3 0,1.37,0 28
+say chi resolve 待つのは、もう、やめたの。|だから、来たのよ。
+check s4c 名なしの渡し守
+put chi naka
+look chi yaw 0
+put wata kita
+camset 4.6 .20 48
+free cut
+music ketto
+goal 名なしの渡し守に、勝つ
+koe uke 指で打つな。|息で、打て。
+koe ate 腕が、さがっている。
+koe mikiri いい目だ。
+koe kasu 一枚、貸す。|役で、返してみよ。
+koe yaku 役で、|返してみよ。
+koe aiuti ……見事。
+rival fight 1250 2 9
+rivalhp .78
+voice wata いい札を、打つ。
+rivalhp .25
+voice chi:sad ……この間の取りかた、|知ってる。
+rivalwait
+camset 5.8 .27 54
+scene
+music none
+wait .7
+fade out .14 #fff
+wait .2
+put chi 0,0,3.4,0
+put wata 0,0,6.6,180
+act chi iki
+act wata hiza
+fade in .5
+wait .5
+snd yabureru
+mask 1
+cam rival .0,1.0,1.7 0,.95,0 32 > .0,.98,1.35 0,.96,0 30 5
+wait 2.2
+ev card oru
+wait 1.6
+cam hero .45,1.38,1.35 0,1.37,0 28
+say chi surprise ……札の、右の角を、折った。
+ev card off
+act chi utsumuku
+say chi sad 負けそうになると、いつも、そうするの。|……先代は。
+act wata iki
+cam duo 2.9,1.35,-.4 0,1.15,.2 40 > 2.4,1.3,-.2 0,1.15,.2 38 8
+say chi surprise あなた、先代なのね。
+say wata - ……先代。|それが、わたしの、名か。
+cam hero -.45,1.38,1.35 0,1.37,0 28
+say chi trouble ……いいえ。名前は、|おしえて、くれなかった。
+say chi sad 『名乗るのは、勝ってからだ』って。|私、一度も、勝てなかったもの。
+cam rival .3,1.3,1.35 0,1.38,0 28
+say wata - わたしの紙には、名が無い。|折っても、鶴には、ならぬ。
+say wata - 名は、留守居の、帳の中だ。
+cam hero .4,1.38,1.25 0,1.37,0 27
+say chi resolve なら、取りかえしに、|行きましょう。
+say wata - ……なぜ、そこまで。
+act chi hanasu2
+say chi smile 迎えに来たと、|言ったでしょう。
+ev name wata 先代
+free cut
+rival off
+music shizuka
+goal 東の階段から、屋根へ
+reach deguchi
+fade out .5
+wait .6
+
+# ==================================================================
+# 五　大屋根　（700 → 830）
+# ==================================================================
+area yane
+limit 830
+cap 88
+armed 1
+mask 1
+tally 700
+cards 1
+put chi mado
+check s5 五　大屋根
+scene
+cam abs 2.0,5.2,-37.6 -.5,4.1,-22 50 > 1.2,5.0,-36.6 -.3,4.1,-20 48 5.5
+music kaze
+goal
+fade in .8
+title 五　大屋根
+wait 4.2
+act chi miageru
+cam abs 2.2,3.3,-26.2 4.8,2.55,-30.4 44 > 2.5,3.2,-26.6 4.8,2.55,-30.4 42 5
+wait 1.6
+cam hero .55,1.40,1.5 -.05,1.36,0 31
+say chi smile 留守居は、いちばん奥ね。|……屋根を行くほうが、早いわ。
+put chi start
+free cut
+music yane
+goal 大屋根を渡って、御角櫓へ
+wave A tan*14,ashi*10 y1,y1w,y1e .04
+voice chi:alert 反物の霊。|風に乗って、飛んでくるわ。
+or A 11 26
+wave B tan*8,yumi*6,ban*12 y1n,y1e,y1w .035
+memory 10 y1w
+left A 0
+left B 0
+bar hashi off
+snd hodokeru
+goal 棟を渡る
+past z > -1 y2
+wave C tan*10,koshi*7,ashi*14 y2,y2w,y2e .035
+memory 11 y2e
+left C 13
+wave D taisho*1,yoroi*2,ban*14,tan*8,ashi*24 y2n,y2w,y2e,y2 .025 tai
+or D 26 24
+# 先代が、道をあける
+put wata hashi
+look wata yaw 0
+act wata yaku
+voice wata ……伏せて、おれ。
+wait .29
+strike wata 30 2.6
+snd crane
+wait 1.3
+voice chi:laugh ……かわらないのね。|ひとこと、おそいの。
+rival veil 1
+left D 0
+left C 0
+all
+tally 830
+rival off
+bar dai off
+snd hodokeru
+memory 8 dai_w
+goal 御角櫓の、物見へ
+music shizuka
+reach miharashi 1.6
+# 物見。町の灯を見る
+check s5b 物見
+scene
+goal
+fade out .5
+wait .6
+put chi 7.2,1,38.2,72
+put wata 7.5,1,36.7,72
+look chi yaw 72
+look wata yaw 72
+music omoide
+cam abs 3.0,3.25,36.1 9.0,2.4,37.9 40 > 3.9,3.15,36.3 9.4,2.4,37.9 38 10
+fade in .9
+wait 2.4
+say wata - 下に、灯が、見える。
+say chi smile 町よ。……先代が、|好きだった、ながめ。
+cam abs 7.2,3.4,36.8 30,-2,46 54
+wait 1.4
+say wata - 覚えて、おらぬ。|……だが、悪くない。
+cam abs 9.7,2.6,39.7 7.3,2.32,37.4 34
+wait .8
+say wata - わたしは、札が、強かったのか。
+say chi laugh ふふ。いじわるなくらいに。|一度も、勝たせて、くれなかったわ。
+say wata - ……それは、悪いことをした。
+say chi smile いいのよ。負けると、|お餅を、くれたから。
+wait .9
+say wata - 約束を、した気がする。|だれとの、約束だったか。
+act chi utsumuku
+cam hero .6,1.38,1.1 0,1.36,0 29
+say chi sad ……いいの。|私が、覚えているから。
+# 鐘。城が、呼びもどす
+music none
+bell
+shake .5
+wait 1.4
+cam duo 2.6,1.5,0 0,1.2,0 42
+say wata - ……呼ばれて、いる。
+rival veil 1
+snd kieru
+act chi ude
+wait .5
+say chi shout 待って！
+rival off
+wait .5
+cam hero .4,1.38,1.25 0,1.37,0 27
+act chi kamae
+say chi resolve ……もう、待たない。|そう、決めたのよ。
+free cut
+music hashiru
+goal 櫓の階段から、奥御書院へ
+reach oku 1.6
+fade out .4
+wait .5
+
+# ==================================================================
+# 六　奥御書院　（830 → 999）
+# ==================================================================
+area oku
+limit 999
+cap 48
+armed 1
+tally 830
+cards 1
+put chi start
+check s6 六　奥御書院
+scene
+music none
+goal
+cam abs -6.5,2.4,-9.5 -11,3.0,2 50 > -4.5,2.6,-9.0 -10.5,3.6,4 48 6
+fade in 1
+title 六　奥御書院
+wait 1.2
+prop oobusuma shut 1.2
+snd fusuma
+wait 2.4
+say chi surprise 名札。……ぜんぶ、|人の、名前だわ。
+walk chi mae 1.35
+cam hero .3,1.9,-3.4 0,2.4,8 54 > .2,1.8,-3.0 0,3.4,10 54 5
+walkwait
+rusui show ku
+snd rusui_rise
+shake .8
+wait 2.0
+say rusui - 名を、置いてゆけ。
+say rusui - 主が、お戻りになる日まで。|城を、空にしては、ならぬ。
+cam hero -.5,1.38,1.45 0,1.37,0 29
+say chi sad ……だれも、戻らないわ。
+cam abs 0,2.0,-7.0 0,5.4,9 50 > 0,2.0,-6.0 0,5.6,9 48 4
+say rusui - 戻ると、仰せになった。
+cam hero .45,1.38,1.3 0,1.37,0 28
+say chi sad ……わかるわ。|私も、そう言われたもの。
+act chi kamae
+say chi resolve でも、その人の名は、返して。
+free cut
+music rusui
+goal 留守居から、名を取りかえす
+tip hand 落ちてきた手が、床にあるうちに打つ
+memory 12 kimon
+check s6a 六　奥御書院
+rusui show ku
+rusui fight 1000 999
+phase 2
+tip off
+check s6b 六　奥御書院
+rusui at ku 1000 999 .66
+scene
+music none
+wait .7
+put chi naka
+look chi yaw 0
+cam abs 0,2.0,-6.0 0,5.6,9 48 > 0,2.2,-4.5 0,5.8,9 46 6
+say rusui - あの者は、名を、売ったのだ。
+cam hero -.52,1.40,1.22 0,1.37,0 28
+say chi surprise ……なんですって。
+cam abs 0,2.2,-4.5 0,5.8,9 46
+say rusui - おさない子の名を、この帳から、|消す、代わりにな。
+say rusui - あの夜、城は、そなたを呼んだ。|そなたは、返事を、しかけておった。
+act chi munete
+cam hero -.4,1.38,1.2 0,1.37,0 27
+say chi sad ……だから、戻れなかったの。|私の、かわりに。
+free cut
+music rusui2
+voice rusui 返せ。千の名は、城のものぞ。
+phase 3
+check s6c 六　奥御書院
+rusui at ku 1000 999 .33
+scene
+music none
+wait .7
+put chi naka
+look chi yaw 0
+cam abs 0,2.2,-4.5 0,5.8,9 46 > 0,2.3,-3.0 0,6.0,9 44 8
+say rusui - 名を、置け。さすれば、あの者と、|いつまでも、この城に、居れる。
+cam hero .4,1.38,1.2 0,1.37,0 27 > .3,1.38,1.0 0,1.38,0 25 8
+act chi utsumuku
+say chi sad ……いい、お話ね。
+say chi sad 夜が、明けなければいい。|ずっと、そう思っていたわ。
+wait 1.0
+say rusui - ならば。
+act chi furimuku
+say chi normal でも。
+act chi kamae
+cam hero .0,1.40,1.0 0,1.40,0 25 > .0,1.40,.8 0,1.40,0 23 4
+snd tomoru
+say chi resolve 誰を渡すかは、|私が決める。
+cards 3
+free cut
+music sanko
+goal 三光で、決める
+tip sanko
+rusuiwait
+tip off
+# 留守居を、渡す
+scene
+music none
+wait 1.6
+fade out .6 #fff
+wait .7
+put chi naka
+look chi yaw 0
+cam abs 1.6,1.5,-6.4 0,3.6,9 44 > 1.0,1.5,-5.6 0,3.4,9 42 9
+fade in 1.0
+wait 1.2
+say rusui - ……城が、空に、なる。
+cam hero .45,1.38,1.35 0,1.37,0 29
+say chi relief もう、守らなくていいの。|長いこと、お疲れさま。
+cam abs 1.0,1.5,-5.6 0,3.4,9 42
+say rusui - ……主は、お戻りに、なるか。
+cam hero -.42,1.38,1.3 0,1.37,0 28
+say chi smile 戻らないなら、|こちらから、行けばいいのよ。
+cam abs 1.0,1.5,-5.6 0,3.4,9 42
+say rusui - ……そうか。|その手が、あったか。
+rusui off
+snd tsuru
+flock 60 mune 6 0,40,30
+wait 2.6
+tally 999
+# 白い名札。千に、一人たりない
+put chi 0,0,2.5,0
+walk chi kita 1.2
+music shizuka
+cam abs 2.8,1.5,2.0 -.3,1.2,6.2 38
+walkwait
+say chi alert 先代の、名は……。
+ev card shiro
+wait 1.4
+act chi munete
+cam hero .4,1.38,1.2 0,1.37,0 27
+say chi surprise ……白い。|消えて、しまったの。
+say chi sad 呼ぶ人が、|いなかったから。
+ev card off
+prop burn 1 .08
+snd moeru
+cam hero -.5,1.45,1.6 0,1.35,0 32
+say chi think 九百と、九十九人。|……ひとり、たりない。
+wait 1.2
+put wata naka
+look wata chi
+cam abs 1.5,1.5,8.2 -.2,1.35,0 34 > 1.2,1.5,8.0 -.2,1.35,0 32 6
+wait 1.0
+say wata - ……わたしだ。
+act chi furimuku
+look chi wata
+cam hero .35,1.40,1.05 0,1.40,0 26
+wait 1.6
+say wata - 千人ぜんぶ、渡すと、|言ったそうだな。
+act chi utsumuku
+say chi sad ……言ったわ。私。
+fade out 1.4 #fff
+wait 1.6
+
+# ==================================================================
+# 七　夜明けの堀　（1000）
+# ==================================================================
+area hori
+limit 1000
+armed 0
+calm 1
+mask 1
+tally 999
+prop dawn 0 -1
+prop eda0 hide
+prop eda4 hide
+put chi start
+check s7 七　夜明けの堀
+put wata saki
+look wata yaw 0
+music none
+goal
+fade in 1.6
+title 七　夜明けの堀
+wait 1.2
+free cut
+goal 舟へ
+reach saki 2.4
+scene
+goal
+cam duo 2.7,1.5,-.3 0,1.2,.2 38 > 2.3,1.45,-.1 0,1.2,.2 36 6
+look wata chi
+look chi wata
+wait .8
+say wata - ……舟は、出るのか。
+cam hero .45,1.38,1.3 0,1.37,0 28
+say chi smile ええ。今夜の、|最後の、一人よ。
+fade out .8
+wait 1.0
+music funauta
+scene kogu
+put chi 0,-.4,7.3,0
+put wata 0,-.4,11.25,180
+act wata suwa
+prop kishi0 1
+prop kishi4 1
+prop dawn .25 .02
+cam abs 4.6,1.0,14.8 .1,.30,9.0 40 > 3.6,.9,14.2 .1,.35,9.0 38 14
+fade in 1.4
+wait 5.5
+cam abs -.70,.14,10.36 .0,.35,11.25 34
+say wata - ……よい、渡し守だ。
+act chi iki
+cam abs -.85,.98,9.6 .05,.98,7.3 32
+say chi smile ふふ。まだ、見習いよ。
+cam abs -4.7,1.25,9.2 .2,.22,9.35 40 > -4.2,1.15,9.5 .2,.27,9.35 40 12
+wait 3.2
+cam abs -.62,.12,10.40 .0,.35,11.25 34
+say wata - そなた、名は。
+music none
+cam abs -.55,.98,8.75 0,1.0,7.3 28
+ask na3 そなた、名は。|だまる|名乗る
+when na3=1 nanoru3
+cam abs -.62,.12,10.40 .0,.35,11.25 34
+say wata - ……そうだな。水の上で、名を|聞かれても、答えてはいけない。
+say wata - ……いい子だ。
+act chi munete
+cam abs -.55,.98,8.75 0,1.0,7.3 27
+wait 1.2
+say chi cry ……もう、夜は、明けたわ。
+:nanoru3
+# 櫂をおいて、まえに来て、おなじ高さにすわる
+prop dawn .7 .05
+act chi iki
+walk chi mukai .95
+cam abs -4.6,1.05,10.9 .1,.42,9.6 33 > -4.1,.70,10.9 .0,.12,10.7 29 5.4
+wait 3.3
+look chi wata
+act chi suwaru
+wait 2.1
+act chi tsuku
+wait .5
+ev name chi 花小路 千鶴
+cam abs -.50,.24,11.02 0,.30,10.50 34 > -.44,.24,10.98 0,.31,10.50 32 6
+wait 1.1
+music naku
+say chi resolve 花小路、千鶴。
+act chi zarei
+cam abs -3.7,.62,10.9 .0,.10,10.72 30 > -3.4,.56,10.9 .0,.10,10.72 30 6
+wait 3.6
+cam abs -.66,.26,10.42 .0,.34,11.25 32
+say wata - ……いい名だ。|だれが、付けた。
+act chi suwa
+cam abs -.52,.36,11.1 0,.42,10.41 30
+say chi cry ……あなたが。
+say chi cry 札も。舟も。名前も。|……ぜんぶ、あなたが。
+# 紙が、はずれる
+cam abs -.60,.20,10.45 .0,.36,11.25 32 > -.50,.18,10.5 .0,.36,11.25 30 6
+wait 1.0
+mask 0
+snd hagareru
+wait 1.8
+say wata - 千羽もいれば、一羽くらいは、|約束に、間に合う。
+say wata smile ……そう思って、付けた。
+cam abs -.52,.36,11.1 0,.42,10.41 30 > -.46,.36,11.05 0,.42,10.41 28 5
+wait 1.6
+say wata - おそくなって、すまない。|……千鶴。
+act chi suwanaku
+cam abs -3.0,.42,10.2 .0,.16,10.66 27
+say chi cry ……おそいわよ。|ほんとうに。
+say chi cry 私の、せいで。|名前まで、なくして。
+cam abs -.60,.18,10.45 .0,.36,11.25 32
+say wata - 名ひとつで、千羽だ。|……いい、買い物だった。
+# 頭に、手をおく
+act wata naderu
+act chi nade
+cam abs -2.6,.52,10.5 .0,.26,10.68 27 > -2.3,.46,10.55 .0,.27,10.66 26 7
+wait 3.0
+say wata smile 名乗るのは、|勝ってから、だったな。
+wait 1.6
+act chi suwa
+cam abs -.52,.36,11.1 0,.44,10.41 30
+say chi laugh ……そういう、ところよ。
+cam abs -.58,.16,10.5 .0,.36,11.25 30 > -.46,.17,10.55 .0,.37,11.25 27 5
+say wata smile おまえの、勝ちだ。
+ev nao
+snd tsuru
+flock 30 omote 5 0,30,60
+wait 3.4
+cam abs -.52,.36,11.1 0,.44,10.41 28
+say chi relief ……いい、名ね。
+# 渡す。押しつづけた長さだけ、光がみちる
+act chi suwainoru
+act wata suwami
+prop dawn 1 .06
+prop hinode .72 .05
+cam abs -2.5,.95,8.7 .1,.35,10.9 38 > -2.0,.9,9.0 .1,.42,11.0 36 12
+wait 2.6
+act chi suwainoru2
+act wata suwami2
+tip hold
+handover
+tip off
+music sora
+crane wata 0,26,60
+snd sanko
+flock 160 omote 9 0,46,90
+act chi suwami
+cam abs .9,.62,8.6 0,.95,12.6 44 > 1.3,.5,8.3 0,4.0,20 48 5
+wait 4.4
+act chi tatsu
+cam abs -1.5,1.0,12.9 .1,.65,10.4 34 > -1.1,1.1,12.6 .0,.95,10.4 30 4
+wait 2.6
+act chi iki
+cam hero .5,1.38,1.3 0,1.38,0 28
+say chi smile ……間に合ったわ。|ちゃんと。
+prop eda0 show
+prop eda4 show
+prop kishi0 .4
+prop kishi4 .4
+cam abs -2.6,1.3,5.6 4.6,2.1,20 46
+flock 40 omote 10 8,30,70
+wait 2.2
+ev fuda matsu
+wait 5.4
+fade out 1.2
+wait 1.4
+ev fuda off
+# ---- 結び ----
+music mizu
+ev name chi 渡し守
+ev cap いつかの、夜。
+wait 2.6
+ev cap
+ev owari 1
+wait 1.4
+say hito - もし。……舟は、出ますか。
+say chi smile ええ。どうぞ、おかけなさい。
+say hito - あの……お名前は。
+say chi smile ふふ。名乗るのは、|勝ってからね。
+when mem<12 owari
+wait .8
+ev owari 2
+ev cap 六月灯の晩。|白い灯籠が、一つ。
+wait 3.6
+ev cap 今年は、名を、書いた。
+wait 3.6
+ev cap
+:owari
+ev owari 0
+wait .8
+clearstage
+wait 86400
+
+# ==================================================================
+# はじめの画面のうしろ（ページが t0 で呼ぶ。遊びには入らない）
+# ==================================================================
+area ote
+cap 0
+armed 0
+prop fune .32 -1
+prop lamps 1 -1
+check t0 題
+scene iki
+put chi -7,-2.13,-60.26,205
+act chi iki
+gaze -6.7,-.9,-63.9
+cam abs -6.72,-1.08,-63.78 -6.28,1.0,-33.9 34 > -6.64,-1.04,-63.5 -6.28,1.1,-33.9 33 40
+fade in 1.2
+wait 86400
