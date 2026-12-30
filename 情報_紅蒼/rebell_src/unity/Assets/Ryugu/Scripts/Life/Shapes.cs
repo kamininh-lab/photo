@@ -1,0 +1,81 @@
+using UnityEngine;
+
+namespace Ryugu
+{
+    /// <summary>貝・網・岩・生き物・箱などの形。絵のファイルは持たず、全部ここの式で作る。点の色の a は「光る所」（塗り方の _Glow が掛かる）</summary>
+    public static class Shapes
+    {
+        static readonly System.Collections.Generic.Dictionary<string, Mesh> made = new System.Collections.Generic.Dictionary<string, Mesh>();
+        static Mesh Once(string n, System.Func<MeshKit> f, bool hard = false) { if (made.TryGetValue(n, out var m) && m != null) return m; return made[n] = f().Build(n, hard); }
+        static Color C(float r, float g, float b, float a = 0) { return new Color(r, g, b, a); }
+        static float Pow(float x, float p) { return Mathf.Pow(Mathf.Max(x, 0), p); }
+        static Texture2D Pic(string name, int w, Color32[] c) { var t = new Texture2D(w, w, TextureFormat.RGBA32, true, true) { name = name, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave }; t.SetPixels32(c); t.Apply(true, true); return t; }
+
+        // ---------- 願いごとの貝 ----------
+        const float FAN = 1.30f, RIBS = 15; static float Edge(float a) { return 0.30f * (0.80f + 0.20f * Mathf.Cos(a * 1.1f)) * (1 + 0.035f * Mathf.Cos(a * RIBS)); }
+        static float Bulge(float v) { return Mathf.Max(0, 0.075f * Mathf.Sin(Mathf.Acos(Mathf.Clamp(v, 0, 1)) * 0.98f) * (0.35f + 0.65f * v) + 0.012f * (1 - v)); }
+        /// <summary>貝に書いてある字の絵（Data/wishes.png。作るのは Tools/make_wishes.py）。Game が渡す</summary>
+        public static Texture wishes;
+        /// <summary>願い id の字がある所（左下のはしと大きさ、0〜1）。ますの置き方は make_wishes.py の cell と同じ</summary>
+        static Rect Cell(int id) { float x = 0, y = 0, w = 256, h = 144; if (id == 0) { w = 512; h = 288; } else if (id < 5) { x = 512 + 256 * ((id - 1) % 2); y = 144 * ((id - 1) / 2); } else { x = 256 * ((id - 5) % 4); y = 288 + 144 * ((id - 5) / 4); } return new Rect(x / 1024, 1 - (y + h) / 1024, w / 1024, h / 1024); }
+        /// <summary>願い id の貝（表に、その願いの字）</summary>
+        public static Mesh Shell(int id) { return Fan("Wish shell " + id, id); } /** 字の無い貝 */ public static Mesh Blank { get { return Fan("Blank shell", -1); } }
+        static Mesh Fan(string name, int id) { return Once(name, () => {
+            var plain = new Vector2(0.5f, 6 / 1024f); var cell = Cell(Mathf.Max(id, 0)); var k = new MeshKit(); for (int side = 0; side < 2; side++) { float s = side == 0 ? 1 : -1; int o = k.Solid(52, 10, new Vector3(0, 0, -s * 0.2f), (u, v) => { float a = Mathf.Lerp(-FAN, FAN, u), r = Edge(a) * v, rib = Mathf.Cos(a * RIBS) * 0.0075f * v; return new Vector3(Mathf.Sin(a) * r, -0.13f + Mathf.Cos(a) * r, s * (Bulge(v) + rib * (1 - Pow(v, 8)))); }, (u, v) => { float rib = Mathf.Cos(Mathf.Lerp(-FAN, FAN, u) * RIBS) * 0.5f + 0.5f, ring = Mathf.Sin(v * 21) * 0.5f + 0.5f; var c = Color.Lerp(C(1.0f, 0.82f, 0.74f), C(1.0f, 0.97f, 0.90f), rib * 0.6f + 0.4f * v); c = Color.Lerp(c, C(1.0f, 0.60f, 0.58f), Mathf.Clamp01(1 - v * 1.6f) * 0.7f + ring * 0.14f); c.a = 0.55f; return c; });
+                for (int i = o; i < k.Count; i++) { var q = k[i]; k.Uv(i, id < 0 || side == 1 ? plain : new Vector2(cell.x + Mathf.Clamp01((0.30f - q.x) / 0.60f) * cell.width, cell.y + Mathf.Clamp01((q.y + 0.15f) / 0.3375f) * cell.height)); } }    // 表から見ると、+x が左
+            k.color = C(1, 0.84f, 0.74f, 0.5f); for (int s = -1; s <= 1; s += 2) { int o = k.Ball(new Vector3(s * 0.045f, -0.125f, 0), new Vector3(0.055f, 0.030f, 0.024f), 10, 6); for (int i = o; i < k.Count; i++) k.Uv(i, plain); }
+            return k; }); }
+
+        // ---------- くだける岩（1 つぶ） ----------
+        public static Mesh Boulder(int seed) { return Once("Boulder " + seed, () => {
+            var k = new MeshKit(); int o = k.Solid(18, 12, Vector3.zero, (u, v) => { float a = u * Mathf.PI * 2, b = v * Mathf.PI, s = Mathf.Sin(b); var n = new Vector3(Mathf.Cos(a) * s, -Mathf.Cos(b), Mathf.Sin(a) * s); float q = 1 + 0.42f * Mathx.Noise(n.x * 1.7f + seed * 9, n.y * 1.7f, n.z * 1.7f) + 0.16f * Mathx.Noise(n.x * 4 + seed * 3, n.y * 4, n.z * 4); return n * q; }, (u, v) => Color.Lerp(C(0.62f, 0.56f, 0.58f, 1), C(0.82f, 0.74f, 0.68f, 1), v)); for (int i = o; i < k.Count; i++) { var q = k.UvAt(i); k.Uv(i, new Vector2(q.x * 2, q.y + seed * 0.31f)); }
+            return k; }); }
+        /// <summary>赤く光るひびの絵（a = 光る所）。上下左右につながる</summary>
+        static Texture2D crack; public static Texture2D CrackPicture { get { if (crack == null) { const int W = 256, N = 5; var c = new Color32[W * W]; for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) { float X = (x + 0.5f) / W * N, Y = (y + 0.5f) / W * N, a = 9, b = 9; X += 0.22f * Mathf.Sin(Y * 2 * Mathf.PI * 2 / N + 1); Y += 0.18f * Mathf.Sin(X * 3 * Mathf.PI * 2 / N); int cx = Mathx.Floor(X), cy = Mathx.Floor(Y); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { int gx = ((cx + i) % N + N) % N, gy = ((cy + j) % N + N) % N; float dx = cx + i + 0.15f + 0.7f * Mathx.Hash(gx, gy, 1) - X, dy = cy + j + 0.15f + 0.7f * Mathx.Hash(gx, gy, 2) - Y, d = Mathf.Sqrt(dx * dx + dy * dy); if (d < a) { b = a; a = d; } else if (d < b) b = d; } float e = b - a, w = 0.035f + 0.055f * Mathf.Clamp01(0.5f + 0.9f * Mathf.Sin(X * 2 * Mathf.PI / N * 2 + Y * 2 * Mathf.PI / N)), g = Mathf.Clamp01((w - e) / 0.025f), k = Mathf.Clamp01((w + 0.07f - e) / 0.05f); var q = Color.Lerp(Color.Lerp(Color.white, C(0.42f, 0.36f, 0.42f), k), C(1.0f, 0.62f, 0.26f), g); c[y * W + x] = new Color32((byte)(q.r * 255), (byte)(q.g * 255), (byte)(q.b * 255), (byte)(g * 255)); } crack = Pic("Cracks", W, c); } return crack; } }
+
+        // ---------- 網（だ円の玉に巻きついた形。_CUT で目をぬく） ----------
+        static Texture2D net; public static Texture2D NetPicture { get { if (net == null) { const int W = 128; var c = new Color32[W * W]; for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) { float u = (x + 0.5f) / W, v = (y + 0.5f) / W, a = Mathf.Abs(Mathf.Repeat(u + v, 0.5f) - 0.25f) * 4, b = Mathf.Abs(Mathf.Repeat(u - v + 1, 0.5f) - 0.25f) * 4, d = Mathf.Min(1 - a, 1 - b) * 0.5f, knot = Mathf.Max(1 - a, 1 - b); /* 結び目も、糸と同じ速さで細くなって消える */ c[y * W + x] = new Color32(235, 240, 225, (byte)(255 * Mathf.Clamp01(Mathf.Max(1 - d * 5.4f, 1 - knot * 0.95f)))); } net = Pic("Net", W, c); } return net; } }
+        public static Mesh Net { get { return Once("Net", () => { var k = new MeshKit { color = C(0.62f, 0.80f, 0.68f) }; int o = k.Solid(30, 14, Vector3.zero, (u, v) => { float a = u * Mathf.PI * 2, b = v * Mathf.PI, s = Mathf.Sin(b); var n = new Vector3(Mathf.Cos(a) * s, -Mathf.Cos(b), Mathf.Sin(a) * s); return n * (1 + 0.10f * Mathx.Noise(n.x * 2.3f, n.y * 2.3f + 4, n.z * 2.3f)); }); for (int i = o; i < k.Count; i++) { var q = k.UvAt(i); k.Uv(i, new Vector2(q.x * 7, q.y * 3.5f)); }
+            for (int i = 0; i < 9; i++) { float a = i * 0.698f + 0.2f; var p = new Vector3(Mathf.Cos(a) * 0.86f, 0.52f + 0.1f * Mathx.Hash(i, 1, 9), Mathf.Sin(a) * 0.86f); k.color = i % 3 == 0 ? C(0.98f, 0.92f, 0.80f) : C(1.0f, 0.52f, 0.22f); int q = k.Ball(p, new Vector3(0.10f, 0.075f, 0.10f), 10, 7); for (int j = q; j < k.Count; j++) k.Uv(j, Vector2.zero); } return k; }); } }
+
+        // ---------- 生き物 ----------
+        /// <summary>左右対称の、魚の形の体。hy・hx = 高さと幅の半分（v = 0 頭 → 1 尾のつけ根）、type = 曲がり方（5 横, 6 たて）</summary>
+        sealed class Fish
+        {
+            public MeshKit k = new MeshKit(); public float z0, z1, bend = 0.32f; public int type = 5; public System.Func<float, float> hy, hx, mid = v => 0;
+            float V(float z) { return Mathf.InverseLerp(z0, z1, z); } static float Nose(float v) { return v < 0.111f ? Mathf.Sqrt(Mathf.Max(0, 1 - (1 - v * 9) * (1 - v * 9))) : 1; } Vector3 Flex(float v, float tip) { return new Vector3(Pow(Mathf.InverseLerp(bend, 1, v), 1.4f) + tip, type, v); }
+            public void Body(System.Func<float, float, Color> paint) { k.Solid(24, 24, new Vector3(0, mid(0.4f), (z0 + z1) / 2), (u, v) => { float a = u * Mathf.PI * 2, e = Nose(v); return new Vector3(Mathf.Cos(a) * hx(v) * e, mid(v) + Mathf.Sin(a) * hy(v) * e, Mathf.Lerp(z0, z1, v)); }, (u, v) => paint(Mathf.Sin(u * Mathf.PI * 2), v), (u, v) => Flex(v, 0)); }
+            /// <summary>体の右がわの面の上の点（s = 左右, z, h = 高さ −1〜1）</summary>
+            public Vector3 On(float s, float z, float h) { float v = V(z), e = Nose(v); return new Vector3(s * hx(v) * e * Mathf.Sqrt(Mathf.Max(0, 1 - h * h)), mid(v) + h * hy(v) * e, z); }
+            /// <summary>ひれ：付け根の線 a → b、先の線 p → q。厚み t</summary>
+            public void Fin(Vector3 a, Vector3 b, Vector3 p, Vector3 q, float t, Color c, bool still = false) { k.color = c; var n = Vector3.Cross(b - a, p - a).normalized; float va = V((a.z + b.z) / 2); k.Solid(12, 7, (a + b + p + q) * 0.25f, (u, v) => { float w = u * Mathf.PI * 2, x = 0.5f - 0.5f * Mathf.Cos(w), s = Mathf.Sin(v * Mathf.PI * 0.5f); var m = Vector3.Lerp(Vector3.Lerp(a, b, x), Vector3.Lerp(p, q, x), v); m += (b - a) * (0.10f * Mathf.Sin(v * Mathf.PI)); return m + n * (Mathf.Sin(w) * t * (1 - 0.75f * v)); }, null, (u, v) => still ? Vector3.zero : Flex(va, 0.32f * v)); }
+            public void Eye(float z, float h, float r) { for (int s = -1; s <= 1; s += 2) { var p = On(s, z, h); k.bendNow = Vector3.zero; k.color = C(0.99f, 0.97f, 0.88f); k.Ball(p - new Vector3(s * r * 0.35f, 0, 0), new Vector3(r * 0.62f, r, r), 12, 8); k.color = C(0.08f, 0.08f, 0.14f); k.Ball(p + new Vector3(-s * r * 0.10f, 0, r * 0.10f), new Vector3(r * 0.50f, r * 0.76f, r * 0.74f), 12, 8); k.color = C(1.6f, 1.6f, 1.6f); k.Ball(p + new Vector3(s * r * 0.34f, r * 0.34f, r * 0.34f), new Vector3(r * 0.16f, r * 0.24f, r * 0.24f), 8, 6); } }
+        }
+
+        /// <summary>大きな魚（青い背に、黄色い帯）</summary>
+        public static Mesh BigFish { get { return Once("Big fish", () => {
+            var f = new Fish { z0 = 0.95f, z1 = -0.74f, hy = v => 0.05f + 0.27f * Pow(Mathf.Sin(Mathf.PI * Pow(v, 0.70f)), 0.80f) * (1 - 0.35f * v), hx = v => 0.03f + 0.15f * Pow(Mathf.Sin(Mathf.PI * Pow(v, 0.62f)), 0.85f) * (1 - 0.4f * v) };
+            f.Body((y, v) => { if (v > 0.205f && v < 0.235f && y > -0.6f && y < 0.75f) return C(0.24f, 0.34f, 0.46f); return y > 0.36f ? C(0.20f, 0.42f, 0.58f) : y > 0.12f ? C(1.0f, 0.82f, 0.28f) : y > -0.45f ? C(0.86f, 0.94f, 0.97f) : C(1.0f, 0.98f, 0.94f); }); var gold = C(1.0f, 0.74f, 0.26f); var blue = C(0.28f, 0.48f, 0.62f);
+            for (int s = -1; s <= 1; s += 2) f.Fin(new Vector3(0, s * 0.045f, -0.66f), new Vector3(0, -s * 0.01f, -0.84f), new Vector3(0, s * 0.45f, -1.13f), new Vector3(0, s * 0.42f, -1.17f), 0.020f, gold); f.Fin(new Vector3(0, 0.27f, 0.34f), new Vector3(0, 0.15f, -0.38f), new Vector3(0, 0.38f, 0.10f), new Vector3(0, 0.20f, -0.44f), 0.016f, blue); f.Fin(new Vector3(0, -0.21f, -0.10f), new Vector3(0, -0.13f, -0.44f), new Vector3(0, -0.32f, -0.26f), new Vector3(0, -0.18f, -0.50f), 0.014f, gold);
+            for (int s = -1; s <= 1; s += 2) f.Fin(f.On(s, 0.50f, -0.22f), f.On(s, 0.38f, -0.34f), new Vector3(s * 0.32f, -0.17f, 0.20f), new Vector3(s * 0.28f, -0.19f, 0.16f), 0.012f, gold, true); f.Eye(0.72f, 0.24f, 0.052f); return f.k; }); } }
+
+        /// <summary>イルカ</summary>
+        public static Mesh Dolphin { get { return Once("Dolphin", () => {
+            var f = new Fish { z0 = 1.06f, z1 = -0.98f, type = 6, bend = 0.34f, mid = v => 0.03f * Mathf.Sin(v * 3.1f), hy = v => 0.05f + 0.235f * Pow(Mathf.Sin(Mathf.PI * Pow(v, 0.60f)), 0.66f) * (1 - 0.42f * v) }; f.hx = v => f.hy(v) * 0.86f; var back = C(0.36f, 0.54f, 0.70f); var side = C(0.66f, 0.80f, 0.88f); var belly = C(1.0f, 0.98f, 0.96f);
+            f.Body((y, v) => { y += 0.10f * Mathf.Sin(v * 8 + 0.6f); return y > 0.22f ? back : y > -0.34f ? side : belly; }); f.k.bendNow = Vector3.zero; f.k.color = side; f.k.Ball(new Vector3(0, -0.055f, 1.08f), new Vector3(0.062f, 0.044f, 0.20f), 14, 10); f.k.color = belly; f.k.Ball(new Vector3(0, -0.085f, 1.05f), new Vector3(0.056f, 0.032f, 0.19f), 14, 9);
+            f.Fin(new Vector3(0, 0.25f, 0.16f), new Vector3(0, 0.21f, -0.22f), new Vector3(0, 0.54f, -0.24f), new Vector3(0, 0.51f, -0.29f), 0.032f, back); for (int s = -1; s <= 1; s += 2) { f.Fin(f.On(s, 0.52f, -0.42f), f.On(s, 0.28f, -0.52f), new Vector3(s * 0.52f, -0.34f, 0.14f), new Vector3(s * 0.46f, -0.35f, 0.08f), 0.022f, back, true); f.Fin(new Vector3(s * 0.005f, 0.0f, -0.88f), new Vector3(s * 0.005f, 0.0f, -1.08f), new Vector3(s * 0.40f, 0.0f, -1.20f), new Vector3(s * 0.37f, 0.0f, -1.25f), 0.022f, back); } f.Eye(0.79f, 0.10f, 0.036f); return f.k; }); } }
+
+        /// <summary>白い水玉のエイ。つばさを上下に羽ばたく</summary>
+        public static Mesh Ray { get { return Once("Ray", () => {
+            var k = new MeshKit(); float Half(float x) { return 0.60f * Pow(1 - Mathf.Abs(x), 0.60f) + 0.02f; } var ink = C(0.26f, 0.40f, 0.60f); var dot = C(0.96f, 0.99f, 1.0f); var belly = C(1.0f, 0.98f, 0.96f);
+            for (int side = 0; side < 2; side++) { float s = side == 0 ? 1 : -1; int sd = side; k.Solid(56, 22, new Vector3(0, -s, 0), (u, v) => { float x = u * 2 - 1, h = Half(x), z = Mathf.Lerp(-h, h, v) * 0.86f + 0.16f * (1 - x * x) * v - 0.22f * x * x, th = 0.115f * Pow(1 - Mathf.Abs(x), 1.4f) * Pow(Mathf.Sin(Mathf.PI * v), 0.7f) + 0.004f; return new Vector3(x * 1.25f, s * th, z); }, (u, v) => { if (sd == 1) return belly; float X = u * 14, Z = v * 6 + 0.5f * (Mathx.Floor(X) & 1), dx = X - Mathx.Floor(X) - 0.5f, dz = Z - Mathx.Floor(Z) - 0.5f; return dx * dx + dz * dz < 0.07f && u > 0.10f && u < 0.90f && v > 0.08f && v < 0.90f ? dot : ink; }, (u, v) => { float x = Mathf.Abs(u * 2 - 1); return new Vector3(Pow(x, 1.7f), 6, x * 0.55f); }); }
+            k.color = ink; k.Ball(new Vector3(0, 0.050f, 0.50f), new Vector3(0.22f, 0.100f, 0.24f), 16, 10); k.color = belly; k.Ball(new Vector3(0, 0.010f, 0.58f), new Vector3(0.15f, 0.070f, 0.18f), 14, 9); k.color = C(0.20f, 0.30f, 0.46f); k.Tube(new[] { new Vector3(0, 0.02f, -0.42f), new Vector3(0, 0.0f, -1.0f), new Vector3(0, 0.03f, -1.8f) }, v => 0.032f * (1 - v) + 0.005f, 8);
+            for (int s = -1; s <= 1; s += 2) { var p = new Vector3(s * 0.185f, 0.095f, 0.60f); k.color = ink; k.Ball(p, new Vector3(0.050f, 0.055f, 0.060f), 12, 8); k.color = C(0.99f, 0.97f, 0.88f); k.Ball(p + new Vector3(s * 0.018f, 0.004f, 0.010f), new Vector3(0.040f, 0.044f, 0.046f), 12, 8); k.color = C(0.08f, 0.08f, 0.14f); k.Ball(p + new Vector3(s * 0.034f, 0.004f, 0.018f), new Vector3(0.028f, 0.034f, 0.034f), 12, 8); k.color = C(1.6f, 1.6f, 1.6f); k.Ball(p + new Vector3(s * 0.056f, 0.020f, 0.030f), new Vector3(0.008f, 0.012f, 0.012f), 8, 6); } return k; }); } }
+
+        // ---------- 玉手箱 ----------
+        public static Mesh BoxBody { get { return Once("Box body", () => { var k = new MeshKit(); var gold = C(1.0f, 0.80f, 0.36f); k.color = C(0.30f, 0.07f, 0.12f); k.Slab(new Vector3(0, 0.10f, 0), new Vector3(0.22f, 0.10f, 0.16f)); k.color = gold; foreach (var y in new[] { 0.012f, 0.188f }) k.Slab(new Vector3(0, y, 0), new Vector3(0.226f, 0.012f, 0.166f)); for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) k.Slab(new Vector3(s * 0.214f, 0.10f, t * 0.154f), new Vector3(0.014f, 0.10f, 0.014f)); for (int t = -1; t <= 1; t += 2) for (int i = 0; i < 6; i++) { var q = Quaternion.Euler(0, 0, i * 60); k.color = i % 2 == 0 ? gold : C(1.0f, 0.92f, 0.66f); k.Slab(new Vector3(0, 0.10f, t * 0.164f) + q * new Vector3(0, 0.034f, 0), new Vector3(0.020f, 0.020f, 0.004f), q * Quaternion.Euler(0, 0, 45)); } return k; }, true); } }
+        /// <summary>箱の中の光（ふたがとじている間は、ふたの底にかくれる）</summary>
+        public static Mesh BoxLight { get { return Once("Box light", () => { var k = new MeshKit(); k.color = Color.white; k.Slab(new Vector3(0, 0.199f, 0), new Vector3(0.204f, 0.003f, 0.144f)); return k; }, true); } }
+        public static Mesh BoxLid { get { return Once("Box lid", () => { var k = new MeshKit(); k.color = C(0.34f, 0.08f, 0.14f); k.Slab(new Vector3(0, 0.035f, 0), new Vector3(0.235f, 0.035f, 0.175f)); k.color = C(1.0f, 0.80f, 0.36f); k.Slab(new Vector3(0, 0.006f, 0), new Vector3(0.241f, 0.010f, 0.181f)); k.color = C(1.0f, 0.30f, 0.34f); k.Slab(new Vector3(0, 0.074f, 0), new Vector3(0.240f, 0.006f, 0.016f)); k.Slab(new Vector3(0, 0.074f, 0), new Vector3(0.016f, 0.006f, 0.180f)); for (int s = -1; s <= 1; s += 2) k.Tube(new[] { new Vector3(0, 0.082f, 0), new Vector3(s * 0.075f, 0.128f, 0.030f), new Vector3(s * 0.105f, 0.092f, 0.010f), new Vector3(0, 0.084f, 0) }, v => 0.012f, 7); return k; }, true); } }
+    }
+}

@@ -143,6 +143,7 @@ for s in ['序章　あらすじ',
           '第6章　KAGOSHIMA CITY　過去編（紅い月がのぼるまえの鹿児島市）　第1話 玉龍学園（2026-12-25、12-26 に潜入と狙撃のステージへ作りかえ。別のページ school_light.html）／ 第2話 空（2026-12-27。別のページ sky_wind.html）／ 第3話 城山（2026-12-29。別のページ sunset_ride.html）／ 甲突川は、まだ無い',
           '寄り道　谷山の空（2026-12-24。第2章 第1話 谷山をクリアすると、谷山のマスから上へ枝道が開く。空に浮いた足場をつたって、港から星空まで、とことん上へ上る 3D のゲーム。別のページ sky_climb.html）',
           '寄り道　ふたつの月の広場（2026-12-24。第2章 第3話 喜入をクリアすると、喜入のマスから上へ枝道が開く。3D の紅と蒼を、好きなだけ動かせる夜の港の広場。喜入の夜に二人が見た夢。別のページ hiroba.html）',
+          '寄り道　竜宮の海へ（2026-12-30。第2章 第4話 指宿をクリアすると、指宿のマスから下へ枝道が開く。ウミガメに導かれて、紅と蒼が息を分けあって、朝の海の深い所までもぐる 3D のゲーム。海と人は Unity で作った。別のページ ryugu_sea.html）',
           '寄り道　桜島桟橋（2026-12-22。第5章 第3話 垂水をクリアすると、垂水のマスから上へ枝道が開く。桟橋の渡し守と、花札のこいこいで 3 局の勝負。別のページ hanafuda.html）']:
     para('・' + s, after=2)
 note('時間の流れ: 紅い月の夜（第1章。龍が倒れ、その夜に玉龍帝国が正式に成立）→ 1 日後 谷山（昼）・平川動物公園（夕方）→ 2 日後 喜入（夕方から夜）'
@@ -520,6 +521,66 @@ note('後半は、指宿の港に三ノ宮先生が現れて、四人を迎え�
 talk('ibusuki_end')
 note('会話が終わると、ステージクリア。第2章のマップへ戻る。これ以降の第2章のステージでは、2P がテンキーで「たまりんのドローン」を動かせる（それまでは故障中）。')
 
+
+# ---- 第2章 寄り道　竜宮の海へ ----（2026-12-30。別のページ ryugu_sea.html。rebell_src\ryugu ＋ Unity〔rebell_src\unity〕。STAGES[36]、第2章のマップの指宿から下へのびる枝道）
+#   依頼:「第2章の4ステージの寄り道コースをUNITY経由で作成したい。題材等を質問し、ステージに適したゲームステージを作成せよ」→「指宿で。作業は一任する」
+#   会話・ひとこと・願いの貝・場面の名前は、ryugu\talk.js から、そのまま取り出す。もれがあれば、assert で止まる
+RY = io.open(SRC + r'\ryugu\talk.js', encoding='utf-8').read(); RY_WHO = {'k': 'kurenai', 'a': 'aoi'}
+def ry_cut(name, end): i = RY.index('R.' + name + ' = '); return RY[i:RY.index(end, i)]
+RY_T = ry_cut('TALK', '\n  };'); RY_C = ry_cut('CHAT', '\n  };')
+RY_TALK = {m.group(1): [(w, [t for t in (x, y) if t]) for w, x, y in re.findall(r"\b([ka])\('\w+', '([^']*)'(?:, '([^']*)')?", m.group(2))] for m in re.finditer(r"\n    (\w+): \[\n(.*?)\n    \]", RY_T, re.S)}
+assert sum(map(len, RY_TALK.values())) == len(re.findall(r"\n      [ka]\(", RY_T)) >= 40, RY_TALK.keys()
+RY_CHAT = {m.group(1): re.findall(r"\['([ka])', '([^']*)'\]", m.group(2)) for m in re.finditer(r"\n    (\w+): (.*)", RY_C)}
+RY_ZONE = re.findall(r"\['([^']*)', '([^']*)'\]", ry_cut('ZONE', '];')); RY_WISH = [w.replace(r'\n', '') for w in re.findall(r"'([^']*)'", ry_cut('WISH', '];'))]
+assert len(RY_ZONE) == 5 and len(RY_WISH) == 24; RY_USED = set()
+def ry_talk(k):
+    RY_USED.add(k)
+    for who, texts in RY_TALK[k]: line(RY_WHO[who], texts)
+def ry_chat(k, when, sep=False):      # 泳いでいるあいだの、ひとこと。sep = そのとき泳いでいる人で、どちらか 1 つ
+    RY_USED.add(k)
+    for i, (who, t) in enumerate(RY_CHAT[k]): line(RY_WHO[who], [t], '（%s）' % (when if not sep else when + ('。紅のとき' if who == 'k' else '。蒼のとき')) if not i or sep else None)
+def ry_zone(i): return '画面に出る題:「%s」「%s」。' % RY_ZONE[i]
+doc.add_heading('寄り道　竜宮の海へ', level=2)
+para('SIDE TRIP  -  INTO THE SEA OF RYUGU', size=9, color=RGBColor(0x80, 0x80, 0x90))
+note('指宿で機械の亀をたおした、次の日の朝。三ノ宮先生がバイクを組み上げているあいだの、空いた時間。長崎鼻の沖で、紅と蒼がうかんでいると、字の書かれた貝が流れてくる。'
+     '岬の神社に納められていた願いごとの貝が、きのうの戦いの大波で、海へ流れてしまったのだった。二人は、網から助けたウミガメに導かれて、息を分けあいながら、朝の海の深い所までもぐっていく。')
+note('（ユーザーの指定は、第2章の寄り道を Unity で作ること・場所は指宿であること。題材・遊び・場面・会話は、任されて私が決めた。貝がらに願いを書いて納める習わし・竜宮の言い伝え・ウミガメの来る海は、長崎鼻の実際のことで、ゲームの中では「岬の神社」とだけ言う。'
+     '竜宮をだれが作ったか、カメが何者かは、言わない。24 の願いも、だれの願いかは書かない。）')
+note('入り方: 第2章のマップで、指宿をクリアすると、開聞岳への道と同時に、指宿のマスから下（南の海）へ枝道が開く。指宿のマスで ↓ を押すと寄り道のマス「竜宮の海」へ、← → ↑ で指宿へ戻る。'
+     '遊ばなくても先へ進める。別のページ（ryugu_sea.html）が画面いっぱいに開き、終わるとマップの寄り道のマスへ戻る。マップの説明:「岬の沖で、網にからまったウミガメに会う。」「朝の海の、ずっと深い所まで。」')
+note('遊び方: 息は、紅が約 40 秒、蒼が約 60 秒。一人が泳ぎ、もう一人はカメの背で息をととのえて、代わりばんこに進む。二人の息がそろった時に代わると「息ぴったり」。ひとかきは、のびて、輪がとじた時にもう一度かくと、速くて楽に進む。'
+     '紅は、岩へ突っこんで「くだく」。蒼は、からまった網を「ほどく」、貝の声を聞く。息が切れるとカメがむかえに来て、空気のある所へもどる（負けは無い）。評価は D〜S で、マップに残る。')
+doc.add_heading('朝。岬の沖で', level=3)
+ry_talk('start')
+note('二人は、海の中へもぐる。' + ry_zone(0) + '金色の光がさす、海草の草原。大きな網に、ウミガメがからまっている:')
+ry_talk('net')
+note('蒼が、網をほどく。カメは沖へ泳いで、ふり返る:')
+ry_talk('ride')
+doc.add_heading('溶岩の門', level=3)
+note(ry_zone(1) + '黒い溶岩のアーチとトンネル。カメの入れない、せまいわき道の奥に、網にからまった生き物がいる。')
+ry_chat('gate', '門が見えたとき'); ry_chat('stream', '潮の流れに乗ったとき'); ry_chat('cave', 'わき道の前'); ry_chat('cave_in', 'わき道の中'); ry_chat('head_k', '向かい潮。紅が泳いでいるとき'); ry_chat('head_a', '向かい潮。蒼が泳いでいるとき')
+ry_chat('saved', '息が切れて、カメに助けられたとき', True)
+doc.add_heading('沈んだ機亀', level=3)
+note(ry_zone(2) + '魚が、一匹もいない。きのうたおした機械の亀（アスピドケロン）が、海の底に横たわって、まだ潮を吸いつづけている:')
+ry_talk('wreck')
+note('弁を二つ開けると、胸の口が開く。中へは、一人しか入れない:'); ry_chat('door', '口が開いたとき'); ry_chat('inside', '中へ入って', True)
+note('赤く光る芯を止めると、中がくずれ、入口がふさがる。中に一人、外に一人。遊ぶ人は、外の一人に切りかわる。（どちらが中に残るかは、そのとき泳いでいた人で決まる。）紅が外にいるとき:'); ry_talk('split_k')
+note('蒼が外にいるとき:'); ry_talk('split_a')
+note('背中のひびから、暗い中へ下りる。いちばん下で、ひざをついた相手に、手をのばす。手がふれて、二人で立ち上がる。紅がむかえに行ったとき:'); ry_talk('hand_k')
+note('蒼がむかえに行ったとき:'); ry_talk('hand_a')
+doc.add_heading('大潮', level=3)
+note('その瞬間、止まっていた潮が、いっせいに流れだす。' + ry_zone(3) + '助けた生き物たちと、曲に合わせて、46 の輪をくぐる。赤い輪は紅、青い輪は蒼が、代わりながら。'); ry_chat('tide', '走りだしたとき'); ry_chat('fall', '深い所へ落ちるとき')
+doc.add_heading('竜宮', level=3)
+note(ry_zone(4) + '音が消える。暗い海の底に、門と、柱と、大きな広間。拾った願いの数だけ、灯が一つずつともる。'); ry_chat('deep', '灯が見えたとき'); ry_chat('hush', '広間で')
+note('カメが、小さな箱を運んでくる:'); ry_talk('box')
+note('「あける」か「そのまま、おいていく」かは、遊ぶ人が決める。正しい答えは無く、評価も変わらない。あけると、宮殿が、むかしの姿で光って、泡になって消える。おいていくと、灯が、門のむこうへ、一つずつ、返事のようについていく。わけは、どちらも語られない。')
+doc.add_heading('水面', level=3)
+note('光へ向かって上がる。朝の海の向こうに、開聞岳。カメが、遠くで一度だけ、ひれを上げる:'); ry_talk('end')
+note('字の無い貝を、紅が、朝の光にかざす。結果の画面のあと、第2章のマップへ戻る。')
+doc.add_heading('願いの貝（24 枚）', level=3)
+note('海にしずんだ貝を拾うと、書かれた願いが読める。拾った願いは「願いの貝」の窓に残る。一枚めは、はじめに流れてきた貝。')
+for w in RY_WISH: para('・' + w, after=0)
+assert RY_USED == set(RY_TALK) | set(RY_CHAT), (set(RY_TALK) | set(RY_CHAT)) ^ RY_USED
 
 doc.add_heading('第5話　開聞岳　薩摩富士を駆けのぼれ', level=2)
 para('STAGE 5  -  MT. KAIMON HILL CLIMB', size=9, color=RGBColor(0x80, 0x80, 0x90))

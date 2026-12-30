@@ -1,0 +1,6 @@
+cp 7
+state 5592405,0,0,0,0,0
+from 25
+every 0.4
+fps 30
+limit 34.6

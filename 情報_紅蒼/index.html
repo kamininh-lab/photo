@@ -180,14 +180,15 @@
   #touch.menu button[data-act="left"] { left: 0.8% !important; bottom: 44% !important; }
   #touch.menu button[data-act="right"] { left: auto !important; right: 0.8% !important; bottom: 44% !important; }
   #touch.menu button[data-act="up"] { left: 0.8% !important; bottom: 60% !important; }
+  #touch.menu button[data-act="down"] { left: 0.8% !important; bottom: 28% !important; }      /* 下へのびる枝道（指宿 → 竜宮の海）へ。90_main.js が mapdown を付けている間だけ出す（2026-12-30） */
   @media (min-aspect-ratio: 2/1) {
     #touch.menu button { width: 10vmin; height: 10vmin; }
-    #touch.menu button[data-act="left"], #touch.menu button[data-act="up"] { left: auto !important; right: 100.6% !important; }
+    #touch.menu button[data-act="left"], #touch.menu button[data-act="up"], #touch.menu button[data-act="down"] { left: auto !important; right: 100.6% !important; }
     #touch.menu button[data-act="right"] { right: auto !important; left: 100.6% !important; }
   }
   /* 会話・ポーズ（quiet）は Ⅱ だけ、結果・題・章のあいだの画面（none）では出さない、マップ（menu）は ◀ ▶ と、枝道の ▲ だけ（2026-12-22。ボタンが字の上に重なっていた。90_main.js が付ける） */
   #touch.quiet button:not([data-act="pause"]), #touch.none button { display: none !important; }
-  #touch.menu button:not([data-act="pause"]):not([data-act="left"]):not([data-act="right"]):not([data-act="up"]) { display: none !important; }
+  #touch.menu button:not([data-act="pause"]):not([data-act="left"]):not([data-act="right"]):not([data-act="up"]):not([data-act="down"]), #touch.menu:not(.mapdown) button[data-act="down"] { display: none !important; }
   /* 読みこみ中の画面（2026-12-27）: 23 MB が届くあいだ、題字と、のびる線を見せる（js/03_logo.js）。題字の場所と大きさは、つぎのパスワードの画面（js/01_gate.js）と同じにして、つながって見えるようにする */
   #boot { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 42%, #1c0f3a 0%, #0b0620 55%, #05040f 100%); }
   #boot b, .gate b { display: block; flex: none; width: min(78vw, 640px, calc((100vh - 206px) * 2.398)); width: min(78vw, 640px, calc((100dvh - 206px) * 2.398)); aspect-ratio: 638 / 266; }      /* 線・入力の所（186px）が、横に持ったスマホでも下に残る大きさ */
@@ -199,7 +200,7 @@
 </style>
 </head>
 <body>
-<div id="boot" data-load="0,0.001,0.001,0.018,0.018,0.104,0.121,0.132,0.145,0.185,0.221,0.281,0.299,0.321,0.341,0.471,0.471,0.489,0.516,0.527,0.528,0.618,0.627,0.637,0.646,0.662,0.669,0.674,0.682,0.689,0.699,0.708,0.741,0.76,0.77,0.799,0.802,0.818,0.82,0.823,0.835,0.839,0.839,0.84,0.84,0.841,0.841,0.841,0.842,0.842,0.843,0.843,0.843,0.844,0.848,0.854,0.856,0.857,0.858,0.859,0.861,0.862,0.863,0.865,0.865,0.865,0.866,0.866,0.867,0.867,0.872,0.874,0.874,0.876,0.878,0.878,0.879,0.886,0.887,0.888,0.889,0.889,0.891,0.893,0.893,0.901,0.905,0.908,0.91,0.913,0.916,0.918,0.921,0.925,0.932,0.933,0.937,0.939,0.947,0.948,0.953,0.955,0.955,0.956,0.957,0.958,0.962,0.966,0.967,0.969,0.972,0.975,0.977,0.979,0.98,0.982,0.986,0.988,0.99,0.992,0.996,0.996,0.996,0.997,0.997,0.998,0.998,0.998,0.999,1"><b></b><span><i></i></span></div>
+<div id="boot" data-load="0,0.001,0.001,0.018,0.018,0.104,0.121,0.132,0.145,0.185,0.221,0.28,0.299,0.321,0.34,0.47,0.471,0.489,0.515,0.527,0.528,0.618,0.627,0.636,0.646,0.661,0.669,0.674,0.681,0.688,0.699,0.707,0.74,0.76,0.77,0.799,0.801,0.817,0.819,0.822,0.834,0.838,0.839,0.84,0.84,0.84,0.84,0.841,0.841,0.842,0.842,0.843,0.843,0.843,0.848,0.853,0.855,0.856,0.858,0.858,0.86,0.862,0.862,0.864,0.864,0.865,0.865,0.866,0.866,0.867,0.872,0.873,0.874,0.876,0.877,0.878,0.878,0.886,0.887,0.887,0.888,0.888,0.891,0.892,0.893,0.901,0.904,0.907,0.909,0.912,0.916,0.917,0.921,0.925,0.931,0.932,0.936,0.939,0.947,0.947,0.952,0.954,0.955,0.956,0.957,0.957,0.961,0.965,0.967,0.969,0.971,0.974,0.976,0.978,0.98,0.982,0.985,0.987,0.989,0.992,0.995,0.995,0.996,0.996,0.997,0.997,0.998,0.998,0.998,0.999,1"><b></b><span><i></i></span></div>
 <div id="wrap">
   <canvas id="screen" width="1440" height="810" tabindex="0"></canvas>
   <div id="touch">
@@ -8926,7 +8927,7 @@ window.REBELL_TAMARIN = {
     } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
   };
   // シューティングのステージを受けもつもの（S.shooter: true = 横の R.Shooter（70_shooter.js。第3話 喜入）、'v' = 縦の R.VShooter（71_vshooter.js。第4話 指宿））。読めていなければ null
-  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : S.shooter === 'shibushi' ? R.Shibushi : S.shooter === 'tsukiura' ? R.Tsukiura : S.shooter === 'ue' ? R.Ue : S.shooter === 'hiroba' ? R.Hiroba : S.shooter === 'school' ? R.School : S.shooter === 'sora' ? R.Sora : S.shooter === 'shiro' ? R.Shiro : R.Shooter) || null; };      // 'shiro' = 第6章 第3話 城山「沈まない夕日」（日の止まった夕方の坂を、紅と蒼が 2 台のバイクで下って、帝国の伝令を追う 3D レース。別のページ sunset_ride.html。90_m_y_shiro.js。2026-12-29）      // 'sora' = 第6章 第2話 空「つながれた風」（昼の鹿児島市の空を、紅と蒼が 風だけで飛ぶ 3D。別のページ sky_wind.html。90_m_x_sora.js。2026-12-27）      // 'school' = 第6章 第1話 玉龍学園「奪われた光」（まだ紅い月がのぼるまえの学園を、紅と蒼が二人で攻略する 3D アクション。別のページ school_light.html。90_m_w_school.js。2026-12-25）      // 'hiroba' = 第2章の寄り道「ふたつの月の広場」（喜入の枝道。別のページ hiroba.html。90_m_v_hiroba.js）、'ue' = 第2章の寄り道「谷山の空」（谷山の枝道。別のページ sky_climb.html。90_m_ue.js）。2026-12-24      // 'tsukiura' = 第5章の外伝「月の裏側」（帝国の月面基地の横スクロールアクション。別のページ moon_base.html。90_m_tsukiura.js。2026-12-24）      // 'shibushi' = 第5章 第6話 志布志（宇宙船の 3D シューティング。別のページ moon_flight.html。90_m_shibushi.js。2026-12-23）      // 'hana' = 第5章の寄り道「桜島桟橋」（花札。90_m_hana.js。2026-12-22）      // 'uchinoura' = 第5章 第5話 内之浦（1 対 1 の対決。90_launch.js。2026-12-20）      // 'kanoya' = 第5章 第4話 鹿屋（4 人のコマンドバトル。90_kanoya.js。2026-12-18）      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
+  R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : S.shooter === 'shibushi' ? R.Shibushi : S.shooter === 'tsukiura' ? R.Tsukiura : S.shooter === 'ue' ? R.Ue : S.shooter === 'hiroba' ? R.Hiroba : S.shooter === 'school' ? R.School : S.shooter === 'sora' ? R.Sora : S.shooter === 'shiro' ? R.Shiro : S.shooter === 'ryugu' ? R.Ryugu : R.Shooter) || null; };      // 'ryugu' = 第2章の寄り道「竜宮の海へ」（指宿の枝道。紅と蒼が 息を分けあって、朝の海の深い所までもぐる 3D。Unity で作った。別のページ ryugu_sea.html。90_m_z_ryugu.js。2026-12-30）      // 'shiro' = 第6章 第3話 城山「沈まない夕日」（日の止まった夕方の坂を、紅と蒼が 2 台のバイクで下って、帝国の伝令を追う 3D レース。別のページ sunset_ride.html。90_m_y_shiro.js。2026-12-29）      // 'sora' = 第6章 第2話 空「つながれた風」（昼の鹿児島市の空を、紅と蒼が 風だけで飛ぶ 3D。別のページ sky_wind.html。90_m_x_sora.js。2026-12-27）      // 'school' = 第6章 第1話 玉龍学園「奪われた光」（まだ紅い月がのぼるまえの学園を、紅と蒼が二人で攻略する 3D アクション。別のページ school_light.html。90_m_w_school.js。2026-12-25）      // 'hiroba' = 第2章の寄り道「ふたつの月の広場」（喜入の枝道。別のページ hiroba.html。90_m_v_hiroba.js）、'ue' = 第2章の寄り道「谷山の空」（谷山の枝道。別のページ sky_climb.html。90_m_ue.js）。2026-12-24      // 'tsukiura' = 第5章の外伝「月の裏側」（帝国の月面基地の横スクロールアクション。別のページ moon_base.html。90_m_tsukiura.js。2026-12-24）      // 'shibushi' = 第5章 第6話 志布志（宇宙船の 3D シューティング。別のページ moon_flight.html。90_m_shibushi.js。2026-12-23）      // 'hana' = 第5章の寄り道「桜島桟橋」（花札。90_m_hana.js。2026-12-22）      // 'uchinoura' = 第5章 第5話 内之浦（1 対 1 の対決。90_launch.js。2026-12-20）      // 'kanoya' = 第5章 第4話 鹿屋（4 人のコマンドバトル。90_kanoya.js。2026-12-18）      // 'sata' = 第5章 第1話 佐多岬（星砂の小びんでさがす探索。87_sata.js。2026-12-16）      // 'twin' = 第4章の外伝「月が分かたれた夜」（二人同時操作のアクション。86_twin.js）      // 'uta' = 第4章 第5話 百合ヶ浜の、角崎卿との歌合（リズムアクション。85_uta.js）      // 'tdef' = 第4章 第4話 赤崎鍾乳洞の、島の水を守るタワーディフェンス（84_tdef.js）      // 'seal' = 第4章 第3話 与論城跡の、魔物の源泉を封じるマインスイーパー型のパズル（83_seal.js）      // 'gull' = 第4章 第1話 与論港の、カモメに乗って嵐の海を越える横スクロール（80_gull.js）      // 'surv' = 第3章 第5話 古仁屋の見下ろしサバイバル（78_survivor.js）、'rogue' = 第3章 第4話 住用のマングローブの見下ろしローグライト（77_roguelite.js）、'race' = 第5話 開聞岳のバイクレース（72_race.js）、'chase' = 第6話 池田湖への逃走（73_chase.js）、'top' = 第3章 第1話 名瀬の見下ろしステージ（74_topdown.js）、'tide' = 第3章 第2話 大浜海岸（75_tide.js）、'gun' = 第3章 第3話 金作原の照準で撃つステージ（76_gun.js）
   // 章の題を出して、ステージの曲を始める
   R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
   // ステージクリアの評価（S 〜 D）: タイム・最大コンボ・受けたダメージ・スタイルランクを、それぞれ 0 〜 3 点で数える（合計 12 点）
@@ -17191,7 +17192,8 @@ window.REBELL_TAMARIN = {
       //     青い月が昇るのは第3章の大浜海岸なので、ここでは「その夜に見た夢」にしてある（夢にしたのは私の解釈）
       SIDES: [
         { from: 0, path: [[236, 100], [246, 86], [270, 78], [304, 82], [340, 95]], stage: 31, info: { name: '谷山の空', dx: 0, dy: 74, desc: ['谷山の港に、木箱もクレーンも浮いている。', '空のむこうまで、のぼっていけそうだ。'] } },
-        { from: 2, path: [[232, 256], [236, 238], [250, 221], [272, 210], [312, 200]], stage: 32, info: { name: '月の広場', dx: 0, dy: 74, desc: ['喜入の夜、ふたりが見た夢。朝には、もう覚えていない。', '月がふたつある広場を、好きなだけ駆けまわれる。'] } }
+        { from: 2, path: [[232, 256], [236, 238], [250, 221], [272, 210], [312, 200]], stage: 32, info: { name: '月の広場', dx: 0, dy: 74, desc: ['喜入の夜、ふたりが見た夢。朝には、もう覚えていない。', '月がふたつある広場を、好きなだけ駆けまわれる。'] } },
+        { from: 3, down: true, path: [[409, 424], [424, 444], [428, 470], [414, 494], [392, 508]], stage: 36, info: { name: '竜宮の海', dx: 104, dy: 14, desc: ['岬の沖で、網にからまったウミガメに会う。', '朝の海の、ずっと深い所まで。'] } }
       ],
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
@@ -17472,7 +17474,9 @@ window.REBELL_TAMARIN = {
     return true;
   };
   // マップで、いま ↑ を押すと枝道へ入れるか（指の ▲ のボタンを出すかどうか。90_main.js）
-  R.mapSideUp = function () { var m = G.map; if (!m || m.to !== null || m.sideMove || m.side || m.wait > 0) return false; return !!sideFrom(CH[m.ch || 0], m.at); };
+  function sideHere() { var m = G.map; return !m || m.to !== null || m.sideMove || m.side || m.wait > 0 ? null : sideFrom(CH[m.ch || 0], m.at); }
+  R.mapSideUp = function () { var Q = sideHere(); return !!Q && !Q.down; };
+  R.mapSideDown = function () { var Q = sideHere(); return !!Q && !!Q.down; };      // 下へのびる枝道（指宿 → 竜宮の海。2026-12-30）は ↓ で入る
   // 外伝（S.gaiden）を始める。もうクリアしていれば false（そのまま第3章へ）
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
@@ -17554,15 +17558,15 @@ window.REBELL_TAMARIN = {
       else { m.fork = false; m.to = m.at + (m.go > m.at ? 1 : -1); return; }
     }
     if (m.side && Sn) {      // 枝道のマスにいる: ← → ↓ で、もとのマスへ戻る。決定で、寄り道のステージを始める
-      if (I.hit.left || I.hit.right || I.hit.down) { m.sideMove = -1; m.moveT = 0; }
-      else if (I.hit.up) R.snd('deny');
+      if (I.hit.left || I.hit.right || (Sn.down ? I.hit.up : I.hit.down)) { m.sideMove = -1; m.moveT = 0; }      // 下へのびる枝道では、もどるのは ↑
+      else if (Sn.down ? I.hit.down : I.hit.up) R.snd('deny');
       else if (ok && m.t > 24) {
         if (!sideOpen(C, Sn)) R.snd('deny');
         else { R.snd('start'); G.gaiFrom = null; R.startStage(Sn.stage, false, R.STAGES[Sn.stage].talk); }
       }
       return;
     }
-    if (Sf && I.hit.up) { sideGo(C, m, Sf); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
+    if (Sf && (Sf.down ? I.hit.down : I.hit.up)) { sideGo(C, m, Sf); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
     if (dir) {
       m.fork = false;
@@ -17700,7 +17704,7 @@ window.REBELL_TAMARIN = {
     if (!moving && m.side && Sn) KR.push([INFO[Sn.from].name + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]);      // 枝道のマス
     else if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
     else if (!moving && m.at === 0 && ci >= 2) KR.push([CH[ci - 1].no + 'のマップへ', '←', '◀', '←', GOLD]);
-    else if (!moving && Sf) KR.push(['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
+    else if (!moving && Sf) KR.push(Sf.down ? ['寄り道へ', '↓', '▼', '↓', SIDEC] : ['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
     var kw = 400, kl = R.input.touchOn ? 46 : 40, kp = R.input.touchOn ? 28 : 24, kx = C.hint[2] === 'right' ? bx + C.box[2] - kw : bx, ky = by + 130, kh = KR.length * kl + 20;
     panel(g, kx, ky, kw, kh, 14, 'rgba(14,8,40,.74)', 'rgba(201,184,255,.7)', 3);
     for (k = 0; k < KR.length; k++) { var kb = ky + 10 + kl * k + kl / 2 + kp * 0.36; T(g, KR[k][0], kx + 22, kb, kp, KR[k][4], 'left', U.font, '#120a30', 5); U.capRow(g, KR[k][R.input.touchOn ? 2 : R.input.usePad ? 3 : 1], kx + kw - 20, kb, kp - 2, '#7af3ff'); }
@@ -17733,7 +17737,7 @@ window.REBELL_TAMARIN = {
       var fk = Sf.forkAt || [C.newAt[0], C.newAt[1] + 68];      // ほかのマスを隠さない場所（章ごとに決める）
       panel(g, fk[0] - 350, fk[1] - 38, 700, 76, 16, 'rgba(14,8,40,.88)', SIDEC, 4);
       T(g, '→ ： ' + INFO[Sf.from + 1].name + 'へ', fk[0] - 170, fk[1] + 14, 38, '#ffffff', 'center', U.font, '#120a30', 6);
-      T(g, '↑ ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
+      T(g, (Sf.down ? '↓' : '↑') + ' ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
     }
     if (m.newT > 0 && m.wait <= 0 && m.newT > 60) T(g, '新しい道が開いた！', C.newAt[0], C.newAt[1], 54, (t >> 3) % 2 ? '#ffffff' : GOLD, 'center', U.font, '#120a30', 9);
     if (t < 24) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 24) + ')'; g.fillRect(0, 0, 1920, 1080); }      // 暗い画面から現れる
@@ -58868,12 +58872,173 @@ RB.Shooter = {
 
 </script>
 <script>
+// ==== 90_m_z_ryugu.js ====
+// 寄り道「竜宮の海へ」（第2章 第4話 指宿の枝道）: 紅と蒼が、息を分けあって、朝の海の深い所までもぐる 3D のステージ。STAGES[36]。
+//   R.Ryugu（50_game.js の R.shooterOf が S.shooter === 'ryugu' で選ぶ）。
+//   2026-12-29 の要望:「第2章の4ステージの寄り道コースをUNITY経由で作成したい。題材等を質問し、ステージに適したゲームステージを作成せよ」→「指宿で。作業は一任する」
+//     ユーザーが選んだこと: 指宿であること。題材（岬の竜宮の言い伝え・ウミガメ）・息と交代の遊び・六つの場面・大潮の輪と曲・箱をあけるか おいていくか・台詞は、一任されて私が決めた。
+//     岬の竜宮の言い伝えと、貝がらに願いを書く習わし・ウミガメが来る浜は、調べて確かめたこと（出典は art/ゲーム設計/寄り道_竜宮の海_設計_2026-12-29.md）。竜宮をだれが作ったか・箱の中身は、言わない。
+//   3D は Unity で作ってある（rebell_src/unity/ = プロジェクトの写し）。それを Web へ書き出し、会話・画面の字・曲（rebell_src/ryugu/）といっしょに、tools/make_ryugu.py が ryugu_sea.html の 1 つに組む。
+//   ここは入口だけ（90_m_ue.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第2章のマップの枝道のマスへ。
+//   続きの場所・ひろった願い・設定は、ryugu_sea.html がこの端末に覚える（localStorage の rebell_ryugu1 と rebell_ryugu_opt1。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r36）に入る。
+//     36 番からの評価があると、つづきコードは 32 文字の形（版 7）になる（64_save.js）。
+//   番号の決まり: STAGES[36] で固定（62_map.js の CH[1].SIDES・セーブの r36）。ファイルの名前は 90_m_y_shiro.js と 90_main.js のあいだ。
+(function () {
+  'use strict';
+  var R = window.REBELL, G = R.game, I = R.input;
+  var W = 480, H = 270, PI2 = Math.PI * 2, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+  var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-ryugu', PAGE = 'ryugu_sea.html', KEY = 'rebell_ryugu1', NW = 24, NF = 8, NR = 46;      // NW 貝・NF 生き物・NR 大潮の輪の数
+  var IDX = R.STAGES.length;      // このステージの番号（36）
+  var Z = null, box = null, fr = null, btn = null, res = null, rec = null;
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（ryugu/page.html の .emb）
+  var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
+  function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
+  function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
+  function setMuted(b) { try { var A = window.REBELL_AUDIO; if (A && A.setMuted && A.isMuted() !== b) A.setMuted(b); } catch (e) { } }
+  function tell(msg) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(msg, '*'); } catch (e) { } }
+  function calm() { if (!btn) return; btn.textContent = BTN; btn.style.width = bw + 'px'; btn.style.padding = '0'; btn.style.opacity = '.7'; }
+  function tick() {
+    if (!Z) return;
+    Z.t++; if (Z.arm > 0 && --Z.arm === 0) calm();
+    var mu = muted(); if (mu !== Z.mute) { Z.mute = mu; tell({ type: TYPE, event: 'mute', muted: mu }); }      // 本体のほうで M をおした: ページの音も合わせる
+  }
+  function open() {
+    close();
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0b2f4a;';
+    var f = fr = document.createElement('iframe'), tag = [];
+    if (I.touchOn) tag.push('touch');      // 指で遊んでいたら、はじめから指の操作で
+    if (muted()) tag.push('mute');
+    f.src = PAGE + (tag.length ? '#' + tag.join('-') : ''); f.allow = 'fullscreen *; gamepad *; autoplay *'; f.setAttribute('allowfullscreen', '');      // * が要る: 本体のファイルをじかに開くと（file://）、となりのページも「別の所」とみなされ、* が無いと、パッドを調べる命令が断られる
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b2f4a;';
+    box.appendChild(f);
+    var b = btn = document.createElement('button');      // ページが読めなかったときにも、もどれるように
+    var big = !!I.touchOn, bh = big ? 32 : 22;
+    bw = big ? 40 : 24;
+    b.type = 'button'; b.textContent = BTN; b.title = BTN_TITLE; b.setAttribute('aria-label', BTN_TITLE);
+    b.style.cssText = 'position:absolute;right:4px;bottom:4px;z-index:2;box-sizing:border-box;width:' + bw + 'px;height:' + bh + 'px;padding:0;font:' + (big ? 16 : 12) + 'px/' + (bh - 2) + 'px ' + FONT + ';text-align:center;white-space:nowrap;color:#eaf4ff;background:rgba(8,40,62,.8);border:1px solid #7fc4d2;border-radius:4px;cursor:pointer;opacity:.7;';
+    b.onclick = function () {      // 2 回おして戻る（1 回目は、字が変わるだけ。キーがまたページへ届くように、戻しておく）
+      if (!Z) return;
+      if (Z.arm > 0) { quit(); return; }
+      Z.arm = ARM; b.textContent = BTN2; b.style.width = 'auto'; b.style.padding = '0 8px'; b.style.opacity = '1';
+      try { b.blur(); f.focus(); } catch (e) { }
+    };
+    box.appendChild(b);
+    document.body.appendChild(box);
+    try { f.focus(); } catch (e) { }
+  }
+  function quit() {      // 途中でやめる・見おえたあとの「マップへもどる」: 指宿からの枝道のマスへ（開けなければタイトルへ）。続きの場所は、ページが覚えている
+    if (!Z) return;
+    close(); Z = null; look();
+    if (!(R.openMapSide && R.openMapSide(R.STAGES[IDX].ch - 1, IDX))) { G.state = 'title'; G.stateT = 0; }
+  }
+  function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }      // 数でないもの・負の数は 0
+  // 知らせの中身を整える（別のファイルなので、届いた値をそのまま信じない）。shells = 貝、friends = 助けた生き物、perfects = 息をそろえた交代、chain = つづけてくぐった輪、time = 秒
+  function tidy(d) { d = d || {}; return { rank: RANKS.indexOf(d.rank) >= 0 ? d.rank : 'D', shells: num(d.shells, NW), friends: num(d.friends, NF), perfects: num(d.perfects, 999), chain: num(d.chain, NR), time: num(d.time, 59999) }; }
+  function handle(d) {
+    if (!d || d.type !== TYPE || !Z || Z.done) return;
+    if (d.rec) note(d.rec);
+    if (d.event === 'result') { if (R.mapRecord) R.mapRecord(IDX, tidy(d.data).rank); if (R.Save && R.Save.now) R.Save.now(); }      // 評価が決まった: すぐ覚える（このあと、どの出方をしても残る）
+    else if (d.event === 'clear') { res = tidy(d.data); close(); Z.done = true; look(); G.state = 'clear'; G.stateT = 0; R.bgm('clear'); }
+    else if (d.event === 'quit') quit();
+    else if (d.event === 'title') { if (R.toTitle) R.toTitle(); else quit(); }      // 「タイトルに戻る」（90_main.js の toTitle が、ここを閉じてタイトルへ）
+    else if (d.event === 'mute') { setMuted(!!d.muted); Z.mute = muted(); }      // ページで M をおした: 本体の音も合わせる（送り返さない）
+  }
+  window.addEventListener('message', function (e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); });      // 自分で開いたページからの知らせだけ
+
+  // ---- ひろった願いの数を、マップの説明に出す ----
+  function bits(m) { var n = 0; for (m = m & 0xffffff; m; m >>>= 1) n += m & 1; return n; }
+  function note(q) { if (!q || typeof q !== 'object') return; var w = num(q.wishes, NW); rec = { wishes: rec ? Math.max(rec.wishes, w) : w, clear: !!q.clear || !!(rec && rec.clear), run: !!q.run }; }
+  function look() {      // ページがこの端末に残した記録を読む（読めない端末では、知らせで来た分だけ）
+    var d = null; try { d = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { }
+    if (d && typeof d === 'object' && d.rec && typeof d.rec === 'object') note({ wishes: bits(num(d.rec.wishes, 0xffffff)), clear: d.rec.clear, run: d.run && typeof d.run === 'object' });
+  }
+  function words(base) {
+    if (!rec || !(rec.wishes || rec.clear || rec.run)) return base;
+    return [rec.wishes >= NW ? '海にしずんだ願いを、24 ぜんぶ ひろった。' : 'ひろった願いは、24 のうち ' + rec.wishes + '。', rec.run ? 'とちゅうから、つづきを泳げる。' : rec.wishes >= NW ? '朝の海は、いつもと同じように光っている。' : rec.clear ? '海の中で、まだ光っている貝がある。' : '朝の海の、ずっと深い所まで。'];
+  }
+  try {      // 62_map.js の説明の札（枝道の info.desc）を、記録に合わせて書きかえる
+    var SD = R.MAP_DEBUG.CH[1].SIDES.filter(function (q) { return q.stage === IDX; })[0], base = SD && SD.info.desc;
+    if (base) Object.defineProperty(SD.info, 'desc', { configurable: true, enumerable: true, get: function () { return words(base); } });
+  } catch (e) { }
+  look();
+
+  function star(n) { var x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }
+  function clock(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  // ウミガメの影（右向き。k = はばたき −1〜1、s = 大きさ）
+  function turtle(F, x, y, s, k, a, c) {
+    F.save(); F.translate(x, y); F.rotate(-0.10 + 0.05 * k); F.scale(s, s); F.globalAlpha = a; F.fillStyle = c;
+    F.beginPath(); F.moveTo(9, 2); F.quadraticCurveTo(4, 10 + 13 * k, -12, 14 + 17 * k); F.quadraticCurveTo(-7, 7 + 9 * k, -2, 3); F.fill();      // 手前の前びれ
+    F.beginPath(); F.moveTo(-15, 2); F.quadraticCurveTo(-22, 5 - 3 * k, -28, 9 - 6 * k); F.quadraticCurveTo(-22, 1, -14, -1); F.fill();      // 後ろびれ
+    F.beginPath(); F.moveTo(18, -1); F.bezierCurveTo(13, -11, -10, -13, -20, 1); F.bezierCurveTo(-10, 7, 11, 7, 18, -1); F.fill();      // 甲ら
+    F.beginPath(); F.ellipse(23, -2.4, 6.4, 4.3, -0.16, 0, PI2); F.fill();
+    F.globalAlpha = a * 0.55; F.beginPath(); F.moveTo(11, -5); F.quadraticCurveTo(6, -16 - 9 * k, -8, -19 - 15 * k); F.quadraticCurveTo(-3, -10, 2, -7); F.fill();      // 奥の前びれ
+    F.restore();
+  }
+
+  R.Ryugu = {
+    on: function () { return !!Z && !!G.S && G.S.shooter === 'ryugu'; },
+    start: function () {
+      Z = { t: 0, done: false, arm: 0, mute: muted() }; res = null;
+      G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+      G.state = 'shoot'; G.stateT = 0; R.bgm(null);      // 曲は、ページが鳴らす
+      open();
+    },
+    stop: function () { close(); Z = null; look(); },
+    update: function () { G.t++; tick(); },
+    idle: function () { tick(); },
+    // クリア画面のうしろの絵: 朝の光がさしこむ海の中を、ウミガメの影がゆっくり渡っていく。底の灯は、ひろった貝の数だけともる。ページが開いているあいだは見えないので、描かない（3D のじゃまをしない）
+    draw: function (F, SCALE) {
+      var t = Z ? Z.t : 0, i, k, u, x, y, s, gr, a, n = res ? res.shells : 0;
+      F.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      if (box) { if (t < 4) { F.fillStyle = '#0b2f4a'; F.fillRect(0, 0, W, H); } F.setTransform(1, 0, 0, 1, 0, 0); return; }
+      gr = F.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#d9fbf0'); gr.addColorStop(0.14, '#8fe3e2'); gr.addColorStop(0.42, '#3fa9c9'); gr.addColorStop(0.74, '#1f6c9f'); gr.addColorStop(1, '#174a78'); F.fillStyle = gr; F.fillRect(0, 0, W, H);
+      F.save(); F.globalCompositeOperation = 'lighter';      // 水面のゆらめきと、さしこむ光
+      for (i = 0; i < 9; i++) { x = 26 + i * 54 + Math.sin(t * 0.007 + i * 2.1) * 16; a = 0.10 + 0.07 * Math.sin(t * 0.013 + i * 1.7); gr = F.createLinearGradient(0, 0, 0, 236); gr.addColorStop(0, 'rgba(236,255,244,' + (a * 2.2).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(160,240,240,0)'); F.fillStyle = gr; F.beginPath(); F.moveTo(x - 9, 0); F.lineTo(x + 11, 0); F.lineTo(x + 52 + star(i) * 30, 236); F.lineTo(x + 4, 236); F.fill(); }
+      F.strokeStyle = 'rgba(255,255,255,.5)'; F.lineWidth = 1.3; for (k = 0; k < 3; k++) { F.globalAlpha = 0.6 - k * 0.17; F.beginPath(); for (i = 0; i <= 48; i++) { x = i * 10; y = 7 + k * 8 + Math.sin(i * 0.62 + t * 0.021 + k * 2) * 2.4 + Math.sin(i * 0.23 - t * 0.013 + k) * 2.2; if (i) F.lineTo(x, y); else F.moveTo(x, y); } F.stroke(); }
+      F.restore();
+      for (k = 0; k < 3; k++) { F.fillStyle = ['rgba(38,118,160,.55)', 'rgba(24,88,134,.75)', '#123f68'][k]; F.beginPath(); F.moveTo(0, H); for (i = 0; i <= 32; i++) { u = i / 32; x = u * W; y = 214 + k * 17 - Math.pow(Math.abs(u - 0.5) * 2, 2.4) * (96 - k * 26) - Math.sin(u * 19 + k * 2.4) * (7 - k * 1.6) - star(i + k * 40) * 5; F.lineTo(x, y); } F.lineTo(W, H); F.fill(); }      // 溶岩の岩かげ（両がわが高い）
+      F.save(); F.globalCompositeOperation = 'lighter';      // 竜宮の灯。24 のうち、ひろった貝の数だけともる
+      for (i = 0; i < NW; i++) { u = (i + 0.5) / NW; x = 34 + u * 412; y = 246 - Math.sin(u * Math.PI) * 9 + (i % 2) * 7; a = i < n ? 0.85 + 0.15 * Math.sin(t * 0.05 + i * 1.9) : 0.10; s = i < n ? 9 : 5; gr = F.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, 'rgba(255,250,214,' + a.toFixed(3) + ')'); gr.addColorStop(0.28, 'rgba(255,206,120,' + (a * 0.72).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,160,70,0)'); F.fillStyle = gr; F.beginPath(); F.arc(x, y, s, 0, PI2); F.fill(); }
+      F.restore();
+      for (i = 0; i < 26; i++) { u = (star(i + 60) + t * 0.0006 * (0.6 + star(i + 90))) % 1; x = ((star(i + 30) + t * 0.0011) % 1) * 560 - 40; y = 66 + star(i + 120) * 70 + Math.sin(t * 0.03 + i) * 3; F.save(); F.translate(x, y); F.globalAlpha = 0.42; F.fillStyle = '#e9fff8'; F.beginPath(); F.ellipse(0, 0, 4.4, 1.35, 0, 0, PI2); F.fill(); F.beginPath(); F.moveTo(-3.6, 0); F.lineTo(-7, -2); F.lineTo(-7, 2); F.fill(); F.restore(); }      // 小さな魚の群れ
+      x = ((t * 0.32) % 640) - 80; turtle(F, x, 128 - x * 0.09 + Math.sin(t * 0.022) * 5, 1.9, Math.sin(t * 0.042), 0.92, '#0f4465'); x = ((t * 0.21 + 330) % 700) - 90; turtle(F, x, 92 - x * 0.05 + Math.sin(t * 0.018 + 2) * 4, 0.95, Math.sin(t * 0.05 + 1.3), 0.5, '#1c6a8d');
+      F.fillStyle = '#f2fffb'; for (i = 0; i < 34; i++) { u = (star(i + 200) + t * (0.0016 + 0.0016 * star(i + 240))) % 1; s = 0.6 + star(i + 280) * 1.7; F.globalAlpha = 0.62 * Math.sin(u * Math.PI); F.beginPath(); F.arc(star(i + 320) * W + Math.sin(u * 14 + i) * 5, H - u * H, s, 0, PI2); F.fill(); } F.globalAlpha = 1;      // のぼっていく泡
+      F.setTransform(1, 0, 0, 1, 0, 0);
+    },
+    drawHud: function () { },
+    // クリア画面の評価。行の名前は、ページの結果の窓（ryugu/hud.js の H.result）と同じ。評価（D〜S）は、ページ（Unity の Score.cs）が出したもの
+    grade: function () {
+      var r = res || { rank: 'D', shells: 0, friends: 0, perfects: 0, chain: 0, time: 0 }, dot = function (v, a, b, c) { return v >= a ? 3 : v >= b ? 2 : v >= c ? 1 : 0; };
+      var rows = [
+        ['ひろった貝', r.shells + ' / ' + NW, dot(r.shells, 22, 15, 8)],
+        ['助けた生き物', r.friends + ' / ' + NF, dot(r.friends, 7, 5, 2)],
+        ['息をそろえた交代', r.perfects + ' 回', dot(r.perfects, 10, 5, 2)],
+        ['つづけてくぐった輪', r.chain + ' / ' + NR, dot(r.chain, 26, 14, 6)],
+        ['泳いだ時間', clock(r.time), !r.time ? 0 : r.time <= 960 ? 3 : r.time <= 1380 ? 2 : r.time <= 1800 ? 1 : 0]
+      ];
+      return { rows: rows, total: rows.reduce(function (a, q) { return a + q[2]; }, 0), rank: r.rank };
+    },
+    record: function () { return rec; },      // 確認用
+    state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res, src: fr ? fr.src : null } : null; },
+    // 確認用: 終わりの知らせが来たことにする（o = { rank, shells, friends, perfects, chain, time }）
+    debugClear: function (o) { var d = { rank: 'A', shells: 19, friends: 6, perfects: 8, chain: 27, time: 640 }, k; for (k in (o || {})) d[k] = o[k]; handle({ type: TYPE, event: 'clear', data: d }); }
+  };
+
+  R.STAGES.push({
+    id: 'ryugu', ch: 2, side: true, shooter: 'ryugu', title: '寄り道　竜宮の海へ', sub: 'SIDE TRIP  -  INTO THE SEA OF RYUGU', bgm: 'moon', len: 480,
+    ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10]
+  });
+})();
+
+</script>
+<script>
 // ==== 90_main.js ====
 // 起動・メインループ・画面の合成
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false, touchQ = -1, scr = null;      // scr = 本物の画面（#screen）。ふだんは cv と同じ
+  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false, touchMapDown = false, touchQ = -1, scr = null;      // scr = 本物の画面（#screen）。ふだんは cv と同じ
   R.IMG = {};
 
   function loadImages() {
@@ -59003,6 +59168,7 @@ RB.Shooter = {
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
     var tkd = stg ? (sh.pad === 'fight' ? 17 : sh.pad === 'kanoya' ? 16 : sh.pad === 'ogawa' ? 15 : sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); tb.classList.toggle('ogawa', tkd === 15); tb.classList.toggle('kanoya', tkd === 16); tb.classList.toggle('fight', tkd === 17); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     var mup = st === 'map' && !!(R.mapSideUp && R.mapSideUp()); if (mup !== touchMapUp) { touchMapUp = mup; var tbm = document.getElementById('touch'); if (tbm) tbm.classList.toggle('mapup', mup); }      // マップで枝道（寄り道）へ入れるマスにいる間だけ、▲ のボタンを出す（template.html の #touch.mapup。2026-12-22）
+    var mdn = st === 'map' && !!(R.mapSideDown && R.mapSideDown()); if (mdn !== touchMapDown) { touchMapDown = mdn; var tbn = document.getElementById('touch'); if (tbn) tbn.classList.toggle('mapdown', mdn); }      // 下へのびる枝道（指宿 → 竜宮の海）のマスでは、▼ のボタン（2026-12-30）
     // 指のボタン: 会話とポーズでは Ⅱ だけ（字の上に重なるので。画面をさわれば進む）、結果や題の画面では出さない、マップでは ◀ ▶ と ▲ だけ（template.html の #touch.quiet・none・menu・std）
     var tq = st === 'map' ? 3 : st === 'talk' || st === 'maptalk' || pmPaused() ? 1 : st === 'shoot' ? 0 : st === 'play' ? 4 : 2;
     if (tq !== touchQ) { touchQ = tq; var tbq = document.getElementById('touch'); if (tbq) { tbq.classList.toggle('quiet', tq === 1); tbq.classList.toggle('none', tq === 2); tbq.classList.toggle('menu', tq === 3); tbq.classList.toggle('std', tq === 4); } if (tq && tq !== 4) I.releaseTouch(); }
