@@ -180,14 +180,15 @@
   #touch.menu button[data-act="left"] { left: 0.8% !important; bottom: 44% !important; }
   #touch.menu button[data-act="right"] { left: auto !important; right: 0.8% !important; bottom: 44% !important; }
   #touch.menu button[data-act="up"] { left: 0.8% !important; bottom: 60% !important; }
+  #touch.menu button[data-act="down"] { left: 0.8% !important; bottom: 28% !important; }      /* 下へのびる枝道（指宿 → 竜宮の海）へ。90_main.js が mapdown を付けている間だけ出す（2026-12-30） */
   @media (min-aspect-ratio: 2/1) {
     #touch.menu button { width: 10vmin; height: 10vmin; }
-    #touch.menu button[data-act="left"], #touch.menu button[data-act="up"] { left: auto !important; right: 100.6% !important; }
+    #touch.menu button[data-act="left"], #touch.menu button[data-act="up"], #touch.menu button[data-act="down"] { left: auto !important; right: 100.6% !important; }
     #touch.menu button[data-act="right"] { right: auto !important; left: 100.6% !important; }
   }
   /* 会話・ポーズ（quiet）は Ⅱ だけ、結果・題・章のあいだの画面（none）では出さない、マップ（menu）は ◀ ▶ と、枝道の ▲ だけ（2026-12-22。ボタンが字の上に重なっていた。90_main.js が付ける） */
   #touch.quiet button:not([data-act="pause"]), #touch.none button { display: none !important; }
-  #touch.menu button:not([data-act="pause"]):not([data-act="left"]):not([data-act="right"]):not([data-act="up"]) { display: none !important; }
+  #touch.menu button:not([data-act="pause"]):not([data-act="left"]):not([data-act="right"]):not([data-act="up"]):not([data-act="down"]), #touch.menu:not(.mapdown) button[data-act="down"] { display: none !important; }
   /* 読みこみ中の画面（2026-12-27）: 23 MB が届くあいだ、題字と、のびる線を見せる（js/03_logo.js）。題字の場所と大きさは、つぎのパスワードの画面（js/01_gate.js）と同じにして、つながって見えるようにする */
   #boot { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 42%, #1c0f3a 0%, #0b0620 55%, #05040f 100%); }
   #boot b, .gate b { display: block; flex: none; width: min(78vw, 640px, calc((100vh - 206px) * 2.398)); width: min(78vw, 640px, calc((100dvh - 206px) * 2.398)); aspect-ratio: 638 / 266; }      /* 線・入力の所（186px）が、横に持ったスマホでも下に残る大きさ */

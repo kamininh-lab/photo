@@ -64,7 +64,8 @@
       //     青い月が昇るのは第3章の大浜海岸なので、ここでは「その夜に見た夢」にしてある（夢にしたのは私の解釈）
       SIDES: [
         { from: 0, path: [[236, 100], [246, 86], [270, 78], [304, 82], [340, 95]], stage: 31, info: { name: '谷山の空', dx: 0, dy: 74, desc: ['谷山の港に、木箱もクレーンも浮いている。', '空のむこうまで、のぼっていけそうだ。'] } },
-        { from: 2, path: [[232, 256], [236, 238], [250, 221], [272, 210], [312, 200]], stage: 32, info: { name: '月の広場', dx: 0, dy: 74, desc: ['喜入の夜、ふたりが見た夢。朝には、もう覚えていない。', '月がふたつある広場を、好きなだけ駆けまわれる。'] } }
+        { from: 2, path: [[232, 256], [236, 238], [250, 221], [272, 210], [312, 200]], stage: 32, info: { name: '月の広場', dx: 0, dy: 74, desc: ['喜入の夜、ふたりが見た夢。朝には、もう覚えていない。', '月がふたつある広場を、好きなだけ駆けまわれる。'] } },
+        { from: 3, down: true, path: [[409, 424], [424, 444], [428, 470], [414, 494], [392, 508]], stage: 36, info: { name: '竜宮の海', dx: 104, dy: 14, desc: ['岬の沖で、網にからまったウミガメに会う。', '朝の海の、ずっと深い所まで。'] } }
       ],
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
@@ -345,7 +346,9 @@
     return true;
   };
   // マップで、いま ↑ を押すと枝道へ入れるか（指の ▲ のボタンを出すかどうか。90_main.js）
-  R.mapSideUp = function () { var m = G.map; if (!m || m.to !== null || m.sideMove || m.side || m.wait > 0) return false; return !!sideFrom(CH[m.ch || 0], m.at); };
+  function sideHere() { var m = G.map; return !m || m.to !== null || m.sideMove || m.side || m.wait > 0 ? null : sideFrom(CH[m.ch || 0], m.at); }
+  R.mapSideUp = function () { var Q = sideHere(); return !!Q && !Q.down; };
+  R.mapSideDown = function () { var Q = sideHere(); return !!Q && !!Q.down; };      // 下へのびる枝道（指宿 → 竜宮の海。2026-12-30）は ↓ で入る
   // 外伝（S.gaiden）を始める。もうクリアしていれば false（そのまま第3章へ）
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
@@ -427,15 +430,15 @@
       else { m.fork = false; m.to = m.at + (m.go > m.at ? 1 : -1); return; }
     }
     if (m.side && Sn) {      // 枝道のマスにいる: ← → ↓ で、もとのマスへ戻る。決定で、寄り道のステージを始める
-      if (I.hit.left || I.hit.right || I.hit.down) { m.sideMove = -1; m.moveT = 0; }
-      else if (I.hit.up) R.snd('deny');
+      if (I.hit.left || I.hit.right || (Sn.down ? I.hit.up : I.hit.down)) { m.sideMove = -1; m.moveT = 0; }      // 下へのびる枝道では、もどるのは ↑
+      else if (Sn.down ? I.hit.down : I.hit.up) R.snd('deny');
       else if (ok && m.t > 24) {
         if (!sideOpen(C, Sn)) R.snd('deny');
         else { R.snd('start'); G.gaiFrom = null; R.startStage(Sn.stage, false, R.STAGES[Sn.stage].talk); }
       }
       return;
     }
-    if (Sf && I.hit.up) { sideGo(C, m, Sf); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
+    if (Sf && (Sf.down ? I.hit.down : I.hit.up)) { sideGo(C, m, Sf); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
     if (dir) {
       m.fork = false;
@@ -573,7 +576,7 @@
     if (!moving && m.side && Sn) KR.push([INFO[Sn.from].name + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]);      // 枝道のマス
     else if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
     else if (!moving && m.at === 0 && ci >= 2) KR.push([CH[ci - 1].no + 'のマップへ', '←', '◀', '←', GOLD]);
-    else if (!moving && Sf) KR.push(['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
+    else if (!moving && Sf) KR.push(Sf.down ? ['寄り道へ', '↓', '▼', '↓', SIDEC] : ['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
     var kw = 400, kl = R.input.touchOn ? 46 : 40, kp = R.input.touchOn ? 28 : 24, kx = C.hint[2] === 'right' ? bx + C.box[2] - kw : bx, ky = by + 130, kh = KR.length * kl + 20;
     panel(g, kx, ky, kw, kh, 14, 'rgba(14,8,40,.74)', 'rgba(201,184,255,.7)', 3);
     for (k = 0; k < KR.length; k++) { var kb = ky + 10 + kl * k + kl / 2 + kp * 0.36; T(g, KR[k][0], kx + 22, kb, kp, KR[k][4], 'left', U.font, '#120a30', 5); U.capRow(g, KR[k][R.input.touchOn ? 2 : R.input.usePad ? 3 : 1], kx + kw - 20, kb, kp - 2, '#7af3ff'); }
@@ -606,7 +609,7 @@
       var fk = Sf.forkAt || [C.newAt[0], C.newAt[1] + 68];      // ほかのマスを隠さない場所（章ごとに決める）
       panel(g, fk[0] - 350, fk[1] - 38, 700, 76, 16, 'rgba(14,8,40,.88)', SIDEC, 4);
       T(g, '→ ： ' + INFO[Sf.from + 1].name + 'へ', fk[0] - 170, fk[1] + 14, 38, '#ffffff', 'center', U.font, '#120a30', 6);
-      T(g, '↑ ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
+      T(g, (Sf.down ? '↓' : '↑') + ' ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
     }
     if (m.newT > 0 && m.wait <= 0 && m.newT > 60) T(g, '新しい道が開いた！', C.newAt[0], C.newAt[1], 54, (t >> 3) % 2 ? '#ffffff' : GOLD, 'center', U.font, '#120a30', 9);
     if (t < 24) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 24) + ')'; g.fillRect(0, 0, 1920, 1080); }      // 暗い画面から現れる

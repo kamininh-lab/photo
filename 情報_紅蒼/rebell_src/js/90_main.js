@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input, clamp = R.clamp;
-  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false, touchQ = -1, scr = null;      // scr = 本物の画面（#screen）。ふだんは cv と同じ
+  var cv, F, bgC, fgC, bg, fg, glowC, glow, SCALE = 3, bloom = true, touchStg = false, touchMapUp = false, touchMapDown = false, touchQ = -1, scr = null;      // scr = 本物の画面（#screen）。ふだんは cv と同じ
   R.IMG = {};
 
   function loadImages() {
@@ -132,6 +132,7 @@
     var world = !stg && (st === 'play' || st === 'pause' || st === 'gameover' || st === 'clear' || st === 'talk');
     var tkd = stg ? (sh.pad === 'fight' ? 17 : sh.pad === 'kanoya' ? 16 : sh.pad === 'ogawa' ? 15 : sh.pad === 'sata' ? 14 : sh.pad === 'twin' ? 13 : sh.pad === 'uta' ? 12 : sh.pad === 'tdef' ? 11 : sh.pad === 'seal' ? 10 : sh.pad === 'gull' ? 9 : sh.pad === 'chase' ? 8 : sh.pad === 'race' ? 7 : sh.pad === 'surv' ? 6 : sh.pad === 'rogue' ? 5 : sh.pad === 'gun' ? 4 : sh.pad === 'moon' ? 3 : sh.pad ? 2 : 1) : 0; if (tkd !== touchStg) { touchStg = tkd; var tb = document.getElementById('touch'); if (tb) { tb.classList.toggle('stg', tkd === 1); tb.classList.toggle('top', tkd === 2); tb.classList.toggle('moon', tkd === 3); tb.classList.toggle('gun', tkd === 4); tb.classList.toggle('rogue', tkd === 5); tb.classList.toggle('surv', tkd === 6); tb.classList.toggle('race', tkd === 7); tb.classList.toggle('chase', tkd === 8); tb.classList.toggle('gull', tkd === 9); tb.classList.toggle('seal', tkd === 10); tb.classList.toggle('tdef', tkd === 11); tb.classList.toggle('uta', tkd === 12); tb.classList.toggle('twin', tkd === 13); tb.classList.toggle('sata', tkd === 14); tb.classList.toggle('ogawa', tkd === 15); tb.classList.toggle('kanoya', tkd === 16); tb.classList.toggle('fight', tkd === 17); } }      // タッチのボタンの出し分け（template.html の #touch.stg。見下ろしステージは sh.pad = 十字のボタンを出す #touch.top）
     var mup = st === 'map' && !!(R.mapSideUp && R.mapSideUp()); if (mup !== touchMapUp) { touchMapUp = mup; var tbm = document.getElementById('touch'); if (tbm) tbm.classList.toggle('mapup', mup); }      // マップで枝道（寄り道）へ入れるマスにいる間だけ、▲ のボタンを出す（template.html の #touch.mapup。2026-12-22）
+    var mdn = st === 'map' && !!(R.mapSideDown && R.mapSideDown()); if (mdn !== touchMapDown) { touchMapDown = mdn; var tbn = document.getElementById('touch'); if (tbn) tbn.classList.toggle('mapdown', mdn); }      // 下へのびる枝道（指宿 → 竜宮の海）のマスでは、▼ のボタン（2026-12-30）
     // 指のボタン: 会話とポーズでは Ⅱ だけ（字の上に重なるので。画面をさわれば進む）、結果や題の画面では出さない、マップでは ◀ ▶ と ▲ だけ（template.html の #touch.quiet・none・menu・std）
     var tq = st === 'map' ? 3 : st === 'talk' || st === 'maptalk' || pmPaused() ? 1 : st === 'shoot' ? 0 : st === 'play' ? 4 : 2;
     if (tq !== touchQ) { touchQ = tq; var tbq = document.getElementById('touch'); if (tbq) { tbq.classList.toggle('quiet', tq === 1); tbq.classList.toggle('none', tq === 2); tbq.classList.toggle('menu', tq === 3); tbq.classList.toggle('std', tq === 4); } if (tq && tq !== 4) I.releaseTouch(); }

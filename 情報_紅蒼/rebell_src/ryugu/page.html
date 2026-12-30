@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06222f">
+<title>REBELL ― 寄り道　竜宮の海へ</title>
+<link rel="icon" href="data:,">
+<style>
+/* 色のもと：朝の浅瀬の青緑から、底の藍まで。貝の内がわの色と、二人の色 */
+:root{--d0:#06222f;--d1:#0a3344;--d2:#0f4a5c;--foam:#f2fbf9;--sub:#a9d3d6;--shell:#ffe9d3;--shell2:#f3cdb0;--ink:#3a2326;--gold:#ffd27a;--k:#ff5a86;--a:#58b8ff;--jade:#7ff0d2;--c:var(--k);--plate:rgba(6,34,47,.72);--line:rgba(190,236,232,.28);
+--m:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho","Noto Serif JP",serif;--g:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;--n:"Bahnschrift","DIN Alternate","DIN Condensed","Roboto Condensed","Arial Narrow",var(--g);--h:"Klee One","Klee","UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","YuKyokasho","Hiragino Maru Gothic ProN","BIZ UDPMincho",var(--m);
+--sv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 132' preserveAspectRatio='none'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.32' cy='.16' r='.95'%3E%3Cstop offset='0' stop-color='%23fffdf8'/%3E%3Cstop offset='.5' stop-color='%23ffeedb'/%3E%3Cstop offset='.82' stop-color='%23f6cfb2'/%3E%3Cstop offset='1' stop-color='%23e5a98a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M3.7 74.6Q-7.9 62.4 6.1 51.4Q2.2 37.4 21.6 30.5Q26.1 16.5 48.1 14.6Q60.3 2.7 81.9 6.1Q100 -2.1 118.1 6.1Q139.7 2.7 151.9 14.6Q173.9 16.5 178.4 30.5Q197.8 37.4 193.9 51.4Q207.9 62.4 196.3 74.6Q190 106 131 117L136 127Q100 131 64 127L69 117Q10 106 3.7 74.6Z' fill='url(%23g)' stroke='%23d99f7f' stroke-width='1.3'/%3E%3Cpath d='M84.6 120Q30.9 82 7.5 51.7M89 120Q44.4 82 22.8 31M93.4 120Q64 82 48.9 15.4M97.8 120Q87.5 82 82.1 7M102.2 120Q112.5 82 117.9 7M106.6 120Q136 82 151.1 15.4M111 120Q155.6 82 177.2 31M115.4 120Q169.1 82 192.5 51.7' fill='none' stroke='%23cf8f6e' stroke-opacity='.3' stroke-width='1.5'/%3E%3C/svg%3E");--sn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 132' preserveAspectRatio='none'%3E%3Cpath d='M3.7 74.6Q-7.9 62.4 6.1 51.4Q2.2 37.4 21.6 30.5Q26.1 16.5 48.1 14.6Q60.3 2.7 81.9 6.1Q100 -2.1 118.1 6.1Q139.7 2.7 151.9 14.6Q173.9 16.5 178.4 30.5Q197.8 37.4 193.9 51.4Q207.9 62.4 196.3 74.6Q190 106 131 117L136 127Q100 131 64 127L69 117Q10 106 3.7 74.6Z' fill='%23f2fbf9' fill-opacity='.06' stroke='%23beece8' stroke-opacity='.3' stroke-width='1.6'/%3E%3Cpath d='M84.6 120Q30.9 82 7.5 51.7M89 120Q44.4 82 22.8 31M93.4 120Q64 82 48.9 15.4M97.8 120Q87.5 82 82.1 7M102.2 120Q112.5 82 117.9 7M106.6 120Q136 82 151.1 15.4M111 120Q155.6 82 177.2 31M115.4 120Q169.1 82 192.5 51.7' fill='none' stroke='%23beece8' stroke-opacity='.12' stroke-width='1.4'/%3E%3C/svg%3E");
+--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--e:0px;--sh:0 1px 2px rgba(6,34,47,.9),0 0 12px rgba(6,34,47,.6)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--d0);color:var(--foam);font-family:var(--g);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body.la{--c:var(--a)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none;margin:0}
+:focus{outline:0}
+:focus-visible,.psel{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s;touch-action:none}
+.ready #view{opacity:1}
+.hud{position:absolute;z-index:2;transition:opacity .35s,visibility .35s}
+body:not(.play) .hud,.open .hud,.cut .hud{opacity:0;visibility:hidden;pointer-events:none}
+
+/* 場面のうつりかわり：白い泡・まぶしい光 */
+#fade{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;background:#fff}
+#froth{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;visibility:hidden}#froth.on{visibility:visible}
+#froth .w{position:absolute;left:0;right:0;top:-12%;height:124%;transform:translateY(125%);will-change:transform}
+#froth .f{position:absolute;inset:0;overflow:hidden;background:#c9efec}
+#froth .f i{position:absolute;left:0;right:0;top:0;height:calc(100% + 75vw);background:0 0/100% auto repeat-y;animation:froth .85s linear infinite paused}#froth.on .f i{animation-play-state:running}
+@keyframes froth{to{transform:translateY(-75vw)}}
+#froth canvas{position:absolute;left:0;width:100%;height:auto}#froth .a{bottom:calc(100% - 9.375vw)}#froth .b{top:calc(100% - 9.375vw)}
+#deep{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 42%,rgba(3,16,26,.86) 100%)}
+
+/* 左上：ふたりの顔と、息の輪。輪がへって、消えると、息が切れる */
+#team{left:calc(16px + var(--l));top:calc(12px + var(--t));width:158px;height:118px;padding:0;text-align:left}
+.face{position:absolute;left:0;top:0;width:86px;height:86px;transform-origin:0 0;transition:transform .34s cubic-bezier(.3,1.35,.5,1)}
+.face canvas{position:absolute;left:9px;top:9px;width:68px;height:68px;border-radius:50%;background:linear-gradient(180deg,var(--f1),var(--d1));box-shadow:0 3px 12px rgba(3,16,26,.55)}
+.face svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.face circle{fill:none;stroke-width:7;stroke-linecap:round}
+.face .bg{stroke:rgba(6,34,47,.62);stroke-width:9}
+.face .lv{stroke:var(--fc);stroke-dasharray:245 400;filter:drop-shadow(0 0 5px var(--fc))}
+.face.k{--fc:var(--k);--f1:#ffd3c4}.face.a{--fc:var(--a);--f1:#cfeaff}
+.la .face.k,body:not(.la) .face.a{transform:translate(78px,50px) scale(.62)}
+.la .face.a,body:not(.la) .face.k{z-index:1}
+.face.low .lv{animation:low .55s infinite alternate}
+@keyframes low{to{stroke:#fff;filter:drop-shadow(0 0 11px #ff6a5a)}}
+.free .face .lv,.free .face .bg{opacity:0}
+/* 息がそろったとき */
+.match .face .lv{stroke:var(--gold);filter:drop-shadow(0 0 9px var(--gold))}
+#same{left:calc(150px + var(--l));top:calc(24px + var(--t));padding:7px 15px 7px 13px;border-radius:20px;background:var(--gold);color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap;opacity:0;transform:translateX(-10px) scale(.9);transition:opacity .15s,transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.play.match #same{opacity:1;transform:none}
+#same kbd{background:var(--ink);color:var(--gold);margin-left:8px}
+/* ひとこと */
+#bit{left:calc(20px + var(--l));top:calc(142px + var(--t));max-width:min(330px,56vw);padding:9px 15px 9px 13px;border-radius:4px 16px 16px 16px;background:rgba(245,253,251,.96);color:var(--d0);font-size:15px;font-weight:700;line-height:1.45;border-left:6px solid var(--bc,var(--k));box-shadow:0 4px 16px rgba(3,16,26,.35);opacity:0;transform:translateY(-6px);transition:opacity .16s,transform .16s;pointer-events:none;text-wrap:balance;word-break:auto-phrase}
+.play #bit.on{opacity:1;transform:none}
+
+/* 左はし：深さのものさし。「谷山の空」の高さのものさしと、対になる */
+#rule{left:calc(22px + var(--l));top:calc(206px + var(--t));bottom:calc(40px + var(--b));width:12px;pointer-events:none}
+#rule .bar{position:absolute;inset:0;border-radius:6px;box-shadow:0 0 0 2px rgba(242,251,249,.9),0 3px 14px rgba(3,16,26,.55);background:linear-gradient(180deg,#9df0da 0,#38b9b4 17%,#167a96 42%,#174a86 62%,#1b2f6b 82%,#3a2a6e 100%)}
+#rule .tick{position:absolute;left:18px;transform:translateY(-50%);font:700 12px/1 var(--n);text-shadow:var(--sh);white-space:nowrap;opacity:.9}
+#rule .tick::before{content:"";position:absolute;left:-18px;top:50%;width:12px;height:2px;margin-top:-1px;background:rgba(242,251,249,.9)}
+#now{position:absolute;left:-7px;top:0;width:26px;height:4px;margin-top:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--c),0 0 10px var(--c)}
+#now b{position:absolute;left:34px;top:50%;transform:translateY(-50%);white-space:nowrap;font:700 26px/1 var(--n);font-variant-numeric:tabular-nums;text-shadow:var(--sh);background:var(--plate);padding:5px 10px 5px 9px;border-radius:4px}
+#now i{font:700 14px/1 var(--n);margin-left:2px}
+
+/* 右上 */
+#tools{right:calc(14px + var(--r));top:calc(14px + var(--t));display:flex;gap:8px;align-items:center}
+.chip{height:38px;min-width:44px;padding:0 13px 0 10px;border-radius:19px;background:var(--plate);font:700 16px/1 var(--n);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip svg{width:22px;height:22px;flex:none}
+button.chip{font-family:var(--g);font-size:14px;background:var(--foam);color:var(--d0);padding:0 16px}
+button.chip:hover{background:#cdeeea}
+.chip.pop{animation:chip .6s}
+@keyframes chip{30%{transform:scale(1.2);background:#a5703f}}
+
+/* ひろった貝の、字 */
+#wish{right:calc(18px + var(--r));top:calc(66px + var(--t));width:252px;padding:30px 26px 44px;background:var(--sv) 0 0/100% 100% no-repeat;filter:drop-shadow(0 9px 14px rgba(3,16,26,.5));color:var(--ink);min-height:168px;display:grid;place-items:center;pointer-events:none;opacity:0;transform:translateY(-10px) rotate(4deg);transition:opacity .3s,transform .5s cubic-bezier(.3,1.4,.5,1)}
+#wish p{font:400 18px/1.65 var(--h);white-space:pre-line;text-align:center}
+.play #wish.on{opacity:1;transform:rotate(-3deg)}
+
+/* 新しい場面：右がわに、たて書きの題 */
+#words{position:fixed;inset:0;overflow:hidden;pointer-events:none;visibility:hidden}.play #words{visibility:visible}#words p{position:absolute;left:0;top:0;font:400 clamp(13px,2.5vh,21px)/1.45 var(--h);letter-spacing:.04em;white-space:pre;text-align:center;color:#fff1d8;opacity:0;will-change:transform,opacity;text-shadow:0 0 1px rgba(20,14,30,.9),0 1px 3px rgba(5,14,34,.95),0 0 14px rgba(255,176,92,.75)}
+#zone{right:calc(7vw + var(--r));top:15vh;writing-mode:vertical-rl;pointer-events:none;opacity:0;text-shadow:0 2px 3px rgba(3,16,26,.75),0 0 24px rgba(3,16,26,.6)}
+#zone b{font:600 clamp(38px,9vh,74px)/1.15 var(--m);letter-spacing:.16em;display:block}
+#zone span{font:600 clamp(14px,2.5vh,19px)/1.5 var(--m);letter-spacing:.2em;margin-top:3.4em;display:block}
+.play #zone.on{animation:zone 5.4s both}
+@keyframes zone{0%{opacity:0;transform:translateY(-22px);filter:blur(7px)}16%{opacity:1;transform:none;filter:none}78%{opacity:1;filter:none}100%{opacity:0;transform:translateY(14px);filter:blur(5px)}}
+
+/* 泳ぐ人のまわり：ひとかきの輪（とじた所が、つぎの合図） */
+#ring{left:0;top:0;width:0;height:0;pointer-events:none}
+#ring svg{position:absolute;left:-90px;top:-90px;width:180px;height:180px;overflow:visible}
+#ring circle{fill:none}
+#ring .aim{stroke:rgba(255,255,255,.55);stroke-width:2}
+#ring .run{stroke:var(--c);stroke-width:4;filter:drop-shadow(0 0 4px var(--c))}
+#ring.now .aim{stroke:#fff;stroke-width:5;filter:drop-shadow(0 0 7px #fff)}
+#ring .flow{fill:#fff;font:700 17px var(--n);text-anchor:middle;paint-order:stroke;stroke:rgba(6,34,47,.8);stroke-width:4px}
+#ring .hit{stroke:var(--gold);stroke-width:4;opacity:0}
+#ring.good .hit{animation:hit .5s}
+@keyframes hit{0%{opacity:1;r:26px;stroke-width:8}100%{opacity:0;r:62px;stroke-width:1}}
+
+/* その場でできること（網・岩・弁・芯） */
+#do{left:0;top:0;pointer-events:none;opacity:0}
+.play #do.on{opacity:1}
+#do div{position:absolute;left:46px;top:-24px;display:flex;align-items:center;gap:10px;padding:7px 16px 7px 8px;border-radius:26px;background:var(--plate);white-space:nowrap;font-size:15px;font-weight:700}
+#do svg{width:38px;height:38px;transform:rotate(-90deg)}
+#do circle{fill:none;stroke-width:5;stroke:rgba(242,251,249,.25)}
+#do .pt{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:0 200}
+[data-kind=touch] #do div{left:0;transform:translateX(-50%);padding:5px 14px 5px 6px;font-size:14px}[data-kind=touch] #do svg{width:30px;height:30px}
+.p-act.can{animation:can .7s infinite alternate}
+@keyframes can{to{background:var(--c);box-shadow:0 0 22px var(--c)}}
+
+/* 行き先・カメの方向（画面の外のとき） */
+.way{left:0;top:0;width:0;height:0;pointer-events:none;opacity:0}
+.play .way.on{opacity:1}
+.way i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid var(--wc);background:rgba(6,34,47,.62);box-shadow:0 0 14px rgba(3,16,26,.5)}
+.way i::after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px 0 0 -4px;border:6px solid transparent;border-left:10px solid var(--wc);border-right:0;transform:rotate(var(--w,0rad)) translateX(20px);transform-origin:4px 6px}
+.way svg{position:absolute;left:-11px;top:-11px;width:22px;height:22px}
+.way b{position:absolute;left:0;top:24px;transform:translateX(-50%);font:700 13px/1 var(--n);text-shadow:var(--sh);white-space:nowrap}
+.way.in i::after{display:none}
+#goal{--wc:var(--gold)}#guide{--wc:var(--jade)}
+
+/* 大潮：つづけて、くぐった数 */
+#chain{left:50%;top:calc(16px + var(--t));transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;text-shadow:0 2px 2px rgba(3,16,26,.7),0 0 22px rgba(3,16,26,.6);white-space:nowrap}
+.play #chain.on{opacity:1}
+#chain b{font:700 62px/1 var(--n);display:inline-block;font-variant-numeric:tabular-nums}#chain span{font-size:16px;font-weight:700;margin-left:6px}
+#chain.pop b{animation:pop .3s}
+@keyframes pop{35%{transform:scale(1.28);color:var(--gold)}}
+
+/* 下：操作の案内・お知らせ */
+#hint{left:50%;bottom:calc(18px + var(--b));transform:translateX(-50%);width:max-content;max-width:calc(100% - 90px);padding:10px 22px;border-radius:24px;background:var(--plate);font-size:15px;line-height:1.7;opacity:0;pointer-events:none;text-align:center;text-wrap:balance;word-break:auto-phrase}
+.play #hint.on{opacity:1}
+kbd{font:700 13px/1 var(--g);display:inline-block;padding:4px 8px;margin:0 4px;border-radius:5px;background:var(--foam);color:var(--d0);white-space:nowrap}
+#say{left:50%;top:calc(78px + var(--t));transform:translate(-50%,-8px);padding:9px 20px;border-radius:22px;background:rgba(6,34,47,.9);font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;width:max-content;max-width:calc(100% - 28px);text-align:center}
+.play #say.on{opacity:1;transform:translate(-50%,0)}
+#fps{position:absolute;left:50%;bottom:4px;font:12px monospace;z-index:9;text-shadow:var(--sh)}
+
+/* 指：スティックとボタン */
+#stick{position:absolute;left:0;top:0;width:128px;height:128px;border-radius:50%;border:2px solid rgba(242,251,249,.6);background:rgba(6,34,47,.26);opacity:0;pointer-events:none;z-index:2}
+#stick.on{opacity:1}
+#knob{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:var(--foam);box-shadow:0 0 0 4px var(--c);opacity:.92}
+.pads{right:var(--r);bottom:calc(var(--b) + var(--e));width:290px;height:250px;display:none;pointer-events:none}
+[data-kind=touch] .pads{display:block}
+.pads button{position:absolute;border-radius:50%;background:rgba(6,34,47,.55);border:2px solid rgba(242,251,249,.75);font-size:14px;font-weight:700;pointer-events:auto;display:grid;place-items:center;padding:0;text-shadow:0 1px 3px rgba(6,34,47,.8)}
+.pads button.dn{background:var(--foam);color:var(--d0);text-shadow:none}
+.p-stroke{right:18px;bottom:18px;width:100px;height:100px;font-size:20px!important;border-color:var(--foam)!important;background:rgba(6,34,47,.66)}
+.p-act{right:130px;bottom:20px;width:76px;height:76px;border-color:var(--c)!important}
+.p-swap{right:118px;bottom:110px;width:66px;height:66px}
+.p-up{right:56px;bottom:180px;width:54px;height:54px}.p-down{right:0;bottom:134px;width:54px;height:54px}
+.pads .off{opacity:.35}
+
+/* はじめの画面 */
+#start{position:absolute;inset:0;z-index:5;transition:opacity .6s,visibility .6s;background:linear-gradient(90deg,rgba(6,34,47,.52),rgba(6,34,47,.08) 40%,rgba(6,34,47,0) 62%)}
+body:not(.title) #start{opacity:0;visibility:hidden;pointer-events:none}
+#start hgroup{position:absolute;right:calc(8vw + var(--r));top:calc(8vh + var(--t));writing-mode:vertical-rl;text-shadow:0 3px 5px rgba(6,34,47,.5),0 0 36px rgba(6,34,47,.42)}
+#start h1{font:600 min(12.6vh,108px)/1.1 var(--m);letter-spacing:.09em;margin:0}
+#start hgroup p{font:600 min(3.3vh,26px)/1.7 var(--m);letter-spacing:.24em;margin:3.6em .3em 0 0}
+#start .no{position:absolute;left:calc(5vw + var(--l));top:calc(6vh + var(--t));font-size:15px;font-weight:700;letter-spacing:.06em;text-shadow:var(--sh)}
+.list{position:absolute;left:calc(5vw + var(--l));bottom:calc(8vh + var(--b));width:min(400px,84vw);display:grid;gap:9px}
+.list button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;white-space:nowrap;min-height:54px;padding:8px 20px 8px 24px;text-align:left;font-size:18px;font-weight:700;background:rgba(6,34,47,.84);border-radius:27px 6px 27px 27px;transition:transform .15s,background-color .15s}
+.list button small{font:700 14px/1.35 var(--g);color:var(--sub);text-align:right;white-space:pre-line}
+.list button small b{font:700 21px/1 var(--n);color:#fff}
+.list button:hover,.list button:focus-visible,.list button.psel{transform:translateX(8px)}
+.list .go{background:var(--foam);color:var(--d0)}.list .go small{color:#3b6a74}.list .go small b{color:var(--d0)}
+.list .sm{min-height:42px;font-size:15px;border-radius:21px 6px 21px 21px}
+.load{position:absolute;left:calc(5vw + var(--l));bottom:calc(10vh + var(--b));width:min(340px,80vw)}
+#loadp{font-size:15px;font-weight:700;text-shadow:var(--sh)}
+.rail{height:8px;margin-top:10px;background:rgba(242,251,249,.2);border-radius:4px;overflow:hidden}
+#bar{height:100%;background:linear-gradient(90deg,#9df0da,#38b9b4 34%,#2b7fb4 68%,#7f6ad0);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+.ready .load,body:not(.ready) .list,.bad .rail{display:none}
+.bad .load{width:min(520px,86vw)}.bad #loadp{background:#a33a34;padding:16px 20px;border-radius:6px;line-height:1.7;text-shadow:none}
+.bad .list{display:grid!important;bottom:auto;top:calc(16vh + var(--t))}.bad .list button:not(#s-map){display:none}
+
+/* 会話 */
+#box{position:absolute;left:50%;bottom:calc(20px + var(--b) + var(--e));transform:translateX(-50%);width:min(860px,calc(100% - 28px));min-height:138px;z-index:6;display:none;padding:20px 60px 22px 210px;background:rgba(6,34,47,.93);border-radius:14px 14px 40px 14px;border-bottom:7px solid var(--bc,var(--k));cursor:pointer;box-shadow:0 10px 36px rgba(3,16,26,.45)}
+.talk #box{display:block}
+#box img{position:absolute;left:14px;bottom:14px;width:180px;height:150px;object-fit:cover;border:3px solid var(--foam);border-radius:12px 12px 30px 12px;background:var(--d2)}
+#box .nm{font:700 17px/1 var(--g);color:var(--bc);filter:brightness(1.15);margin-bottom:10px}
+#box .tx{font-size:20px;line-height:1.72;min-height:3.44em}
+#box .tx span{display:block;text-wrap:balance;word-break:auto-phrase}
+#box .nx{position:absolute;right:26px;bottom:20px;width:0;height:0;border:9px solid transparent;border-top:12px solid var(--foam);border-bottom:0;animation:nx 1s infinite}
+@keyframes nx{50%{transform:translateY(5px)}}
+#box.typing .nx{visibility:hidden}
+#box.cap{padding:26px 60px 28px;text-align:center;--bc:var(--jade)}#box.cap img,#box.cap .nm{display:none}#box.cap .tx{font-family:var(--m);min-height:0}
+#skip{position:absolute;right:calc(16px + var(--r));top:calc(16px + var(--t));z-index:6;display:none;height:40px;padding:0 20px;border-radius:20px;background:var(--foam);color:var(--d0);font-size:14px;font-weight:700}
+.talk #skip{display:block}
+
+/* 箱を、どうするか */
+#ask{position:absolute;inset:0;z-index:6;display:none;align-items:end;justify-content:center;gap:max(26vh,150px);padding-bottom:calc(9vh + var(--b))}
+#ask.on{display:flex}
+#ask button{width:326px;min-height:66px;padding:0 30px;font:600 22px/1.3 var(--m);letter-spacing:.1em;background:rgba(6,34,47,.82);border:1px solid rgba(255,233,211,.65);color:var(--shell);border-radius:33px;transition:background-color .2s,color .2s}
+#ask button:hover,#ask button:focus-visible,#ask .psel{background:var(--shell);color:var(--ink)}
+
+/* 窓 */
+.wall{position:absolute;inset:0;z-index:7;display:none;overflow:auto;background:rgba(3,20,30,.6);padding:calc(18px + var(--t)) calc(16px + var(--r)) calc(18px + var(--b)) calc(16px + var(--l));touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.wall.on{display:grid}
+.panel{margin:auto;width:min(940px,100%);background:linear-gradient(180deg,#0d4252,#092c3c);border-radius:16px 16px 48px 16px;padding:24px 30px 32px;box-shadow:0 20px 70px rgba(3,16,26,.6)}
+.panel h2{font:600 26px/1.3 var(--m);letter-spacing:.1em}
+.panel header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:9px}
+.row button{min-height:44px;padding:0 20px;border-radius:22px;font-size:15px;font-weight:700;background:rgba(242,251,249,.14)}
+.row button:hover{background:rgba(242,251,249,.26)}
+.row .pri{background:var(--foam);color:var(--d0)}.row .pri:hover{background:#cdeeea}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:30px}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tabs button{padding:9px 15px;border-radius:19px;font-size:14px;font-weight:700;color:var(--sub)}
+.tabs [aria-selected=true]{background:var(--foam);color:var(--d0)}
+#ops{font-size:14px;line-height:1.5}
+#ops div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;padding:7px 0;border-bottom:1px solid rgba(190,236,232,.16)}
+#ops dd{color:#ffe2b0;font-weight:700}
+.set label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;font-size:14.5px;min-height:40px}
+.set input[type=range]{width:128px;accent-color:var(--gold);height:28px}.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);margin:0}
+.set select{font:inherit;color:var(--foam);background:var(--d1);border:1px solid var(--line);border-radius:6px;padding:6px 8px;height:36px}
+.set h3{font:600 17px/1 var(--m);margin:4px 0 8px;letter-spacing:.08em;color:var(--sub)}
+/* ひろった願い */
+#w-sub{font:700 17px/1 var(--n);color:var(--gold);margin-left:auto}
+.wishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px 12px}
+.wishes li{list-style:none;display:grid;place-items:center;min-height:118px;padding:20px 14px 32px;background:var(--sv) 0 0/100% 100% no-repeat;color:var(--ink);font:400 14.5px/1.6 var(--h);white-space:pre-line;text-align:center;filter:drop-shadow(0 4px 6px rgba(3,16,26,.35))}
+.wishes li:nth-child(3n){transform:rotate(-1.6deg)}.wishes li:nth-child(3n+1){transform:rotate(1.2deg)}
+.wishes .no{background-image:var(--sn);filter:none;color:var(--sub);font-family:var(--g);font-size:13px}
+/* 評価 */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;align-items:start}
+.rank{display:flex;align-items:center;gap:20px;margin-bottom:8px}
+.rank b{font:700 108px/.86 var(--n);color:var(--gold);min-width:78px}
+.rank p{font-size:15px;line-height:1.65}
+.tab{width:100%;border-collapse:collapse;font-size:15px}
+.tab td{padding:9px 0;border-bottom:1px solid rgba(190,236,232,.18)}.tab td:last-child{font:700 20px/1 var(--n);text-align:right;font-variant-numeric:tabular-nums}
+.res .row{margin-top:18px}
+#result .wishes{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:min(56vh,470px);overflow:auto;padding:4px 6px 36px;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+#result .wishes li{min-height:98px;font-size:13px;padding:16px 10px 27px}
+
+/* ゲームの中（iframe）で開いているとき：右下のすみは、本体の「×」が乗るので空ける（マウス 28×26・指 44×36） */
+.emb{--e:30px}
+
+@media (max-width:760px){
+.cols,.res{grid-template-columns:1fr;gap:18px}.panel{padding:18px 16px 26px}.panel h2{font-size:22px}
+#hint{font-size:13px;padding:8px 15px;max-width:calc(100% - 28px)}
+#box{padding:14px 18px 24px 118px;min-height:124px}#box img{width:98px;height:98px;left:12px}#box .tx{font-size:15.5px;line-height:1.6;min-height:4.8em}#box.cap{padding:18px 26px 20px}
+.chip{padding:0 11px 0 8px;font-size:15px}#tools{gap:6px}
+#team{transform:scale(.86);transform-origin:0 0}#same{left:calc(18px + var(--l));top:calc(114px + var(--t));font-size:13px}#bit{top:calc(150px + var(--t));font-size:14px;max-width:calc(100vw - 204px)}
+#rule{top:calc(264px + var(--t));bottom:calc(240px + var(--b))}#now b{font-size:21px}
+#wish{width:176px;min-height:122px;padding:21px 12px 32px;top:calc(58px + var(--t));right:calc(8px + var(--r))}#wish p{font-size:14px}
+#chain{top:calc(92px + var(--t))}#chain b{font-size:46px}#ask{flex-direction:column;align-items:center;justify-content:end;gap:12px;padding-bottom:calc(27vh + var(--b))}#ask button{min-height:56px;font-size:19px}
+#start{background:linear-gradient(0deg,rgba(6,34,47,.78),rgba(6,34,47,.5) 30%,rgba(6,34,47,.05) 52%)}#start h1{font-size:min(8.6vh,72px)}#start hgroup p{font-size:min(2.3vh,18px)}
+.wishes{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-kind=touch] #hint{bottom:auto;top:calc(214px + var(--t))}
+[data-kind=touch] #zone{top:calc(268px + var(--t));right:calc(5vw + var(--r))}[data-kind=touch] #zone b{font-size:min(7vh,52px)}[data-kind=touch] #zone span{font-size:13px}
+}
+@media (max-height:470px){
+#team{transform:scale(.72);transform-origin:0 0}#same{left:calc(122px + var(--l));top:calc(56px + var(--t));font-size:13px}#bit{top:calc(100px + var(--t));font-size:14px;max-width:44vw}
+#rule{top:calc(152px + var(--t));bottom:calc(16px + var(--b))}#now b{font-size:19px}#rule .tick{font-size:11px}
+#wish{width:176px;min-height:118px;padding:20px 12px 31px;top:calc(56px + var(--t))}#wish p{font-size:14px}
+[data-kind=touch] #hint{bottom:auto;left:calc(122px + var(--l));transform:none;top:calc(12px + var(--t));max-width:calc(100% - 410px - var(--l) - var(--r));font-size:13px;line-height:1.6;padding:6px 14px;text-align:left}[data-kind=touch] #zone{right:calc(250px + var(--r));top:18vh}
+.pads{transform:scale(.86);transform-origin:100% 100%}
+.list{gap:6px;bottom:calc(5vh + var(--b));width:min(318px,38vw)}.list button{min-height:42px;font-size:15px;padding:4px 16px 4px 20px}.list .sm{min-height:36px;font-size:14px}.list button small{font-size:12px}
+#box{min-height:104px;padding:12px 46px 14px 150px;bottom:calc(8px + var(--b))}#box img{width:126px;height:104px;bottom:10px}#box .nm{font-size:14px;margin-bottom:6px}#box .tx{font-size:16px;line-height:1.55;min-height:3.1em}
+.emb #box{width:min(860px,calc(100% - 100px))}#chain{top:calc(56px + var(--t))}#chain b{font-size:40px}.panel{padding:14px 20px 20px}.rank b{font-size:76px}.tab td{padding:6px 0}#ask{flex-direction:row;padding-bottom:calc(7vh + var(--b));gap:max(30vh,120px)}#ask button{width:236px;min-height:50px;font-size:17px;padding:0 14px}
+/* 結果の窓：低い画面では、ボタンが下へかくれるので、見出しの横へ上げる */
+#result .panel{position:relative;padding-bottom:14px}#result header{margin-bottom:8px}#result h2{min-height:44px;display:flex;align-items:center}#result .row{position:absolute;right:20px;top:14px;margin:0}#result .rank b{font-size:60px}#result .tab td{padding:3px 0}
+}
+@media (max-height:470px) and (max-width:640px){#result h2{font-size:18px;letter-spacing:.04em}#result .row button{font-size:13px;padding:0 13px}}
+/* たて長：二人は下のほうにいるので、ボタンは上に置く */
+@media (max-width:760px) and (orientation:portrait){
+.wishes li{font-size:min(14.5px,3.25vw);padding-left:8px;padding-right:8px}.rank{gap:12px}.rank p{font-size:min(15px,3.7vw)}
+#start{background:linear-gradient(180deg,rgba(6,34,47,.62),rgba(6,34,47,.4) 34%,rgba(6,34,47,0) 58%)}
+#start .list{bottom:auto;top:calc(12vh + var(--t));width:min(320px,56vw)}#start .list button{padding:6px 14px 6px 17px;gap:8px;font-size:16px}#start .list .sm{font-size:14px}#start .list button small{font-size:12px;white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){.face,.list button,#bit,#say,#wish{transition-duration:.01s}#box .nx,#froth .f i{animation:none!important}}
+</style>
+</head>
+<body class="title free" data-kind="key">
+<canvas id="view" aria-label="竜宮の海へ。紅と蒼が、ウミガメに導かれて海の底へもぐっていく 3D の画面"></canvas>
+<div id="deep"></div>
+<div id="fade"></div>
+<div id="froth" aria-hidden="true"><div class="w"><div class="f"><i></i></div></div></div>
+<button id="team" class="hud" type="button" data-a="swap" aria-label="紅と蒼が交代する"><span class="face k"><svg viewBox="0 0 86 86" aria-hidden="true"><circle class="bg" cx="43" cy="43" r="39"/><circle class="lv" cx="43" cy="43" r="39"/></svg><canvas id="pt-kurenai"></canvas></span><span class="face a"><svg viewBox="0 0 86 86" aria-hidden="true"><circle class="bg" cx="43" cy="43" r="39"/><circle class="lv" cx="43" cy="43" r="39"/></svg><canvas id="pt-aoi"></canvas></span></button>
+<div id="same" class="hud" role="status">息が、そろった<kbd></kbd></div>
+<div id="bit" class="hud" role="status"></div>
+<div id="rule" class="hud" aria-hidden="true"><div class="bar"></div><div id="now"><b><span></span><i>m</i></b></div></div>
+<div id="tools" class="hud">
+  <span id="c-shell" class="chip" aria-label="ひろった貝"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9d3" d="M12 3C6 3 2.500 8 2.500 13c0 2 1.600 3.500 3.500 4l3.500 3.500h5L18 17c1.900-.5 3.500-2 3.500-4C21.500 8 18 3 12 3z"/><path fill="none" stroke="#c98f6d" stroke-width="1.300" stroke-linecap="round" d="M12 5v14M8 6l2.500 13M16 6l-2.500 13M5 9.500 9 19M19 9.500 15 19"/></svg><b id="n-shell">0/24</b></span>
+  <span id="c-friend" class="chip" aria-label="助けた生き物"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7ff0d2" d="M2 12c3-5 7-6.500 11-6.500 3 0 6 2.500 7.500 6.500-1.500 4-4.500 6.500-7.500 6.500-4 0-8-1.500-11-6.500zM19 12l4-4v8z"/><circle cx="8" cy="10.500" r="1.400" fill="#06222f"/></svg><b id="n-friend">0/8</b></span>
+  <button id="b-menu" class="chip" type="button">メニュー</button>
+</div>
+<div id="words" aria-hidden="true"></div>
+<div id="wish" class="hud" role="status"><p></p></div>
+<div id="zone" class="hud" aria-hidden="true"><b></b><span></span></div>
+<div id="ring" class="hud" aria-hidden="true"><svg viewBox="-90 -90 180 180"><circle class="aim" r="26"/><circle class="run" r="26"/><circle class="hit" r="26"/><text class="flow" y="-38"></text></svg></div>
+<div id="do" class="hud"><div><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15"/><circle class="pt" cx="19" cy="19" r="15"/></svg><span></span></div></div>
+<div id="goal" class="hud way" aria-hidden="true"><i></i><svg viewBox="0 0 22 22"><path fill="#ffd27a" d="M11 2l2.400 6.200L20 11l-6.600 2.800L11 20l-2.400-6.200L2 11l6.600-2.800z"/></svg><b></b></div>
+<div id="guide" class="hud way" aria-hidden="true"><i></i><svg viewBox="0 0 22 22"><ellipse cx="10" cy="11" rx="6.500" ry="5" fill="#7ff0d2"/><circle cx="18" cy="11" r="2.300" fill="#7ff0d2"/><path d="M6 6L3 3M6 16l-3 3M13 6l2-4M13 16l2 4" stroke="#7ff0d2" stroke-width="2.200" stroke-linecap="round"/></svg></div>
+<div id="chain" class="hud" aria-hidden="true"><b>0</b><span>れんぞく</span></div>
+<div id="hint" class="hud"></div>
+<div id="say" class="hud" role="status"></div>
+<div id="stick" aria-hidden="true"><div id="knob"></div></div>
+<div class="hud pads">
+  <button type="button" class="p-stroke" data-a="stroke">かく</button><button type="button" class="p-act" data-a="act">くだく</button><button type="button" class="p-swap" data-a="swap">交代</button><button type="button" class="p-up" data-a="rise">上へ</button><button type="button" class="p-down" data-a="sink">下へ</button>
+</div>
+<div id="fps" hidden></div>
+<main id="start">
+  <p class="no">REBELL 第2章　寄り道</p>
+  <hgroup><h1>竜宮の海へ</h1><p>息を分けあって、どこまでも深く。</p></hgroup>
+  <div class="load"><p id="loadp">海へ向かっています</p><div class="rail"><div id="bar"></div></div></div>
+  <div class="list" id="list">
+    <button type="button" id="s-res" class="go" hidden>つづきから<small></small></button>
+    <button type="button" id="s-go">もぐる<small></small></button>
+    <button type="button" id="s-wish" class="sm" hidden>ひろった願い<small></small></button>
+    <button type="button" id="s-set" class="sm">操作と設定</button>
+    <button type="button" id="s-map" class="sm">マップへもどる</button>
+  </div>
+</main>
+<section id="box" role="dialog" aria-live="polite"><img alt=""><p class="nm"></p><p class="tx"></p><i class="nx"></i></section>
+<button id="skip" type="button">会話をとばす</button>
+<div id="ask" role="dialog" aria-label="箱を、どうする"><button type="button" data-n="0">あける</button><button type="button" data-n="1">そのまま、おいていく</button></div>
+<div id="menu" class="wall" role="dialog" aria-modal="true" aria-labelledby="mh"><div class="panel">
+  <header><h2 id="mh">ひと休み</h2><span class="row"><button id="m-go" class="pri" type="button">つづける</button><button id="m-wish" type="button">ひろった願い</button><button id="m-map" type="button">マップへもどる</button><button id="m-title" type="button">はじめの画面</button></span></header>
+  <div class="cols">
+    <section aria-label="操作"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="key">キーボードとマウス</button><button type="button" role="tab" data-tab="pad">ゲームパッド</button><button type="button" role="tab" data-tab="touch">指</button></div><dl id="ops"></dl></section>
+    <section class="set" aria-label="設定"><h3>設定</h3>
+      <label>音を出す<input type="checkbox" id="o-mute"></label>
+      <label>曲の大きさ<input type="range" id="o-bgm" min="0" max="100"></label>
+      <label>効果音の大きさ<input type="range" id="o-sfx" min="0" max="100"></label>
+      <label>見まわす速さ<input type="range" id="o-cam" min="40" max="200"></label>
+      <label>上下を逆にする<input type="checkbox" id="o-flip"></label>
+      <label>絵のこまかさ<select id="o-q"><option value="auto">自動</option><option value="high">きれい</option><option value="low">軽い</option></select></label>
+      <div class="row" style="margin-top:12px"><button id="b-full" type="button">全画面</button></div>
+    </section>
+  </div>
+</div></div>
+<div id="album" class="wall" role="dialog" aria-modal="true" aria-labelledby="ah"><div class="panel"><header><h2 id="ah">ひろった願い</h2><span id="w-sub"></span><span class="row"><button id="a-back" class="pri" type="button">とじる</button></span></header><ul class="wishes"></ul></div></div>
+<div id="result" class="wall" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="panel"><header><h2 id="rh">竜宮の海から、もどった</h2></header><div class="res"><div><div class="rank"><b></b><p></p></div><table class="tab"><tbody></tbody></table><div class="row"><button id="r-map" class="pri" type="button">マップへもどる</button><button id="r-title" type="button">はじめの画面</button></div></div><ul class="wishes"></ul></div></div></div>
+<!--UNITY-->
+<!--JS:boot.js-->
+<!--JS:../hiroba/face.js-->
+<!--JS:faces.js-->
+<!--JS:talk.js-->
+<!--JS:input.js-->
+<!--JS:link.js-->
+<!--JS:song.js-->
+<!--JS:sound.js-->
+<!--JS:froth.js-->
+<!--JS:hud.js-->
+<!--JS:main.js-->
+</body>
+</html>

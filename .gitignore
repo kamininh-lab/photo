@@ -18,6 +18,8 @@
 /情報_紅蒼/rebell_src/school/data/
 # 第6章 第2話「つながれた風」の、紅と蒼のモデル（約 6 MB。24 の動きの物）。組み上がった sky_wind.html に全部入っているので、二重に載せない
 /情報_紅蒼/rebell_src/sora/data/
+# 第2章の寄り道「竜宮の海へ」の、紅と蒼の体と動き（約 18 MB）。組み上がった ryugu_sea.html に全部入っているので、二重に載せない（rebell_src/unity/Tools/export_hero.js で作り直せる）
+/情報_紅蒼/rebell_src/unity/Assets/Ryugu/Data/*.bytes
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/
