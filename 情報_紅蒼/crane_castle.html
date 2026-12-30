@@ -90,7 +90,7 @@ body:not(.play) .hud,.cine .hud,.wall .hud{opacity:0;visibility:hidden;pointer-e
 #way{left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}
 #way div{position:absolute;left:-1.1rem;top:-1.1rem;width:2.2rem;height:2.2rem}
 #way svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .1rem .35rem rgba(5,4,14,.9))}
-#way b{position:absolute;left:50%;top:2.35rem;transform:translateX(-50%);font:700 .95rem/1 var(--g);white-space:nowrap;text-shadow:var(--sh)}
+#way b{position:absolute;left:50%;top:50%;transform:translate(calc(-50% + var(--x,0rem)),calc(-50% + var(--y,1.73rem)));font:700 .95rem/1 var(--g);white-space:nowrap;color:var(--kami);text-shadow:var(--sh)}
 #way.foe{color:var(--shu2)}#way{color:var(--kin)}
 #way.out div{animation:way .7s infinite alternate}@keyframes way{to{transform:scale(1.18)}}
 
@@ -495,7 +495,8 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
   T.deco = function () {
     var S = D.documentElement.style; function put(n, c) { S.setProperty(n, 'url(' + c.toDataURL('image/png') + ')'); }
     put('--fude', stroke(560, 44, { c: [255, 255, 255], a: 1, l: 9, r: 46, dry: 0.66, edge: 0.26, seed: 23 })); put('--band', stroke(900, 96, { c: [9, 8, 18], a: 0.84, l: 74, r: 96, dry: 0.74, edge: 0.20, seed: 77, both: 1 })); put('--washi', washi());
-    var n = D.getElementById('next'); if (n && T.crane) { var g = n.getContext('2d'); T.crane(g, 24, 25, 15, '#d9a85a'); }
+    // 送りの印（文が出そろったら光る折り鶴）。T.crane の大きさは、はしからはしまでの幅。体の色は fillStyle で決まる（決めないと黒になり、暗い幕の上で見えない）
+    var n = D.getElementById('next'); if (n && T.crane) { var g = n.getContext('2d'); g.fillStyle = '#fff3da'; T.crane(g, 25, 27, 44, '#e3aa4c'); }
   };
 
   // ---- 千羽鶴 ----
@@ -707,7 +708,7 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
 
   T.newHud = function (hook) {
     var remV = 0, remW = ''; function rem() { var k = innerWidth + 'x' + innerHeight; if (remW !== k) { remW = k; remV = parseFloat(getComputedStyle(D.documentElement).fontSize) || 16; } return remV; }
-    var B = D.body, H = { count: 0 }, me = $('me'), hp = $('hp'), hpb = hp.querySelector('.b'), hpc = hp.querySelector('.c'), hi = $('hi'), fre = $('fre').firstChild, fu = [].slice.call(D.querySelectorAll('#te .fu')), koi = $('koi').querySelector('b'), num = $('cnt').querySelector('s'), hik = $('cnt').querySelector('u'), chain = $('chain'), cb = chain.querySelector('b'), boss = $('boss'), way = $('way'), wayb = way.querySelector('b'), deep = $('deep'), say = $('say'), sayi = say.firstChild, sayp = say.querySelector('p'), koe = $('koe'), toru = $('toru'), goal = $('goal'), tip = $('tip'), ato = $('ato');
+    var B = D.body, H = { count: 0 }, me = $('me'), hp = $('hp'), hpb = hp.querySelector('.b'), hpc = hp.querySelector('.c'), hi = $('hi'), fre = $('fre').firstChild, fu = [].slice.call(D.querySelectorAll('#te .fu')), koi = $('koi').querySelector('b'), num = $('cnt').querySelector('s'), hik = $('cnt').querySelector('u'), chain = $('chain'), cb = chain.querySelector('b'), boss = $('boss'), way = $('way'), wayb = way.querySelector('b'), ways = way.querySelector('svg'), deep = $('deep'), say = $('say'), sayi = say.firstChild, sayp = say.querySelector('p'), koe = $('koe'), toru = $('toru'), goal = $('goal'), tip = $('tip'), ato = $('ato');
     var lag = 1, blag = 1, face = { n: 'normal', t: 0 }, voice = null, combo = 0, big = 0, cardN = 0, tipOn = '', beat = 0, best = 0; H.names = { chi: '見習いの渡し守', wata: '名なしの渡し守', rusui: '留守居', mane: '先代の声', hito: '舟を待つ人', koe: '', ji: '' };
     function V(el, k, v) { var c = el.__v || (el.__v = {}); if (c[k] === v) return; c[k] = v; el.style.setProperty(k, v); }
     function C(el, k, on) { on = !!on; var c = el.__c || (el.__c = {}); if (c[k] === on) return; c[k] = on; el.classList.toggle(k, on); } H.cls = C;
@@ -731,7 +732,9 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
         var x = h[30], y = 1 - h[31], out = x < 0.06 || x > 0.94 || y < 0.12 || y > 0.86 || innerWidth > innerHeight && (1 - x) * innerWidth < 13 * rem() && y * innerHeight < 23 * rem(), a = 0; if (out) { var dx = x - 0.5, dy = y - 0.5, m = Math.max(Math.abs(dx) / 0.43, dy < 0 ? -dy / 0.34 : dy / 0.35, 1e-3); x = 0.5 + dx / m; y = 0.5 + dy / m; a = Math.atan2(dy * innerHeight, dx * innerWidth) * 57.3 + 90;
           // 右上の数、左上の顔と札、右下のボタンには、重ねない
           var W = innerWidth, V0 = innerHeight, R = rem(), px = x * W, py = y * V0, rr = W > V0 && (py < 23 * R || B.classList.contains('touch') && py > V0 - 18 * R) ? 19 * R : 4 * R; if (px > W - rr) px = W - rr; if (px < 25 * R && py < 18 * R) py = 18 * R; x = px / W; y = py / V0; }
-        way.style.transform = 'translate(' + (x * innerWidth).toFixed(1) + 'px,' + (y * innerHeight).toFixed(1) + 'px)'; C(way, 'foe', foe); if (way.__o !== out) { way.__o = out; C(way, 'out', out); $('wayp').setAttribute('d', out ? 'M11 1 20 18 11 14 2 18Z' : 'M11 1 19 11 11 21 3 11Z'); } V(way.firstChild, 'transform', out ? 'rotate(' + Math.round(a) + 'deg)' : 'none'); X(wayb, d > 5 ? Math.round(d / 0.8) + ' 歩' : '');
+        way.style.transform = 'translate(' + (x * innerWidth).toFixed(1) + 'px,' + (y * innerHeight).toFixed(1) + 'px)'; C(way, 'foe', foe); if (way.__o !== out) { way.__o = out; C(way, 'out', out); $('wayp').setAttribute('d', out ? 'M11 1 20 18 11 14 2 18Z' : 'M11 1 19 11 11 21 3 11Z'); } 
+        // 向きは矢じりだけに付ける（外の枠に付けると、脈の動き @keyframes way が向きを打ち消し、字も横だおしになる）。歩数の字は、矢じりの内がわに、まっすぐ立てる
+        a = Math.round(a); V(ways, 'transform', out ? 'rotate(' + a + 'deg)' : 'none'); V(wayb, '--x', out ? (-Math.sin(a / 57.3) * 2.5).toFixed(2) + 'rem' : '0rem'); V(wayb, '--y', out ? (Math.cos(a / 57.3) * 1.73).toFixed(2) + 'rem' : '1.73rem'); X(wayb, d > 5 ? Math.round(d / 0.8) + ' 歩' : '');
       }
       C(ato, 'l', h[28] < 0); C(ato, 'r', h[28] > 0); C(ato, 'b', h[29] > 0);
       // 暗さ：命が少ないとき、闇が近いとき、もの忘れの紙にさわったとき

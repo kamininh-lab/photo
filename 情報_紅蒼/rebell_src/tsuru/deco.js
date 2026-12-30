@@ -23,7 +23,8 @@
   T.deco = function () {
     var S = D.documentElement.style; function put(n, c) { S.setProperty(n, 'url(' + c.toDataURL('image/png') + ')'); }
     put('--fude', stroke(560, 44, { c: [255, 255, 255], a: 1, l: 9, r: 46, dry: 0.66, edge: 0.26, seed: 23 })); put('--band', stroke(900, 96, { c: [9, 8, 18], a: 0.84, l: 74, r: 96, dry: 0.74, edge: 0.20, seed: 77, both: 1 })); put('--washi', washi());
-    var n = D.getElementById('next'); if (n && T.crane) { var g = n.getContext('2d'); T.crane(g, 24, 25, 15, '#d9a85a'); }
+    // 送りの印（文が出そろったら光る折り鶴）。T.crane の大きさは、はしからはしまでの幅。体の色は fillStyle で決まる（決めないと黒になり、暗い幕の上で見えない）
+    var n = D.getElementById('next'); if (n && T.crane) { var g = n.getContext('2d'); g.fillStyle = '#fff3da'; T.crane(g, 25, 27, 44, '#e3aa4c'); }
   };
 
   // ---- 千羽鶴 ----
