@@ -62,7 +62,7 @@ def rusui(A,z=13.2,y=.9):
     for i in range(12): t=(i/11*2-1)*1.62; c=V(np.sin(t)*6.4,y+4.2+np.cos(t)*4.1,z+1.3+.35*(i%2)); M=A.prop(f'b_plate{i}','',0,pivot=tuple(c)); M.box(c-V(0,.95,0),(.86,2.0,.12),f'fuda{i%4}',R=rz(-t*.10),col=(1.3,1.2,1.05),ex=.12); M.tube([c+V(0,.05,0),c+V(0,.6,0)],.035,5,'nawa'); M.box(c+V(0,.02,-.09),(.18,.14,.05),'shu')
 def build():
     A=Area('oku',TI); M=A.m(0); F=A.m(1); X,Z0,Z1=12.5,-15.,9.6
-    tatami(F,-X,Z0,X,Z1,gl=.14); A.rect(-X,Z0,X,Z1); soto(F,-X,Z0,X,22.,'SEW')
+    tatami(F,-X,Z0,X,Z1,gl=.14); A.rect(-X,Z0,X,Z1); soto(F,-X,Z0,X,22.,'SEW'); U=A.m(1,'soto_n'); A.nocast.add('soto_n'); floor(U,-X,Z1-2.5,X,22.,-.03,'ita',2.4,2.4,gl=.2,col=(.34,.32,.36),th=1.2); soto(U,-X,Z0,X,22.,'N',k=.34)      # 上段の下と北（上段を消して見る時に、まっ黒にならないように）
     # 上段（主の座。留守居のいる所）
     floor(F,-X-2,Z1,X+2,22,.9,'ita',2.4,1.5,gl=.5); wall(M,(-X-2,Z1),(X+2,Z1),0,.9,'urushi',2.4,.9,(0,-1),1.4); beam(M,(-X-2,Z1),(X+2,Z1),.86,.26,.16,'kin',ex=.1)
     for i in range(3): M.box((0,.15+.3*i,Z1-.9+.3*i),(5.,.3,.34),'urushi')

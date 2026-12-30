@@ -108,6 +108,27 @@ def sky(A,tile='sora',r=300,col=(1.25,1.25,1.25),top=.62,ship=True,yama=None,ki=
     G=np.array(R); M.grid(G,tile,rep=4,vr=np.array([0,.06,.24,.46,.72,.93,1.]),closed=True,out=-1,col=col); q=M.v[-1]; q[:,3:6]=nz(q[:,:3]-V(0,y,0)); M.fan(G[-1],(0,np.sin(1.35)*r+y,0),tile,col=tuple(V(*col)*.94),uvr=.0); q=M.v[-1]; q[:,10:12]=M.uv(tile,np.full(len(q),.5),np.full(len(q),.995)); q[:,3:6]=V(0,1,0); f=M.f[-1]; M.f[-1]=f[:,::-1] if True else f
 def farland(A,y=-2.7,r0=60,r1=200,col=(.34,.36,.50),tile='koke'):
     M=A.m(0,'far0'); A.nocast.add('far0'); a=np.arange(36)/36*2*np.pi; G=np.array([np.stack([np.sin(a)*r,np.full(36,y),np.cos(a)*r],-1) for r in (r0,(r0+r1)/2,r1)]); M.grid(G,tile,36,closed=True,N=np.broadcast_to(V(0,1,0),(3,36,3)).copy(),col=col)
+def jimen(A,R,y=-.03,tile='koke',t=6.,cell=6.,col=(.50,.54,.74),key='far_j'):
+    """塀や石垣の外の地面。壁を消して外から見た時や、角のすきまから、何も無い所や空の底が見えないように敷く。R = [x0,z0,x1,z1] のならび。
+    光の焼きつけの、かげのもとには数えない（場所の中の明るさは変わらない）"""
+    M=A.m(0,key); A.nocast.add(key)
+    for q in R: floor(M,*q,y,tile,t,cell,col=col)
+    return M
+def dote(A,a,b,out,h,w,y=-.1,batter=.22,H=None,ends=(),col=(.80,.80,.94),key='far_j'):
+    """石垣のうしろの、石のかたまり（上の面と、うしろの面）。a→b = 足もとの線、out = 石垣の表の向き、h = てっぺんの高さ、w = 厚み、batter・H = 石垣のそり（ishigaki と同じ数）。
+    ends = 線の上の所（m）。そこに切り口の面を立てる。壁を消して外から見た時に、石垣が紙のように薄く見えないようにする（ふだんは石垣の中で、見えない）"""
+    M=A.m(0,key); A.nocast.add(key); a,b,o=V(*a),V(*b),nz(V(*out)); L=np.linalg.norm(b-a); d=(b-a)/L; H=H or h-y; prof=lambda v:(1-(1-np.clip(v,0,1))**1.75)*batter*H*.62; top=prof(1.)+.04
+    wall(M,a-o*w,b-o*w,y,h,'ishi',3.2,3.2,-o,4.,col); patch(M,lambda u,v:np.stack([a[0]+d[0]*u-o[0]*(top+v),np.full_like(u,h-.02),a[1]+d[1]*u-o[1]*(top+v)],-1),L,w-top,'koke',6.,6.,6.,6.,(0,0),(0,1,0),col=(.5,.54,.74))
+    for s,sg in ends:
+        c=a+d*s; S=lambda u,v: (lambda q: np.stack([c[0]-o[0]*q,y+v,c[1]-o[1]*q],-1))((prof((y+v-(h-H))/H)+.03)*(1-u/w)+u); patch(M,S,w,h-y,'ishi',3.2,3.2,1.6,1.3,(0,0),(d[0]*sg,0,d[1]*sg),col=col)
+def fuchi(A,x0,z0,x1,z1,keep,t,cell,h,y=0,tile='iwa',col=(.86,.88,1.12),key='far_j'):
+    """床の穴（池）のふちの、立ち上がり。floor(…, t, cell, keep=…) と同じ数を渡すと、残した床と穴のさかいに、穴へ向いた面を立てる（床の下が見えないように）"""
+    M=A.m(0,key); A.nocast.add(key); U=[q[:2] for q in brk(x1-x0,t,cell,x0%t)]; W=[q[:2] for q in brk(z1-z0,t,cell,z0%t)]; K=np.array([[bool(np.all(keep(np.array([(a+b)/2]),np.array([(p+q)/2])))) for p,q in W] for a,b in U])
+    for i,(a,b) in enumerate(U):
+        for j,(p,q) in enumerate(W):
+            for d,e in ((1,0),(-1,0),(0,1),(0,-1)):
+                if K[i,j] or not (0<=i+d<len(U) and 0<=j+e<len(W)) or not K[i+d,j+e]: continue
+                A0,B0=((x0+(b if d>0 else a),z0+p),(x0+(b if d>0 else a),z0+q)) if d else ((x0+a,z0+(q if e>0 else p)),(x0+b,z0+(q if e>0 else p))); wall(M,A0,B0,y-h,y,tile,3.,1.2,(-d,-e),cell,col)
 def board(A,tile,az,dist,w,h,y,col=(1,1,1),bend=0,rep=1,mode=4,key='far',taper=0):
     """遠くの切りぬき絵（桜島・城山の木）。az = 方角（度、0 = 北, 90 = 東）"""
     if bend and not taper and abs(w*rep/(2*np.pi*dist)-1)<.03: w=2*np.pi*dist/rep      # ぐるりと一周する時は、つぎ目がぴたりと合う幅に

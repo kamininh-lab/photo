@@ -21,7 +21,7 @@ def noh(A,cx,cz,yaw=0):
     for i in range(3): M.box((cx,h-.16-i*.30,cz-s-.42-i*.34),(1.1,.30,.36),'ita')
 def build():
     A=Area('niwa',TI); M=A.m(0); F=A.m(1); X0,X1,Z0,Z1=-26,26,-22,24
-    floor(F,X0,Z0,X1,Z1,0,'jari',3.,1.5,keep=lambda u,v:~((u+X0<-14)&(np.abs(v+Z0-3)<10)&(((u+X0+20)/7.)**2+((v+Z0-3)/10.)**2<1.02))); A.rect(X0,Z0,X1,Z1)
+    nokosu=lambda u,v:~((u+X0<-14)&(np.abs(v+Z0-3)<10)&(((u+X0+20)/7.)**2+((v+Z0-3)/10.)**2<1.02)); floor(F,X0,Z0,X1,Z1,0,'jari',3.,1.5,keep=nokosu); A.rect(X0,Z0,X1,Z1)
     cx,cz=3.,14.; noh(A,cx,cz)
     # 橋掛り（左うしろへ 9.5 m）と鏡の間
     p,q=V(cx-3.1,cz+2.6),V(cx-12.4,cz+5.2); d=nz(q-p); nn=V(-d[1],d[0]); L=np.linalg.norm(q-p); h=.95
@@ -81,6 +81,8 @@ def build():
     for x in (13.7,20.3): chochin(A,(x+(.9 if x<17 else -.9),3.95,Z0+.2),.26,.68,1.)
     maku(A,(13.5,Z1+.05),(25,Z1+.05),2.35,1.7,out=1); maku(A,(-25,Z1+.05),(-13.6,Z1+.05),2.35,1.7)
     sky(A); farland(A,-.6,45); board(A,'yama',75,250,300,60,-8); board(A,'ki',0,120,94.3,22,-1,bend=1,rep=8)
+    jimen(A,[(-60,-60,-25.9,60),(25.9,-60,60,60),(-25.9,23.9,25.9,60),(-25.9,-60,25.9,-21.9)])      # 塀の外の地面（塀を消して外から見た時と、外の松の足もとのため）
+    fuchi(A,X0,Z0,X1,Z1,nokosu,3.,1.5,.40)      # 池のふち（石と石のあいだから、砂利の下が見えないように）
     A.spot('start',17,-19.2,-35,1); A.spot('iri',15,-15,-35,2); A.spot('niwa',2,-4,0,4); A.spot('niwa_w',-10,-3,90,3); A.spot('niwa_e',15,2,-90,4); A.spot('niwa_n',3,7.2,180,2.5); A.spot('butai',cx,cz-1.2,180,.5); A.spot('mae',cx,cz-6,180,1.5); A.spot('kagami',K[0],K[1],110,.5); A.spot('hashi',(p+q)[0]/2,(p+q)[1]/2,110,.5); A.spot('shoin',-8,-18.2,180,1.5); A.spot('shoin_in',-8,-21.5,180,1); A.spot('ike',-11.8,3,-90,1.5); A.spot('higashi',22,14,-135,2); A.spot('minami',3,-15,0,3)
     A.head=dict(aki=[[-27.5,-7.5,-12.5,13.5]],air='fire:3,mist:1',cam=dict(d=5.6,p=.28,f=52),fires=A.fires); A.grid(); A.bake()
     A.write(look=LOOK,fog=dict(c=[.075,.080,.185],low=[.20,.22,.42],k=.016,lowK=.05,lowY=-.2,lowH=.7,**{'from':13}),sky=[1.,1.,1.])
