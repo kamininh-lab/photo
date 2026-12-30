@@ -31,7 +31,7 @@
 
     // ---- はじめの画面 ----
     M.title = function (q) {
-      var m = $('menu1'); m.innerHTML = ''; function tan(s, go, main, sub, val) { var b = el('button', 'tan tate' + (main ? ' main' : '')); if (sub) b.appendChild(el('small', '', sub)); b.appendChild(D.createTextNode(s)); b.setAttribute('data-go', go); b.__val = val; m.appendChild(b); return b; }
+      var m = $('menu1'); m.innerHTML = ''; function tan(s, go, main, sub, val) { var b = el('button', 'tan' + (main ? ' main' : '')), u = el('span', 'tate'); if (sub) u.appendChild(el('small', '', sub)); u.appendChild(D.createTextNode(s)); b.appendChild(u); b.setAttribute('data-go', go); b.__val = val; m.appendChild(b); return b; }
       if (q.run) tan('つづきから', 'resume', 1, q.run); tan('はじめから', 'begin', !q.run); if (q.clear) { tan('千人渡し', 'hard', 0, 'むずかしい'); tan('章をえらぶ', 'shou'); } if (q.mem) tan('思い出の花札', 'omoide'); tan('設定', 'menu'); tan(q.emb ? '地図へもどる' : '本編へもどる', 'map');
       $('sub1').innerHTML = 'REBELL ― 紅蒼交錯　寄り道<br>第六章　第二話「つながれた風」の夜' + (q.rank >= 0 ? '<br>いちばんの役　' + T.RANKS[q.rank] : ''); titleT = 0; M.show('title');
     };

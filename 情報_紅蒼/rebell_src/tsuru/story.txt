@@ -695,6 +695,10 @@ wait 2.2
 ev card oru
 wait 1.6
 cam hero .45,1.38,1.35 0,1.37,0 28
+# 縦の画面では、札が上に出る。顔にかさならないように、千鶴を下へ
+when tate=0 yoko19
+cam hero .45,1.42,1.35 0,1.45,0 32
+:yoko19
 say chi surprise ……札の、右の角を、折った。
 ev card off
 act chi utsumuku
@@ -998,6 +1002,9 @@ ev card shiro
 wait 1.4
 act chi munete
 cam hero .4,1.38,1.2 0,1.37,0 27
+when tate=0 yoko20
+cam hero .4,1.42,1.3 0,1.45,0 32
+:yoko20
 say chi surprise ……白い。|消えて、しまったの。
 say chi sad 呼ぶ人が、|いなかったから。
 ev card off
@@ -1160,6 +1167,10 @@ act wata suwaemi
 cam abs -.52,.36,11.1 0,.44,10.41 30
 say chi laugh ……そういう、ところよ。
 cam abs -.58,.16,10.5 .0,.36,11.25 30 > -.46,.17,10.55 .0,.37,11.25 27 5
+# 縦の画面では、つぎに出る名札が、笠の上の空へ来るように
+when tate=0 yoko21
+cam abs -.58,.16,10.5 .0,.44,11.25 34 > -.46,.17,10.55 .0,.45,11.25 31 5
+:yoko21
 say wata smile おまえの、勝ちだ。
 ev nao
 snd tsuru
