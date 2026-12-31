@@ -108,8 +108,8 @@
     cham(g, x + 5, y + 5, w - 10, h - 10, 12); g.lineWidth = 2; g.strokeStyle = glow ? col : 'rgba(255,255,255,.4)'; g.stroke();
     g.restore();
   }
-  function picFrame(g, im, x, y, w, h, col) {      // 1 枚の絵を、顔の枠と同じ形で（紅と蒼のほかの人）
-    g.save(); g.shadowColor = col; g.shadowBlur = 26; cham(g, x + 2, y + 2, w - 4, h - 4, 16); g.fillStyle = col; g.fill(); g.shadowBlur = 0; g.save(); cham(g, x, y, w, h, 16); g.clip(); var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(im, x, y, w, h); g.imageSmoothingEnabled = sm; g.restore();
+  function picFrame(g, im, x, y, w, h, col, smooth) {      // 1 枚の絵を、顔の枠と同じ形で（紅と蒼のほかの人）。smooth = ドット絵でない絵を、なめらかに縮める
+    g.save(); g.shadowColor = col; g.shadowBlur = 26; cham(g, x + 2, y + 2, w - 4, h - 4, 16); g.fillStyle = col; g.fill(); g.shadowBlur = 0; g.save(); cham(g, x, y, w, h, 16); g.clip(); var sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = !!smooth; g.drawImage(im, x, y, w, h); g.imageSmoothingEnabled = sm; g.restore();
     g.lineJoin = 'miter'; cham(g, x, y, w, h, 16); g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.stroke(); cham(g, x + 5, y + 5, w - 10, h - 10, 12); g.lineWidth = 2; g.strokeStyle = col; g.stroke(); g.restore();
   }
   function portrait(g, who, x, y, w, h, active, down) {
@@ -1699,6 +1699,7 @@
     if (G.S && G.S.gaiden3 && R.TwinDraw) R.TwinDraw.clearFaces(g, 84);      // 外伝「月が分かたれた夜」: 女神と神（86_twin_draw.js）
     else if (G.S && G.S.gaiden2) unknownFrame(g, 810, 84, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
     else if (G.S && G.S.shooter === 'tsuru' && R.Tsuru && R.Tsuru.face && R.Tsuru.face()) picFrame(g, R.Tsuru.face(), 810, 84, 300, 204, GOLD);      // 寄り道「名を呼ぶ城」: 花小路 千鶴（90_m_zb_tsuru.js。2026-12-30）
+    else if (G.S && G.S.shooter === 'shio' && R.Shio && R.Shio.face && R.Shio.face()) picFrame(g, R.Shio.face(), 810, 84, 300, 204, CYAN, true);      // 寄り道「引き潮の宮」: 月詠 ルイ（90_m_zc_shio.js。2026-12-31）
     else if (solo()) portrait(g, 'kurenai', 810, 84, 300, 204, true, false);      // 外伝: 黒瀬ひとり
     else if (hanaLost) ['kurenai', 'aoi'].forEach(function (who, i) {      // 寄り道の花札で負けた・引き分けた: 笑顔にしない（紅はくやしい顔、蒼はいつもの顔）
       faceFrame(g, who, who === 'kurenai' ? 'sad' : 'normal', 636 + i * 348, 84, 300, 204, who === 'kurenai' ? PINK : CYAN, false, null);

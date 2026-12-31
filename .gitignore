@@ -25,6 +25,8 @@
 # 第6章の寄り道「名を呼ぶ城」の、千鶴と城の形・動き・絵の箱と、城の絵。組み上がった crane_castle.html に全部入っているので、二重に載せない（rebell_src/tools/make_tsuru.py が、そこから取り出して使う）
 /情報_紅蒼/rebell_src/tsuru/data/
 /情報_紅蒼/rebell_src/tsuru/katachi/*.png
+# 第3章の寄り道「引き潮の宮」の、月詠ルイの形・骨・動き・光の絵の箱と、顔の描き方（kao_e.js）。組み上がった ebb_shrine.html に全部入っているので、二重に載せない（rebell_src/tools/make_shio.py が、そこから取り出して使う）
+/情報_紅蒼/rebell_src/shio/data/
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/

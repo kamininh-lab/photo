@@ -1,0 +1,1 @@
+{ "name": "Shio.Rules", "rootNamespace": "Shio", "references": [], "includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": false, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": true, "defineConstraints": [], "versionDefines": [], "noEngineReferences": true }
