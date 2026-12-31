@@ -61,8 +61,8 @@ PCF(PcfHead, _HmT)
 float4 BodyF(VB i, bool front : SV_IsFrontFace) : SV_Target
 {
     Door(i.cs, _Gone);
-    // 顔の絵は、見下ろすと まゆと目じりが上がって（うつむくと怒って見える）、見上げると下がって見える。頭の丸みのぶんだけ絵をずらして、描いたとおりの表情に見せる
-    float2 tu = i.uv; if (_Face > 0.5 && _Face < 1.5) { float fx = tu.x - 0.5; tu.y -= _FaceW * (sqrt(fx * fx + 0.00265) - 0.0515); }
+    // 平らな顔の絵（512 角。渡し守）は、見下ろすと まゆと目じりが上がって（うつむくと怒って見える）、見上げると下がって見える。頭の丸みのぶんだけ絵をずらして、描いたとおりの表情に見せる。千鶴は、目も鼻も立体なので、ずらさない
+    float2 tu = i.uv; uint tw, th; _Tex.GetDimensions(tw, th); if (_Face > 0.5 && _Face < 1.5 && tw < 600) { float fx = tu.x - 0.5; tu.y -= _FaceW * (sqrt(fx * fx + 0.00265) - 0.0515); }
     float4 tx = SAMPLE_TEXTURE2D(_Tex, sampler_Tex, float2(tu.x, 1.0 - tu.y)); clip(tx.a - 0.4);
     float k = _Kind; float3 vc = saturate(i.col.rgb); float ao = vc.g, a0 = ao; bool skn = k > 0.5 && k < 1.5; if (skn) ao = max(ao, 0.70); float3 base = tx.rgb * i.tint;
     float3 N = normalize(i.nor), Vw = normalize(_WorldSpaceCameraPos - i.pos); if (!front) N = -N; float3 G = N; bool hair = k > 1.5 && k < 2.5, face = _Face > 0.5;
