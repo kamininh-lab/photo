@@ -32,14 +32,16 @@
     ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) { D.addEventListener(n, function (e) { if (e.target === cv) e.stopImmediatePropagation(); }, { capture: true, passive: true }); });
 
     // ---- マウス：左 = 札、右 = 大札、まんなか = 役。引くと見まわす。ホイールで近く・遠く ----
+    // 押しているボタンは e.buttons で見る。pointerdown で preventDefault すると、ブラウザーは mousedown も mouseup も出さないので、mouseup で放すと、押されたままになる
+    var MB = [[1, 'light', 'm0'], [2, 'heavy', 'm2'], [4, 'yaku', 'm1']];
+    function msync(b) { MB.forEach(function (m) { var on = !!(by[m[1]] && by[m[1]][m[2]]); if (b & m[0]) { if (!on && !hook.busy()) press(m[1], m[2]); } else if (on) lift(m[1], m[2]); }); if (!b) mouse = null; }
     cv.addEventListener('pointerdown', function (e) {
       if (D.activeElement && D.activeElement !== D.body && D.activeElement.blur) D.activeElement.blur(); if (e.pointerType !== 'mouse') kind('touch'); else kind('key'); if (hook.busy()) return; try { cv.setPointerCapture(e.pointerId); } catch (_) { }
-      if (e.pointerType === 'mouse') { e.preventDefault(); if (!mouse) mouse = { x: e.clientX, y: e.clientY, d: 0, b: {} }; var a = ['light', 'yaku', 'heavy'][e.button]; if (a) { mouse.b[e.button] = a; press(a, 'm' + e.button); } return; }
+      if (e.pointerType === 'mouse') { e.preventDefault(); if (!mouse) mouse = { x: e.clientX, y: e.clientY, d: 0 }; msync(e.buttons); return; }
       e.preventDefault(); if (st.id === null && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.24) { st.id = e.pointerId; st.ox = cl(e.clientX, st.r + 14, innerWidth); st.oy = cl(e.clientY, st.r + 14, innerHeight - st.r - 14); st.x = e.clientX; st.y = e.clientY; stick(1); } else eyes[e.pointerId] = { x: e.clientX, y: e.clientY };
     });
-    // 2 つめのボタンは pointerdown が来ない（まえのボタンが押されたままだと）。mousedown でも見ておく
-    cv.addEventListener('mousedown', function (e) { if (hook.busy() || !mouse) return; var a = ['light', 'yaku', 'heavy'][e.button]; if (a && !mouse.b[e.button]) { mouse.b[e.button] = a; press(a, 'm' + e.button); } });
-    addEventListener('mouseup', function (e) { var a = ['light', 'yaku', 'heavy'][e.button]; if (a) lift(a, 'm' + e.button); if (mouse) delete mouse.b[e.button]; if (!e.buttons) mouse = null; });
+    // 2 つめのボタンは pointermove で来る。放した知らせを取りこぼしても（窓の外で放した時など）、つぎに動いた時に e.buttons で直る
+    ['pointermove', 'pointerup', 'pointercancel'].forEach(function (n) { addEventListener(n, function (e) { if (e.pointerType === 'mouse' && mouse) msync(n === 'pointercancel' ? 0 : e.buttons); }, true); });
     cv.addEventListener('pointermove', function (e) {
       if (e.pointerType === 'mouse') { if (!mouse || !e.buttons) return; var dx = e.clientX - mouse.x, dy = e.clientY - mouse.y; mouse.d += Math.abs(dx) + Math.abs(dy); mouse.x = e.clientX; mouse.y = e.clientY; if (mouse.d > 6) { look.x += dx * 0.0052; look.y += dy * 0.0036; } return; }
       if (e.pointerId === st.id) { st.x = e.clientX; st.y = e.clientY; stick(1); return; } var p = eyes[e.pointerId]; if (!p) return; var L = Object.keys(eyes), mx = e.clientX - p.x, my = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
