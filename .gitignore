@@ -29,6 +29,8 @@
 /情報_紅蒼/rebell_src/shio/data/
 # 第3章の寄り道「泡ほどきの夜」の、詰めた絵 3 枚（約 3.7 MB）。組み上がった bubble_night.html に入っているので、二重に載せない（台帳 e.txt は載せる）
 /情報_紅蒼/rebell_src/unity_awa/Assets/Awa/Resources/*.bytes
+# 第4章の寄り道「真夜中の採点」の、人の形・骨・動き・小さな機兵・光の絵の箱（約 5 MB）。組み上がった midnight_exam.html に全部入っているので、二重に載せない（rebell_src/tools/make_saiten.py が、そこから取り出して使う）
+/情報_紅蒼/rebell_src/saiten/data/
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/
