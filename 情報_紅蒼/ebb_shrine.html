@@ -310,7 +310,8 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
   function spl(P, n) { var o = [], m = P.length - 1; for (var i = 0; i <= n; i++) { var x = i / n * m, j = Math.min(m - 1, Math.floor(x)), t = x - j, a = P[Math.max(0, j - 1)], b = P[j], c = P[j + 1], d = P[Math.min(m, j + 2)]; o.push([0, 1].map(function (k) { return 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); })); } return o; }
   function tab(T, t, k) { for (var i = 0; i < T.length - 1; i++) if (t <= T[i + 1][0]) { var q = (t - T[i][0]) / (T[i + 1][0] - T[i][0]); return L(T[i][k], T[i + 1][k], q * q * (3 - 2 * q)); } return T[T.length - 1][k]; }
   function pth(g, P, st) { P.forEach(function (p, i) { i || !st ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); }
-  function glow(g, x, y, r, c, sy) { g.save(); g.translate(x, y); g.scale(1, sy); var q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, c); q.addColorStop(0.5, c.replace(/([\d.]+)\)$/, function (_, a) { return a * 0.42 + ')'; })); q.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); }
+  // 濃さは、いつも小数の字にする。消えぎわのごく小さい数は「1.3e-18」のような字になり、うしろの数だけを書きかえると読めない色になって、絵を描く所で止まる（Unity のページでは、遊びごと止まる）
+  function glow(g, x, y, r, c, sy) { var i = c.lastIndexOf(',') + 1, h = c.slice(0, i), a = Math.min(1, parseFloat(c.slice(i))); if (!(a > 0.0005)) return; g.save(); g.translate(x, y); g.scale(1, sy); var q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, h + a.toFixed(5) + ')'); q.addColorStop(0.5, h + (a * 0.42).toFixed(5) + ')'); q.addColorStop(1, h + '0)'); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); }
 
   var TT = { L: L, cl: cl, ss: ss, glow: glow, sup: function (g, x, y, a, b) { sup(g, x, y, a, b); }, pth: pth, spl: spl, star: function (g, x, y, r) { star(g, x, y, r); } };
   // 3 次の曲線を n 等分して、点の列 o に足す
@@ -1265,7 +1266,7 @@ function createUnityInstance(r,n,t=()=>{}){function l(e,r){if(!l.aborted&&n.show
     set(H.yokoL, 'opacity', h[18] < 0 ? '1' : '0'); set(H.yokoR, 'opacity', h[18] > 0 ? '1' : '0'); set(H.usiro, 'opacity', h[19] > 0 ? '1' : '0'); set(H.ma, 'opacity', h[3] > 0 ? '1' : '0');
   };
   T.poll = function (b, dt) { damari = 0; if (N) N.fill(b, dt); else b.fill(0); };
-  ['hud', 'poll'].forEach(function (k) { var f = T[k], n = 0; T[k] = function (x, y) { try { f(x, y); } catch (e) { if (!n++) console.error(k, e); } }; });      // Unity から呼ばれる所。誤りをもどさない
+  ['hud', 'poll', 'face'].forEach(function (k) { var f = T[k], n = 0; T[k] = function (x, y, z) { try { return f(x, y, z); } catch (e) { if (!n++) console.error(k, e); return null; } }; });      // Unity から呼ばれる所。誤りをもどすと、遊びごと止まる（顔の絵が一枚描けなくても、前の絵のまま続ける）
 
   // ================= 時間 =================
   function tick(dt) {

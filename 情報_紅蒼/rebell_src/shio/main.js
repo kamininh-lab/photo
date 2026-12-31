@@ -148,7 +148,7 @@
     set(H.yokoL, 'opacity', h[18] < 0 ? '1' : '0'); set(H.yokoR, 'opacity', h[18] > 0 ? '1' : '0'); set(H.usiro, 'opacity', h[19] > 0 ? '1' : '0'); set(H.ma, 'opacity', h[3] > 0 ? '1' : '0');
   };
   T.poll = function (b, dt) { damari = 0; if (N) N.fill(b, dt); else b.fill(0); };
-  ['hud', 'poll'].forEach(function (k) { var f = T[k], n = 0; T[k] = function (x, y) { try { f(x, y); } catch (e) { if (!n++) console.error(k, e); } }; });      // Unity から呼ばれる所。誤りをもどさない
+  ['hud', 'poll', 'face'].forEach(function (k) { var f = T[k], n = 0; T[k] = function (x, y, z) { try { return f(x, y, z); } catch (e) { if (!n++) console.error(k, e); return null; } }; });      // Unity から呼ばれる所。誤りをもどすと、遊びごと止まる（顔の絵が一枚描けなくても、前の絵のまま続ける）
 
   // ================= 時間 =================
   function tick(dt) {
