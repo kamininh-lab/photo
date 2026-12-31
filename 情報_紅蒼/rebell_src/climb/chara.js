@@ -76,7 +76,7 @@
       a(['hairF'], [0.10], [0, 1]); ['hairFR', 'hairFL', 'hairSR', 'hairSL', 'hairBR', 'hairBL'].forEach(function (n) { a([n], [0.13]); }); a(['ahoge'], [-0.24], [0, 1]);
       a(row('sideR', 4), [0.08, 0.13, 0.15, 0.17], [-0.95, 0.3]); a(row('sideL', 4), [0.08, 0.13, 0.15, 0.17], [0.95, 0.3]); a(row('pony', 7), [0.02, 0.04, 0.12, 0.14, 0.15, 0.16, 0.17], [0, -1]); a(row('ponyL', 5), [0.12, 0.14, 0.15, 0.16, 0.17], [0.25, -0.97]); a(row('ponyR', 5), [0.12, 0.14, 0.15, 0.16, 0.17], [-0.25, -0.97]);
       a(row('rib', 4, 'L'), [0.10, 0.14, 0.16, 0.18], [0.3, -0.95]); a(row('rib', 4, 'R'), [0.10, 0.14, 0.16, 0.18], [-0.3, -0.95]); a(row('sash', 4), [0.04, 0.08, 0.10, 0.12], [1, 0]); a(['tie'], [0.14], [0, 1]);
-      for (var i = 0; i < 10; i++) { a(['sk' + i + 'a', 'sk' + i + 'b'], [0.035, 0.05], null, 0); if (i < 6) a(['pep' + i], [0.05], null, 0); }
+      for (var i = 0; i < 10; i++) { a(['sk' + i + 'a', 'sk' + i + 'b'], [0.035, 0.05], null, 0); if (i < 6) { a(['pep' + i], [0.05], null, 0); a(['wrmL' + i], [0.10], null, 0); a(['wrmR' + i], [0.10], null, 0); } if (i < 3) a(['chm' + i], [0.12], null, 0); }      // wrm = 紅の足もとの布、chm = 蒼の鞘のかざり
     }
     function sway() {
       if (!LV) leaves(); var m = f.m, v = [Math.sin(g.gy), 0, Math.cos(g.gy)], X = m[0] * v[0] + m[2] * v[2], Z = m[8] * v[0] + m[10] * v[2], l = Math.hypot(X, Z) || 1, W = new Map(); X /= l; Z /= l; K.order.forEach(function (n) { KV.M.trs(n.t, n.r, n.s, n.l); if (n.par) KV.M.mul(n.par.w, n.l, n.w); else n.w.set(n.l); });

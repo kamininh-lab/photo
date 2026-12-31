@@ -32,7 +32,7 @@ def used(src):
 
 
 def model(name):
-    """紅と蒼の 3D モデル（24 の動きの物）。手元の sora/data/ か、組み上がった sky_wind.html から。広場の新しいモデルは詰め方がちがい、ここの kv.js では読めない"""
+    """紅と蒼の 3D モデル（24 の動きの物）。手元の sora/data/ か、組み上がった sky_wind.html から。広場のモデルは動きが多くて重いので、ここには使わない（2026-12-31 から、ここの kv.js も、広場と同じ新しい詰め方を読める。前の詰め方も読める）"""
     p = os.path.join(SRC, 'data', name + '.kvz')
     if os.path.exists(p):
         with open(p, 'rb') as f: b = f.read()

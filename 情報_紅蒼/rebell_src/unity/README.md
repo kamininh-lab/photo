@@ -30,10 +30,10 @@ REBELL 第2章 第4話（指宿）の寄り道。紅と蒼が息を分けあっ�
 | `Assets/Ryugu/Scripts/Sea` | 道すじと岩（`Level`・`World`。見える形も当たる形も、同じ式から作る）・水・海草・光 |
 | `Assets/Ryugu/Scripts/Stage` | 場面の物（網・岩・機亀 `Wreck`・大潮の輪 `TidePlay`・竜宮） |
 | `Assets/Ryugu/Scripts/Life` | カメ・魚・助ける生き物 |
-| `Assets/Ryugu/Scripts/Hero` | 紅と蒼（`Data/*.bytes` を読む。いまの 3D ステージと同じ第 3 版） |
+| `Assets/Ryugu/Scripts/Hero` | 紅と蒼（`Data/*.bytes` を読む。いまの 3D ステージと同じ第 4 版。2026-12-31） |
 | `Assets/Ryugu/Scripts/Web`・`Assets/Plugins` | ページとの橋（できごとの名前と、24 個の数） |
 | `Assets/Ryugu/Shaders` | セルルックの塗り・水・すける道具 |
-| `Tools/export_hero.js` | `rebell_src/hiroba/` のモデルから `Data/*.bytes` を作る（紅と蒼を直したとき） |
+| `Tools/export_hero.js` | `rebell_src/hiroba/` のモデルから `Data/*.bytes` を作る（紅と蒼を直したとき）。体と動きだけなら、Unity から書き出さなくても、`rebell_src/tools/make_ryugu_hero.py` が、組み上がったページの中の 2 つを入れかえる（2026-12-31 の第 4 版は、こちらで入れた。**Unity のプロジェクトの `Data/*.bytes` も同じ物にしてから、つぎの書き出しをすること**。前のままだと、前の姿へもどる） |
 
 ## はまった所
 
