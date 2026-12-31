@@ -296,5 +296,33 @@ const escAtmosphere = (() => {
     gl.drawArrays(gl.POINTS,0,used/8);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(null);
   }
-  return {collect,light,draw};
+  // (x,y,z) のまわりの火：近くて明るく、あいだに壁のない灯りを 5 つまで集めて、明るさ k と、光の来る向きを返す（esc_hime.js が、主人公を照らすのに使う）
+  const ring=[]; let ringT=0;
+  function around(x,y,z,E,time,dt) {
+    ringT-=dt;
+    if (ringT<=0) {
+      ringT=.15; ring.length=0;
+      const c=[];
+      for (const l of lights) {
+        const dx=l.x-x, dy=l.y-y, dz=l.z-z, d2=dx*dx+dy*dy+dz*dz;
+        if (Math.abs(dy)<=4 && d2<49) c.push([l.power/(.6+d2),l,Math.sqrt(d2)]);
+      }
+      c.sort((a,b)=>b[0]-a[0]);
+      for (const [,l,d] of c.slice(0,8)) {
+        const k=Math.max(0,1-.32/Math.max(d,.33));      // 燭台そのものに当たらないよう、少し手前まで
+        if (CAM.ray(x,y,z,x+(l.x-x)*k,y+(l.y-y)*k,z+(l.z-z)*k)>.999) ring.push(l);
+        if (ring.length>4) break;
+      }
+    }
+    const lamp=Math.min(1,E.lamp/3), s={k:0,x:0,y:0,z:0};
+    for (const l of ring) {
+      const dx=l.x-x, dy=l.y-y, dz=l.z-z, d2=dx*dx+dy*dy+dz*dz, f=Math.max(0,1-d2/49);
+      const w=l.power*lamp*f*f/(.6+d2)*(RD.calm ? 1 : 1+.075*Math.sin(4.6*time+l.seed)+.055*Math.cos(time*8.7+l.seed*4)), i=w/Math.sqrt(d2+.01);
+      s.k+=w; s.x+=dx*i; s.y+=dy*i; s.z+=dz*i;
+    }
+    const n=Math.hypot(s.x,s.y,s.z);
+    if (n>1e-5) { s.x/=n; s.y/=n; s.z/=n; } else s.y=1;
+    return s;
+  }
+  return {collect,light,draw,around};
 })();

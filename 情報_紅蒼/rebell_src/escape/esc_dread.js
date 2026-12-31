@@ -93,12 +93,12 @@ function escBlackout() {
 const ESC_AM = { t: 7, ph: null, slit: 0, slitDir: 1, last: '' };
 const ESC_DR = { rushHint: 0 };
 const escInPool = (x, y, z) => y < -1.5 && x > 87 && x < 119 && z > 95 && z < 123;      // 水牢の中（「何か」は、水の上を歩かない）
-// 主人公の視界の中にあるか（向きと見通し）
+// 画面の中に見えているか（カメラの向きと見通し）
 function escInView(x, y, z, half) {
-  const dx = x - P.x, dz = z - P.z;
+  const e = CAM.eye(), dx = x - e[0], dz = z - e[2];
   if (Math.hypot(dx, dz) < 0.6) return true;
-  if (Math.abs(angD(Math.atan2(dx, -dz), P.yaw)) > (half || 1.0)) return false;
-  return escLos(P.x, P.eyeY, P.z, x, y, z);
+  if (Math.abs(angD(Math.atan2(dx, -dz), CAM.yaw)) > (half || 1.0)) return false;
+  return escLos(e[0], e[1], e[2], x, y, z);
 }
 // 廊下の先を、影がよぎる（目はない。追ってこない）
 function escPhantom() {
@@ -179,9 +179,10 @@ function escArmTick(dt) {
   for (const a of ESC_ARMS) {
     const dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz);
     if (d > 14 || Math.abs(P.y - a.y) > 1.5) continue;
+    const e = CAM.eye(), ux = e[0] - a.x, uz = e[2] - a.z, ud = Math.hypot(ux, uz);      // 見ているのは、画面の目（カメラ）。首は、主人公のほうへ回る
     a.T -= dt;
-    if (a.T <= 0) { a.T = 0.2 + (a.i % 5) * 0.013; const k = 0.62 / Math.max(d, 0.62); a.los = escLos(P.x, P.eyeY, P.z, a.x + dx * k, a.y + 1.76, a.z + dz * k); }      // 像そのものの当たり判定に当たらないよう、少し手前を見る
-    if (a.los && (d < 0.9 || Math.abs(angD(Math.atan2(-dx, dz), P.yaw)) < 1.0)) continue;      // 見ているあいだは、動かない
+    if (a.T <= 0) { a.T = 0.2 + (a.i % 5) * 0.013; const k = 0.62 / Math.max(ud, 0.62); a.los = escLos(e[0], e[1], e[2], a.x + ux * k, a.y + 1.76, a.z + uz * k); }      // 像そのものの当たり判定に当たらないよう、少し手前を見る
+    if (a.los && (ud < 0.9 || Math.abs(angD(Math.atan2(-ux, uz), CAM.yaw)) < 1.0)) continue;      // 見ているあいだは、動かない
     a.hy += clamp(clamp(angD(Math.atan2(dx, -dz), a.yaw), -1.3, 1.3) - a.hy, -0.55 * dt, 0.55 * dt);
   }
 }
@@ -192,9 +193,10 @@ function escMechHeads(dt) {
     if (!escOff(g)) { g.hy += clamp(-g.hy, -2 * dt, 2 * dt); continue; }
     const dx = P.x - g.x, dz = P.z - g.z, d = Math.hypot(dx, dz);
     if (d > 34 || Math.abs(P.y - g.y) > 4) continue;
+    const e = CAM.eye(), ux = e[0] - g.x, uz = e[2] - g.z, ud = Math.hypot(ux, uz);
     g.hT = (g.hT || 0) - dt;
-    if (g.hT <= 0) { g.hT = 0.25; const k = 1.0 / Math.max(d, 1.0); g.hLos = escLos(P.x, P.eyeY, P.z, g.x + dx * k, g.y + 2.4, g.z + dz * k); }
-    if (g.hLos && Math.abs(angD(Math.atan2(-dx, dz), P.yaw)) < 1.0) continue;
+    if (g.hT <= 0) { g.hT = 0.25; const k = 1.0 / Math.max(ud, 1.0); g.hLos = escLos(e[0], e[1], e[2], g.x + ux * k, g.y + 2.4, g.z + uz * k); }
+    if (g.hLos && Math.abs(angD(Math.atan2(-ux, uz), CAM.yaw)) < 1.0) continue;
     g.hy += clamp(clamp(angD(Math.atan2(dx, -dz), g.yaw), -1.1, 1.1) - g.hy, -0.3 * dt, 0.3 * dt);
   }
 }
@@ -231,7 +233,7 @@ function escWrSpawn(PS) {
   const i = nvNear(P.x + Math.cos(a) * d, P.y, P.z + Math.sin(a) * d, 2); if (i < 0) return false;
   const x = NV.x[i], y = NV.y[i], z = NV.z[i];
   if (Math.abs(y - P.y) > 1.2 || hmapAt(x, z) <= y + 2 || escInPool(x, y, z) || Math.hypot(x - P.x, z - P.z) < 13) return false;
-  if (escLos(P.x, P.eyeY, P.z, x, y + 1.3, z)) return false;
+  if (escLos(P.x, P.eyeY, P.z, x, y + 1.3, z) || escLos(...CAM.eye(), x, y + 1.3, z)) return false;
   const p = nvPath(i, PS.node, 25000); if (!p || p.length > 170) return false;      // 歩いて来られる場所だけ
   W.x = x; W.y = y; W.z = z; W.yaw = Math.atan2(P.x - x, -(P.z - z)); W.path = null; W.pi = 0; W.sp = 0; W.stuck = 0; W.stT = 0; W.sx = x; W.sz = z;
   W.st = 'drift'; W.life = 55 + Math.random() * 30; W.aw = 0; W.cnt = 0; W.fade = 0; W.repT = 0; W.stillT = 0; W.passT = 0; W.outT = 0;
@@ -249,7 +251,7 @@ function escWrTarget(PS) {
 function escWrTouch() {
   const W = ESC_WR;
   W.touchK = 1; ESC.stat.wr++; escSfx2('touch', 1, 0); escDreadCap('――かぞえた', 2);
-  ESC.hp = Math.max(0, ESC.hp - 1); ESC.ifr = 1.3;
+  ESC.hp = Math.max(0, ESC.hp - 1); ESC.ifr = 1.3; HIME.act('hit');
   if (ESC.carry) escDropBody(null);
   escWrLeave(26 + Math.random() * 14); W.aw = 0;
   if (ESC.hp <= 0) return escCaught(null, '闇に、のまれた……');
@@ -417,7 +419,7 @@ function escDreadSlow(alert) {
   return '';
 }
 // 画面の重ね表示：寒気（ふちが青黒くしずむ）・触れられたときの白・戸棚のすきまをよぎる影・「何か」のいる向き・落とし格子の高さ
-function escDreadHud(g, W, H, cx, cy, R) {
+function escDreadHud(g, W, H, cx, cy, R, ax, ay) {      // ax・ay = 弧のまん中
   const D = ESC_DK, WR = ESC_WR, G = ESC_GT, A = ESC_AM;
   const k = Math.max(D.k * 0.55, WR.st === 'hunt' ? 0.95 : WR.st === 'drift' ? WR.aw * 0.9 : 0);
   if (k > 0.03) {
@@ -435,9 +437,9 @@ function escDreadHud(g, W, H, cx, cy, R) {
     const a = angD(Math.atan2(WR.x - P.x, -(WR.z - P.z)), P.yaw) - Math.PI / 2, hunt = WR.st === 'hunt', kk = hunt ? 1 : WR.aw, w = 0.1 + 0.4 * kk, RR = R * 0.86;
     const al = (0.35 + 0.65 * (1 - WR.d / 16)) * WR.fade * (Math.abs(a + Math.PI / 2) < 0.32 ? 0.3 : 1);      // 正面に見えているときは、うすく（頭に重なる）
     g.lineCap = 'round';
-    g.strokeStyle = 'rgba(0,0,0,' + (0.4 * al).toFixed(3) + ')'; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy, RR, a - 0.5, a + 0.5); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,' + (0.4 * al).toFixed(3) + ')'; g.lineWidth = 8; g.beginPath(); g.arc(ax, ay, RR, a - 0.5, a + 0.5); g.stroke();
     g.strokeStyle = hunt ? 'rgba(236,246,255,' + al.toFixed(3) + ')' : 'rgba(150,186,236,' + al.toFixed(3) + ')'; g.lineWidth = 3 + 2 * kk;
-    g.beginPath(); g.arc(cx, cy, RR, a - w, a + w); g.stroke();
+    g.beginPath(); g.arc(ax, ay, RR, a - w, a + w); g.stroke();
   }
   if (ESC.phase === 3 && G.st !== 'open' && P.y < -2 && Math.hypot(P.x - 79.5, P.z - 112) < 36) {      // 落とし格子の高さ
     const u = escU(), w = 240 * u, h = 9 * u, x0 = cx - w / 2, y0 = escGateY(u), f = G.gap / GT_GAP;      // 上の赤い帯のすぐ下（下のほうは、知らせや字幕と重なる）

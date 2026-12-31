@@ -72,7 +72,7 @@ function escTalkTick(dt) {
     if (d > 0.2) {
       const k = Math.min(1, dt * 6);
       P.yaw += angD(Math.atan2(dx, -dz), P.yaw) * k;
-      P.pitch += (clamp(Math.atan2(a[1] - P.eyeY, d), -0.9, 0.9) - P.pitch) * k;
+      P.pitch += ((HIME.on ? CAM.PITCH0 : clamp(Math.atan2(a[1] - P.eyeY, d), -0.9, 0.9)) - P.pitch) * k;      // 第三者視点では、会話のあいだのカメラは esc_cam.js が決める。ここは、話しおわったときの向き
     }
   }
 }
@@ -306,11 +306,11 @@ function escNpcDraw(time) {
 }
 // 光る部分：まだ話していない人の頭の上の「…」（いつもこちらを向く）、調べられる物の小さな光
 function escNpcGlow(time) {
-  const c = Math.cos(P.yaw), s = Math.sin(P.yaw);
+  const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw);
   for (const n of ESC_NPC) {
     if ((ESC.tk & n.bit) || Math.abs(n.fy - P.y) > 3 || Math.hypot(n.x - P.x, n.z - P.z) > 16) continue;
     const y = n.y + n.hh + 0.42;
-    for (let k = -1; k <= 1; k++) dynBox(n.x + c * k * 0.085, y + Math.max(0, Math.sin(time * 3.2 - k * 0.7)) * 0.035, n.z + s * k * 0.085, 0.02, 0.02, 0.006, P.yaw, [236, 226, 204], 255);
+    for (let k = -1; k <= 1; k++) dynBox(n.x + c * k * 0.085, y + Math.max(0, Math.sin(time * 3.2 - k * 0.7)) * 0.035, n.z + s * k * 0.085, 0.02, 0.02, 0.006, CAM.yaw, [236, 226, 204], 255);
   }
   for (const l of ESC_LOOK) {
     if (Math.abs(l.y - P.y) > 2 || Math.hypot(l.x - P.x, l.z - P.z) > 7) continue;

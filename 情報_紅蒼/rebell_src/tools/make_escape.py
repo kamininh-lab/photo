@@ -1,9 +1,9 @@
 # REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
-#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえ・兵士の 3D モデルと各 CSS を差しこみ、
+#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえ・兵士と主人公の 3D モデル・うしろから追うカメラと各 CSS を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 #   手引きをする人（赤髪の近侍の 3D モデル）は、いまは出さない（下の KINJI）。出る版は、検査用に rebell_src/dev/hime_escape_kinji.html へ書き出す。
-import io, os, re, sys
+import base64, io, os, re, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -154,17 +154,40 @@ rep("MAPV.sc = Math.min(W / 252, H / 352) * MAPV.zoom;", "if (ESC.on) return esc
 rep("    keys[e.code] = true;", "    if (escSeals.active) { e.preventDefault(); escSeals.key(e.code); return; }\n    keys[e.code] = true;")
 # 指で地図を閉じたとき、マウスをつかむとその後のタップが届かない。縦長では視野を少し広げる。
 rep("else if (ST.started && !ST.menu) lock();", "else if (ST.started && !ST.menu && !ESCT.on && !ESCT.padUsed) lock();")
-rep("P.yaw, P.pitch, CF_FOV[CF.fov], w, h", "P.yaw, P.pitch, CF_FOV[CF.fov] + (CF.calm ? 0 : clamp((.85 - w/h)*.8,0,.32)), w, h")
+# --- 第三者視点（2026-12-31 の要望）：主人公の姿（esc_hime.js）と、うしろから追うカメラ（esc_cam.js）---
+#   毎コマのおわりに、姿 → カメラ → 画面の印 → 城の絵 の順に進める（縦長の画面で視野を少し広げるのも、esc_cam.js）
+rep("  renderWorld([P.x, P.eyeY, P.z], P.yaw, P.pitch, CF_FOV[CF.fov], w, h, now / 1000, dt);", "  HIME.frame(dt, w, h, now);")
+rep("  const tgt = hmapAt(eye[0], eye[2]) > eye[1] ? E.expoIn : E.expo;", "  const tgt = (ST.started ? HIME.roof() : hmapAt(eye[0], eye[2]) > eye[1]) ? E.expoIn : E.expo;")      # 明るさは、カメラでなく主人公のいる所で
+rep("pass('decal'); gl.disable(gl.POLYGON_OFFSET_FILL);", "pass('decal'); gl.disable(gl.POLYGON_OFFSET_FILL); HIME.draw(vp, eye, w, h, E, time); gl.useProgram(P.p);")
+rep("  const fb = P.fly || f > 0 ? f : f * 0.7, sd = P.fly ? s : s * 0.7;", "  const bk = HIME.on ? 1 : 0.7, fb = P.fly || f > 0 ? f : f * bk, sd = P.fly ? s : s * bk;")      # 姿が見えるので、どちらへも同じ速さで（体は、進むほうを向く）
+rep("  const acc = 1 - Math.exp(-(P.grounded || P.fly ? 13 : 3.5) * dt);", "  if (HIME.on) { const k = HIME.turnK(wx, wz); wx *= k; wz *= k; }\n  const acc = 1 - Math.exp(-(P.grounded || P.fly ? 13 : 3.5) * dt);")
+rep("  P.pitch = clamp(P.pitch, -1.5, 1.5);", "  P.pitch = CAM.lim(P.pitch);")
+rep("P.pitch = clamp(P.pitch - my * k, -1.5, 1.5);", "P.pitch = CAM.lim(P.pitch - my * k);")
+#   足音は、足が着いたときに（歩みは、いままでより細かい。そのぶん小さく）
+rep("      if (ST.stride >= 1) { ST.stride = 0; auStep(!!ST.indoor, run); }", "      if (HIME.on) { ST.stride = 0; if (HIME.step()) auStep(!!ST.indoor, run, ESC.crouch ? 0.22 : 0.55); } else if (ST.stride >= 1) { ST.stride = 0; auStep(!!ST.indoor, run); }")
+rep("function auStep(indoor, run) {", "function auStep(indoor, run, vol = 1) {")
+rep("v = (run ? 1.2 : 1) * (0.8 + Math.random() * 0.4);", "v = vol * (run ? 1.2 : 1) * (0.8 + Math.random() * 0.4);")
 # --- 音のオン・オフ（2026-12-22）: 本体（REBELL）の消音を引きつぐ。端末に覚える設定（own）と、いま鳴らすか（AU.on）を分ける（esc_sound.js）---
 rep("if (d.snd === 0 || d.snd === 1) AU.on = !!d.snd;", "if (d.snd === 0 || d.snd === 1) escSndLoad(!!d.snd);")
 rep("snd: AU.on ? 1 : 0", "snd: ESC_SND.own ? 1 : 0")
 rep("else if (e.code === 'KeyN') { AU.on = !AU.on; if (AU.on) auStart();", "else if (e.code === 'KeyN') { escSndSet(!AU.on); if (AU.on) auStart();")
 rep("b.onclick = () => { AU.on = b.dataset.snd === '1';", "b.onclick = () => { escSndSet(b.dataset.snd === '1');")
+# 主人公の 3D モデル（data/hime.kvz）は、同じページの中に、文字にして入れる（手元に無いとき＝GitHub から取った写しでは、いまの hime_escape.html から取り出す。page_data.py）
+#   作り方は art/3Dモデル/このみ姫/作成用（公開しない）。骨 195 本・形・絵を、1 つのファイルにまとめて縮めた物（読むのは esc_hime.js の load と esc_hime_gl.js）
+KVZ = os.path.join(ROOT, 'rebell_src', 'escape', 'data', 'hime.kvz')
+if os.path.exists(KVZ):
+    with open(KVZ, 'rb') as f: kvz = f.read()
+else:
+    import page_data
+    kvz = page_data.read('escape', 'hime.kvz')
+size = len(zlib.decompress(kvz, -15))
+if size < 4 << 20: sys.exit('主人公のモデルが小さすぎます')
+rep("\n<script>\n", '\n<script type="application/octet-stream" id="glb-hime" data-size="%d">%s</script>\n<script>\n' % (size, base64.b64encode(kvz).decode('ascii')))
 # 同一の script でゲームの初期化前に読み込む。
 def extras(*names):
     return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in names)
 
-rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js') + "\n" + KJ_MARK + "\n" + extras('esc_heishi_data.js', 'esc_heishi.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
+rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js') + "\n" + KJ_MARK + "\n" + extras('esc_heishi_data.js', 'esc_heishi.js', 'esc_cam.js', 'esc_hime_face.js', 'esc_hime_rig.js', 'esc_hime_pose.js', 'esc_hime_knife.js', 'esc_hime_gl.js', 'esc_hime.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css', 'esc_size.css') + "</style>\n</head>")
 
 # 手引きをする人を、出す版と出さない版に分けて書き出す（ちがうのは、目印の所と、結びの 1 文だけ）
