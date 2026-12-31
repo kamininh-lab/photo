@@ -44,7 +44,7 @@
 
     // 2 本の骨の足：S0 付け根、T 足首の場所、pole ひざの向き。付け根からの、上の骨・下の骨の向きを返す
     function leg(e, S0, Qh, T, pole, w, foot) {
-      var A = by['thigh' + e], Bn = by['shin' + e], F = by['foot' + e], a = len(Bn.t0), b = len(F.t0), D = add(T, S0, -1), l = cl(len(D), 0.15, (a + b) * 0.997), u = unit(D), ca = cl((a * a + l * l - b * b) / (2 * a * l), -1, 1), p = unit(add(pole, u, -dot(pole, u))), E = add(add(S0, u, a * ca), p, a * Math.sqrt(1 - ca * ca)), W = add(S0, u, l), Qa = qa(unit(Bn.t0), unit(add(E, S0, -1))), Qb = qm(qa(unit(qv(Qa, F.t0)), unit(add(W, E, -1))), Qa); put(A, qm(qc(Qh), Qa), w); put(Bn, qm(qc(Qa), Qb), w); put(F, qm(qc(Qb), foot), w); put(by['toe' + e], rx(-0.10), w); return unit(add(E, S0, -1));
+      var A = by['thigh' + e], Bn = by['shin' + e], F = by['foot' + e], a = len(Bn.t0), b = len(F.t0), D = add(T, S0, -1), l = cl(len(D), 0.15, (a + b) * 0.997), u = unit(D), ca = cl((a * a + l * l - b * b) / (2 * a * l), -1, 1), p = unit(add(pole, u, -dot(pole, u))), E = add(add(S0, u, a * ca), p, a * Math.sqrt(1 - ca * ca)), W = add(S0, u, l), Qa = qa(unit(Bn.t0), unit(add(E, S0, -1))), Qb = qm(qa(unit(qv(Qa, F.t0)), unit(add(W, E, -1))), Qa); put(A, qm(qc(Qh), Qa), w); put(Bn, qm(qc(Qa), Qb), w); put(F, qm(qc(Qb), foot), w); R['sn' + e] = Qb; put(by['toe' + e], rx(-0.10), w); return unit(add(E, S0, -1));
     }
     // ---------- 姿 ----------
     g.ride = function () {
@@ -59,8 +59,8 @@
       var U = {}; [['L', 1], ['R', -1]].forEach(function (e) { var d = e[1], n = by['thigh' + e[0]], S0 = add(Ph, qv(Qh, n.t0), 1), out = Math.max(0, -c.hang * d), T = [d * (B.peg[0] - 0.004), B.peg[1] + 0.083, B.peg[2] - 0.050], ft = qm(ry(d * 0.12), rx(0.06 - 0.10 * up)); if (R.foot && e[0] === (R.foot > 0 ? 'L' : 'R')) { k = Math.abs(R.foot); T = [lerp(T[0], d * 0.27, k), lerp(T[1], 0.075, k), lerp(T[2], 0.02, k)]; ft = qm(ry(d * 0.3), rx(0)); } U[e[0]] = leg(e[0], S0, Qh, T, [d * (0.34 + 0.75 * out - 0.12 * tk), 0.42, 1], w, ft); });
       // 肩のかざりとそでは、うでの向きに少しついていく（うでの向きは、手を合わせたあとに決まるので、前のこまの向きで）
       ['L', 'R'].forEach(function (e) { put(by['clav' + e], qm(rz((e === 'L' ? 1 : -1) * 0.06), ry((e === 'L' ? -1 : 1) * (0.10 + 0.10 * tk))), w); if (R['ar' + e]) { put(by['sho' + e], mix(I4, R['ar' + e], 0.16), w); put(by['slv' + e], mix(I4, R['ar' + e], 0.42), w); } });
-      if (by.saya) put(by.saya, qm(qc(Qh), qm(ry(0.10), rx(0.42 - 0.2 * up))), w);
-      skirt(Qh, Ph, U, up, sp, t, w); chains({ head: [Qd, Pd], hips: [Qh, Ph], chest: [Qc, Pc], pony2: null }, sp, t, w); R.fresh = false;
+      var Qy = qm(ry(0.10), rx(0.42 - 0.2 * up)); if (by.saya) put(by.saya, qm(qc(Qh), Qy), w);
+      skirt(Qh, Ph, U, up, sp, t, w); flap(Qc, Qy, sp, t, w); chains({ head: [Qd, Pd], hips: [Qh, Ph], chest: [Qc, Pc], pony2: null }, sp, t, w); R.fresh = false;
     };
     // うでの向きを、つぎのこまのために おぼえる（g.pose のあとで呼ぶ）
     R.after = function () { ['L', 'R'].forEach(function (e) { var r = by['arm' + e].r; R['ar' + e] = r[3] < 0 ? [-r[0], -r[1], -r[2], -r[3]] : r.slice(); }); };
@@ -78,6 +78,15 @@
         a = unit(a); b = unit(b); a = unit([a[0], a[1] + Math.min(0.10, wv * 0.5 + sl * 0.6), a[2]]); b = unit([b[0] + wv * 0.4, b[1] + Math.min(0.14, wv + sl), b[2]]);
         var ph = Math.atan2(A.t0[0], A.t0[2]), r0 = unit(Bn.t0), Qa = qm(qa(unit(qv(Qh, r0)), a), Qh), Qb = qm(qa(unit(qv(Qa, r0)), b), Qa); put(A, qm(qc(Qh), Qa), w); put(Bn, qm(qc(Qa), Qb), w);
       } }
+
+    // ---------- 紅の足もとの布・上着のすそ・蒼の鞘のかざり：下へ垂れ、走れば うしろへ なびく。足や体のある側へは、lo より深く入れない ----------
+    function flap(Qc, Qy, sp, t, w) {
+      function go(n, Q, d, i, gr, wd, lo, hi, fl) {
+        if (!n) return; var D = qv(Q, d), N = qv(Q, unit(add(n.t0, d, -dot(n.t0, d)))), s = t * 15 - i * 1.05, T = unit(add(add(D, [0, -gr, -wd * sp], 1), N, fl * sp * (0.6 * Math.sin(s) + 0.4 * Math.sin(s * 1.73 + 1)))), m = dot(T, N);
+        put(n, qm(qc(Q), qm(qa(D, unit(add(T, N, cl(m, -lo, hi) - m))), Q)), w);
+      }
+      for (var i = 0; i < 6; i++) { ['L', 'R'].forEach(function (e) { go(by['wrm' + e + i], R['sn' + e], unit(by['foot' + e].t0), i + (e === 'L' ? 0 : 2.4), 0.45, 0.75, 0.13, 0.30, 0.15); }); go(by['pep' + i], Qc, [0, -1, 0], i, 0.15, 0.20, 0.03, 0.22, 0.10); if (i < 3) go(by['chm' + i], Qy, [0, -1, 0], i, 1, 1.2, 9, 9, 0.30); }
+    }
 
     // ---------- 髪・リボン：点をつないだ ひも。世界の向きの上で、体といっしょに動く場所から計る ----------
     function chains(base, sp, t, w) {

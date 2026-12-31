@@ -60,7 +60,7 @@ function hrProgs(K) {
   HL.pc = K.prog(K.QV, H + 'uniform sampler2D uT, uD; out vec4 o;\n' + HR_OVER + 'void main(){ ivec2 p = ivec2(gl_FragCoord.xy) - uO; vec4 c = texelFetch(uT, p, 0); if (c.a < 0.004) discard; o = over(c, p); gl_FragDepth = texelFetch(uD, p, 0).r; }');
 }
 // 二人がうつる、画面の四角（骨と武器の先の場所から出す。この中だけを描いて、軽くする）
-const HR_TIP = { scythe: [[-0.39, -0.62, 0.70], [-0.39, -0.62, 0.2], [-0.39, 0.16, 0.70], [0.1, -0.62, 0.70], [0.1, 0.16, 0.70], [0, 0, -0.59]], katana: [[0, 0, 0.65], [0, -0.16, 0.6]], katanaS: [[0, -0.2, -0.54], [0, 0, 0.2]] };
+const HR_TIP = { scythe: [[-0.24, -0.37, 0.65], [-0.24, -0.37, 0.12], [-0.24, 0.14, 0.65], [0.1, -0.37, 0.65], [0.1, 0.14, 0.65], [0, 0, -0.48]], katana: [[-0.11, -0.17, 0.64], [0, 0, 0.3]], katanaS: [[0.07, -0.23, -0.55], [-0.02, 0.08, 0.20]], saya: [[0.07, -0.24, -0.585]] };
 function hrRect(L, vp, w, h) {
   let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
   const put = (x, y, z, r) => { const q = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (q < 0.10) return false; const a = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / q, b = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / q, k = r / q; x0 = Math.min(x0, a - k); x1 = Math.max(x1, a + k); y0 = Math.min(y0, b - k * 1.6); y1 = Math.max(y1, b + k * 1.6); return true; };
