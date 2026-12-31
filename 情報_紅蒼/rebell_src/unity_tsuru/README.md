@@ -31,7 +31,7 @@ REBELL 第6章 第2話（空）の寄り道。見習いの渡し守だったこ�
 | `Assets/Tsuru/Scripts/Game` | はじまり `Boot`（場面にはこれだけを置き、ほかは動きだしてから作る）・城 `StageView`・霊と折り鶴 `CrowdView`・千鶴と渡し守 `Doll`・留守居 `BossView`・光と札 `Fx` |
 | `Assets/Tsuru/Scripts/Hero` | セルルックの人の描き方（ほかの 3D ステージの、紅と蒼と同じ計算） |
 | `Assets/Tsuru/Shaders` | 人 `Hero`・城 `Stage`・霊 `Crowd`・光 `Fx`・夜の光 `Night`・仕上げの線画とにじみ `Final` |
-| `Assets/Plugins/WebGL/tsuru.jslib` | ページ（`window.TSURU`）とのつなぎ目 |
+| `Assets/Plugins/WebGL/tsuru.jslib` | ページ（`window.TSURU`）とのつなぎ目。顔の絵の写し方 `TsuruFace` と、`HeroCore.hlsl` の `_FaceW`（頭の丸みぶんのずらし）は、`tools/make_tsuru.py` の `tsunagi` が、書き出しずみの web.framework.js にも同じ直しを入れるので、この 2 つだけなら Unity で書き出しなおさなくて済む |
 | `Assets/Editor/Builder.cs` | Web へ書き出す決まり |
 
 ## はまった所

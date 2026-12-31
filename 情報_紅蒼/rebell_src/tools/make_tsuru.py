@@ -60,6 +60,14 @@ def boxes_of(page):
     return old
 
 
+def tsunagi(raw):
+    """書き出しずみの web.framework.js に、いまの tsuru.jslib の TsuruFace（顔の絵の写し方）と、塗り方への小さな直し（kao.js の T.glsl）を入れる。Unity で書き出しなおさなくて済む。何度かけても同じ"""
+    s = raw.decode('utf-8'); lib = text(os.path.join(SRC, '..', 'unity_tsuru', 'Assets', 'Plugins', 'WebGL', 'tsuru.jslib')); m = re.search(r'TsuruFace: function \((.*?)\) (\{\n.*?\n  \})', lib, re.S); body = ' '.join(x.strip() for x in m[2].split('\n'))
+    s, a = re.subn(r'function _TsuruFace\(who,\s*name,\s*tex,\s*dt\)\s*\{.*?return 1;?\s*\}', lambda _: 'function _TsuruFace(who,name,tex,dt)' + body, s, count=1, flags=re.S); mark = 'var source=GL.getSource(shader,count,string,length);'; add = 'if(window.TSURU&&TSURU.glsl)source=TSURU.glsl(source);'; b = s.count(mark)
+    if a != 1 or b != 1: raise SystemExit('web.framework.js の形が変わっていて、つなぎ目を直せません（TsuruFace %d、getSource %d）' % (a, b))
+    return (s if mark + add in s else s.replace(mark, mark + add)).encode('utf-8')
+
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--web', default=BUILD); a.add_argument('--packs', default=os.path.join(DATA, 'packs')); a.add_argument('--art', default=os.path.join(DATA, 'art')); a.add_argument('--page', default=PAGE); a.add_argument('--out', default=PAGE); o = a.parse_args()
     old = boxes_of(o.page); used = []
@@ -69,8 +77,10 @@ def main():
         used.append(i); return old[i]
 
     def zip_(i, p):
-        if not os.path.isfile(p): return i, need(i), 0
-        r = hide(read(p), i); return i, b64(gzip.compress(r, 9, mtime=0)), len(r)
+        if not os.path.isfile(p):
+            if i != 'p-web.framework.js': return i, need(i), 0
+            r = gzip.decompress(base64.b64decode(need(i))); q = tsunagi(r); return (i, old[i], 0) if q == r else (i, b64(gzip.compress(q, 9, mtime=0)), len(q))
+        r = hide(read(p), i); r = tsunagi(r) if i == 'p-web.framework.js' else r; return i, b64(gzip.compress(r, 9, mtime=0)), len(r)
 
     def pic_(i, p, q): return (i, b64(webp(p, q)), os.path.getsize(p)) if os.path.isfile(p) else (i, need(i), 0)
     with ThreadPoolExecutor(4) as ex:
