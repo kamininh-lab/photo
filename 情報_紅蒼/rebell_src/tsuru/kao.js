@@ -4,7 +4,7 @@
 //   TSURU.speech(せりふ) → { sec 話す長さ, at(秒) その時の口 }
 (function (G) {
   'use strict';
-  var T = G.TSURU = G.TSURU || {}, D = G.document, SZ = 512, BRIGHT = /^(smile|provoke|laugh|shout|surprise)$/;
+  var T = G.TSURU = G.TSURU || {}, D = G.document, SZ = 512, BRIGHT = /^(smile|provoke|laugh)$/;
   T.newKao = function (im, J, other) {
     var F = [one(false), one(true)];
     function one(wata) {
