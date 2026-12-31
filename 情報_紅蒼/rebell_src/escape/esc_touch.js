@@ -113,7 +113,7 @@ function escTouchMove(e) {
     const dx = clamp(e.clientX - l.x, -120, 120), dy = clamp(e.clientY - l.y, -120, 120); l.x = e.clientX; l.y = e.clientY;
     if (escTouchState() === 'play' && !finBusy()) {                                   // 画面の幅の半分ほどなぞると、100 度ほど回る
       const k = 3.6 / Math.max(innerWidth, 600) * sensK();
-      P.yaw += dx * k; P.pitch = clamp(P.pitch - dy * k * 0.8, -1.5, 1.5);
+      P.yaw += dx * k; P.pitch = CAM.lim(P.pitch - dy * k * 0.8);
     }
     e.preventDefault();
   }
@@ -249,7 +249,7 @@ function escPad(dt) {
   // 右スティック：見まわす（まんなかの 15% は遊び。倒し方の 2 乗で、ゆっくりから速くへ）
   if (std && ST.started && !ST.menu && !ST.map && !ESC.won && !finBusy()) {
     const rx = ax(2), ry = ax(3), rm = Math.hypot(rx, ry), RDZ = 0.15;
-    if (rm > RDZ) { const k = Math.pow(Math.min(1, (rm - RDZ) / (1 - RDZ)), 2) / rm * sensK() * dt; P.yaw += rx * 2.6 * k; P.pitch = clamp(P.pitch - ry * 1.7 * k, -1.5, 1.5); }
+    if (rm > RDZ) { const k = Math.pow(Math.min(1, (rm - RDZ) / (1 - RDZ)), 2) / rm * sensK() * dt; P.yaw += rx * 2.6 * k; P.pitch = CAM.lim(P.pitch - ry * 1.7 * k); }
   }
 }
 

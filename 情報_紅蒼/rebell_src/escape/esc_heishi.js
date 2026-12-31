@@ -37,6 +37,10 @@ function hsMesh(M, m) {                          // 頂点は 16 バイトずつ
   for (const L of m.lods) {
     const V = L.vb = new ArrayBuffer(L.nv * 16), S = new Int16Array(V), U = new Uint8Array(V), I = new Int8Array(V);
     for (let k = 0; k < 12; k++) { N.p = M.base + L.at[k]; const A = k < 3 ? S : k === 5 || k === 6 ? I : U, w = k < 3 ? 8 : 16, o = k < 3 ? k : k + 3; let a = 0; for (let i = 0; i < L.nv; i++) A[i * w + o] = a += N.s(); }
+    { const c = [[0, 0, 0], [0, 0, 0]], n = [0, 0], q = i => (U[i * 16 + 11] & 7) !== 5 ? -1 : S[i * 8] > 0 ? 1 : 0, k = m === M.g ? [0.30, 1, 0.20] : [0.62, 0.62, 0.62];      // ふりかぶりの光（種類 5）は、第三者視点では大きな白い箱に見えるので、穂先・こぶしの大きさまで細くする。まん中の場所は m.fl に残す（画面のきらめき。esc_game.js の escHudGlint）
+      for (let i = 0; i < L.nv; i++) { const j = q(i); if (j >= 0) { n[j]++; for (let a = 0; a < 3; a++) c[j][a] += S[i * 8 + a]; } }
+      for (let i = 0; i < L.nv; i++) { const j = q(i); if (j >= 0) for (let a = 0; a < 3; a++) { const o = c[j][a] / n[j]; S[i * 8 + a] = Math.round(o + (S[i * 8 + a] - o) * k[a]); } }
+      if (!m.fl) { m.fl = []; for (let i = 0; i < L.nv; i++) { const j = q(i); if (j >= 0 && !m.fl[j]) m.fl[j] = [U[i * 16 + 6], ...c[j].map(v => v / n[j] / M.ps)]; } m.fl = m.fl.filter(Boolean); } }
     N.p = M.base + L.at[12]; const X = L.ix = new Uint16Array(L.ni); let hi = 0; for (let i = 0; i < L.ni; i++) { const v = N.u(); X[i] = hi - v; if (!v) hi++; }
   }
 }
@@ -93,6 +97,7 @@ const hsGate = g => g.kr > 0 && ESC_KJ.sc === 3;      // 正門の場面で、�
 function escHsPick(g, A, dt) {
   const c = A.m.clips, H = !!g.hunter, sg = H ? 'repel' : 'stagger', at = H ? 'smash' : 'attack', is = (clip, t, up, bd) => ({ clip, t, up, bd });
   if (g.st === 'carried') return is('drag', -1, 0, 0.25);
+  if (HIME.on && g.st === 'down' && g.downT > 79.8 && !A.fresh && A.id !== 'fall') return is('', -1, 0, 0.1);      // 柄が当たる（0.2 秒）まで、まだ立っている
   if (g.st === 'down') return A.fresh || A.id === 'lie' || A.id === 'drag' || (A.id === 'fall' && A.t >= c.fall.dur) ? is('lie', -1, 0, A.id === 'drag' ? 0.35 : 0.12) : is('fall', A.id === 'fall' ? -1 : 0, 0, 0.12);
   if (H && escOff(g)) { const r = g.from > ESC.phase ? 9 : g.late - ESC.p3T, w = c.wake.dur; return r < w ? is('wake', w - r, 0, 0.15) : is('sleep', -1, 0, 0.3); }      // 動きだす 1 秒前から、身を起こす（動きだす時刻は、いままでどおり）
   if (g.st === 'search' && (A.st === 'down' || A.st === 'carried')) return is('getup', 0, 0, 0.15);
@@ -328,6 +333,7 @@ function hsLamp(B, o, id, c, on, k) { const i = o + (HS_GLOW + id) * 4, s = (k |
 function hsLive(A, B, o) {                       // 動く兵士
   const g = A.g, m = A.m, k = 1 - hsSm(0, 1, A.ot), G = escHsGlow(g), lie = g.st === 'down' || g.st === 'carried', yaw = g.yaw + A.ow * k, i = o + HS_SH * 4;
   hsPose(A); hsBones(A, B, o, g.x + A.ox * k + A.ps * A.pu, A.ys, g.z + A.oz * k + A.pc * A.pu, yaw, g.hunter ? g.hy || 0 : 0, g.st === 'carried' ? m.none : null);
+  A.fl = g.wind > 0 ? m.fl.map(([b, x, y, z]) => { const j = o + b * 12; return [0, 4, 8].map(r => B[j + r] * x + B[j + r + 1] * y + B[j + r + 2] * z + B[j + r + 3]); }) : null;      // ふりかぶった穂先・こぶしの場所
   const K = g.hunter ? HS_K.m : HS_K.g; hsLamp(B, o, 1, G.E, 1, K.E * (g.hunter && escOff(g) ? HS_K.eye[A.lod] : 1)); hsLamp(B, o, 2, G.L, 1, K.L); hsLamp(B, o, 3, G.T, 1, K.T); hsLamp(B, o, 4, G.C, 1, K.C * HS_K.fire[A.lod]); hsLamp(B, o, 5, HS_C.flash, G.F && !(g.hunter && g.wind < 0.12), K.F);      // 打ちおろす腕の光は、目の前で画面いっぱいになって、まぶしいので、当たる 0.12 秒前に消す（合図は、胸の火が続ける）
   const h = m.by.hips * 3; B[i] = _hx[h]; B[i + 1] = A.ys + 0.012; B[i + 2] = _hx[h + 2]; B[i + 3] = g.hunter ? 0.95 : 0.62; B[i + 4] = Math.sin(yaw); B[i + 5] = -Math.cos(yaw); B[i + 6] = lie ? 0.55 : 0; B[i + 7] = (1 - clamp((A.sl - 0.08) * 5, 0, 1)) * (1 - hsSm(14, 22, A.dist));      // 足もとの、うすい影（階段と、遠くでは出さない）
 }
