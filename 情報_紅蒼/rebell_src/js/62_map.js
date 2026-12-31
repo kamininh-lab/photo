@@ -101,7 +101,9 @@
       GAI: { path: [[366, 414], [414, 438]], stage: 16, info: { name: '外伝', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY', desc: ['帝国の城の奥で、だれかが逃げ道をさがしている。', 'クリアした外伝は、ここから何度でも遊べる。'] } },      // 古仁屋の先の外伝のマス（STAGES[16] このみ姫の脱出）
       // 枝道（2026-12-31 の要望「第3章の奄美に寄り道ステージを」。入口を古仁屋に付けて公開することは、ユーザーが了承）: 古仁屋（STAGES[15]）をクリアすると、↓ で大島海峡の外の海へ。STAGES[38]（90_m_zc_shio.js）
       SIDES: [
-        { from: 4, down: true, path: [[333, 395], [337, 411], [350, 423], [364, 434], [368, 451], [361, 470], [344, 486], [318, 498]], stage: 38, info: { name: '引き潮の宮', dx: 112, dy: 12, desc: ['古仁屋の、すぐ後の夜。海峡の潮が引いて、古い宮が立つ。', '島に残した光を、月詠ルイが、ひとりで海へ帰しに来る。'] } }
+        { from: 4, down: true, path: [[333, 395], [337, 411], [350, 423], [364, 434], [368, 451], [361, 470], [344, 486], [318, 498]], stage: 38, info: { name: '引き潮の宮', dx: 112, dy: 12, desc: ['古仁屋の、すぐ後の夜。海峡の潮が引いて、古い宮が立つ。', 'ルイがひとり、残した光を海へ帰しに来る。'] } },
+        // 枝道「糸車の庭」（2026-12-31 の要望「第3章の奄美のステージに寄り道ステージを」）: 住用のマスから下へ、古仁屋へ向かう道のわきの庭まで。古仁屋でお守りをもらったあと（need）に開く。90_m_zd_awa.js（別のページ bubble_night.html）
+        { from: 3, down: true, need: 15, path: [[463, 293], [474, 310], [475, 330], [466, 348], [452, 364]], stage: 39, info: { name: '糸車の庭', dx: 104, dy: 14, desc: ['ふたりが眠った、住用からの帰りの夜。', '川のほうから、光る泡が流れてくる。'] } }
       ],
       EXIT: [[400, 480], [384, 520], [376, 560]],      // 外伝のマスから先、画面の下の外へ（第4章から戻ってくるとき、ここを歩いて外伝のマスに着く。マスの点は打たない）
       NODE: [4, 6, 8, 11, 16], stages: [10, 12, 13, 14, 15],      // 第1話 = 名瀬（40_stage.js の naze。2026-12-02）、第2話 = 大浜海岸（ohama。2026-12-04）、第3話 = 金作原（kinsaku。2026-12-05）、第4話 = 住用のマングローブ（mangrove。2026-12-05）、第5話 = 古仁屋（koniya。2026-12-05、見下ろしのサバイバル）
@@ -301,7 +303,7 @@
   function stageAt(C, n) { var v = C.stages[n], S = (v === null || v === undefined) ? null : R.STAGES[v]; return S && (!S.shooter || (R.shooterOf && R.shooterOf(S))) ? v : null; }
   // 枝道 Q が開いているか: もとのマスのステージをクリアしていて、枝道のステージが読めていること
   function sideHas(Q) { var S = R.STAGES[Q.stage]; return !!(S && S.side && (!S.shooter || (R.shooterOf && R.shooterOf(S)))); }      // 枝道 Q の先のステージが、もうある（ページの入口も読めている）か
-  function sideOpen(C, Q) { return sideHas(Q) && !!(G.ranks && G.ranks[C.stages[Q.from]]); }
+  function sideOpen(C, Q) { return sideHas(Q) && !!(G.ranks && G.ranks[C.stages[Q.from]] && (!Q.need || G.ranks[Q.need])); }      // Q.need = もとのマスのほかに、このステージもクリアしていること（奄美の「糸車の庭」は、古仁屋のあと。2026-12-31）
   function sidesOf(C) { return C.SIDES.filter(function (Q) { return sideOpen(C, Q); }); }      // その章の、開いている枝道
   function sideFrom(C, n) { return sidesOf(C).filter(function (Q) { return Q.from === n; })[0] || null; }      // n 番目のマスから出る、開いている枝道（無ければ null）
   function sideNow(C, m) { return m.side || m.sideMove ? C.SIDES[m.sk || 0] || null : null; }      // 二人がいま乗っている枝道（m.sk = C.SIDES の何番目か）

@@ -1699,6 +1699,7 @@
     if (G.S && G.S.gaiden3 && R.TwinDraw) R.TwinDraw.clearFaces(g, 84);      // 外伝「月が分かたれた夜」: 女神と神（86_twin_draw.js）
     else if (G.S && G.S.gaiden2) unknownFrame(g, 810, 84, 300, 204);      // 外伝「？？？の脱出」: 顔を見せない
     else if (G.S && G.S.shooter === 'tsuru' && R.Tsuru && R.Tsuru.face && R.Tsuru.face()) picFrame(g, R.Tsuru.face(), 810, 84, 300, 204, GOLD);      // 寄り道「名を呼ぶ城」: 花小路 千鶴（90_m_zb_tsuru.js。2026-12-30）
+    else if (G.S && G.S.shooter === 'awa' && R.Awa && R.Awa.face && R.Awa.face()) picFrame(g, R.Awa.face(), 810, 84, 300, 204, GOLD);      // 寄り道「泡ほどきの夜」: 梨之迫 ほのか（90_m_zd_awa.js。2026-12-31）
     else if (G.S && G.S.shooter === 'shio' && R.Shio && R.Shio.face && R.Shio.face()) picFrame(g, R.Shio.face(), 810, 84, 300, 204, CYAN, true);      // 寄り道「引き潮の宮」: 月詠 ルイ（90_m_zc_shio.js。2026-12-31）
     else if (solo()) portrait(g, 'kurenai', 810, 84, 300, 204, true, false);      // 外伝: 黒瀬ひとり
     else if (hanaLost) ['kurenai', 'aoi'].forEach(function (who, i) {      // 寄り道の花札で負けた・引き分けた: 笑顔にしない（紅はくやしい顔、蒼はいつもの顔）
