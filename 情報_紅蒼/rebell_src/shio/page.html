@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b22">
+<title>REBELL ― 寄り道　引き潮の宮</title>
+<link rel="icon" href="data:,">
+<style>
+/* 色のもと：群青の夜・月の水色・花の桃色・象牙。桃は「影が花に還る」時と、最後の一撃だけに使う */
+:root{--yoru:#070b22;--gun:#13205a;--tsuki:#9fe3ff;--tsuki2:#e4f8ff;--hana:#ff8fe0;--zou:#f3efe4;--hai:#9aa6d6;
+--m:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho","Noto Serif CJK JP","Noto Serif JP",serif;--g:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--sh:0 .05em .12em rgba(3,6,28,.95),0 0 .8em rgba(3,6,28,.75);--shk:0 0 .14em rgba(3,6,28,.95),0 0 .4em rgba(3,6,28,.85),0 0 1em rgba(3,6,28,.7)}
+*{box-sizing:border-box}
+html{font-size:clamp(11.5px,.62vw + .92vh,21px)}
+html,body{margin:0;height:100%;background:var(--yoru);color:var(--zou);font-family:var(--m);font-weight:600;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none;margin:0;padding:0}
+:focus{outline:0}[hidden]{display:none!important}h1,h2,p,ul,dl,dd,dt{margin:0;padding:0;font-weight:inherit;list-style:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 2s;touch-action:none}.ready #view{opacity:1}
+.tate{display:flex;flex-direction:column;align-items:center}.tate i{font-style:normal;display:block;line-height:1;margin-bottom:.14em}.tate i.ma{height:.55em}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8em;height:1.7em;padding:0 .45em;border-radius:.3em;background:rgba(228,248,255,.92);color:#0b1238;font:700 .8em/1 var(--g);margin:0 .16em;text-shadow:none;vertical-align:.06em}
+.num{font-family:var(--g);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ==== 計器 ==== */
+.hud{position:absolute;z-index:3;pointer-events:none;transition:opacity .4s}body:not(.play) .hud{opacity:0;visibility:hidden}
+#ma{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .16s;background:radial-gradient(ellipse 74% 72% at 50% 50%,transparent 52%,rgba(120,205,255,.26) 82%,rgba(190,236,255,.55) 100%)}
+/* 刃の形を手に入れる場面へ、月の光でつなぐ（絵が切りかわる所をやわらげる。一度だけ、ゆっくり消える） */
+#pika{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 46%,#fbfeff 0,#d3ecff 34%,#7fb8ff 72%,#4f86ea 100%)}
+#ita{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 70% at 50% 50%,transparent 48%,rgba(150,16,92,.72) 100%)}
+/* 左上：命。細い三日月の刃の形 */
+#hp{left:calc(1.6rem + var(--l));top:calc(1.5rem + var(--t));width:min(25rem,26.5vw)}
+#hp b{display:block;font-size:.86rem;letter-spacing:.28em;color:var(--tsuki2);text-shadow:var(--sh);margin:0 0 .35rem .15rem}
+#hp i{display:block;position:relative;height:1.05rem;clip-path:polygon(0 0,86% 8%,100% 0,94% 62%,84% 88%,0 100%,1.2% 50%);background:rgba(5,9,34,.72)}
+#hp i u{position:absolute;inset:.14rem .1rem;transform-origin:0 50%;background:linear-gradient(90deg,#3f78e8,#78cbff 55%,#e9fbff);transition:transform .12s}#hp i s{position:absolute;inset:.14rem .1rem;transform-origin:0 50%;background:#ff8fe0;opacity:.85}
+#hp.low u{animation:low .5s infinite alternate}@keyframes low{to{filter:brightness(1.7) saturate(.5)}}
+/* 命の下：青い月（満ちると光る）と、光の記憶 */
+#ao{left:calc(1.3rem + var(--l));top:calc(4.3rem + var(--t));display:flex;align-items:center;gap:.35rem}#ao canvas{width:4rem;height:4rem;display:block}#ao b{display:block;font-size:.86rem;letter-spacing:.2em;text-shadow:var(--sh);opacity:.85}#ao span{display:block;font:500 .84rem/1.6 var(--g);color:var(--tsuki2);text-shadow:var(--sh);min-height:1.6em}#ao.full canvas{animation:ao 1.1s infinite alternate ease-in-out}#ao.full b{color:var(--tsuki);opacity:1}@keyframes ao{from{transform:scale(1)}to{transform:scale(1.14);filter:brightness(1.35)}}
+#kioku{left:calc(1.9rem + var(--l));top:calc(8.6rem + var(--t));display:flex;gap:.55rem}#kioku i{width:.72rem;height:.72rem;transform:rotate(45deg);background:rgba(6,10,38,.55);box-shadow:0 0 0 .07rem rgba(255,190,238,.6)}#kioku i.on{background:#ffd3f3;box-shadow:0 0 .7rem rgba(255,143,224,.95)}
+/* 青い月の右：月の刃の三つの形。手に入れた分だけならび、いまの形が光る */
+#kata{left:calc(13rem + var(--l));top:calc(4.2rem + var(--t))}#kata div{display:flex;gap:.1rem}#kata canvas{width:3.1rem;height:3.1rem;display:block;opacity:.42;transform:scale(.8);transition:opacity .16s,transform .16s}#kata canvas.on{opacity:1;transform:none}#kata canvas.go{animation:kata .34s cubic-bezier(.2,1.6,.4,1)}@keyframes kata{0%{transform:scale(1.7);filter:brightness(2.4)}100%{transform:none}}#kata p{display:flex;align-items:center;gap:.4rem;margin:.1rem 0 0 .35rem;font-size:.86rem;letter-spacing:.14em;text-shadow:var(--sh)}#kata kbd{font-size:.66rem;opacity:.8}
+/* 新しい形を手にした時の、名のり（たて書き） */
+#nanoru{position:absolute;z-index:3;left:calc(21vw + var(--l));top:19vh;pointer-events:none;font-size:min(4.4rem,11.5vh);text-shadow:0 0 .4em rgba(120,205,255,.95),var(--sh);opacity:0}#nanoru i{opacity:0;transform:translateY(-.35em)}#nanoru.go{animation:nana 3.8s ease-out}#nanoru.go i{animation:nanb .5s cubic-bezier(.2,.8,.3,1) forwards}#nanoru.go i:nth-child(2){animation-delay:.12s}#nanoru.go i:nth-child(3){animation-delay:.24s}#nanoru.go i:nth-child(4){animation-delay:.36s}#nanoru.go i:nth-child(5){animation-delay:.48s}@keyframes nana{0%,72%{opacity:1}100%{opacity:0}}@keyframes nanb{to{opacity:1;transform:none}}body:not(.play) #nanoru{display:none}
+/* 場の名 */
+#bana{left:0;right:0;top:23vh;text-align:center;opacity:0}#bana b{display:block;font-size:3.4rem;letter-spacing:.42em;padding-left:.42em;text-shadow:0 0 .5em rgba(120,205,255,.9),var(--sh)}#bana span{display:block;margin-top:.7rem;font-size:1.15rem;letter-spacing:.14em;color:var(--tsuki2);text-shadow:var(--sh)}#bana.go{animation:bana 4.2s ease-out}@keyframes bana{0%{opacity:0;transform:translateY(.6rem)}16%{opacity:1;transform:none}74%{opacity:1}100%{opacity:0}}
+/* 右：月の位。位が上がるほど、月が満ちる */
+#kurai{right:calc(4.6rem + var(--r));top:20vh;width:9.4rem;text-align:center;opacity:0;transform:translateX(1.2rem);transition:opacity .35s,transform .35s}#kurai.on{opacity:1;transform:none}
+#kurai canvas{width:8.2rem;height:8.2rem;display:block;margin:0 auto}#kurai.up canvas{animation:up .42s cubic-bezier(.2,1.6,.4,1)}@keyframes up{0%{transform:scale(1.55);filter:brightness(2.2)}100%{transform:none}}
+#kurai i{display:block;font-style:normal;font-size:.92rem;letter-spacing:.32em;padding-left:.32em;margin-bottom:.1rem;color:var(--tsuki2);text-shadow:var(--shk)}#kurai b{display:block;margin-top:.1rem;font-size:1.7rem;letter-spacing:.18em;padding-left:.18em;text-shadow:var(--shk)}#kurai.ao b{color:var(--tsuki)}
+/* 右のはし：塔の高さ。印 = 六つの場、光る印 = ルイ、下から満ちる光 = 追ってくる潮 */
+#toh{right:calc(.75rem + var(--r));top:calc(5rem + var(--t));bottom:calc(6.5vh + var(--b));width:4rem}#toh b{position:absolute;right:0;top:0;font-size:1.12rem;line-height:1;text-shadow:var(--sh);white-space:nowrap}#toh b small{font-size:.72em;margin-left:.12em;opacity:.85}
+#toh i{position:absolute;right:.5rem;top:2.6rem;bottom:.6rem;width:.14rem;border-radius:.1rem;background:rgba(190,226,255,.5);box-shadow:0 0 .4rem rgba(3,6,28,.8)}#toh u{position:absolute;left:50%;width:.56rem;height:.56rem;margin:0 0 -.28rem -.28rem;border-radius:50%;background:#0a1240;box-shadow:0 0 0 .08rem rgba(159,227,255,.8);transition:background .6s}#toh u.on{background:var(--tsuki2)}#toh u:last-of-type{width:.9rem;height:.9rem;margin:0 0 -.45rem -.45rem}
+#toh em{position:absolute;left:50%;bottom:0;width:.9rem;height:.9rem;margin:0 0 -.45rem -.45rem;transform:rotate(45deg);background:#fff;border-radius:.12rem;box-shadow:0 0 0 .1rem rgba(20,40,120,.85),0 0 .9rem .1rem rgba(120,205,255,1)}#toh s{position:absolute;left:-.3rem;right:-.3rem;bottom:0;height:0;border-radius:.2rem .2rem 0 0;background:linear-gradient(0deg,rgba(30,90,230,.35),rgba(80,190,255,.9));box-shadow:0 -.1rem .7rem rgba(110,220,255,.95)}#toh.oi s{animation:ao .7s infinite alternate ease-in-out}
+/* 上：強い影の力 */
+#oo{left:50%;top:calc(1.7rem + var(--t));transform:translateX(-50%);width:min(30rem,46vw)}#oo b{display:block;text-align:center;font-size:.95rem;letter-spacing:.4em;padding-left:.4em;text-shadow:var(--shk);margin-bottom:.3rem}#oo i{display:block;height:.5rem;background:rgba(5,9,34,.75);clip-path:polygon(0 50%,1.4% 0,98.6% 0,100% 50%,98.6% 100%,1.4% 100%)}#oo i u{display:block;height:100%;transform-origin:50% 50%;background:linear-gradient(90deg,#b13aa0,#ff9fe6 50%,#b13aa0)}#oo em{display:block;height:.24rem;margin:.2rem 8% 0;background:rgba(5,9,34,.6)}#oo em u{display:block;height:100%;background:var(--tsuki2)}
+#mato{width:3.4rem;height:3.4rem;margin:-1.7rem 0 0 -1.7rem;left:0;top:0}#mato svg{width:100%;height:100%;animation:mawaru 5s linear infinite}@keyframes mawaru{to{transform:rotate(360deg)}}
+.yoko{top:26%;bottom:26%;width:5vw;opacity:0}#yokoL{left:0;background:radial-gradient(ellipse 100% 50% at 0 50%,rgba(255,143,224,.75),transparent)}#yokoR{right:0;background:radial-gradient(ellipse 100% 50% at 100% 50%,rgba(255,143,224,.75),transparent)}#usiro{left:30%;right:30%;bottom:0;height:7vh;opacity:0;background:radial-gradient(ellipse 50% 100% at 50% 100%,rgba(255,143,224,.75),transparent)}
+/* 下：操作の手引き。まんなか：大きな字 */
+#tip{left:50%;bottom:calc(5.5vh + var(--b));transform:translateX(-50%);width:max-content;max-width:min(88vw,46rem);text-wrap:balance;padding:.55rem 1.5rem;text-align:center;font-size:1.12rem;line-height:1.75;text-shadow:var(--sh);background:linear-gradient(90deg,transparent,rgba(6,10,40,.66) 14%,rgba(6,10,40,.66) 86%,transparent);opacity:0;transition:opacity .4s}#tip.on{opacity:1}
+#moji{left:0;right:0;top:27vh;text-align:center;font-size:3.1rem;letter-spacing:.36em;padding-left:.36em;text-shadow:0 0 .5em rgba(120,205,255,.9),var(--sh);opacity:0}#moji.go{animation:moji 1.5s ease-out}@keyframes moji{0%{opacity:0;letter-spacing:.9em}18%{opacity:1;letter-spacing:.4em}70%{opacity:1}100%{opacity:0;letter-spacing:.36em}}
+
+/* 言葉：もうひとりのルイ（.kage）と、ルイ。結びの間は、計器を消し、上と下に帯をおろす */
+#koto{position:absolute;z-index:3;left:0;right:0;bottom:calc(15vh + var(--b));text-align:center;font-size:1.95rem;letter-spacing:.2em;padding-left:.2em;text-shadow:0 0 .6em rgba(90,170,255,.8),var(--sh);opacity:0;transition:opacity .9s;pointer-events:none;text-wrap:balance}#koto.on{opacity:1}#koto.kage{color:#e6d3ff;text-shadow:0 0 .6em rgba(196,110,255,.9),var(--sh)}body:not(.play) #koto{display:none}
+.obi{position:absolute;z-index:2;left:0;right:0;height:9vh;background:#04061a;transition:transform .9s cubic-bezier(.3,0,.2,1);pointer-events:none}#obiU{top:0;transform:translateY(-101%)}#obiS{bottom:0;transform:translateY(101%)}.play.misero #obiU,.play.misero #obiS{transform:none}.uke .obi{height:5.5vh}
+.misero .hud:not(#moji):not(#bana):not(#tip),.musubi .hud:not(#moji):not(#tip){opacity:0!important}.misero:not(.musubi) #tip{opacity:0!important}.musubi #pads button,.fureta #pads,.uke #pads,.misero #pads button{display:none!important}.fureta #bM{opacity:.25}
+
+/* ==== 指のボタン ==== */
+#pads{position:absolute;inset:0;z-index:4;pointer-events:none;display:none}.touch.play #pads{display:block}.touch #toh{right:calc(.5rem + var(--r))}
+#stick{position:absolute;width:8.6rem;height:8.6rem;margin:-4.3rem 0 0 -4.3rem;border-radius:50%;border:.1rem solid rgba(228,248,255,.55);background:rgba(8,14,52,.28)}#stick.home{opacity:.5}#knob{position:absolute;left:50%;top:50%;width:3.8rem;height:3.8rem;margin:-1.9rem;border-radius:50%;background:rgba(228,248,255,.55)}
+#pads button{position:absolute;pointer-events:auto;width:5.2rem;height:5.2rem;border-radius:50%;background:rgba(8,14,52,.5);border:.1rem solid rgba(159,227,255,.75);font-size:1.5rem;text-shadow:var(--sh)}#pads button.dn{background:rgba(159,227,255,.6)}
+#bL{right:calc(8.2rem + var(--r));bottom:calc(2.2rem + var(--b));width:6.4rem!important;height:6.4rem!important;font-size:2rem!important}#bH{right:calc(6.6rem + var(--r));bottom:calc(9.2rem + var(--b))}#bJ{right:calc(1.4rem + var(--r));bottom:calc(7.4rem + var(--b))}#bD{right:calc(2rem + var(--r));bottom:calc(1.4rem + var(--b))}
+#bK{right:calc(15.2rem + var(--r));bottom:calc(3.4rem + var(--b))}#bA{right:calc(1.4rem + var(--r));bottom:calc(13.2rem + var(--b));opacity:.4}#bA.full{opacity:1;background:rgba(60,150,255,.62)!important;box-shadow:0 0 1.2rem rgba(110,200,255,.9)}
+#bF{right:calc(12.7rem + var(--r));bottom:calc(9.8rem + var(--b))}body:not(.kata) #bF,body:not(.kata) .kt,body:not(.kata3) .kt3,body:not(.kata) #kata{display:none!important}
+#bM{position:absolute;z-index:5;right:calc(1.2rem + var(--r));top:calc(1.1rem + var(--t));width:2.9rem;height:2.9rem;border-radius:50%;background:rgba(8,14,52,.5);border:.08rem solid rgba(228,248,255,.45);display:none}.play #bM{display:block}#bM::before{content:"";position:absolute;inset:.85rem .95rem;border:solid var(--tsuki2);border-width:0 .2rem}
+
+/* ==== 幕 ==== */
+.maku{position:absolute;inset:0;z-index:6;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.dai #dai,.yasumi #yasumi,.kekka #kekka{opacity:1;visibility:visible}.asa #kekka{background:linear-gradient(96deg,rgba(22,14,56,.86),rgba(48,24,66,.72) 52%,rgba(120,58,74,.34));transition:opacity 1.6s,visibility 1.6s}
+#dai{background:linear-gradient(0deg,rgba(5,8,34,.7),transparent 15%),linear-gradient(90deg,rgba(5,8,34,.72),rgba(5,8,34,.12) 34%,transparent 56%,rgba(5,8,34,.74) 74%,rgba(5,8,34,.80))}
+#na{position:absolute;left:calc(6vw + var(--l));top:9vh;display:flex;flex-direction:row-reverse;gap:1.5rem;align-items:flex-start}#na h1{font-size:min(6.2rem,13.2vh);line-height:1;text-shadow:0 0 .35em rgba(110,190,255,.75),var(--sh)}#na p{font-size:min(1.15rem,3vh);color:var(--tsuki2);text-shadow:var(--sh);margin-top:.6rem}
+.erabu{display:flex;flex-direction:column;gap:.3rem}.erabu button{text-align:left;padding:.72rem 1.7rem .72rem 2.6rem;position:relative;font-size:1.5rem;letter-spacing:.2em;text-shadow:var(--sh);opacity:.92;transition:opacity .15s,transform .15s}.erabu button small{display:block;font:500 .84rem/1.6 var(--g);letter-spacing:.03em;color:#cfdcff;margin-top:.15rem}
+.erabu button::before{content:"";position:absolute;left:.7rem;top:1.12rem;width:1.05rem;height:1.05rem;border-radius:50%;box-shadow:inset -.32rem .05rem 0 0 var(--tsuki2);opacity:0;transition:opacity .15s}.erabu button.on{opacity:1;transform:translateX(.35rem)}.erabu button.on::before{opacity:1}
+#dai .erabu{position:absolute;right:calc(5vw + var(--r));bottom:12vh;width:22rem}#dai .shita{position:absolute;left:0;right:0;bottom:calc(3.2vh + var(--b));text-align:center;font:500 .92rem/1.7 var(--g);color:#cfdcff;text-shadow:var(--sh)}
+#yasumi,#kekka{background:rgba(5,8,34,.74);display:flex;align-items:center;justify-content:center;gap:5rem}#yasumi h2{font-size:2.6rem;letter-spacing:.3em;margin-bottom:.6rem}#yasumi .erabu button{padding-top:.5rem;padding-bottom:.5rem;font-size:1.32rem;white-space:nowrap}#yasumi .erabu button::before{top:.8rem}#yasumi em{font:600 1rem var(--g);letter-spacing:.04em;color:var(--tsuki);margin-left:1.1rem}
+#ten{left:50%;top:50%;width:.42rem;height:.42rem;margin:-.21rem;border-radius:50%;background:rgba(228,248,255,.55);box-shadow:0 0 .2rem rgba(3,6,28,.9)}body:not(.odayaka) #ten{display:none}#yasumi dl{display:grid;grid-template-columns:auto auto;gap:.65rem 1.5rem;font:500 1rem/1.7 var(--g)}#yasumi dt{color:var(--tsuki);text-align:right}body:not(.touch) .tc,body:not(.pad) .pd,.touch .ky,.pad .ky{display:none!important}.touch.pad .tc{display:none!important}
+#kekka{flex-direction:row}#kekka canvas{width:15rem;height:15rem;display:block}#kekka .tsuki{text-align:center}#kekka .tsuki b{display:block;font-size:2.6rem;letter-spacing:.3em;padding-left:.3em;margin-top:.7rem}#kekka h2{font-size:1.9rem;letter-spacing:.2em;margin-bottom:1.3rem}#kekka li{display:flex;justify-content:space-between;gap:3.5rem;padding:.5rem 0;border-bottom:.06rem solid rgba(159,227,255,.28);font-size:1.12rem}#kekka li span{font-family:var(--g)}#kekka .erabu{margin:1.4rem 0 0 -1.6rem}#kekka .hito{margin-top:1rem;font-size:1.05rem;line-height:1.9;color:#dbe6ff;max-width:24rem}
+#yomi{position:absolute;inset:0;z-index:9;background:radial-gradient(circle at 50% 44%,#16246a,#070b22 62%);transition:opacity 1.4s,visibility 1.4s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem}.ready #yomi{opacity:0;visibility:hidden}#yomi canvas{width:9rem;height:9rem}#yomi p{letter-spacing:.3em;padding-left:.3em;font-size:1.05rem}
+#komatta{position:absolute;inset:0;z-index:10;background:var(--yoru);display:flex;align-items:center;justify-content:center;padding:8vw;text-align:center;font-size:1.15rem;line-height:2.1}
+#oto{position:absolute;z-index:8;left:50%;top:calc(1.2rem + var(--t));transform:translateX(-50%);font:500 .95rem var(--g);background:rgba(6,10,40,.75);padding:.4rem 1.1rem;border-radius:2rem;opacity:0;transition:opacity .3s}#oto.on{opacity:1}
+#kekka .hito,.erabu small{word-break:auto-phrase;text-wrap:balance}
+/* 低い画面（スマホの横）：結果は、月・表・えらぶ物の三つにならべる。縦の画面：題のえらぶ物を、ルイの右へ寄せる */
+@media (orientation:landscape) and (max-height:620px){#kekka{display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto auto auto;align-content:center;justify-content:center;align-items:start;gap:0 2.6rem}#kekka>div:last-child{display:contents}#kekka .tsuki{grid-area:1/1/4/2;align-self:center}#kekka canvas{width:11rem;height:11rem}#kekka h2{grid-area:1/2;margin-bottom:.5rem}#kekka ul{grid-area:2/2}#kekka .hito{grid-area:3/2;margin-top:.7rem;max-width:23rem}#kekka .erabu{grid-area:1/3/4/4;align-self:center;margin:0}#kekka .erabu button{white-space:nowrap}}
+@media (orientation:portrait){#dai .erabu{width:15.6rem}#dai .erabu button{padding-right:.3rem}#nanoru{left:6vw;top:15vh;font-size:3.6rem}#na h1{font-size:min(4.6rem,9.5vh)}#dai .erabu{right:2vw}#kekka,#yasumi{flex-direction:column;gap:2rem}#kekka canvas{width:10rem;height:10rem}#kurai{top:14vh}#hp{width:52vw}#oo{left:calc(1.6rem + var(--l));top:calc(10.2rem + var(--t));width:52vw;transform:none}#koto{font-size:1.3rem;letter-spacing:.14em}#toh{bottom:calc(24vh + var(--b))}#moji{font-size:2.2rem}#bana b{font-size:2.5rem}.touch.play:not(.musubi) #tip{bottom:calc(19.1rem + var(--b));max-width:92vw}}
+</style>
+</head>
+<body class="yomu">
+<canvas id="view" tabindex="-1"></canvas>
+<div id="ma"></div><div id="ita"></div><div id="pika"></div>
+<div class="hud" id="hp"><b>月詠ルイ</b><i><s></s><u></u></i></div>
+<div class="hud" id="ao"><canvas width="160" height="160"></canvas><div><b>青い月</b><span></span></div></div><div class="hud" id="kioku" aria-label="光の記憶"></div>
+<div class="hud" id="kata" aria-label="月の刃の形"><div><canvas width="108" height="108"></canvas><canvas width="108" height="108"></canvas><canvas width="108" height="108"></canvas></div><p><b></b><kbd class="ky">C</kbd><kbd class="pd">LT</kbd></p></div>
+<div class="hud" id="toh" aria-hidden="true"><b class="num"><span>0</span><small>m</small></b><i><s></s><em></em></i></div>
+<div class="hud" id="oo" hidden><b>大きな影</b><i><u></u></i><em><u></u></em></div>
+<div class="hud" id="kurai"><i>月の位</i><canvas width="256" height="256"></canvas><b></b></div>
+<div class="hud" id="mato" hidden><svg viewBox="-50 -50 100 100"><g fill="none" stroke="#e4f8ff" stroke-width="4"><path d="M0-42A42 42 0 0 1 42 0"/><path d="M0 42A42 42 0 0 1-42 0"/></g></svg></div>
+<div class="hud yoko" id="yokoL"></div><div class="hud yoko" id="yokoR"></div><div class="hud" id="usiro"></div>
+<div class="hud" id="ten"></div><div class="hud" id="tip"></div><div class="hud" id="moji"></div><div class="hud" id="bana"><b></b><span></span></div>
+<div class="tate" id="nanoru"></div><div class="obi" id="obiU"></div><div class="obi" id="obiS"></div><div id="koto" aria-live="polite"></div>
+<div id="pads"><div id="stick"><div id="knob"></div></div><button id="bL" data-a="light">斬</button><button id="bH" data-a="heavy">強</button><button id="bJ" data-a="jump">跳</button><button id="bD" data-a="dodge">避</button><button id="bK" data-a="kick">蹴</button><button id="bA" data-a="blue">月</button><button id="bF" data-a="form">形</button></div>
+<button id="bM" aria-label="ひと休み"></button>
+<section class="maku" id="dai"><div id="na"><h1 class="tate" aria-label="引き潮の宮"><i aria-hidden="true">引</i><i aria-hidden="true">き</i><i aria-hidden="true">潮</i><i aria-hidden="true">の</i><i aria-hidden="true">宮</i></h1><p class="tate" aria-label="第3章 奄美 寄り道"><i aria-hidden="true">第</i><i aria-hidden="true">3</i><i aria-hidden="true">章</i><i class="ma"></i><i aria-hidden="true">奄</i><i aria-hidden="true">美</i><i class="ma"></i><i aria-hidden="true">寄</i><i aria-hidden="true">り</i><i aria-hidden="true">道</i></p></div>
+<div class="erabu"><button data-v="tsuzuki" id="tuzu" hidden>つづきから<small></small></button><button data-v="0">やさしい<small>技が自然につながり、落ちても痛まない</small></button><button data-v="1">ふつう<small>かわして、斬って、蹴って、技を混ぜる</small></button><button data-v="2">月蝕<small>影は速く、痛みは深い</small></button><button data-v="modoru" class="oya" hidden>地図へもどる</button></div>
+<p class="shita"><span class="ky"><kbd>↑</kbd><kbd>↓</kbd>でえらび、<kbd>Enter</kbd>かクリックで始める　<kbd>M</kbd>音</span><span class="tc">難しさに触れると始まります</span><span class="pd">十字キーでえらび、Aで始める</span></p></section>
+<section class="maku" id="yasumi"><div><h2>ひと休み</h2><div class="erabu"><button data-v="on">つづける</button><button data-v="koko">この場からやり直す</button><button data-v="eye">カメラ<em></em></button><button data-v="fol">ついてくる<em></em></button><button data-v="spd">見まわす速さ<em></em></button><button data-v="flip">上下の向き<em></em></button><button data-v="pad" hidden>コントローラー<em></em></button><button data-v="dai">題へもどる</button><button data-v="modoru" class="oya" hidden>地図へもどる</button></div></div>
+<dl class="ky"><dt>歩く</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd><dt>見まわす</dt><dd>マウス、または<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dd><dt>斬る</dt><dd>左クリック（<kbd>J</kbd>）。押したままで続く</dd><dt>強く斬る</dt><dd>右クリック（<kbd>K</kbd>）</dd><dt>蹴る</dt><dd><kbd>F</kbd>（<kbd>E</kbd>）。空中では流星蹴り</dd><dt>青い月</dt><dd>満ちたら<kbd>Q</kbd>（<kbd>B</kbd>）</dd><dt class="kt">刃の形を変える</dt><dd class="kt"><kbd>C</kbd>、または<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dd><dt class="kt">半月の弓</dt><dd class="kt">左で射る。右は押して引き、放す</dd><dt class="kt kt3">満月の輪</dt><dd class="kt kt3">左で払う。右で投げる。空中の右は、足場になる</dd><dt>跳ぶ</dt><dd><kbd>Space</kbd>（空中でもう一度）</dd><dt>かわす</dt><dd><kbd>Shift</kbd>（<kbd>L</kbd>）</dd><dt>ねらいを定める</dt><dd>ホイールを押す（<kbd>R</kbd>）</dd><dt>カメラを背中へ</dt><dd><kbd>V</kbd>（<kbd>Tab</kbd>）。敵がいなければホイールでも</dd><dt>音を消す</dt><dd><kbd>M</kbd></dd></dl>
+<dl class="tc"><dt>歩く</dt><dd>左の輪</dd><dt>見まわす</dt><dd>右側をなぞる。二度たたくと背中へもどる</dd><dt>斬る・強く斬る</dt><dd>斬・強</dd><dt>蹴る・青い月</dt><dd>蹴・月（満ちたら）</dd><dt class="kt">刃の形を変える</dt><dd class="kt">形</dd><dt class="kt">半月の弓</dt><dd class="kt">斬で射る。強は押して引き、放す</dd><dt class="kt kt3">満月の輪</dt><dd class="kt kt3">斬で払う。強で投げる。空中の強は、足場になる</dd><dt>跳ぶ・かわす</dt><dd>跳・避</dd></dl>
+<dl class="pd"><dt>歩く・見まわす</dt><dd>左・右スティック</dd><dt>斬る・強く斬る</dt><dd>X・Y</dd><dt>蹴る・青い月</dt><dd>RB・LB（満ちたら）</dd><dt class="kt">刃の形を変える</dt><dd class="kt">LT、または十字の左・上・右</dd><dt class="kt">半月の弓</dt><dd class="kt">Xで射る。Yは押して引き、放す</dd><dt class="kt kt3">満月の輪</dt><dd class="kt kt3">Xで払う。Yで投げる。空中のYは、足場になる</dd><dt>跳ぶ・かわす</dt><dd>A・B</dd><dt>ねらう・カメラを背中へ</dt><dd>右スティックを押す</dd></dl></section>
+<section class="maku" id="kekka"><div class="tsuki"><canvas width="512" height="512"></canvas><b></b></div><div><h2></h2><ul></ul><p class="hito"></p><div class="erabu"><button data-v="chizu" class="oya" hidden>地図へ</button><button data-v="koko">この場から、もう一度</button><button data-v="re">はじめから</button><button data-v="dai">題へもどる</button><button data-v="modoru" class="oya" hidden>地図へもどる</button></div></div></section>
+<div id="oto"></div>
+<div id="yomi"><canvas width="256" height="256"></canvas><p>潮が引くのを待っています</p></div>
+<div id="komatta" hidden></div>
+<!--PACKS-->
+<!--SCRIPTS-->
+</body>
+</html>
