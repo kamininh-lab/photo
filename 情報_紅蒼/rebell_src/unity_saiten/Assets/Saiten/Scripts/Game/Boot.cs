@@ -99,7 +99,7 @@ namespace Saiten
 
 #if UNITY_EDITOR
         // ---------- Unity の画面の中だけ：▶ で遊ぶ時の、せりふと手引き ----------
-        string kotoW = "", koto = "", te = ""; float kotoT; bool jidou; static readonly string[] NA = { "始業", "問一", "問一", "問二", "問三", "問四", "最終問題", "講評" };
+        string kotoW = "", koto = "", te = ""; float kotoT; bool jidou; static readonly string[] NA = { "宿直", "問一", "問一", "問二", "問三", "問四", "最終問題", "夜明け" };
         void Hashira(ref int pr)
         {
             if (Input.GetKeyDown(KeyCode.Return)) { if (!started) Call("{\"k\":\"start\",\"level\":1,\"dan\":0}"); else if (b.w.bamen) Call("{\"k\":\"skip\"}"); else if (b.ex.makeT > 0) Call("{\"k\":\"start\",\"keep\":1,\"dan\":" + b.ex.dan + "}"); } for (int i = 0; i < 8; i++) if (Input.GetKeyDown(KeyCode.F1 + i)) Call("{\"k\":\"start\",\"level\":1,\"dan\":" + i + "}"); if (Input.GetKeyDown(KeyCode.F9)) { jidou = !jidou; Call("{\"k\":\"bot\",\"on\":" + (jidou ? 1 : 0) + "}"); }

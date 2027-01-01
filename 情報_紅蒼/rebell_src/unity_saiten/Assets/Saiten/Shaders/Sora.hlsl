@@ -3,7 +3,7 @@
 #define SAITEN_SORA
 float4 _AoiD;       // 青い月の向き xyz, w 見かけの大きさ（半径のラジアン）
 float4 _AkaD;       // 紅い月の向き xyz, w 見かけの大きさ
-float4 _SoraFx;     // x 時刻（秒）, y 夜明け（0〜1）, z 東の空の光（0〜1。百合ヶ浜の、月の門）, w 使わない
+float4 _SoraFx;     // x 時刻（秒）, y 夜明け（0〜1）, z 東の空の光（0〜1。百合ヶ浜の、月の門）, w 町の窓のともっている割合
 float SHash(float2 p) { p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
 float SNoise(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(SHash(i), SHash(i + float2(1, 0)), f.x), lerp(SHash(i + float2(0, 1)), SHash(i + float2(1, 1)), f.x), f.y); }
 float SFbm(float2 p) { return SNoise(p) * 0.55 + SNoise(p * 2.03 + 7.1) * 0.28 + SNoise(p * 4.1 + 3.7) * 0.17; }

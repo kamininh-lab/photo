@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Saiten
 {
-    /// <summary>チョークが当たる仕掛け（鋲と機兵のほか）。設計の粗、歯車の止め、灯など</summary>
+    /// <summary>チョークが当たる仕掛け（鋲と機兵のほか）。荷の粗、歯車の止め、灯など</summary>
     public sealed class Shikake { public string id, shu; public int bone = -1; public V3 l, n; public bool on = true, sumi, naka; /// <summary>この近さ（m）に入った時だけ、ねらえる。0 なら、いつでも</summary>
         public float chikaku; public float omomi, hikaru; public Action atatta; public V3 P(Atari a) { return a.Out(bone, l); } }
 
@@ -59,7 +59,7 @@ namespace Saiten
         {
             if (tomari > 0) { tomari -= dt; kame.Tick(dt, lx, ly); return; }
             if (jikanT > 0) { jikanT -= dt; if (jikanT <= 0) jikanTo = 1; } jikan = Mt.Damp(jikan, jikanTo, jikanTo < jikan ? 0.03f : 0.09f, dt); float g = dt * jikan; time += g; iuT -= dt; if (mokuhyo && !bamen) kiroku += dt; if (bamen || kime != null) { bool sk = false; t = new Te { camYaw = t.camYaw, tobu = sk }; } if (!buki) { t.nage = t.nageJ = t.tsuku = t.tsukuJ = false; } te = t; t.camYaw = kame.yaw;
-            ex?.Tick(g, dt); u.Tsuzuki(); u.Tick(g); if (naka) NakaTick(g); foreach (var q in kyu) q.Tick(g); Kouho(); if (o.j != Otoko.J.Ochita && !bamen) c.Nerau(kame.pos, kame.mae, naka); else c.aru = false;
+            ex?.Tick(g, dt); u.Tsuzuki(); u.Tick(g); fune.Tick(g); if (naka) NakaTick(g); foreach (var q in kyu) q.Tick(g); Kouho(); if (o.j != Otoko.J.Ochita && !bamen) c.Nerau(kame.pos, kame.mae, naka); else c.aru = false;
             o.yokeru = YOKE; Sousa(ref t, g); o.Tick(ref t, g); if (naka && !bamen && kime == null) ki.Tome(o); Hakobu(); Kime(g); c.Tick(g); nSen = c.Sen(sen); c.tomeru = o.j == Otoko.J.Suberu; Noseru(ref t); tai.Tick(g); Tsukeru(); Fumareru(); Harawareru(); Yarareru(); Otosu(ref t, dt); Tochuu(g); Hirou(); kame.miru = t.me && !bamen; kame.Tick(dt, lx, ly);
         }
 
@@ -119,8 +119,14 @@ namespace Saiten
         }
         /// <summary>槍の突き。落ちる場所と、残りの秒（見える側が、印を出す）</summary>
         public V3 yariP; public float yariT = -1; public bool yariSasu; void Yarareru() { if (u.waza == Ugoki.Waza.Tsuki && u.wt < 2.2f) yariT = MathF.Max(0, 2.2f - u.wt); else yariT = -1; foreach (var e in u.koto) if (e.k == 3 && e.i == 0 && !bamen) { var d = o.p - e.p; if (d.Flat < 2.5f && MathF.Abs(d.y) < 4 && o.muteki <= 0) Itai(d.Flat < 0.2f ? -u.Mae : d.Ground.Unit, 9, "yari"); else if (d.Flat < 9 && o.j == Otoko.J.Tatsu) Ev("s_kaze", o.p); } }
-        /// <summary>講評の見え方：夜明け 0〜1、襟の紋、花丸（骨から見た場所と向き、描いた割合）</summary>
+        /// <summary>終わりの場面の見え方：夜明け 0〜1、襟の紋、花丸（骨から見た場所と向き、描いた割合）</summary>
         public float ake; public bool mon; public float hana = -1; public V3 hanaP, hanaN; public int hanaB = -1; public float hanaR = 2.4f;
+        /// <summary>始まりの海の船。海の下の荷の、影 0〜1 と、紅い目 0〜1</summary>
+        public readonly Fune fune = new Fune(); public float kage, sokoMe; /// <summary>町の窓のうち、灯のともっている割合 0〜1。浜に近い一軒の、あの窓の灯 0〜1</summary>
+        public float machi, mado; /// <summary>沖から返ってくる大波：-1 = ない、0 沖の岩 → 1 巨人の背。高さ（m）</summary>
+        public float kaeri = -1, kaeriH = 6; /// <summary>人が、もう浜にいない（終わりの一枚）</summary>
+        public bool inai; /// <summary>始まりと夜明けの見え方を、ふつうの夜へもどす</summary>
+        public void KeshikiModosu() { fune.Kesu(); kage = sokoMe = machi = mado = 0; kaeri = -1; inai = false; }
         struct Nami { public V3 p; public float r; public bool on; } readonly List<Nami> nami = new List<Nami>(); float lastDt = 1 / 60f;
         /// <summary>打たれた。当たったら true。余裕が 1 つへる</summary>
         public bool Itai(V3 d, float power, string wake) { if (bamen || kime != null || ex != null && ex.makeT > 0) return false; if (!o.Utareru(d, power)) return false; utareta++; tomari = 0.06f; Heru(wake); Ev("s_itai", o.Mune, 1, d); return true; }
@@ -162,7 +168,7 @@ namespace Saiten
         void Hakobu() { }
         void Hirou()
         {
-            fukkiT += lastDt; foreach (var e in o.koto) koto.Add(new Koto { k = "o_" + e.k, p = e.p, v = e.v }); o.koto.Clear(); foreach (var e in u.koto) { if (naka) break; koto.Add(new Koto { k = "u_" + e.k, p = e.p, v = e.v, i = e.i }); ex?.Kyo(e.k, e.i, e.p); } u.koto.Clear(); foreach (var e in c.koto) { koto.Add(new Koto { k = "c_" + e.k, p = e.p, q = e.q, i = e.i }); ex?.Ten(e.k, e.m, e.i); } c.koto.Clear(); foreach (var e in tai.koto) koto.Add(new Koto { k = "k_" + e.k, p = e.p, q = e.d, i = e.i }); tai.koto.Clear();
+            fukkiT += lastDt; foreach (var e in o.koto) koto.Add(new Koto { k = "o_" + e.k, p = e.p, v = e.v }); o.koto.Clear(); foreach (var e in u.koto) { if (naka || u.shizumi > 6) break; koto.Add(new Koto { k = "u_" + e.k, p = e.p, v = e.v, i = e.i }); ex?.Kyo(e.k, e.i, e.p); } u.koto.Clear(); foreach (var e in c.koto) { koto.Add(new Koto { k = "c_" + e.k, p = e.p, q = e.q, i = e.i }); ex?.Ten(e.k, e.m, e.i); } c.koto.Clear(); foreach (var e in tai.koto) koto.Add(new Koto { k = "k_" + e.k, p = e.p, q = e.d, i = e.i }); tai.koto.Clear();
         }
         partial void NakaTick(float dt); partial void NakaHe(bool on); public void Naka(bool on) { naka = o.naka = on; a.sou = on ? Atari.NAKA : Atari.SOTO | Atari.SHIMA; soko = -999; NakaHe(on); }
         /// <summary>見える側が読む：目の光、ひび、こわれ具合、走査の光（負 = なし）</summary>
