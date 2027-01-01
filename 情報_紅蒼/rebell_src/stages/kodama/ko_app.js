@@ -102,7 +102,7 @@
   function menu(on) { if (!on && sv.opt.dif !== g.dif && st.sc === 'play') { g.dif = sv.opt.dif; run.low = Math.min(run.low, g.dif); g.again(); st.cap = []; } st.menu = on; $('#menu').classList.toggle('on', on); var e = g.ph === 'empty'; $('#mt').textContent = e ? '頁が、つきた' : 'ひと休み'; $('#m1').textContent = e ? '最後の頁を 書きなおす' : 'つづける'; $('#m2').hidden = e || g.sc.run; $('#m3').textContent = g.sc.run ? '区切りから もう一度' : 'この場面を はじめから'; N.clear(); if (on) setTimeout(function () { $('#m1').focus({ preventScroll: true }); }, 60); else { if (D.activeElement) D.activeElement.blur(); hud(); } }
 
   // ---- できごと：音と光 ----
-  function P3(b) { return [b.x, b.y + 1, b.z]; } var KC = [[1.6, 0.30, 0.42, 1], [0.35, 0.85, 1.7, 1]], GD = [1.6, 1.0, 0.4, 1];
+  function P3(b) { return [b.x, (b.y || 0) + 1, b.z]; } /* 騎士には y が無い */ var KC = [[1.6, 0.30, 0.42, 1], [0.35, 0.85, 1.7, 1]], GD = [1.6, 1.0, 0.4, 1];
   function mus() { if (!g.sc.run) SN.music(Math.min(3, g.tracks.length)); }
   var FORGET = [null, null, ['姫', '……あの葉は、だれと 見たのでしたか。', 'puzzled'], ['姫', '……いま、何か ひとつ。', 'sad'], ['姫', '平気です。まだ、覚えていますから。', 'smile'], ['姫', 'おふたりの お顔は、ちゃんと 見えています。', 'gentle']];
   function events() {
