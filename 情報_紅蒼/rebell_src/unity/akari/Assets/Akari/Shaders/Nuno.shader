@@ -15,8 +15,8 @@ Shader "Akari/Nuno"
             VO Vert(VI i) { VO o; o.p = TransformObjectToWorld(i.pos); o.n = mul((float3x3)unity_ObjectToWorld, i.nor.xyz * 2.0 - 1.0); o.c = i.col; o.uv = i.uv.xy; o.cs = TransformWorldToHClip(o.p); return o; }
             float4 Frag(VO i) : SV_Target
             {
-                float3 N = normalize(i.n), V = normalize(_WorldSpaceCameraPos - i.p); float gawa = dot(N, V) < 0.0 ? -1.0 : 1.0; float3 al = Lin(i.c.rgb); if (i.c.a > 0.5) al *= Lin(SAMPLE_TEXTURE2D(_Moyou, sampler_Moyou, i.uv).rgb);
-                float l = dot(N, _Hi.xyz) * gawa; float omote = smoothstep(-0.05, 0.25, l), ura = i.c.a > 0.5 ? smoothstep(0.0, 0.5, -l) : 0.0; float3 c = al * (_HiC.rgb * (omote * 0.95 + ura * 0.55) + _AmU.rgb * (0.80 + 0.25 * N.y * gawa) + _AmS.rgb * 0.5); c += al * al * _HiC.rgb * ura * 1.1; c += _HiC.rgb * pow(1.0 - abs(dot(N, V)), 4.0) * 0.10 * step(0.5, i.c.a); return float4(Dashi(c * 1.15), 1.0);
+                float3 N = normalize(i.n), V = normalize(_WorldSpaceCameraPos - i.p); float gawa = dot(N, V) < 0.0 ? -1.0 : 1.0; float3 al = Lin(i.c.rgb); if (i.c.a > 0.5) al *= Lin(SAMPLE_TEXTURE2D(_Moyou, sampler_Moyou, i.uv).rgb); al = lerp(dot(al, float3(0.30, 0.55, 0.15)), al, 0.74 + 0.18 * saturate(_Hi.y * 7.0)) + 0.004;      // 染めた布。どの色の光も、すこしは返す
+                float l = dot(N, _Hi.xyz) * gawa; float omote = smoothstep(-0.05, 0.25, l), ura = i.c.a > 0.5 ? smoothstep(0.0, 0.5, -l) : 0.0; float3 c = al * (_HiC.rgb * (omote * 0.95 + ura * 0.55) + _AmU.rgb * (0.80 + 0.25 * N.y * gawa) + _AmS.rgb * 0.5); c += al * al * _HiC.rgb * ura * 1.1; c += _HiC.rgb * pow(1.0 - abs(dot(N, V)), 4.0) * 0.10 * step(0.5, i.c.a); c += al * Chochin(i.p + _Org.xyz, N * gawa); return float4(Dashi(c * 1.15), 1.0);
             }
             ENDHLSL }
         Pass { Name "Occ" Tags { "LightMode" = "AkariOcc" } Cull Off ZWrite On HLSLPROGRAM

@@ -28,7 +28,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8e
 #dai h1{position:absolute;right:calc(8vw + var(--r));top:calc(8vh + var(--t));font-size:min(5.4rem,13vh);letter-spacing:.18em;line-height:1;text-shadow:var(--sh)}.tate span{display:block;text-align:center;line-height:1.18;letter-spacing:0;min-height:1.18em}.tate .ne{transform:rotate(90deg)}.tate .to{transform:translate(.6em,-.55em)}.tate .ko{transform:translate(.1em,-.1em)}#dai b{font-weight:inherit;display:block}#dai h2{display:flex;flex-direction:row-reverse;gap:1.1em}#dai h1 i{display:block;font-style:normal;color:var(--hi);text-shadow:0 0 .5em rgba(255,170,80,.75),var(--sh)}
 #dai h2{position:absolute;right:calc(8vw + min(5.4rem,13vh) + 1.6rem + var(--r));top:calc(9vh + var(--t));font-size:1.05rem;line-height:1;text-shadow:var(--sh);opacity:.92}
 .erabu{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}.erabu button{position:relative;padding:.5rem 1.4rem .5rem 2rem;font-size:1.28rem;letter-spacing:.1em;text-shadow:var(--sh);text-align:left;opacity:.72;transition:opacity .15s,transform .2s;white-space:nowrap}.erabu button::before{content:"";position:absolute;left:.55rem;top:50%;width:.62rem;height:.62rem;margin-top:-.31rem;border-radius:50%;background:var(--hi);box-shadow:0 0 .9rem .25rem rgba(255,170,80,.75);opacity:0;transform:scale(.2);transition:.2s}.erabu button.on{opacity:1;transform:translateX(.25rem)}.erabu button.on::before{opacity:1;transform:none}.erabu small{font-size:.74em;opacity:.8;margin-left:.9em;letter-spacing:.04em}.erabu em{font-style:normal;color:var(--hi);margin-left:.9em}
-#dai .erabu{position:absolute;left:calc(5vw + var(--l));bottom:calc(11vh + var(--b))}#moto{position:absolute;left:calc(5vw + 2rem + var(--l));right:calc(3vw + var(--r));bottom:calc(1.2rem + var(--b));font:400 .68rem/1.5 var(--g);opacity:.72;text-shadow:var(--sh)}
+/* 左下：選ぶ所と、出どころ。たてに積むので、小さい画面でも重ならない */
+#shita{position:absolute;left:calc(5vw + var(--l));right:calc(3vw + var(--r));bottom:calc(1.2rem + var(--b));display:flex;flex-direction:column;align-items:flex-start;gap:min(5vh,2.6rem)}#moto{margin-left:2rem;max-width:62vw;font:400 max(.68rem,9px)/1.5 var(--g);opacity:.72;text-shadow:var(--sh)}
 
 /* ==== 話の字。箱は作らず、絵の下の暗がりに置く ==== */
 #kage{position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(0deg,rgba(12,14,34,.78),rgba(12,14,34,.5) 38%,transparent);opacity:0;transition:opacity .6s;pointer-events:none}.hanasu #kage{opacity:1}
@@ -66,7 +67,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8e
 #kekka dl{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;font-size:1.08rem;margin-bottom:1.3rem}#kekka dt{letter-spacing:.1em}#kekka dd{text-align:right}#kekka dd:nth-of-type(odd){text-align:left;font-size:1.28rem}#kekka dd:nth-of-type(even){color:var(--hi);letter-spacing:.16em;min-width:3.2em}#kekka .kiroku{font-size:.92rem;opacity:.85;margin:-.5rem 0 1rem}#kekka .erabu{margin-left:-1rem}
 #komatta{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;padding:1.2rem 1.6rem;border-radius:.6rem;background:rgba(18,22,44,.94);border:1px solid rgba(251,244,230,.4);font-size:1.1rem;line-height:1.8;z-index:9}#oto{position:absolute;right:calc(1.4rem + var(--r));bottom:calc(1.2rem + var(--b));font-size:.95rem;opacity:0;transition:opacity .3s;text-shadow:var(--sh)}#oto.on{opacity:1}
 /* 縦に持った時 */
-@media (orientation:portrait){html{font-size:clamp(10px,2.5vw,19px)}#dai h1{font-size:min(5rem,10vh)}#dai h2{right:calc(8vw + min(5rem,10vh) + 1.2rem)}#ji{bottom:12vh}#ji p{font-size:1.5rem}#iu{bottom:19rem;width:90vw;padding-left:3rem}#tip{top:calc(17rem + var(--t));max-width:88vw}#chizu{width:13rem;height:13rem}#bM{top:calc(14rem + var(--t))}#modo{top:31vh;left:0;right:0;text-align:center}#modo::before{left:50%;margin-left:-17rem}#kekka{background:linear-gradient(0deg,rgba(13,16,38,.86) 46%,rgba(13,16,38,.2))}#kekka canvas{width:96vw;height:96vw;left:2vw;top:1vh;transform:none}#kekka .mg{top:auto;bottom:calc(3vh + var(--b));transform:none;width:86vw;right:7vw}#yasumi{flex-direction:column;gap:2.5vh}#yasumi h2{display:flex}#taka{bottom:calc(14rem + var(--b))}}
+@media (orientation:portrait){html{font-size:clamp(10px,2.5vw,19px)}#moto{max-width:none;margin-left:.6rem}#dai h1{font-size:min(5rem,10vh)}#dai h2{right:calc(8vw + min(5rem,10vh) + 1.2rem)}#ji{bottom:12vh}#ji p{font-size:1.5rem}#iu{bottom:19rem;width:90vw;padding-left:3rem}#tip{top:calc(17rem + var(--t));max-width:88vw}#chizu{width:13rem;height:13rem}#bM{top:calc(14rem + var(--t))}#modo{top:31vh;left:0;right:0;text-align:center}#modo::before{left:50%;margin-left:-17rem}#kekka{background:linear-gradient(0deg,rgba(13,16,38,.86) 46%,rgba(13,16,38,.2))}#kekka canvas{width:96vw;height:96vw;left:2vw;top:1vh;transform:none}#kekka .mg{top:auto;bottom:calc(3vh + var(--b));transform:none;width:86vw;right:7vw}#yasumi{flex-direction:column;gap:2.5vh}#yasumi h2{display:flex}#taka{bottom:calc(14rem + var(--b))}}
 @media (max-aspect-ratio:3/2) and (orientation:landscape){#tip{max-width:46vw}}
 @media (prefers-reduced-motion:reduce){#modo.on,#kei.on{animation-timing-function:steps(1,end)}}
 </style>
@@ -95,12 +96,12 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8e
 <section class="sou" id="dai">
   <h2><b class="tate">紅と蒼　つぎの日の夕方</b><b class="tate">灯りの消えた島の、空へ</b></h2>
   <h1><b class="tate">島</b><i class="tate">灯り</i><b class="tate">の空</b></h1>
-  <div class="erabu">
+  <div id="shita"><div class="erabu">
     <button type="button" data-v="tobu">空へ</button>
     <button type="button" data-v="tobasu">話をとばして、空へ</button>
     <button type="button" data-v="modoru" hidden>地図へ もどる</button>
   </div>
-  <p id="moto">地形と写真：国土地理院（標高タイル、空中写真）を加工。Copernicus DEM（© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA）。Contains modified Copernicus Sentinel data。家と道：© OpenStreetMap contributors, Overture Maps Foundation（ODbL）。<br>物語と人物は、作りばなしです。今の村と、飛ぶ決まりとは、ちがう所があります。</p>
+  <p id="moto">地形・写真・家・道：国土地理院（標高タイル、空中写真、ベクトルタイル）を加工して作成。Copernicus DEM（© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA）。Contains modified Copernicus Sentinel data。集落の名と場所：© OpenStreetMap contributors, Overture Maps Foundation（ODbL）。<br>物語と人物は、作りばなしです。今の村と、飛ぶ決まりとは、ちがう所があります。</p></div>
 </section>
 <section class="sou" id="yasumi">
   <h2 class="tate">ひと休み</h2>

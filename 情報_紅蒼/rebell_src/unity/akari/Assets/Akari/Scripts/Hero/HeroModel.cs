@@ -42,12 +42,13 @@ namespace Akari
         {
             var v = new Vtx[f.count]; Vector3 lo = Vector3.one * 9e9f, hi = -lo;
             for (int i = 0; i < f.count; i++) { var n = f.nor[i]; v[i] = new Vtx { pos = f.pos[i], nx = S16(n.x), ny = S16(n.y), nz = S16(n.z), col = f.col[i], uv = f.uv[i], gid = f.gid[i], joint = f.skinned ? f.joint[i] : default, weight = f.skinned ? f.weight[i] : default, mat = new Color32(f.mat[i], 0, 0, 0) }; lo = Vector3.Min(lo, f.pos[i]); hi = Vector3.Max(hi, f.pos[i]); }
+            if (f.groups.Count == 1 && f.groups[0].face == 1) { var mi = (lo + hi) * 0.5f; for (int i = 0; i < f.count; i++) v[i].pos = mi + (v[i].pos - mi) * 1.0016f; }      // 顔の絵のふちを 0.1 mm だけ広げて、頭の肌に重ねる（座標の丸めで 0.02 mm のすきまが空き、ひたいに点々が出ていた）
             var mesh = new Mesh { name = file.who + " " + f.name, hideFlags = HideFlags.HideAndDontSave }; mesh.SetVertexBufferParams(f.count, LAYOUT); mesh.SetVertexBufferData(v, 0, 0, f.count, 0, FAST);
             var ix = new List<int>(); var sub = new List<SubMeshDescriptor>(); var draws = new Draw[f.groups.Count]; bool face = false;
             int Add(int[] a) { if (a.Length == 0) return -1; sub.Add(new SubMeshDescriptor(ix.Count, a.Length, MeshTopology.Triangles) { firstVertex = 0, vertexCount = f.count }); ix.AddRange(a); return sub.Count - 1; }
             for (int i = 0; i < draws.Length; i++)
             {
-                var g = f.groups[i]; int all = Add(g.all), lod = g.lod.Length == g.all.Length ? all : Add(g.lod), sil = g.sil.Length == g.all.Length ? all : Add(g.sil); face |= g.face == 1;
+                var g = f.groups[i]; int all = Add(g.all), lod = g.face != 0 || g.lod.Length == g.all.Length ? all : Add(g.lod) /* 顔と頭は、遠くでも粗くしない（粗い面どうしはふちが合わず、ひたいに点々の線が出る） */, sil = g.sil.Length == g.all.Length ? all : Add(g.sil); face |= g.face == 1;
                 var key = g.line ? "line" : g.kind + "," + g.face + "," + (g.noReceive ? 1 : 0) + "," + g.tex; if (!made.TryGetValue(key, out var mat)) { made[key] = mat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, name = file.who + " " + key }; mat.SetFloat("_Kind", g.kind); mat.SetFloat("_Face", g.face); mat.SetFloat("_NoSh", g.noReceive ? 1 : 0); mat.SetTexture("_Tex", g.tex >= 0 ? tex[g.tex] : Texture2D.whiteTexture); }
                 draws[i] = new Draw { all = all, lod = lod, sil = sil, line = g.line, shadow = !g.noShadow && !g.line, kind = g.kind, mat = mat };
             }

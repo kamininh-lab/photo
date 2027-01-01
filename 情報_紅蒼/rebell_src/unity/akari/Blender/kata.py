@@ -46,8 +46,8 @@ def obj(k,name,col,smooth=0):
         except Exception as e: print('sharp',e)
     return o
 def dasu(o,mirror=True):
-    """Blender の物 → ゲームの点の並び。(x,y,z) 右手 z 上 → (x,z,y) 左手 y 上。面は裏返さずにそのままで、外向きが Unity の表になる"""
+    """Blender の物 → ゲームの点の並び。(x,y,z) 右手 z 上 → (x,z,y) 左手 y 上。軸を入れかえると面が裏返るので、点の順を逆にして、外向きを Unity の表にする"""
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); me.calc_loop_triangles(); n=len(me.loops); vi=np.empty(n,np.int32); me.loops.foreach_get('vertex_index',vi); co=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)[vi]; no=np.empty(n*3,np.float32); me.corner_normals.foreach_get('vector',no); no=no.reshape(-1,3); cl=np.empty(n*4,np.float32); me.color_attributes['Col'].data.foreach_get('color',cl); cl=cl.reshape(-1,4); cl[:,:3]=np.clip(cl[:,:3],0,1)**(1/2.2)
     t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('loops',t); M=np.array(o.matrix_world); co=co@M[:3,:3].T+M[:3,3]; no=no@M[:3,:3].T; no/=np.linalg.norm(no,axis=1,keepdims=True)+1e-9
     q=np.c_[np.round(co*1000),np.round(no*127),np.round(cl*255)].astype(np.int64); u,ix,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); e.to_mesh_clear()
-    return co[ix][:,[0,2,1]].astype(np.float32),no[ix][:,[0,2,1]],cl[ix],inv[t].reshape(-1,3)
+    return co[ix][:,[0,2,1]].astype(np.float32),no[ix][:,[0,2,1]],cl[ix],inv[t].reshape(-1,3)[:,::-1]

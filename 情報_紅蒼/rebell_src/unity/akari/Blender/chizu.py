@@ -33,7 +33,7 @@ for c in C:
 m=[];
 for l in open('pack/basho.txt',encoding='utf-8'):
     w=l.rstrip('\n').split(' ')
-    if w[0]=='m': m.append([w[6] if len(w)>6 else '',round(float(w[1])/65.536),1000-round(float(w[2])/65.536),round(float(w[5]))])
+    if w[0]=='m': m.append([w[6] if len(w)>6 and w[6]!='-' else '',round(float(w[1])/65.536),1000-round(float(w[2])/65.536),round(float(w[5]))])
 H=h.reshape(1024,4,1024,4).mean((1,3)); gy,gx=np.gradient(H,64.); sh=np.clip(.5+(-gx*.7+gy*.7)*1.5,0,1); al=np.clip(q/40,0,1); im=np.dstack([sh*255]*3+[al*255]).astype(np.uint8)
 b=io.BytesIO(); Image.fromarray(im).resize((720,720),Image.LANCZOS).save(b,'WEBP',quality=60,alpha_quality=60); 
 open('akari/chizu.js','w',encoding='utf-8').write('// 島の小さな地図（bl/chizu.py が作る。手で直さない）。1000×1000、上が北。MURA = [名, 左から, 上から, 家の多さ]（Unity の集落と同じ並び）\n(function (G) { var T = G.AKARI = G.AKARI || {}; T.KISHI = '+json.dumps(D)+';\nT.MURA = '+json.dumps(m,ensure_ascii=False,separators=(',',':'))+';\nT.YAMA = "data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()+'"; })(window);\n')

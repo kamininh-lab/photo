@@ -76,7 +76,7 @@
     });
   };
   var modoL = [], modoT = 0, KOTO = {
-    mura: function (q) { var i = +q[1], m = T.MURA[i]; if (!m || tomo.indexOf(i) >= 0) return; tomo.push(i); chizuE = 0; A.tomo(cl(.34 + m[3] / 9000, .34, .7), 0); if (mode !== 'play') return; modoL.push(m[0]); if (modoL.length > 3) modoL.shift(); if (tomo.length === 1) iu('hajime'); else if (m[0] === '名瀬') iu('nazeto'); if (tomo.length === 3) teach('noboru', 8); },
+    mura: function (q) { var i = +q[1], m = T.MURA[i]; if (!m || tomo.indexOf(i) >= 0) return; tomo.push(i); chizuE = 0; A.tomo(cl(.34 + m[3] / 9000, .34, .7), 0); if (mode !== 'play') return; if (m[0]) modoL.push(m[0]); if (modoL.length > 3) modoL.shift(); if (tomo.length === 1) iu('hajime'); else if (m[0] === '名瀬') iu('nazeto'); if (tomo.length === 3) teach('noboru', 8); },
     nagame: function (q) { var n = T.NAGAME[+q[1]]; if (!n) return; var e = $('#kei'); tate($('b', e), n[0]); tate($('p', e), n[1]); pon(e); A.play('itembig', .4); chizuE = 0; },
     shizuku: function (q) { A.play('item', .5, 0, Math.pow(2, [0, 2, 4, 7, 9][(+q[1] - 1) % 5] / 12)); if (+q[1] === NS) A.play('multi', .6); },
     fue: function () { A.hit('yubi', .55); later(1.3, function () { var n = 0; for (var k = 0; k < 5; k++) if (last[30 + k * 4] >= 0 && last[33 + k * 4] < .4) n++; if (n) { A.hit('yubi', .16, -.5, .94); if (n > 1) later(.5, function () { A.hit('yubi', .12, .5, 1.06); }); later(1.2, function () { iu('fue'); }); } }); },
@@ -123,7 +123,7 @@
   var misoT = 0; function miokuri() { $('#ji').classList.remove('on'); T.feel = ['', '']; cls('miokuri'); misoT = 0; seisekiTukuru(); A.music(null); later(1.0, function () { A.sfx; A.music('m_miokuri'); T.tell({ k: 'miokuri' }); later(5.5, function () { A.hit('yubi', .3, -.6, .96); }); later(8.2, function () { A.hit('yubi', .22, .6, 1.05); }); later(10.4, function () { A.hit('yubi', .16, .1, .9); }); }); }
   function isogu() { if (misoT > 9 && misoT < 29) { misoT = 29; } }
   // 灯りの数（軒）・景色・しずく・降りた所から、こよいの島の名を決める。本体の評価（C〜S）とも、この四つを対にする
-  var NA = [['宵の明星', 'C'], ['流れ星', 'B'], ['天の川', 'A'], ['満天', 'S']], SHIKI = T.SHIKI = { ten: [[7500, 4000, 1500], [12, 7, 3], [18, 14, 8], [12, 40, 120]] };
+  var NA = [['宵の明星', 'C'], ['流れ星', 'B'], ['天の川', 'A'], ['満天', 'S']], SHIKI = T.SHIKI = { ten: [[9000, 5000, 2000], [12, 7, 3], [18, 14, 8], [12, 40, 120]] };
   function dan(v, q, gyaku) { for (var i = 0; i < 3; i++) if (gyaku ? v <= q[i] : v >= q[i]) return 3 - i; return 0; }
   function seisekiTukuru() {
     var h = last, r = { ie: Math.round(h[4]), mura: tomo.length, kei: kazu(h[7] | 0), shizu: h[6] | 0, chaku: Math.round(R.chaku || 0), time: Math.round(h[14]) }, S = SHIKI.ten, d = [dan(r.ie, S[0]), dan(r.kei, S[1]), dan(r.shizu, S[2]), dan(r.chaku, S[3], true)], p = d[0] * 2 + d[1] + d[2] * .5 + d[3] * .5; r.dan = d; r.rank = d[0] === 3 && p >= 9.5 ? 3 : p >= 6.5 ? 2 : p >= 3.5 ? 1 : 0; owari = r;

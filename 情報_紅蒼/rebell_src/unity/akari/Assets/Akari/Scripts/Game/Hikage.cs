@@ -10,7 +10,7 @@ namespace Akari
         public Hikage(int px)
         {
             this.px = px; var d = new RenderTextureDescriptor(px, px, UnityEngine.Experimental.Rendering.GraphicsFormat.None, UnityEngine.Experimental.Rendering.GraphicsFormatUtility.GetDepthStencilFormat(24, 0)) { shadowSamplingMode = ShadowSamplingMode.CompareDepths, dimension = TextureDimension.Tex2D, volumeDepth = 1, msaaSamples = 1 };
-            rt = new RenderTexture(d) { name = "hikage", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; rt.Create(); Shader.SetGlobalTexture("_KzT", rt); Shader.SetGlobalVector("_KzX", Vector4.zero);
+            rt = new RenderTexture(d) { name = "hikage", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; rt.Create(); cb.SetRenderTarget(rt); cb.ClearRenderTarget(true, false, Color.clear); Graphics.ExecuteCommandBuffer(cb); Shader.SetGlobalTexture("_KzT", rt); Shader.SetGlobalVector("_KzX", Vector4.zero);
         }
         public void Tick(Vector3 cam, Vector3 muki, Chiri ch, MachiView machi, ShizenView shizen)
         {

@@ -12,23 +12,26 @@ Shader "Akari/Ie"
             #define KZ_UKERU
             #include "Sora.hlsl"
             #include "Chika.hlsl"
+            TEXTURE2D(_Taka); SAMPLER(sampler_Taka);
+            #include "Men.hlsl"
             TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Akari); SAMPLER(sampler_Akari); TEXTURE2D(_Mura); SAMPLER(sampler_Mura);
             struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 n : TEXCOORD1; float4 c : TEXCOORD2; float4 uv : TEXCOORD3; float4 k : TEXCOORD4; };
             VO Vert(VI i)
             {
                 VO o; o.p = TransformObjectToWorld(i.pos); o.n = float4(i.nor.xyz * 2.0 - 1.0, i.nor.w * 63.75); o.c = i.col; o.uv = i.uv; float2 w = o.p.xz + _Org.xz; float3 kg = SAMPLE_TEXTURE2D_LOD(_Kage, sampler_Kage, w / 65536.0, 0).rgb; float z = kg.b * kg.b * 0.6, h = o.p.y + _Org.y;
-                o.k.x = smoothstep(z - 0.012, z + 0.04, _Hi.w + sqrt(max(h, 0.0)) * 0.00056); o.k.y = kg.g; o.k.z = SAMPLE_TEXTURE2D_LOD(_Akari, sampler_Akari, w / 65536.0, 0).r; o.k.w = _KumoK.z <= 0.0 ? 1.0 : 1.0 - _KumoK.z * smoothstep(0.55, 0.68, SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, (w + _KumoK.xy) / _KumoK.w, 0).r); o.p.y -= Marumi(o.p); o.cs = TransformWorldToHClip(o.p); return o;
+                o.k.x = smoothstep(z - 0.012, z + 0.04, _Hi.w + sqrt(max(h, 0.0)) * 0.00056); o.k.y = kg.g; o.k.z = SAMPLE_TEXTURE2D_LOD(_Akari, sampler_Akari, w / 65536.0, 0).r; o.k.w = _KumoK.z <= 0.0 ? 1.0 : 1.0 - _KumoK.z * smoothstep(0.55, 0.68, SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, (w + _KumoK.xy) / _KumoK.w, 0).r); float td = distance(o.p, _WorldSpaceCameraPos); if (td > 600.0) { float h0 = SAMPLE_TEXTURE2D_LOD(_Taka, sampler_Taka, (w + 8.0) / 65536.0, 0).r; o.p.y += min(Nemoto(w) - h0 * h0, 0.0) - max(td - 900.0, 0.0) * 0.0012; }
+                o.p.y -= Marumi(o.p); o.cs = TransformWorldToHClip(o.p); return o;
             }
             float H1(float3 p) { p = frac(p * float3(0.1031, 0.1130, 0.1370)); p += dot(p, p.yzx + 33.33); return frac((p.x + p.y) * p.z); }
             // a から b までの帯が、幅 f の画素をおおう割合
             float Obi(float x, float a, float b, float f) { return saturate((x - a) / f + 0.5) - saturate((x - b) / f + 0.5); }
             float4 Frag(VO i, bool front : SV_IsFrontFace) : SV_Target
             {
-                float3 N = normalize(i.n.xyz); if (!front) N = -N; float3 al = Lin(i.c.rgb), v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01); float a = i.c.a, L = i.k.z, r = i.uv.z, ao = 1.0, garasu = 0.0, tsuya = 0.0, ara = 0.20; float3 hi = 0.0, NG = N; float2 f = max(fwidth(i.uv.xy), 0.0005);
+                float3 N = normalize(i.n.xyz); if (!front) N = -N; float3 al = Lin(i.c.rgb), v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01); float a = i.c.a, L = i.k.z, r = (max(floor(i.uv.z * 509.0), 0.0) + 0.5) / 509.0, ao = 1.0, garasu = 0.0, tsuya = 0.0, ara = 0.20; float3 hi = 0.0, NG = N; float2 f = max(fwidth(i.uv.xy), 0.0005);
                 float on = step(frac(r * 7.31 + 0.13) * 0.92 + 0.03, L);
                 if (a > 0.65 && a < 0.85)
                 {
-                    float u = i.uv.x, y = i.uv.y, sh = floor(i.uv.w), H = (i.uv.w - sh) * 64.0, nagasa = max(i.n.w, 0.5); bool con = sh > 0.5 && sh < 2.5; float hS = H / max(1.0, floor(H / (con ? 3.0 : 2.65) + 0.25)), nB = max(1.0, floor(nagasa / (con ? 3.3 : 2.75) + 0.3)), b = nagasa / nB, s = floor(max(y, 0.0) / hS), id = floor(clamp(u / b, 0.0, nB - 0.01)), x = u - (id + 0.5) * b, t = y - s * hS;
+                    float u = i.uv.x, y = i.uv.y, sh = floor(i.uv.w), H = (i.uv.w - sh) * 64.0, nagasa = max(i.n.w, 0.5); bool con = sh > 0.5 && sh < 2.5; float hS = H / max(1.0, floor(H / (con ? 3.0 : 2.65) + 0.27)), nB = max(1.0, floor(nagasa / (con ? 3.3 : 2.75) + 0.3)), b = nagasa / nB, s = floor(max(y, 0.0) / hS), id = floor(clamp(u / b, 0.0, nB - 0.01)), x = u - (id + 0.5) * b, t = y - s * hS;
                     float h = H1(float3(id + 3.0, s + r * 91.0, r * 733.0 + sh * 7.0)), h2 = frac(h * 57.31), h3 = frac(h * 191.7), fx = max(f.x, 0.004), fy = max(f.y, 0.004), ko = 1.0 - smoothstep(0.35, 1.3, max(fx, fy));      // ko：模様が見える近さ
                     // 壁の地：しみと、雨だれ
                     float shimi = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, float2(u * 0.021 + r * 7.0, y * 0.032 + r * 3.0)).r, tare = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, float2(u * 0.16 + r * 5.0, y * 0.006 + r)).r; al *= lerp(1.0, 0.74 + 0.52 * shimi, 0.75) * (1.0 - 0.34 * smoothstep(0.50, 0.72, tare) * smoothstep(-0.5, 3.0, y)) * lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, float2(u, y) / 3.1 + r).b * 2.0, 0.8);

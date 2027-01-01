@@ -23,7 +23,7 @@ Shader "Akari/Kumo"
                 // 近くでは、ふちを細かくほぐす
                 float n = SAMPLE_TEXTURE2D(_KumoD, sampler_KumoD, i.uv.zw * float2(1.78, 1.0) * i.k.w * 12.0 + i.k.z).r; a = saturate((a - (1.0 - n) * (1.0 - a) * 0.42) * 1.04 - 0.02) * i.k.x; clip(a - 0.003);
                 float3 L = i.L, q = L * L; float s = dot(q, float3(L.x > 0.0 ? A.r : B.r, L.y > 0.0 ? A.g : B.g, L.z > 0.0 ? A.b : B.b)); float ura = saturate(-L.z); s = lerp(s, s * lerp(0.62, 1.9, pow(ura, 10.0)), smoothstep(0.2, 0.8, ura)); s *= 0.92 + 0.16 * n;
-                s = s * (0.45 + 0.62 * s); float3 c = _HiK.rgb * s * 0.86 + _AmU.rgb * (0.22 + 0.78 * A.g) * 0.74 + _AmS.rgb * (0.20 + 0.80 * B.g) * 1.15; return float4(Dashi(Moya(c, i.p)) * a, a);
+                s = s * (0.45 + 0.62 * s); float3 c = _HiK.rgb * s * 0.86 + (_AmU.rgb * (0.22 + 0.78 * A.g) * 0.74 + _AmS.rgb * (0.20 + 0.80 * B.g) * 1.15) * lerp(1.0, _AmS.w, 0.85); float3 v = i.p - _WorldSpaceCameraPos; a *= smoothstep(0.03, 0.30, Toru(v, length(v)).g); return float4(Dashi(Moya(c, i.p)) * a, a);
             }
             ENDHLSL }
     }

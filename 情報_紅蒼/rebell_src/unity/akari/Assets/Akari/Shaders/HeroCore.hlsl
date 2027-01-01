@@ -19,6 +19,7 @@ TEXTURE2D_SHADOW(_ShT); TEXTURE2D_SHADOW(_HmT); SAMPLER_CMP(sampler_LinearClampC
 
 float4x4 _Node, _VP, _LVP, _HVP;
 float _Skin, _Kind, _Face, _NoSh, _FaceW, _Ib, _Gone;
+float4 _HMoto;             // 立っている場所。骨の行列は、ここからの小さな数（大きな数のまま足すと、点ごとの丸めで、つぎ目がわれる）
 float4 _Sp, _Amb, _Hot, _Ln, _Kk, _Dr;
 float3 _L, _Lh, _Hc, _Up, _Fwd, _Rt;
 static const float4 RING = float4(0.43, 0.075, 0.018, 5.2);
@@ -26,7 +27,8 @@ static const float4 RING = float4(0.43, 0.075, 0.018, 5.2);
 float3x4 Jm(float j) { int x = (int)(j * 255.0 + 0.5) * 3; return float3x4(LOAD_TEXTURE2D(_Joint, int2(x, 0)), LOAD_TEXTURE2D(_Joint, int2(x + 1, 0)), LOAD_TEXTURE2D(_Joint, int2(x + 2, 0))); }
 float3x4 Model(A i) { if (_Skin < 0.5) return (float3x4)_Node; return Jm(i.jo.x) * i.we.x + Jm(i.jo.y) * i.we.y + Jm(i.jo.z) * i.we.z + Jm(i.jo.w) * i.we.w; }
 // 髪は、見る人のほうへ少しだけ出す（房の重なりが、となりの房にもぐらないように）
-float3 Lift(float3 p, float w) { float3 q = _WorldSpaceCameraPos - p; return p + q * (w * (_Kind > 1.5 && _Kind < 2.5 ? 0.01275 : 0.0) / max(length(q), 0.01)); }
+float4 Ue(float3 p) { return mul(UNITY_MATRIX_VP, float4(_HMoto.xyz, 1.0)) + mul(UNITY_MATRIX_VP, float4(p, 0.0)); }
+float3 Lift(float3 p, float w) { float3 q = _WorldSpaceCameraPos - _HMoto.xyz - p; return p + q * (w * (_Kind > 1.5 && _Kind < 2.5 ? 0.01275 : 0.0) / max(length(q), 0.01)); }
 // 細い毛（模様のいちばん右の列）は、輪かくの近くだけ。面のほうへ来るほど細くなって消える
 bool Wisp(float2 uv, float nv) { return uv.x > 0.8 && abs(uv.x * 5.0 - 4.5) * 2.4 > 1.0 - smoothstep(0.26, 0.66, nv); }
 
@@ -39,7 +41,7 @@ struct VB
 
 VB BodyV(A i)
 {
-    VB o; float3x4 m = Model(i); o.pos = mul(m, float4(i.pos, 1.0)); o.nor = mul((float3x3)m, i.nor.xyz); o.uv = i.uv; o.col = i.col; o.gid = i.gid; o.cs = TransformWorldToHClip(Lift(o.pos, i.gid.w));
+    VB o; float3x4 m = Model(i); float3 lp = mul(m, float4(i.pos, 1.0)); o.pos = lp + _HMoto.xyz; o.nor = mul((float3x3)m, i.nor.xyz); o.uv = i.uv; o.col = i.col; o.gid = i.gid; o.cs = Ue(Lift(lp, i.gid.w));
     int y = (int)(i.ma.x * 255.0 + 0.5); o.s1 = LOAD_TEXTURE2D(_MatT, int2(0, y)); o.s2 = LOAD_TEXTURE2D(_MatT, int2(1, y)); o.hi = LOAD_TEXTURE2D(_MatT, int2(2, y)); o.ink = LOAD_TEXTURE2D(_MatT, int2(3, y)).rgb; o.tint = LOAD_TEXTURE2D(_MatT, int2(4, y)).rgb; return o;
 }
 
@@ -102,18 +104,18 @@ float4 BodyF(VB i, bool front : SV_IsFrontFace) : SV_Target
 
 // ---------- 輪かくの線（裏返しの面をふくらませた物） ----------
 struct VL { float4 cs : SV_POSITION; nointerpolation float3 c : TEXCOORD0; float f : TEXCOORD1; float3 pos : TEXCOORD2; };
-VL LineV(A i) { VL o; float3x4 m = Model(i); float3 n = normalize(mul((float3x3)m, i.nor.xyz)), b = mul(m, float4(i.pos, 1.0)), q = _WorldSpaceCameraPos - b; float d = length(q), a = i.col.a * 2.0, w = clamp(_Ln.x * d, _Ln.y, _Ln.z) * a; o.f = dot(n, q / max(d, 0.001)); o.pos = b; o.cs = TransformWorldToHClip(b + n * (w - 0.0011 * a)); o.c = i.col.rgb; return o; }
+VL LineV(A i) { VL o; float3x4 m = Model(i); float3 n = normalize(mul((float3x3)m, i.nor.xyz)), b = mul(m, float4(i.pos, 1.0)), q = _WorldSpaceCameraPos - _HMoto.xyz - b; float d = length(q), a = i.col.a * 2.0, w = clamp(_Ln.x * d, _Ln.y, _Ln.z) * a; o.f = dot(n, q / max(d, 0.001)); o.pos = b + _HMoto.xyz; o.cs = Ue(b + n * (w - 0.0011 * a)); o.c = i.col.rgb; return o; }
 // 裏返しの面なので、見る人のほうを向くはずがない。布が強くひねれて裏返った所だけ、表へ出て黒い点になるので、そこは描かない
 float4 LineF(VL i) : SV_Target { Door(i.cs, _Gone); if (i.f > 0.5) discard; return float4(lerp(SeaFog(i.c * _Amb.rgb, i.pos), _Hot.rgb, _Hot.a * 0.6), 1.0); }
 
 // ---------- 影の絵 ----------
-float4 DepthV(A i) : SV_POSITION { float4 p = mul(_VP, float4(mul(Model(i), float4(i.pos, 1.0)), 1.0)); return i.uv.y > 1.5 ? float4(2.0, 2.0, 2.0, 1.0) : p; }      // 模様の縦の位置が 1.5 より先 = 影を落とさない印
+float4 DepthV(A i) : SV_POSITION { float4 p = mul(_VP, float4(mul(Model(i), float4(i.pos, 1.0)) + _HMoto.xyz, 1.0)); return i.uv.y > 1.5 ? float4(2.0, 2.0, 2.0, 1.0) : p; }      // 模様の縦の位置が 1.5 より先 = 影を落とさない印
 float4 DepthF() : SV_Target { return 1.0; }
 
 // ---------- 線画と ふちの光のための絵：R = 部品の番号（蒼は負の数。髪は 0.5 を足す。景色は 0）、G = 奥ゆき（m）、B = 線の濃さ、A = ふちの光の強さ ----------
 float _ShoreY;      // 水の上の場面での、水の面の高さ（Shore.cs が入れる）
 struct VI { float4 cs : SV_POSITION; nointerpolation float4 g : TEXCOORD0; float3 uvd : TEXCOORD1; float3 n : TEXCOORD2; float3 v : TEXCOORD3; };
-VI IdV(A i) { VI o; float3x4 m = Model(i); float3 p = mul(m, float4(i.pos, 1.0)); o.g = i.gid; o.uvd = float3(i.uv, dot(_Dr, float4(p, 1.0))); o.n = mul((float3x3)m, i.nor.xyz); o.v = _WorldSpaceCameraPos - p; o.cs = TransformWorldToHClip(Lift(p, i.gid.w)); return o; }
+VI IdV(A i) { VI o; float3x4 m = Model(i); float3 lp = mul(m, float4(i.pos, 1.0)), p = lp + _HMoto.xyz; o.g = i.gid; o.uvd = float3(i.uv, dot(_Dr, float4(p, 1.0))); o.n = mul((float3x3)m, i.nor.xyz); o.v = _WorldSpaceCameraPos - p; o.cs = Ue(Lift(lp, i.gid.w)); return o; }
 float4 IdF(VI i) : SV_Target { Door(i.cs, _Gone); bool h = _Kind > 1.5 && _Kind < 2.5; if (h && Wisp(i.uvd.xy, abs(dot(normalize(i.n), normalize(i.v))))) discard; float id = floor(i.g.x * 255.0 + 0.5) + floor(i.g.y * 255.0 + 0.5) * 256.0; float dry = _SeaOn.x < 0.5 && _WorldSpaceCameraPos.y - i.v.y < _ShoreY ? 0.0 : 1.0;      /* 水の上の場面で、水の下に入っている所：ふちの光を消し、線をうすく */
     return float4((id + (h ? 1.5 : 1.0)) * _Ib, i.uvd.z, i.g.z * _Kk.x * (0.45 + 0.55 * dry), (h ? 1.0 : i.g.w) * _Kk.y * dry); }
 #endif

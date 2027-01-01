@@ -1,8 +1,8 @@
 # 本物の標高から、Blender で奄美大島を組む → shima.blend（主君に渡す物）と pack/taka.bin（ゲームの高さ。Blender が形にした面から読みもどす）
-import sys,zlib,math,os; sys.path.insert(0,'./bl'); import bpy,numpy as np
+import sys,zlib,math,os; sys.path.insert(0,'/home/user/amami/bl'); import bpy,numpy as np
 from scipy import ndimage as nd
 bpy.ops.wm.read_factory_settings(use_empty=True); import mono
-R='./'; a=np.load(R+'maps/a.npz'); h,sdf=a['h'],a['sdf']; col=np.load(R+'maps/col.npz'); land=sdf>0
+R='/home/user/amami/'; a=np.load(R+'maps/a.npz'); h,sdf=a['h'],a['sdf']; col=np.load(R+'maps/col.npz'); land=sdf>0
 # 海の底：浅瀬（さんご礁）は 1〜3 m、外で急に深くなる
 sh=nd.gaussian_filter(col['sh']/255.*(~land),1.0); dep=-(1.0+(1-np.clip(sh*1.6,0,1))*np.clip(-sdf/12,0,1)*(6+np.clip(-sdf,0,1500)*.05)); base=np.where(land,np.maximum(h,.4+np.clip(sdf/30,0,1)*.8),dep).astype(np.float32); base=np.where(np.abs(sdf)<24,nd.gaussian_filter(base,.6),base)
 # 滑走路のまわりは平らに（4 m）

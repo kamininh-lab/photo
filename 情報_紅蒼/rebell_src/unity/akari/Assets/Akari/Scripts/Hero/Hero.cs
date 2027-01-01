@@ -6,7 +6,7 @@ namespace Akari
     /// <summary>紅・蒼を 1 人、舞台に立たせる。場所と向きは Transform、姿は Play(動き)。描くのは HeroFeature</summary>
     public sealed class Hero : MonoBehaviour
     {
-        public static readonly List<Hero> All = new List<Hero>(); public static Color SKY = Color.white;
+        public static readonly List<Hero> All = new List<Hero>();
         [System.NonSerialized] public byte[] data;
         public Shader shader;
         [Tooltip("はじめの動き")] public string motion = "idle";
@@ -25,7 +25,7 @@ namespace Akari
         [System.NonSerialized] public bool floating;
         [System.NonSerialized] public bool armed = true;
 
-        Vector3[] t, s, t0, s0, st, ss; Quaternion[] r, r0, sr; Matrix4x4[] w; Texture2D jointTex; Color[] jd; int head, neck, hips, weapon, face, footL, footR, handL, handR;
+        Vector3[] t, s, t0, s0, st, ss; Quaternion[] r, r0, sr; Matrix4x4[] w, wr; Texture2D jointTex; Color[] jd; int head, neck, hips, weapon, face, footL, footR, handL, handR;
         HeroFile.Motion cur; float time, rate = 1, fade = 1, fadeLen = 0.14f; Vector3 org, orgFrom; float standY; bool posed;
         // 体が前へ出る動き：腰の通り道の分だけ、もどす（場所は Transform が決める）。とぶ動きは、上がる分ももどす
         static readonly HashSet<string> RM = new HashSet<string> { "tech1", "tech2", "tech3", "tech4", "tech5", "tech6", "tech7", "combo", "shot", "dash", "slide", "roll", "backstep", "dodge", "guard", "hit", "blow", "down", "recover", "airtech" }, AIR = new HashSet<string> { "jump", "airtech", "land", "djump", "fall" };
@@ -42,7 +42,8 @@ namespace Akari
         /// <summary>形を読んで、舞台に立たせる（場面ではなく、C# から作る）</summary>
         public void Init(byte[] d, Shader sh) { data = d; shader = sh; Load(); data = null; All.Add(this); }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Fresh() { All.Clear(); }
-        void OnDisable() { All.Remove(this); if (Model != null) Model.Release(); Model = null; if (jointTex != null) { if (Application.isPlaying) Destroy(jointTex); else DestroyImmediate(jointTex); } jointTex = null; cur = null; }
+        // 片づけるのは、消える時だけ（OnDisable で片づけると、SetActive(false) で一度かくした人が、二度と出ない）
+        void OnDestroy() { All.Remove(this); if (Model != null) Model.Release(); Model = null; if (jointTex != null) { if (Application.isPlaying) Destroy(jointTex); else DestroyImmediate(jointTex); } jointTex = null; cur = null; }
 
         void Load()
         {
@@ -113,9 +114,10 @@ namespace Akari
             }
             if (Mathf.Abs(look.x) + Mathf.Abs(look.y) > 0.004f) { r[neck] = r[neck] * Turn(look.x * 0.42f, look.y * 0.35f); r[head] = r[head] * Turn(look.x * 0.58f, look.y * 0.65f); }
             foreach (var q in mageru) r[q.Key] = r[q.Key] * q.Value; s[face] = Vector3.one; if (!armed) s[weapon] = Vector3.zero; posed = true;
-            var root = transform.localToWorldMatrix * Matrix4x4.Translate(org);
-            for (int i = 0; i < N.Length; i++) { var l = Matrix4x4.TRS(t[i], r[i], s[i]); w[i] = (N[i].parent < 0 ? root : w[N[i].parent]) * l; }
-            for (int i = 0; i < Model.joints.Length; i++) { var m = w[Model.joints[i]] * Model.bind[i]; jd[i * 3] = new Color(m.m00, m.m01, m.m02, m.m03); jd[i * 3 + 1] = new Color(m.m10, m.m11, m.m12, m.m13); jd[i * 3 + 2] = new Color(m.m20, m.m21, m.m22, m.m23); }
+            // 塗りへわたす行列は、立っている場所を引いた小さな数で作る（気球の高さ 4,000 m では、小数の丸めが 0.24 mm になり、顔のつぎ目がわれる）
+            var root = transform.localToWorldMatrix; Moto = root.GetColumn(3); root.m03 = root.m13 = root.m23 = 0; root *= Matrix4x4.Translate(org); if (wr == null || wr.Length != N.Length) wr = new Matrix4x4[N.Length];
+            for (int i = 0; i < N.Length; i++) { var l = Matrix4x4.TRS(t[i], r[i], s[i]); var x = (N[i].parent < 0 ? root : wr[N[i].parent]) * l; wr[i] = x; x.m03 += Moto.x; x.m13 += Moto.y; x.m23 += Moto.z; w[i] = x; }
+            for (int i = 0; i < Model.joints.Length; i++) { var m = wr[Model.joints[i]] * Model.bind[i]; jd[i * 3] = new Color(m.m00, m.m01, m.m02, m.m03); jd[i * 3 + 1] = new Color(m.m10, m.m11, m.m12, m.m13); jd[i * 3 + 2] = new Color(m.m20, m.m21, m.m22, m.m23); }
             jointTex.SetPixels(jd); jointTex.Apply(false, false); Hip = w[hips].GetColumn(3); HeadPos = w[head].MultiplyPoint3x4(new Vector3(0, 0.11f, 0.02f));
         }
         // 頭のうなずきと横向き。もとの式（右手系）を、左右を裏返した座標に合わせた物
@@ -124,7 +126,9 @@ namespace Akari
         /// <summary>骨を、あとから足す向きで曲げる（名, 向き）。手づなを引く腕など</summary>
         public readonly Dictionary<int, Quaternion> mageru = new Dictionary<int, Quaternion>();
         public int Hone(string n) { return Model.file.Find(n); }
-        public Matrix4x4 NodeMatrix(int i) { return w[i]; }
+        /// <summary>立っている場所。塗りの中で、行列（NodeMatrix と骨の絵）に足す</summary>
+        public Vector3 Moto { get; private set; }
+        public Matrix4x4 NodeMatrix(int i) { return wr[i]; }
         public bool Visible(HeroModel.Part p) { if (p.skinned) return true; var m = w[p.node]; return Mathf.Abs(m.m00) + Mathf.Abs(m.m10) + Mathf.Abs(m.m20) > 0.01f; }
         public Vector3 Foot(bool left) { return w[left ? footL : footR].GetColumn(3); }
         public Vector3 Hand(bool left) { int i = left ? handL : handR; return i < 0 ? Hip : (Vector3)w[i].GetColumn(3); }

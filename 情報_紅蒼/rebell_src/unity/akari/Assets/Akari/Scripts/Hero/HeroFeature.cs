@@ -53,7 +53,7 @@ namespace Akari
         static class P
         {
             static int I(string s) { return Shader.PropertyToID(s); }
-            public static readonly int joint = I("_Joint"), matT = I("_MatT"), node = I("_Node"), skin = I("_Skin"), vp = I("_VP"), lvp = I("_LVP"), hvp = I("_HVP"), sh = I("_ShT"), hm = I("_HmT"), sp = I("_Sp"), amb = I("_Amb"), hot = I("_Hot"), ln = I("_Ln"), kk = I("_Kk"), dr = I("_Dr"), ib = I("_Ib"),
+            public static readonly int joint = I("_Joint"), matT = I("_MatT"), node = I("_Node"), moto = I("_HMoto"), skin = I("_Skin"), vp = I("_VP"), lvp = I("_LVP"), hvp = I("_HVP"), sh = I("_ShT"), hm = I("_HmT"), sp = I("_Sp"), amb = I("_Amb"), hot = I("_Hot"), ln = I("_Ln"), kk = I("_Kk"), dr = I("_Dr"), ib = I("_Ib"),
                 L = I("_L"), Lh = I("_Lh"), hc = I("_Hc"), up = I("_Up"), fwd = I("_Fwd"), rt = I("_Rt"), faceW = I("_FaceW"), gone = I("_Gone"), src = I("_Src"), glow = I("_Glow"), id = I("_IdT"), px = I("_Px"), sz = I("_Sz"), ls = I("_Ls"), rl = I("_Rl"), rm = I("_Rm"), rc = I("_Rc"), rd = I("_Rd"), fl = I("_Fl"), ad = I("_Ad"), gr = I("_Gr");
         }
 
@@ -71,7 +71,7 @@ namespace Akari
             Views.count = 0; var eye = cam.transform.position; float hpx = cam.pixelHeight, ps = Mathf.Max(1, hpx / 900f), pm = hpx / (2 * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2)) / ps; var L = Look.light;
             foreach (var h in Hero.All)
             {
-                if (h == null || h.Model == null || Views.count >= 2) continue; var v = Views.v[Views.count]; v.h = h; v.mid = h.Hip; v.dist = Mathf.Max(0.3f, Vector3.Distance(h.Hip, eye)); if (!Seen(cam, v.mid)) continue; Views.count++;
+                if (h == null || h.Model == null || !h.isActiveAndEnabled || Views.count >= 2) continue; var v = Views.v[Views.count]; v.h = h; v.mid = h.Hip; v.dist = Mathf.Max(0.3f, Vector3.Distance(h.Hip, eye)); if (!Seen(cam, v.mid)) continue; Views.count++;
                 h.far = v.dist > 9; h.ink = Mathf.Clamp(Mathf.Pow(pm / v.dist / 230, 0.8f), 0.12f, 1); h.rimK = Mathf.Clamp(Mathf.Pow(pm / v.dist / 200, 0.7f), 0.2f, 1); v.px = v.dist / (pm * ps);
                 var lv = LookAt(v.mid + L * 3, v.mid, Mathf.Abs(L.y) > 0.98f ? Vector3.forward : Vector3.up); var lp = Ortho(REACH, 0.5f, 6); v.lvp = ToShadow(lp, lv); v.lvpG = GL.GetGPUProjectionMatrix(lp, true) * lv;
                 var q = v.head = h.Head(L); float r = 0.215f * q.scale; var hv = LookAt(q.center + q.shadow * 0.6f, q.center, q.up); var hp = Ortho(r, 0.05f, 1.2f); v.hvp = ToShadow(hp, hv); v.hvpG = GL.GetGPUProjectionMatrix(hp, true) * hv;
@@ -80,7 +80,7 @@ namespace Akari
             {
                 var v = Views.v[i]; var h = v.h; var q = v.head; var M = h.Model; for (int k = 0; k < M.parts.Length; k++)
                 {
-                    var p = M.parts[k]; var node = h.NodeMatrix(p.node); foreach (var b in new[] { v.body[k], v.depth[k], v.hair[k] }) { b.SetTexture(P.joint, h.JointTexture); b.SetFloat(P.skin, p.skinned ? 1 : 0); b.SetMatrix(P.node, node); }
+                    var p = M.parts[k]; var node = h.NodeMatrix(p.node); foreach (var b in new[] { v.body[k], v.depth[k], v.hair[k] }) { b.SetTexture(P.joint, h.JointTexture); b.SetFloat(P.skin, p.skinned ? 1 : 0); b.SetMatrix(P.node, node); b.SetVector(P.moto, h.Moto); }
                     var m = v.body[k]; m.SetTexture(P.matT, M.matTable); m.SetMatrix(P.lvp, v.lvp); m.SetMatrix(P.hvp, v.hvp); m.SetVector(P.sp, new Vector4(1f / Look.shadowSize, 1f / Look.headSize)); m.SetVector(P.amb, h.ambient); m.SetVector(P.hot, h.hot); m.SetVector(P.L, L); m.SetVector(P.Lh, q.light); m.SetVector(P.hc, q.center); m.SetVector(P.up, q.up); m.SetVector(P.fwd, q.fwd); m.SetVector(P.rt, q.right); m.SetFloat(P.faceW, Hero.FaceShift(eye, q));
                     m.SetVector(P.ln, new Vector4(Look.lineK, 0.0004f, 0.0042f)); m.SetVector(P.kk, new Vector4(h.ink, h.rimK)); m.SetFloat(P.ib, h.Aoi ? -1 : 1); m.SetFloat(P.gone, h.gone); v.hair[k].SetMatrix(P.vp, v.hvpG);
                 }

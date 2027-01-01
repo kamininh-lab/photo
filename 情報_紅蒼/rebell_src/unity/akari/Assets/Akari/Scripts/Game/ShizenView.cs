@@ -6,7 +6,7 @@ namespace Akari
     /// <summary>空の丸天井・近くの木・雲</summary>
     public sealed class ShizenView
     {
-        readonly Material mTen, mKi, mKo, mNa, mKumo; readonly MeshRenderer rKi, rKo, rNa; readonly float hirosa; readonly Mesh kumo; readonly Kata k = new Kata(); public float kiOn = 1;
+        readonly Material mTen, mKi, mKo, mNa, mKumo; readonly MeshRenderer rKi, rKo, rNa, rKu; readonly Material mKu; readonly float hirosa; readonly Mesh kumo; readonly Kata k = new Kata(); public float kiOn = 1;
         // 雲のかたまり：まん中、大きさ、種
         struct Katamari { public Vector3 p; public float r; public int tane, n; public float koi; } readonly List<Katamari> kk = new List<Katamari>(); readonly float[] tk; readonly int[] jun;
 
@@ -19,6 +19,8 @@ namespace Akari
             // 近くの木：Blender で葉から組んだ木の絵。内の輪（すきまなく）と、外の輪（大きめの木を、あらく）
             ShimaView.G("_KiI", pic("ki_i.avif", false)); ShimaView.G("_KiR", pic("ki_r.avif", false)); ShimaView.G("_KiF", pic("ki_f.avif", false)); int k1 = karui ? 92 : 168, k2 = karui ? 84 : 176; const float A = 9.2f, B = 20; rKi = Kata.Oku("近くの木", Ita4(k1), mKi); rKo = Kata.Oku("遠くの木", Ita4(k2), mKo); mKi.SetVector("_Koushi", new Vector4(k1, A, k1 * A * 0.5f, 1.14f)); mKo.SetVector("_Koushi", new Vector4(k2, B, k2 * B * 0.5f, 2.15f)); mKo.SetFloat("_Uchi", k1 * A * 0.5f); mKi.SetFloat("_Uchi", 0); mKi.renderQueue = mKo.renderQueue = 2002; hirosa = k2 * B * 0.5f;
             mNa = M("Akari/Ki"); k.Clear(); foreach (var q in namiki) { var p = new Vector3(q.x, q.t, q.z); int o = k.Add(p, default, default, -1, -1, q.s); k.Add(p, default, default, -1, 1, q.s); k.Add(p, default, default, 1, 1, q.s); k.Add(p, default, default, 1, -1, q.s); k.Quad(o, o + 1, o + 2, o + 3); } rNa = Kata.Oku("並木", k.Make("namiki", Kata.ZENBU), mNa); mNa.SetVector("_Koushi", new Vector4(1, 1, 2600, 1)); mNa.SetFloat("_Uchi", 0); mNa.SetFloat("_Namiki", 1); mNa.renderQueue = 2002;
+            // 足もとの草
+            ShimaView.G("_KusaE", pic("kusa.avif", false)); mKu = M("Akari/Kusa"); int ku = karui ? 84 : 168; float kn = karui ? 0.36f : 0.25f; rKu = Kata.Oku("草", Ita4(ku), mKu); mKu.renderQueue = 2004; mKu.SetVector("_Koushi", new Vector4(ku, kn, ku * kn * 0.5f - 0.3f, 1)); rKu.enabled = false;
             ShimaView.G("_Usu", pic("usugumo.avif", true)); ShimaView.G("_KumoA", pic("kumo_a.avif", false)); ShimaView.G("_KumoB", pic("kumo_b.avif", false)); ShimaView.G("_KumoC", pic("kumo_c.avif", false)); ShimaView.G("_KumoD", pic("kumo_d.avif", true)); kumo = new Mesh { name = "kumo", hideFlags = HideFlags.HideAndDontSave }; kumo.MarkDynamic(); Kata.Oku("雲", kumo, mKumo); Kubaru(); tk = new float[kk.Count]; jun = new int[kk.Count];
         }
         Mesh Ita4(int n) { k.Clear(); for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) { int o = k.Add(new Vector3(-1, -1, 0), default, default, x, z); k.Add(new Vector3(-1, 1, 0), default, default, x, z); k.Add(new Vector3(1, 1, 0), default, default, x, z); k.Add(new Vector3(1, -1, 0), default, default, x, z); k.Quad(o, o + 1, o + 2, o + 3); } return k.Make("ki", Kata.ZENBU); }
@@ -32,11 +34,12 @@ namespace Akari
             for (int i = 0; i < 46; i++) { float a = i * 0.13659f + 0.10f * R(i, 130), d = 88000 + 38000 * R(i, 131), g = 0.55f + 1.25f * R(i, 132) * R(i, 133); if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, 162)) < 11) g *= 0.5f; Oku(33000 + Mathf.Cos(a) * d, 1100 + 4300 * 0.35f * g, 33000 + Mathf.Sin(a) * d, 4300 * g, 20000 + i * 53, g > 0.8f ? 4 + i % 2 : i % 4, 1); }
         }
         /// <summary>毎コマ。見る人の場所（世界）と、カメラ</summary>
-        public void Tick(Vector3 cam, Camera c)
+        public void Tick(Vector3 cam, Camera c, float agl)
         {
+            rKu.enabled = agl < 15;
             int n = 0; var f = c.transform.forward; float ty = Mathf.Tan(c.fieldOfView * 0.5f * Mathf.Deg2Rad), th = Mathf.Sqrt(1 + ty * ty * (1 + c.aspect * c.aspect)) * 1.05f;
             // 木：見えない向きの木は、点の計算の初めで外す。高く飛ぶほど、木の輪は地面の写真へとける
-            rKi.enabled = kiOn > 0.5f && cam.y < 1250; rKo.enabled = kiOn > 0.5f && cam.y < 2000; var mae = new Vector2(f.x, f.z); float ml = mae.magnitude; var mv = ml < 0.55f ? new Vector4(0, 0, -2, 0) : new Vector4(f.x / ml, f.z / ml, Mathf.Max(-1, 1 / th - 0.06f - 0.8f * Mathf.Max(0, 1 - ml)), 0); mKi.SetVector("_Mae", mv); mKo.SetVector("_Mae", mv); mNa.SetVector("_Mae", mv); mNa.SetVector("_Yoko", c.transform.right); mKi.SetVector("_Yoko", c.transform.right); mKo.SetVector("_Yoko", c.transform.right); Shader.SetGlobalVector("_KiHiro", new Vector4(rKo.enabled ? hirosa : 1, 0, 0, 0)); float nx = Tenki.t * 5, nz = Tenki.t * 2;
+            rKi.enabled = kiOn > 0.5f && cam.y < 1250; rKo.enabled = kiOn > 0.5f && cam.y < 2000; var mae = new Vector2(f.x, f.z); float ml = mae.magnitude; var mv = ml < 0.55f ? new Vector4(0, 0, -2, 0) : new Vector4(f.x / ml, f.z / ml, Mathf.Max(-1, 1 / th - 0.06f - 0.8f * Mathf.Max(0, 1 - ml)), 0); mKi.SetVector("_Mae", mv); mKo.SetVector("_Mae", mv); mNa.SetVector("_Mae", mv); mKu.SetVector("_Mae", mv); mNa.SetVector("_Yoko", c.transform.right); mKi.SetVector("_Yoko", c.transform.right); mKo.SetVector("_Yoko", c.transform.right); Shader.SetGlobalVector("_KiHiro", new Vector4(rKo.enabled ? hirosa : 1, 0, 0, 0)); float nx = Tenki.t * 5, nz = Tenki.t * 2;
             for (int i = 0; i < kk.Count; i++) { var p = kk[i].p + new Vector3(nx, 0, nz) - cam; float d = p.magnitude; if (Vector3.Dot(p, f) * th < d - kk[i].r * 2.4f * th && d > kk[i].r * 2.6f) continue; tk[n] = -d; jun[n++] = i; }
             System.Array.Sort(tk, jun, 0, n); k.Clear(); var org = Tenki.org;
             for (int j = 0; j < n; j++)
