@@ -41,6 +41,9 @@
 //     57 個も埋まったら、fm を 2（最後は 3）にした、もっと長い形を足せる。
 //   2026-12-07: 読むときに頭の「RB」を消していたのを直した。第4章のマップの 5 つめのマス（百合ヶ浜）・Lv 17 以上だと、本物のコードが RB で始まり、
 //     2 文字消されて読めなかった（この端末の自動セーブも「つづきから」に出なかった）。コードの形は変えていない（今までのコードは、どれもそのまま読める）。
+//   2027-01-01「第４章から第５章に出入りする際に、第５章のプロローグが毎回出現してしまう」: 章のプロローグを見た印は、つづきコードに入っていない。前の章のマップでセーブして読み直すと、
+//     印が消えて、次の章へ入るたびに出ていた。直し方は 2 つ: (1) 先の章をクリアしていれば、見たことにする（コードだけでも分かる）。
+//     (2) 見ただけで、まだ何もクリアしていないときのために、印をこの端末の localStorage の rebell_mita_v1 にも覚える（「つづきから」だけが読む。「はじめから」とコードの入力では、消して付け直す）。コードの形は変えていない
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
@@ -125,8 +128,15 @@
     var code = encode(d); if (code === lastCode) return;
     lastCode = code; store(code);
   }
-  // コードの進み具合で、ゲームを始める（全体マップから）
-  function apply(d) {
+  // 一度しか出さない場面を、見た印（この端末の、いまの冒険のぶんだけ）。並びは変えない。足すときは、うしろへ
+  var MITA = 'rebell_mita_v1', MITAS = ['pro3Seen', 'pro5Seen', 'pro6Seen', 'honokaMet'], lastMita = null;
+  function keepMita() {
+    var s = MITAS.map(function (k) { return G[k] ? '1' : '0'; }).join(''); if (s === lastMita) return;
+    lastMita = s; try { localStorage.setItem(MITA, s); } catch (e) { }
+  }
+  function readMita() { try { return localStorage.getItem(MITA) || ''; } catch (e) { return ''; } }
+  // コードの進み具合で、ゲームを始める（全体マップから）。mita = この端末の見た印（「つづきから」のときだけ）
+  function apply(d, mita) {
     var sp = R.SealProg ? R.SealProg.rec() : null;      // この端末に残っている、与論城跡の面の進み（newGame が消すので、先に読む）
     R.newGame();      // G.pl を作りなおす（Lv 1）。そのあとで、数字をのせる
     var p = G.pl, lv = d.lv + 1;
@@ -141,8 +151,10 @@
     var c3 = !!d.ch3; for (k = 10; k < NST; k++) if (k !== 11 && d['r' + k] && !(R.STAGES && R.STAGES[k] && R.STAGES[k].ch === 2)) c3 = true;      // 11 = 外伝（第3章の前。クリアしていても、第3章に来たとは限らない）。第2章の寄り道（31 谷山の空・32 ふたつの月の広場）も同じ（2026-12-24）
     if (c3) { G.pro3Seen = true; G.honokaMet = true; }      // 第3章まで来ていたら、プロローグとほのかとの出会いは見たことにする
     if (d.ch5) G.pro5Seen = true;      // 第5章のマップにいたなら、プロローグは見たことにする
+    for (k = 0; k < NST; k++) if (d['r' + k] && R.STAGES && R.STAGES[k] && R.STAGES[k].ch >= 5) G.pro5Seen = true;      // 第5章から先のステージをクリアしている（いまは前の章のマップにいる。2027-01-01）
     if (d.ch6) G.pro6Seen = true;      // 第6章のマップにいたなら、そのプロローグも見たことにする（2026-12-25）
     for (k = 33; k < NST; k++) if (d['r' + k] && R.STAGES && R.STAGES[k] && R.STAGES[k].ch === 6) G.pro6Seen = true;      // 第6章のステージをクリアしている（いまは前の章のマップにいる）
+    MITAS.forEach(function (n, i) { if (mita && mita.charAt(i) === '1') G[n] = true; });
     if (d.ch6 && R.openMapCh && R.openMapCh(5, d.at)) { }      // 第6章のマップ（マスは 4 つ）
     else if (d.ch5 && R.openMapCh && R.openMapCh(4, d.ch6 ? 6 : d.at)) { }      // 第5章のマップ（2026-12-13。第5章のマップが無い版では、下の第4章のマップへ）
     else if (d.ch4 && R.openMapCh && R.openMapCh(3, d.at)) { }      // 第4章のマップ（いたマスが開いていなければ、openMapCh が開いているマスまで戻す）
@@ -152,7 +164,7 @@
     lastCode = ''; autosave();      // 2026-12-07: 前は encode(d) を保存していたが、読んだ数字 d には prog が無いので、こわれたコードになっていた（次のコマの自動セーブで直ってはいた）。いまの状態から作る
   }
   function has() { return !!stored() && !decode(stored()).err; }
-  function cont() { var r = decode(stored()); if (r.err) return false; R.onGesture(); R.snd('start'); apply(r.d); return true; }
+  function cont() { var r = decode(stored()); if (r.err) return false; R.onGesture(); R.snd('start'); apply(r.d, readMita()); return true; }
   function fresh() { R.onGesture(); R.snd('start'); G.state = 'intro'; G.stateT = 0; G.titleFade = 0; }      // はじめから
   // この端末のセーブの、いまいる章と Lv（題の「つづきから」に添える）。読むのは、中身が変わったときだけ
   var seen = null, seenAs = null;
@@ -232,7 +244,7 @@
   // マップに来たら自動セーブ
   function watch() {
     if (G.state === 'prologue2') G.ch2Open = true;
-    if (G.state === 'map' && G.pl) autosave();
+    if (G.state === 'map' && G.pl) { autosave(); keepMita(); }
     requestAnimationFrame(watch);
   }
   var started = false;
