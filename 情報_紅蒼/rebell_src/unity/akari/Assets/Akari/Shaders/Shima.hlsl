@@ -58,7 +58,7 @@ float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 so
         float2 hs = normalize(_Hi.xz + 1e-5), hv = normalize(-V.xz + 1e-5); float el = max(_Hi.y, 0.0) + 0.040, uy = max(V.y + el, 0.03), az = atan2(hv.x * hs.y - hv.y * hs.x, dot(hv, hs)), haba = lerp(0.26, 0.62, smoothstep(0.02, -0.07, _Hi.y)) / uy;
         float st = dot(s, hs), sy = dot(s, float2(hs.y, -hs.x)), gt = a * a * 0.0148 + 0.0010, gy = gt + haba * haba, tt = (V.y - el) * 0.5 - st * 0.7, ty = az / uy + sy; float3 Lh = normalize(float3(hs.x, el, hs.y)), yake = SkyBase(Lh) + SkyGlow(Lh) * 0.30; yake = yake / (1.0 + max(yake.r, yake.g) * 0.10);
         float cn = saturate((V.y + el) * 0.5 + 0.01), Fr = 0.02 + 0.98 * pow(1.0 - cn, 5.0);
-        c += max(yake - sora * 0.6, 0.0) * (sqrt(0.0010 / gt) * haba / sqrt(gy) * exp(-tt * tt / (2.0 * gt) - ty * ty / (2.0 * gy)) * Fr * tei * (1.0 - 0.8 * kawa) * lerp(0.10, 1.0, smoothstep(0.42, 0.10, V.y)));
+        c += max(yake - sora * 0.6, 0.0) * (sqrt(0.0010 / gt) * haba / sqrt(gy) * exp(-tt * tt / (2.0 * gt) - ty * ty / (2.0 * gy)) * Fr * tei * (1.0 - 0.8 * kawa) * lerp(0.10, 1.0, smoothstep(0.42, 0.10, V.y)) * smoothstep(0.10, 0.60, length(V.xz)));      // 真下の海では、方角が決まらないので消す
     }
     // 川や水路の水面は、岸より低い。ほとんど真横から見る時は、水ではなく、岸の草が見える
     c = lerp(c, soko * E * 0.8, kawa * smoothstep(0.110, 0.035, V.y));
@@ -73,17 +73,21 @@ float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 so
 }
 float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3 V, float d, float hk, float4 kg, float4 nr, float3 al, float tsu, float W)
 {
-    // 粗い写真だけの岸：陸の側に残った浅い海の青緑を、ぬれた砂と岩の色へ。砂と草のさかいは、模様でくっきり分ける（白い煙に見えないように）
-    float gan = (1.0 - W) * smoothstep(64.0, 20.0, sd) * (1.0 - smoothstep(700.0, 1500.0, d));
-    if (gan > 0.0) { float u = dot(al, float3(0.30, 0.55, 0.15)), ao = saturate((al.b - al.r * 0.78) / max(al.g, 0.01) * 4.0) * gan; al = lerp(al, u * float3(1.18, 1.0, 0.76), ao); float su0 = smoothstep(0.050, 0.120, u + (zc.y - 0.5) * 0.050 + (zb.y - 0.5) * 0.030); al = lerp(al, lerp(al * float3(0.80, 0.84, 0.74), max(u, 0.105) * float3(1.13, 1.0, 0.80), su0), gan * 0.85 * (1.0 - saturate(kg.r * 1.5))); }
+    float2 g = nr.xy * 2.0 - 1.0; float g2 = dot(g, g);
+    // 粗い写真だけの岸：陸の側に残った浅い海の青緑を、ぬれた砂と岩の色へ。砂と草のさかいは、模様でくっきり分ける（白い煙に見えないように）。坂は、低い木の森にする
+    float hz = Hamazaka(sd, h, g2, W); al = lerp(al, float3(0.0452, 0.0666, 0.0252) * (0.62 + 0.76 * zc.x), hz * (1.0 - smoothstep(0.20, 0.36, (al.g - max(al.r, al.b)) / max(al.g, 0.004)))); kg.r = max(kg.r, hz);
+    float ga = (1.0 - W) * (1.0 - smoothstep(700.0, 1500.0, d)) * (1.0 - hz) * (1.0 - saturate(kg.r * 1.5)), gan = ga * smoothstep(200.0, 120.0, sd);
+    if (gan > 0.0) { float u = dot(al, float3(0.30, 0.55, 0.15)), ao = saturate((al.b - al.r * 0.78) / max(al.g, 0.01) * 4.0) * ga * smoothstep(64.0, 20.0, sd); al = lerp(al, u * float3(1.18, 1.0, 0.76), ao); float su0 = smoothstep(0.070, 0.090, u - 0.045 * smoothstep(40.0, 110.0, sd + (zc.x - 0.5) * 60.0) + (zc.y - 0.5) * 0.085 + (zb.y - 0.5) * 0.055 + (za.y - 0.5) * 0.030), nure = smoothstep(40.0, 16.0, sd + (zb.x - 0.5) * 22.0);
+        // 水ぎわの暗い所は、草ではなく、ぬれた岩と砂。奥へ行くほど、草と低い木になる
+        float3 kusa = u * float3(0.46, 0.56, 0.28) + float3(0.008, 0.013, 0.005), suna = max(u, 0.105) * float3(1.13, 1.0, 0.80); al = lerp(al, lerp(lerp(kusa, float3(0.078, 0.068, 0.053) * (0.55 + 0.9 * zb.z), nure), suna, su0), gan * 0.92); }
     float3 om = Sozai(al); al = lerp(al, dot(al, float3(0.30, 0.55, 0.15)), om.z * 0.45);
-    float2 g = nr.xy * 2.0 - 1.0; float3 N = float3(g.x * 1.25, sqrt(saturate(1.0 - dot(g, g))), g.y * 1.25); N = normalize(N); float slope = 1.0 - N.y; float fo = smoothstep(0.10, 0.26, (al.g - max(al.r, al.b)) / max(al.g, 0.01)) * saturate(kg.r * 1.5);
+    float3 N = float3(g.x * 1.25, sqrt(saturate(1.0 - g2)), g.y * 1.25); N = normalize(N); float slope = 1.0 - N.y; float fo = smoothstep(0.10, 0.26, (al.g - max(al.r, al.b)) / max(al.g, 0.01)) * saturate(kg.r * 1.5);
     // 樹冠：空から見た、木の頭のならび（Juka.cs が焼いた絵。rg 面の傾き、b 低い日を隣の木がさえぎる角、a 葉の明るさ）。大きさを変えた 2 枚を、むらでまぜて、くりかえしを隠す
     float mu = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1100.0).r, mu2 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w.yx / 5200.0 + 0.3).r, mu3 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 163.0).r; float4 jk = lerp(SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 512.0), SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 661.0 + 0.37), smoothstep(0.45, 0.55, mu));
     // ne：ほとんど横から見る斜面では、木の頭の絵が細長くのびて、筆のすじに見える。そこは、ならした明るさへもどす。yoi：暮れは、遠い木の粒の明暗もゆるめる
     float to = smoothstep(1400.0, 3200.0, d), yoi = 1.0 - smoothstep(0.015, 0.110, _Hi.y), ne = lerp(0.24, 1.0, smoothstep(0.08, lerp(0.42, 0.62, to), dot(N, V))), mk = clamp(1.0 + (jk.a * 2.0 - 1.0) * (1.0 + 2.2 * smoothstep(1800.0, 5600.0, d) * (1.0 - 0.85 * yoi)) * ne * (1.0 - 0.30 * yoi * to), 0.3, 1.9); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95 - to * (0.25 + 0.30 * yoi)) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)) * lerp(float3(0.84, 0.90, 1.02), float3(1.16, 1.09, 0.94), smoothstep(0.25, 0.75, mu3)), fo);
     // 木の立つ所の下は、木かげ（すきまから、明るい地面が見えないように）
-    al *= 1.0 - fo * max(0.84 * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
+    al *= 1.0 - fo * max((0.80 - 0.26 * zb.x) * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
     // 岩はだ（急な海ぎわ。上から見た写真がのびる所）
     float iwa = saturate(slope * 6.0 - 1.5) * saturate(1.0 - sd / 90.0) * (1.0 - fo * 0.7); al = lerp(al, float3(0.145, 0.118, 0.092) * (0.45 + 1.05 * zb.z * zb.z * 4.0), iwa * 0.75);
     // 草・土・舗装：写真より細かい所を、色に合わせて足す。粗い写真しか無い所は、中くらいのむらも

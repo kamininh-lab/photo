@@ -11,6 +11,8 @@ float3 Sozai(float3 al) { float mx = max(al.r, max(al.g, al.b)), mn = min(al.r, 
 // 細かい模様を、大きさと向きを変えて 3 枚（5 m、18 m、71 m ごとの くりかえし）。0.5 が元の明るさ。p：描く場所の数（原点の近く。細かい所まで、くずれない）
 float2 KomeB(float2 w) { return float2(w.x * 0.8 - w.y * 0.6, w.x * 0.6 + w.y * 0.8) / 18.3; }
 float3 KomeA3(float2 p) { return SAMPLE_TEXTURE2D(_Kome, sampler_Kome, p / 5.0 + frac(_Org.xz / 5.0)).rgb; } float3 KomeB3(float2 w) { return SAMPLE_TEXTURE2D(_Kome, sampler_Kome, KomeB(w)).rgb; } float3 KomeC3(float2 w) { return SAMPLE_TEXTURE2D(_Kome, sampler_Kome, float2(w.y, -w.x) / 71.0).rgb; }
+// 海ぎわの坂で、1 点 16 m の粗い写真しか無い所：となりの砂や波の白がにじんで、灰色の煙に見える。本当は低い木のしげる坂なので、森として描く（0〜1）。sd：水ぎわからの遠さ、h：高さ、g2：面の傾きの 2 乗、W：1 m の写真の重み
+float Hamazaka(float sd, float h, float g2, float W) { return (1.0 - W) * smoothstep(460.0, 330.0, sd) * smoothstep(7.0, 13.0, h) * smoothstep(0.028, 0.070, g2); }
 // 模様の明るさ（1 が元のまま）
 float Komaka(float2 p, float3 om) { return dot(KomeA3(p), om) * dot(KomeB3(p + _Org.xz), om) * 4.0; }
 #endif

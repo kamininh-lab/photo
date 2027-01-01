@@ -22,12 +22,12 @@
   T.toki = []; T.ku = function (n) { T.toki.push([n, Math.round(performance.now())]); };      // 読みこみの、どこに何ミリ秒かかったか（測る時に見る）
   var WEB = [['web.data', 'application/octet-stream'], ['web.framework.js', 'text/javascript'], ['web.wasm', 'application/wasm']];
   T.boot = async function (cv, P) {
-    if (!G.DecompressionStream || !G.WebAssembly || !G.createImageBitmap) throw new Error('old'); var F = [].slice.call(D.querySelectorAll('script[id^="p-"]')).map(function (e) { return e.id.slice(2); }).filter(function (n) { return !/^web\./.test(n); }), U = [], i, k = 0, n = F.length + 3; T.ku('はじめ'); if (T.karui) have.karui = new Uint8Array(1);
+    if (!G.DecompressionStream || !G.WebAssembly || !G.createImageBitmap) throw new Error('old'); var F = [].slice.call(D.querySelectorAll('script[id^="p-"]')).map(function (e) { return e.id.slice(2); }).filter(function (n) { return !/^web\./.test(n); }), U = [], i, k = 0, n = F.length + 3; T.ku('はじめ'); if (T.karui) have.karui = new Uint8Array(1); var kao = T.kaoGeiko().catch(function (e) { T.kaoNg = String(e); });
     for (i = 0; i < F.length; i++) { have[F[i]] = await bytes(F[i]); if (/\.avif$/.test(F[i])) { E[F[i]] = await hodoku(have[F[i]]); delete have[F[i]]; if (T.karui) T.e(F[i], 2048); } P(++k / n * .4); await wait(); } T.ku('箱'); for (i = 0; i < 3; i++) { U.push(URL.createObjectURL(new Blob([await bytes(WEB[i][0])], { type: WEB[i][1] }))); P(++k / n * .4); await wait(); }
     T.ku('部品'); var cfg = { dataUrl: U[0], frameworkUrl: U[1], codeUrl: U[2], streamingAssetsUrl: '', companyName: 'REBELL', productName: 'ShimaAkari', productVersion: '1', matchWebGLToCanvasSize: false, showBanner: function (m, q) { if (q === 'error') G.console.error(m); else G.console.warn(m); },
       // 誤りは、ここで受ける（true = 受けた）。受けないと、Unity の読みこみの台本が英語の窓（alert）を出し、押すまでページごと止まる
       errorHandler: function (m) { T.ayamari = String(m && m.message || m).slice(0, 400); return true; }, webglContextAttributes: { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 2, preserveDrawingBuffer: !!T.keepPicture } };
-    var u = await G.createUnityInstance(cv, cfg, function (q) { P(.4 + .6 * q); }); U.forEach(function (x) { URL.revokeObjectURL(x); }); T.unity = u; T.ku('起動'); return u;
+    var u = await G.createUnityInstance(cv, cfg, function (q) { P(.4 + .6 * q); }); U.forEach(function (x) { URL.revokeObjectURL(x); }); T.unity = u; T.ku('起動'); await kao; return u;
   };
   T.tell = function (o) { if (T.unity) T.unity.SendMessage('Web', 'Call', JSON.stringify(o)); };
 
@@ -35,7 +35,7 @@
   var IDS = ['kurenai', 'aoi'], SZ = 512, faces = [null, null]; T.feel = ['', '']; T.lip = null;      // feel = 話のあいだの表情（無ければ、動きに付いた表情のまま）、lip = { w 人, s 口の形の列, t 秒 }
   function ease(k) { return k * k * (3 - 2 * k); }
   function newFace(id) {
-    var F = G.FACE, c = D.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, ph = 0, due = 0, ma = 0; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false, willReadFrequently: true });      // 顔は CPU に描かせる。GPU に描かせると、初めての表情のたびに、ブラウザーが塗りを組み、0.1 秒ほど絵が止まる（Windows の Edge・Chrome。2027-01-01 に記録で確かめた）
+    var F = G.FACE, c = D.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, ph = 0, due = 0, ma = 0; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false });      // GPU に描かせる。CPU に描かせる（willReadFrequently）と、翼がひらく時に 0.07 秒止まる（2027-01-02 に測った）。初めての表情で止まるのは、下の kaoGeiko が防ぐ
     function get(n) { var q = n.split(':'), e = F.get(q[0], id); return q[1] ? F.say(e, q[1], 1, id) : e; } cur = get('normal');
     return function (w, dt) {
       var lip = w.indexOf(':') > 0 || to.indexOf(':') > 0; if (w !== to) { from = cur; to = w; k = 0; }
@@ -47,6 +47,18 @@
       var s = ''; for (var n in view) s += typeof view[n] === 'number' ? view[n].toFixed(2) + ',' : ''; if (s === sig) return null; sig = s; ma = 0; F.draw(ctx, SZ, view, id); return c;
     };
   }
+  // 顔の下稽古：この話で使う表情を、読みこみの間に全部、使い捨ての紙へ 1 度ずつ描いて、GPU へ送っておく。Windows の Edge・Chrome は、初めての塗り（きらきら・涙・照れの色のうつりなど）のたびに、その塗りを組むので、
+  //   しておかないと、話の始まりや飛んでいる間に、0.1 秒ずつ絵が止まる（2027-01-01 に、ブラウザーの記録で確かめた）。動きに付いた表情は UGOKI、話の表情は hanashi.js から拾う
+  var UGOKI = 'normal closed calm smile gentle happy laugh joy proud relief resolve serious focus tight trouble hatena surprise startle shout wink';
+  T.kaoGeiko = async function () {
+    var F = G.FACE; if (!F || !/Chrome\//.test(NV.userAgent || '')) return 0; var c = D.createElement('canvas'), m = D.createElement('canvas'), x, g, n = 0, L = [], S = [{}, {}], i, t;
+    c.width = c.height = SZ; x = c.getContext('2d', { alpha: false }); m.width = m.height = 1; g = m.getContext('webgl2'); if (!x || !g) return 0;
+    for (i = 0; i < 2; i++) UGOKI.split(' ').forEach(function (e) { S[i][e] = 0; }); (T.MAE || []).concat(T.TSUITA || []).forEach(function (q) { var w = T.WHO[q[1]], o = q[4] || {}; if (w && w[2] < 2) { S[w[2]][q[2] || 'normal'] = 1; S[1 - w[2]][o.o || 'normal'] |= 0; } else { S[0][o.k || 'normal'] |= 0; S[1][o.o || 'normal'] |= 0; } });
+    S.forEach(function (s, k) { var id = IDS[k], N = F.get('normal', id); Object.keys(s).forEach(function (e) { var v = F.get(e, id), h = Object.assign({}, v); h.open = v.open * .5; if (typeof v.openR === 'number') h.openR = v.openR * .5; L.push([v, id], [F.mix(N, v, .5), id], [h, id]); if (s[e]) L.push([F.say(v, 'a', 1, id), id], [F.say(v, 'o', 1, id), id]); }); 'iue'.split('').forEach(function (v) { L.push([F.say(N, v, 1, id), id]); }); });
+    g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, SZ, SZ); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); t = performance.now();
+    for (i = 0; i < L.length; i++) { var q = Object.assign({}, L[i][0]); q.uw = i * .7; F.draw(x, SZ, q, L[i][1]); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, g.RGBA, g.UNSIGNED_BYTE, c); g.flush(); n++; if (performance.now() - t > 6) { await wait(); t = performance.now(); } }
+    g.finish(); x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); c.width = c.height = 1; T.ku('顔 ' + n); return n;
+  };
   T.face = function (who, name, dt) { if (!G.FACE || who > 1) return null; var v = T.lip && T.lip.w === who ? T.lip.s.charAt(Math.floor(T.lip.t / .095)) : ''; if (v === '.' || v === ' ') v = ''; name = T.feel[who] || name; return (faces[who] = faces[who] || newFace(IDS[who]))(v ? name.split(':')[0] + ':' + v : name, dt); };
   // ことば → 口の形（a i u e o、とじるは .）。かなは母音、漢字は字ごとに決まった二音
   var KA = 'あかさたなはまやらわがざだばぱゃぁアカサタナハマヤラワガザダバパャァ', KI = 'いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ', KU = 'うくすつぬふむゆるぐずづぶぷゅぅっウクスツヌフムユルグズヅブプュゥッ', KE = 'えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ', KO = 'おこそとのほもよろをごぞどぼぽょぉオコソトノホモヨロヲゴゾドボポョォ';

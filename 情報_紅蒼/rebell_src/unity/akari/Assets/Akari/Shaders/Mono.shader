@@ -42,14 +42,20 @@ Shader "Akari/Mono"
                     al *= (0.87 + 0.26 * Mu(float2(g * 0.9, q.y * 0.016), f * 0.3)) * (0.92 + 0.16 * n0) * (1.0 - 0.34 * smoothstep(0.050 + f, 0.030, e)) * (1.0 - 0.5 * k2 * smoothstep(0.006, 0.002, abs(e - 0.036)) * step(0.35, frac(q.y * 34.0)));
                     al = lerp(al, dot(al, 0.33) * float3(1.10, 1.0, 0.86) + 0.006, 0.16 + 0.10 * n1); al *= lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, float2(g * 2.1, q.y * 0.9)).b * 2.0, 0.40); tsuya = 0.35;
                 }
-                else if (a < 0.42) { N = normalize(lerp(N, normalize(float3(q.x, 0.25 * length(q.xz) + 0.01, q.z)), smoothstep(0.008, 0.026, f))); float s = frac(q.y / 0.062 + atan2(N.z, N.x) * 0.31831), v = abs(s - 0.5) * 2.0, k = 1.0 - smoothstep(0.005, 0.022, f); N = normalize(N + float3(0.0, (s - 0.5) * 1.3 * k, 0.0)); al *= lerp(0.84, 1.08 - 0.56 * v * v * v, k) * (0.85 + 0.3 * Mu(q.xy * 0.7, f)); }
+                else if (a < 0.42)
+                {
+                    // 縄：三つよりの房。みぞは 1 画素ぶんでなめらかに。房にそって走る、麻の細い筋
+                    N = normalize(lerp(N, normalize(float3(q.x, 0.25 * length(q.xz) + 0.01, q.z)), smoothstep(0.008, 0.026, f))); float t = atan2(N.z, N.x) * 0.31831, sq = q.y / 0.062 + t, s = frac(sq), v = abs(s - 0.5) * 2.0, k = 1.0 - smoothstep(0.005, 0.022, f), w = saturate(f / 0.062 * 2.4), k2 = 1.0 - smoothstep(0.0012, 0.0050, f);
+                    N = normalize(N + float3(0.0, (s - 0.5) * 1.3 * k * (1.0 - smoothstep(1.0 - w - 0.06, 1.0, v)), 0.0)); float su = Mu(float2(s * 0.42 + floor(sq) * 0.37, (q.y * 0.55 - t * 0.02) * 0.6), f * 7.0), su2 = Mu(float2(s * 1.3 + floor(sq) * 0.61, q.y * 0.9), f * 21.0);
+                    al *= lerp(0.84, 1.08 - 0.56 * v * v * v, k) * (0.85 + 0.3 * Mu(q.xy * 0.7, f)) * lerp(1.0, (0.62 + 0.76 * su) * (0.74 + 0.52 * su2), k2 * 0.85); al = lerp(al, al * float3(0.94, 0.90, 0.80), 0.5 * k2 * su2);
+                }
                 else
                 {
                     if (a < 0.625)
                     {
                         // 籐の編み目：よこの籐が、たての籐の前とうしろを、一段ずつ互いちがいにくぐる
                         float u = abs(N.x) > abs(N.z) ? q.z : q.x; float3 U = abs(N.x) > abs(N.z) ? float3(0, 0, 1) : float3(1, 0, 0); float r = q.y / 0.0235, ir = floor(r), fr = r - ir - 0.5, c = u / 0.068, od = frac(ir * 0.5) * 2.0, ph = (c + od) * 3.14159, z = sin(ph), k = 1.0 - smoothstep(0.35, 1.1, f / 0.0235), h1 = frac(sin(ir * 12.9898 + floor(c * 0.11 + ir * 0.37) * 7.1 + (N.x + N.z > 0.0 ? 3.0 : 0.0)) * 43758.5);
-                        float ue = smoothstep(-0.55, 0.35, z), suki = smoothstep(0.50, 0.36, abs(fr)), tate = (1.0 - ue) * smoothstep(0.34, 0.16, abs(frac(c + 0.5) - 0.5)); N = normalize(N + (float3(0, 1, 0) * fr * 1.7 * ue - U * cos(ph) * 0.55 * ue) * k); float ko = lerp(0.30, 1.0, max(ue * suki, tate * 0.72)) * (0.80 + 0.45 * h1) * (0.86 + 0.28 * Mu(float2(u * 2.2, ir * 0.17), f * 2.2)); al *= lerp(0.72, ko, k); al = lerp(al, al * float3(1.12, 0.92, 0.72), h1 * 0.5 * k); tsuya = 0.5 * ue * k;
+                        float ue = smoothstep(-0.55, 0.35, z), suki = smoothstep(0.50, 0.36, abs(fr)), tate = (1.0 - ue) * smoothstep(0.34, 0.16, abs(frac(c + 0.5) - 0.5)); N = normalize(N + (float3(0, 1, 0) * fr * 1.7 * ue - U * cos(ph) * 0.55 * ue) * k); float ko = lerp(0.30, 1.0, max(ue * suki, tate * 0.72)) * (0.80 + 0.45 * h1) * (0.86 + 0.28 * Mu(float2(u * 2.2, ir * 0.17), f * 2.2)); float k3 = 1.0 - smoothstep(0.0016, 0.0070, f), su = lerp(Mu(float2(u * 24.0, q.y * 0.9 + 0.3), f * 24.0), Mu(float2(u * 0.9 + ir * 0.31, q.y * 27.0), f * 27.0), ue), su2 = Mu(float2(u * 3.1 + ir * 0.73, ir * 0.29 + fr * 0.05), f * 3.1); al *= lerp(0.72, ko, k) * lerp(1.0, (0.56 + 0.88 * su) * (0.72 + 0.56 * su2), 0.80 * k3); al = lerp(al, al * float3(1.12, 0.92, 0.72), h1 * 0.5 * k); tsuya = 0.5 * ue * k;
                     }
                     else if (abs(N.y) > 0.8 && q.y < 0.12 && q.y > 0.0) { float z = q.z / 0.145, iz = floor(z), e = abs(z - iz - 0.5), n = Mu(float2(q.x * 0.28 + iz * 0.31, q.z * 3.1), f * 3.1), m = Mu(float2(q.x * 0.9 + iz * 0.7, q.z * 9.0), f * 9.0); al *= (0.62 + 0.55 * n + 0.28 * m) * (0.86 + 0.28 * frac(iz * 0.618)) * lerp(0.22, 1.0, smoothstep(0.495, 0.465 - f * 4.0, e)); tsuya = 0.25; }
                     else { al *= 0.70 + 0.60 * Mu(q.xz * 1.3 + q.y * 1.7, f * 1.7); tsuya = 0.45; }
@@ -90,7 +96,7 @@ Shader "Akari/Mono"
             }
             float4 Frag(VO i, bool front : SV_IsFrontFace) : SV_Target
             {
-                float3 N = normalize(i.n); if (!front) N = -N; float3 al = Lin(i.c.rgb) * (_Nuri.w > 0.0 ? _Nuri.rgb : 1.0); float3 v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01); float a = i.c.a; float mado = 0.0, L = i.k.z, kumi = 1.0, tsuya = 0.0; float3 hi = 0.0; bool eki = i.uv.w < -0.5, ki = !eki && ((a > 0.36 && a < 0.42) || (a > 0.60 && a < 0.65)); float3 no = N; float ef = 0.0; if (eki) { no = mul(N, (float3x3)unity_ObjectToWorld); ef = length(fwidth(i.uv.xyz)) * 0.6; if (a < 0.05) al *= Kabe(i.uv.xyz, no, ef); } if (ki) { float3 fq = fwidth(i.uv.xyz); kumi = Kikyu(a, i.uv.xyz, max(fq.x, max(fq.y, fq.z)), N, al, tsuya); }
+                if (!front && i.c.a > 0.39 && i.c.a < 0.42) discard; float3 N = normalize(i.n); if (!front) N = -N; float3 al = Lin(i.c.rgb) * (_Nuri.w > 0.0 ? _Nuri.rgb : 1.0); float3 v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01); float a = i.c.a; float mado = 0.0, L = i.k.z, kumi = 1.0, tsuya = 0.0; float3 hi = 0.0; bool eki = i.uv.w < -0.5, ki = !eki && ((a > 0.36 && a < 0.42) || (a > 0.60 && a < 0.65)); float3 no = N; float ef = 0.0; if (eki) { no = mul(N, (float3x3)unity_ObjectToWorld); ef = length(fwidth(i.uv.xyz)) * 0.6; if (a < 0.05) al *= Kabe(i.uv.xyz, no, ef); } if (ki) { float3 fq = fwidth(i.uv.xyz); kumi = Kikyu(a, i.uv.xyz, max(fq.x, max(fq.y, fq.z)), N, al, tsuya); }
                 if (_Michi > 0.5 && i.uv.w > 0.1)
                 {
                     // 道：本物の写真の色を半分。白線、わだち、舗装の粒、ひび

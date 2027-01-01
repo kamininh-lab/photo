@@ -31,8 +31,8 @@ if sys.argv[1]!='m':
     g3=np.random.default_rng(77); S3=[gaussian_filter(g3.normal(size=(96,)*3),4,mode='wrap').astype(np.float32) for _ in range(3)]; S3=[a/a.std() for a in S3]
     def sn(i,k,o3): return map_coordinates(S3[i],(P*k+o3)*96,order=1,mode='grid-wrap')
     for k3,h3 in ((.34,.052),(.85,.026),(2.1,.011)): Q=Q+np.stack([sn(0,k3,.13*s+k3),sn(1,k3,.41*s+k3),sn(2,k3,.29*s+k3)])*h3
-    if kind<2:
-        a1,a2,a3,a4=n(Q,1.1),n(Q,2.5),n(Q,5.6),n(Q,12.5); sg=.35+.65*up; fl=.17*a1+.105*a2+(.058*a3+.030*a4)*sg-(1-up)*.030*np.abs(a3)*2; f=f+fl; k=.030+.055*(1-up)+.05*np.clip(w2*3,0,1); rho=np.clip(f/k,0,1); rho=rho*rho*(3-2*rho)*(.45+.55*up); rho*=np.clip((P[0]+.02+.05*a2)/.06,0,1)
+    if kind<2:      # 5 番は、端が四角い箱に見えたので、端へ行くほど背を低くする（f=f-(…) の所）
+        a1,a2,a3,a4=n(Q,1.1),n(Q,2.5),n(Q,5.6),n(Q,12.5); sg=.35+.65*up; fl=.17*a1+.105*a2+(.058*a3+.030*a4)*sg-(1-up)*.030*np.abs(a3)*2; f=f+fl; f=f-(np.clip((np.abs(P[2]+.05*w1)-.44)/.36,0,1)**1.5*np.clip((P[0]+.03)/.20,0,1.3)*.34 if s==5 else 0); k=.030+.055*(1-up)+.05*np.clip(w2*3,0,1); rho=np.clip(f/k,0,1); rho=rho*rho*(3-2*rho)*(.45+.55*up); rho*=np.clip((P[0]+.02+.05*a2)/.06,0,1)
     else:
         Q2=Q*np.array([1.9,1.0,.50])[:,None].astype(np.float32); f=f*.9+.34*n(Q2,1.2)+.20*n(Q2,2.7)+.11*n(Q2,6.1)+.06*n(Q2,13.); rho=np.clip((f+.015)/.15,0,1)**1.5*.16
     D=np.zeros_like(F); D[m]=rho; ed=np.minimum(np.clip((1-np.abs(ax))/.06,0,1)[None,None],np.minimum(np.clip((ay[-1]-ay)/.05,0,1)[:,None,None],np.clip((az[-1]-np.abs(az))/.05,0,1)[None,:,None])); D*=ed.astype(np.float32)
