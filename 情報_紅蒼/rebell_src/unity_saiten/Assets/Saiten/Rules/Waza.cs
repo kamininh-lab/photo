@@ -60,7 +60,7 @@ namespace Saiten
                 case Waza.Tatsu:
                     if (T(0.01f, dt)) { hiza = false; Modoru(1.15f); To(K.Piv, 0, 1.2f); for (int i = 0; i < 4; i++) if ((ashi[i].at - Koko(i)).Flat > 2 || ashi[i].mode >= 2) { if (ashi[i].mode == 3) Ageru(i, Koko(i), 2, 0, 0); } }
                     if (T(0.6f, dt)) for (int i = 0; i < 2; i++) if (ashi[i].mode >= 2) { ashi[i].at.y = MathF.Max(ashi[i].at.y, 0); Fumidasu(i, Koko(i), 1.7f, 5); } if (T(2.4f, dt)) for (int i = 0; i < 4; i++) if (ashi[i].mode == 0 && (ashi[i].at - Koko(i)).Flat > 3) Fumidasu(i, Koko(i), 1.5f, 4); if (t > 4.2f) Owari(); break;
-                // お辞儀（始業）
+                // お辞儀（始まりの場面）
                 case Waza.Ojigi:
                     if (T(0.01f, dt)) { Fumidasu(0, Koko(0) + m * 9, 1.6f, 4); Kubi(-6, -4, 10, 0, 1.8f); } if (T(1.2f, dt)) { To(K.Y, -4.5f, 1.6f); To(K.Pit, 8 * D, 1.6f); Kubi(34, 22, 20, 0, 1.7f); To(K.Kp, 9 * D, 1.7f); To(K.Mp, 15 * D, 1.7f); To(K.Tp, 20 * D, 1.7f); koto.Add(new Koto(8, 0, At(B.Atama, new V3(0, 66, 66)).Ground, 1)); }
                     if (T(4.2f, dt)) Modoru(1.3f); if (T(5.2f, dt)) Fumidasu(0, Koko(0), 1.6f, 4); if (t > 7) Owari(); break;

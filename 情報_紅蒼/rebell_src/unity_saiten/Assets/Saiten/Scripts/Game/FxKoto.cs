@@ -7,7 +7,7 @@ namespace Saiten
     /// <summary>起きた事ごとの、光・けむり・しぶきの出し方</summary>
     public sealed partial class Fx
     {
-        /// <summary>まわりへ広がる波の壁（踏みつけ・始業の大波）。mae が 0 でなければ、その向きへ進む横一列の波</summary>
+        /// <summary>まわりへ広がる波の壁（踏みつけ・始まりの大波）。mae が 0 でなければ、その向きへ進む横一列の波</summary>
         struct NamiKabe { public Vector3 p, mae; public float r, v, t, life, h, w; } readonly List<NamiKabe> kabe = new List<NamiKabe>();
         /// <summary>円がずれた時の、しるし</summary>
         Vector3 chP, chQ; float chT = 9; float chR; float yureT, hikariT = 9; bool hikariAo; Vector3 hikariP;
@@ -96,6 +96,10 @@ namespace Saiten
                 case "s_jou": Butsukaru(p, up, KIN, 1.4f); Kira(p, 2, 6, 0.4f, KIN, 1.4f, "ring"); Hikaru(p, KIN * 2, 12, 0.5f); break;
                 case "s_mon": for (int s = -1; s <= 1; s += 2) Yuge(p + new Vector3(s * 5, 0.5f, -0.6f), new Vector3(-s * 0.4f, 0.2f, -1), 10, 7, 1.6f); break;
                 case "s_jouki": Yuge(p + up * 0.3f, up, e.i == 9 ? 12 : 8, 9, 1.3f); break;
+                case "s_kusari": { Kira(p, 3, 10, 0.16f, SHIRO, 2.2f); Kira(p, 2, 8, 0.28f, KIN, 1.6f, "burst"); Hi(p, up * 0.8f, 30, 17, KIN, 0.40f); Kakera(p, 5, 11, 0.5f, up); Hikaru(p, KIN * 2.0f, 26, 0.4f); var s0 = new Vector3(p.x, Shima.SUI, p.z); Mizubashira(s0, 1.6f, 10, 7, 0.5f); break; }
+                case "s_kudake": Kudakeru(); nureT = 9; break;
+                case "s_yose": for (int i = -2; i <= 2; i++) { for (int j = 0; j < 3; j++) Hashira(new Vector3(p.x + i * 11 + Rn(-5, 5), 0, p.z - 30 - Mathf.Abs(i) * 2), Rn(12, 26) * (1 - 0.16f * Mathf.Abs(i)), 1); if (i == 0) Yoru.Hamon(p + new Vector3(0, 0, -30), 0.9f); } break;
+                case "s_sazanami": sazaT = 0; sazaP = p; Yoru.Hamon(p + new Vector3(-3, 0, -15), 0.42f); Yoru.Hamon(p + new Vector3(4, 0, -22), 0.36f); break;
                 case "s_fuda": FudaTobu(); break;
                 case "s_mon_hikaru": { var m = Eri(0.07f); Kira(m, 0.10f, 0.52f, 1.0f, KIN, 2.2f); Kira(m, 0.07f, 0.26f, 1.5f, new Color(1, 0.26f, 0.38f), 2.0f, "glow"); Kira(m, 0.06f, 0.34f, 0.7f, KIN, 1.2f, "ringThin"); for (int i = 0; i < 9; i++) Hibana(m, (R * Rn(-1, 1) + U * Rn(-0.7f, 1)) * 0.35f, 0.012f, Rn(0.5f, 1.1f), i % 3 == 0 ? KURE : KIN, 1.6f, 0); break; }
             }

@@ -1,18 +1,18 @@
-// 画面のまとめ役：読みこみ → 題（むずかしさ）→ 遊び（計器・手引き・せりふ）→ 落第／成績。遊びの決まりと台本は Unity の側（Rules）にある
+// 画面のまとめ役：読みこみ → 題（むずかしさ）→ 遊び（計器・手引き・せりふ）→ 納品（負け）／宿直日誌（成績）。遊びの決まりと台本は Unity の側（Rules）にある
 (function (G) {
   'use strict';
   var T = G.SAITEN, D = document, B = D.body, cv = $('#view'), A = T.newSound(), J = T.ji, N, mode = 'yomu', kind = 'key', level = 1, sel = 0, padWait = 0, dan = 0, kara = 0;
   var hash = location.hash.slice(1).split(/[,-]/); T.keepPicture = hash.indexOf('keep') >= 0;
   function $(s, p) { return (p || D).querySelector(s); } function $$(s, p) { return [].slice.call((p || D).querySelectorAll(s)); }
   function cl(x, a, b) { return x < a ? a : x > b ? b : x; } function hoji(k, d) { try { var q = JSON.parse(localStorage.getItem(k)); return q || d; } catch (_) { return d; } } function oboeru(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } }
-  var NAN = ['やさしい', 'ふつう', 'むずかしい'], DAN = ['始業', '問一　膝の裏', '問一　浅瀬の機兵', '問二　機関室', '問三　たてがみと頭', '問四　槍と右肩', '最終問題　兜の上', '講評'], ARA = 7;
+  var NAN = ['やさしい', 'ふつう', 'むずかしい'], DAN = ['宿直', '問一　膝の裏', '問一　浅瀬の機兵', '問二　機関室', '問三　たてがみと頭', '問四　槍と右肩', '最終問題　兜の上', '夜明け'], ARA = 7;
 
   // ================= 本編（REBELL）とのやりとり =================
   //   第4章の地図から開かれた時（画面いっぱいの枠の中）だけ。ひとりで開いた時は、何も送らず、「地図へもどる」も出さない。受ける側は js/90_m_ze_saiten.js
   //   送る物 { type, event, rec, data }：'ready' 始められる、'result' 成績が決まった、'clear' 夜が明けて地図へ、'quit' 途中で地図へ、'mute'、'trouble' 表示が止まった。来る物は 'mute' だけ
   var TYPE = 'rebell-saiten', OYA = G.parent !== G, KEY = 'rebell_saiten1', rec = { ara: [], clear: 0 }, owari = null, kekkaT = 0; (function () { var q = hoji(KEY); if (q) rec = { ara: Array.isArray(q.ara) ? q.ara.filter(function (s) { return typeof s === 'string' && s.length < 12; }).slice(0, ARA) : [], clear: q.clear ? 1 : 0 }; })();
   function okuru(ev, x) { if (!OYA) return; var q = nokori(), m = { type: TYPE, event: ev, rec: { ara: rec.ara.length, clear: rec.clear, run: q ? q.d : 0 } }, k; for (k in x || {}) m[k] = x[k]; try { G.parent.postMessage(m, '*'); } catch (_) { } }
-  /** これまでに見つけた設計の粗と、解体したか。この機械に覚えて、地図の説明に出す */
+  /** これまでに見つけた荷の粗と、夜が明けたか。この機械に覚えて、地図の説明に出す */
   function kiroku(id, clear) { if (id && rec.ara.indexOf(id) < 0) rec.ara.push(id); if (clear) rec.clear = 1; oboeru(KEY, rec); }
   addEventListener('message', function (e) { var d = e.data; if (OYA && e.source === G.parent && d && d.type === TYPE && d.event === 'mute') A.mute(!!d.muted); });      // 本編のほうで M をおした（送り返さない）
 
@@ -45,8 +45,8 @@
   function hanamaru(c, f) {
     var g = c.getContext('2d'), W = c.width, P = [], i, a, r, n = 520; g.clearRect(0, 0, W, W); for (i = 0; i <= n * .42; i++) { a = i / (n * .42) * Math.PI * 4.4 - 1.2; r = W * (.035 + .185 * i / (n * .42)); P.push([W / 2 + Math.cos(a) * r, W / 2 + Math.sin(a) * r * .96]); } var a0 = Math.PI * 4.4 - 1.2; for (i = 0; i <= n * .58; i++) { a = a0 + i / (n * .58) * Math.PI * 2.03; r = W * (.29 + .115 * Math.abs(Math.sin((a - a0) * 4))); P.push([W / 2 + Math.cos(a) * r, W / 2 + Math.sin(a) * r * .97]); } g.globalAlpha = .92; J.pen(g, P, 0, Math.round(P.length * f), W * .026, AKA); g.globalAlpha = 1;
   }
-  // 判子「合格」（かすれた朱）
-  (function () { var c = $('#raku canvas'), g = c.getContext('2d'), i; g.strokeStyle = AKA; g.lineWidth = 15; g.lineJoin = 'round'; g.strokeRect(16, 16, 428, 268); g.lineWidth = 4; g.strokeRect(35, 35, 390, 230); ['合', '格'].forEach(function (ch, i) { J.oku(ch, 46 + i * 190, 58, 182).forEach(function (L) { J.pen(g, L, 0, L.length, 21, AKA); }); }); g.globalCompositeOperation = 'destination-out'; for (i = 0; i < 2600; i++) { g.globalAlpha = Math.random() * .7; var s = 1 + Math.random() * Math.random() * 5; g.fillRect(Math.random() * 460, Math.random() * 300, s, s); } for (i = 0; i < 60; i++) { g.globalAlpha = .25 + Math.random() * .4; g.beginPath(); g.arc(Math.random() * 460, Math.random() * 300, 3 + Math.random() * 9, 0, 7); g.fill(); } })();
+  // 判子「納品」（かすれた朱）
+  (function () { var c = $('#raku canvas'), g = c.getContext('2d'), i; g.strokeStyle = AKA; g.lineWidth = 15; g.lineJoin = 'round'; g.strokeRect(16, 16, 428, 268); g.lineWidth = 4; g.strokeRect(35, 35, 390, 230); ['納', '品'].forEach(function (ch, i) { J.oku(ch, 46 + i * 190, 58, 182).forEach(function (L) { J.pen(g, L, 0, L.length, 21, AKA); }); }); g.globalCompositeOperation = 'destination-out'; for (i = 0; i < 2600; i++) { g.globalAlpha = Math.random() * .7; var s = 1 + Math.random() * Math.random() * 5; g.fillRect(Math.random() * 460, Math.random() * 300, s, s); } for (i = 0; i < 60; i++) { g.globalAlpha = .25 + Math.random() * .4; g.beginPath(); g.arc(Math.random() * 460, Math.random() * 300, 3 + Math.random() * 9, 0, 7); g.fill(); } })();
   // 読みこみ：三つの点を打ち、その三点を通る円を、一本の線でかく
   var yc = $('#yomi canvas'), ycG = yc.getContext('2d'), ycP = 0, ycL = [], ycT = 0, ycV = 0; (function () { for (var i = 0; i <= 420; i++) { var a = -1.9 + i / 420 * Math.PI * 2.02; ycL.push([180 + Math.cos(a) * (128 + 1.6 * Math.sin(a * 3)), 180 + Math.sin(a) * (128 + 1.4 * Math.cos(a * 2))]); } })();
   function P(v) { ycV = Math.max(ycV, v); } function yomiE() { var i, n; if (ycT < 3 && ycV > .02 + ycT * .05) { var a = [-1.9, .25, 2.3][ycT]; J.chalk(ycG, J.sen([180 + Math.cos(a) * 128 - 3, 180 + Math.sin(a) * 128 - 3, 180 + Math.cos(a) * 128 + 3, 180 + Math.sin(a) * 128 + 3], .5), 0, 20, 16, SHIRO); ycT++; } n = Math.round(cl((ycV - .16) / .82, 0, 1) * ycL.length); if (n > ycP) { i = Math.min(n, ycP + 5); J.chalk(ycG, ycL, ycP, i, 8, SHIRO); ycP = i; } }
@@ -63,8 +63,8 @@
     if (mode === 'dai') { if (v === 'tsuzuki') { var q = nokori(); if (q) { start(q.l, q.d, { rec: q }); return; } } start(+v || 0, KARA[kara]); return; } if (v === 're') start(level, 0); else if (v === 'koko') start(level, dan, { keep: 1 }); else if (v === 'amaku') start(level, dan, { keep: 1, amaku: 1 }); else if (v === 'on') resume(); else if (v === 'dai') title(); else konomi(v);
   }
   $$('.erabu button').forEach(function (b) { b.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; var i = list().indexOf(b); if (i >= 0 && i !== sel) mark(i); }); b.addEventListener('click', function () { var i = list().indexOf(b); if (i < 0) return; mark(i, true); choose(b); }); });
-  // 一度解体した後は、題で、はじめる問をえらべる
-  var KARA = [0, 1, 3, 4, 5, 6], KNA = ['始業', '一', '二', '三', '四', '終']; KNA.forEach(function (s, i) { var e = D.createElement('i'); e.textContent = s; e.addEventListener('click', function () { kara = i; karaE(0); }); $('#toiE').appendChild(e); }); function karaE(d) { kara = (kara + d + KARA.length) % KARA.length; $$('#toiE i').forEach(function (e, i) { e.classList.toggle('on', i === kara); }); if (d) A.play('pick'); }
+  // 一度夜が明けた後は、題で、はじめる問をえらべる
+  var KARA = [0, 1, 3, 4, 5, 6], KNA = ['宿直', '一', '二', '三', '四', '終']; KNA.forEach(function (s, i) { var e = D.createElement('i'); e.textContent = s; e.addEventListener('click', function () { kara = i; karaE(0); }); $('#toiE').appendChild(e); }); function karaE(d) { kara = (kara + d + KARA.length) % KARA.length; $$('#toiE i').forEach(function (e, i) { e.classList.toggle('on', i === kara); }); if (d) A.play('pick'); }
 
   // 好み：この機械に覚えておく。画面のゆれは、はじめは「なし」（酔いにくい）
   var KM = { spd: 2, flip: false, auto: true, yure: 0, hoso: 0, vol: 3, pad: true }, SPD = [.45, .7, 1, 1.4, 1.9]; (function () { var k = hoji('saiten_konomi'); if (!k) return; if (k.spd >= 0 && k.spd < 5) KM.spd = k.spd | 0; KM.flip = !!k.flip; KM.auto = k.auto !== false; if (k.yure >= 0 && k.yure < 3) KM.yure = k.yure | 0; if (k.hoso >= 0 && k.hoso < 4) KM.hoso = k.hoso | 0; if (k.vol >= 0 && k.vol < 5) KM.vol = k.vol | 0; KM.pad = k.pad !== false; })();
@@ -104,8 +104,8 @@
   var WHY = { fumi: '踏まれました。足もとの影が濃くなったら、影の外へ。', harai: '左手に払われました。手が上がったら、かわすか、鎖にしがみつきます。', yari: '槍に当たりました。紅い輪の外へ、よけてください。', ochi: '海へ落ちました。落ちている間に、チョークで線を一本打てば、戻れます。', tama: '機兵の球に当たりました。定規を構えれば、来た方へ返せます。', naguru: '機兵に打たれました。定規を構えるか、先に突いてください。', senko: '熱い線に触れました。定規を構えれば、直角に曲げられます。', jouki: '蒸気に吹かれました。吹き出す前の、音と白い息を見てください。' };
 
   // ================= せりふ =================
-  var kotoN = 0, ichiban = false, NAMAE = { h: '？？？', s: '機兵', n: '' };
-  function koto(w, t, s) { var e = $('#koto'); e.className = w + ' on'; e.firstChild.textContent = w === 'k' ? (ichiban ? '受験番号　一番' : '巨大騎兵') : NAMAE[w] || ''; e.lastChild.textContent = t; if (w === 'k' && t.indexOf('イチバン') >= 0) ichiban = true; if (w === 'k' || w === 's') A.hanasu(w, t); yokeru(); var n = ++kotoN; later(s + .35, function () { if (n === kotoN) e.classList.remove('on'); }); }
+  var kotoN = 0, nanori = 0, KNO = ['巨大騎兵', '防波堤（自称）', '防波堤'], NAMAE = { h: '？？？', s: '機兵', f: '帝国の船', n: '' };      // 巨人の札は、本人が名乗ると「（自称）」が付き、受け取ってもらうと取れる
+  function koto(w, t, s) { var e = $('#koto'); e.className = w + ' on'; e.firstChild.textContent = w === 'k' ? KNO[nanori] : NAMAE[w] || ''; e.lastChild.textContent = t; if (w !== 'h' && w !== 'n') A.hanasu(w, t); yokeru(); var n = ++kotoN; later(s + .35, function () { if (n === kotoN) e.classList.remove('on'); }); }
   // 場面を飛ばす：二度おす
   var tobasuT = 0, bamen = false; function tobasu() { if (mode !== 'play' || !T.last || !T.last[47]) return; var e = $('#tobasu'); if (tobasuT > 0) { tobasuT = 0; e.classList.remove('on'); $('#koto').classList.remove('on'); T.tell({ k: 'skip' }); A.play('ok'); return; } tobasuT = 2.8; e.innerHTML = 'もう一度' + moji('{J}') + 'で、場面を飛ばす'; e.classList.add('on'); }
 
@@ -119,20 +119,20 @@
   var KITA = { s_itai: function () { itaT = 1; }, s_kime: function () { $('#tip').classList.remove('on'); } }, itaT = 0, owatta = 0;
   /** 台本の便りごとの、画面の動き */
   var DAYORI = {
-    iu: function (e) { koto(e.w, e.t, e.s); }, basho: function (e) { var b = $('#bana'); b.firstChild.textContent = e.t; b.lastChild.textContent = e.s; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); },
-    dan: function (e) { if (e.n < 0) return; if (e.n !== dan || nagasaD !== e.n) { if (nagasaD !== e.n) { nagasa = 0; nagasaD = e.n; } } dan = e.n; if (dan === 0) ichiban = false; else ichiban = true; if (dan > 0) nokosu(dan); kyoku(dan); yoyu(e.y, e.m); if (dan !== 1 && dan !== 3 && dan !== 4 && dan !== 5 && dan !== 6) $('#toi').className = 'hud kona'; $('#aka').classList.remove('on'); },
+    iu: function (e) { koto(e.w, e.t, e.s); }, na: function (e) { nanori = e.v | 0; }, basho: function (e) { var b = $('#bana'); b.firstChild.textContent = e.t; b.lastChild.textContent = e.s; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); },
+    dan: function (e) { if (e.n < 0) return; if (e.n !== dan || nagasaD !== e.n) { if (nagasaD !== e.n) { nagasa = 0; nagasaD = e.n; } } dan = e.n; if (dan > 0) nokosu(dan); kyoku(dan); yoyu(e.y, e.m); if (dan !== 1 && dan !== 3 && dan !== 4 && dan !== 5 && dan !== 6) $('#toi').className = 'hud kona'; $('#aka').classList.remove('on'); },
     toi: function (e) { var q = $('#toi'); q.firstChild.textContent = e.n === 5 ? '最終問題' : '問' + '〇一二三四'[e.n]; q.lastChild.textContent = e.t; q.className = 'hud kona'; void q.offsetWidth; q.className = 'hud kona on dai'; A.play('toi'); var n = ++toiN; later(4.2, function () { if (n === toiN) q.className = 'hud kona on'; }); },
     hint: function (e) { tipOn(e.id); }, bamen: function (e) { bamen = !!e.on || dan === 7; B.classList.toggle('bamen', bamen); if (bamen) { $('#tip').classList.remove('on'); tip = null; } else { $('#tobasu').classList.remove('on'); tobasuT = 0; if (e.tobi) $('#koto').classList.remove('on'); } }, maku: function (e) { $('#kuro').classList.toggle('on', e.on === 1); $('#shiro').classList.toggle('on', e.on === 2); },
     heru: function (e) { yoyu(e.n, yM); wake = e.w; }, make: function (e) { owatta = 1; wake = e.w; A.music('none'); $('#tip').classList.remove('on'); later(.95, rakudai); }, ochita: function () { $('#kuro').classList.add('on'); later(1.5, function () { $('#kuro').classList.remove('on'); }); }, modotta: function () { $('#kuro').classList.remove('on'); },
-    ara: function (e) { if (araI.indexOf(e.id) < 0) araI.push(e.id); kiroku(e.id); var q = $('#aka'); q.children[1].textContent = '設計の粗　' + e.n + ' / ' + ARA; q.lastChild.textContent = e.n >= ARA ? '全部、見つけました' : '設計者へ：直しておくこと'; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); var n = ++araN; later(4.6, function () { if (n === araN) q.classList.remove('on'); }); if (dan > 0) nokosu(dan); },
+    ara: function (e) { if (araI.indexOf(e.id) < 0) araI.push(e.id); kiroku(e.id); var q = $('#aka'); q.children[1].textContent = '荷の粗　' + e.n + ' / ' + ARA; q.lastChild.textContent = e.n >= ARA ? '全部、ひかえました' : '設計者へ：直さなくて、よろしい'; q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); var n = ++araN; later(4.6, function () { if (n === araN) q.classList.remove('on'); }); if (dan > 0) nokosu(dan); },
     owari: function (e) { owatta = 2; nokosu(0); kiroku(null, true); owari = { time: e.t, fall: e.o, ret: e.r, hurt: e.u, ara: e.a, lv: e.d, half: han }; okuru('result', { data: owari }); later(2.6, seiseki); }
   }, toiN = 0, araN = 0, wake = 'ochi';
-  function rakudai() { nagasa++; cls('raku'); T.tell({ k: 'pause', on: 1 }); $('#raku .w').textContent = WHY[wake] || ''; $('#raku [data-v="amaku"]').hidden = !(nagasa >= 3 && level > 0); kekkaT = performance.now() + 700; mark(0, true); N.free(); A.play('hanko'); A.music('rakudai'); later2(.9, function () { A.hanasu('k', 'ゴウカク、デスカ'); }); }
-  function kanji(t) { return Math.floor(t / 60) + '分' + ('0' + Math.floor(t % 60)).slice(-2) + '秒'; }
+  function rakudai() { nagasa++; cls('raku'); T.tell({ k: 'pause', on: 1 }); $('#raku .w').textContent = WHY[wake] || ''; $('#raku [data-v="amaku"]').hidden = !(nagasa >= 3 && level > 0); kekkaT = performance.now() + 700; mark(0, true); N.free(); A.play('hanko'); A.music('rakudai'); later2(.9, function () { A.hanasu('k', 'ノウヒン、カンリョウ、デスカ？'); }); }
+  var KAN = '〇一二三四五六七'; function kanji(t) { return Math.floor(t / 60) + '分' + ('0' + Math.floor(t % 60)).slice(-2) + '秒'; }
   function seiseki() {
     var r = owari, m = r.fall + r.hurt, all = r.ara >= ARA; cls('kekka'); kekkaT = performance.now() + 900; $('#kekka [data-v="chizu"]').hidden = !OYA; $('#kami .lv').textContent = NAN[r.lv];
-    $('#kami table').innerHTML = [['兵器として', '零点', 1], ['かかった時間', r.half ? '途中の問から' : kanji(r.time)], ['海へ落ちた', r.fall + ' 回'], ['打たれた', r.hurt + ' 回'], ['直角に返した球', r.ret + ' 個'], ['設計の粗', r.ara + ' / ' + ARA]].map(function (q) { return '<tr' + (q[2] ? ' class="aka"' : '') + '><td>' + q[0] + '</td><td>' + q[1] + '</td></tr>'; }).join('') + '<tr class="aka"><td>試験官の仕事ぶり</td><td>' + (m === 0 && !r.half ? '秀' : m <= 3 ? '優' : m <= 9 ? '良' : '可') + '</td></tr>';
-    $('#kami .hito').textContent = r.half && m === 0 ? '途中からでも、よく見ているね。つぎは、始業の鐘から、通しで。' : all && m === 0 ? '言うことなし。……よく、頑張ったね。' : all ? '粗は、全部見つけたね。つぎは、一度も落ちずに。' : m === 0 ? '落ちなかったね。粗は、あと' + (ARA - r.ara) + 'つ残っているよ。' : '粗が、あと' + (ARA - r.ara) + 'つ残っているよ。図面は、裏まで見ること。'; hanaT = 0; hanamaru($('#kami canvas'), 0); mark(0, true); N.free(); A.play('kami');
+    $('#kami table').innerHTML = [['届いた荷', '「防波堤」　一つ'], ['兵器として', '零点', 1], ['かかった時間', r.half ? '途中の問から' : kanji(r.time)], ['海へ落ちた・打たれた', r.fall + ' 回・' + r.hurt + ' 回'], ['直角に返した球', r.ret + ' 個'], ['荷の粗', r.ara + ' / ' + ARA], ['宿直の仕事ぶり', m === 0 && !r.half ? '秀' : m <= 3 ? '優' : m <= 9 ? '良' : '可', 1], ['異状', 'なし']].map(function (q) { return '<tr' + (q[2] ? ' class="aka"' : '') + '><td>' + q[0] + '</td><td>' + q[1] + '</td></tr>'; }).join('');
+    $('#kami .hito').lastChild.textContent = r.half && m === 0 ? '途中からでも、よく見張れたね。つぎは、はじめから通しで。' : all && m === 0 ? '言うことなし。……よく、頑張ったね。' : all ? '粗は、全部ひかえてあるよ。つぎは、一度も落ちずに。' : m === 0 ? '一度も落ちなかったね。粗は、あと' + KAN[ARA - r.ara] + 'つ残っているよ。' : '粗が、あと' + KAN[ARA - r.ara] + 'つ残っているよ。荷は、裏まで見ること。'; hanaT = 0; hanamaru($('#kami canvas'), 0); mark(0, true); N.free(); A.play('kami');
   } var hanaT = -1;
 
   // ---- 計器：1 コマごと ----
@@ -163,7 +163,7 @@
   var last = 0; T.tick = tick; function loop(t) { requestAnimationFrame(loop); if (T.hold) return; var dt = Math.min(.1, (t - last) / 1000 || 0); last = t; tick(dt); miharu(dt); if (HAKARU) hakaru(dt); }
   // 万一、遊びの側（Unity）が止まったら、もどり方を出す。Unity は 1 コマごとに T.poll を呼ぶので、画面が動いているのに声がしない時間で分かる
   var damari = 0, tomari = false; function miharu(dt) { if (!T.ready || D.hidden) return; damari += dt; if (!tomari && damari > (T.ayamari ? 1.5 : 8)) { tomari = true; tomatta(); } else if (tomari && damari < .2) { tomari = false; $('#komatta').hidden = true; A.pause(false); okuru('ready'); } }
-  // #hakaru：速さを測る。自動の遊び役が始業から講評まで通し、段ごとの速さを題（title）へ書く
+  // #hakaru：速さを測る。自動の遊び役が始まりから夜明けまで通し、段ごとの速さを題（title）へ書く
   var HAKARU = hash.indexOf('hakaru') >= 0, hk = { t: 0, a: [], r: {}, d: -2 };
   function hakaru(dt) {
     if (!T.ready || hk.r.owari) return; hk.t += dt; hk.a.push(dt * 1000); var d = mode === 'dai' ? -1 : mode === 'play' ? dan : 9; if (d === hk.d && hk.t < 400) return; if (hk.a.length > 30 && hk.d > -2) { var a = hk.a.slice(8).sort(function (x, y) { return x - y; }), m = a.reduce(function (x, y) { return x + y; }, 0) / a.length; hk.r[hk.d < 0 ? 'dai' : 'd' + hk.d] = [+(1000 / m).toFixed(1), +a[Math.floor(a.length * .95)].toFixed(1), +a[Math.floor(a.length * .99)].toFixed(1), +a[a.length - 1].toFixed(0), a.length, T.last ? +T.last[37].toFixed(2) : 0]; } hk.a = []; hk.d = d;
@@ -174,17 +174,18 @@
   addEventListener('resize', function () { clearTimeout(size.t); size.t = setTimeout(size, 120); });
   // 画面の書きかえが、1 秒に何回か。読みこみの間の、短い方の間かくで数える。リモート接続や携帯の低電力では 30 回ほどで、絵を粗くしても速くならないので、先に遊びの側へ伝える
   var kan = [], kanMae = 0; function kakikae() { var a = kan.slice().sort(function (x, y) { return x - y; }); return a.length < 40 ? 0 : +(1000 / Math.max(1, a[Math.floor(a.length * .1)])).toFixed(1); }
-  // 下稽古：計器・黒板・判子・成績表を、読みこみの幕の裏で一度ずつ描かせる（page.html の .geiko）。初めて出る時に塗りを組む重い仕事（Chrome と Edge）を、遊びの前に済ませる
+  // 下稽古：計器・黒板・判子・宿直日誌を、読みこみの幕の裏で一度ずつ描かせる（page.html の .geiko）。初めて出る時に塗りを組む重い仕事（Chrome と Edge）を、遊びの前に済ませる
   //   塗りは、となりに何が描かれるかでも変わる。だから、みないちどに出しても足りない。遊びと同じ順に出して、絵が静かになったら次へ
-  var KEIKO = [['#toi b', '問一'], ['#toi span', '三点を通る円の、中心を'], ['#saki b', '30 m'], ['#tsuki p', '{T}突く'], ['#sukui p', '{N}線を、一本'], ['#modori', '{N}線で、さっきの所へ戻る'], ['#tip', '<em>紅い繊維と鎖は、つかめる。</em><br>{J}で、上へ跳ぶ。'], ['#bana b', '与論島　西の浜'], ['#bana span', '大潮の夜'], ['#aka span', '設計の粗'], ['#aka small', '1 / 7'], ['#koto b', '？？？'], ['#koto span', '……'], ['#tobasu', '{J}で、飛ばす'], ['#raku .w', '影の外へ。']];
+  //   ちょうどこの時、遊びの側も塗りを組んでいて、はじめの一こまが 6 秒ちかく来ないことがある。時計で打ち切ると、始まったとたんに終わって、稽古をしていないのと同じになる（Windows の Edge で、そうなっていた）。だから、こまの数で進める。30 秒は、裏に回されて、こまが来ない時の備え
+  var KEIKO = [['#toi b', '問一'], ['#toi span', '三点を通る円の、中心を'], ['#saki b', '30 m'], ['#tsuki p', '{T}突く'], ['#sukui p', '{N}線を、一本'], ['#modori', '{N}線で、さっきの所へ戻る'], ['#tip', '<em>紅い繊維と鎖は、つかめる。</em><br>{J}で、上へ跳ぶ。'], ['#bana b', '与論島　西の浜'], ['#bana span', '大潮の夜'], ['#aka span', '荷の粗'], ['#aka small', '1 / 7'], ['#koto b', '？？？'], ['#koto span', '……'], ['#tobasu', '{J}で、飛ばす'], ['#raku .w', '影の外へ。']];
   function geiko(f) {
     if (!/Chrome\//.test(navigator.userAgent)) { setTimeout(f, 500); return; } var mae = {}, t1 = performance.now(), tD = t1, n = 0, ba = 0, sunda = false; ['toi', 'tip', 'aku', 'tsuki', 'saki', 'nerai', 'bana', 'aka', 'koto', 'tobasu'].forEach(function (k) { mae[k] = $('#' + k).className; });
     function kiru(o) { for (var k in o) $('#' + k).className = o[k]; } function miero(a, v) { a.forEach(function (k) { E[k].style.opacity = v; }); }
     var JUN = [function () { KEIKO.forEach(function (q) { $(q[0]).innerHTML = moji(q[1]); }); oku(E.saki, .5, .4); oku(E.nerai, .6, .4); oku(E.tsuki, .4, .5); oku(E.sukui, .5, .6); oku(E.aku, .7, .5); yoyu(5, 5); bundoki(.7, false); miero(['saki', 'nerai', 'tsuki', 'sukui', 'modori'], '0'); B.classList.add('geiko', 'play', 'bamen'); kiru({ bana: 'hud go', koto: 'h on' }); },
-      function () { B.classList.remove('bamen'); kiru({ koto: 'h' }); }, function () { miero(['saki'], ''); kiru({ toi: 'hud kona on dai', tip: 'hud on' }); }, function () { kiru({ toi: 'hud kona on' }); }, function () { kiru({ koto: 'h on', saki: 'hud soto' }); oku(E.saki, .05, .4); },
+      function () { B.classList.remove('bamen'); miero(['saki'], ''); kiru({ toi: 'hud kona on dai', tip: 'hud on' }); }, function () { kiru({ koto: 'h' }); }, function () { kiru({ toi: 'hud kona on', koto: 'f on' }); }, function () { kiru({ koto: 'h on', saki: 'hud soto' }); oku(E.saki, .05, .4); },
       function () { miero(['nerai', 'tsuki', 'sukui', 'modori'], ''); kiru({ aku: 'hud on', tsuki: 'hud ima', nerai: 'hud k2', aka: 'hud on', koto: 'k on', tobasu: 'on' }); }, function () { hanamaru($('#kami canvas'), .6); B.classList.add('geiko2'); }];
     function shimai() { if (sunda) return; sunda = true; B.classList.add('geikoE'); B.classList.remove('geiko', 'geiko2', 'play', 'bamen'); miero(['saki', 'nerai', 'tsuki', 'sukui', 'modori'], ''); kiru(mae); KEIKO.forEach(function (q) { $(q[0]).textContent = ''; }); void B.offsetWidth; setTimeout(function () { B.classList.remove('geikoE'); f(); }, 60); }
-    setTimeout(shimai, 6000); requestAnimationFrame(function () { JUN[0](); tD = t1 = performance.now(); setTimeout(shimai, 3000); requestAnimationFrame(miru); }); function miru() { if (sunda) return; var t = performance.now(); n = t - t1 < 50 ? n + 1 : 0; t1 = t; if (t - tD > 150 && n >= 5 || t - tD > 600) { n = 0; tD = t; if (++ba >= JUN.length) { shimai(); return; } JUN[ba](); } requestAnimationFrame(miru); }
+    setTimeout(shimai, 30000); requestAnimationFrame(function () { JUN[0](); tD = t1 = performance.now(); requestAnimationFrame(miru); }); function miru() { if (sunda) return; var t = performance.now(); n = t - t1 < 50 ? n + 1 : 0; t1 = t; if (t - tD > 150 && n >= 5 || t - tD > 450) { n = 0; tD = t; if (++ba >= JUN.length) { shimai(); return; } JUN[ba](); } requestAnimationFrame(miru); }
   }
   function ready() { size(); kakeru(); T.hz = kakikae(); T.tell({ k: 'hz', v: T.hz }); requestAnimationFrame(loop); geiko(function () { B.classList.add('ready'); T.ready = true; T.readyAt = performance.now(); title(); try { G.focus(); } catch (_) { } okuru('ready'); if (HAKARU) setTimeout(function () { start(1, 0); T.tell({ k: 'bot', on: 1, skip: 1 }); }, 6500); }); }
 
