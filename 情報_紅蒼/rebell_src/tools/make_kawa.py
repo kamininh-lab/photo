@@ -18,7 +18,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DIRS = {'ka': os.path.join(HERE, '..', 'kawa'), 'si': os.path.join(HERE, '..', 'shiro')}
 LIMIT = 16 * 1024 * 1024
 JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'ka_base', 'up_mesh', 'up_atlas', 'up_atlas2', 'ka_art', 'ka_sora', 'so_sora', 'up_depth', 'ka_town', 'ka_mono', 'ka_view',
-      'ka_ishi', 'up_input', 'up_sound', 'ka_sound', 'up_spark', 'ka_fx', 'ka_crew', 'ka_cam', 'so_face', 'si_face', 'ka_talk', 'ka_hud', 'ka_scene', 'ka_flow', 'ka_main']
+      'ka_ishi', 'ka_input', 'up_sound', 'ka_sound', 'up_spark', 'ka_fx', 'ka_crew', 'ka_cam', 'so_face', 'si_face', 'ka_talk', 'ka_hud', 'ka_scene', 'ka_flow', 'ka_main']
 SHAPES = ['ka_town', 'ka_mono']      # 絵（アトラス）の名前を使うファイル
 EDITS = [e for e in SH.EDITS if e[0] in ('so_sora', 'chara')] + [
     ('so_sora', 'UP.KAKO = [9953, 1000, 1484];', 'UP.KAKO = [-1200, 1000, -9900];'),      # 桜島は、川しも（うしろ）に見える

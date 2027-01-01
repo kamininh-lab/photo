@@ -7,14 +7,14 @@
   function ang(a) { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; }
   UP.newCrew = function (Z) {
     var GS = Z.GS, st = Z.st, P = { hide: [0, 0], act: [null, null], eye: [null, null], arm: [null, null], on: 1 }, th = null, fx = [null, null];
-    IDS.forEach(function (id) { ['scythe', 'katana', 'katanaS'].forEach(function (k) { GS[id].f.hide[k] = true; }); });      // 武器は持たない
+    IDS.forEach(function (id) { ['scythe', 'katana'].forEach(function (k) { GS[id].f.hide[k] = true; }); });      // 武器は出さない（蒼の刀は、腰の さやの中）
     P.g = function (i) { return GS[IDS[i]]; };
     // その人の足もとから見た場所（左 l・上 u・前 f）→ 世界
     P.near = function (g, l, u, f, yaw) { var y = yaw === undefined ? g.yaw : yaw, c = Math.cos(y), s = Math.sin(y); return [g.x + c * l + s * f, g.y + u, g.z - s * l + c * f]; };
     P.stand = function (i, p, yaw, clip, fade) { var g = P.g(i); P.act[i] = null; g.x = p[0]; g.y = p[1]; g.z = p[2]; g.yaw = yaw; g.lean = g.pit = g.sy = g.spin = 0; g.arms = null; P.arm[i] = null; if (!g.m || g.m.id !== (clip || 'idle') || !fade) g.play(clip || 'idle', { fade: fade || 0, from: clip ? 0 : i ? 0.9 : 0 }); return g; };
     P.face = function (i, f, sec) { P.g(i).face = f; fx[i] = sec ? st.T + sec : null; };
     // 船着き場に 立つ：投げる人が さき、もう一人は すこし うしろ
-    P.ready = function (pier, who) { var s = KW.PIER[pier], y = KW.yaw(s), a = KW.pos(s - 0.10, KW.PD + 0.75, 0.55), b = KW.pos(s - 0.55, KW.PD + 2.35, 0.55); P.stand(who, a, y, 'idle'); P.stand(1 - who, b, y - 0.22, 'idle'); P.hide = [0, 0]; th = { w: who, u: 0, t: -1, y: y }; P.eye = [null, null]; P.face(0, 'auto'); P.face(1, 'auto'); P.at = s; };
+    P.ready = function (pier, who) { var s = KW.PIER[pier], y = KW.yaw(s), a = KW.pos(s - 0.10, KW.PD + 0.75, 0.55), b = KW.pos(s + 1.05, KW.PD + 1.95, 0.55); P.stand(who, a, y, 'idle'); P.stand(1 - who, b, y - 0.22, 'idle'); P.hide = [0, 0]; th = { w: who, u: 0, t: -1, y: y }; P.eye = [null, null]; P.face(0, 'auto'); P.face(1, 'auto'); P.at = s; };
     P.throwNow = function () { if (th) { th.t = 0; th.u0 = th.u; } };
     function throwing(dt) {
       var R = Z.R, g = P.g(th.w), k, q, a, r, h, u; if (th.t < 0) { th.u += ((R && R.P.hold ? 1 : 0) - th.u) * (1 - Math.exp(-dt * 7)); k = th.u; } else { th.t += dt; }
