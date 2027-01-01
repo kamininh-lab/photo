@@ -13,6 +13,8 @@ REBELL 第3章（奄美）の寄り道。古仁屋の次の日の夕方、紅と
 2. `python tools/make_akari.py` … 1 つの HTML（`island_lights.html`）に組む。画面・ことば・曲だけを直した時は、これだけでよい。
 3. `python tools/copy_akari_unity.py` … 直した物を、ここへ写しなおす。
 
+速さと見え方の測り方は `Tools/sokudo/`（`hakaru.ps1`。画面を出さない Edge で、決まった場面を回る）。`-sc jun` を付けると、1 こまの描く順と塗りの中身だけを見る。灯りの「Tomo(kasa) 1/1」が、雲の「Kumo 1/771」より先に出れば、いまの元で書き出せている。
+
 ## 島の作り方（`Blender/`）
 
 奄美大島を 1:1（65.5 km 四方）で作ってある。世界の座標は、X = 東、Z = 北、Y = 上、もとは南西のすみ（UTM52）。
