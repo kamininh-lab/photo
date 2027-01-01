@@ -3,7 +3,7 @@
 #include "Sora.hlsl"
 #include "Chika.hlsl"
 TEXTURE2D(_Taka); SAMPLER(sampler_Taka); TEXTURE2D(_Nor); SAMPLER(sampler_Nor); TEXTURE2D(_Riku); SAMPLER(sampler_Riku); TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Asa); SAMPLER(sampler_Asa); TEXTURE2D(_Jimen); SAMPLER(sampler_Jimen);
-TEXTURE2D(_Mori); SAMPLER(sampler_Mori); TEXTURE2D(_Nami); SAMPLER(sampler_Nami); TEXTURE2D(_Nami2); SAMPLER(sampler_Nami2); TEXTURE2D(_Mura); SAMPLER(sampler_Mura); TEXTURE2D(_Niji); SAMPLER(sampler_Niji); TEXTURE2D(_Akari); SAMPLER(sampler_Akari);
+ TEXTURE2D(_Juka); SAMPLER(sampler_Juka); TEXTURE2D(_Nami); SAMPLER(sampler_Nami); TEXTURE2D(_Nami2); SAMPLER(sampler_Nami2); TEXTURE2D(_Mura); SAMPLER(sampler_Mura); TEXTURE2D(_Niji); SAMPLER(sampler_Niji); TEXTURE2D(_Akari); SAMPLER(sampler_Akari);
 float4 _Clip[8]; float4 _ClipN;
 float4 _KiHiro;      // 木の立つ遠さ。y は、はるかな森（見おろす角がきつい所では、ひっこむ）
 float4 _Miokuri;      // x：最後の見送りで、村の明かりが強まる分（ふだんは 1）
@@ -21,16 +21,17 @@ VO Vert(VI i)
 float KumoKage(float2 w) { if (_KumoK.z <= 0.0) return 1.0; float m = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, (w + _KumoK.xy) / _KumoK.w).r; return 1.0 - _KumoK.z * smoothstep(0.55, 0.68, m); }
 float Hikage(float2 w, float h, out float4 kg) { kg = SAMPLE_TEXTURE2D(_Kage, sampler_Kage, w / KEN); float z = kg.b * kg.b * 0.6, e = _Hi.w + sqrt(max(h, 0.0)) * 0.00056; return smoothstep(z - 0.012, z + 0.040, e); }
 // 写真の色（陸も、浅い海の底も、同じ絵に入っている）
+// oku：山の中か（粗い写真だけの所の、小さな白い空き地は、近くで白い煙に見えるので、明るさをおさえる）
 // tsu：まわりの明るさとの差（遠い森にも、木の一本ずつの明暗をのこす）
 // ck：近くの写真（1 点 1 m）の a と、濃さ
 // za zb zc：細かい模様。写真の 1 点より近くで見る時は、読む場所を模様でずらす（点と点のあいだが、ぼやけずに、草や土の形でまざる）
-float3 Shashin(float2 w, float d, float3 za, float3 zb, float3 zc, out float tsu, out float2 ck)
+float3 Shashin(float2 w, float d, float oku, float3 za, float3 zb, float3 zc, out float tsu, out float2 ck)
 {
-    float2 q = abs(w - _JimenK.xy), j4 = ((zb.xy - 0.5) * 0.6 + zc.xy - 0.5) * float2(8.5, 9.5), j1 = ((za.xy - 0.5) * 0.5 + zb.xy - 0.5) * float2(1.9, 2.1); float k = saturate((_JimenK.z - max(q.x, q.y)) / 700.0); float3 j = Lin(SAMPLE_TEXTURE2D(_Jimen, sampler_Jimen, (w + j4) * _JimenK.w).rgb), m = Lin(SAMPLE_TEXTURE2D_BIAS(_Jimen, sampler_Jimen, w * _JimenK.w, 3.6).rgb), c = lerp(Lin(SAMPLE_TEXTURE2D(_Riku, sampler_Riku, w / KEN).rgb), j, k); tsu = lerp(1.0, clamp((j.g + 0.004) / (m.g + 0.004), 0.35, 2.4), k);
+    float2 q = abs(w - _JimenK.xy), j4 = ((zb.xy - 0.5) * 0.6 + zc.xy - 0.5) * float2(8.5, 9.5), j1 = ((za.xy - 0.5) * 0.5 + zb.xy - 0.5) * float2(1.9, 2.1); float k = saturate((_JimenK.z - max(q.x, q.y)) / 700.0); float3 j = Lin(SAMPLE_TEXTURE2D(_Jimen, sampler_Jimen, (w + j4) * _JimenK.w).rgb), m = Lin(SAMPLE_TEXTURE2D_BIAS(_Jimen, sampler_Jimen, w * _JimenK.w, 3.6).rgb); j /= 1.0 + 4.5 * oku * smoothstep(2600.0, 900.0, d) * max(max(j.r, j.g) - 0.09, 0.0); float3 c = lerp(Lin(SAMPLE_TEXTURE2D(_Riku, sampler_Riku, w / KEN).rgb), j, k); tsu = lerp(1.0, clamp((j.g + 0.004) / (m.g + 0.004), 0.35, 2.4), k);
     ck = float2(0.0, ChikaW(w)); float2 u = (w + j1) * _ChikaK.w; float4 t = SAMPLE_TEXTURE2D(_Chika, sampler_Chika, u); float3 tc = Lin(t.rgb), tb = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 1.8).rgb);
     // すぐ足もと（1 点が大きく伸びる所）では、強めずに、まわりの明るさへなじませる（車や白い舗装が、雪のようなむらにならないように）
     float ku = smoothstep(620.0, 170.0, d); tc *= clamp(1.0 + 0.85 * exp(-d / 700.0) * (1.0 - ku) * (tc.g - tb.g) / (tb.g + 0.01), 0.5, 1.9);
-    if (ku > 0.0) { float3 tw = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 3.4).rgb); float r = (tc.g + 0.008) / (tw.g + 0.008), r2 = r > 1.0 ? 1.0 + (r - 1.0) / (1.0 + 2.2 * (r - 1.0)) : 1.0 - (1.0 - r) * 0.62; tc *= lerp(1.0, r2 / r, ku); tc /= 1.0 + 1.5 * ku * max(tc.g - 0.14, 0.0); }
+    if (ku > 0.0) { float3 tw = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 3.4).rgb); float r = (tc.g + 0.008) / (tw.g + 0.008), r2 = r > 1.0 ? 1.0 + (r - 1.0) / (1.0 + 1.7 * (r - 1.0)) : 1.0 - (1.0 - r) * 0.94; tc *= lerp(1.0, r2 / r, ku); tc.r = lerp(tc.r, min(tc.r, tc.g * max(1.22, tw.r / max(tw.g, 0.004) * 1.08)), ku); tc /= 1.0 + 1.5 * ku * max(tc.g - 0.14, 0.0); }
     ck.x = t.a; c = lerp(c, tc, ck.y); tsu = lerp(tsu, 1.0, ck.y); return c;
 }
 // kawa：海とつながらない、せまい水（川・水路・池）。底は暗い緑で、白い波は立たない
@@ -55,34 +56,38 @@ float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 so
     float kr = frac(sh * 3.2 + yura * 7.0 + T * 0.07), ishi = as.b * (0.30 + 0.95 * smoothstep(0.0, 0.12, kr) * (1.0 - smoothstep(0.15, 0.95, kr))); float m = saturate(yose + ishi); float fa = min(fwidth(aw) * 1.7, 0.60), shiro = smoothstep(1.0 - m - fa * 0.8, 1.30 - m * 0.75 + fa, aw) * saturate(m * 3.0);      // fa：遠くで点々にちらつかせず、ぼんやりした白い帯にする
     float hogu = smoothstep(0.80, 0.98, n1.b * (0.55 + 0.6 * kaze)) * smoothstep(0.45, 0.8, f2) * hira * tk * 0.5; shiro = max(shiro, hogu * (1.0 - so)) * exp(-d / 40000.0); c = lerp(c, (_HiC.rgb * max(_Hi.y * 1.15 + 0.06, 0.0) * hk + _AmU.rgb * 1.05) * 0.74, shiro * 0.90);
     // 村の灯りが、水にのびる
-    if (_AmU.w > 0.01) { float2 v2 = normalize(V.xz + 1e-4); float3 li = 0.0; [unroll] for (int k = 1; k <= 4; k++) { float2 wq = w - v2 * (k * k * 26.0) + s * 130.0; li += SAMPLE_TEXTURE2D_LOD(_Niji, sampler_Niji, wq / KEN, 0).r * SAMPLE_TEXTURE2D_LOD(_Akari, sampler_Akari, wq / KEN, 0).r * (1.15 - k * 0.2); } c += li * li * float3(1.0, 0.52, 0.20) * 0.20 * _Miokuri.x * _AmU.w * (0.25 + F); }
+    if (_AmU.w > 0.01) { float2 v2 = normalize(V.xz + 1e-4); float3 li = 0.0; [unroll] for (int k = 1; k <= 4; k++) { float2 wq = w - v2 * (k * k * 26.0) + s * 130.0; li += SAMPLE_TEXTURE2D_LOD(_Niji, sampler_Niji, wq / KEN, 0).r * SAMPLE_TEXTURE2D_LOD(_Akari, sampler_Akari, wq / KEN, 0).r * (1.15 - k * 0.2); } c += li * li * float3(1.0, 0.52, 0.20) * 0.20 * _Miokuri.x * _AmU.w * (0.25 + F) * (1.0 - 0.9 * kawa); }
     return c;
 }
 float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3 V, float d, float hk, float4 kg, float4 nr, float3 al, float tsu, float W)
 {
     float3 om = Sozai(al); al = lerp(al, dot(al, float3(0.30, 0.55, 0.15)), om.z * 0.45);
     float2 g = nr.xy * 2.0 - 1.0; float3 N = float3(g.x * 1.25, sqrt(saturate(1.0 - dot(g, g))), g.y * 1.25); N = normalize(N); float slope = 1.0 - N.y; float fo = smoothstep(0.10, 0.26, (al.g - max(al.r, al.b)) / max(al.g, 0.01)) * saturate(kg.r * 1.5);
-    // 森：本物の森の空中写真（1 点 0.3 m）。大きさを変えた 2 枚を、むらでまぜて、くりかえしを隠す
-    float mu = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1100.0).r, mu2 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w.yx / 5200.0 + 0.3).r; float3 m1 = SAMPLE_TEXTURE2D(_Mori, sampler_Mori, w / 300.0).rgb, m2 = SAMPLE_TEXTURE2D(_Mori, sampler_Mori, w / 383.0 + 0.37).rgb, mk = lerp(m1, m2, smoothstep(0.44, 0.56, mu)) * 2.0; mk = clamp(1.0 + (mk - 1.0) * (1.0 + 2.2 * smoothstep(1800.0, 5600.0, d)), 0.34, 1.9); mk = mk * mk * lerp(0.94, 1.0, mk.g); mk = lerp(mk, sqrt(mk), W * 0.7); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)), fo);
+    // 樹冠：空から見た、木の頭のならび（Juka.cs が焼いた絵。rg 面の傾き、b 低い日を隣の木がさえぎる角、a 葉の明るさ）。大きさを変えた 2 枚を、むらでまぜて、くりかえしを隠す
+    float mu = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1100.0).r, mu2 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w.yx / 5200.0 + 0.3).r, mu3 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 163.0).r; float4 jk = lerp(SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 512.0), SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 661.0 + 0.37), smoothstep(0.45, 0.55, mu));
+    float mk = clamp(1.0 + (jk.a * 2.0 - 1.0) * (1.0 + 2.2 * smoothstep(1800.0, 5600.0, d)), 0.3, 1.9); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)) * lerp(float3(0.84, 0.90, 1.02), float3(1.16, 1.09, 0.94), smoothstep(0.25, 0.75, mu3)), fo);
     // 木の立つ所の下は、木かげ（すきまから、明るい地面が見えないように）
     al *= 1.0 - fo * max(0.84 * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
     // 岩はだ（急な海ぎわ。上から見た写真がのびる所）
-    float iwa = saturate(slope * 6.0 - 1.5) * saturate(1.0 - sd / 90.0) * (1.0 - fo * 0.7); al = lerp(al, float3(0.145, 0.118, 0.092) * (0.45 + 0.85 * m1.g * m1.g * 2.0), iwa * 0.75);
+    float iwa = saturate(slope * 6.0 - 1.5) * saturate(1.0 - sd / 90.0) * (1.0 - fo * 0.7); al = lerp(al, float3(0.145, 0.118, 0.092) * (0.45 + 1.05 * zb.z * zb.z * 4.0), iwa * 0.75);
     // 草・土・舗装：写真より細かい所を、色に合わせて足す。粗い写真しか無い所は、中くらいのむらも
     // kata：町なかの土は、踏みかためた地面や砂利なので、でこぼこを浅くする
     float hira = 1.0 - fo * 0.8, zb1 = dot(zb, om), kata = 1.0 - om.y * W * 0.64; al *= lerp(1.0, dot(za, om) * 2.0, (0.80 - 0.34 * om.y) * hira * (0.4 + 0.6 * kata)) * lerp(1.0, zb1 * 2.0, 0.72 * hira * kata) * lerp(1.0, dot(zc, om) * 2.0, 0.55 * hira * kata);
     // 低い日に、草や土のでこぼこが、かげを引く
     float deko = 1.0; if (d < 900.0 && hk > 0.01) { float2 l = normalize(_Hi.xz + 1e-4) * 0.24; deko = lerp(1.0, clamp(1.0 + (zb1 - dot(SAMPLE_TEXTURE2D(_Kome, sampler_Kome, KomeB(w + l)).rgb, om)) * 3.6, 0.22, 2.0), (1.0 - om.z * 0.7) * kata * hira * (1.0 - smoothstep(500.0, 900.0, d))); }
     // 日なたの木を見るか、日かげの側を見るか（日を背にするほど明るい）。草の葉は立っているので、低い日も受ける
-    float nl = dot(N, _Hi.xyz), muki = dot(V, _Hi.xyz); float su = lerp(saturate(nl), saturate((nl + 0.16) / 1.16) * lerp(0.50, 1.00, muki * 0.5 + 0.5), fo); su = lerp(su, saturate(nl) * 0.55 + 0.15 + 0.09 * muki, (om.x * 0.85 + om.y * 0.30) * hira); float3 kage = (_AmU.rgb * (0.5 + 0.5 * N.y) + _AmS.rgb * (1.0 - 0.6 * N.y)) * (0.30 + 0.70 * kg.g); float3 c = al * (_HiC.rgb * su * hk * deko + kage);
+    float nl = dot(N, _Hi.xyz), muki = dot(V, _Hi.xyz); float su = lerp(saturate(nl), saturate((nl + 0.16) / 1.16) * lerp(0.50, 1.00, muki * 0.5 + 0.5), fo); su = lerp(su, saturate(nl) * 0.55 + 0.15 + 0.09 * muki, (om.x * 0.85 + om.y * 0.30) * hira); 
+    // 樹冠：木の頭の一つ一つが、低い日を受ける側と、隣の木のかげに入る側に分かれる（Juka.cs が焼いた絵。1 点が 5 m をこえる遠くでは、ならした明るさへもどる）
+    float fp = length(fwidth(w)) * 0.7, kj = fo * (1.0 - smoothstep(4.5, 12.0, fp)); float2 jn = jk.xy * 2.0 - 1.0; float js = max(nl, 0.0), jd = 0.05 + 0.02 * fp, jl = smoothstep(jk.z * jk.z - jd, jk.z * jk.z + jd, js); float jf = saturate(dot(normalize(N + float3(jn.x, 0.0, jn.y) * 1.15), _Hi.xyz)) * jl / (0.80 * js + 0.012); su *= lerp(1.0, clamp(jf, 0.10, 3.0), kj);
+    float3 kage = (_AmU.rgb * (0.5 + 0.5 * N.y) + _AmS.rgb * (1.0 - 0.6 * N.y)) * (0.30 + 0.70 * kg.g); kage *= lerp(1.0, 0.45 + 1.1 * jk.a, kj); float3 c = al * (_HiC.rgb * su * hk * deko + kage);
     // 夕日を透かす葉
     c += al * float3(1.3, 1.1, 0.35) * _HiC.rgb * pow(saturate(-muki), 4.0) * hk * fo * 0.32 * saturate(nl + 0.35);
-    float li = SAMPLE_TEXTURE2D(_Niji, sampler_Niji, w / KEN).r; li *= li * SAMPLE_TEXTURE2D(_Akari, sampler_Akari, w / KEN).r; c += (al * 0.9 + 0.008) * float3(1.0, 0.50, 0.18) * li * (0.10 + 0.85 * _AmU.w) * 0.9 * _Miokuri.x; c += al * Chochin(float3(w.x, h, w.y), N); if (_Ashi[0].w > 0.0) c *= Ashi(w); return c;
+    float li = SAMPLE_TEXTURE2D(_Niji, sampler_Niji, w / KEN).r; li *= li * SAMPLE_TEXTURE2D(_Akari, sampler_Akari, w / KEN).r; c += (al * 0.9 + 0.008) * float3(1.0, 0.50, 0.18) * li * (0.10 + 0.85 * _AmU.w) * 0.9 * _Miokuri.x * lerp(0.34, 1.0, smoothstep(350.0, 1300.0, d)); c += al * Chochin(float3(w.x, h, w.y), N); if (_Ashi[0].w > 0.0) c *= Ashi(w); return c;
 }
 float4 Frag(VO i) : SV_Target
 {
     float2 iq = abs(i.w.xz - i.uchi.xy); clip(max(iq.x, iq.y) - i.uchi.z); float2 w = i.w.xz; float3 v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01);
-    bool soto = any(w < 0.0) || any(w > KEN); float4 nr = soto ? float4(0.5, 0.5, 0, 1) : SAMPLE_TEXTURE2D(_Nor, sampler_Nor, w / KEN); float n = SAMPLE_TEXTURE2D(_Nami2, sampler_Nami2, w / 83.0).b; float3 za = KomeA3(i.p.xz), zb = KomeB3(w), zc = KomeC3(w); float2 ck; float tsu; float3 al = Shashin(w, d, za, zb, zc, tsu, ck); float sd = (nr.b * 255.0 - 128.0) * 4.0 + (n - 0.35) * 7.0 * exp(-d / 2500.0), sc = (ck.x * 255.0 - 176.0) / 3.3 + (n - 0.35) * 1.2, kawa = ck.y * smoothstep(12.0, 24.0, sd - sc); sc = sc < -21.0 ? min(sc, sd) : sc > 21.0 ? max(sc, sd) : sc; sd = lerp(sd, sc, ck.y);
+    bool soto = any(w < 0.0) || any(w > KEN); float4 nr = soto ? float4(0.5, 0.5, 0, 1) : SAMPLE_TEXTURE2D(_Nor, sampler_Nor, w / KEN); float n = SAMPLE_TEXTURE2D(_Nami2, sampler_Nami2, w / 83.0).b; float3 za = KomeA3(i.p.xz), zb = KomeB3(w), zc = KomeC3(w); float2 ck; float tsu; float3 al = Shashin(w, d, smoothstep(0.56, 0.62, nr.b), za, zb, zc, tsu, ck); float sd = (nr.b * 255.0 - 128.0) * 4.0 + (n - 0.35) * 7.0 * exp(-d / 2500.0), sc = (ck.x * 255.0 - 176.0) / 3.3 + (n - 0.35) * 1.2, kawa = ck.y * smoothstep(12.0, 24.0, sd - sc); sc = sc < -21.0 ? min(sc, sd) : sc > 21.0 ? max(sc, sd) : sc; sd = lerp(sd, sc, ck.y);
     // e：水ぎわのぼかし。遠さの数が跳ぶ所（水ぎわから 21 m）で線が出ないように、1 画素の広さまで
     float4 kg; float hk = Hikage(w, i.w.y, kg) * KumoKage(w); if (sd > -3.0) hk *= KzS(i.w + float3(0.0, 0.25, 0.0)); float e = clamp(min(fwidth(sd), length(fwidth(w))), lerp(0.8, 0.25, ck.y), 60.0); float k = smoothstep(-e, e, sd);
     float3 um = Umi(w, min(sd, 0.0), V, d, hk, kg, al, ck.y, kawa); float3 ri = Riku(w, za, zb, zc, i.w.y, max(sd, 0.0), V, d, hk, kg, nr, al, tsu, ck.y); ri *= lerp(0.62, 1.0, smoothstep(0.0, lerp(7.0, 3.0, ck.y), sd)); return float4(Dashi(Moya(lerp(um, ri, k), i.p)), 1.0);

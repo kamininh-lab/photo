@@ -46,7 +46,7 @@ namespace Akari
             b = Yomu("mono.bin"); int c = System.BitConverter.ToInt32(b, 0); o = 4; for (int i = 0; i < c; i++)
             {
                 int l = b[o]; var na = System.Text.Encoding.UTF8.GetString(b, o + 1, l); o += 1 + l; int nv = System.BitConverter.ToInt32(b, o), ni = System.BitConverter.ToInt32(b, o + 4); o += 8; int on = o + nv * 12, oc = on + nv * 4, oi = oc + nv * 4; var k = new Kata(); Vector3 lo = Vector3.one * 9e9f, hi = -lo;
-                for (int j = 0; j < nv; j++) { var p = new Vector3(System.BitConverter.ToSingle(b, o + j * 12), System.BitConverter.ToSingle(b, o + j * 12 + 4), System.BitConverter.ToSingle(b, o + j * 12 + 8)); lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); k.Add(p, new Color32(b[on + j * 4], b[on + j * 4 + 1], b[on + j * 4 + 2], 255), new Color32(b[oc + j * 4], b[oc + j * 4 + 1], b[oc + j * 4 + 2], b[oc + j * 4 + 3]), p.x + p.z, p.y, 0.37f); }
+                for (int j = 0; j < nv; j++) { var p = new Vector3(System.BitConverter.ToSingle(b, o + j * 12), System.BitConverter.ToSingle(b, o + j * 12 + 4), System.BitConverter.ToSingle(b, o + j * 12 + 8)); lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); k.Add(p, new Color32(b[on + j * 4], b[on + j * 4 + 1], b[on + j * 4 + 2], (byte)(na == "eki" ? 0 : 255)), new Color32(b[oc + j * 4], b[oc + j * 4 + 1], b[oc + j * 4 + 2], b[oc + j * 4 + 3]), p.x + p.z, p.y, 0.37f); }
                 for (int j = 0; j < ni; j += 3) k.Tri(System.BitConverter.ToInt32(b, oi + j * 4), System.BitConverter.ToInt32(b, oi + j * 4 + 4), System.BitConverter.ToInt32(b, oi + j * 4 + 8)); o = oi + ni * 4; kata[na] = k.Make(na, new Bounds((lo + hi) / 2, hi - lo));
             }
         }

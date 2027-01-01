@@ -18,7 +18,7 @@ Shader "Akari/Mono"
             struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float4 uv : TEXCOORD3; float4 k : TEXCOORD4; };
             VO Vert(VI i)
             {
-                VO o; o.p = TransformObjectToWorld(i.pos); o.n = mul((float3x3)unity_ObjectToWorld, i.nor.xyz * 2.0 - 1.0); o.c = i.col; o.uv = (i.col.a > 0.36 && i.col.a < 0.42) || (i.col.a > 0.60 && i.col.a < 0.65) ? float4(i.pos, 0.0) : i.uv; float2 w = o.p.xz + _Org.xz; float3 kg = SAMPLE_TEXTURE2D_LOD(_Kage, sampler_Kage, w / 65536.0, 0).rgb; float z = kg.b * kg.b * 0.6, h = o.p.y + _Org.y;
+                VO o; o.p = TransformObjectToWorld(i.pos); o.n = mul((float3x3)unity_ObjectToWorld, i.nor.xyz * 2.0 - 1.0); o.c = i.col; o.uv = i.nor.w < 0.5 ? float4(i.pos, -1.0) : (i.col.a > 0.36 && i.col.a < 0.42) || (i.col.a > 0.60 && i.col.a < 0.65) ? float4(i.pos, 0.0) : i.uv; float2 w = o.p.xz + _Org.xz; float3 kg = SAMPLE_TEXTURE2D_LOD(_Kage, sampler_Kage, w / 65536.0, 0).rgb; float z = kg.b * kg.b * 0.6, h = o.p.y + _Org.y;
                 if (_Michi > 0.5) { float h0 = SAMPLE_TEXTURE2D_LOD(_Taka, sampler_Taka, (w + 8.0) / 65536.0, 0).r; o.p.y += min(Nemoto(w) - h0 * h0, 0.0); }      // 遠い尾根の道が、面から浮かないように
                 o.k.x = _Hitori > 0.5 ? 1.0 : smoothstep(z - 0.012, z + 0.04, _Hi.w + sqrt(max(h, 0.0)) * 0.00056); o.k.y = _Hitori > 0.5 ? 1.0 : kg.g; o.k.z = _Hitori > 0.5 ? _Hitori - 1.0 : SAMPLE_TEXTURE2D_LOD(_Akari, sampler_Akari, w / 65536.0, 0).r; o.k.w = _KumoK.z <= 0.0 ? 1.0 : 1.0 - _KumoK.z * smoothstep(0.55, 0.68, SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, (w + _KumoK.xy) / _KumoK.w, 0).r); if (_Hitori < 0.5) o.p.y -= Marumi(o.p);
                 // 遠い道：尾根の上にはみ出さないように少し沈め、そのぶん、奥行きだけを手前へ寄せる
@@ -55,9 +55,38 @@ Shader "Akari/Mono"
                 }
                 return hi;
             }
+            // 空港の建物（uv = 建物の中の場所、w = -1）
+            float Ran(float a, float b) { return frac(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
+            // 窓：ガラスの向こうの、天井の灯りの列、奥の壁、床を、視線の先で描く。q：場所、n：面の向き、g：目から奥へ、f：1 画素の広さ（m）
+            float3 Heya(float3 q, float3 n, float3 g, float f)
+            {
+                bool tw = q.z > -40.0; float fy = tw ? (q.y > 20.0 ? 22.9 : floor(q.y / 3.6) * 3.6) : q.y < 4.4 ? 0.0 : q.y < 9.0 ? 4.8 : q.y < 12.6 ? 9.35 : 12.6, cy = tw ? fy + (q.y > 20.0 ? 3.7 : 3.2) : q.y < 4.4 ? 4.1 : q.y < 9.0 ? 8.75 : q.y < 12.6 ? 12.1 : 15.2;
+                bool x = abs(n.x) > abs(n.z), hiroi = !tw && q.y < 9.0 && q.z > -140.0; float u = x ? q.z : q.x, du = x ? g.z : g.x, dn = max(-dot(g.xz, n.xz), 0.05), W = hiroi ? 14.4 : 7.2, ka = floor(fy) + round(n.x) * 31.0 + round(n.z) * 57.0, id = floor(u / W), r = Ran(id, ka), r2 = frac(r * 57.31), D = hiroi ? 13.0 + 5.0 * r : 6.0;
+                float tb = D / dn, ty = (g.y > 0.0 ? cy - q.y : q.y - fy) / max(abs(g.y), 0.0005), t = min(tb, ty), hu = u + du * t, hd = t * dn; float3 c; float na = smoothstep(0.35, 1.6, f);
+                if (ty < tb && g.y > 0.0) { float2 k = abs(frac(float2(hu / 2.4, hd / 3.1)) - 0.5); c = 0.50 + 3.4 * lerp(step(k.x, 0.075) * step(k.y, 0.40), 0.12, na); }
+                else if (ty < tb) { float2 k = abs(frac(float2(hu / 2.4, hd / 3.1)) - 0.5); c = float3(0.30, 0.27, 0.23) * (0.75 + 0.5 * Mu(float2(hu, hd) * 0.09, f * 0.09)) + 0.22 * lerp(smoothstep(0.16, 0.02, k.x), 0.18, na); }
+                else
+                {
+                    // 奥の壁：明るい上、案内の帯、店の色、台と人のかげ
+                    float hh = q.y + g.y * t - fy, p = floor(hu / 2.7), a = Ran(p, ka + 5.0), b = frac(a * 31.7); c = lerp(float3(0.46, 0.44, 0.41), float3(0.66, 0.64, 0.60), smoothstep(1.0, cy - fy, hh)) * (0.72 + 0.5 * a);
+                    float3 iro = b < 0.25 ? float3(0.10, 0.22, 0.55) : b < 0.45 ? float3(0.75, 0.52, 0.06) : b < 0.60 ? float3(0.10, 0.42, 0.20) : b < 0.72 ? float3(0.62, 0.13, 0.09) : float3(0.95, 0.93, 0.88); c = lerp(c, iro * 1.2, smoothstep(0.10, 0.02, abs(hh - 2.75) - 0.20) * step(a, 0.45) * step(abs(frac(hu / 2.7) - 0.5), 0.34) * (hiroi ? 0.85 : 0.2));
+                    float i6 = floor(hu / 0.6), b6 = Ran(i6, ka + 9.0), x6 = abs(frac(hu / 0.6) - 0.5) * 0.6, dai = step(Ran(floor(hu / 5.4), ka + 2.0), 0.55) * step(hh, 1.05), hito = step(b6, 0.20) * max(step(hh, 1.42 + b6 * 0.5) * step(x6, 0.21), step(length(float2(x6, hh - 1.56 - b6 * 0.5)), 0.12)); c *= lerp(lerp(1.0, 0.30, max(dai, hito)), lerp(1.0, 0.66, smoothstep(1.5, 0.9, hh)), na); c *= lerp(1.0, 0.45, step(abs(frac(hu / 7.2) - 0.5), 0.045) * (1.0 - na * 0.6));
+                }
+                c *= 1.0 / (1.0 + hd * 0.035); float3 tint = hiroi ? float3(1.0, 0.84, 0.62) : lerp(float3(0.88, 0.95, 1.0), float3(1.0, 0.86, 0.66), step(0.45, r2));
+                if (!hiroi) { if (r < 0.34) c *= 0.05; else if (r2 < 0.40) c = lerp(c, 0.36 * (0.85 + 0.3 * lerp(step(0.5, frac(q.y / 0.16)), 0.5, smoothstep(0.03, 0.10, f))), 0.86); }      // 灯りの消えた部屋、ブラインド
+                // 窓わく
+                float e = abs(frac(u / 1.8) - 0.5) * 1.8, wa = smoothstep(0.055 + f * 0.5, 0.035 - f * 0.2, 0.9 - e); return c * tint * (1.0 - 0.85 * wa * saturate(0.09 / max(f, 0.05)));
+            }
+            // 壁：板の継ぎ目、雨だれ、軒の下と足もとの暗がり
+            float Kabe(float3 q, float3 n, float f)
+            {
+                float u = abs(n.x) > abs(n.z) ? q.z : q.x; if (abs(n.y) > 0.5) return (0.62 + 0.55 * Mu(q.xz * 0.045, f * 0.045)) * (0.86 + 0.28 * Mu(q.xz * 0.31, f * 0.31));
+                float k = 1.0 - smoothstep(0.03, 0.30, f), s = max(smoothstep(0.030, 0.012, abs(frac(u / 1.8 + 0.5) - 0.5) * 1.8), smoothstep(0.030, 0.012, abs(frac(q.y / 1.1 + 0.5) - 0.5) * 1.1)), ame = Mu(float2(u * 0.23, q.y * 0.018), f * 0.23), oo = Mu(float2(u * 0.02, q.y * 0.03 + 0.4), f * 0.03); float a = (0.66 + 0.30 * ame + 0.26 * oo) * (1.0 - 0.35 * s * k);
+                if (q.z < -40.0) { float l = q.y < 4.3 ? 4.3 : q.y < 9.0 ? 9.0 : 12.9; a *= 1.0 - 0.42 * exp(-max(l - q.y, 0.0) * 1.3) * step(q.y, 12.9); } return a * (1.0 - 0.38 * exp(-max(q.y, 0.0) * 0.8));
+            }
             float4 Frag(VO i, bool front : SV_IsFrontFace) : SV_Target
             {
-                float3 N = normalize(i.n); if (!front) N = -N; float3 al = Lin(i.c.rgb) * (_Nuri.w > 0.0 ? _Nuri.rgb : 1.0); float3 v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01); float a = i.c.a; float mado = 0.0, L = i.k.z, kumi = 1.0, tsuya = 0.0; float3 hi = 0.0; bool ki = (a > 0.36 && a < 0.42) || (a > 0.60 && a < 0.65); if (ki) { float3 fq = fwidth(i.uv.xyz); kumi = Kikyu(a, i.uv.xyz, max(fq.x, max(fq.y, fq.z)), N, al, tsuya); }
+                float3 N = normalize(i.n); if (!front) N = -N; float3 al = Lin(i.c.rgb) * (_Nuri.w > 0.0 ? _Nuri.rgb : 1.0); float3 v = _WorldSpaceCameraPos - i.p; float d = length(v); float3 V = v / max(d, 0.01); float a = i.c.a; float mado = 0.0, L = i.k.z, kumi = 1.0, tsuya = 0.0; float3 hi = 0.0; bool eki = i.uv.w < -0.5, ki = !eki && ((a > 0.36 && a < 0.42) || (a > 0.60 && a < 0.65)); float3 no = N; float ef = 0.0; if (eki) { no = mul(N, (float3x3)unity_ObjectToWorld); ef = length(fwidth(i.uv.xyz)) * 0.6; if (a < 0.05) al *= Kabe(i.uv.xyz, no, ef); } if (ki) { float3 fq = fwidth(i.uv.xyz); kumi = Kikyu(a, i.uv.xyz, max(fq.x, max(fq.y, fq.z)), N, al, tsuya); }
                 if (_Michi > 0.5 && i.uv.w > 0.1)
                 {
                     // 道：本物の写真の色を半分。白線、わだち、舗装の粒、ひび
@@ -65,7 +94,7 @@ Shader "Akari/Mono"
                     float n = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 61.0).r, wa = exp(-pow((abs(abs(x) - i.uv.w * 0.5) - 0.75) / 0.34, 2.0)); al *= (0.80 + 0.40 * n) * (1.0 - 0.13 * wa) * Komaka(i.p.xz, float3(0.0, 0.0, 1.0)); al = lerp(al, al * 0.72 + float3(0.020, 0.018, 0.012), (1.0 - smoothstep(0.0, 0.45, e)) * 0.7);
                     float l1 = fmod(i.uv.z + 0.25, 2.0) >= 1.0 ? 1.0 : 0.0, l2 = i.uv.z > 1.5 ? 1.0 : 0.0, sen = l1 * saturate((0.075 - abs(x)) / f + 0.5) * min(1.0, 0.15 / f) * step(frac(i.uv.y / 12.0), 0.5) + l2 * saturate((0.075 - abs(e - 0.45)) / f + 0.5) * min(1.0, 0.15 / f); al = lerp(al, 0.50, saturate(sen) * (0.55 + 0.45 * n) * exp(-d / 900.0));
                 }
-                else if (_Hitori < 0.5 && !ki) al *= lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, (abs(N.y) > 0.6 ? i.p.xz : float2(i.p.x + i.p.z, i.p.y)) / 4.3).b * 2.0, 0.8);
+                else if (_Hitori < 0.5 && !ki && !eki) al *= lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, (abs(N.y) > 0.6 ? i.p.xz : float2(i.p.x + i.p.z, i.p.y)) / 4.3).b * 2.0, 0.8);
                 float3 utsuri = 0.0;
                 if (a > 0.05 && a < 0.15)
                 {
@@ -75,10 +104,11 @@ Shader "Akari/Mono"
                 }
                 if (a > 0.85) { float nv = saturate(dot(N, V)), F = 0.05 + 0.95 * pow(1.0 - nv, 5.0); float3 R = reflect(-V, N), M = normalize(V + _Hi.xyz); utsuri = SkyBase(normalize(float3(R.x, abs(R.y) + 0.03, R.z))) * F * 0.85 + _HiC.rgb * i.k.x * i.k.w * pow(saturate(dot(N, M)), 420.0) * 7.0; }
                 if (a > 0.65 && a < 0.85) { float2 q = i.uv.xy * float2(1.0 / 2.6, 1.0 / 2.9), f = frac(q), id = floor(q); float r = frac(sin(dot(id + i.uv.z * 37.0, float2(12.9898, 78.233))) * 43758.5453); float m = step(0.22, f.x) * step(f.x, 0.78) * step(0.32, f.y) * step(f.y, 0.80) * step(0.0, id.y); m = lerp(0.20, m, exp(-d / 420.0)); al = lerp(al, float3(0.05, 0.07, 0.09), m * 0.75); float on = step(frac(i.uv.z * 7.31 + 0.13) * 0.92 + 0.03, L); hi = lerp(float3(1.0, 0.44, 0.13), float3(1.0, 0.66, 0.34), r) * m * on * (r < 0.72 ? 1.0 : 0.15) * (0.45 + 0.95 * _AmU.w); al *= 1.0; }
-                else if (a > 0.15 && a < 0.35) { float3 NG = normalize(N + (frac(floor(i.p.xyz * 0.45).yzx * float3(0.37, 0.71, 0.53)) - 0.5) * 0.02), R = reflect(-V, NG); float F = 0.06 + 0.94 * pow(1.0 - saturate(dot(NG, V)), 5.0); hi = al * (0.10 + 1.5 * _AmU.w) * L; utsuri = SkyBase(normalize(float3(R.x, abs(R.y) + 0.02, R.z))) * F * 1.2 + _HiC.rgb * i.k.x * i.k.w * smoothstep(0.9990, 0.9999, dot(R, _Hi.xyz)) * 30.0 * F; al = al * 0.05 + 0.010; }
+                else if (a > 0.15 && a < 0.35) { float3 NG = normalize(N + (frac(floor(i.p.xyz * 0.45).yzx * float3(0.37, 0.71, 0.53)) - 0.5) * 0.02), R = reflect(-V, NG); float F = 0.06 + 0.94 * pow(1.0 - saturate(dot(NG, V)), 5.0); hi = (eki ? (abs(N.y) < 0.6 ? Heya(i.uv.xyz, no, mul(-V, (float3x3)unity_ObjectToWorld), ef) * lerp(0.35, 1.0, smoothstep(0.1, 0.5, al.r)) * 1.25 : al * 0.16) : al) * (0.10 + 1.5 * _AmU.w) * L; utsuri = SkyBase(normalize(float3(R.x, abs(R.y) + 0.02, R.z))) * F * 1.2 + _HiC.rgb * i.k.x * i.k.w * smoothstep(0.9990, 0.9999, dot(R, _Hi.xyz)) * 30.0 * F; al = al * 0.05 + 0.010; }
                 else if (a > 0.42 && a < 0.47) { float y = i.uv.y, t = y - 0.42; hi = al * (0.35 + 1.25 * exp(-t * t * 9.0)) * (0.80 + 0.20 * smoothstep(0.10, 0.35, abs(frac(y * 11.0) - 0.5))) * (0.55 + 0.45 * saturate(dot(N, V))) * 1.5; al *= 0.25; }      // 提灯の紙：中の火が透け、ひごの段が見える
                 else if (a > 0.47 && a < 0.60) { hi = al * (0.9 + 2.4 * _AmU.w) * (_Hitori > 0.5 ? L : max(L, 0.15)); }
-                float su = saturate(dot(N, _Hi.xyz)) * i.k.x * i.k.w * kumi; if (ki) { float3 M = normalize(V + _Hi.xyz); float nv = saturate(dot(N, V)); utsuri = _HiC.rgb * i.k.x * kumi * tsuya * 0.16 * pow(saturate(dot(N, M)), 24.0) + (_AmU.rgb + _AmS.rgb) * tsuya * 0.10 * pow(1.0 - nv, 4.0); if (a < 0.39) hi += al * _HiC.rgb * i.k.x * 0.16 * smoothstep(-0.5, 0.3, dot(N, _Hi.xyz)) * (1.0 - saturate(dot(N, _Hi.xyz))); else if (_Ashi[0].w > 0.0 && N.y > 0.7) al *= Ashi(i.p.xz + _Org.xz); } if (_Hitori < 0.5 && su > 0.0) su *= KzS(i.p + _Org.xyz + N * 0.35); float3 c = al * (_HiC.rgb * su * 1.15 + (_AmU.rgb * (0.55 + 0.45 * N.y) + _AmS.rgb * (0.5 - 0.5 * N.y)) * (0.35 + 0.65 * i.k.y)) + hi + utsuri; if (_Hitori < 0.5) c += al * Chochin(i.p + _Org.xyz, N); if (_Hitori < 0.5) c += (al + 0.02) * float3(1.0, 0.58, 0.26) * L * _AmU.w * (_Michi > 0.5 ? 0.42 : 0.035 + 0.13 * saturate(1.0 - N.y)); if (_Michi > 0.5) c += lerp(SkyBase(normalize(reflect(-V, N) + float3(0.0, 0.25, 0.0))) * 0.10, _HiC.rgb * su * 1.6, 0.25) * pow(1.0 - saturate(dot(N, V)), 5.0) * 0.5; else c += al * _HiC.rgb * pow(1.0 - saturate(dot(N, V)), 4.0) * saturate(dot(-V, _Hi.xyz)) * i.k.x * 0.25;
+                float su = saturate(dot(N, _Hi.xyz)) * i.k.x * i.k.w * kumi; if (ki) { float3 M = normalize(V + _Hi.xyz); float nv = saturate(dot(N, V)); utsuri = _HiC.rgb * i.k.x * kumi * tsuya * 0.16 * pow(saturate(dot(N, M)), 24.0) + (_AmU.rgb + _AmS.rgb) * tsuya * 0.10 * pow(1.0 - nv, 4.0); if (a < 0.39) hi += al * _HiC.rgb * i.k.x * 0.16 * smoothstep(-0.5, 0.3, dot(N, _Hi.xyz)) * (1.0 - saturate(dot(N, _Hi.xyz))); else if (_Ashi[0].w > 0.0 && N.y > 0.7) al *= Ashi(i.p.xz + _Org.xz); } if (_Hitori < 0.5 && su > 0.0) su *= KzS(i.p + _Org.xyz + N * 0.35); float3 yo = 1.0; if (_Hitori < 0.5) { float yk = dot(N.xz, _Hi.xz) / max(length(_Hi.xz), 0.01); yo = lerp(_SkA.rgb, _SkH.rgb, 0.5 + 0.5 * yk) / max((_SkA.rgb + _SkH.rgb) * 0.5, 0.001); yo = lerp(1.0, clamp(yo, 0.30, 1.6), 0.75); }      // 横の光：残照の側の壁は明るく、反対の側は、青く暗い
+                float3 c = al * (_HiC.rgb * su * 1.15 + (_AmU.rgb * (0.55 + 0.45 * N.y) + _AmS.rgb * yo * (0.5 - 0.5 * N.y)) * (0.35 + 0.65 * i.k.y)) + hi + utsuri; if (_Hitori < 0.5) c += al * Chochin(i.p + _Org.xyz, N); if (_Hitori < 0.5) c += (al + 0.02) * float3(1.0, 0.58, 0.26) * L * _AmU.w * (_Michi > 0.5 ? 0.42 : 0.035 + 0.13 * saturate(1.0 - N.y)); if (_Michi > 0.5) c += lerp(SkyBase(normalize(reflect(-V, N) + float3(0.0, 0.25, 0.0))) * 0.10, _HiC.rgb * su * 1.6, 0.25) * pow(1.0 - saturate(dot(N, V)), 5.0) * 0.5; else c += al * _HiC.rgb * pow(1.0 - saturate(dot(N, V)), 4.0) * saturate(dot(-V, _Hi.xyz)) * i.k.x * 0.25;
                 return float4(Dashi(_Hitori > 0.5 ? c : Moya(c, i.p)), 1.0);
             }
             ENDHLSL }

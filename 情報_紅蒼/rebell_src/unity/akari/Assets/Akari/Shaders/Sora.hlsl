@@ -44,7 +44,11 @@ float KzS(float3 w) { if (_KzX.w < 0.5) return 1.0; float3 u = Kz(w); float2 e =
 #endif
 // 着く所の提灯の輪（24 個、半径 14 m）が、まわりの地面や人を照らす。いちばん近い 3 つと、輪ぜんたいの明るさ
 float4 _Cho;      // 輪のまん中（世界の場所）、w = 強さ
-float3 Chochin(float3 w, float3 N) { if (_Cho.w <= 0.001) return 0.0; float3 q = w - _Cho.xyz; float r = length(q.xz); if (r > 80.0) return 0.0; float b = floor(atan2(q.z, q.x) / 0.2617994 + 0.5), s = 0.0; [unroll] for (int i = -1; i <= 1; i++) { float t = (b + i) * 0.2617994; float3 l = float3(cos(t) * 14.0, 0.86, sin(t) * 14.0) - q; float d = dot(l, l) + 0.06; s += saturate(dot(N, l) / sqrt(d) * 0.85 + 0.15) / d; } s += 0.030 * exp(-max(abs(r - 14.0) - 2.0, 0.0) * 0.10); return float3(1.0, 0.52, 0.18) * s * _Cho.w; }
+// 駐機場の照明塔。塔の足もとから、建物と反対の側（駐機場）へ、光だまりを落とす
+float4 _TouK, _TouM, _Tou[3];      // _TouK：まん中（x, z）、届く広さ、強さ。_TouM：灯りの向き（x, z）。_Tou：塔の先の場所
+float3 Toukou(float3 w, float3 N) { if (_TouK.w <= 0.001) return 0.0; float2 q = w.xz - _TouK.xy; if (dot(q, q) > _TouK.z * _TouK.z) return 0.0; float s = 0.0; [unroll] for (int i = 0; i < 3; i++) { float3 l = _Tou[i].xyz - w; float d = dot(l, l), r = length(l.xz); s += saturate(dot(N, l) / sqrt(d + 0.5) * 0.94 + 0.06) * smoothstep(-0.55, 0.75, (dot(-l.xz, _TouM.xy) + 5.0) / (r + 7.0)) / (d + 1500.0); } return float3(1.0, 0.88, 0.68) * s * _TouK.w; }
+float3 Tourou(float3 w, float3 N) { if (_Cho.w <= 0.001) return 0.0; float3 q = w - _Cho.xyz; float r = length(q.xz); if (r > 80.0) return 0.0; float b = floor(atan2(q.z, q.x) / 0.2617994 + 0.5), s = 0.0; [unroll] for (int i = -1; i <= 1; i++) { float t = (b + i) * 0.2617994; float3 l = float3(cos(t) * 14.0, 0.86, sin(t) * 14.0) - q; float d = dot(l, l) + 0.06; s += saturate(dot(N, l) / sqrt(d) * 0.85 + 0.15) / d; } s += 0.030 * exp(-max(abs(r - 14.0) - 2.0, 0.0) * 0.10); return float3(1.0, 0.52, 0.18) * s * _Cho.w; }
+float3 Chochin(float3 w, float3 N) { return Tourou(w, N) + Toukou(w, N); }
 // 二人の足もとの、やわらかいかげ
 float4 _Ashi[2];      // 場所（世界の x, z）、広さ（m）、濃さ
 float Ashi(float2 w) { float s = 1.0; [unroll] for (int i = 0; i < 2; i++) { float2 q = w - _Ashi[i].xy; s *= 1.0 - _Ashi[i].w * exp(-dot(q, q) / max(_Ashi[i].z * _Ashi[i].z, 0.01)); } return s; }

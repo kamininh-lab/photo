@@ -32,8 +32,20 @@ def sky(alt,D,h0=600.,N=72):
     a=np.radians(alt); S=np.array([0,np.sin(a),np.cos(a)]); r=RG+h0; mu=D[...,1]; L=np.minimum(top(r,mu),gnd(r,mu)); c=D@S; pr=3/(16*np.pi)*(1+c*c); g=G; pm=3/(8*np.pi)*(1-g*g)*(1+c*c)/((2+g*g)*(1+g*g-2*g*c)**1.5); O=0; Th=1
     for i in range(N):
         x,y=(i/N)**2.2,((i+1)/N)**2.2; d=L*(x+y)/2; ds=(L*(y-x))[...,None]; P=D*d[...,None]; P[...,1]+=r; rr=np.sqrt((P**2).sum(-1)); h=rr-RG; mus=(P@S)/rr; e=ext(h); q=np.exp(-e*ds); sr,sm=sca(h); J=(sr*pr[...,None]+sm*pm[...,None])*T(h,mus)+(sr+sm)*M(h,mus); O=O+Th*J*(1-q)/np.maximum(e,1e-12); Th=Th*q
-    # 写真の仕上げ：低い日の空は、赤が青と緑へ少しまわりこむ（橙一色にならず、桃色と灰青がのこる）。濃さは、明るさを変えずに少しだけ上げる
-    k=np.interp(alt,[-12,-5,0,5,12,20],[.5,.8,1,.85,.35,0]); R=O[...,0:1]; O=O+np.concatenate([R*0,R*.11*k,R*.19*k],-1); az=D[...,2:3]/np.maximum(np.sqrt(1-D[...,1:2]**2),1e-3); w=np.exp(-(D[...,1:2]/.34)**2)*np.interp(alt,[-9,-4,0,4,9,15],[0,.7,1,1,.45,0]); g=w*(.10-.055*az); O=O*np.concatenate([1+g*.35,1-g*.95,1+g*1.5],-1); s=np.interp(alt,[-12,-6,2,6,14],[1.25,1.30,1.20,1.12,1.06]); Y=(O@[.2126,.7152,.0722])[...,None]; return Y*(np.maximum(O,1e-9)/np.maximum(Y,1e-9))**s
+    return shiage(O,alt,D)
+MAE=False
+def shiage(O,alt,D):
+    # 写真の仕上げ。低い日の空は、赤が青と緑へ少しまわりこむ（橙一色にならず、桃色と灰青がのこる）
+    Yof=lambda o:(o@[.2126,.7152,.0722])[...,None]
+    if MAE: k=np.interp(alt,[-12,-5,0,5,12,20],[.5,.8,1,.85,.35,0]); R=O[...,0:1]; O=O+np.concatenate([R*0,R*.11*k,R*.19*k],-1); az=D[...,2:3]/np.maximum(np.sqrt(1-D[...,1:2]**2),1e-3); w=np.exp(-(D[...,1:2]/.34)**2)*np.interp(alt,[-9,-4,0,4,9,15],[0,.7,1,1,.45,0]); g=w*(.10-.055*az); O=O*np.concatenate([1+g*.35,1-g*.95,1+g*1.5],-1); s=np.interp(alt,[-12,-6,2,6,14],[1.25,1.30,1.20,1.12,1.06]); Y=Yof(O); return Y*(np.maximum(O,1e-9)/np.maximum(Y,1e-9))**s
+    k=np.interp(alt,[-12,-5,0,5,12,20],[.5,.8,1,.85,.35,0]); R=O[...,0:1]; O=O+np.concatenate([R*0,R*.11*k,R*.19*k],-1); y=D[...,1:2]; az=D[...,2:3]/np.maximum(np.sqrt(1-y**2),1e-3); ura=.5-.5*az; st=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))      # ura：日の反対の側（0〜1）
+    g=np.exp(-(y/.34)**2)*np.interp(alt,[-2,1,4,9,15],[0,.5,1,.45,0])*(.06-.03*az); O=O*np.concatenate([1+g*.35,1-g*.95,1+g*1.5],-1)
+    # 日の入りのあと。赤・緑・青の 3 色だけで解くと、オゾンの吸う黄〜橙が合わず、空が赤むらさきになる。日の側の残照は計算のまま、ほかは測った薄明の色へ寄せる：
+    # 上の空は青、日の反対の地平に地球のかげの灰青の帯、その上にあわい桃色の帯（ビーナスの帯）。日が沈むほど、かげの帯は高くなり、桃色は消えていく
+    sg=np.interp(alt,[-12,-9,-.5,2,5],[.55,.9,1,.5,0]); yake=(1-st(.10,.84,ura))*np.exp(-(y/.50)**2); kg=np.interp(alt,[-6,-4,-2,0,2],[.34,.20,.10,.035,0]); kage=1/(1+np.exp((y-kg)/np.maximum(kg*.25,.008)))*np.interp(alt,[-8,-5,-1,1],[.6,1,1,0]); momo=(1-kage)*np.exp(-np.maximum(y-kg-.03,0)/.17)*st(.16,1.02,ura)*np.interp(alt,[-6.5,-4.5,-2,1,4],[0,.45,1,1,.3])
+    ao,ka,mo=np.array([.66,1.0,1.93]),np.array([.74,1.0,1.70]),np.array([1.46,.85,1.12]); iro=ao*(1-kage-momo)+ka*kage+mo*momo; Y=Yof(O); O=O+(Y*iro/Yof(iro)-O)*(sg*(1-yake)*.86)
+    s=np.interp(alt,[-12,-6,2,6,14],[1.10,1.12,1.14,1.12,1.06]); Y=Yof(O); O=Y*(np.maximum(O,1e-9)/np.maximum(Y,1e-9))**s
+    return O
 W,H=48,40; u=np.arange(W)/(W-1); v=np.arange(H)/(H-1); sy=v**2; cphi=1-2*u*u; sphi=np.sqrt(np.maximum(1-cphi**2,0)); Y=sy[:,None]*np.ones(W); cy=np.sqrt(1-Y*Y); D=np.stack([cy*sphi,Y,cy*cphi],-1)
 # 半球の平均（影の中の光）
 n=400; k=np.arange(n)+.5; yy=k/n; th=np.pi*(1+5**.5)*k; cc=np.sqrt(1-yy**2); HD=np.stack([cc*np.cos(th),yy,cc*np.sin(th)],1)

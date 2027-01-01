@@ -5,6 +5,7 @@ from PIL import Image
 from scipy import ndimage as nd
 from concurrent.futures import ProcessPoolExecutor as PP
 Image.MAX_IMAGE_PIXELS=None
+import kumi as KU
 if not os.path.exists('geo/photo15.npy'): q=np.load('geo/photo15.npz'); np.save('geo/photo15.npy',q['M']); open('geo/photo15.txt','w').write('%d %d'%(q['x0'],q['y0']))
 P=np.load('geo/photo15.npy',mmap_mode='r'); PX,PY=map(int,open('geo/photo15.txt').read().split()); tr=pyproj.Transformer.from_crs(32652,4326,always_xy=True)
 a=np.load('maps/a.npz'); SD=a['sdf'].astype(np.float32); C=np.load('maps/col.npz'); FO=C['fo'].astype(np.float32)/255; RI=np.array(Image.open('pack/riku.jpg')).astype(np.float32); SO=np.array(Image.open('pack/soko.jpg').resize((4096,4096),Image.BICUBIC)).astype(np.float32); AS=np.array(Image.open('maps/asa0.png').resize((4096,4096),Image.BILINEAR)).astype(np.float32)/255
@@ -16,7 +17,7 @@ def photo(x0,y0,n):
     k=17; g=np.linspace(0,n,k); X,Y=np.meshgrid(x0+g*S,y0+(n-g)*S); lo,la=tr.transform(X+509500,Y+3160036-65536); z=2**15*256; u=(lo+180)/360*z-PX*256-.5; v=(1-np.arcsinh(np.tan(np.radians(la)))/math.pi)/2*z-PY*256-.5
     t=(np.arange(n)+.5)/n*(k-1); G=np.meshgrid(t,t,indexing='ij'); U=nd.map_coordinates(u,G,order=1); V=nd.map_coordinates(v,G,order=1); i0,i1,j0,j1=int(V.min())-2,int(V.max())+3,int(U.min())-2,int(U.max())+3
     if i1<0 or j1<0 or i0>=P.shape[0] or j0>=P.shape[1]: return None
-    i0,j0=max(i0,0),max(j0,0); A=np.asarray(P[i0:i1,j0:j1]).astype(np.float32); return np.stack([nd.map_coordinates(A[...,c],(V-i0,U-j0),order=1,mode='nearest') for c in range(3)],-1)
+    i0,j0=max(i0,0),max(j0,0); A=np.asarray(P[i0:i1,j0:j1]).astype(np.float32); return KU.naosu(np.stack([nd.map_coordinates(A[...,c],(V-i0,U-j0),order=1,mode='nearest') for c in range(3)],-1),U,V,up(SD,x0,y0,n))
 W3=np.array([.3,.6,.1],np.float32)
 def detail(f,m,sg=13):          # まわりとの差（明るさは比、色は差）。m = 使ってよい所
     w=nd.gaussian_filter(m.astype(np.float32),sg)+1e-3; B=np.stack([nd.gaussian_filter(f[...,c]*m,sg)/w for c in range(3)],-1); l=f@W3; lb=B@W3; r=l/np.maximum(lb,8)-1; c=(f-B)-(l-lb)[...,None]; s=np.sqrt(nd.gaussian_filter(r*r*m,sg*1.6)/(nd.gaussian_filter(m.astype(np.float32),sg*1.6)+1e-3)); return r,c,s,lb

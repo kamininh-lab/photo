@@ -13,7 +13,7 @@ def shashin(x0,y0,n,s=1.):      # 世界の (x0,y0) を南西の角とする n �
         for j in range(c,d+1):
             p=f'geo/p17/{i}_{j}.jpg'
             if os.path.exists(p) and os.path.getsize(p): B[(j-c)*256:(j-c+1)*256,(i-a)*256:(i-a+1)*256]=np.array(Image.open(p).convert('RGB'))
-    return np.stack([nd.map_coordinates(B[...,q].astype(np.float32),(V-c*256,U-a*256),order=1,mode='nearest') for q in range(3)],-1)
+    return J.KU.naosu(np.stack([nd.map_coordinates(B[...,q].astype(np.float32),(V-c*256,U-a*256),order=1,mode='nearest') for q in range(3)],-1),(U+.5)/4-J.PX*256,(V+.5)/4-J.PY*256,U4(J.SD,x0,y0,n,s))
 def U4(a,x0,y0,n,s=1.):      # 16 m の絵から
     k=int(math.ceil(n*s/J.S)); b=J.up(a,x0,y0+n*s-k*J.S,k); g=(np.arange(n)+.5)*s/J.S-.5; G=np.meshgrid(g,g,indexing='ij'); return nd.map_coordinates(b,G,order=1,mode='nearest') if b.ndim==2 else np.stack([nd.map_coordinates(b[...,c],G,order=1,mode='nearest') for c in range(3)],-1)
 def gb(x,s):      # 大きなぼかしは、8 分の 1 の絵で
@@ -59,7 +59,7 @@ def fuda(t):      # 色と、水ぎわからの遠さ（a：176 が水ぎわ、1
     # 陸：広い所のならしの色は衛星、その中のちがい（砂・屋根・道・畑・木）は写真のまま。森は、しわの強さをそろえる
     q0=np.maximum((f-np.array([14.,25,30]))*np.array([1,1.062,1.103]),2); l0=q0@J.W3; rl_=ri@J.W3; LL=(gb(rl_*ml,sg)+.01*90)/(w3+.01); l_=(gb(l0*ok,sg)+.01*76)/(w+.01); mi=np.clip((f[...,1]-f[...,0])/np.maximum(f[...,1],20)/.15,0,1); mi=(mi*mi*(3-2*mi))[...,None]
     o1=(LL*np.clip(l0/l_,.05,6)**.94)[...,None]*(q0/l0[...,None])*(np.array([1.03,1.0,.92])*(1-mi)+np.array([.99,1.05,.66])*mi)
-    r,c,S,lb=detail(f,ok.astype(np.float32),52); kk=np.clip((fo-.25)/.4,0,1)*np.clip((f[...,1]-f[...,0]-4)/10,0,1)*np.clip((150-f[...,1])/30,0,1); fr=np.clip(r/np.maximum(S,.03),-3.2,3.2)*.17; rl=np.stack([gb(ri[...,c]*ml,28)+.004*(118,108,84)[c] for c in range(3)],-1)/(gb(ml,28)+1e-3+.004)[...,None]; o2=rl*(1+fr[...,None])+c*.5
+    r,c,S,lb=detail(f,ok.astype(np.float32),52); kk=np.clip((fo-.25)/.4,0,1)*np.maximum(np.clip((f[...,1]-f[...,0]-4)/10,0,1)*np.clip((150-f[...,1])/30,0,1),J.KU.K*.85*np.clip((170-f[...,1])/30,0,1)); fr=np.clip(r/np.maximum(S,.03),-3.2,3.2)*.17; rl=np.stack([gb(ri[...,c]*ml,28)+.004*(118,108,84)[c] for c in range(3)],-1)/(gb(ml,28)+1e-3+.004)[...,None]; o2=rl*(1+fr[...,None])+c*.5
     kk=nd.gaussian_filter(kk,1.5)[...,None]; o=np.where(nai[...,None],rl,o1*(1-kk)+o2*kk); na=np.clip(nd.distance_transform_edt(~nai)/80,0,1)[...,None] if nai.any() else 1.
     if SOUJI: f=souji_umi(f,sd1)
     d=LN((f-np.array([48,64,82]))*1.25); kw=np.clip((f[...,0]-120)/70,0,1)[...,None]; u=np.clip(d*(np.array([1.4,3.,5.5])*(1-kw)+1.3*kw),np.array([.0026,.0132,.030]),np.array([.55,.72,.66]))**(1/2.2)*255; kd=np.maximum(np.clip((ash-.05)/.2,0,1),np.clip(1-(dw-40)/80,0,1))[...,None]*(na if nai.any() else 1.); u=u*kd+np.array([17.,35,52])*(1-kd)
