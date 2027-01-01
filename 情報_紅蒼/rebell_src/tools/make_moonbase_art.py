@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""第5章の外伝「月の裏側」（moon_base.html）の絵を作る（2026-12-24）。rebell_src/moonbase/mb_sprites.js と mb_art_*.js を書き出す。
+"""第5章の外伝「月の裏側」（moon_base.html）の絵を作る（2026-12-24）。rebell_src/stages/moonbase/mb_sprites.js と mb_art_*.js を書き出す。
 
 使い方:  python rebell_src/tools/make_moonbase_art.py [heroes] [land] [backs] [props] [men] [shikaku] [faces] …    何も付けないと、ぜんぶ
   絵の細かさ: 1 px（遊びの計算の単位）= 2.5 ドット。画面は 960 x 540 ドットを 2 倍にして見せる
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import art_find
 import make_sprites as MS
 Image.MAX_IMAGE_PIXELS = None
-OUT = os.path.normpath(os.path.join(HERE, '..', 'moonbase'))
+OUT = os.path.normpath(os.path.join(HERE, '..', 'stages', 'moonbase'))
 CW, CH, FOOT = 160, 120, 109          # 1 マスの大きさ（ドット）と、足もとの高さ。もとのマスは 512 x 384、足もと 348
 
 
@@ -348,7 +348,7 @@ def scenes():      # 場面の背景（計算の絵）と、時の道に浮か�
 
 # ---- 会話の顔・カットイン・本編の部品が使う顔 ----
 #   紅・蒼・咲・ひなた・三ノ宮先生・たまりん = 本体に入っている、公開ずみの顔。四角 = 帝国騎士のカットイン 4 枚
-#   要る顔は moonbase/mb_text.js の会話と無線から数える（使わない顔は入れない）
+#   要る顔は stages/moonbase/mb_text.js の会話と無線から数える（使わない顔は入れない）
 FACE = (264, 220)
 FROM = {'K': ('05_assets.js', None, 'face_k_'), 'A': ('05_assets.js', None, 'face_a_'), 'S': ('09_saki_art.js', 'REBELL_SAKI', ''), 'H': ('09_hibi_art.js', 'REBELL_HIBI', ''),
         'T': ('09_sannomiya_art.js', 'REBELL_SANNOMIYA', ''), 'B': ('09_tamarin_art.js', 'REBELL_TAMARIN', '')}

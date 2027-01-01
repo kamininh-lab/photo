@@ -2,7 +2,7 @@
 //   R.Akari（50_game.js の R.shooterOf が S.shooter === 'akari' で選ぶ）。
 //   2027-01-01 の要望:「第三章の奄美ステージの寄り道として、笠利空港にパラシュートやグライダーで奄美大島を一望できるステージを用意して欲しい。地形はblenderで作成して、ゲームはUnityで作成せよ。景観を重視したい」
 //     ユーザーが決めたこと: 「島に灯りを返す夕空（紅と蒼）」。題・仕掛け・台詞は作り手の案。
-//   地形は本物の標高・航空写真・建物・道の資料を Blender で組んだ物（出どころはページの題の画面に書いてある）。Unity で作り、画面の字・操作・曲といっしょに、1 つの HTML（island_lights.html）に組んである（rebell_src/akari・unity_akari・tools/make_akari.py）。
+//   地形は本物の標高・航空写真・建物・道の資料を Blender で組んだ物（出どころはページの題の画面に書いてある）。Unity で作り、画面の字・操作・曲といっしょに、1 つの HTML（island_lights.html）に組んである（rebell_src/stages/akari・unity/akari・tools/make_akari.py）。
 //   ここは入口だけ（90_m_zf_kaeri.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第3章のマップの枝道のマスへ。
 //   いちばん明るかった夜・見おろした景色・好みは、ページがこの端末に覚える（localStorage の rebell_akari1・akari_konomi。つづきコードには入らない）。評価は本体のセーブ（r44。枠は 64_save.js に用意ずみ）に入る。
 //   番号の決まり: STAGES[44] で固定（62_map.js の CH[2].SIDES・セーブの r44）。ファイルの名前は 90_m_zh_kawa.js（43）と 90_main.js のあいだ。

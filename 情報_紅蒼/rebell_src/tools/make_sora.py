@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第6章 第2話「つながれた風」の sky_wind.html を作る（index.html のとなり）。
 
-  rebell_src/sora/ の page.html に、JS と、詰めた 3D モデル 2 つ（紅と蒼。`sora/data/`。2026-12-29 に広場のモデルが 111 の動きの新しい形になったので、それまで一緒に使っていた 24 の動きの物を、ここに分けた）、第1話と同じ兵士（school/src/m_bone.js・m_data.js）を入れて、1 つの HTML にする。街の建物・道・木の場所と、桜島の形は、公開の地図の資料（so_chizu.js・so_toku.js）から。壁や看板の絵、凧、曲、効果音は、ページの中で計算して作る。
+  rebell_src/stages/sora/ の page.html に、JS と、詰めた 3D モデル 2 つ（紅と蒼。`stages/sora/data/`。2026-12-29 に広場のモデルが 111 の動きの新しい形になったので、それまで一緒に使っていた 24 の動きの物を、ここに分けた）、第1話と同じ兵士（stages/school/src/m_bone.js・m_data.js）を入れて、1 つの HTML にする。街の建物・道・木の場所と、桜島の形は、公開の地図の資料（so_chizu.js・so_toku.js）から。壁や看板の絵、凧、曲、効果音は、ページの中で計算して作る。
   会話の顔（so_face.js）は make_sora_faces.py が作る。会話の文（so_talk.js）で新しい顔を使ったら、先にそちらを走らせる。
 
 使い方:  python rebell_src/tools/make_sora.py [書き出し先]
@@ -9,7 +9,7 @@
 import base64, gzip, io, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, '..', 'sora'))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'sora'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 LIMIT = 16 * 1024 * 1024
 # so_chizu.js（街の地図）と so_toku.js（遠い陸・桜島の絵）は、公開の地図の資料から、make_sora_map.py・make_sora_far.py が作る
@@ -32,7 +32,7 @@ def used(src):
 
 
 def model(name):
-    """紅と蒼の 3D モデル（24 の動きの物）。手元の sora/data/ か、組み上がった sky_wind.html から。広場のモデルは動きが多くて重いので、ここには使わない（2026-12-31 から、ここの kv.js も、広場と同じ新しい詰め方を読める。前の詰め方も読める）"""
+    """紅と蒼の 3D モデル（24 の動きの物）。手元の stages/sora/data/ か、組み上がった sky_wind.html から。広場のモデルは動きが多くて重いので、ここには使わない（2026-12-31 から、ここの kv.js も、広場と同じ新しい詰め方を読める。前の詰め方も読める）"""
     p = os.path.join(SRC, 'data', name + '.kvz')
     if os.path.exists(p):
         with open(p, 'rb') as f: b = f.read()
@@ -44,7 +44,7 @@ def model(name):
 
 
 def heishi():
-    """第1話と同じ、帝国の兵士の形と動き（school/src）。名前がぶつからないように、1 つの入れもの HS に包む"""
+    """第1話と同じ、帝国の兵士の形と動き（stages/school/src）。名前がぶつからないように、1 つの入れもの HS に包む"""
     s = []
     for n in ('m_bone.js', 'm_data.js'):
         with io.open(os.path.join(SRC, '..', 'school', 'src', n), 'r', encoding='utf-8', newline='') as f: s.append(f.read().replace('\r\n', '\n').replace("'use strict';\n", '', 1))
@@ -72,7 +72,7 @@ def build(edit=None):
 
 def main():
     dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'sky_wind.html')
-    out = build().encode('utf-8')
+    import page_data; out = page_data.slim_page(build()).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(out) > LIMIT: sys.exit('sky_wind.html が %d MB をこえました' % (LIMIT >> 20))
     if len(out) < 8 << 20: sys.exit('sky_wind.html が小さすぎます（モデルが入っていない）')
     if b'\r' in out: sys.exit('CR が入っています')

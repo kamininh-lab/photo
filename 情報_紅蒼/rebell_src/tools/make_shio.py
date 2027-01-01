@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """第3章 古仁屋の寄り道「引き潮の宮」（月詠ルイ、海から立つ月の塔）のページを、1 つの HTML にまとめる。
 
-  rebell_src/shio の画面・操作・曲と音・顔の描き方に、Unity が書き出した 4 つと、ルイの形・骨・動き・光の絵の箱（packs）を合わせて、ebb_shrine.html を作る。
+  rebell_src/stages/shio の画面・操作・曲と音・顔の描き方に、Unity が書き出した 4 つと、ルイの形・骨・動き・光の絵の箱（packs）を合わせて、ebb_shrine.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_shio.py [--web Unity の書き出し] [--packs 箱のフォルダー] [--kao 顔の描き方 kao_e.js] [--src 画面のフォルダー] [--page 組み上がったページ] [--out 出す所] [--fast]
     書き出し・箱・kao_e.js は GitHub に載せていない。手元に無い物は、組み上がった ebb_shrine.html から、そのまま取り出して使う。
-    だから、画面・言葉・操作・曲と音だけなら、Unity の無い所でも、引数なしで直せる（登り道・敵・しかけ・動き・塗りは Unity の側。unity_shio/README.md）
+    だから、画面・言葉・操作・曲と音だけなら、Unity の無い所でも、引数なしで直せる（登り道・敵・しかけ・動き・塗りは Unity の側。unity/shio/README.md）
 """
 import argparse, base64, gzip, io, os, re
 from concurrent.futures import ThreadPoolExecutor
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'shio')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'ebb_shrine.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'shio')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'ebb_shrine.html'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'hikishio', 'Builds', 'web', 'Build'); DATA = os.path.join(SRC, 'data')
 JS = ['kao', 'boot', 'input', 'song', 'snd', 'main']      # この前に、顔の描き方 kao_e.js が入る
 WEB = ['web.data', 'web.wasm', 'web.framework.js']
@@ -72,6 +72,7 @@ def main():
     for m in ('<!--PACKS-->', '<!--SCRIPTS-->'):
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
     page = page.replace('<!--PACKS-->', top).replace('<!--SCRIPTS-->', js)
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with io.open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB（前のページから取り出した物 %d）' % (o.out, os.path.getsize(o.out) / 1e6, len(used)))
 

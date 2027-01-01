@@ -2,7 +2,7 @@
 """第2章の寄り道「谷山の空」（sky_climb.html）の会話に出す顔を作る。
 
   もとの絵は、本体に入っている公開ずみの顔グラフィックだけ（js/05_assets.js の face_k_○○・face_a_○○）。新しい素材は使わない。
-  要る顔は climb/up_talk.js の k('名前', …)・a('名前', …) から数える（使わない顔は入れない）。書き出し先: rebell_src/climb/up_face.js
+  要る顔は stages/climb/up_talk.js の k('名前', …)・a('名前', …) から数える（使わない顔は入れない）。書き出し先: rebell_src/stages/climb/up_face.js
 
 使い方:  python rebell_src/tools/make_climb_faces.py
 """
@@ -10,11 +10,11 @@ import base64, io, os, re, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..'))
-OUT = os.path.join(SRC, 'climb', 'up_face.js'); W, H = 300, 250
+OUT = os.path.join(SRC, 'stages', 'climb', 'up_face.js'); W, H = 300, 250
 
 
 def main():
-    talk = open(os.path.join(SRC, 'climb', 'up_talk.js'), encoding='utf-8').read()
+    talk = open(os.path.join(SRC, 'stages', 'climb', 'up_talk.js'), encoding='utf-8').read()
     need = sorted(set(re.findall(r"(?<![\w.])([ka])\('(\w+)'", talk)))
     art = open(os.path.join(SRC, 'js', '05_assets.js'), encoding='utf-8').read(); out = {}
     for w, f in need:

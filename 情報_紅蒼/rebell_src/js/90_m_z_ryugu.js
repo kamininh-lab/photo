@@ -3,7 +3,7 @@
 //   2026-12-29 の要望:「第2章の4ステージの寄り道コースをUNITY経由で作成したい。題材等を質問し、ステージに適したゲームステージを作成せよ」→「指宿で。作業は一任する」
 //     ユーザーが選んだこと: 指宿であること。題材（岬の竜宮の言い伝え・ウミガメ）・息と交代の遊び・六つの場面・大潮の輪と曲・箱をあけるか おいていくか・台詞は、一任されて私が決めた。
 //     岬の竜宮の言い伝えと、貝がらに願いを書く習わし・ウミガメが来る浜は、調べて確かめたこと（出典は art/ゲーム設計/寄り道_竜宮の海_設計_2026-12-29.md）。竜宮をだれが作ったか・箱の中身は、言わない。
-//   3D は Unity で作ってある（rebell_src/unity/ = プロジェクトの写し）。それを Web へ書き出し、会話・画面の字・曲（rebell_src/ryugu/）といっしょに、tools/make_ryugu.py が ryugu_sea.html の 1 つに組む。
+//   3D は Unity で作ってある（rebell_src/unity/ryugu/ = プロジェクトの写し）。それを Web へ書き出し、会話・画面の字・曲（rebell_src/stages/ryugu/）といっしょに、tools/make_ryugu.py が ryugu_sea.html の 1 つに組む。
 //   ここは入口だけ（90_m_ue.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第2章のマップの枝道のマスへ。
 //   続きの場所・ひろった願い・設定は、ryugu_sea.html がこの端末に覚える（localStorage の rebell_ryugu1 と rebell_ryugu_opt1。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r36）に入る。
 //     36 番からの評価があると、つづきコードは 32 文字の形（版 7）になる（64_save.js）。
@@ -15,7 +15,7 @@
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-ryugu', PAGE = 'ryugu_sea.html', KEY = 'rebell_ryugu1', NW = 24, NF = 8, NR = 46;      // NW 貝・NF 生き物・NR 大潮の輪の数
   var IDX = R.STAGES.length;      // このステージの番号（36）
   var Z = null, box = null, fr = null, btn = null, res = null, rec = null;
-  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（ryugu/page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（stages/ryugu/page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
@@ -132,7 +132,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行の名前は、ページの結果の窓（ryugu/hud.js の H.result）と同じ。評価（D〜S）は、ページ（Unity の Score.cs）が出したもの
+    // クリア画面の評価。行の名前は、ページの結果の窓（stages/ryugu/hud.js の H.result）と同じ。評価（D〜S）は、ページ（Unity の Score.cs）が出したもの
     grade: function () {
       var r = res || { rank: 'D', shells: 0, friends: 0, perfects: 0, chain: 0, time: 0 }, dot = function (v, a, b, c) { return v >= a ? 3 : v >= b ? 2 : v >= c ? 1 : 0; };
       var rows = [

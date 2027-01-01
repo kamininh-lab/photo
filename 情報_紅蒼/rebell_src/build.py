@@ -8,7 +8,7 @@
 確認用に、末尾へ追加のスクリプトを足した HTML も作れる（配布用には入らない）:
          python rebell_src/build.py --extra 追加.js 出力.html
 
-js/70_shooter.js（第2章 第3話のシューティング）は、rebell_src/stg/*.js の断片から tools/make_shooter.py が作る。
+js/70_shooter.js（第2章 第3話のシューティング）は、rebell_src/stages/stg/*.js の断片から tools/make_shooter.py が作る。
 どちらの使い方でも、最初にそれを作り直す。直すのは断片のほう。
 """
 import glob, os, shutil, sys
@@ -24,9 +24,11 @@ DEV_SKIP = ('10_codex_audio.js', '11_codex_sfx_slash.js', '09_bgm_stage1.js', '0
 
 
 def main():
-    # 第2章 第3話のシューティング: rebell_src/stg の断片から js/70_shooter.js を、いつも作り直す（make_shooter.py。検査でだめなら、ここで止まる）
+    # 第2章 第3話のシューティング: rebell_src/stages/stg の断片から js/70_shooter.js を、いつも作り直す（make_shooter.py。検査でだめなら、ここで止まる）
     sys.path.insert(0, os.path.join(HERE, 'tools'))      # 絵や断片から js を作るスクリプトは tools/ にある
     import make_shooter
+    global page_data
+    import page_data
     try:
         make_shooter.build()
     except make_shooter.ShooterError as e:
@@ -79,6 +81,8 @@ def build(out, dev, extra=None):
             src = f.read()
         if dev:      # 確認用は軽くする: 行頭の空白・コメントだけの行・行末のコメントを落とす（複数行の文字列は使っていない）
             src = '\n'.join(strip_tail_comment(ln.strip()) for ln in src.split('\n') if ln.strip() and not ln.strip().startswith('//'))
+        else:      # 配布用は、覚え書きと余白を落とす（tools/page_data.py の slim_js。動く中身は変えない。2027-01-01）
+            src = page_data.slim_js(src)
         # </script> が文字列中にあっても HTML を壊さないようにする
         src = src.replace('</script', '<\\/script')
         parts.append('<script>\n// ==== %s ====\n%s\n</script>' % (name, src))

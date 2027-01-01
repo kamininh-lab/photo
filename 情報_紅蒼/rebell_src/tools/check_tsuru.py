@@ -9,7 +9,7 @@
 """
 import base64, gzip, json, os, re, struct, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'tsuru')); RULES = os.path.normpath(os.path.join(HERE, '..', 'unity_tsuru', 'Assets', 'Tsuru', 'Rules')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'crane_castle.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'tsuru')); RULES = os.path.normpath(os.path.join(HERE, '..', 'unity', 'tsuru', 'Assets', 'Tsuru', 'Rules')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'crane_castle.html'))
 AREA = ['ote', 'niwa', 'roka', 'hiroma', 'yane', 'oku', 'hori']
 SEAT = re.compile(r'^(suwa|tsuku|zarei|nade)')      # すわった動き。終わると、決まりが「立って息をする」動きへもどすので、くり返すか、長く止まっていないといけない
 

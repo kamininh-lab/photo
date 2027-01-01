@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """第6章 第4話「甲突川」（むこう岸）の far_shore.html を作る（index.html のとなり）。
 
-  人物・空・音・絵の道具は、第2話（rebell_src/sora/）の部品をそのまま読む。この話のための部品は rebell_src/kawa/（ka_ で始まる名前）。
+  人物・空・音・絵の道具は、第2話（rebell_src/stages/sora/）の部品をそのまま読む。この話のための部品は rebell_src/stages/kawa/（ka_ で始まる名前）。
   第2話の部品のうち、夕やみの色などのために変える所は、下の EDITS で、決まった文を 1 か所ずつ置きかえる（第2話のファイルは変えない）。
-  紅と蒼の 3D モデル（sora/data。無ければ sky_wind.html から取り出す）は、第2・3話と同じ物。
+  紅と蒼の 3D モデル（stages/sora/data。無ければ sky_wind.html から取り出す）は、第2・3話と同じ物。
 
 使い方:  python rebell_src/tools/make_kawa.py [書き出し先]
 """
@@ -15,7 +15,7 @@ import make_sora as SO      # モデルの読みかた
 import make_shiro as SH     # 夕方の空にするための置きかえは、第3話と同じ物を使う
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-DIRS = {'ka': os.path.join(HERE, '..', 'kawa'), 'si': os.path.join(HERE, '..', 'shiro')}
+DIRS = {'ka': os.path.join(HERE, '..', 'stages', 'kawa'), 'si': os.path.join(HERE, '..', 'stages', 'shiro')}
 LIMIT = 16 * 1024 * 1024
 JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'ka_base', 'up_mesh', 'up_atlas', 'up_atlas2', 'ka_art', 'ka_sora', 'so_sora', 'up_depth', 'ka_town', 'ka_mono', 'ka_view',
       'ka_ishi', 'ka_input', 'up_sound', 'ka_sound', 'up_spark', 'ka_fx', 'ka_crew', 'ka_cam', 'so_face', 'si_face', 'ka_talk', 'ka_hud', 'ka_scene', 'ka_flow', 'ka_main']
@@ -72,7 +72,7 @@ def build(names=JS, page=None, more=None):
 
 def main():
     dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'far_shore.html')
-    out = build().encode('utf-8')
+    import page_data; out = page_data.slim_page(build()).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(out) > LIMIT: sys.exit('far_shore.html が %d MB をこえました' % (LIMIT >> 20))
     if len(out) < 6 << 20: sys.exit('far_shore.html が小さすぎます（モデルが入っていない）')
     if b'\r' in out: sys.exit('CR が入っています')

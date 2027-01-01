@@ -1,24 +1,24 @@
 # -*- coding: utf-8 -*-
 """第3章 奄美の寄り道「島灯りの空」（紅と蒼が、灯りの消えた奄美大島の空を飛び、笠利の空港へ降りる）のページを、1 つの HTML にまとめる。
 
-  rebell_src/akari の画面・操作・ことば・曲と音に、志布志（moon）の音を作る計算、顔を描く道具（hiroba/face.js）、会話の顔（ryugu/faces.js）、Unity が書き出した 4 つと、島・人・絵の箱（packs）を合わせて、island_lights.html を作る。
+  rebell_src/stages/akari の画面・操作・ことば・曲と音に、志布志（moon）の音を作る計算、顔を描く道具（hiroba/face.js）、会話の顔（ryugu/faces.js）、Unity が書き出した 4 つと、島・人・絵の箱（packs）を合わせて、island_lights.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_akari.py [--web Unity の書き出し] [--packs 箱のフォルダー] [--src 画面のフォルダー] [--page 組み上がったページ] [--out 出す所] [--fast] [--kara]
     書き出しと箱は GitHub に載せていない。手元に無い物は、組み上がった island_lights.html から、そのまま取り出して使う。
-    だから、画面・ことば・曲と音だけなら、Unity の無い所でも、引数なしで直せる（飛ぶ決まり・景色は Unity の側。unity_akari/README.md）
+    だから、画面・ことば・曲と音だけなら、Unity の無い所でも、引数なしで直せる（飛ぶ決まり・景色は Unity の側。unity/akari/README.md）
     --kara = 箱と書き出しを入れない（画面だけを試す時）
 """
 import argparse, base64, gzip, io, os, re
 from concurrent.futures import ThreadPoolExecutor
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'akari')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'island_lights.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'akari')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'island_lights.html'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'shimaakari', 'Builds', 'web', 'Build'); DATA = os.path.join(SRC, 'data')
-MOTO = [('moon_math', 'moon/moon_math.js'), ('moon_synth', 'moon/moon_synth.js'), ('moon_score', 'moon/moon_score.js'), ('moon_audio', 'moon/moon_audio.js'), ('face', 'hiroba/face.js')]      # ほかのステージから、そのまま借りる物（rebell_src の中）
+MOTO = [('moon_math', 'moon/moon_math.js'), ('moon_synth', 'moon/moon_synth.js'), ('moon_score', 'moon/moon_score.js'), ('moon_audio', 'moon/moon_audio.js'), ('face', 'hiroba/face.js')]      # ほかのステージから、そのまま借りる物（rebell_src/stages の中）
 JS = ['chizu', 'hanashi', 'song', 'boot', 'oto', 'input', 'main']
 KAO = ['kurenai_' + n for n in ('cheer', 'surprise', 'wonder', 'resolve', 'grin', 'tehe', 'warm')] + ['aoi_' + n for n in ('normal', 'cool', 'puzzled', 'relief', 'smile', 'surprise')]
 WEB = ['web.data', 'web.wasm', 'web.framework.js']
-PACK = ['aoi.bytes', 'kurenai.bytes', 'asa.jpg', 'basho.txt', 'ie.bin', 'kage.jpg', 'kishi.bin', 'kumo_a.jpg', 'kumo_b.jpg', 'kumo_c.jpg', 'michi.bin', 'mono.bin', 'mori.png', 'mura.jpg', 'nami.png', 'nami2.png', 'niji.jpg', 'nuno.png', 'riku.jpg', 'soko.jpg', 'taka.bin', 'tomo.bin', 'yori_koniya.jpg', 'yori_kuko.jpg', 'yori_naze.jpg']      # 人の形と動き、島の高さ・岸・色・集落・家・道、海と雲と森の絵。作り方は unity_akari/README.md
+PACK = ['aoi.bytes', 'kurenai.bytes', 'basho.txt', 'chika.bin', 'ie.bin', 'jimen.bin', 'kishi.bin', 'kuruma.bin', 'michi.bin', 'mono.bin', 'sora.bin', 'taka.bin', 'tomo.bin'] + [n + '.avif' for n in ('asa', 'kage', 'ki_f', 'ki_i', 'ki_r', 'kome', 'kumo_a', 'kumo_b', 'kumo_c', 'kumo_d', 'mori', 'mura', 'nami', 'nami2', 'niji', 'nuno', 'riku', 'usugumo')]      # 人の形と動き、島の高さ・岸・集落・家・道・車、地面の写真（chika = 1 点 1 m、jimen = 4〜8 m）、空の表、木・雲・海・森の絵。作り方は unity/akari/README.md
 
 
 def read(p):
@@ -52,7 +52,7 @@ def old_of(page):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--web', default=BUILD); a.add_argument('--packs', default=os.path.join(DATA, 'packs')); a.add_argument('--src', default=SRC)
-    a.add_argument('--page', default=PAGE); a.add_argument('--out', default=PAGE); a.add_argument('--fast', action='store_true', help='縮め方をゆるくして、早く組む（ためし用）'); a.add_argument('--kara', action='store_true'); a.add_argument('--moto', default=os.path.normpath(os.path.join(HERE, '..')), help='rebell_src のフォルダー'); o = a.parse_args(); old = old_of(o.page); used = []
+    a.add_argument('--page', default=PAGE); a.add_argument('--out', default=PAGE); a.add_argument('--fast', action='store_true', help='縮め方をゆるくして、早く組む（ためし用）'); a.add_argument('--kara', action='store_true'); a.add_argument('--moto', default=os.path.normpath(os.path.join(HERE, '..', 'stages')), help='rebell_src/stages のフォルダー'); o = a.parse_args(); old = old_of(o.page); used = []
 
     def need(i):
         if i not in old: raise SystemExit('%s が、手元にも、組み上がったページ（%s）にもありません' % (i, o.page))
@@ -77,6 +77,7 @@ def main():
     for m in ('<!--PACKS-->', '<!--SCRIPTS-->'):
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
     page = page.replace('<!--PACKS-->', top).replace('<!--SCRIPTS-->', js)
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with io.open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB（前のページから取り出した物 %d）' % (o.out, os.path.getsize(o.out) / 1e6, len(used)))
 

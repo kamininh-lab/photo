@@ -1,5 +1,5 @@
 # REBELL 外伝（帝国の城からの脱出。主人公の名前は、ゲームの中ではまだ明かさない）を作る。
-#   art/参照ゲーム/校内探索.html に、rebell_src/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえ・兵士と主人公の 3D モデル・うしろから追うカメラと各 CSS を差しこみ、
+#   art/参照ゲーム/校内探索.html に、rebell_src/stages/escape/ のゲーム・会話・操作・封印・照明・地図・音の切りかえ・兵士と主人公の 3D モデル・うしろから追うカメラと各 CSS を差しこみ、
 #   いくつかの行を置きかえて、帝国の城のステルスゲーム hime_escape.html（index.html のとなり）を書き出す。
 #   置きかえる行は、もとのファイルにちょうど決まった回数だけ出てくることを確かめる（もとのゲームが変わったら、ここで止まる）。
 #   手引きをする人（赤髪の近侍の 3D モデル）は、いまは出さない（下の KINJI）。出る版は、検査用に rebell_src/dev/hime_escape_kinji.html へ書き出す。
@@ -9,21 +9,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(ROOT, 'art', '参照ゲーム', '校内探索.html')
 OUT = os.path.join(ROOT, 'hime_escape.html')
-# 手引きをする人（赤髪の近侍。escape/esc_kinji.js と、モデルの esc_kinji_data.js）を、ゲームに出すか。
+# 手引きをする人（赤髪の近侍。stages/escape/esc_kinji.js と、モデルの esc_kinji_data.js）を、ゲームに出すか。
 #   2026-12-23 ユーザー「このキャラクターは脱出ゲームにまだ出さないように」 → False。出すことになったら True にして、作り直す（ほかは変えなくてよい）。
-#   False のあいだ、公開するページ hime_escape.html には、代わりに「何もしない」版（escape/esc_kinji_off.js）を差しこみ、結びの文も、姿を見せる前のものにする。
+#   False のあいだ、公開するページ hime_escape.html には、代わりに「何もしない」版（stages/escape/esc_kinji_off.js）を差しこみ、結びの文も、姿を見せる前のものにする。
 #   出る版は、いつも rebell_src/dev/hime_escape_kinji.html に書き出す（検査 T36 と、T38 の正門が使う。dev は公開しない）。
 KINJI = False
 OUT_KJ = os.path.join(ROOT, 'rebell_src', 'dev', 'hime_escape_kinji.html')
 KJ_MARK = '/*@@ESC_KINJI@@*/'
 KJ_FILES = ('esc_kinji_data.js', 'esc_kinji.js')
 KJ_END = ('扉の鍵を開けたのは、あの人だった。――名前は、聞けなかった。', '扉の鍵を開けたのは、だれだったのか。――それは、まだ分からない。')      # 結びの文（出るとき, 出ないとき）
-ESC_JS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_game.js')
-ESC_TALK = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_talk.js')      # 城で働く人たちとの会話・玉座の声・調べられる物
-ESC_DREAD = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_dread.js')    # 灯り・気配・さまよう「何か」・落とし格子
-ESC_TOUCH = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_touch.js')    # 指（スマホ・タブレット）とゲームパッドの操作（2026-12-07）
-ESC_CSS = os.path.join(ROOT, 'rebell_src', 'escape', 'esc.css')
-ESC_FACES = os.path.join(ROOT, 'rebell_src', 'escape', 'esc_faces.js')    # 主人公が話すときの顔（tools/make_hime_faces.py が作る。2026-12-07）
+ESC_JS = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'esc_game.js')
+ESC_TALK = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'esc_talk.js')      # 城で働く人たちとの会話・玉座の声・調べられる物
+ESC_DREAD = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'esc_dread.js')    # 灯り・気配・さまよう「何か」・落とし格子
+ESC_TOUCH = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'esc_touch.js')    # 指（スマホ・タブレット）とゲームパッドの操作（2026-12-07）
+ESC_CSS = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'esc.css')
+ESC_FACES = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'esc_faces.js')    # 主人公が話すときの顔（tools/make_hime_faces.py が作る。2026-12-07）
 
 def read(p):
     with io.open(p, 'r', encoding='utf-8', newline='') as f:
@@ -174,7 +174,7 @@ rep("else if (e.code === 'KeyN') { AU.on = !AU.on; if (AU.on) auStart();", "else
 rep("b.onclick = () => { AU.on = b.dataset.snd === '1';", "b.onclick = () => { escSndSet(b.dataset.snd === '1');")
 # 主人公の 3D モデル（data/hime.kvz）は、同じページの中に、文字にして入れる（手元に無いとき＝GitHub から取った写しでは、いまの hime_escape.html から取り出す。page_data.py）
 #   作り方は art/3Dモデル/このみ姫/作成用（公開しない）。骨 195 本・形・絵を、1 つのファイルにまとめて縮めた物（読むのは esc_hime.js の load と esc_hime_gl.js）
-KVZ = os.path.join(ROOT, 'rebell_src', 'escape', 'data', 'hime.kvz')
+KVZ = os.path.join(ROOT, 'rebell_src', 'stages', 'escape', 'data', 'hime.kvz')
 if os.path.exists(KVZ):
     with open(KVZ, 'rb') as f: kvz = f.read()
 else:
@@ -185,7 +185,7 @@ if size < 4 << 20: sys.exit('主人公のモデルが小さすぎます')
 rep("\n<script>\n", '\n<script type="application/octet-stream" id="glb-hime" data-size="%d">%s</script>\n<script>\n' % (size, base64.b64encode(kvz).decode('ascii')))
 # 同一の script でゲームの初期化前に読み込む。
 def extras(*names):
-    return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in names)
+    return '\n'.join(read(os.path.join(ROOT, 'rebell_src', 'stages', 'escape', n)) for n in names)
 
 rep("addEventListener('load', () => setTimeout(boot, 30));", read(ESC_FACES) + "\n" + read(ESC_JS) + "\n" + read(ESC_TALK) + "\n" + read(ESC_DREAD) + "\n" + read(ESC_TOUCH) + "\n" + extras('esc_seal.js', 'esc_atmosphere.js', 'esc_atlas.js', 'esc_sound.js') + "\n" + KJ_MARK + "\n" + extras('esc_heishi_data.js', 'esc_heishi.js', 'esc_cam.js', 'esc_hime_face.js', 'esc_hime_rig.js', 'esc_hime_pose.js', 'esc_hime_knife.js', 'esc_hime_gl.js', 'esc_hime.js') + "\naddEventListener('load', () => setTimeout(boot, 30));")
 rep("</style>\n</head>", read(ESC_CSS) + extras('esc_seal.css', 'esc_atlas.css', 'esc_scene.css', 'esc_size.css') + "</style>\n</head>")
@@ -202,6 +202,7 @@ def write(p, t):
         f.write(t)
     print('wrote', p, len(t.encode('utf-8')), 'bytes')
 
-write(OUT, finish(KINJI))
-if os.path.isdir(os.path.dirname(OUT_KJ)) and all(os.path.exists(os.path.join(ROOT, 'rebell_src', 'escape', n)) for n in KJ_FILES):
+import page_data      # 公開するページは、覚え書きと余白を落とす（page_data.py）。検査用は、そのまま
+write(OUT, page_data.slim_page(finish(KINJI)))
+if os.path.isdir(os.path.dirname(OUT_KJ)) and all(os.path.exists(os.path.join(ROOT, 'rebell_src', 'stages', 'escape', n)) for n in KJ_FILES):
     write(OUT_KJ, finish(True))      # 検査用（公開しない）

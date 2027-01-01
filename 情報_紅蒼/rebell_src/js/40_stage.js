@@ -225,7 +225,7 @@
       boss: { type: 'guard', skin: 'beast', hp: 1150, x: 5140, arena: [4620, 5380], trigger: 4710, name: '帝国機獣 ベヒモス', sub: 'IMPERIAL MECHA BEAST  -  BEHEMOTH', talk: 'beast', endTalk: 'beast_end' }
     },
     {
-      // 第2章 第3話（喜入）: シューティング。shooter = 世界の更新と描画を R.Shooter（70_shooter.js。rebell_src/stg の断片から make_shooter.py が作る）に任せる。
+      // 第2章 第3話（喜入）: シューティング。shooter = 世界の更新と描画を R.Shooter（70_shooter.js。rebell_src/stages/stg の断片から make_shooter.py が作る）に任せる。
       //   R.startStage の最後で R.Shooter.start へ渡り、G.state は 'shoot' になる（90_main.js）。地形の絵は作らない（buildStages）。
       //   ground・plats・enemies・items・checkpoints・goal は、R.buildStages と R.startStage が必ず読むので、空でも書いておく（goal は届かない所）
       //   ステージの前の会話（talk: 'kiire'）だけは、世界の絵で出す: 喜入の岸壁・夕方（day + dusk。中景は buildKiireMid、地形は buildKiire）。

@@ -6,8 +6,8 @@
 //     眼鏡の少年は、帝国の騎士になる前の四角（名前も出す。騎士になったわけは、このステージでは言わない）／ 敵は、装置「時環炉」の誤作動でこぼれてきた、帝国の兵と機兵。
 //     仕掛け・台詞・わすれ物・四つのかけらは、私の解釈。
 //   2026-12-26 の要望:「この校内探索に、遠距離攻撃を追加し、スナイパーのような楽しさも入れてほしい。また、（中略）ステルスアクション要素をふんだんに取り入れ、かつ（中略）学園要素をふんだんに盛り込みたいので、いけるところまで徹底して、」
-//     ユーザーが選んだこと: 本編を作りかえ、クリアのあとに任務も足す ／ 光の弓に、写真部の望遠レンズ（銃は出さない）／ 学園らしさは、公式に確かめた事を使う。中身は school/src/（k_lens・k_body・k_alert・k_snipe・k_yane・k_mission ほか）。
-//   ゲームの中身は school_light.html（index.html のとなり。rebell_src/school/ の断片を、tools/make_school.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
+//     ユーザーが選んだこと: 本編を作りかえ、クリアのあとに任務も足す ／ 光の弓に、写真部の望遠レンズ（銃は出さない）／ 学園らしさは、公式に確かめた事を使う。中身は stages/school/src/（k_lens・k_body・k_alert・k_snipe・k_yane・k_mission ほか）。
+//   ゲームの中身は school_light.html（index.html のとなり。rebell_src/stages/school/ の断片を、tools/make_school.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
 //   もとは、別の作品「校内探索 ― 奪われた光 ―」（art/参照ゲーム/校内探索_奪われた光/。ひとり用・一人称）。そちらは、そのまま残してある。
 //   ここは入口だけ（90_m_shibushi.js・90_m_ue.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第6章のマップへ。
 //   途中の区切り・ひとコマ・わすれ物は、school_light.html がこの端末に覚える（localStorage の rebell_school_v1。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r33）に入る。
@@ -19,7 +19,7 @@
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-school', PAGE = 'school_light.html', KEY = 'rebell_school_v1', NO = 10;      // NO = みんなの わすれ物の数
   var IDX = R.STAGES.length;      // このステージの番号（33）
   var Z = null, box = null, fr = null, btn = null, res = null, pic = null;
-  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（school/src/page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（stages/school/src/page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
@@ -76,7 +76,7 @@
   window.addEventListener('message', function (e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); });      // 自分で開いたページからの知らせだけ
 
   // ---- 途中の区切りを、マップの説明に出す ----
-  // 区切り（school/src/k_steps.js の STEPS の id）→ 章の名前
+  // 区切り（stages/school/src/k_steps.js の STEPS の id）→ 章の名前
   var CHAP = { gate: 0, gym: 0, sneak: 0, drill: 0, hall: 0, arena: 1, bow: 1, mato: 1, tera: 1, toschool: 2, cor1: 2, lamp2: 2, chase: 2, chime: 3, lib: 3, shiori: 3, yane: 4, ikki: 4, yard: 4, chem: 4, phys: 4, piloti: 5, oto: 5, nest: 6, field: 6, boss: 6 };
   var NAME = ['序「あの日の、昼休み」', '一の灯「朝の体育館」', '二の灯「まなびの廊下」', '三の灯「放送室の声」', '四の灯「三つの炎」', '五の灯「夕やけのピアノ」', '終「とどく手」'], at = -1;
   function look() {      // ページがこの端末に残した記録を読む（読めない端末では、いつもの説明のまま）
@@ -120,7 +120,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行は 時間・二人とも倒れた回数・見つかった回数・望遠の一射・はじき返しと見切り・みんなの わすれ物（◆ は目安。school/src/k_story.js の endStory と同じ線）。評価（D〜S）は、ページが出したもの
+    // クリア画面の評価。行は 時間・二人とも倒れた回数・見つかった回数・望遠の一射・はじき返しと見切り・みんなの わすれ物（◆ は目安。stages/school/src/k_story.js の endStory と同じ線）。評価（D〜S）は、ページが出したもの
     grade: function () {
       var r = res || { rank: 'D', time: 0, down: 0, hit: 0, omoi: 0, found: 0, snipe: 0 };
       var rows = [

@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """第4章 与論の寄り道「真夜中の採点」（？？？、巨大な帝国の騎兵を登って採点する）のページを、1 つの HTML にまとめる。
 
-  rebell_src/saiten の画面・操作・字・曲と音に、Unity が書き出した 4 つと、人・機兵・動き・絵の箱（packs）を合わせて、midnight_exam.html を作る。
+  rebell_src/stages/saiten の画面・操作・字・曲と音に、Unity が書き出した 4 つと、人・機兵・動き・絵の箱（packs）を合わせて、midnight_exam.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_saiten.py [--web Unity の書き出し] [--packs 箱のフォルダー] [--src 画面のフォルダー] [--page 組み上がったページ] [--out 出す所] [--fast]
     書き出しと箱は GitHub に載せていない。手元に無い物は、組み上がった midnight_exam.html から、そのまま取り出して使う。
-    だから、画面・操作・字・曲と音だけなら、Unity の無い所でも、引数なしで直せる（問題・巨人・せりふ・動き・塗りは Unity の側。unity_saiten/README.md）
+    だから、画面・操作・字・曲と音だけなら、Unity の無い所でも、引数なしで直せる（問題・巨人・せりふ・動き・塗りは Unity の側。unity/saiten/README.md）
 """
 import argparse, base64, gzip, io, os, re
 from concurrent.futures import ThreadPoolExecutor
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'saiten')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'midnight_exam.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'saiten')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'midnight_exam.html'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'saiten', 'Builds', 'web', 'Build'); DATA = os.path.join(SRC, 'data')
 JS = ['boot', 'ji', 'input', 'song', 'snd', 'main']
 WEB = ['web.data', 'web.wasm', 'web.framework.js']
@@ -72,6 +72,7 @@ def main():
     for m in ('<!--PACKS-->', '<!--SCRIPTS-->'):
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
     page = page.replace('<!--PACKS-->', top).replace('<!--SCRIPTS-->', js)
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with io.open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB（前のページから取り出した物 %d）' % (o.out, os.path.getsize(o.out) / 1e6, len(used)))
 
