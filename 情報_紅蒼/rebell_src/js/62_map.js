@@ -259,6 +259,8 @@
         { name: '城山', dx: 88, dy: 16, title: '城山', sub: 'SHIROYAMA  -  OBSERVATORY', desc: ['鉄塔が建つまえの、緑の丘。', '展望所から、桜島と町が見わたせる。'] },
         { name: '甲突川', dx: -104, dy: 16, title: '甲突川', sub: 'KOTSUKI RIVER', desc: ['日の沈んだばかりの、静かな川。', '橋を渡っても、もとの岸へ もどされる。'] }
       ],
+      // 外伝のマス（2027-01-01 の要望「第6章完の前に、外伝を入れて欲しい」）: 物語の最後のマスの先の、時の道。STAGES[48]（90_m_zm_kodama.js。別のページ white_page.html）。「第6章 完」は、この外伝のあとに出す（66_chapter_end.js の R.END6）
+      GAI: { path: [[774, 262], [758, 244], [738, 226], [718, 208], [704, 192]], stage: 48, info: { name: '時の道', dx: 0, dy: 74, title: '外伝', sub: 'SIDE STORY  -  THE BLANK PAGE', desc: ['どこの時でもない、白い頁のつづく道。', '灯のむこうで、だれかが本を開いている。'] } },
       PLACES: [
         ['桜島', 1650, 690, 40, '#ffffff', 'SAKURAJIMA'],
         ['錦江湾', 1380, 640, 32, '#e4fbff', 'KINKO BAY'],
@@ -353,7 +355,7 @@
     if (cleared && k === 0 && C.live && m.wait > 0) { m.colorNew = m.wait = 210; m.newT = 340; }      // 第6章: 学園をはじめてクリアして帰ってきた。学園の色がもどるのを見てから、次のマスへ（62_map6.js の colorK）
     if (cleared && k === 1 && C.live && m.wait > 0) { m.windNew = m.wait = 190; m.newT = 320; }      // 空をはじめてクリアして帰ってきた。糸が切れて、風がもどるのを見てから、次のマスへ（62_map6.js の windK）
     if (cleared && k === 2 && C.live && m.wait > 0) { m.duskNew = m.wait = 240; m.newT = 370; }      // 城山をはじめてクリアして帰ってきた。止まっていた夕日が沈むのを見てから、次のマスへ（62_map6.js の duskK）
-    if (cleared && k === 3 && C.live && m.wait <= 0 && !G.riv6) { G.riv6 = true; m.rivNew = m.wait = 230; m.newT = 0; }      // 甲突川をクリアして帰ってきた。川の両岸に灯がともり、石の光が むこうから返ってくるのを見せる（62_map6.js の rivK）
+    if (cleared && k === 3 && C.live && !G.riv6) { G.riv6 = true; m.rivNew = m.wait = 230; m.newT = m.to == null ? 0 : 360; }      // 甲突川をクリアして帰ってきた。川の両岸に灯がともり、石の光が むこうから返ってくるのを見せる（62_map6.js の rivK）
     if (C.live && k < 0) { m.rewT = m.rew = G.rew6 ? 340 : 90; G.rew6 = false; }      // 第6章へ入るとき: 第1章の夜の地図が、時計の針といっしょに巻きもどる（はじめては長く、2 回めからは短く）
     if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
     G.mapSeen[ch] = u;
