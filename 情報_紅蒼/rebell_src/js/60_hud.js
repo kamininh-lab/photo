@@ -1688,7 +1688,8 @@
     var gd = R.stageGrade ? R.stageGrade() : null, n = gd ? gd.rows.length : 4, sp = n > 4 ? 48 : 56, BX = 390, BY = 520, BW = 1140, BH = Math.max(268, n * sp + 44), RX = 1366, RY = BY + BH / 2, Y0 = BY + (BH - n * sp) / 2;      // 項目が少なくても、ランクの丸（直径 236）が枠に収まる高さに
     var st = t - 96, rc = gd ? { S: '#ffe04a', A: '#ff9a2a', B: '#8dffb0', C: '#7af3ff', D: '#9aa0c8' }[gd.rank] : '#ffffff', hit = st - 9;      // hit = 判が押されてから何コマか
     var hanaLost = !!(G.S && G.S.shooter === 'hana' && R.Hana && R.Hana.lost && R.Hana.lost());      // 花札の寄り道（90_m_hana.js。2026-12-22。ほかの寄り道には効かない = 2026-12-24）: 負けても先へ進めるが、見出しは GAME SET
-    if (gd && hit > 0 && (gd.rank === 'S' || gd.rank === 'A')) {      // 紙ふぶき（紅・蒼・金）
+    var still = !!(G.S && G.S.shooter === 'kodama');      // 第6章の外伝「白い頁」: 別れのすぐあとなので、紙ふぶきと笑顔は出さない（90_m_zm_kodama.js。2027-01-01）
+    if (gd && hit > 0 && !still && (gd.rank === 'S' || gd.rank === 'A')) {      // 紙ふぶき（紅・蒼・金）
       g.save();
       for (i = 0; i < (gd.rank === 'S' ? 70 : 34); i++) {
         var fy = (fhash(i * 5 + 1) * 1200 + hit * (2.2 + fhash(i * 5 + 2) * 2.6)) % 1200 - 60, fx = fhash(i * 5 + 3) * 1920 + Math.sin(hit * 0.04 + i) * 34;
@@ -1705,6 +1706,7 @@
     else if (G.S && G.S.shooter === 'kaeri' && R.Kaeri && R.Kaeri.faces && R.Kaeri.faces()) R.Kaeri.faces().forEach(function (q, i) { picFrame(g, q, 636 + i * 348, 84, 300, 204, i ? CYAN : GOLD, true); });      // 寄り道「ふたつの空席」: ひなたと、大倉 咲（90_m_zf_kaeri.js。2027-01-01）
     else if (G.S && G.S.shooter === 'nagisa' && R.Nagisa && R.Nagisa.faces && R.Nagisa.faces()) R.Nagisa.faces().forEach(function (q, i) { picFrame(g, q, 636 + i * 348, 84, 300, 204, i ? CYAN : GOLD, true); });      // 寄り道「渚の殻あわせ」: 中橋 ひまりと、レオナ（90_m_zg_nagisa.js。2027-01-01）
     else if (G.S && G.S.shooter === 'todoke' && R.Todoke && R.Todoke.face && R.Todoke.face()) picFrame(g, R.Todoke.face(), 810, 84, 300, 204, GOLD, true);      // 寄り道「花をとどける夜」: 与論 ひなた（90_m_zj_todoke.js。2027-01-01）
+    else if (still) ['kurenai', 'aoi'].forEach(function (who, i) { faceFrame(g, who, 'normal', 636 + i * 348, 84, 300, 204, i ? CYAN : PINK, false, null); });
     else if (solo()) portrait(g, 'kurenai', 810, 84, 300, 204, true, false);      // 外伝: 黒瀬ひとり
     else if (hanaLost) ['kurenai', 'aoi'].forEach(function (who, i) {      // 寄り道の花札で負けた・引き分けた: 笑顔にしない（紅はくやしい顔、蒼はいつもの顔）
       faceFrame(g, who, who === 'kurenai' ? 'sad' : 'normal', 636 + i * 348, 84, 300, 204, who === 'kurenai' ? PINK : CYAN, false, null);

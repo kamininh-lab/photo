@@ -39,6 +39,8 @@
 /情報_紅蒼/rebell_src/stages/kura/*.png
 # 第3章の寄り道「島灯りの空」の、島・人・動き・絵の箱（約 25 MB）。組み上がった island_lights.html に全部入っているので、二重に載せない（rebell_src/tools/make_akari.py が、そこから取り出して使う）
 /情報_紅蒼/rebell_src/stages/akari/data/
+# 第6章の外伝「白い頁」の、紅・蒼・このみ姫のモデル（約 8 MB）。組み上がった white_page.html に全部入っているので、二重に載せない（rebell_src/tools/make_kodama.py が、そこから取り出して使う）
+/情報_紅蒼/rebell_src/stages/kodama/data/
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/
