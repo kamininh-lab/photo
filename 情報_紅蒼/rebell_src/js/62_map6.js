@@ -267,7 +267,7 @@
   function ring(g, m, C) {
     var x = 1580, y = 122, r = 62, t = m.t, n = 0, k, a0, a1; g.save(); g.lineCap = 'butt';
     U.panel(g, 1486, 30, 314, 184, 16, 'rgba(14,8,40,.72)', 'rgba(255,211,106,.7)', 3);
-    for (k = 0; k < C.NODE.length; k++) {
+    for (k = 0; k < 4; k++) {      // かけらは四つ（そのあとのマスは、数えない）
       var got = done(C, k); if (got) n++; a0 = -PI / 2 + k * PI / 2 + 0.10; a1 = a0 + PI / 2 - 0.20; var pop = got && m.newT > 0 && m.wait <= 0 && k === m.at ? Math.sin(t * 0.3) * 4 : 0;
       if (got) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.30 + 0.10 * Math.sin(t * 0.06 + k); g.lineWidth = 26; g.strokeStyle = GOLD; g.beginPath(); g.arc(x, y, r + pop, a0, a1); g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineWidth = 14; g.strokeStyle = '#fff2c0'; g.beginPath(); g.arc(x, y, r + pop, a0, a1); g.stroke(); g.lineWidth = 6; g.strokeStyle = '#e0962c'; g.beginPath(); g.arc(x, y, r - 5 + pop, a0, a1); g.stroke(); }
       else { g.globalAlpha = 0.75; g.lineWidth = 3; g.strokeStyle = '#a99ac8'; g.setLineDash([7, 6]); g.beginPath(); g.arc(x, y, r + 6, a0, a1); g.stroke(); g.beginPath(); g.arc(x, y, r - 7, a0, a1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }

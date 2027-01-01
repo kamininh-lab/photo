@@ -170,7 +170,7 @@
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
     else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
     else if (st === 'ending5' && R.drawEnding5) R.drawEnding5(F);      // 「第5章 完」（志布志のあと。66_chapter_end.js。2026-12-23）
-    else if (st === 'ending6' && R.drawEnding6) R.drawEnding6(F);      // 「第6章 完」（甲突川のあと。2027-01-01）
+    else if (st === 'ending6' && R.drawEnding6) R.drawEnding6(F);      // 「第6章 完」（どの話のあとかは、66_chapter_end.js の R.END6。2027-01-01）
     if (R.Ease && (st === 'play' || st === 'shoot') && !pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Ease.draw(F); }      // 手助けの知らせ（58_ease.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
     F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Feel.wipe(F);      // 画面の切りかわり（57_feel.js。いちばん上に）
@@ -290,7 +290,7 @@
           if (CS.id === 'koniya' && R.drawEnding3) { G.state = 'ending3'; G.stateT = 0; R.bgm('moon'); }      // 第3章の最後（古仁屋）: 「第3章 完」の札 → 第4章のマップへ（与論島。2026-12-05。まだ下見だけ）
           else if (CS.id === 'yurigahama' && R.drawEnding4) { G.state = 'ending4'; G.stateT = 0; R.bgm('moon'); }      // 第4章の最後（百合ヶ浜）: 「第4章 完」の札 → 第4章のマップへ戻る（2026-12-13。第5章へは、外伝のマスの先から）
           else if (CS.id === 'shibushi' && R.drawEnding5) { G.state = 'ending5'; G.stateT = 0; R.bgm('moon'); }      // 第5章の最後（志布志）: 「第5章 完」の札 → 第5章のマップへ戻る（2026-12-23。第6章へは、外伝「月の裏側」のマスの先から = 62_map.js の need）
-          else if (CS.id === 'kawa' && R.drawEnding6) { G.state = 'ending6'; G.stateT = 0; R.bgm('moon'); }      // 第6章の最後（甲突川）: 「第6章 完」の札 → 第6章のマップへ戻る（2027-01-01）
+          else if (CS.id === R.END6 && R.drawEnding6) { G.state = 'ending6'; G.stateT = 0; R.bgm('moon'); }      // 第6章の最後（どの話のあとに出すかは、66_chapter_end.js の R.END6 の一か所で決める）: 「第6章 完」の札 → 第6章のマップへ戻る（2027-01-01）
           else if (CS.gaiden5 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(4, R.mapGai(4)); }      // 第5章の外伝「月の裏側」（90_m_tsukiura.js。2026-12-24）: 外伝のマスへ戻る
           else if (CS.gaiden3 && R.openMapCh) { G.gaiFrom = null; R.openMapCh(3, R.mapGai(3)); }      // 第4章の外伝「月が分かたれた夜」（86_twin.js。2026-12-13）: 外伝のマスへ戻る
           else if ((CS.gaiden || CS.gaiden2) && G.gaiFrom != null && R.openMapCh) { if (CS.gaiden && R.soloRestore) R.soloRestore(); var gf = G.gaiFrom; G.gaiFrom = null; R.openMapCh(gf, R.mapGai(gf)); }      // 外伝のマス（62_map.js。2026-12-07）から遊んだ外伝: クリアしたら、そのマスへ戻る
@@ -329,9 +329,9 @@
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), true); }
         break;
-      case 'ending6':      // 「第6章 完」（66_chapter_end.js の R.drawEnding6）。決定で、第6章のマップの甲突川へ（川に灯がともり、時の輪が四つそろう。この先の章は、まだ無い）
+      case 'ending6':      // 「第6章 完」（66_chapter_end.js の R.drawEnding6）。決定で、第6章のマップの、いまクリアしたマスへ（この先の章は、まだ無い）
         G.t++; G.stateT++;
-        if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(5, R.mapNode(5, G.stageIdx), true); }
+        if (G.stateT > 120 && ok) { var to6 = function () { R.openMapCh(5, R.mapNode(5, G.stageIdx), true); }; R.snd('select'); if (!(R.after6 && R.after6(to6))) to6(); }      // after6 = 「完」のあとの、翌朝の一枚（90_m_zm_kodama.js。無ければ、そのまま地図へ）
         break;
       case 'prologue6':      // 第6章のプロローグ（62_map.js の openMapCh が出す。2026-12-25）。決定で飛ばせる。終わると第6章のマップへ（時が巻きもどって、昼の鹿児島へ落ちてくる）
         G.t++; G.stateT++; if (R.prologue6Tick) R.prologue6Tick();
