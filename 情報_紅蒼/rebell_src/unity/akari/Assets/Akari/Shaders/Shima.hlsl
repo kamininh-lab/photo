@@ -44,10 +44,22 @@ float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 so
     float4 n1 = SAMPLE_TEXTURE2D(_Nami, sampler_Nami, w / 400.0 + float2(0.0062, -0.0170) * T), n2 = SAMPLE_TEXTURE2D(_Nami, sampler_Nami, r1 / 1130.0 + float2(0.0030, -0.0052) * T), n3 = SAMPLE_TEXTURE2D(_Nami2, sampler_Nami2, r2 / 52.0 + float2(0.022, -0.041) * T), n4 = SAMPLE_TEXTURE2D(_Nami2, sampler_Nami2, r1 / 15.7 + float2(-0.071, -0.060) * T);
     float una = smoothstep(0.20, 0.95, hira), shizuka = lerp(0.42, 1.0, una) * (1.0 - 0.6 * kawa), k3 = exp(-d / 1500.0), k4 = exp(-d / 420.0), k1 = exp(-d / 9000.0); float a = shizuka * lerp(0.62, 1.12, kaze) * (1.0 - 0.28 * saturate(_AmU.w * 1.6));
     float2 s = ((n1.xy - 0.5) * (0.07 + 0.25 * una) * k1 + (n2.xy - 0.5) * (0.05 + 0.17 * una) * exp(-d / 26000.0) + (n3.xy - 0.5) * 0.30 * k3 + (n4.xy - 0.5) * 0.26 * k4) * a; float va = a * a * (0.0036 + 0.0046 * (1.0 - k1) + 0.0036 * (1.0 - k3) + 0.0030 * (1.0 - k4)), zara = sqrt(va);
-    float3 N = normalize(float3(-s.x, 1.0, -s.y)); float nv = saturate(dot(N, V)); float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 9.0 * zara); float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + zara * 0.9; R = normalize(R); float3 sora = SkyBase(R) + SkyGlow(R) * 0.15; sora = sora / (1.0 + max(max(sora.r, sora.g), sora.b) * 0.10);
+    float3 N = normalize(float3(-s.x, 1.0, -s.y)); float nv = saturate(dot(N, V)); float tei = smoothstep(0.130, 0.030, _Hi.y);      // 日の低さ。夕映えの海は、ななめに見るほど、空をよく映す（波のざらつきを入れた、水の映りの式）
+    float F = lerp(0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 9.0 * zara), 0.02 + 0.98 * pow(1.0 - nv, 5.0 * exp(-2.69 * zara)) / (1.0 + 22.7 * zara * sqrt(zara)), tei); float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + zara * lerp(0.9, 0.5, tei); R = normalize(R); float3 sora = SkyBase(R) + SkyGlow(R) * 0.15; sora = sora / (1.0 + max(max(sora.r, sora.g), sora.b) * 0.10);
     float3 E = _HiC.rgb * max(_Hi.y, 0.0) * hk + _AmU.rgb * pow(max(_AmS.w, 0.01), 0.62); float so = max(smoothstep(0.03, 0.62, sh), W * smoothstep(0.010, 0.035, dot(soko, float3(0.3, 0.5, 0.2)))); float3 fukai = float3(0.0032, 0.0165, 0.0370) * (1.0 + 1.6 * (s.x * 0.5 - s.y)); float3 c = lerp(fukai, soko * (0.72 + 1.1 * (n3.x - 0.5) * k3 + 0.5 * (n4.b - 0.3) * k4), so) * E; c = lerp(c, sora, F);
     // 日の道：波の一つ一つの面が、日をはね返す
-    float3 H = normalize(V + _Hi.xyz); float2 q = H.xz / max(H.y, 0.05) + s; float g = va + 0.0011; float D = exp(-dot(q, q) / (2.0 * g)) / (6.2832 * g) / max(H.y * H.y * H.y * H.y, 0.02); float Fs = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0); float3 mi = _HiC.rgb * (D * Fs * 0.785 / max(nv, 0.06)); float mm = max(mi.r, max(mi.g, mi.b)); float ma = lerp(4.2, 0.90, smoothstep(0.010, 0.055, _Hi.y)); c += mi * (ma * log(1.0 + mm / ma) / max(mm, 1e-4)) * hk * saturate((_Hi.y + 0.012) * 60.0);      // まぶしい所ほど、ゆるやかに明るくする（フィルムのように。白くつぶれた四角にしない）
+    float3 H = normalize(V + _Hi.xyz); float2 q = H.xz / max(H.y, 0.05) + s; float g = va + 0.0011; float D = exp(-dot(q, q) / (2.0 * g)) / (6.2832 * g) / max(H.y * H.y * H.y * H.y, 0.02); float Fs = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0); float3 mi = _HiC.rgb * (D * Fs * 0.785 / max(nv, 0.06)); float mm = max(mi.r, max(mi.g, mi.b)); float ma = lerp(4.2, 0.90, smoothstep(0.010, 0.055, _Hi.y));
+    // 沈む間ぎわ：地球は丸いので、沖の水には、まだ日が当たっている。日の道は、水平線の方へちぢみながら、消えていく
+    float oki = dot(w - _Org.xz - _WorldSpaceCameraPos.xz, _Hi.xz) * 1.34e-7, yz = kg.b * kg.b * 0.6, hm = max(hk * saturate((_Hi.y + 0.012) * 60.0), smoothstep(yz - 0.0125, yz + 0.006, _Hi.w + oki) * smoothstep(0.040, 0.014, _Hi.y)); mi *= lerp(1.0, lerp(_HiC.rgb, _HiK.rgb, saturate(oki / 0.019)) / max(_HiC.rgb, 1e-4), tei);
+    mm = max(mi.r, max(mi.g, mi.b)); c += mi * (ma * log(1.0 + mm / ma) / max(mm, 1e-4)) * hm;      // まぶしい所ほど、ゆるやかに明るくする（フィルムのように。白くつぶれた四角にしない）
+    if (tei > 0.0)
+    {
+        // 見おろす角 V.y、明るい空の高さ el、日からの方角のずれ。たては波の傾きで、よこは空の明るい帯のはばで、ひろがる
+        float2 hs = normalize(_Hi.xz + 1e-5), hv = normalize(-V.xz + 1e-5); float el = max(_Hi.y, 0.0) + 0.040, uy = max(V.y + el, 0.03), az = atan2(hv.x * hs.y - hv.y * hs.x, dot(hv, hs)), haba = lerp(0.26, 0.62, smoothstep(0.02, -0.07, _Hi.y)) / uy;
+        float st = dot(s, hs), sy = dot(s, float2(hs.y, -hs.x)), gt = a * a * 0.0148 + 0.0010, gy = gt + haba * haba, tt = (V.y - el) * 0.5 - st * 0.7, ty = az / uy + sy; float3 Lh = normalize(float3(hs.x, el, hs.y)), yake = SkyBase(Lh) + SkyGlow(Lh) * 0.30; yake = yake / (1.0 + max(yake.r, yake.g) * 0.10);
+        float cn = saturate((V.y + el) * 0.5 + 0.01), Fr = 0.02 + 0.98 * pow(1.0 - cn, 5.0);
+        c += max(yake - sora * 0.6, 0.0) * (sqrt(0.0010 / gt) * haba / sqrt(gy) * exp(-tt * tt / (2.0 * gt) - ty * ty / (2.0 * gy)) * Fr * tei * (1.0 - 0.8 * kawa));
+    }
     // 川や水路の水面は、岸より低い。ほとんど真横から見る時は、水ではなく、岸の草が見える
     c = lerp(c, soko * E * 0.8, kawa * smoothstep(0.110, 0.035, V.y));
     // 岸へ寄せる波と、さんご礁のふちでくだける波。外海へ開けた所だけ、白くなる
@@ -65,7 +77,8 @@ float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3
     float2 g = nr.xy * 2.0 - 1.0; float3 N = float3(g.x * 1.25, sqrt(saturate(1.0 - dot(g, g))), g.y * 1.25); N = normalize(N); float slope = 1.0 - N.y; float fo = smoothstep(0.10, 0.26, (al.g - max(al.r, al.b)) / max(al.g, 0.01)) * saturate(kg.r * 1.5);
     // 樹冠：空から見た、木の頭のならび（Juka.cs が焼いた絵。rg 面の傾き、b 低い日を隣の木がさえぎる角、a 葉の明るさ）。大きさを変えた 2 枚を、むらでまぜて、くりかえしを隠す
     float mu = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1100.0).r, mu2 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w.yx / 5200.0 + 0.3).r, mu3 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 163.0).r; float4 jk = lerp(SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 512.0), SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 661.0 + 0.37), smoothstep(0.45, 0.55, mu));
-    float mk = clamp(1.0 + (jk.a * 2.0 - 1.0) * (1.0 + 2.2 * smoothstep(1800.0, 5600.0, d)), 0.3, 1.9); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)) * lerp(float3(0.84, 0.90, 1.02), float3(1.16, 1.09, 0.94), smoothstep(0.25, 0.75, mu3)), fo);
+    // ne：ほとんど横から見る斜面では、木の頭の絵が細長くのびて、筆のすじに見える。そこは、ならした明るさへもどす
+    float ne = lerp(0.28, 1.0, smoothstep(0.08, 0.42, dot(N, V))), mk = clamp(1.0 + (jk.a * 2.0 - 1.0) * (1.0 + 2.2 * smoothstep(1800.0, 5600.0, d)) * ne, 0.3, 1.9); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)) * lerp(float3(0.84, 0.90, 1.02), float3(1.16, 1.09, 0.94), smoothstep(0.25, 0.75, mu3)), fo);
     // 木の立つ所の下は、木かげ（すきまから、明るい地面が見えないように）
     al *= 1.0 - fo * max(0.84 * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
     // 岩はだ（急な海ぎわ。上から見た写真がのびる所）
@@ -78,7 +91,7 @@ float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3
     // 日なたの木を見るか、日かげの側を見るか（日を背にするほど明るい）。草の葉は立っているので、低い日も受ける
     float nl = dot(N, _Hi.xyz), muki = dot(V, _Hi.xyz); float su = lerp(saturate(nl), saturate((nl + 0.16) / 1.16) * lerp(0.50, 1.00, muki * 0.5 + 0.5), fo); su = lerp(su, saturate(nl) * 0.55 + 0.15 + 0.09 * muki, (om.x * 0.85 + om.y * 0.30) * hira); 
     // 樹冠：木の頭の一つ一つが、低い日を受ける側と、隣の木のかげに入る側に分かれる（Juka.cs が焼いた絵。1 点が 5 m をこえる遠くでは、ならした明るさへもどる）
-    float fp = length(fwidth(w)) * 0.7, kj = fo * (1.0 - smoothstep(4.5, 12.0, fp)); float2 jn = jk.xy * 2.0 - 1.0; float js = max(nl, 0.0), jd = 0.05 + 0.02 * fp, jl = smoothstep(jk.z * jk.z - jd, jk.z * jk.z + jd, js); float jf = saturate(dot(normalize(N + float3(jn.x, 0.0, jn.y) * 1.15), _Hi.xyz)) * jl / (0.80 * js + 0.012); su *= lerp(1.0, clamp(jf, 0.10, 3.0), kj);
+    float fp = length(fwidth(w)) * 0.7, kj = fo * (1.0 - smoothstep(4.5, 12.0, fp)) * ne; float2 jn = jk.xy * 2.0 - 1.0; float js = max(nl, 0.0), jd = 0.05 + 0.02 * fp, jl = smoothstep(jk.z * jk.z - jd, jk.z * jk.z + jd, js); float jf = saturate(dot(normalize(N + float3(jn.x, 0.0, jn.y) * 1.15), _Hi.xyz)) * jl / (0.80 * js + 0.012); su *= lerp(1.0, clamp(jf, 0.10, 3.0), kj);
     float3 kage = (_AmU.rgb * (0.5 + 0.5 * N.y) + _AmS.rgb * (1.0 - 0.6 * N.y)) * (0.30 + 0.70 * kg.g); kage *= lerp(1.0, 0.45 + 1.1 * jk.a, kj); float3 c = al * (_HiC.rgb * su * hk * deko + kage);
     // 夕日を透かす葉
     c += al * float3(1.3, 1.1, 0.35) * _HiC.rgb * pow(saturate(-muki), 4.0) * hk * fo * 0.32 * saturate(nl + 0.35);

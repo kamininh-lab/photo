@@ -42,7 +42,7 @@ Shader "Akari/Mono"
                     al *= (0.87 + 0.26 * Mu(float2(g * 0.9, q.y * 0.016), f * 0.3)) * (0.92 + 0.16 * n0) * (1.0 - 0.34 * smoothstep(0.050 + f, 0.030, e)) * (1.0 - 0.5 * k2 * smoothstep(0.006, 0.002, abs(e - 0.036)) * step(0.35, frac(q.y * 34.0)));
                     al = lerp(al, dot(al, 0.33) * float3(1.10, 1.0, 0.86) + 0.006, 0.16 + 0.10 * n1); al *= lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, float2(g * 2.1, q.y * 0.9)).b * 2.0, 0.40); tsuya = 0.35;
                 }
-                else if (a < 0.42) { float s = frac(q.y / 0.062 + atan2(N.z, N.x) * 0.31831), v = abs(s - 0.5) * 2.0, k = 1.0 - smoothstep(0.005, 0.022, f); N = normalize(N + float3(0.0, (s - 0.5) * 1.3 * k, 0.0)); al *= lerp(0.84, 1.08 - 0.56 * v * v * v, k) * (0.85 + 0.3 * Mu(q.xy * 0.7, f)); }
+                else if (a < 0.42) { N = normalize(lerp(N, normalize(float3(q.x, 0.25 * length(q.xz) + 0.01, q.z)), smoothstep(0.008, 0.026, f))); float s = frac(q.y / 0.062 + atan2(N.z, N.x) * 0.31831), v = abs(s - 0.5) * 2.0, k = 1.0 - smoothstep(0.005, 0.022, f); N = normalize(N + float3(0.0, (s - 0.5) * 1.3 * k, 0.0)); al *= lerp(0.84, 1.08 - 0.56 * v * v * v, k) * (0.85 + 0.3 * Mu(q.xy * 0.7, f)); }
                 else
                 {
                     if (a < 0.625)

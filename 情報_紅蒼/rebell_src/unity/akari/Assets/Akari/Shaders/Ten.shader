@@ -32,7 +32,7 @@ Shader "Akari/Ten"
                     float3 mn = normalize(float3(0.62, 0.30, -0.72)), mx = normalize(cross(mn, float3(0, 1, 0))), my = cross(mn, mx); float mw = dot(d, mn); float2 mq = float2(atan2(dot(d, my), dot(d, mx)), mw); float ms = SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, mq * float2(0.30, 0.42) + 0.2, 0).r * 0.6 + SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, mq * float2(0.95, 1.2) + 0.6, 0).r * 0.4; c += float3(0.10, 0.11, 0.19) * exp(-mw * mw * 26.0) * ms * smoothstep(0.5, 1.0, _AmU.w) * 0.35 * smoothstep(0.05, 0.4, d.y); }
                 // 紅い月
                 if (_Tsuki.w > 0.0) { float3 M = _Tsuki.xyz; float t = acos(clamp(dot(d, M), -1.0, 1.0)); const float R = 0.040; float3 mc = float3(1.0, 0.16, 0.13); c += mc * (exp(-t * 16.0) * 0.16 + exp(-t * 55.0) * 0.32) * _Tsuki.w; float e = 1.0 - smoothstep(R - 0.0012, R + 0.0012, t); if (e > 0.0) { float3 X = normalize(cross(float3(0, 1, 0), M)), Y = cross(M, X); float2 q = float2(dot(d, X), dot(d, Y)) / R; float n = SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, q * 0.16 + 0.37, 0).r * 0.7 + SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, q * 0.5, 0).r * 0.3; float3 f = lerp(float3(0.95, 0.20, 0.13), float3(0.42, 0.035, 0.05), smoothstep(0.42, 0.66, n)) * (1.10 - 0.45 * dot(q, q)); c = lerp(c, f * 0.72 + c * 0.25, e * _Tsuki.w); } }
-                return float4(Dashi(c), 1.0);
+                float tama = (1.0 - smoothstep(0.0095, 0.0125, a)) * step(-0.02, S.y) * (1.0 - smoothstep(0.10, 0.45, S.y)); float3 hc = lerp(_HiC.rgb, _HiK.rgb, 0.6); return float4(Dashi(c) + tama * hc / max(max(hc.r, hc.g), 1e-3) * 2.6, 1.0);      // 日の玉だけは、画面の白をこえる明るさで出す。光のもれ（Final）が、まわりへ広がる
             }
             ENDHLSL }
     }

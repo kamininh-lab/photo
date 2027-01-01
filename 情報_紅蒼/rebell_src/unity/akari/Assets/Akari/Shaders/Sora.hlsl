@@ -6,6 +6,7 @@ TEXTURE2D(_SoraT); SAMPLER(sampler_SoraT);      // 空の表：横 = 日から�
 float4 _Org;      // 描く場所の原点（世界の m）。w = 時刻（秒）
 float4 _Hi;       // 日の向き。w = 日の高さの tan
 float4 _HiC;      // 日の光の色。w = 写真機のにじみの強さ
+float4 _HiK;      // 雲の高さに当たる日の光（地面より長く、夕日が残る）
 float4 _SkZ, _SkM, _SkH, _SkA;      // 空：天頂・中ほど・日の側の地平・反対の地平
 float4 _AmU, _AmS;                  // 影の中の光：上から・横と下から。_AmU.w = 夜の深さ（0〜1）、_AmS.w = 暮れに地面だけを明るく写す分を、もとへもどす倍率（雲に使う）
 float4 _Moya;     // もや：x 海の上のもやの濃さ（1/m）, y もやの明るさ, z 日の低さ（0〜1）, w 明るさの倍率
@@ -14,7 +15,8 @@ float4 _KumoK;    // 雲の影：x ずれ, y ずれ, z 強さ, w 大きさ（m�
 float3 Dashi(float3 c) { c = max(c * _Moya.w, 0.0); float m = max(c.r, max(c.g, c.b)), n = m * (2.51 * m + 0.03) / (m * (2.43 * m + 0.59) + 0.14); float3 q = c * (n / max(m, 1e-4)); c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(saturate(lerp(c, q, 0.42 * smoothstep(0.30, 1.60, m) * (1.0 - smoothstep(3.0, 9.0, m)))), 1.0 / 2.2); }
 float3 Lin(float3 c) { return c * c * (c * 0.305306 + 0.682171) + c * 0.012523; }
 float3 SkyBase(float3 d) { float2 h = d.xz / max(length(d.xz), 1e-4), s = _Hi.xz / max(length(_Hi.xz), 1e-4); float y = max(d.y, 0.0); y += 0.018 * exp(-y * 42.0); float2 u = float2(sqrt(saturate(0.5 - 0.5 * dot(h, s))), sqrt(saturate(y))); return SAMPLE_TEXTURE2D_LOD(_SoraT, sampler_SoraT, u * float2(47.0 / 48.0, 39.0 / 40.0) + float2(0.5 / 48.0, 0.5 / 40.0), 0).rgb; }
-float3 SkyGlow(float3 d) { float m = saturate(dot(d, _Hi.xyz)); return _HiC.rgb * _HiC.w * (pow(m, 60.0) * 0.035 + pow(m, 420.0) * 0.16 + pow(m, 4000.0) * 0.9); }
+// 日のまわりの明るみ（空気のつぶが、日の光を前へ散らす）。低い日ほど、広く、強い。日が沈んだ直後も、上の空気にはまだ日が当たっている
+float3 SkyGlow(float3 d) { float m = saturate(dot(d, _Hi.xyz)), k = saturate(1.0 - _Hi.y * 9.0); return lerp(_HiC.rgb, _HiK.rgb, k * 0.75) * _HiC.w * (pow(m, 60.0) * lerp(0.035, 0.10, k) + pow(m, 420.0) * lerp(0.16, 0.42, k) + pow(m, 4000.0) * lerp(0.9, 1.9, k)); }
 float3 Sky(float3 d) { return SkyBase(d) + SkyGlow(d); }
 // もや：空気（青いほど散る）と、海の上のうすい霧。どちらも高いほどうすい。v = 見る人からの向き（長さ d）
 float3 Toru(float3 v, float d) { float h = max(_WorldSpaceCameraPos.y + _Org.y, 0.0); float2 H = float2(8000.0, 1300.0), k = clamp(v.y / H, -40.0, 40.0), a = exp(-h / H); a.x *= abs(k.x) > 0.002 ? (1.0 - exp(-k.x)) / k.x : 1.0; a.y *= abs(k.y) > 0.002 ? (1.0 - exp(-k.y)) / k.y : 1.0; return exp(-d * (float3(5.8e-6, 13.6e-6, 33.1e-6) * a.x + _Moya.x * a.y)); }

@@ -3,7 +3,7 @@
 const w=(n,f)=>{const o=P[n];P[n]=function(...a){const r=o.apply(this,a);f.call(this,a,r);return r}};
 w('shaderSource',function(a){src.set(a[0],a[1])});
 w('attachShader',function(a){const p=prog.get(a[0])||{s:[]};p.s.push(src.get(a[1])||'');prog.set(a[0],p)});
-const na=p=>{const q=prog.get(p);if(!q)return'?';if(q.n)return q.n;const t=q.s.join('\n'),K=[['Tomo','_TomoK'],['Kumo','_KumoA'],['Ki','_KiI'],['Shima','_Jimen'],['Ie','_Madobe'],['Ten','_SoraT'],['Mono','_Michi'],['Nuno','_Moyou'],['Kusa','_KusaE'],['Final','_Glow']];q.n=(K.filter(k=>t.includes(k[1])).map(k=>k[0]).join('+')||('?'+t.length))+(t.includes('0.0063')?'(kasa)':'');return q.n};
+const na=p=>{const q=prog.get(p);if(!q)return'?';if(q.n)return q.n;const t=q.s.join('\n'),K=[['Tomo','_TomoK'],['Kumo','_KumoA'],['Ki','_KiI'],['Shima','_Jimen'],['Ie','_Madobe'],['Ten','_SoraT'],['Mono','_Michi'],['Nuno','_Moyou'],['Kusa','_KusaE'],['Final','_Glow']];q.n=(K.filter(k=>t.includes(k[1])).map(k=>k[0]).join('+')||('?'+t.length))+(t.includes('0.00427')||t.includes('0.0063')?'(kasa)':'');return q.n};
 let cur=null,b=[1,0],en=0,fb=null,dw=1;
 w('useProgram',function(a){cur=a[0]});w('blendFuncSeparate',function(a){b=[a[0],a[1]]});w('blendFunc',function(a){b=[a[0],a[1]]});w('enable',function(a){if(a[0]===3042)en=1});w('disable',function(a){if(a[0]===3042)en=0});w('depthMask',function(a){dw=a[0]?1:0});w('bindFramebuffer',function(a){fb=a[1]});
 const d=function(a){if(J.on){J.L.push([na(cur),en?b.join('/'):'-',dw,a[1]])}};

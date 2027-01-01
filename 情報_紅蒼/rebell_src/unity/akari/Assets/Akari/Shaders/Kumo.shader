@@ -9,7 +9,7 @@ Shader "Akari/Kumo"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Sora.hlsl"
-            TEXTURE2D(_KumoA); SAMPLER(sampler_KumoA); TEXTURE2D(_KumoB); SAMPLER(sampler_KumoB); TEXTURE2D(_KumoC); SAMPLER(sampler_KumoC); TEXTURE2D(_KumoD); SAMPLER(sampler_KumoD); float4 _HiK;      // 雲の高さに当たる日の光（地面より長く、夕日が残る）
+            TEXTURE2D(_KumoA); SAMPLER(sampler_KumoA); TEXTURE2D(_KumoB); SAMPLER(sampler_KumoB); TEXTURE2D(_KumoC); SAMPLER(sampler_KumoC); TEXTURE2D(_KumoD); SAMPLER(sampler_KumoD);
             struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; float3 L : TEXCOORD2; nointerpolation float4 k : TEXCOORD3; nointerpolation float3 g : TEXCOORD4; nointerpolation float3 z : TEXCOORD5; };
             VO Vert(VI i)
             {
