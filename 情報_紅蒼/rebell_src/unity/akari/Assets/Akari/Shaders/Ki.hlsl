@@ -7,7 +7,7 @@ TEXTURE2D(_Taka); SAMPLER(sampler_Taka); TEXTURE2D(_Nor); SAMPLER(sampler_Nor); 
 // （材に分けて持たせると、本物の Unity は、はじめの材の数字のまま全部を描く。SRP Batcher が、同じ塗りをまとめるため）
 float4 _JimenK, _KiK[4], _KiMae, _KiYoko, _KiOku; float _Fuchi;      // _Fuchi：葉のふちを、点の中の細かい目（MSAA）でなめらかにするか（1 か 0）
 struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; };
-struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; float3 c : TEXCOORD2; float3 a : TEXCOORD3; float4 b : TEXCOORD4; float4 k : TEXCOORD5; };
+struct VO { float4 cs : SV_POSITION; float4 p : TEXCOORD0; float4 uv : TEXCOORD1; float4 c : TEXCOORD2; float4 a : TEXCOORD3; float4 b : TEXCOORD4; float4 k : TEXCOORD5; };      // p・c・a の 4 つめ：里の木が、家や裏山の影に入るかを見る場所
 #include "Men.hlsl"
 float2 H2(float2 p) { float3 q = frac(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return frac((q.xx + q.yz) * q.zy); }
 float Midori(float3 a) { return (a.g - max(a.r, a.b)) / max(a.g, 0.004); }
@@ -48,19 +48,19 @@ void Tate(VI i, bool kage, out VO o)
         // zu：4 本の根もとを、次の列までの間で、ばらばらに奥へずらす（列が、しまに見えないように）。斜面の上り方と見おろす角から、画面での上へのずれ（木の丈をもとに）
         zu = clamp((K.y * 0.9 * ((h3 * h3 - h) / 40.0 + V.y)) / (12.4 * z), 0.0, 1.6);
     }
-    float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; o.p = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z * gs; o.p += normalize(_WorldSpaceCameraPos - o.p) * (1.6 + (mori && !retsu && !kage ? 5.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; o.p.y += dy; o.p += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
+    float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; float3 pp = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z * gs; pp += normalize(_WorldSpaceCameraPos - pp) * (1.6 + (mori && !retsu && !kage ? 5.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; pp.y += dy; pp += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
     o.uv = float4((retsu ? 2.0 + 2.0 * q.x : T + 0.5 + (ura ? -0.5 : 0.5) * q.x) / 8.0, retsu ? fr : (fr + 0.5 + 0.5 * q.y) / 4.0, (q.y * 0.5 + 0.5) * (1.0 + zu), smoothstep(0.35, 0.85, ev));
-    float3 L = _Hi.xyz, Hm = normalize(float3(V.x, 0.0001, V.z)); float lx = dot(L, X) * (ura ? -1.0 : 1.0), lf = dot(L, Hm); o.a = float3(max(lx, 0.0), max(-lx, 0.0), max(L.y, 0.0)); o.a *= o.a; o.b = float4(pow(max(lf, 0.0), 2.0), pow(max(-lf, 0.0), 2.0), lerp(0.64, 0.20, smoothstep(-0.05, 0.42, nl)) + (r2.x - 0.5) * -0.12, mori ? 0.86 : 0.2);
+    float3 L = _Hi.xyz, Hm = normalize(float3(V.x, 0.0001, V.z)); float lx = dot(L, X) * (ura ? -1.0 : 1.0), lf = dot(L, Hm); float3 la = float3(max(lx, 0.0), max(-lx, 0.0), max(L.y, 0.0)); o.b = float4(pow(max(lf, 0.0), 2.0), pow(max(-lf, 0.0), 2.0), lerp(0.64, 0.20, smoothstep(-0.05, 0.42, nl)) + (r2.x - 0.5) * -0.12, mori ? 0.86 : 0.2);
     al *= min(1.0, 0.125 / max(al.g, 0.002)); al.b = min(al.b, al.g * 0.66); al.r = min(al.r, al.g * (mori || retsu ? 1.02 : 0.90));      // となりの水や舗装の色を、葉にうつさない
-    o.c = al * lerp(float3(0.90, 0.95, 1.05), float3(1.16, 1.06, 0.84), r2.y) * (mori ? 0.66 + 0.62 * r.y : 0.62 + 0.42 * r.y); if (mori && frac(r2.y * 13.7) > 0.93) o.c *= float3(1.30, 1.22, 0.95); if (T == 6.0 && !retsu) o.c *= float3(0.90, 0.94, 0.92); if (T == 7.0 && !retsu) o.c *= float3(0.86, 0.90, 0.78); if (T == 5.0 && !retsu) o.c = lerp(o.c, float3(0.055, 0.085, 0.026), 0.6);
-    float zz = kg.b * kg.b * 0.6; o.k = float4(smoothstep(zz - 0.012, zz + 0.04, _Hi.w + sqrt(h + 5.0) * 0.00056), kg.g, retsu ? zu : 0.020 * smoothstep(380.0, 900.0, d), retsu ? 1.0 + floor(r.x * 61.0) : mori ? 1.0 + r.y * 40.0 : 0.0); if (!kage && !mori && !retsu && d < 1500.0) o.k.x *= KzS(c + _Org.xyz + L * 4.6 * z + float3(0.0, 4.0 * z * q.y, 0.0)); /* 里の木には、家や裏山の影がかかる */ o.cs = kage ? KzClip(o.p + _Org.xyz) : TransformWorldToHClip(o.p); return;
+    float3 ci = al * lerp(float3(0.90, 0.95, 1.05), float3(1.16, 1.06, 0.84), r2.y) * (mori ? 0.66 + 0.62 * r.y : 0.62 + 0.42 * r.y); if (mori && frac(r2.y * 13.7) > 0.93) ci *= float3(1.30, 1.22, 0.95); if (T == 6.0 && !retsu) ci *= float3(0.90, 0.94, 0.92); if (T == 7.0 && !retsu) ci *= float3(0.86, 0.90, 0.78); if (T == 5.0 && !retsu) ci = lerp(ci, float3(0.055, 0.085, 0.026), 0.6);
+    float zz = kg.b * kg.b * 0.6; o.k = float4(smoothstep(zz - 0.012, zz + 0.04, _Hi.w + sqrt(h + 5.0) * 0.00056), kg.g, retsu ? zu : 0.020 * smoothstep(380.0, 900.0, d), retsu ? 1.0 + floor(r.x * 61.0) : mori ? 1.0 + r.y * 40.0 : 0.0); float3 ks = c + L * 4.6 * z + float3(0.0, 4.0 * z * q.y, 0.0) + X * (2.2 * z * q.x); o.p = float4(pp, ks.x); o.c = float4(ci, ks.y); o.a = float4(la * la, ks.z); o.cs = kage ? KzClip(pp + _Org.xyz) : TransformWorldToHClip(pp); return;
 }
 VO Vert(VI i) { VO o; Tate(i, false, o); return o; }
 VO VertK(VI i) { VO o; Tate(i, true, o); return o; }
 float4 FragK(VO i) : SV_Target { clip(SAMPLE_TEXTURE2D(_KiI, sampler_KiI, i.uv.xy).b - 0.42); return 0.0; }
 float4 Frag(VO i) : SV_Target
 {
-    float2 uv = i.uv.xy; float v = i.uv.z; float3 iro = i.c;
+    float2 uv = i.uv.xy; float v = i.uv.z; float3 iro = i.c.rgb; float hk = i.k.x;
 #ifdef RETSU
     // 板の中の 4 本：種・丈・葉の色・根もとの場所を、1 本ずつ変える
     float ban = floor(uv.x * 8.0); float4 rr = frac(sin((ban + round(i.k.w) * 7.0) * float4(12.9898, 39.346, 73.156, 51.73)) * 43758.5453); float T = rr.x < 0.80 ? floor(rr.x * 6.2499) : rr.x < 0.87 ? 6.0 : 2.0, ta = 0.72 + 0.28 * rr.y; float2 gx = float2(ddx(uv.x), ddx(v) / (4.0 * ta)), gy = float2(ddy(uv.x), ddy(v) / (4.0 * ta)), f = abs(gx * float2(2048.0, 1024.0)) + abs(gy * float2(2048.0, 1024.0));
@@ -81,6 +81,9 @@ float4 Frag(VO i) : SV_Target
     // 1 本が数点にしかならない遠さ（tii：1 に近いほど小さい）では、明暗をゆるめる。1 画素ごとの細かい光の点が、動いた時にちらつかないように
     float tii = smoothstep(3.0, 5.4, m); uzu = lerp(uzu, 0.74, 0.80 * tii); ko = lerp(ko, 0.52, 0.62 * tii); ao = lerp(ao, 0.66, 0.60 * tii); suke *= 1.0 - 0.70 * tii;
     float miki = step(q.g, 0.06); float3 al = miki > 0.5 ? float3(0.085, 0.070, 0.054) : iro * (0.70 + 1.9 * q.r * q.r * 1.3) * lerp(float3(1.10, 1.02, 0.86), float3(0.94, 1.0, 1.06), q.g) * 2.1;
-    float hi = dot(R, i.a) + F.r * i.b.x + F.g * i.b.y; float3 c = al * uzu * (_HiC.rgb * hi * ko * i.k.x * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * i.k.x * suke;
-    return float4(Dashi(Moya(c, i.p)), a);
+    #ifndef RETSU
+    if (i.b.w < 0.5 && hk > 0.0) hk *= KzS(float3(i.p.w, i.c.w, i.a.w) + _Org.xyz);      // 里の木には、家や裏山の影がかかる（頂点の段では読めない。Windows の D3D11 は、影の絵を画素の段でしか比べられない）
+#endif
+    float hi = dot(R, i.a.xyz) + F.r * i.b.x + F.g * i.b.y; float3 c = al * uzu * (_HiC.rgb * hi * ko * hk * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * hk * suke;
+    return float4(Dashi(Moya(c, i.p.xyz)), a);
 }
