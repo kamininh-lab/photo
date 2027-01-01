@@ -44,6 +44,7 @@
 //   2027-01-01「第４章から第５章に出入りする際に、第５章のプロローグが毎回出現してしまう」: 章のプロローグを見た印は、つづきコードに入っていない。前の章のマップでセーブして読み直すと、
 //     印が消えて、次の章へ入るたびに出ていた。直し方は 2 つ: (1) 先の章をクリアしていれば、見たことにする（コードだけでも分かる）。
 //     (2) 見ただけで、まだ何もクリアしていないときのために、印をこの端末の localStorage の rebell_mita_v1 にも覚える（「つづきから」だけが読む。「はじめから」とコードの入力では、消して付け直す）。コードの形は変えていない
+//   2027-01-02（第7章のマップを足したとき）: 版は 7 のまま。進み具合 prog に 9 = 第7章のマップ を足した（のこり 10〜15）。前の版のゲームで読むと、第6章のマップから続く。
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
@@ -69,7 +70,7 @@
   function snapshot() {
     var p = G.pl; if (!p) return null;
     // prog: 第6章のマップにいる = 8（2026-12-25。版 7 だけ）、第5章のマップにいる = 7（2026-12-13）、第4章のマップにいる = 6、第3章のマップにいる = 5、第2章へ進んだ = 4、まだ第1章 = 開いたマスの数（版 4）
-    var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 5 ? 8 : ch >= 4 ? 7 : ch >= 3 ? 6 : ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
+    var ch = G.map ? (G.map.ch || 0) : 0, ch2 = !!(ch >= 1 || G.ch2Open), prog = ch >= 6 ? 9 : ch >= 5 ? 8 : ch >= 4 ? 7 : ch >= 3 ? 6 : ch >= 2 ? 5 : ch2 ? 4 : clampI(G.unlocked, 0, 3);
     // 2026-12-22: 第5章の寄り道（枝道のマス。62_map.js の CH[4].SIDE）にいるときも、いるマスは「もとのマス（垂水）」で残す（G.map.at は変えていない）。寄り道の評価は r28 に入る
     var d = { ver: VER, prog: prog, at: clampI(G.map ? G.map.at : 0, 0, 7),
       lv: clampI(p.lv, 1, 30) - 1, exp: clampI(p.exp, 0, 1023), pot: clampI(p.potions, 0, 9), cry: clampI(p.crystals, 0, 99) };
@@ -114,8 +115,8 @@
     if (F.tail || ver === 7) { if (d.seal > 4) d.seal = 0; delete d.rsv; }      // rsv は、いまは読まない（先の版が何か入れていても、進み具合はそのまま読める）
     packsOf(F).forEach(function (q) { unpack(d, d[q[0]], q[1], q[2]); delete d[q[0]]; });
     for (k = F.nst; k < NST; k++) d['r' + k] = 0;      // 古い版のコードには、あとから足したステージのランクが無い
-    if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog >= 5 ? 1 : 0; d.ch4 = d.prog >= 6 ? 1 : 0; d.ch5 = d.prog >= 7 ? 1 : 0; d.ch6 = d.prog >= 8 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に（ch4 = 第4章のマップにいた、ch5 = 第5章、ch6 = 第6章）
-    else { d.ch3 = 0; d.ch4 = 0; d.ch5 = 0; d.ch6 = 0; }
+    if (d.prog != null) { d.unl = d.prog < 4 ? d.prog : 3; d.ch2 = d.prog >= 4 ? 1 : 0; d.ch3 = d.prog >= 5 ? 1 : 0; d.ch4 = d.prog >= 6 ? 1 : 0; d.ch5 = d.prog >= 7 ? 1 : 0; d.ch6 = d.prog >= 8 ? 1 : 0; d.ch7 = d.prog >= 9 ? 1 : 0; delete d.prog; }      // 版 4 → 古い版と同じ形に（ch4 = 第4章のマップにいた、ch5 = 第5章、ch6 = 第6章）
+    else { d.ch3 = 0; d.ch4 = 0; d.ch5 = 0; d.ch6 = 0; d.ch7 = 0; }
     return { d: d };
   }
 
@@ -129,7 +130,7 @@
     lastCode = code; store(code);
   }
   // 一度しか出さない場面を、見た印（この端末の、いまの冒険のぶんだけ）。並びは変えない。足すときは、うしろへ
-  var MITA = 'rebell_mita_v1', MITAS = ['pro3Seen', 'pro5Seen', 'pro6Seen', 'honokaMet'], lastMita = null;
+  var MITA = 'rebell_mita_v1', MITAS = ['pro3Seen', 'pro5Seen', 'pro6Seen', 'honokaMet', 'pro7Seen'], lastMita = null;
   function keepMita() {
     var s = MITAS.map(function (k) { return G[k] ? '1' : '0'; }).join(''); if (s === lastMita) return;
     lastMita = s; try { localStorage.setItem(MITA, s); } catch (e) { }
@@ -155,7 +156,9 @@
     if (d.ch6) G.pro6Seen = true;      // 第6章のマップにいたなら、そのプロローグも見たことにする（2026-12-25）
     for (k = 33; k < NST; k++) if (d['r' + k] && R.STAGES && R.STAGES[k] && R.STAGES[k].ch === 6) G.pro6Seen = true;      // 第6章のステージをクリアしている（いまは前の章のマップにいる）
     MITAS.forEach(function (n, i) { if (mita && mita.charAt(i) === '1') G[n] = true; });
-    if (d.ch6 && R.openMapCh && R.openMapCh(5, d.at)) { }      // 第6章のマップ（マスは 4 つ）
+    if (d.ch7) G.pro7Seen = true;      // 第7章のマップにいたなら、青い線の入りも見たことにする（2027-01-02）
+    if (d.ch7 && R.openMapCh && R.openMapCh(6, d.at)) { }      // 第7章のマップ（マスは 6 つ）
+    else if (d.ch6 && R.openMapCh && R.openMapCh(5, d.at)) { }      // 第6章のマップ（マスは 4 つ）
     else if (d.ch5 && R.openMapCh && R.openMapCh(4, d.ch6 ? 6 : d.at)) { }      // 第5章のマップ（2026-12-13。第5章のマップが無い版では、下の第4章のマップへ）
     else if (d.ch4 && R.openMapCh && R.openMapCh(3, d.at)) { }      // 第4章のマップ（いたマスが開いていなければ、openMapCh が開いているマスまで戻す）
     else if (d.ch3 && R.openMapCh) R.openMapCh(2, Math.min(d.at, 5));      // 第3章のマップ（マスは 5 つ＋外伝のマス。2026-12-07）
@@ -170,7 +173,7 @@
   var seen = null, seenAs = null;
   function info() {
     var s = stored(), r; if (s === seen) return seenAs; seen = s; r = s ? decode(s) : { err: 1 };
-    seenAs = r.err ? null : { ch: r.d.ch6 ? 6 : r.d.ch5 ? 5 : r.d.ch4 ? 4 : r.d.ch3 ? 3 : r.d.ch2 ? 2 : 1, lv: r.d.lv + 1 }; return seenAs;
+    seenAs = r.err ? null : { ch: r.d.ch7 ? 7 : r.d.ch6 ? 6 : r.d.ch5 ? 5 : r.d.ch4 ? 4 : r.d.ch3 ? 3 : r.d.ch2 ? 2 : 1, lv: r.d.lv + 1 }; return seenAs;
   }
 
   // ---------------------------------------------------------------- 画面（タイトルのボタン・コード入力・マップのコード表示）

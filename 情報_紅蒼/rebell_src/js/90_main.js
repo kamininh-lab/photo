@@ -329,7 +329,7 @@
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { R.snd('select'); R.openMapCh(4, R.mapNode(4, G.stageIdx), true); }
         break;
-      case 'ending6':      // 「第6章 完」（66_chapter_end.js の R.drawEnding6）。決定で、第6章のマップの、いまクリアしたマスへ（この先の章は、まだ無い）
+      case 'ending6':      // 「第6章 完」（66_chapter_end.js の R.drawEnding6）。決定で、第6章のマップの、いまクリアしたマスへ（第7章へは、外伝のマスで → を押して進む。2027-01-02）
         G.t++; G.stateT++;
         if (G.stateT > 120 && ok) { var to6 = function () { R.openMapCh(5, R.mapNode(5, G.stageIdx), true); }; R.snd('select'); if (!(R.after6 && R.after6(to6))) to6(); }      // after6 = 「完」のあとの、翌朝の一枚（90_m_zm_kodama.js。無ければ、そのまま地図へ）
         break;
