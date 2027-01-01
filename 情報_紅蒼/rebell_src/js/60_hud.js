@@ -1703,6 +1703,7 @@
     else if (G.S && G.S.shooter === 'shio' && R.Shio && R.Shio.face && R.Shio.face()) picFrame(g, R.Shio.face(), 810, 84, 300, 204, CYAN, true);      // 寄り道「引き潮の宮」: 月詠 ルイ（90_m_zc_shio.js。2026-12-31）
     else if (G.S && G.S.shooter === 'saiten' && R.Saiten && R.Saiten.face && R.Saiten.face()) picFrame(g, R.Saiten.face(), 810, 84, 300, 204, GOLD, true);      // 寄り道「真夜中の採点」: 名を名乗らない男。名前は出さない（90_m_ze_saiten.js。2027-01-01）
     else if (G.S && G.S.shooter === 'kaeri' && R.Kaeri && R.Kaeri.faces && R.Kaeri.faces()) R.Kaeri.faces().forEach(function (q, i) { picFrame(g, q, 636 + i * 348, 84, 300, 204, i ? CYAN : GOLD, true); });      // 寄り道「ふたつの空席」: ひなたと、大倉 咲（90_m_zf_kaeri.js。2027-01-01）
+    else if (G.S && G.S.shooter === 'nagisa' && R.Nagisa && R.Nagisa.faces && R.Nagisa.faces()) R.Nagisa.faces().forEach(function (q, i) { picFrame(g, q, 636 + i * 348, 84, 300, 204, i ? CYAN : GOLD, true); });      // 寄り道「渚の殻あわせ」: 中橋 ひまりと、レオナ（90_m_zg_nagisa.js。2027-01-01）
     else if (solo()) portrait(g, 'kurenai', 810, 84, 300, 204, true, false);      // 外伝: 黒瀬ひとり
     else if (hanaLost) ['kurenai', 'aoi'].forEach(function (who, i) {      // 寄り道の花札で負けた・引き分けた: 笑顔にしない（紅はくやしい顔、蒼はいつもの顔）
       faceFrame(g, who, who === 'kurenai' ? 'sad' : 'normal', 636 + i * 348, 84, 300, 204, who === 'kurenai' ? PINK : CYAN, false, null);
