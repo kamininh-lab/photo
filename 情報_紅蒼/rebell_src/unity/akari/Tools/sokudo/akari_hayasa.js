@@ -1,6 +1,7 @@
 // 「島灯りの空」を、GPU のあるブラウザー（窓を出さない Edge）で動かし、速さ・つかえ・見え方を見る。外へは つながない。音は出さない
 //   AKARI_URL=file:///…/page.html  W H（画面の大きさ） BYOU（一つの所を測る秒） SC（測る所の名を , で。無ければ全部）  node cdp_run.js akari_hayasa.js 出す所 [port]
 //   SC=jun … 速さは測らず、1 こまの描く順と塗りの中身だけを見る（jun.js）。灯りは「Tomo(kasa) 1/1」が「Kumo 1/771」より先なら、いまの元で書き出せている
+//   SC=karui … 電話・iPad・学校の端末のための、軽い姿（#karui）で動かして、置き場の大きさ・速さ・絵を見る
 //   SC=omoi … 物語の始まりの 10 秒で、絵が引っかかる元（重い GL の呼び出し）だけを書き出す（omoi.js）
 //   数字は [毎秒のこま（まんなか）, おそい 5%, おそい 1%, いちばん長い 1 こま(ミリ秒), 34 ミリ秒をこえたこま, こま数, 絵の細かさ]
 'use strict';
@@ -19,13 +20,19 @@ module.exports = async api => {
 
   const J = only.indexOf('jun') >= 0; if (J) await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'jun.js'), 'utf8') });
   const G = only.indexOf('omoi') >= 0; if (G) await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'omoi.js'), 'utf8') });
-  await api.size(W, H); const t = Date.now(); await api.nav(process.env.AKARI_URL + '#mute'); await made('!!(window.AKARI&&AKARI.ready)', +(process.env.MATSU || 90)); log('題まで', ((Date.now() - t) / 1000).toFixed(1), '秒', await ev(() => { const g = document.createElement('canvas').getContext('webgl2'), x = g && g.getExtension('WEBGL_debug_renderer_info'); return (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?') + ' / 画 ' + document.querySelector('#view').width + '×' + document.querySelector('#view').height; })); log('読みこみ', JSON.stringify(await api.ev('AKARI.toki||0'))); await sleep(1500);
+  const R = only.indexOf('karui') >= 0; await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(path.join(__dirname, 'omosa.js'), 'utf8') });
+  if (R) await send('Page.addScriptToEvaluateOnNewDocument', { source: "(()=>{let q;Object.defineProperty(window.AKARI={},'pack',{get(){return q},set(f){q=n=>n==='karui'?new Uint8Array(1):f(n)}})})()" });      // 前の版のページでも、軽い姿にする
+  await api.size(W, H); const t = Date.now(); await api.nav(process.env.AKARI_URL + (R ? '#mute-karui' : '#mute')); await made('!!(window.AKARI&&AKARI.ready)', +(process.env.MATSU || 90)); log('題まで', ((Date.now() - t) / 1000).toFixed(1), '秒', await ev(() => { const g = document.createElement('canvas').getContext('webgl2'), x = g && g.getExtension('WEBGL_debug_renderer_info'); return (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?') + ' / 画 ' + document.querySelector('#view').width + '×' + document.querySelector('#view').height; })); log('読みこみ', JSON.stringify(await api.ev('AKARI.toki||0'))); log('置き場（題。MB と、ふえた時・前・後）', JSON.stringify(await api.ev('__omosa.ima()')), '軽くする機械', JSON.stringify(await api.ev('!!AKARI.karui'))); await sleep(1500);
+  if (R) {
+    await jpg('r0_dai'); await ev(() => { AKARI.ui.hajime(false); return 1; }); await sleep(2500);
+    for (const [n, p, tt, hi, aka] of [['r1_naze', [39240, 330, 44300, 25], 300, 5.5, 1], ['r2_mori', [24500, 620, 27500, 10], 90, 11, 0], ['r3_kuko', [59750, 190, 49950, 30], 560, -4, 1]]) { await tell({ k: 'cheat', p, t: tt, hi, aka }); await sleep(2500); await haka(n); } log('置き場（飛んだ後）', JSON.stringify(await api.ev('__omosa.ima()'))); kiga(); log('おわり', byou()); return;
+  }
   if (J) {
     await ev(() => { AKARI.ui.hajime(false); return 1; }); await sleep(2500); await tell({ k: 'cheat', p: [59750, 190, 49950, 30], t: 560, hi: -4, aka: 1 }); await sleep(+(process.env.MACHI || 3) * 1000);
     const o = await api.ev('__jun.toru()'); log('描く順（重ねる物だけ。名・重ね方・奥行きを書くか・回数・点の数）', JSON.stringify(o.filter(v => / [1-9]\d*\/\d+ /.test(v)))); log('塗りの種類', JSON.stringify(await api.ev('__jun.shurui()'))); await jpg('jun'); kiga(); log('おわり', byou()); return;
   }
   if (G) {
-    await ev(() => { __omoi.hajime(); AKARI.ui.hajime(true); return 1; }); await sleep(10000); const o = await ev(() => __omoi.toru()); log('長いこま（時・長さ・台本の時間・重い呼び出し）', JSON.stringify(o.F)); log('重い呼び出し（名・時・ミリ秒・中身）', JSON.stringify(o.L)); log('長い仕事', JSON.stringify(o.T)); kiga(); log('おわり', byou()); return;
+    await ev(() => { __omoi.hajime(); AKARI.ui.hajime(true); return 1; }); await sleep(10000); const o = await ev(() => __omoi.toru()); log('長いこま（時・長さ・台本の時間・重い呼び出し）', JSON.stringify(o.F)); log('重い呼び出し（名・時・ミリ秒・中身）', JSON.stringify(o.L)); log('長い仕事', JSON.stringify(o.T)); log('めったに無い仕事（時:名）', JSON.stringify(o.K)); kiga(); log('おわり', byou()); return;
   }
   if (aru('dai')) await haka('a0_dai', 3);
   if (aru('hanashi')) { await kara(); await ev(() => { AKARI.ui.hajime(true); return 1; }); await sleep(4500); await yomu('a1_kikyu（はじめて気球が出るまで）', true); await jpg('a1_kikyu'); await kara(); for (let i = 0; i < 26; i++) { await ev(() => { if (AKARI.ui.mode === 'hanasu') AKARI.ui.tsugi(); return 1; }); await sleep(300); if (i === 7 || i === 13 || i === 20) await jpg('a2_hanashi' + i); } await yomu('a2_hanashi', true); }
@@ -37,5 +44,6 @@ module.exports = async api => {
     for (let i = 0; i < 24 && await api.ev('AKARI.ui.mode==="hanasu"'); i++) { await sleep(450); if (i % 5 === 1) await jpg('c2_hanashi' + i); await ev(() => { if (AKARI.ui.mode === 'hanasu') AKARI.ui.tsugi(); return 1; }); } await yomu('c2_hanashi', true); await made('AKARI.ui.mode==="miokuri"', 20);
     await kara(); for (const n of ['c3_miokuri1', 'c3_miokuri2', 'c3_miokuri3']) { await sleep(6800); await jpg(n); if (n === 'c3_miokuri3') await iro([['akaogi', 1180, 620, 1290, 680], ['tooi', 1230, 490, 1370, 540], ['kumo', 850, 446, 905, 462], ['zenbu', 0, 0, 1920, 1080]]); } await yomu('c3_miokuri', true); await kara(); await made('AKARI.ui.mode==="kekka"', 20); await sleep(6000); await yomu('c4_seiseki', true); await jpg('c4_seiseki');
   }
+  log('置き場（おわり）', JSON.stringify(await api.ev('__omosa.ima().MB')));
   kiga(); log('おわり', byou());
 };

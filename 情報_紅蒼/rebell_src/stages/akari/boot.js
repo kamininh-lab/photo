@@ -6,6 +6,8 @@
   function wait() { return new Promise(function (r) { setTimeout(r, 4); }); }
   function raw(s) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); var b = atob(s), n = b.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u; }
   async function bytes(name) { var e = D.getElementById('p-' + name); if (!e) throw new Error('箱が無い ' + name); var s = e.textContent.trim(); e.remove(); await wait(); var u = raw(s); s = null; return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+  // 軽くする機械か：電話、タブレット（iPad は、自分を Mac と名のる）、メモリーが 4 GB までの機械（学校の端末など）。Unity は、箱 karui があるかで見分ける。#karui で、どの機械でも試せる
+  var NV = G.navigator || {}; T.karui = /karui/.test(G.location && G.location.hash || '') || /Mobile|Android|iP(ad|hone|od)/.test(NV.userAgent || '') || /Mac/.test(NV.platform || '') && NV.maxTouchPoints > 1 || NV.deviceMemory > 0 && NV.deviceMemory <= 4;
   T.pack = function (n) { return have[n] || null; }; T.taken = function (n) { delete have[n]; if (E[n]) { if (E[n].close) E[n].close(); delete E[n]; } };
   // ---- 絵（AVIF。上下を返して入れてある）は、ブラウザーが別の手でほどき、Unity の絵へじかに写す（akari.jslib）
   var E = {}, FU = {};
@@ -20,8 +22,8 @@
   T.toki = []; T.ku = function (n) { T.toki.push([n, Math.round(performance.now())]); };      // 読みこみの、どこに何ミリ秒かかったか（測る時に見る）
   var WEB = [['web.data', 'application/octet-stream'], ['web.framework.js', 'text/javascript'], ['web.wasm', 'application/wasm']];
   T.boot = async function (cv, P) {
-    if (!G.DecompressionStream || !G.WebAssembly || !G.createImageBitmap) throw new Error('old'); var F = [].slice.call(D.querySelectorAll('script[id^="p-"]')).map(function (e) { return e.id.slice(2); }).filter(function (n) { return !/^web\./.test(n); }), U = [], i, k = 0, n = F.length + 3; T.ku('はじめ');
-    for (i = 0; i < F.length; i++) { have[F[i]] = await bytes(F[i]); if (/\.avif$/.test(F[i])) { E[F[i]] = await hodoku(have[F[i]]); delete have[F[i]]; } P(++k / n * .4); await wait(); } T.ku('箱'); for (i = 0; i < 3; i++) { U.push(URL.createObjectURL(new Blob([await bytes(WEB[i][0])], { type: WEB[i][1] }))); P(++k / n * .4); await wait(); }
+    if (!G.DecompressionStream || !G.WebAssembly || !G.createImageBitmap) throw new Error('old'); var F = [].slice.call(D.querySelectorAll('script[id^="p-"]')).map(function (e) { return e.id.slice(2); }).filter(function (n) { return !/^web\./.test(n); }), U = [], i, k = 0, n = F.length + 3; T.ku('はじめ'); if (T.karui) have.karui = new Uint8Array(1);
+    for (i = 0; i < F.length; i++) { have[F[i]] = await bytes(F[i]); if (/\.avif$/.test(F[i])) { E[F[i]] = await hodoku(have[F[i]]); delete have[F[i]]; if (T.karui) T.e(F[i], 2048); } P(++k / n * .4); await wait(); } T.ku('箱'); for (i = 0; i < 3; i++) { U.push(URL.createObjectURL(new Blob([await bytes(WEB[i][0])], { type: WEB[i][1] }))); P(++k / n * .4); await wait(); }
     T.ku('部品'); var cfg = { dataUrl: U[0], frameworkUrl: U[1], codeUrl: U[2], streamingAssetsUrl: '', companyName: 'REBELL', productName: 'ShimaAkari', productVersion: '1', matchWebGLToCanvasSize: false, showBanner: function (m, q) { if (q === 'error') G.console.error(m); else G.console.warn(m); },
       // 誤りは、ここで受ける（true = 受けた）。受けないと、Unity の読みこみの台本が英語の窓（alert）を出し、押すまでページごと止まる
       errorHandler: function (m) { T.ayamari = String(m && m.message || m).slice(0, 400); return true; }, webglContextAttributes: { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 2, preserveDrawingBuffer: !!T.keepPicture } };

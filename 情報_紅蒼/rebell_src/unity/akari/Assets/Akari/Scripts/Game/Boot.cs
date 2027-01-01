@@ -19,7 +19,8 @@ namespace Akari
         void Start()
         {
             I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; gameObject.name = "Web"; if (cam == null) cam = Camera.main; cam.clearFlags = CameraClearFlags.SolidColor; cam.nearClipPlane = 1; cam.farClipPlane = 120000; cam.backgroundColor = new Color(0.10f, 0.12f, 0.30f); Application.runInBackground = true;
-            b = new Butai(Sh, Application.isMobilePlatform); b.k.tsukuri = 40; b.k.jimenN = 6; Fit(true); Frame(0.016f); ready = true;
+            b = new Butai(Sh, Application.isMobilePlatform || Host.Pack("karui") != null);      // 軽くするかは、ページも見分ける（iPad は、自分を Mac と名のる。メモリーの少ない機械も）
+            b.k.tsukuri = 40; b.k.jimenN = 6; Fit(true); Frame(0.016f); ready = true;
         }
 
         // ---------- ページから ----------
@@ -46,7 +47,7 @@ namespace Akari
 
         // ---------- 細かさ ----------
         /// <summary>おそい機械では、絵の細かさを自分で下げ、はるかな森も休ませる。下げてもむだなら、もどす（決め方は Hodo）</summary>
-        void Fit(bool now) { if (urp == null) return; float s = quality == 1 ? 1 : quality == 2 ? 0.8f : quality == 3 ? 0.62f : hodo.s; Look.fine = !Application.isMobilePlatform && quality != 3 && s > 0.97f; b.k.shizen.kiOn = s < 0.7f ? 0.8f : 1; if (Mathf.Abs(urp.renderScale - s) > 0.01f) urp.renderScale = s; if (now) { int m = quality == 3 ? 1 : 4; if (urp.msaaSampleCount != m) urp.msaaSampleCount = m; Shader.SetGlobalFloat("_Fuchi", m > 1 ? 1 : 0); } }
+        void Fit(bool now) { if (urp == null) return; float s = quality == 1 ? 1 : quality == 2 ? 0.8f : quality == 3 ? 0.62f : hodo.s; Look.fine = !Shiryo.karui && quality != 3 && s > 0.97f; b.k.shizen.kiOn = s < 0.7f ? 0.8f : 1; if (Mathf.Abs(urp.renderScale - s) > 0.01f) urp.renderScale = s; if (now) { int m = quality == 3 ? 1 : 4; if (urp.msaaSampleCount != m) urp.msaaSampleCount = m; Shader.SetGlobalFloat("_Fuchi", m > 1 ? 1 : 0); } }
         void Update() { if (!ready || manual) return; if (hodo.Tick(Time.unscaledDeltaTime, quality == 0 && started && !paused)) Fit(false); Frame(Mathf.Min(Time.unscaledDeltaTime, 0.066f)); if (!deta) Deru(); else if (b.k.tsukuri > 1) b.k.tsukuri--; }
         /// <summary>題の景色の地面と町が貼りおわったら、下稽古をして、幕をあげる（地面を待つのは、長くても 9 秒）</summary>
         void Deru() { if (keiko == 0) { matu += Time.unscaledDeltaTime; if (b.k.nokori > 0 && matu < 9) return; } if (Keiko(keiko++)) return; deta = true; b.k.jimenN = 1; Out("[\"ready\"," + b.zenbu + "," + b.muraN.Length + "]"); Flush(); }

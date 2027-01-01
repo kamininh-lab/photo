@@ -19,8 +19,8 @@ namespace Akari
         public int heiN; byte[] hei; int H(int i, int k) { return hei[i + heiN * k]; } public Vector2 HeP(int i) { return new Vector2((H(i, 0) | H(i, 1) << 8 | H(i, 2) << 16) * 0.25f, (H(i, 3) | H(i, 4) << 8 | H(i, 5) << 16) * 0.25f); } public float HeL(int i) { return H(i, 6) * 0.25f; } public float HeA(int i) { return H(i, 7) * Mathf.PI / 256; } public float HeH(int i) { return (H(i, 8) & 127) / 40f; } public bool Ike(int i) { return H(i, 8) > 127; }
         public int ieN; public byte[] ie; public int[] michiN; public float[] michiW; public int[] michiAt; public float[] michiXY; public byte[] michiK; public int tomoN; public ushort[] tomo; public readonly List<Oku> oku = new List<Oku>(); public readonly List<Mura> mura = new List<Mura>(); public readonly Dictionary<string, Mesh> kata = new Dictionary<string, Mesh>();
         public static byte[] Hodoku(byte[] b) { using (var i = new MemoryStream(b)) using (var z = new DeflateStream(i, CompressionMode.Decompress)) using (var o = new MemoryStream(b.Length * 4)) { z.CopyTo(o); return o.ToArray(); } }
-        static byte[] Yomu(string n) { var b = Host.Pack(n); if (b == null) throw new System.Exception("無い " + n); return n.EndsWith(".bin") ? Hodoku(b) : b; }
-        public static void Sora() { Tenki.Yomu(Yomu("sora.bin")); } public static Chiri Chiri(int min) { return new Chiri(Yomu("taka.bin"), Yomu("kishi.bin"), min); }
+        static byte[] Hako(string n) { var b = Host.Pack(n); if (b == null) throw new System.Exception("無い " + n); return b; } static byte[] Yomu(string n) { var b = Hako(n); return n.EndsWith(".bin") ? Hodoku(b) : b; }
+        public static void Sora() { Tenki.Yomu(Yomu("sora.bin")); } public static Chiri Chiri(int min) { return new Chiri(Hako("taka.bin"), Hako("kishi.bin"), min); }
 /// <summary>電話など、軽くする機械</summary>
         public static bool karui; public static Texture E(string n, bool kuri) { return Host.E(n, kuri, n.StartsWith("kumo") ? 1 : 8, karui ? 2048 : 4096); }
 

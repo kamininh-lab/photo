@@ -84,6 +84,8 @@ float4 Frag(VO i) : SV_Target
     #ifndef RETSU
     if (i.b.w < 0.5 && hk > 0.0) hk *= KzS(float3(i.p.w, i.c.w, i.a.w) + _Org.xyz);      // 里の木には、家や裏山の影がかかる（頂点の段では読めない。Windows の D3D11 は、影の絵を画素の段でしか比べられない）
 #endif
-    float hi = dot(R, i.a.xyz) + F.r * i.b.x + F.g * i.b.y; float3 c = al * uzu * (_HiC.rgb * hi * ko * hk * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * hk * suke;
+    float hi = dot(R, i.a.xyz) + F.r * i.b.x + F.g * i.b.y; 
+    // 日かげと暮れの木：空の明るさは上から来る。葉のふちは まわりが空いているので、焼いた絵ではふちだけが光り、切りぬきの線に見える。ふちをおさえ、上からの光で丸みを出す
+    float ak = ao * lerp(1.0, 0.56, smoothstep(0.34, 0.56, F.b)); float3 c = al * uzu * (_HiC.rgb * hi * ko * hk * 1.15 + (_AmU.rgb * (ak * 0.66 + R.b * 0.74) + _AmS.rgb * 0.56 * ak) * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * hk * suke;
     return float4(Dashi(Moya(c, i.p.xyz)), a);
 }
