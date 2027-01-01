@@ -6,6 +6,7 @@
 //     第4章 … 夜明けの百合ヶ浜。星砂の光が、道の島を北へ流れていく。紅・蒼・ひなた
 //     第5章 … 朝の志布志の港（2026-12-23）。取り返した光が、枇榔島の沖を南へ帰っていく。岸壁に星砂号。空に、大きな紅い月。紅・蒼・ひなた・咲
 //     第6章 … 日の沈んだ甲突川（2027-01-01）。灯のともった岸と石橋。むこう岸の船着き場には、灯が一つだけ。水の上に、四つのかけらがそろった時の輪。紅・蒼
+//            2027-01-01 から、第5話「あしたの月」のあとに出す絵（R.END6 が 'tsuki' のとき）。絵は、二人が行ったあとの、桜島の展望所。だれもいない床に、紅い月の光だけが とどいている
 //            2027-01-01 から、外伝「白い頁」のあとに出す（R.END6）。絵は、時の道に ひらいたままの本。白い頁に、青い線が一本 引かれていく
 //   絵は 480x270 のドット絵（61_paint.js の部品）で、はじめて出すときに 1 度だけ描いておく。動くのは、星・波・光だけ。絵の中身は私の解釈。
 (function () {
@@ -255,6 +256,19 @@
     for (i = 0; i < 30; i++) { u = (h1(i + 600) + t * (0.0016 + 0.0012 * h1(i))) % 1; x = cx + (h1(i + 620) - 0.5) * 70 + Math.sin(u * 7 + i) * 4; y = 200 - u * 84; g.globalAlpha = Math.sin(u * PI) * 0.8; g.fillStyle = i % 3 ? '#a8ffe4' : '#ffe9a8'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } g.globalAlpha = 1;
   }
 
+  // ---------------------------------------------------------------- 第6章 第5話: 二人が行ったあとの、桜島の展望所（2027-01-01）
+  //   下絵は、ステージの中（tomorrow_moon.html の展望所）を写して、480x270 のドットに落とした物（09_tsuki_art.js の end）。ここで動かすのは、星・床にとどく月の光・二人が歩いた道の、光の粉だけ
+  var im6 = null;
+  function moon6() { var c = R.mk(480, 270), g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 270); q.addColorStop(0, '#1c1434'); q.addColorStop(0.5, '#5a2440'); q.addColorStop(1, '#c84a3c'); g.fillStyle = q; g.fillRect(0, 0, 480, 270); return c; }
+  function moon6Live(g, t) {
+    var i, x, y, a, u, w, mx = 401, my = 69;
+    if (!im6 && window.REBELL_TSUKI_ART) { im6 = new Image(); im6.src = window.REBELL_TSUKI_ART.end; } if (!im6 || !im6.complete || !im6.naturalWidth) return; g.drawImage(im6, 0, 0);
+    for (i = 0; i < 60; i++) { x = 214 + Math.floor(h1(i * 3 + 5) * 264); y = Math.floor(h1(i * 3 + 6) * 112); if (y > Math.pow(clamp((x - 200) / 280, 0, 1), 0.62) * 112 - 8 || Math.hypot(x - mx, y - my) < 50) continue; a = Math.sin(t * 0.05 + i * 2); if (a < 0) continue; g.globalAlpha = 0.9 * a; g.fillStyle = i % 4 ? '#ffe6f4' : '#ffe0b0'; g.fillRect(x, y, 1, 1); }      // 山の肩より上の、星
+    a = 0.5 + 0.5 * Math.sin(t * 0.021); g.globalAlpha = 1; glow(g, mx, my, 84, '255,70,90', 0.10 + 0.07 * a);
+    for (i = 0; i < 46; i++) { a = Math.sin(t * 0.04 + i * 1.9); if (a < 0.1) continue; y = 212 + Math.floor(Math.pow(h1(i + 200), 0.9) * 56); x = h1(i + 300) * 480 + Math.sin(t * 0.013 + i) * 3; w = 2 + Math.floor((y - 206) / 9); g.globalAlpha = 0.5 * a; g.fillStyle = i % 3 ? '#ffb48c' : '#ffe2b8'; g.fillRect(Math.round(x), y, w, 1); }      // 床の板に、月の光
+    for (i = 0; i < 34; i++) { u = (h1(i + 600) + t * (0.0013 + 0.0009 * h1(i))) % 1; x = 236 + (mx - 236) * u + Math.sin(u * 9 + i * 1.7) * (5 + 7 * (1 - u)); y = 166 - 92 * u - 18 * Math.sin(u * PI) + Math.cos(u * 7 + i) * 3; a = Math.sin(u * PI); g.globalAlpha = 0.95 * a * (0.6 + 0.4 * Math.sin(t * 0.11 + i * 2)); g.fillStyle = i % 3 ? '#fff0c0' : '#ffc878'; w = u < 0.45 && i % 2 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), w, w); } g.globalAlpha = 1;      // 手すりから月のほうへ、光の粉が のぼっていく
+  }
+
   // ---------------------------------------------------------------- 第6章の外伝: 時の道に、ひらいたままの本（2027-01-01）
   var PG = [150, 118, 180, 104];      // ひらいた本の、二枚の頁の所 [x, y, 幅, 高さ]
   function page6() {
@@ -321,14 +335,15 @@
   };
 
   // どのステージのあとに「第6章 完」を出すか（ステージの id。90_main.js が見る）。いちばん最後の話が変わったら、ここだけ直す
-  //   'kodama' = 外伝「白い頁」（STAGES[48]）。2027-01-01 の要望「第6章完の前に、外伝を入れて欲しい」。その前は 'kawa'（甲突川。絵は kawa・kawaLive のまま残してある）
+  //   'kodama' = 外伝「白い頁」（STAGES[48]）。2027-01-01 の要望「第6章完の前に、外伝を入れて欲しい」
+  //   'tsuki' = 第5話「あしたの月」（STAGES[46]）。その前は 'kawa'（甲突川。絵は kawa・kawaLive のまま残してある）。'tsuki' 以外にすると、第5話は、翌朝の一枚を出さずに終わる（90_m_zk_tsuki.js の nolast）。そのときは「完」のあとに R.after6 が見せる
   R.END6 = 'kodama';
-  // ひとことは、結び（ひとりの姫が、白い頁に 青い線を 一本引く）から。姫がこのあとどうなるかは、書かない
+  // ひとことは、それぞれの結びから。外伝 = ひとりの姫が、白い頁に 青い線を 一本引く（姫がこのあとどうなるかは、書かない）。第5話 = 紅い月が はじめてのぼる・翌朝、あの手紙がポストを出る（手紙のあて先は、書かない）
   R.drawEnding6 = function (F) {
-    var k = R.END6 === 'kodama';
-    chapter(F, k ? { key: 'kodama', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '白い頁に、青い線が 一本。　―― それは、海に 似ていた。', make: page6, live: page6Live, people: function () { } } :
-      { key: 'kawa', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '四つのかけらが、輪になった。　―― 返ってきた石は、まだ、あたたかい。', make: kawa, live: kawaLive,
-        people: function (g, t) { hero(g, 'aoi', 118, 220, 1, t); hero(g, 'kurenai', 158, 221, 1, t); } });
+    if (R.END6 === 'kodama') chapter(F, { key: 'kodama', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '白い頁に、青い線が 一本。　―― それは、海に 似ていた。', make: page6, live: page6Live, people: function () { } });
+    else if (R.END6 === 'tsuki') chapter(F, { key: 'tsuki', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '紅い月が、のぼった。　―― あさ 8時。手紙が、ポストを 出た。', make: moon6, live: moon6Live, people: function () { } });
+    else chapter(F, { key: 'kawa', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '四つのかけらが、輪になった。　―― 返ってきた石は、まだ、あたたかい。', make: kawa, live: kawaLive,
+      people: function (g, t) { hero(g, 'aoi', 118, 220, 1, t); hero(g, 'kurenai', 158, 221, 1, t); } });
   };
 
   // ---------------------------------------------------------------- 第1章: 原画と、評価

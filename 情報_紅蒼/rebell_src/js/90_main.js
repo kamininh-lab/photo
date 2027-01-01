@@ -170,7 +170,7 @@
     else if (st === 'ending3' && R.drawEnding3) R.drawEnding3(F);      // 「第3章 完」（古仁屋のあと。78_survivor.js）
     else if (st === 'ending4' && R.drawEnding4) R.drawEnding4(F);      // 「第4章 完」（百合ヶ浜のあと。85_uta_draw.js）
     else if (st === 'ending5' && R.drawEnding5) R.drawEnding5(F);      // 「第5章 完」（志布志のあと。66_chapter_end.js。2026-12-23）
-    else if (st === 'ending6' && R.drawEnding6) R.drawEnding6(F);      // 「第6章 完」（甲突川のあと。2027-01-01）
+    else if (st === 'ending6' && R.drawEnding6) R.drawEnding6(F);      // 「第6章 完」（どの話のあとかは、66_chapter_end.js の R.END6。2027-01-01）
     if (R.Ease && (st === 'play' || st === 'shoot') && !pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Ease.draw(F); }      // 手助けの知らせ（58_ease.js）
     if (pm.on && R.drawPauseMenu && pmPaused()) { F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.drawPauseMenu(F, pm.sel); }      // ポーズのメニュー（いちばん上に）
     F.setTransform(SCALE / 4, 0, 0, SCALE / 4, 0, 0); F.globalAlpha = 1; F.globalCompositeOperation = 'source-over'; R.Feel.wipe(F);      // 画面の切りかわり（57_feel.js。いちばん上に）
