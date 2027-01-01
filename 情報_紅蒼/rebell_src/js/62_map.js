@@ -6,6 +6,7 @@
 //   第5章 OSUMI PENINSULA   … 大隅半島（下絵は 09_map5_art.js。make_world_map5.py が描く）。マスは 6 つ（佐多岬・雄川の滝・垂水・鹿屋・内之浦・志布志）。2026-12-13 は、どのマスも「準備中」の下見。2026-12-16 に第1話（佐多岬、87_sata.js）ができ、順番に開く方式に。第4章の外伝のマスの先から、ここへ進む
 //   第6章 KAGOSHIMA CITY     … 第1章の地図の、過去編（下絵は 09_map6_art.js。make_world_map6.py が描く。動く物と時の巻きもどしは 62_map6.js）。マスは 4 つ（玉龍学園・空・城山・甲突川 = 第1章の道を逆に）。
 //                              第1話（玉龍学園）から順番に開く。第5章の外伝「月の裏側」をクリアすると、第5章の外伝のマスの先から、ここへ来る（2026-12-25）
+//   第7章 HIOKI・KUSHIKINO   … 薩摩半島の西の岸、現代（下絵は 09_map7_art.js。make_world_map7.py が描く。動く物と、青い線の入りは 62_map7.js）。マスは 6 つ（吹上浜・伊集院・美山・市来・冠岳・羽島）。まだ「準備中」の下見（2027-01-02）
 // 画面は 1920x1080 の仮想座標（HUD と同じ。下絵の 1 ドット = 2）。
 //   ← → （↑ ↓ でも）… となりのステージのマスへ、道のりに沿って走る（行けるのは、クリアしたステージと、その次まで）
 //   決定            … いまいるマスのステージを始める（ステージの前の会話から）
@@ -279,6 +280,47 @@
         ['稲荷川', 1160, 366, 20, '#e4fbff']
       ],
       box: [36, 30, 560], hint: [64, 190, 'left'], info: [1060, 838, 820, 218], grad: [960, 340, 420, 700], newAt: [700, 850]      // 「新しい道が開いた！」。桜島への道と、そこを走る二人に かさならない所（前は 960, 640）
+    },
+    {
+      // 第7章（2027-01-02 の要望「第７章は日置・市来・串木野を舞台にしたステージであり、現代に戻ってきたステージである。この画面マップを作成してほしい」）: 薩摩半島の西の岸。
+      //   マスは 6 つ（ユーザーが選んだ）: 吹上浜 → 伊集院 → 美山 → 市来 → 冠岳 → 羽島。道すじ・説明の文・時刻（紅い月が西の海へかたむく、夜明け前）は、私が書いた。
+      //   ステージはまだ無いので、stages はぜんぶ null（準備中）、free = どのマスへも行って場所の説明を読める下見の形（第4章・第5章のはじめと同じ）。第1話ができたら、free を false にして、順番に開く方式へ。
+      //   need = 第6章の外伝「白い頁」（STAGES[48]）をクリアすると、その外伝のマスの先（→）から来られる。
+      //   はじめて来たとき: 「第6章 完」の、白い頁に引かれた一本の青い線が、そのまま伸びて吹上浜から羽島までの岸の線になり、そこから現代の色がもどる（62_map7.js の over）。二人は、紅い月が海に落とした光の道を歩いて、浜に着く。
+      //   下絵は make_world_map7.py。本物の標高・道・川から起こしている。credit = 資料の出典（消さない）
+      no: '第7章', name: 'HIOKI・KUSHIKINO', art: 'REBELL_MAP7', free: true, live: 'Map7', need: 48, tag: '―― 帰ってきた、いまの夜明け ――',
+      credit: ['地形：国土地理院 標高タイルを加工', '道・川・建物：© OpenStreetMap contributors, Overture Maps'],
+      PATH: [[352, 312], [392, 336], [434, 360], [478, 386], [522, 412], [566, 437], [610, 458], [655, 470],
+        [663, 452], [670, 440], [690, 418], [702, 395], [734, 386], [760, 380], [778, 369], [798, 358],
+        [780, 350], [758, 346], [738, 340], [716, 330],
+        [698, 318], [681, 305], [673, 287], [652, 270], [628, 262], [604, 250],
+        [600, 233], [606, 217], [624, 205], [642, 195], [659, 183], [668, 170], [672, 156],
+        [650, 164], [628, 172], [604, 175], [580, 178], [554, 176], [528, 172], [503, 163], [478, 157], [452, 151], [436, 145], [422, 134], [408, 122]],
+      NODE: [7, 15, 19, 25, 32, 44], stages: [null, null, null, null, null, null],
+      INFO: [
+        { name: '吹上浜', dx: 118, dy: 16, title: '吹上浜', sub: 'FUKIAGE BEACH', desc: ['南北に 47キロつづく、白い砂の浜。', '初夏の夜、ウミガメがここへ帰ってくる。'] },
+        { name: '伊集院', dx: 0, dy: 74, title: '伊集院', sub: 'IJUIN  -  ROAD OF THE WARRIORS', desc: ['秋、よろい姿の人々が夜道を歩いて集まる町。', '関ヶ原の敵中突破を、いまも語りつぐ。'] },
+        { name: '美山', dx: 0, dy: 76, title: '美山', sub: 'MIYAMA  -  VILLAGE OF SATSUMA WARE', desc: ['四百年つづく、薩摩焼の里。', '海をこえて来た人々が、この土に火を入れた。'] },
+        { name: '市来', dx: -92, dy: 20, title: '市来', sub: 'ICHIKI  -  TANABATA DANCE', desc: ['夏、張り子の鹿と虎が、田の道をあばれ歩く。', '休むと決まった踊りに、手を上げた人たちがいた。'] },
+        { name: '冠岳', dx: 0, dy: 76, title: '冠岳', sub: 'MT. KANMURI  -  SACRED PEAKS', desc: ['遠い国から来た旅人が、冠をささげたと伝わる山。', '岩の峰に、朝の霧がかかる。'] },
+        { name: '羽島', dx: 0, dy: 74, title: '羽島', sub: 'HASHIMA  -  THE DEPARTURE', desc: ['1865年、国の掟をこえて、', '十九人の若者が、この浦から海へ出た。'] }
+      ],
+      PLACES: [
+        ['東シナ海', 420, 700, 34, '#9fe9ff', 'EAST CHINA SEA'],
+        ['串木野', 1030, 278, 26, '#ffd0ee', 'KUSHIKINO'],
+        ['照島', 968, 470, 20, '#fff0c8'],
+        ['羽島崎', 610, 262, 20, '#fff0c8'],
+        ['甑島へ', 420, 422, 20, '#a8cfe0'],
+        ['弁財天山', 930, 158, 20, '#b6f5d8'],
+        ['江口浜', 1172, 690, 20, '#fff0c8'],
+        ['戸崎鼻', 1092, 606, 20, '#fff0c8'],
+        ['湯之元', 1380, 536, 20, '#d8d0ff'],
+        ['八重山', 1770, 250, 22, '#b6f5d8'],
+        ['薩摩川内', 1290, 42, 22, '#a8cfe0'],
+        ['日吉', 1440, 866, 20, '#b6f5d8'],
+        ['鹿児島市街へ', 1800, 780, 22, '#ffd8c8']
+      ],
+      box: [36, 30, 610], hint: [64, 190, 'left'], info: [40, 838, 820, 218], grad: [700, 620, 760, -380], newAt: [960, 780]
     }
   ];
   CH.forEach(function (C) {
@@ -361,11 +403,12 @@
       if (sideFrom(C, k)) { m.fork = true; m.wait = 70; m.newT = 200; }      // 分かれ道（次のマスと枝道が同時に開く。2026-12-22）: 自動では走らず、どちらへ行くかを選ばせる
       else { m.to = k + 1; m.wait = 70; m.newT = 200; }
     }
-    if (cleared && k === 0 && C.live && m.wait > 0) { m.colorNew = m.wait = 210; m.newT = 340; }      // 第6章: 学園をはじめてクリアして帰ってきた。学園の色がもどるのを見てから、次のマスへ（62_map6.js の colorK）
-    if (cleared && k === 1 && C.live && m.wait > 0) { m.windNew = m.wait = 190; m.newT = 320; }      // 空をはじめてクリアして帰ってきた。糸が切れて、風がもどるのを見てから、次のマスへ（62_map6.js の windK）
-    if (cleared && k === 2 && C.live && m.wait > 0) { m.duskNew = m.wait = 240; m.newT = 370; }      // 城山をはじめてクリアして帰ってきた。止まっていた夕日が沈むのを見てから、次のマスへ（62_map6.js の duskK）
-    if (cleared && k === 3 && C.live && !G.riv6) { G.riv6 = true; m.rivNew = m.wait = 230; m.newT = m.to == null ? 0 : 360; }      // 甲突川をクリアして帰ってきた。川の両岸に灯がともり、石の光が むこうから返ってくるのを見せる（62_map6.js の rivK）
-    if (C.live && k < 0) { m.rewT = m.rew = G.rew6 ? 340 : 90; G.rew6 = false; }      // 第6章へ入るとき: 第1章の夜の地図が、時計の針といっしょに巻きもどる（はじめては長く、2 回めからは短く）
+    if (cleared && k === 0 && ch === 5 && m.wait > 0) { m.colorNew = m.wait = 210; m.newT = 340; }      // 第6章: 学園をはじめてクリアして帰ってきた。学園の色がもどるのを見てから、次のマスへ（62_map6.js の colorK）
+    if (cleared && k === 1 && ch === 5 && m.wait > 0) { m.windNew = m.wait = 190; m.newT = 320; }      // 空をはじめてクリアして帰ってきた。糸が切れて、風がもどるのを見てから、次のマスへ（62_map6.js の windK）
+    if (cleared && k === 2 && ch === 5 && m.wait > 0) { m.duskNew = m.wait = 240; m.newT = 370; }      // 城山をはじめてクリアして帰ってきた。止まっていた夕日が沈むのを見てから、次のマスへ（62_map6.js の duskK）
+    if (cleared && k === 3 && ch === 5 && !G.riv6) { G.riv6 = true; m.rivNew = m.wait = 230; m.newT = m.to == null ? 0 : 360; }      // 甲突川をクリアして帰ってきた。川の両岸に灯がともり、石の光が むこうから返ってくるのを見せる（62_map6.js の rivK）
+    if (ch === 5 && k < 0) { m.rewT = m.rew = G.rew6 ? 340 : 90; G.rew6 = false; }      // 第6章へ入るとき: 第1章の夜の地図が、時計の針といっしょに巻きもどる（はじめては長く、2 回めからは短く）
+    if (ch === 6 && k < 0) { m.rewT = m.rew = G.pro7Seen ? 110 : 400; G.pro7Seen = true; }      // 第7章へ入るとき: 白い頁の青い線が、岸になる（はじめは長く、2 回めからは短く。62_map7.js）
     if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
     G.mapSeen[ch] = u;
     G.state = 'map'; G.stateT = 0; R.bgm(m.rew > 0 ? null : C.bgm || 'title');
@@ -398,7 +441,7 @@
   // 次の章のマップへ進めるか（第2章からあと。いまの章の最後のマスのステージをクリアしていること）
   function nextOpen(ch) { var C = CH[ch], D = CH[ch + 1], v = C && C.stages[C.LAST]; /* 物語の最後のマス（外伝のマスではない） */ return !!(ch >= 1 && D && v !== null && v !== undefined && G.ranks && G.ranks[v] && (!D.need || G.ranks[D.need])); }      // D.need = 第6章: 外伝「月の裏側」も（2026-12-25）
   R.mapNextOpen = nextOpen;
-  R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && n === CH[ch].LAST); };      // 物語の最後のマスか（外伝のマスの手前）
+  R.mapIsLast = function (ch, n) { return !!(CH[ch] && CH[ch + 1] && !CH[ch + 1].need && n === CH[ch].LAST); };      // 物語の最後のマスか（外伝のマスの手前）。次の章が、外伝もクリアしないと開かない（need）ときは、ちがう = いまの章のマップへ戻る（これが無いと、桜島のあと、外伝「白い頁」をとばして第7章へ行ってしまう。2027-01-02）
   R.mapGai = function (ch) { return CH[ch] ? CH[ch].GI : null; };      // 外伝のマスの番号
   R.mapNode = function (ch, idx) { var C = CH[ch]; return C ? Math.max(0, C.stages.indexOf(idx)) : 0; };      // そのステージは、章のマップの何番目のマスか
   // クリアの評価を覚える（よいほうを残す）
@@ -422,7 +465,7 @@
     var m = G.map, I = R.input; if (!m) { R.openMap(0, false); return; }
     var C = CH[m.ch || 0], free = !!C.free, max = unl(C, m.ch || 0);
     if ((m.ch || 0) >= 1 && I.hit.pause && m.to === null && !m.sideMove) { R.snd('select'); G.map = null; G.state = 'title'; G.stateT = 0; G.titleFade = 24; return; }      // Esc でタイトルへ
-    m.t++; if (m.rew > 0) { m.tap = null; m.rew--; if (R.Map6) R.Map6.rewTick(m, C); if (ok && m.t > 24 && m.rew > 24) { m.rewT = 90; m.rew = 24; } return; }      // 第6章: 時の巻きもどし（決定で、終わりへ）
+    m.t++; if (m.rew > 0) { m.tap = null; m.rew--; if (R[C.live]) R[C.live].rewTick(m, C); if (ok && m.t > 24 && m.rew > 24) { m.rewT = 90; m.rew = 24; } return; }      // 第6章: 時の巻きもどし（決定で、終わりへ）
     if (m.newT > 0) m.newT--; if (m.noBackT > 0) m.noBackT--;
     var tap = m.tap, tp = null; m.tap = null; if (tap) ok = false;      // さわった所で決める（下）
     if (m.wait > 0) { if (--m.wait === 0) R.snd('levelup'); return; }
@@ -646,6 +689,7 @@
       T(g, '→ ： ' + INFO[Sf.from + 1].name + 'へ', fk[0] - 170, fk[1] + 14, 38, '#ffffff', 'center', U.font, '#120a30', 6);
       T(g, (Sf.down ? '↓' : '↑') + ' ： 寄り道へ', fk[0] + 170, fk[1] + 14, 38, SIDEC, 'center', U.font, '#120a30', 6);
     }
+    if (C.credit) C.credit.forEach(function (q, i) { T(g, q, 1904, 1040 + i * 26, 20, '#d8e6ff', 'right', U.font, '#0a0624', 4); });      // 地図の資料の出典（第7章。消さない）
     if (m.newT > 0 && m.wait <= 0 && m.newT > 60) T(g, '新しい道が開いた！', C.newAt[0], C.newAt[1], 54, (t >> 3) % 2 ? '#ffffff' : GOLD, 'center', U.font, '#120a30', 9);
     if (t < 24) { g.fillStyle = 'rgba(0,0,0,' + (1 - t / 24) + ')'; g.fillRect(0, 0, 1920, 1080); }      // 暗い画面から現れる
     g.restore();
