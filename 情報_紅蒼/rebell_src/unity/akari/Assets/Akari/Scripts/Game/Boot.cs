@@ -48,14 +48,34 @@ namespace Akari
         /// <summary>おそい機械では、絵の細かさを自分で下げる。下げてもむだなら、もどす（決め方は Hodo）</summary>
         void Fit(bool now) { if (urp == null) return; float s = quality == 1 ? 1 : quality == 2 ? 0.8f : quality == 3 ? 0.62f : hodo.s; if (Mathf.Abs(urp.renderScale - s) > 0.01f) urp.renderScale = s; if (now) { int m = quality == 3 ? 1 : 4; if (urp.msaaSampleCount != m) urp.msaaSampleCount = m; } }
         void Update() { if (!ready || manual) return; if (hodo.Tick(Time.unscaledDeltaTime, quality == 0 && started && !paused)) Fit(false); Frame(Mathf.Min(Time.unscaledDeltaTime, 0.066f)); if (!deta) Deru(); else if (b.k.tsukuri > 1) b.k.tsukuri--; }
-        /// <summary>題の景色の地面と町が貼りおわるまで、幕をあげない（長くても 9 秒）</summary>
-        void Deru() { matu += Time.unscaledDeltaTime; if (b.k.nokori > 0 && matu < 9) return; deta = true; b.k.jimenN = 1; Out("[\"ready\"," + b.zenbu + "," + b.muraN.Length + "]"); Flush(); }
+        /// <summary>題の景色の地面と町が貼りおわったら、下稽古をして、幕をあげる（地面を待つのは、長くても 9 秒）</summary>
+        void Deru() { if (keiko == 0) { matu += Time.unscaledDeltaTime; if (b.k.nokori > 0 && matu < 9) return; } if (Keiko(keiko++)) return; deta = true; b.k.jimenN = 1; Out("[\"ready\"," + b.zenbu + "," + b.muraN.Length + "]"); Flush(); }
+        /// <summary>
+        /// 下稽古。塗りは、初めて描く時に組まれて、その間は絵が止まる。だから、気球・二人・しずく・布・家と森の影・草・提灯・夜の灯りを、幕の裏で、遊びと同じ順に一度ずつ描いておく。
+        /// 地面の写真は貼りかえない（tomeru。題の景色の分を、のこしておく）。まだ続くなら true
+        /// </summary>
+        int keiko; bool Keiko(int n)
+        {
+            var m = Butai.MATO; switch (n)
+            {
+                case 0: b.k.tomeru = true; b.k.tsukuri = 30; b.Hajime(true); break;
+                case 2: b.Ba("k4"); break;
+                case 4: b.Tobidasu(); break;
+                case 6: b.Tobu(new Vector3(20900, b.k.ch.Takasa(20900, 18700) + 70, 18700), 0.35f); b.fx.Hana(b.t.p + b.t.Mae * 40, 12); break;      // 古仁屋の港を、昼の光で低く
+                case 11: b.Tobu(new Vector3(m.x - 16, 19, m.z - 12), 0.45f); b.tobuT = 21; Tenki.hi = -4.5f; break; case 14: b.t.p.y = 4.4f; break;      // 提灯の輪の前へ、ほんとうに降りる
+                case 16: b.Ba("e1"); break;
+                case 18: b.Ba("e2"); break;
+                case 20: b.Miokuri(); b.baT = 16; b.k.aka.Zenbu(1); break;      // 島じゅうの灯りを、空から
+                case 22: b.fx.Keshi(); b.Dai(); b.k.tomeru = false; b.k.tsukuri = 40; break;
+            }
+            return n < 25 || n < 120 && (b.k.nokori > 0 || b.k.machi.Isogashii);
+        }
 
         // ---------- 1 コマ ----------
         void Frame(float dt)
         {
             Host.Poll(key, dt); int pr = (int)key[5], hd = (int)key[6]; if (paused) dt = 0; var t = new Te(); if (started) { t.x = Mathf.Clamp(key[0], -1, 1); t.y = Mathf.Clamp(key[1], -1, 1); t.kx = key[2]; t.ky = key[3]; t.tatamu = ((hd | pr) & TATAMU) != 0; t.fueJ = (pr & FUE) != 0; if ((pr & MAE) != 0) { b.kx = 0; b.ky = 0; } if (bot != null) { float x = t.kx, y = t.ky; t = bot.Te(); t.kx = x; t.ky = y; } }
-            b.Tick(paused ? default : t, dt, cam, Screen.height); Kao(0, b.kure, dt); Kao(1, b.aoi, dt); foreach (var s in b.koto) Out(Q(s)); b.koto.Clear(); Flush(); Hud();
+            b.Tick(paused ? default : t, dt, cam, Screen.height); Kao(0, b.kure, dt); Kao(1, b.aoi, dt); foreach (var s in b.koto) if (deta) Out(Q(s)); b.koto.Clear(); Flush(); Hud();
         }
         void Kao(int i, Hero h, float dt)
         {

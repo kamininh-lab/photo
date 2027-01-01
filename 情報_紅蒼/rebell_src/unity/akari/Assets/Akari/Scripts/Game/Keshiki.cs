@@ -5,7 +5,7 @@ namespace Akari
     /// <summary>景色のぜんぶを、まとめて持つ。場所の数は世界の m。描くときだけ、見る人の近くを原点にする</summary>
     public sealed class Keshiki
     {
-        public readonly Chiri ch; public readonly Shiryo s; public readonly ShimaView shima; public readonly Jimen jimen, chika; public readonly MachiView machi; public readonly ShizenView shizen; public readonly Hikage hikage; public readonly Tomoshibi aka; public readonly Vector4[] nami = new Vector4[4]; public int tsukuri = 1, jimenN = 1, nokori; public float tomoK = 1;
+        public readonly Chiri ch; public readonly Shiryo s; public readonly ShimaView shima; public readonly Jimen jimen, chika; public readonly MachiView machi; public readonly ShizenView shizen; public readonly Hikage hikage; public readonly Tomoshibi aka; public readonly Vector4[] nami = new Vector4[4]; public int tsukuri = 1, jimenN = 1, nokori; public float tomoK = 1; public bool tomeru;
         /// <summary>karui：電話など、軽くする機械</summary>
         public Keshiki(System.Func<string, Shader> sh, bool karui)
         {
@@ -18,7 +18,7 @@ namespace Akari
         }
         public void Tick(Camera c, float dt, int takasaGaso)
         {
-            Tenki.Set(dt, c); var p = c.transform.position + Tenki.org; aka.Okuru(); nokori = jimen.Tick(p, dt, jimenN) + chika.Tick(p, dt, jimenN); shima.Tick(p); float px = 2 * Mathf.Tan(c.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(200, Mathf.Min(takasaGaso, 1000)); machi.Tick(p, tsukuri, px, Tenki.yoru, Mathf.SmoothStep(0, 1, (Tenki.yoru + 0.16f) / 0.7f) * 2.2f * tomoK, nami); shizen.Tick(p, c, p.y - ch.Takasa(p.x, p.z)); hikage.Tick(p, c.transform.forward, ch, machi, shizen);
+            Tenki.Set(dt, c); var p = c.transform.position + Tenki.org; aka.Okuru(); if (!tomeru) nokori = jimen.Tick(p, dt, jimenN) + chika.Tick(p, dt, jimenN); shima.Tick(p); float px = 2 * Mathf.Tan(c.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(200, Mathf.Min(takasaGaso, 1000)); machi.Tick(p, tsukuri, px, Tenki.yoru, Mathf.SmoothStep(0, 1, (Tenki.yoru + 0.16f) / 0.7f) * 2.2f * tomoK, nami); shizen.Tick(p, c, p.y - ch.Takasa(p.x, p.z)); hikage.Tick(p, c.transform.forward, ch, machi, shizen);
         }
     }
 }

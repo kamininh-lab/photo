@@ -5,7 +5,7 @@
   var cv = $('#view'), A = T.newOto(), N, mode = 'yomu', kind = 'key', sel = 0, hash = location.hash.slice(1).split(/[,-]/); T.keepPicture = hash.indexOf('keep') >= 0;
   function hoji(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } } function oboeru(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } }
   function ten(n) { return String(Math.round(n)).replace(/(\d)(?=(\d{3})+$)/g, '$1,'); }
-  var KEY = 'rebell_akari1', KONO = 'akari_konomi', NM = T.MURA.length, IE = 22808, NS = 18, NK = T.NAGAME.length;
+  var KEY = 'rebell_akari1', KONO = 'akari_konomi', NM = T.MURA.length, IE = 27604, NS = 18, NK = T.NAGAME.length;
 
   // ================= 本編（REBELL）とのやりとり。地図から開かれた時（枠の中）だけ =================
   //   送る物 { type, event, rec, data }：'ready' 'result' 'clear' 'quit' 'mute' 'trouble'。来る物は 'mute' だけ。rec = { clear, best 灯りの数, mura 集落, kei 見た景色の印, rank }
@@ -14,7 +14,7 @@
   addEventListener('message', function (e) { var d = e.data; if (OYA && e.source === G.parent && d && d.type === TYPE && d.event === 'mute') A.mute(!!d.muted); }); function kazu(b) { var n = 0; for (; b; b >>= 1) n += b & 1; return n; }
 
   // ================= 画面のもと =================
-  function cls(n) { ['yomu', 'dai', 'hanasu', 'play', 'yasumi', 'miokuri', 'kekka'].forEach(function (c) { B.classList.toggle(c, c === n); }); mode = n; B.classList.toggle('eiga', n === 'hanasu' || n === 'miokuri'); }
+  function maku(n) { ['yomu', 'dai', 'hanasu', 'play', 'yasumi', 'miokuri', 'kekka'].forEach(function (c) { B.classList.toggle(c, c === n); }); B.classList.toggle('eiga', n === 'hanasu' || n === 'miokuri'); } function cls(n) { maku(n); mode = n; }
   function note(s) { var e = $('#oto'); e.textContent = s; e.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(function () { e.classList.remove('on'); }, 1500); }
   // 縦書き：1 字ずつ縦に積む（字の道具によって、縦書きの字送りがくずれるため）。伸ばす棒とかぎは横にたおし、句読点は右上へ
   function tate(e, s) { e.textContent = ''; s.split('').forEach(function (c) { var q = D.createElement('span'); q.textContent = c; if (/[ー～（）「」―]/.test(c)) q.className = 'ne'; else if (/[、。]/.test(c)) q.className = 'to'; else if (/[ゃゅょっャュョッ]/.test(c)) q.className = 'ko'; e.appendChild(q); }); }
@@ -26,7 +26,7 @@
   // ================= えらぶ =================
   var osoi = 0; function list() { return /^(dai|yasumi|kekka)$/.test(mode) ? $$('#' + mode + ' .erabu button').filter(function (b) { return !b.hidden; }) : []; }
   function mark(i, quiet) { var L = list(); if (!L.length) return; sel = (i + L.length) % L.length; L.forEach(function (b, k) { b.classList.toggle('on', k === sel); }); if (!quiet) A.play('move', .4); }
-  function pick(a) { if (mode === 'hanasu') { if (a === 'ok') tsugi(); return; } if (mode === 'miokuri') { if (a === 'ok') isogu(); return; } if (a === 'up' || a === 'left') mark(sel - 1); else if (a === 'down' || a === 'right') mark(sel + 1); else { var b = list()[sel]; if (b) choose(b); } }
+  function pick(a) { if (keiko) return; if (mode === 'hanasu') { if (a === 'ok') tsugi(); return; } if (mode === 'miokuri') { if (a === 'ok') isogu(); return; } if (a === 'up' || a === 'left') mark(sel - 1); else if (a === 'down' || a === 'right') mark(sel + 1); else { var b = list()[sel]; if (b) choose(b); } }
   function choose(b) {
     A.start(); if (performance.now() < osoi) return; var v = b.getAttribute('data-v'); A.play('ok', .6); if (v === 'modoru') okuru('quit'); else if (v === 'chizu') okuru('clear', { data: owari }); else if (v === 'tobu') hajime(true); else if (v === 'tobasu' || v === 're') hajime(false); else if (v === 'on') resume(); else if (v === 'dai') title(); else { if (v === 'flip') KM.flip = !KM.flip; else if (v === 'vol') KM.vol = (KM.vol + 1) % 5; else if (v === 'hoso') KM.hoso = (KM.hoso + 1) % 4; kakeru(); oboeru(KONO, KM); }
   }
@@ -86,14 +86,17 @@
 
   // ================= 空の上：1 コマごと =================
   var last = null, ageF = 0; T.hud = function (h) {
-    if (!last) last = T.last = new Float32Array(64); last.set(h); if (mode !== 'play') return; var ph = h[0], sora = ph >= 4 && ph <= 5, i;
+    if (!last) last = T.last = new Float32Array(64); last.set(h); if (mode === 'play') hyoji(h);
+  };
+  function hyoji(h) {
+    var ph = h[0], sora = ph >= 4 && ph <= 5, i;
     set('so', sora ? 1 : ph === 2 ? 2 : 0, function (v) { ['akari', 'taka', 'chizu'].forEach(function (k) { $('#' + k).style.opacity = v === 1 ? '' : 0; }); $('#shizu').style.opacity = v ? '' : 0; });
     set('li', Math.round(h[4]), function (v) { $('#akari b').textContent = ten(v); }); set('mu', tomo.length, function (v) { $('#akari u').textContent = '集落 ' + v; if (v) { var q = $('#akari'); q.classList.remove('pika'); void q.offsetWidth; q.classList.add('pika'); } }); set('sz', h[6] | 0, function (v) { $$('#shizu i').forEach(function (e, k) { e.classList.toggle('on', k < v); }); });
     var g = Math.max(0, h[2]); set('ta', Math.round(h[1] / 10) * 10, function (v) { $('#taka .m span').innerHTML = ten(v) + '<small>m</small>'; }); var p = cl(g < 900 ? g / 900 * .55 : .55 + (1 - Math.exp(-(g - 900) / 1400)) * .45, 0, 1); $('#taka .m').style.bottom = (p * 100).toFixed(1) + '%'; set('td', g < 760, function (v) { $('#taka').classList.toggle('todoku', v); $('#taka .h').textContent = v ? '灯りが とどく' : ''; });
     // 行き先：空の港
     var W = innerWidth, Q = innerHeight, d = h[10], k = $('#kuko'), x = h[28], y = h[29], in1 = h[27] > 0 && x > .04 && x < .96 && y > .06 && y < .94; k.style.opacity = sora ? (in1 ? '' : .85) : 0; if (!in1) { var a = h[11] - h[12]; a = Math.atan2(Math.sin(a), Math.cos(a)); x = a < 0 ? .035 : .965; y = .42; k.style.setProperty('--m2', a < 0 ? '45deg' : '225deg'); } set('kh', !in1, function (v) { k.classList.toggle('hashi', v); }); k.style.transform = 'translate(' + (x * W).toFixed(1) + 'px,' + (y * Q).toFixed(1) + 'px)'; set('kd', d > 1500 ? Math.round(d / 500) / 2 + ' km' : Math.round(d / 20) * 20 + ' m', function (v) { $('#kuko span').textContent = '笠利の空港　' + v; });
     for (i = 0; i < 5; i++) tag(i, h[30 + i * 4], h[31 + i * 4], h[32 + i * 4], h[33 + i * 4], W, Q); var m = $('#mie'), n = h[50]; m.style.opacity = sora && n >= 0 ? '' : 0; if (n >= 0 && T.NAGAME[n]) { set('mn', n, function (v) { $('#mie span').textContent = T.NAGAME[v][0]; }); m.style.transform = 'translate(' + (h[51] * W).toFixed(1) + 'px,' + (h[52] * Q).toFixed(1) + 'px)'; }
-  };
+  }
   var tags = []; function tag(i, n, x, y, f, W, Q) { var e = tags[i]; if (n < 0 || !T.MURA[n]) { if (e.v) { e.v = 0; e.style.opacity = 0; } return; } if (e.n !== n) { e.n = n; $('span', e).textContent = T.MURA[n][0]; } e.v = 1; e.style.opacity = f > .97 ? .55 : .95; e.style.transform = 'translate(' + (x * W).toFixed(1) + 'px,' + (y * Q).toFixed(1) + 'px)'; var q = Math.round(f * 50) * 2; if (e.q !== q) { e.q = q; e.B.setAttribute('stroke-dasharray', q + ' 100'); e.classList.toggle('zen', q >= 70); } }
   for (var i = 0; i < 5; i++) { var e = D.createElement('div'); e.className = 'hud mura'; e.innerHTML = '<span></span><svg viewBox="0 0 36 36"><circle class="a" cx="18" cy="18" r="15.9"/><circle class="b" cx="18" cy="18" r="15.9"/></svg>'; e.B = $('.b', e); e.style.opacity = 0; $('#tags').appendChild(e); tags.push(e); } for (i = 0; i < NS; i++) $('#shizu').appendChild(D.createElement('i'));
 
@@ -150,7 +153,18 @@
   var HAKARU = hash.indexOf('hakaru') >= 0, hk = {}; function hakaru(dt) { if (!last) return; var p = last[0] | 0; (hk[p] = hk[p] || []).push(dt * 1000); hk.t = (hk.t || 0) + dt; if (hk.t < 5) return; hk.t = 0; D.title = Object.keys(hk).filter(function (k) { return k !== 't'; }).map(function (k) { var a = hk[k].slice(10).sort(function (x, y) { return x - y; }); return k + ':' + Math.round(1000 / (a[a.length >> 1] || 1)) + '/' + Math.round(1000 / (a[Math.floor(a.length * .99)] || 1)); }).join(' ') + ' s' + last[22].toFixed(2); }
   function size() { var q = Math.min(G.devicePixelRatio || 1, 2), w = innerWidth * q, h = innerHeight * q, k = Math.min(1, Math.sqrt(3.3e6 / (w * h))); T.tell({ k: 'size', w: Math.round(w * k), h: Math.round(h * k) }); chizuE = 0; $('#kekka canvas').sumi = 0; } addEventListener('resize', function () { clearTimeout(size.t); size.t = setTimeout(size, 120); });
   var kan = [], kanMae = 0; function kakikae() { var a = kan.slice().sort(function (x, y) { return x - y; }); return a.length < 40 ? 0 : +(1000 / Math.max(1, a[Math.floor(a.length * .1)])).toFixed(1); }
-  function ready() { if (T.ready) return; size(); kakeru(); T.tell({ k: 'hz', v: kakikae() }); requestAnimationFrame(loop); title(); setTimeout(function () { B.classList.add('ready'); T.ready = true; try { G.focus(); } catch (_) { } okuru('ready'); if (HAKARU) { hajime(false); later(1, function () { T.tell({ k: 'bot', v: 1 }); }); } }, 300); }
+  // 下稽古：計器・ひとこと・話の字・休み・成績を、読みこみの幕の裏で、遊びと同じ順に一度ずつ描かせる（page.html の .geiko）。影や色のうつりの塗りは、初めて画面に出る時にブラウザーが組み、その間、絵が止まる（Windows の Edge・Chrome）
+  //   時計ではなく、こまの数で進める。Unity が塗りを組んでいる間は、こまが来ないことがあるため。30 秒は、裏に回された時の備え
+  var keiko = false; function geiko(f) {
+    if (!/Chrome\//.test(navigator.userAgent)) { f(); return; } var n = 0, i = 0, t1, tD, h = new Float32Array(64), k, lastM = last; keiko = true;
+    [4, 820, 520, 180, 1234, 0, 3, 0, .4, 0, 5200, .3, 0, 5].forEach(function (v, j) { h[j] = v; }); h[17] = 30000; h[18] = 30000; h[27] = 1; h[28] = .5; h[29] = .35; h[50] = 0; h[51] = .7; h[52] = .3; for (k = 0; k < 5; k++) { h[30 + k * 4] = k; h[31 + k * 4] = .2 + k * .15; h[32 + k * 4] = .5; h[33 + k * 4] = k / 4; }
+    var JUN = [function () { B.classList.add('geiko'); maku('play'); tomo = [0, 1, 2]; michi = [[300, 700], [400, 600], [460, 540]]; hyoji(h); last = h; chizu(); last = lastM; }, function () { var e = $('#iu'); $('img', e).src = T.FACES.aoi_smile || T.FACES[Object.keys(T.FACES)[0]] || ''; e.style.setProperty('--c', T.WHO.a[1]); $('b', e).textContent = T.WHO.a[0]; $('p', e).textContent = 'ほら、灯った。'; e.classList.add('on'); $('#tip').innerHTML = moji(T.TIP.ao); $('#tip').classList.add('on'); },
+      function () { $('#modo b').textContent = T.MURA[0][0]; pon($('#modo')); tate($('#kei b'), T.NAGAME[0][0]); tate($('#kei p'), T.NAGAME[0][1]); pon($('#kei')); }, function () { var e = $('#ji'); maku('hanasu'); e.style.setProperty('--c', T.WHO.k[1]); $('b', e).textContent = T.WHO.k[0]; $('p', e).innerHTML = '<span class="d">灯りが、ひとつも無い。</span>'; e.classList.add('on'); B.classList.add('matsu'); $('#tugi span').innerHTML = moji('{T}　つぎへ'); },
+      function () { B.classList.remove('matsu'); maku('yasumi'); }, function () { owari = { ie: 1234, mura: 3, kei: 5, shizu: 9, chaku: 30, time: 600, dan: [1, 2, 3, 0], rank: 2 }; kekka(); mode = 'yomu'; kekT = 4; kekkaTick(.1); }, function () { maku('dai'); }];
+    function shimai() { if (!keiko) return; keiko = false; B.classList.add('geikoE'); owari = null; tomo = []; michi = []; kekT = 0; $('#kekka canvas').sumi = 0; $('#kekka canvas').n = 0; B.classList.remove('geiko'); maku('yomu'); keshi(); void B.offsetWidth; setTimeout(function () { B.classList.remove('geikoE'); f(); }, 60); }
+    setTimeout(shimai, 30000); requestAnimationFrame(function () { JUN[0](); t1 = tD = performance.now(); requestAnimationFrame(miru); }); function miru() { if (!keiko) return; var t = performance.now(); n = t - t1 < 50 ? n + 1 : 0; t1 = t; if (t - tD > 150 && n >= 5 || t - tD > 450) { n = 0; tD = t; if (++i >= JUN.length) { shimai(); return; } JUN[i](); } requestAnimationFrame(miru); }
+  }
+  var kita = false; function ready() { if (kita) return; kita = true; size(); kakeru(); T.tell({ k: 'hz', v: kakikae() }); requestAnimationFrame(loop); geiko(function () { title(); setTimeout(function () { B.classList.add('ready'); T.ready = true; try { G.focus(); } catch (_) { } okuru('ready'); if (HAKARU) { hajime(false); later(1, function () { T.tell({ k: 'bot', v: 1 }); }); } }, 300); }); }
 
   N = T.input(cv, { kind: function (k) { kind = k; B.classList.toggle('touch', k === 'touch'); if (tip) $('#tip').innerHTML = moji(T.TIP[tip]); if (ha) $('#tugi span').innerHTML = moji('{T}　つぎへ'); if (N) N.home(); }, busy: function () { return mode !== 'play'; }, menu: function () { if (mode === 'play') pause(); else if (mode === 'yasumi') resume(); }, mute: function () { A.mute(!A.muted); note(A.muted ? '音を消しました' : '音を出します'); okuru('mute', { muted: A.muted }); }, next: function () { if (mode !== 'play') pick('ok'); }, pick: pick });
   T.N = N; T.A = A; T.ui = { hajime: hajime, title: title, pause: pause, miokuri: miokuri, kekka: kekka, tsugi: tsugi, get mode() { return mode; }, get R() { return R; }, get tomo() { return tomo; }, set tomo(v) { tomo = v; }, set michi(v) { michi = v; }, get owari() { return owari; } };

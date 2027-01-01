@@ -38,7 +38,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8e
 #obi1,#obi2{position:absolute;left:0;right:0;height:0;background:#0b0d1c;transition:height .9s cubic-bezier(.4,0,.2,1);pointer-events:none}#obi1{top:0}#obi2{bottom:0}.eiga #obi1,.eiga #obi2{height:6.2vh}
 
 /* ==== 計器 ==== */
-.hud{position:absolute;pointer-events:none;transition:opacity .5s;text-shadow:var(--sh)}body:not(.play) .hud,.nohud .hud{opacity:0!important}
+.hud{position:absolute;pointer-events:none;transition:opacity .5s;text-shadow:var(--sh);will-change:opacity}body:not(.play) .hud,.nohud .hud{opacity:0!important}
 #akari{left:calc(1.6rem + var(--l));top:calc(1.2rem + var(--t));display:flex;align-items:baseline;gap:.55rem}#akari i{width:.9rem;height:.9rem;border-radius:50%;background:var(--hi);box-shadow:0 0 1.1rem .35rem rgba(255,170,80,.7);align-self:center;margin-right:.2rem;transition:transform .5s}#akari.pika i{animation:pika .7s}@keyframes pika{25%{transform:scale(1.7)}}#akari b{font-size:2.1rem;line-height:1}#akari span{font-size:.92rem;letter-spacing:.06em}#akari u{text-decoration:none;font-size:.92rem;margin-left:.7rem;opacity:.85}
 #chizu{right:calc(1rem + var(--r));top:calc(.9rem + var(--t));width:min(15rem,34vh);height:min(15rem,34vh);filter:drop-shadow(0 0 .5rem rgba(12,14,34,.55))}
 /* 左下：高さ。灯りのとどく高さが、琥珀の帯 */
@@ -69,6 +69,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8e
 /* 縦に持った時 */
 @media (orientation:portrait){html{font-size:clamp(10px,2.5vw,19px)}#moto{max-width:none;margin-left:.6rem}#dai h1{font-size:min(5rem,10vh)}#dai h2{right:calc(8vw + min(5rem,10vh) + 1.2rem)}#ji{bottom:12vh}#ji p{font-size:1.5rem}#iu{bottom:19rem;width:90vw;padding-left:3rem}#tip{top:calc(17rem + var(--t));max-width:88vw}#chizu{width:13rem;height:13rem}#bM{top:calc(14rem + var(--t))}#modo{top:31vh;left:0;right:0;text-align:center}#modo::before{left:50%;margin-left:-17rem}#kekka{background:linear-gradient(0deg,rgba(13,16,38,.86) 46%,rgba(13,16,38,.2))}#kekka canvas{width:96vw;height:96vw;left:2vw;top:1vh;transform:none}#kekka .mg{top:auto;bottom:calc(3vh + var(--b));transform:none;width:86vw;right:7vw}#yasumi{flex-direction:column;gap:2.5vh}#yasumi h2{display:flex}#taka{bottom:calc(14rem + var(--b))}}
 @media (max-aspect-ratio:3/2) and (orientation:landscape){#tip{max-width:46vw}}
+/* 下稽古：計器や字の影・ぼかしは、初めて画面に出る時に、ブラウザーが塗りを組む（Windows の Edge で 0.04〜0.25 秒、絵が止まる）。読みこみの幕の裏で、一度ずつ描かせておく（main.js の geiko）。幕をほんの少しだけ透かすのは、うしろの物を省かせないため */
+.geiko #yomu{opacity:.9999!important;visibility:visible!important;z-index:8;transition:none!important}.geiko #view{opacity:.01;transition:none}.geiko .sou,.geiko .hud,.geiko #ji,.geiko #tugi,.geiko #kage{transition-duration:.05s!important;transition-delay:0s!important}.geiko #modo.on,.geiko #kei.on{animation-duration:.4s}.geikoE *{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){#modo.on,#kei.on{animation-timing-function:steps(1,end)}}
 </style>
 </head>
