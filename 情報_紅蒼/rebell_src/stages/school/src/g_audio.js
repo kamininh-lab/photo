@@ -108,7 +108,7 @@ function auStart() {
     if (!C) { AU.on = false; return; }
     try { auBuild(new C()); } catch (e) { AU.ctx = null; AU.on = false; return; }
   }
-  if (AU.ctx.state === 'suspended') { const p = AU.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+  if (AU.ctx.state !== 'running') { const p = AU.ctx.resume(); if (p && p.catch) p.catch(() => {}); }      // iPhone・iPad は、ほかのアプリから戻ると 'suspended' ではなく 'interrupted' になる
   auSet();
 }
 // オン・オフを反映する（ゆっくり音量を変える）
