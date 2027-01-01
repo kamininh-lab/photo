@@ -1,0 +1,13 @@
+/Library/
+/Temp/
+/Logs/
+/obj/
+/Builds/
+/UserSettings/
+*.csproj
+*.sln
+*.slnx
+/Packs/
+/Packs_moto/
+/Data/
+/Shots/
