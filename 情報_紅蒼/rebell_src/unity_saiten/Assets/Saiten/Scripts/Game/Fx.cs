@@ -8,7 +8,7 @@ namespace Saiten
     /// <summary>光・けむり・水しぶき・火花・チョークの粉。粒（Part）を進めて、1 枚の Batch へ並べる。出来事ごとの出し方は FxKoto、チョークと急所の線は FxTen</summary>
     public sealed partial class Fx
     {
-        struct Part { public Vector3 p, v, ax; public float s0, s1, rot, spin, t, life, drag, grav, k, over, wide, sui; public Color c; public Vector4 tile; public byte mode; }      // mode 0 正面 1 速さの向きにのびる 2 地面に寝る 3 水の柱（根もとが p、高さ wide） 4 面 ax にそう
+        struct Part { public Vector3 p, v, ax; public float s0, s1, rot, spin, t, life, drag, grav, k, over, wide, sui; public Color c; public Vector4 tile; public byte mode; }      // mode 0 正面 1 速さの向きにのびる 2 地面に寝る 3 水の柱（根もとが p、高さ wide） 4 面 ax にそう 5 たれ落ちる水の幕（上の端が p、長さ wide）
         /// <summary>しばらく光る灯（Yoru の動く灯を借りる）</summary>
         struct Akari { public Vector3 p; public Color c; public float r, t, life; }
         /// <summary>とび散る破片（Komono で描く）</summary>
@@ -69,13 +69,14 @@ namespace Saiten
             time += dt; var tr = cam.transform; eye = tr.position; R = tr.right; U = tr.up; F = tr.forward; pm = Mathf.Max(200, cam.pixelHeight) / (2 * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2)); b.Begin(); Tsuzuku(dt); Ten(dt);
             for (int i = part.Count - 1; i >= 0; i--)
             {
-                var p = part[i]; p.t += dt; if (p.t >= p.life) { part[i] = part[part.Count - 1]; part.RemoveAt(part.Count - 1); continue; } p.v *= Mathf.Exp(-p.drag * dt); p.v.y -= p.grav * dt; p.p += p.v * dt; p.rot += p.mode == 3 ? 0 : p.spin * dt; if (p.sui > 0 && p.p.y < Shima.SUI && p.v.y < 0 && !w.naka) { if (p.s0 > 0.25f && p.sui < 2) { p.sui = 2; Jimen(p.p, p.s0, p.s0 * 5, 0.5f, p.c, 0.8f, "ringThin", 0.4f); } p.t = p.life; } part[i] = p;
+                var p = part[i]; p.t += dt; if (p.t >= p.life) { part[i] = part[part.Count - 1]; part.RemoveAt(part.Count - 1); continue; } p.v *= Mathf.Exp(-p.drag * dt); p.v.y -= p.grav * dt; p.p += p.v * dt; p.rot += p.mode == 3 || p.mode == 5 ? 0 : p.spin * dt; if (p.sui > 0 && p.p.y < Shima.SUI && p.v.y < 0 && !w.naka) { if (p.s0 > 0.25f && p.sui < 2) { p.sui = 2; Jimen(p.p, p.s0, p.s0 * 5, 0.5f, p.c, 0.8f, "ringThin", 0.4f); } p.t = p.life; } part[i] = p;
                 float u = p.t / p.life, e = 1 - (1 - u) * (1 - u), s = Mathf.Lerp(p.s0, p.s1, e), al = p.over > 0 ? Mathf.Min(1, (1 - u) * 2.4f) * Mathf.Min(1, p.t * 22) : (1 - u) * (1 - u) * 0.4f + (1 - u) * 0.6f; if (p.mode != 2 && p.mode != 4 && s > 0.2f) al *= Mathf.Clamp01(((p.p - eye).magnitude - 0.9f) / (1.4f + s)); if (p.sui > 0) s = Mathf.Min(s, (p.p - eye).magnitude * 0.020f); if (s > 0.9f && p.over > 0 && p.mode != 2 && p.mode != 4) al *= Mieru(p, s); Color32 C = new Color(Mathf.Clamp01(p.c.r * al), Mathf.Clamp01(p.c.g * al), Mathf.Clamp01(p.c.b * al), Mathf.Clamp01(p.over * al));
                 switch (p.mode)
                 {
                     case 1: { float l = p.v.magnitude; var d = l > 0.01f ? p.v / l : U; var sd = Vector3.Cross(d, p.p - eye).normalized; float wd = Mathf.Max(s * 0.20f, (p.p - eye).magnitude / pm * 1.1f); b.Quad(p.p, d * (s * (0.6f + l * 0.12f)), sd * wd, p.tile, C, p.k); break; }
                     case 2: { float cs = Mathf.Cos(p.rot) * s * 0.5f, sn = Mathf.Sin(p.rot) * s * 0.5f; b.Quad(p.p, new Vector3(cs, 0, sn), new Vector3(-sn, 0, cs), p.tile, C, p.k); break; }
                     case 3: { float up = Mathf.Sin(Mathf.Min(u * 0.86f + 0.10f, 1) * Mathf.PI); var rt = new Vector3(R.x, 0, R.z).normalized * (s * 0.5f * p.rot); var top = Vector3.up * (p.wide * up) + p.v * (0.35f * p.t + 0.1f); var o = p.p; o.y = Shima.SUI - 0.05f; b.Quad(o - rt, o - rt * 1.25f + top, o + rt * 1.25f + top, o + rt, p.tile, C, C, C, C, p.k); break; }
+                    case 5: { var rt = new Vector3(R.x, 0, R.z).normalized * (s * 0.5f * p.rot); var dn = Vector3.down * (p.wide * (0.30f + 0.70f * e)); var t5 = p.tile; b.Quad(p.p + dn - rt * 1.15f, p.p - rt * 0.8f, p.p + rt * 0.8f, p.p + dn + rt * 1.15f, new Vector4(t5.x, t5.w, t5.z, t5.y), C, C, C, C, p.k); break; }
                     case 4: { var a = Vector3.Cross(p.ax, Mathf.Abs(p.ax.y) > 0.9f ? Vector3.right : Vector3.up).normalized; var c = Vector3.Cross(p.ax, a); float cs = Mathf.Cos(p.rot) * s * 0.5f, sn = Mathf.Sin(p.rot) * s * 0.5f; b.Quad(p.p, a * cs + c * sn, c * cs - a * sn, p.tile, C, p.k); break; }
                     case 0 when p.sui > 0: { float l = p.v.magnitude; var d = l > 0.3f ? p.v / l : U; var sd = Vector3.Cross(d, p.p - eye).normalized; b.Quad(p.p, sd * (s * 0.42f), d * (s * (0.5f + Mathf.Min(l * 0.028f, 0.55f))), p.tile, C, p.k); break; }      // しずく：飛ぶ向きにのびる
                     default: { float cs = Mathf.Cos(p.rot) * s * 0.5f, sn = Mathf.Sin(p.rot) * s * 0.5f; b.Quad(p.p, R * cs + U * sn, U * cs - R * sn, p.tile, C, p.k); break; }
