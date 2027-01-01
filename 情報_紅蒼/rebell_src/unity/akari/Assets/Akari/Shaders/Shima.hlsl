@@ -86,8 +86,8 @@ float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3
     float mu = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1100.0).r, mu2 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w.yx / 5200.0 + 0.3).r, mu3 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 163.0).r; float4 jk = lerp(SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 512.0), SAMPLE_TEXTURE2D(_Juka, sampler_Juka, w / 661.0 + 0.37), smoothstep(0.45, 0.55, mu));
     // ne：ほとんど横から見る斜面では、木の頭の絵が細長くのびて、筆のすじに見える。そこは、ならした明るさへもどす。yoi：暮れは、遠い木の粒の明暗もゆるめる
     float to = smoothstep(1400.0, 3200.0, d), yoi = 1.0 - smoothstep(0.015, 0.110, _Hi.y), ne = lerp(0.24, 1.0, smoothstep(0.08, lerp(0.42, 0.62, to), dot(N, V))), mk = clamp(1.0 + (jk.a * 2.0 - 1.0) * (1.0 + 2.2 * smoothstep(1800.0, 5600.0, d) * (1.0 - 0.85 * yoi)) * ne * (1.0 - 0.30 * yoi * to), 0.3, 1.9); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95 - to * (0.25 + 0.30 * yoi)) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)) * lerp(float3(0.84, 0.90, 1.02), float3(1.16, 1.09, 0.94), smoothstep(0.25, 0.75, mu3)), fo);
-    // 木の立つ所の下は、木かげ（すきまから、明るい地面が見えないように）
-    al *= 1.0 - fo * max((0.80 - 0.26 * zb.x) * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
+    // 木の立つ所の下は、木かげ（すきまから、明るい地面が見えないように）。木のすぐ上を飛ぶ時は、まっ黒な穴に見えないように、低い草木のむらを見せる（shita）
+    float shita = smoothstep(300.0, 110.0, d) * (_KiHiro.x > 2.0 ? 1.0 : 0.0); al = lerp(al, float3(0.050, 0.066, 0.026) * (0.30 + 1.9 * zb.x * zb.y * 2.0 * (0.55 + 0.9 * za.x)), fo * shita * 0.85); al *= 1.0 - fo * max((0.80 - 0.15 * shita - 0.26 * zb.x) * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
     // 岩はだ（急な海ぎわ。上から見た写真がのびる所）
     float iwa = saturate(slope * 6.0 - 1.5) * saturate(1.0 - sd / 90.0) * (1.0 - fo * 0.7); al = lerp(al, float3(0.145, 0.118, 0.092) * (0.45 + 1.05 * zb.z * zb.z * 4.0), iwa * 0.75);
     // 草・土・舗装：写真より細かい所を、色に合わせて足す。粗い写真しか無い所は、中くらいのむらも

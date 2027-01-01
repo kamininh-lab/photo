@@ -22,8 +22,13 @@ float3 Sky(float3 d) { return SkyBase(d) + SkyGlow(d); }
 float3 Toru(float3 v, float d) { float h = max(_WorldSpaceCameraPos.y + _Org.y, 0.0); float2 H = float2(8000.0, 1300.0), k = clamp(v.y / H, -40.0, 40.0), a = exp(-h / H); a.x *= abs(k.x) > 0.002 ? (1.0 - exp(-k.x)) / k.x : 1.0; a.y *= abs(k.y) > 0.002 ? (1.0 - exp(-k.y)) / k.y : 1.0; return exp(-d * (float3(5.8e-6, 13.6e-6, 33.1e-6) * a.x + _Moya.x * a.y)); }
 float MoyaK(float3 v, float d) { return 1.0 - Toru(v, d).g; }
 // 近いもやは、地平線の赤ではなく、すこし上の空の色（日が沈むころ、手前の空気は、もう日かげの中にある）
-float3 Moya(float3 c, float3 p) { float3 v = p - _WorldSpaceCameraPos; float d = length(v); float3 u = v / max(d, 0.01), T = Toru(v, d), e = u; float k = _Moya.z * exp(-d / 17000.0); float sita = saturate(-u.y * 1.4 - 0.50); e.y = max(u.y, 0.0) + 0.34 * k + 0.50 * sita; e = normalize(e);      // 真下を見る時のもやは、地平の方角の色ではなく、真上の空の色（方角が決まらない所に、光のすじが出ないように）
-    float3 s = SkyBase(e); s = lerp(s, dot(s, float3(0.30, 0.59, 0.11)), 0.38 * sita); s = s / (1.0 + max(max(s.r, s.g), s.b) * 0.10) * (1.0 - 0.42 * k); return c * T + (s * _Moya.y + SkyGlow(u) * 0.5 * (1.0 - k)) * (1.0 - T); }
+float3 Moya(float3 c, float3 p)
+{
+    // 下を見る時のもや：真下では方角が決まらないので、日の向きから直角の、地平の色へ寄せる（空気の粒が日を横へ散らす色。真上の空の色にすると、山かげが紺にしずむ）。横へ散る光は、地平を見る時より弱い
+    float3 v = p - _WorldSpaceCameraPos; float d = length(v); float3 u = v / max(d, 0.01), T = Toru(v, d); float k = _Moya.z * exp(-d / 17000.0), sita = smoothstep(0.34, 0.94, -u.y);
+    float2 h = normalize(_Hi.xz + 1e-4), yoko = float2(-h.y, h.x); yoko *= dot(u.xz, yoko) < 0.0 ? -1.0 : 1.0; float2 ex = lerp(u.xz / max(length(u.xz), 1e-3), yoko, sita);
+    float3 s = SkyBase(normalize(float3(ex.x, max(u.y, 0.0) / max(length(u.xz), 1e-3) + 0.34 * k, ex.y))); s = s / (1.0 + max(max(s.r, s.g), s.b) * 0.10) * (1.0 - 0.42 * k) * (1.0 - 0.34 * sita); return c * T + (s * _Moya.y + SkyGlow(u) * 0.5 * (1.0 - k)) * (1.0 - T);
+}
 // 夕日のかげ（Hikage.cs が、町と木を、日の側から見た奥ゆきの絵にする）。世界の場所 → 影の絵の場所（0〜1）
 float4 _KzX, _KzY, _KzZ, _KzC;      // 絵の横・縦・奥ゆきの向き ÷ 広さ。w = 使うか, 1 点の大きさ, うかせる量
 float3 Kz(float3 w) { float3 q = w - _KzC.xyz; return float3(dot(q, _KzX.xyz), dot(q, _KzY.xyz), dot(q, _KzZ.xyz)) + 0.5; }
