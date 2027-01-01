@@ -18,7 +18,7 @@ MOTO = [('moon_math', 'moon/moon_math.js'), ('moon_synth', 'moon/moon_synth.js')
 JS = ['chizu', 'hanashi', 'song', 'boot', 'oto', 'input', 'main']
 KAO = ['kurenai_' + n for n in ('cheer', 'surprise', 'wonder', 'resolve', 'grin', 'tehe', 'warm')] + ['aoi_' + n for n in ('normal', 'cool', 'puzzled', 'relief', 'smile', 'surprise')]
 WEB = ['web.data', 'web.wasm', 'web.framework.js']
-PACK = ['aoi.bytes', 'kurenai.bytes', 'basho.txt', 'chika.bin', 'ie.bin', 'jimen.bin', 'kishi.bin', 'kuruma.bin', 'michi.bin', 'mono.bin', 'sora.bin', 'taka.bin', 'tomo.bin'] + [n + '.avif' for n in ('asa', 'kage', 'ki_f', 'ki_i', 'ki_r', 'kome', 'kumo_a', 'kumo_b', 'kumo_c', 'kumo_d', 'kusa', 'mura', 'nami', 'nami2', 'niji', 'nuno', 'riku', 'usugumo')]      # 人の形と動き、島の高さ・岸・集落・家・道・車、地面の写真（chika = 1 点 1 m、jimen = 4〜8 m）、空の表、木・草・雲・海・森の絵。作り方は unity/akari/README.md
+PACK = ['aoi.bytes', 'kurenai.bytes', 'basho.txt', 'chika.bin', 'hei.bin', 'ie.bin', 'jimen.bin', 'kishi.bin', 'kuruma.bin', 'michi.bin', 'mono.bin', 'sora.bin', 'taka.bin', 'tomo.bin'] + [n + '.avif' for n in ('asa', 'kage', 'ki_f', 'ki_i', 'ki_r', 'kome', 'kumo_a', 'kumo_b', 'kumo_c', 'kumo_d', 'kusa', 'mura', 'nami', 'nami2', 'niji', 'nuno', 'riku', 'usugumo')]      # 人の形と動き、島の高さ・岸・集落・家・道・車、地面の写真（chika = 1 点 1 m、jimen = 4〜8 m）、空の表、木・草・雲・海・森の絵。作り方は unity/akari/README.md
 
 
 def read(p):

@@ -77,6 +77,17 @@ Shader "Akari/Ie"
                 }
                 else if (a > 0.15 && a < 0.35) { tsuya = 1.0; ara = 0.16; }
                 else if (a > 0.40) { garasu = 1.0; al = 0.010; }
+                else if (a > 0.07)
+                {
+                    // ブロック塀：目地、笠木、雨だれ、足もとの土よごれ
+                    float u = i.uv.x, y = i.uv.y, h = i.uv.w, ko = 1.0 - smoothstep(0.05, 0.20, max(f.x, f.y)), me = 1.0 - Obi(frac(y / 0.20) * 0.20, 0.0, 0.012, f.y) * 0.45 - Obi(frac(u / 0.40 + 0.5 * step(0.5, frac(y / 0.40))) * 0.40, 0.0, 0.012, f.x) * 0.45, tare = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, float2(u * 0.13 + r * 7.0, y * 0.012 + r)).r, shimi = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, float2(u, y) * 0.05 + r * 3.0).r;
+                    al *= lerp(1.0, me, ko) * (1.0 - 0.45 * smoothstep(0.46, 0.72, tare)) * (0.72 + 0.56 * shimi) * lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, float2(u, y) / 2.3 + r).b * 2.0, 0.8); al *= lerp(1.0, 1.16, Obi(y, h - 0.06, h + 0.5, f.y)); ao = lerp(0.50, 1.0, smoothstep(0.0, 0.75, y));
+                }
+                else if (a > 0.02)
+                {
+                    // 生け垣：葉のかたまりの明暗
+                    float2 q = float2(i.uv.x + r * 9.0, i.uv.y); float3 k1 = SAMPLE_TEXTURE2D(_Kome, sampler_Kome, q / 2.9).rgb, k2 = SAMPLE_TEXTURE2D(_Kome, sampler_Kome, q.yx / 0.97 + 0.3).rgb; float g1 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, q * 0.35).r; al *= (0.30 + 1.25 * k1.r * k1.r * 2.0) * (0.45 + 1.1 * k2.r) * (0.55 + 0.9 * g1); N = normalize(N + (float3(k1.r, k2.r, k2.g) - 0.5) * 1.5 + float3(0.0, 0.25, 0.0)); ao = lerp(0.42, 1.0, smoothstep(0.0, i.uv.w, i.uv.y));
+                }
                 else { al *= lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, (i.p.xz + i.p.yy) / 3.7).b * 2.0, 0.7); }
                 float nl = saturate(dot(N, _Hi.xyz)), su = i.k.x * i.k.w; if (su > 0.0 && (nl > 0.0 || garasu > 0.0)) su *= KzS(i.p + _Org.xyz + N * 0.35); float nv = saturate(dot(N, V));
                 float3 c = al * (_HiC.rgb * nl * su * 1.10 + (_AmU.rgb * (0.55 + 0.45 * N.y) + _AmS.rgb * (0.5 - 0.5 * N.y)) * ao * (0.35 + 0.65 * i.k.y));

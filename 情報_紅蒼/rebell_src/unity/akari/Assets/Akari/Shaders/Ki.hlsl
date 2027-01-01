@@ -1,4 +1,5 @@
 // 近くの木の、立て方と塗り（Ki.shader の二つの段が使う）
+#define KZ_UKERU
 #include "Sora.hlsl"
 #include "Chika.hlsl"
 TEXTURE2D(_Taka); SAMPLER(sampler_Taka); TEXTURE2D(_Nor); SAMPLER(sampler_Nor); TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Riku); SAMPLER(sampler_Riku); TEXTURE2D(_Jimen); SAMPLER(sampler_Jimen); TEXTURE2D(_KiI); SAMPLER(sampler_KiI); TEXTURE2D(_KiR); SAMPLER(sampler_KiR); TEXTURE2D(_KiF); SAMPLER(sampler_KiF); TEXTURE2D(_Niji); SAMPLER(sampler_Niji);
@@ -50,9 +51,9 @@ void Tate(VI i, bool kage, out VO o)
     float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; o.p = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z * gs; o.p += normalize(_WorldSpaceCameraPos - o.p) * (1.6 + (mori && !retsu && !kage ? 5.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; o.p.y += dy; o.p += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
     o.uv = float4((retsu ? 2.0 + 2.0 * q.x : T + 0.5 + (ura ? -0.5 : 0.5) * q.x) / 8.0, retsu ? fr : (fr + 0.5 + 0.5 * q.y) / 4.0, (q.y * 0.5 + 0.5) * (1.0 + zu), smoothstep(0.35, 0.85, ev));
     float3 L = _Hi.xyz, Hm = normalize(float3(V.x, 0.0001, V.z)); float lx = dot(L, X) * (ura ? -1.0 : 1.0), lf = dot(L, Hm); o.a = float3(max(lx, 0.0), max(-lx, 0.0), max(L.y, 0.0)); o.a *= o.a; o.b = float4(pow(max(lf, 0.0), 2.0), pow(max(-lf, 0.0), 2.0), lerp(0.64, 0.20, smoothstep(-0.05, 0.42, nl)) + (r2.x - 0.5) * -0.12, mori ? 0.86 : 0.2);
-    al *= min(1.0, 0.125 / max(al.g, 0.002)); al.b = min(al.b, al.g * 0.66); al.r = min(al.r, al.g * 1.02);      // となりの水や舗装の色を、葉にうつさない
-    o.c = al * lerp(float3(0.90, 0.95, 1.05), float3(1.16, 1.06, 0.84), r2.y) * (mori ? 0.66 + 0.62 * r.y : 0.80 + 0.40 * r.y); if (mori && frac(r2.y * 13.7) > 0.93) o.c *= float3(1.30, 1.22, 0.95); if (T == 6.0 && !retsu) o.c *= float3(0.90, 0.94, 0.92); if (T == 7.0 && !retsu) o.c *= float3(0.86, 0.90, 0.78); if (T == 5.0 && !retsu) o.c = lerp(o.c, float3(0.055, 0.085, 0.026), 0.6);
-    float zz = kg.b * kg.b * 0.6; o.k = float4(smoothstep(zz - 0.012, zz + 0.04, _Hi.w + sqrt(h + 5.0) * 0.00056), kg.g, retsu ? zu : 0.020 * smoothstep(380.0, 900.0, d), retsu ? 1.0 + floor(r.x * 61.0) : mori ? 1.0 + r.y * 40.0 : 0.0); o.cs = kage ? KzClip(o.p + _Org.xyz) : TransformWorldToHClip(o.p); return;
+    al *= min(1.0, 0.125 / max(al.g, 0.002)); al.b = min(al.b, al.g * 0.66); al.r = min(al.r, al.g * (mori || retsu ? 1.02 : 0.90));      // となりの水や舗装の色を、葉にうつさない
+    o.c = al * lerp(float3(0.90, 0.95, 1.05), float3(1.16, 1.06, 0.84), r2.y) * (mori ? 0.66 + 0.62 * r.y : 0.62 + 0.42 * r.y); if (mori && frac(r2.y * 13.7) > 0.93) o.c *= float3(1.30, 1.22, 0.95); if (T == 6.0 && !retsu) o.c *= float3(0.90, 0.94, 0.92); if (T == 7.0 && !retsu) o.c *= float3(0.86, 0.90, 0.78); if (T == 5.0 && !retsu) o.c = lerp(o.c, float3(0.055, 0.085, 0.026), 0.6);
+    float zz = kg.b * kg.b * 0.6; o.k = float4(smoothstep(zz - 0.012, zz + 0.04, _Hi.w + sqrt(h + 5.0) * 0.00056), kg.g, retsu ? zu : 0.020 * smoothstep(380.0, 900.0, d), retsu ? 1.0 + floor(r.x * 61.0) : mori ? 1.0 + r.y * 40.0 : 0.0); if (!kage && !mori && !retsu && d < 1500.0) o.k.x *= KzS(c + _Org.xyz + L * 4.6 * z + float3(0.0, 4.0 * z * q.y, 0.0)); /* 里の木には、家や裏山の影がかかる */ o.cs = kage ? KzClip(o.p + _Org.xyz) : TransformWorldToHClip(o.p); return;
 }
 VO Vert(VI i) { VO o; Tate(i, false, o); return o; }
 VO VertK(VI i) { VO o; Tate(i, true, o); return o; }
