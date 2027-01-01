@@ -141,7 +141,7 @@ for s in ['序章　あらすじ',
           '外伝　月が分かたれた夜（第4章 第5話をクリアすると、第4章のマップに「外」のマスが開く。大昔の与論島の、二つの月の話。プレイヤーだけが見る）',
           '第5章　OSUMI PENINSULA（大隅半島）　第1話 佐多岬（2026-12-16）・第2話 雄川の滝・第3話 垂水（2026-12-17）／ 第4話 鹿屋（2026-12-18）／ 第5話 内之浦（2026-12-20）／ 第6話 志布志（2026-12-23。第5章の終わり。別のページ moon_flight.html）',
           '外伝　月の裏側（2026-12-24。第5章 第6話をクリアすると、第5章のマップに「外」のマスが開く。紅い月の裏側の、帝国の月面基地。終わりに、二人は過去の学園へ飛ぶ。別のページ moon_base.html）',
-          '第6章　KAGOSHIMA CITY　過去編（紅い月がのぼるまえの鹿児島市）　第1話 玉龍学園（2026-12-25、12-26 に潜入と狙撃のステージへ作りかえ。別のページ school_light.html）／ 第2話 空（2026-12-27。別のページ sky_wind.html）／ 第3話 城山（2026-12-29。別のページ sunset_ride.html）／ 甲突川は、まだ無い',
+          '第6章　KAGOSHIMA CITY　過去編（紅い月がのぼるまえの鹿児島市）　第1話 玉龍学園（2026-12-25、12-26 に潜入と狙撃のステージへ作りかえ。別のページ school_light.html）／ 第2話 空（2026-12-27。別のページ sky_wind.html）／ 第3話 城山（2026-12-29。別のページ sunset_ride.html）／ 第4話 甲突川（2027-01-01。第6章の終わり。別のページ far_shore.html）',
           '寄り道　谷山の空（2026-12-24。第2章 第1話 谷山をクリアすると、谷山のマスから上へ枝道が開く。空に浮いた足場をつたって、港から星空まで、とことん上へ上る 3D のゲーム。別のページ sky_climb.html）',
           '寄り道　ふたつの月の広場（2026-12-24。第2章 第3話 喜入をクリアすると、喜入のマスから上へ枝道が開く。3D の紅と蒼を、好きなだけ動かせる夜の港の広場。喜入の夜に二人が見た夢。別のページ hiroba.html）',
           '寄り道　竜宮の海へ（2026-12-30。第2章 第4話 指宿をクリアすると、指宿のマスから下へ枝道が開く。ウミガメに導かれて、紅と蒼が息を分けあって、朝の海の深い所までもぐる 3D のゲーム。海と人は Unity で作った。別のページ ryugu_sea.html）',
@@ -2761,6 +2761,62 @@ note('道の上の、鹿児島の切手 12 枚: ' + '・'.join(_kitte) + '。')
 note('私が決めたこと（まだ、ユーザーに確かめている所）: 題と、すべての台詞・道にできた「時のしわ」・前の夕方を走る影・日が止まって動かない町の人・切手・橋のむこうの赤いポスト・伝令が、手紙を出したあとに ほどけること・地図の止まった夕方と、日の沈む場面。手紙が だれにあてた物かは、決めていない（謎のまま置いてある）。伝令は名乗らず、橋の名前も出していない。')
 _left = [('T', k, i) for k in SHIRO_T for i in range(len(SHIRO_T[k])) if ('T', k, i) not in SHIRO_DONE] + [('B', k) for k in SHIRO_B if ('B', k) not in SHIRO_DONE] + [('G', k) for k in SHIRO_BIG if ('G', k) not in SHIRO_DONE]
 assert SHIRO_T and SHIRO_B and not _left, _left      # 台詞を、もれなく
+
+# ---- 第6章 第4話 ----（2027-01-01。別のページ far_shore.html。rebell_src\kawa\・90_m_zh_kawa.js。STAGES[43]）
+#   依頼:「同じく第6章のステージの続きを作成して欲しい。ステージが河なので川にちなんだゲームを考えて提案し、作成をお願いしたい」
+#   場面の会話と、遊んでいる間のひとことは kawa\ka_talk.js から、そのまま取り出す（読み方は第3話と同じ）。もれがあれば、最後の assert で止まる
+KAWA_JS = io.open(SRC + r'\kawa\ka_talk.js', encoding='utf-8').read(); KAWA_JS = re.sub(r'(?m)(^|\s)//.*$', '', KAWA_JS)
+def kawa_cut(a): i = KAWA_JS.index('UP.' + a + ' = {'); return KAWA_JS[i:KAWA_JS.index('\n  }' if a == 'TALK' else '};', i)]
+KAWA_T = {m.group(1): [('kurenai' if w == 'k' else 'aoi', re.findall(r"'([^']*)'", t)[1:]) for w, t in re.findall(r"\b([ka])\(([^)]*)\)", m.group(2))] for m in re.finditer(r"\n +(\w+): \[(.*)\],?", kawa_cut('TALK'))}
+KAWA_B = {}
+for m in re.finditer(r"(\w+): \[|\[(\d), '([^']*)', [\d.]+\]", kawa_cut('BITS')):
+    if m.group(1): _k = m.group(1); KAWA_B[_k] = []
+    else: KAWA_B[_k].append((('kurenai', 'aoi')[int(m.group(2))], m.group(3)))
+KAWA_BIG = {m.group(1): re.findall(r"'([^']*)'", m.group(2)) for m in re.finditer(r"(\w+): \[([^\]]*)\]", kawa_cut('BIGS'))}
+KAWA_DONE = set()
+def kawa_talk(k):
+    KAWA_DONE.update(('T', k, i) for i in range(len(KAWA_T[k])))
+    for who, t in KAWA_T[k]: line(who, t)
+def kawa_says(rows):
+    for k, when in rows:
+        KAWA_DONE.add(('B', k))
+        for i, (who, t) in enumerate(KAWA_B[k]): line(who, [t], '（' + when + '）' if i == 0 and when else None)
+def kawa_big(k):
+    a, b, c = KAWA_BIG[k]; para(a + '「' + b + '」' + ('　' + c if c else ''), bold=True, after=2); KAWA_DONE.add(('G', k))
+
+doc.add_heading('第4話　甲突川　むこう岸', level=2)
+para('KOTSUKI RIVER  -  THE FAR SHORE', size=9, color=RGBColor(0x80, 0x80, 0x90))
+note('城山の日が、やっと沈んだ、そのすぐあと。川のむこう岸に、さいごの かけらが光っている。けれど、橋を渡ると、もとの岸へ もどされる。水にふれた石の輪の中にだけ、べつの時の空が見える。人は渡れなくても、石なら着ける。二人は、かわるがわる力を足して、一つの石を むこう岸まで跳ねさせる。')
+note('（2027-01-01。依頼は「同じく第6章のステージの続きを作成して欲しい。ステージが河なので川にちなんだゲームを考えて提案し、作成をお願いしたい」。遊びは、案の中から「水切り」が、最後に むこう岸に立つのは「顔の見えない人影」が選ばれた。別のページ（far_shore.html）が画面いっぱいに開き、終わると「第6章 完」を見て、マップへ戻る。）')
+note('遊び方: 長おしで ため、金色の所で はなすと、石がとぶ。水にふれる時に、輪が しぼみきる。そこで押すと「ぴたり」で、石は遅くならない。紅で押すと高く跳ね、舟と波をとびこえる。蒼で押すと低く速く走り、板の下をくぐる。紅と蒼で かわるがわる「ぴたり」を四つつなぐと「紅蒼交錯」で、石が速くなる。左右で、かじ。沈んだら、いまの船着き場から、もう一人が投げなおす（つづけて沈むと、やさしくなる）。灯籠に石をかすめると、灯がともる。全部で 40。')
+note('はじまり「日の沈んだ川」。船着き場の二人が、夕やけの残る川かみを見ている:'); kawa_talk('op1')
+note('むこう岸に、みどりの光が一つ、うかぶ:'); kawa_talk('op2'); kawa_talk('op3')
+note('二人は石橋を走って渡る。まん中で景色が白くゆがみ、そのまま走りぬけて、立ちどまる:'); kawa_talk('op4')
+note('もう一度。もう一度。三度めも、立っているのは、こちらの岸。船着き場へ もどった二人:'); kawa_talk('op5')
+note('紅が、小石をける。石が水にふれ、輪が ひろがる。輪の中にだけ、青い昼の空がある:'); kawa_talk('op6'); kawa_talk('op7')
+note('川かみを見る。川は ねじれて、ずっと遠くまで のびている:'); kawa_talk('op8'); kawa_talk('op9')
+kawa_big('p0'); kawa_says([('go', '石が とびだす'), ('t1', '水にふれる前'), ('t2', 'はじめて 跳ねたとき'), ('t3', None), ('pita1', 'はじめての「ぴたり」'), ('cross1', 'はじめての「紅蒼交錯」'), ('lamp1', 'はじめて 灯がともったとき')])
+kawa_big('p1'); kawa_says([('fune', '舟の前'), ('arch', '石橋が近づく'), ('ita', '低い板の前'), ('hashi', '橋の足もとを見て')])
+kawa_big('p3'); note('水が、川しもから のぼってくる。輪の中に、星の夜が見える:'); kawa_says([('saka', '船着き場で'), ('flow', '横の流れ'), ('nami', 'さか波の前')])
+note('なか休み「むこうからの輪」:'); kawa_talk('mid1')
+note('音が しずかになる。暗い むこう岸から、輪が一つずつ、こちらへ近づいてくる。六つめで、石が沈む:'); kawa_talk('mid2'); kawa_talk('mid3')
+note('むこう岸は暗くて、だれも見えない。長い間:'); kawa_talk('mid4')
+kawa_big('p5'); note('帝国の水門。黒い柱と、あいたり しまったりする とびら。緑に光る口だけが通れる。輪の中は、朝やけ:'); kawa_says([('mon', '船着き場で'), ('kui', '水門の手前に、赤い くい'), ('tobi', '口が ひらいたとき'), ('kui1', 'くいを こわしたとき')])
+kawa_big('p7'); note('日は、すっかり暮れている。両岸の灯と、むこう岸の かけらの光:'); kawa_says([('kishi', '船着き場で'), ('half', None), ('near', '川原が 見えてくる')])
+note('結び。石が、むこう岸の川原にのって、しずかに ゆれて とまる:'); kawa_talk('end1')
+note('ねじれていた川が、もとの長さに もどる。はじめの船着き場。川はばは、ほんの少ししかない:'); kawa_talk('end2')
+note('暗がりから、みどりの光が、跳ねて返ってくる。朝やけ色の輪を、いくつも のこして、紅の両手の中へ。かけらだった。顔を上げると、まむかいの船着き場に、人影が立っている。投げ終えた腕を、ゆっくり おろす。灯の明かりが うしろにあって、顔は見えない:')
+kawa_talk('end3'); note('蒼が、紅を見る:'); kawa_talk('end4'); note('紅は、人影から目をはなさない。それから、少しだけ わらう:'); kawa_talk('end5')
+note('輪が一つ ひろがって、人影は消える。灯だけが、のこっている。四つのかけらが、ひとりでに うかび、回りだす。時の輪。二人は顔を見あわせ、手をつないで、光のほうへ歩いていく。だれも、台詞は言わない。')
+note('「第6章 完」。日の沈んだ川の絵の上に:'); para('四つのかけらが、輪になった。　―― 返ってきた石は、まだ、あたたかい。', bold=True, after=2)
+note('投げなおすとき（順に、どれか一つ）:'); kawa_says([('nice', None), ('again', None), ('easy', '三度めに 沈んだあと。「ぴたり」の間が、長くなる')])
+_why = re.findall(r"\w+: \['([^']*)', '([^']*)'\]", kawa_cut('WHY')); assert len(_why) == 11, len(_why)
+note('沈んだ わけと、次の手がかり:'); p = para('　'.join(a + '（' + b + '）。' for a, b in _why), size=9.5); p.paragraph_format.left_indent = Mm(8)
+note('クリアのあとは、区間をえらんで投げる・遠投（一つの石で、どこまで行けるか）もできる:'); kawa_big('en'); kawa_says([('en', None), ('en2', '1000 m をこえたとき')])
+note('クリアの評価は、投げた石の数・「ぴたり」の割合・ともした灯・紅蒼交錯。マップへ戻ると、川の両岸に灯がともり、石の光が、むこうから返ってくる。時の輪の かけらは、四つそろう。')
+note('私が決めたこと（まだ、ユーザーに確かめている所）: 題と、すべての台詞・橋を渡ると もとの岸へもどされる筋・輪の中に べつの時の空が見えること・灯籠・帝国の水門と赤い くい・かけらが跳ねて返ってくること・さいごに時の輪の光へ歩いていくこと。人影が だれかは、決めていない（紅が、投げ方に見おぼえのあるそぶりを見せるだけ）。光のむこうが どこかも、書いていない。橋の名前は出していない。')
+_left = [('T', k, i) for k in KAWA_T for i in range(len(KAWA_T[k])) if ('T', k, i) not in KAWA_DONE] + [('B', k) for k in KAWA_B if ('B', k) not in KAWA_DONE] + [('G', k) for k in KAWA_BIG if ('G', k) not in KAWA_DONE]
+assert KAWA_T and KAWA_B and not _left, _left      # 台詞を、もれなく
 
 doc.save(OUT)
 print('saved', OUT, {k: len(v) for k, v in TALKS.items()})

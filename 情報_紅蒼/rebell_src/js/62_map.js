@@ -239,7 +239,7 @@
     {
       // 第6章（2026-12-25 の要望「第6章のマップを作りこみ、第6章は第1章マップKAGOSHIMACITYの過去編ということで作成してください」）: 紅い月がのぼるまえの、鹿児島市。
       //   マスは、第1章の道を逆にたどる 4 つ = 玉龍学園 → 空 → 城山 → 甲突川（ユーザーの答え、同日）。飛空艇も鉄塔も水道橋も、まだ無いころ。名前と説明の文は、私が書いた。
-      //   第1話 = 玉龍学園（STAGES[33]。90_m_w_school.js。別のページ school_light.html）、第2話 = 空（STAGES[34]。90_m_x_sora.js。別のページ sky_wind.html。2026-12-27）、第3話 = 城山（STAGES[35]。90_m_y_shiro.js。別のページ sunset_ride.html。2026-12-29）。のこりの 1 つは、ステージができるまで「準備中」。
+      //   第1話 = 玉龍学園（STAGES[33]。90_m_w_school.js。別のページ school_light.html）、第2話 = 空（STAGES[34]。90_m_x_sora.js。別のページ sky_wind.html。2026-12-27）、第3話 = 城山（STAGES[35]。90_m_y_shiro.js。別のページ sunset_ride.html。2026-12-29）、第4話 = 甲突川（STAGES[43]。90_m_zh_kawa.js。別のページ far_shore.html。2027-01-01）。
       //   下絵は、第1章と同じ地形（make_world_map6.py）。day = 昼の地図（明るい絵の上でも読めるように、線と字の色を変える）、live = 動く物を描く係（62_map6.js の R.Map6）、
       //   fall = 道の入口から最初のマスまでは、歩かずに空から落ちてくる、need = 前の章の、物語の最後のマスのほかに、クリアしていないと来られないステージ（月の裏側。二人は、そこで過去へ飛ばされるので）
       //   マスは、目印の絵（校舎・展望所・石の橋）を隠さないよう、少しずらして置く
@@ -248,12 +248,12 @@
         [294, 301], [264, 314], [236, 332], [214, 352]],
       // 枝道（2026-12-30 の要望「ステージ２のサイドストーリーで、鶴丸城を駆け巡る、千鶴の過去を掘り下げる内容にして」）: 空のマスから下へ、城山のふもとの鶴丸城まで。90_m_zb_tsuru.js（別のページ crane_castle.html）
       SIDES: [{ from: 1, down: true, path: [[342, 120], [358, 142], [370, 166], [380, 194], [392, 222], [408, 252], [424, 283]], stage: 37, info: { name: '鶴丸城', dx: 100, dy: 18, desc: ['風の糸が切れた、その夜。渡し守が、小舟で城へ向かう。', '焼けたはずの城に、今夜だけ、灯がともる。'] } }],
-      NODE: [5, 10, 16, 20], stages: [33, 34, 35, null],
+      NODE: [5, 10, 16, 20], stages: [33, 34, 35, 43],
       INFO: [
         { name: '玉龍学園', dx: -118, dy: 16, title: '玉龍学園', sub: 'GYOKURYU ACADEMY  -  BEFORE THE RED MOON', desc: ['結界も、紅い月も、まだない。', 'お昼のチャイムが鳴る、あの日の学園。'] },
         { name: '空', dx: -62, dy: 18, title: '空', sub: 'THE SKY  -  NO AIRSHIPS YET', desc: ['飛空艇の航路も、まだない空。', '白い雲と、トンビだけが通っていく。'] },
         { name: '城山', dx: 88, dy: 16, title: '城山', sub: 'SHIROYAMA  -  OBSERVATORY', desc: ['鉄塔が建つまえの、緑の丘。', '展望所から、桜島と町が見わたせる。'] },
-        { name: '甲突川', dx: -104, dy: 16, title: '甲突川', sub: 'KOTSUKI RIVER', desc: ['水道橋が空をまたぐまえの、静かな川。', '古い石の橋を、人がゆっくり渡っていく。'] }
+        { name: '甲突川', dx: -104, dy: 16, title: '甲突川', sub: 'KOTSUKI RIVER', desc: ['日の沈んだばかりの、静かな川。', '橋を渡っても、もとの岸へ もどされる。'] }
       ],
       PLACES: [
         ['桜島', 1650, 690, 40, '#ffffff', 'SAKURAJIMA'],
@@ -348,6 +348,7 @@
     if (cleared && k === 0 && C.live && m.wait > 0) { m.colorNew = m.wait = 210; m.newT = 340; }      // 第6章: 学園をはじめてクリアして帰ってきた。学園の色がもどるのを見てから、次のマスへ（62_map6.js の colorK）
     if (cleared && k === 1 && C.live && m.wait > 0) { m.windNew = m.wait = 190; m.newT = 320; }      // 空をはじめてクリアして帰ってきた。糸が切れて、風がもどるのを見てから、次のマスへ（62_map6.js の windK）
     if (cleared && k === 2 && C.live && m.wait > 0) { m.duskNew = m.wait = 240; m.newT = 370; }      // 城山をはじめてクリアして帰ってきた。止まっていた夕日が沈むのを見てから、次のマスへ（62_map6.js の duskK）
+    if (cleared && k === 3 && C.live && m.wait <= 0 && !G.riv6) { G.riv6 = true; m.rivNew = m.wait = 230; m.newT = 0; }      // 甲突川をクリアして帰ってきた。川の両岸に灯がともり、石の光が むこうから返ってくるのを見せる（62_map6.js の rivK）
     if (C.live && k < 0) { m.rewT = m.rew = G.rew6 ? 340 : 90; G.rew6 = false; }      // 第6章へ入るとき: 第1章の夜の地図が、時計の針といっしょに巻きもどる（はじめては長く、2 回めからは短く）
     if (back && C.EXIT && k === C.NODE.length - 1) { m.d = C.LEN[C.LEN.length - 1]; m.to = k; m.face = -1; }
     G.mapSeen[ch] = u;

@@ -1,0 +1,90 @@
+// 第6章 第4話「甲突川」：川べりの町の形。KW.town(i) = 40 m ごとの 1 こま分の形を、世界の場所で返す { a 面, c ぬきの面（葉と草）, lamps 灯, glow にじみ }
+//   こちら岸（d +）は いまの町：街灯・ビル・ガラスの窓。むこう岸（d −）は むかしの町：石の灯ろう・瓦の屋根・障子。二人は どちらの岸の人にも気づかれない（人は出さない）
+//   店や会社の名前は どこにも書かない
+(function (G) {
+  'use strict';
+  var UP = G.UP, KW = UP.KW, PI = Math.PI, TAU = PI * 2, hs = UP.hs, cl = UP.cl, lerp = UP.lerp, sm = UP.sm, H = KW.BANK, HW = KW.HW;
+  UP.CUT.push('kusa', 'happa', 'yanagi');
+  KW.SEG = 40; KW.NSEG = Math.ceil((KW.S1 - KW.S0) / KW.SEG);
+  var WARM = [1.0, 0.62, 0.28], WHITE = [1.0, 0.86, 0.66];
+  // 岸の すその、せまい川原の はば
+  KW.shoal = function (s, e) { var v = Math.sin(s / 31 + e * 2) + Math.sin(s / 13.7 + e * 5) * 0.6; return 0.35 + 1.25 * sm(-0.2, 1.2, v); };
+  // 橋の そば：岸の上の物を どける
+  function nearBr(s, r) { return KW.BR.some(function (b) { return Math.abs(b.s - s) < r; }) || KW.GATE.some(function (b) { return Math.abs(b.s - s) < r - 2; }); }
+  function nearPier(s, r) { return KW.PIER.some(function (b) { return Math.abs(b - s) < r; }); }
+
+  // ---------- 家（むかしの町）。まえ = ローカルの +z（川のほう） ----------
+  function gable(M, w, d, y, rise, over, c) { // むねは x の向き
+    var a = w / 2 + over, b = d / 2 + over * 1.15, t = 0.16; M.quad([-a, y, b], [a, y, b], [a, y + rise, 0], [-a, y + rise, 0], 'kawara', { c: c }); M.quad([a, y, -b], [-a, y, -b], [-a, y + rise, 0], [a, y + rise, 0], 'kawara', { c: c });
+    M.quad([-a, y - t, b], [a, y - t, b], [a, y, b], [-a, y, b], 'wood', { c: [0.34, 0.27, 0.25] }); M.quad([a, y - t, b], [-a, y - t, b], [-a, y + 0.1, d / 2], [a, y + 0.1, d / 2], 'wood', { c: [0.30, 0.24, 0.22] }); M.quad([a, y - t, -b], [-a, y - t, -b], [-a, y, -b], [a, y, -b], 'wood', { c: [0.34, 0.27, 0.25] });
+    [1, -1].forEach(function (s) { var x = s * w / 2, p = [x, y - 0.1, s * d / 2], q = [x, y - 0.1, -s * d / 2], r = [x, y + rise - 0.12, 0]; M.tri(p, q, r, 'white', { c: [0.80, 0.76, 0.72] }); M.quad([s * a, y - t, s * b], [s * a, y - t, 0], [s * a, y + rise, 0], [s * a, y, s * b], 'wood', { c: [0.36, 0.29, 0.26], n: [s, 0, 0] }); M.quad([s * a, y - t, 0], [s * a, y - t, -s * b], [s * a, y, -s * b], [s * a, y + rise, 0], 'wood', { c: [0.36, 0.29, 0.26], n: [s, 0, 0] }); }); M.box(-a - 0.05, y + rise - 0.1, -0.16, a + 0.05, y + rise + 0.24, 0.16, { s: 'kawara', c: [0.9, 0.9, 1.0] });
+  }
+  function house(M, w, d, fl, k, lit) {
+    var c = [[0.96, 0.92, 0.86], [0.66, 0.50, 0.40], [0.92, 0.90, 0.88], [0.56, 0.44, 0.38]][Math.floor(hs(k, 1) * 4)], wd = c[0] < 0.7 ? 'wood' : 'white', h1 = 2.9, rf = [0.62 + 0.25 * hs(k, 2), 0.64 + 0.24 * hs(k, 2), 0.74 + 0.22 * hs(k, 2)], f, i, n, x, y, e;
+    M.box(-w / 2, 0, -d / 2, w / 2, h1, d / 2, { s: wd, c: c, no: 'b' }); M.box(-w / 2 - 0.05, 0, -d / 2 - 0.05, w / 2 + 0.05, 0.42, d / 2 + 0.05, { s: 'kiriishi', c: [0.7, 0.7, 0.72], no: 'b' }); if (fl > 1) { M.box(-w / 2 + 0.3, h1, -d / 2 + 0.3, w / 2 - 0.3, h1 + 2.5, d / 2 - 0.5, { s: wd, c: c, no: 'b' }); M.quad([-w / 2 - 0.5, h1 - 0.1, d / 2 + 0.95], [w / 2 + 0.5, h1 - 0.1, d / 2 + 0.95], [w / 2 + 0.5, h1 + 0.52, d / 2 - 0.5], [-w / 2 - 0.5, h1 + 0.52, d / 2 - 0.5], 'kawara', { c: rf }); M.quad([w / 2 + 0.5, h1 - 0.14, d / 2 + 0.95], [-w / 2 - 0.5, h1 - 0.14, d / 2 + 0.95], [-w / 2 - 0.5, h1 + 0.1, d / 2], [w / 2 + 0.5, h1 + 0.1, d / 2], 'wood', { c: [0.3, 0.24, 0.22] }); }
+    for (f = 0; f < fl; f++) { n = Math.max(1, Math.round(w / 2.3)); for (i = 0; i < n; i++) { if (hs(k * 7 + i, f) < 0.16) continue; x = (i + 0.5) / n * w - w / 2; y = f ? h1 + 0.75 : 0.62; e = hs(k * 13 + i, f + 3) < lit ? 0.8 + 0.5 * hs(i, k) : 0; var z = (f ? d / 2 - 0.5 : d / 2) + 0.03, W = Math.min(w / n * 0.42, 1.0), T = f ? 1.25 : 1.8; M.quad([x - W, y, z], [x + W, y, z], [x + W, y + T, z], [x - W, y + T, z], 'mado', { fit: 1, e: e, c: e ? [1.0, 0.78, 0.50] : [0.36, 0.36, 0.46] }); M.box(x - W - 0.1, y - 0.12, z, x + W + 0.1, y, z + 0.14, { s: 'wood', c: [0.34, 0.26, 0.23] }); } }
+    gable(M, fl > 1 ? w - 0.6 : w, fl > 1 ? d - 0.8 : d, fl > 1 ? h1 + 2.5 : h1, 1.5 + d * 0.10, 0.75, rf);
+  }
+  // ---------- いまの町の たてもの ----------
+  function bldg(M, w, d, fl, k, lit) {
+    var h = fl * 3.1 + 0.7, c = [[0.84, 0.82, 0.80], [0.72, 0.62, 0.56], [0.66, 0.70, 0.76], [0.88, 0.84, 0.76]][Math.floor(hs(k, 1) * 4)], f, i, n = Math.max(2, Math.round(w / 2.6)), x, y, e, z = d / 2 + 0.03; M.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { s: 'conc', c: c, no: 'b' }); M.box(-w / 2 - 0.12, h, -d / 2 - 0.12, w / 2 + 0.12, h + 0.32, d / 2 + 0.12, { s: 'conc', c: [c[0] * 0.9, c[1] * 0.9, c[2] * 0.9] }); M.box(-w * 0.2, h + 0.3, -1.6, w * 0.1, h + 2.1, 1.0, { s: 'conc', c: [0.66, 0.66, 0.7], no: 'b' });
+    for (f = 0; f < fl; f++) for (i = 0; i < n; i++) { x = (i + 0.5) / n * w - w / 2; y = f * 3.1 + 0.95; e = hs(k * 17 + i * 3, f) < lit ? 0.7 + 0.5 * hs(i, k + f) : 0; var W = w / n * 0.40, T = f ? 1.55 : 1.9, g = hs(k + i, f + 9), q = e ? g < 0.7 ? [1.0, 0.84, 0.60] : [0.86, 0.94, 1.0] : [0.30, 0.34, 0.46]; M.quad([x - W, y, z], [x + W, y, z], [x + W, y + T, z], [x - W, y + T, z], 'garasu', { fit: 1, e: e, c: q }); if (f) M.box(x - W - 0.08, y - 0.14, z - 0.02, x + W + 0.08, y - 0.02, z + 0.16, { s: 'conc', c: [0.8, 0.8, 0.82] }); }
+  }
+  // 遠くの家なみ：屋根と 窓だけ
+  function far(M, w, d, h, k, lit, old) { var c = old ? [0.72, 0.68, 0.66] : [0.70, 0.70, 0.74], i, n = Math.round(w / 3), f; M.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { s: 'white', c: c, no: 'b' }); if (old) { var a = w / 2 + 0.5, b = d / 2 + 0.6, r = 1.8 + d * 0.08; M.quad([-a, h - 0.1, b], [a, h - 0.1, b], [a, h + r, 0], [-a, h + r, 0], 'kawara', { c: [0.74, 0.76, 0.86] }); M.quad([a, h - 0.1, -b], [-a, h - 0.1, -b], [-a, h + r, 0], [a, h + r, 0], 'kawara', { c: [0.74, 0.76, 0.86] }); [1, -1].forEach(function (s) { M.tri([s * w / 2, h, s * d / 2], [s * w / 2, h, -s * d / 2], [s * w / 2, h + r - 0.2, 0], 'white', { c: c }); }); } for (f = 0; f < h / 3 - 0.4; f++) for (i = 0; i < n; i++) if (hs(k * 5 + i, f) < lit) { var x = (i + 0.5) / n * w - w / 2, y = f * 3 + 1; M.quad([x - 0.7, y, d / 2 + 0.05], [x + 0.7, y, d / 2 + 0.05], [x + 0.7, y + 1.3, d / 2 + 0.05], [x - 0.7, y + 1.3, d / 2 + 0.05], old ? 'mado' : 'garasu', { fit: 1, e: 1, c: [1.0, 0.76, 0.48] }); } }
+
+  // ---------- 木 ----------
+  function trunk(M, h, r, k, c) { var b = (hs(k, 1) - 0.5) * 1.0, e = (hs(k, 2) - 0.5) * 1.0, i, T = [b, h, e]; M.tube([[0, -0.2, 0], [b * 0.2, h * 0.35, e * 0.1], [b * 0.7, h * 0.7, e * 0.7], T], function (t) { return r * (1.25 - t * 0.75); }, 7, 'twig', { c: c }); for (i = 0; i < 4; i++) { var a = i / 4 * TAU + hs(k, i + 3) * 1.2, l = h * (0.30 + 0.16 * hs(k, i + 7)); M.tube([[b * 0.7, h * 0.62 + i * 0.16, e * 0.7], [b * 0.7 + Math.cos(a) * l * 0.5, h * 0.9 + i * 0.1, e * 0.7 + Math.sin(a) * l * 0.5], [b + Math.cos(a) * l, h * 1.12 + i * 0.1, e + Math.sin(a) * l]], function (t) { return r * (0.5 - t * 0.38); }, 5, 'twig', { c: c }); } return T; }
+  function card(M, c, a, t, w, h, k, col, n, cb) { // c まん中・a 向き・t かたむき
+    var ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(t), st = Math.sin(t), u = [ca * w / 2, 0, -sa * w / 2], v = [sa * st * h / 2, ct * h / 2, ca * st * h / 2]; function p(x, y) { return [c[0] + u[0] * x + v[0] * y, c[1] + v[1] * y, c[2] + u[2] * x + v[2] * y]; } M.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), k, { fit: 1, c: col, cb: cb, n: n }); }
+  function sakura(M, C, k) { // 秋の桜
+    var h = 3.4 + hs(k, 20), T = trunk(M, h, 0.24, k, [0.50, 0.42, 0.42]), i, PAL = [[0.92, 0.42, 0.24], [0.86, 0.56, 0.26], [0.72, 0.34, 0.24], [0.80, 0.66, 0.34]]; for (i = 0; i < 17; i++) { var a = hs(k, i + 30) * TAU, r = Math.sqrt(hs(k, i + 50)) * 2.7, y = h + 0.1 + 2.3 * hs(k, i + 70) * (1.1 - r / 4), c = [T[0] + Math.cos(a) * r, y, T[2] + Math.sin(a) * r], p = PAL[Math.floor(hs(k, i + 90) * 4)], v = 0.72 + 0.5 * (y - h) / 2.4, n = UP.vec.nrm([Math.cos(a) * r, 1.4 + (y - h), Math.sin(a) * r]), z = 2.1 + hs(k, i + 110) * 1.1; card(C, c, hs(k, i + 130) * TAU, (hs(k, i + 150) - 0.5) * 1.5, z, z, 'happa', [p[0] * v, p[1] * v, p[2] * v], n); } }
+  function yanagi(M, C, k) { var h = 4.2 + hs(k, 20), T = trunk(M, h, 0.26, k, [0.48, 0.44, 0.38]), i; for (i = 0; i < 17; i++) { var a = i / 17 * TAU + hs(k, i + 30), r = i % 3 ? 2.0 + 0.9 * hs(k, i + 50) : 0.9, l = 3.0 + 1.5 * hs(k, i + 70), y = h + 1.5 - r * 0.28, v = 0.62 + 0.34 * hs(k, i + 90); card(C, [T[0] + Math.cos(a) * r, y - l / 2, T[2] + Math.sin(a) * r], PI / 2 - a + (hs(k, i + 110) - 0.5), 0, 1.7, l, 'yanagi', [0.72 * v, 0.84 * v, 0.50 * v], UP.vec.nrm([Math.cos(a), 0.9, Math.sin(a)]), [0.55 * v, 0.66 * v, 0.44 * v]); } for (i = 0; i < 6; i++) { a = i / 6 * TAU; card(C, [T[0] + Math.cos(a) * 0.9, h + 1.15, T[2] + Math.sin(a) * 0.9], a, 1.0, 2.3, 1.9, 'happa', [0.50, 0.60, 0.34], [0, 1, 0]); } }
+
+  // ---------- 灯 ----------
+  function gaito(M) { M.cyl(0, 0, 0, 0.17, 0.10, 0.5, 8, 'steel', { c: [0.24, 0.26, 0.32] }); M.tube([[0, 0.4, 0], [0, 3.5, 0]], 0.055, 6, 'steel', { c: [0.24, 0.26, 0.32] }); M.box(-0.2, 3.5, -0.2, 0.2, 4.0, 0.2, { s: 'white', c: WHITE, e: 2.2 }); M.lathe(0, 0, [[0.34, 4.0], [0.12, 4.2], [0.02, 4.36]], 8, 'steel', { c: [0.24, 0.26, 0.32] }); [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { M.beam([x * 0.2, 3.5, z * 0.2], [x * 0.22, 4.0, z * 0.22], 0.04, 0.04, 'steel', { c: [0.2, 0.22, 0.28] }); }); }); }
+  function toro(M) { M.lathe(0, 0, [[0.44, 0], [0.44, 0.16], [0.30, 0.26], [0.17, 0.42], [0.15, 1.0], [0.20, 1.1], [0.36, 1.22], [0.36, 1.34]], 8, 'kiriishi', { c: [0.84, 0.84, 0.88] }); M.box(-0.2, 1.34, -0.2, 0.2, 1.78, 0.2, { s: 'mado', fit: 1, c: WARM, e: 2.2 }); [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { M.box(x * 0.22 - 0.05, 1.34, z * 0.22 - 0.05, x * 0.22 + 0.05, 1.8, z * 0.22 + 0.05, { s: 'kiriishi', c: [0.8, 0.8, 0.84] }); }); }); M.lathe(0, 0, [[0.58, 1.76], [0.50, 1.90], [0.20, 2.12], [0.08, 2.18], [0.12, 2.28], [0.02, 2.42]], 8, 'kiriishi', { c: [0.78, 0.78, 0.84] }); }
+  KW.toro = toro; KW.gaito = gaito;
+
+  // ================= 40 m の こま =================
+  KW.town = function (i) {
+    var M = UP.mesh(), C = UP.mesh(), L = [], B = [], s0 = KW.S0 + i * KW.SEG, s1 = s0 + KW.SEG, e, s, k, p = KW.pos, W0 = [1, 1, 1];
+    function at(T, s, d, y, turn) { var q = p(s, d, y); T.at(q[0], q[1], q[2], KW.yaw(s) + (turn || 0)); } function zero() { M.at(0, 0, 0, 0); C.at(0, 0, 0, 0); }
+    function lamp(s, d, y, r, c, z) { var q = p(s, d, y); L.push([q[0], q[1], q[2], r]); B.push([q[0], q[1], q[2], z || 1.1, c]); }
+    // 帯：川にそった四角。a・b = [d, h]
+    function band(e, a, b, step, m, c, cb, o) { var s, q; for (s = s0; s < s1 - 0.1; s += step) { q = s + step; var A = p(s, e * a[0], a[1]), D = p(q, e * a[0], a[1]), E = p(q, e * b[0], b[1]), F = p(s, e * b[0], b[1]), O = { c: c || W0, cb: cb, uv: [s / UP.MAT[m].w, 0, q / UP.MAT[m].w, Math.hypot(b[0] - a[0], b[1] - a[1]) / UP.MAT[m].h] }; if (o) O.e = o; if (e > 0) M.quad(A, D, E, F, m, O); else { O.uv = [q / UP.MAT[m].w, 0, s / UP.MAT[m].w, O.uv[3]]; M.quad(D, A, F, E, m, O); } } }
+    zero();
+    for (e = 1; e > -2; e -= 2) {
+      band(e, [HW, -0.5], [HW + 0.55, H], 4, 'ishigaki', [0.92, 0.92, 0.98], [0.46, 0.50, 0.52]); band(e, [HW + 0.40, H], [HW + 0.40, H + 0.24], 4, 'kiriishi', W0); band(e, [HW + 0.40, H + 0.24], [HW + 1.05, H + 0.24], 4, 'kiriishi', [1.06, 1.04, 1.0]); M.quad && band(-e, [-HW - 1.05, H + 0.24], [-HW - 1.05, H], 8, 'kiriishi', [0.8, 0.8, 0.8]);
+      band(e, [HW + 1.05, H], [HW + 4, H], 4, 'shikiishi', [0.90, 0.88, 0.86]); band(e, [HW + 4, H], [HW + 7, H], 4, 'shikiishi', [0.86, 0.84, 0.84]); if (e > 0) { band(e, [HW + 7, H + 0.02], [HW + 13, H + 0.02], 5, 'road', [0.66, 0.66, 0.74]); } else band(e, [HW + 7, H], [HW + 13, H], 5, 'sand2' in UP.MAT ? 'sand2' : 'shikiishi', [0.72, 0.64, 0.54]);
+      band(e, [HW + 13, H], [HW + 40, H], 20, 'grass', [0.34, 0.36, 0.32]); band(e, [HW + 40, H], [HW + 420, H + 2], 40, 'white', [0.15, 0.16, 0.18]);
+      // すその川原と 草
+      for (s = s0; s < s1 - 0.1; s += 4) { var a0 = KW.shoal(s, e), a1 = KW.shoal(s + 4, e), A = p(s, e * (HW - a0), -0.12), D = p(s + 4, e * (HW - a1), -0.12), E = p(s + 4, e * (HW + 0.2), 0.34), F = p(s, e * (HW + 0.2), 0.34), O = { c: [0.50, 0.46, 0.42], uv: [0, 0, 2, 0.8] }; if (e > 0) M.quad(A, D, E, F, 'rock', O); else M.quad(D, A, F, E, 'rock', O); }
+      for (s = s0 + 0.5; s < s1; s += 1.7) { k = s * 3.1 + e * 7; var w = KW.shoal(s, e); if (hs(k, 1) > 0.25 + w * 0.5 || nearPier(s, 5) && e > 0) continue; var g = 0.8 + 0.7 * hs(k, 2); at(C, s, e * (HW - w * 0.5 * hs(k, 3) - 0.1), 0, e * PI / 2 + (hs(k, 4) - 0.5) * 1.4); C.quad([-g, 0, 0], [g, 0, 0], [g, g * 1.25, -0.16], [-g, g * 1.25, -0.16], 'kusa', { fit: 1, c: [0.78, 0.76, 0.66], cb: [0.32, 0.36, 0.34], n: [0, 0.7, -0.7] }); }
+      zero();
+      // 手すりの石の柱と、つなぐ角材
+      for (s = s0; s < s1 - 0.1; s += 4) { if (e > 0 && nearPier(s + 2, 3.5) || nearBr(s + 2, 7)) continue; at(M, s + 1, e * (HW + 0.72), H + 0.24); M.box(-0.13, 0, -0.13, 0.13, 0.78, 0.13, { s: 'kiriishi', c: [0.96, 0.95, 0.96], bev: 0.03, no: 'b' }); zero(); var P0 = p(s + 1, e * (HW + 0.72), H + 0.84), P1 = p(s + 5, e * (HW + 0.72), H + 0.84); M.beam(P0, P1, 0.09, 0.09, e > 0 ? 'steel' : 'wood', { c: e > 0 ? [0.34, 0.37, 0.44] : [0.52, 0.38, 0.30], open: 1 }); P0[1] -= 0.34; P1[1] -= 0.34; M.beam(P0, P1, 0.06, 0.06, e > 0 ? 'steel' : 'wood', { c: e > 0 ? [0.34, 0.37, 0.44] : [0.52, 0.38, 0.30], open: 1 }); }
+      // 灯：こちら岸は街灯（20 m ごと）、むこう岸は石の灯ろう（10 m ごと）と ちょうちんの列
+      var st = e > 0 ? 20 : 10; for (s = s0 + st / 2; s < s1; s += st) { if (nearBr(s, 6) || e > 0 && nearPier(s, 2)) continue; var ld = e > 0 ? HW + 1.9 : HW + 1.7; at(M, s, e * ld, H); if (e > 0) { gaito(M); lamp(s, ld, H + 3.75, 9.5, WHITE, 1.5); } else { toro(M); lamp(s, -ld, H + 1.56, 6.5, WARM, 1.1); } }
+      // 木：街灯の あいだに
+      for (s = s0 + 5; s < s1; s += 10) { k = Math.round(s) + e * 1000; if (nearBr(s, 9) || hs(k, 9) < 0.14) continue; var q = p(s + hs(k, 8) * 2, e * (HW + 5.0), H), y = hs(k, 10) * TAU; M.at(q[0], q[1], q[2], y); C.at(q[0], q[1], q[2], y); (hs(k, 11) < (e > 0 ? 0.25 : 0.62) ? yanagi : sakura)(M, C, k); }
+      // たてもの 1 列め
+      s = s0 + 1; while (s < s1 - 6) { k = Math.round(s * 10) + e * 77; var bw = Math.min(s1 - s, e > 0 ? 9 + 6 * hs(k, 1) : 7.5 + 4.5 * hs(k, 1)), z = HW + (e > 0 ? 18.5 : 17), dd = e > 0 ? 9 : 7.5; if (nearBr(s + bw / 2, 8 + bw / 2)) { s += 4; continue; } at(M, s + bw / 2, e * z, H, -e * PI / 2); if (e > 0) { var mod = hs(k, 2) < 0.62; if (mod) bldg(M, bw - 1.2, dd, 2 + Math.floor(hs(k, 3) * 3.4), k, 0.55); else house(M, bw - 1.4, dd - 1, 2, k, 0.6); } else house(M, bw - 0.8, dd, hs(k, 3) < 0.66 ? 2 : 1, k, 0.74); if (hs(k, 5) < 0.75) lamp(s + bw / 2, e * (z - dd / 2 - 0.6), H + 1.6, 5, WARM, 0.01); s += bw; }
+      // 2 列めから先
+      [34, 50, 70, 98].forEach(function (z, r) { for (s = s0 + 2; s < s1 - 4; s += 13) { k = Math.round(s) * 3 + r * 11 + e * 5; var t = hs(k, 1); if (nearBr(s + 5, 7)) continue; at(M, s + 5, e * (HW + z + t * 4), H, -e * PI / 2 + (hs(k, 2) - 0.5) * 0.3); far(M, 9 + 3 * t, 8, e > 0 && t > 0.5 ? 6 + 12 * hs(k, 3) : 3.4 + 2.6 * hs(k, 3), k, 0.42, !(e > 0 && t > 0.5)); } });
+      zero();
+    }
+    return { a: M.a, c: C.a, lamps: L, glow: B };
+  };
+
+  // ---------- ついた先：むこう岸の 川原 ----------
+  KW.shore = function () { var M = UP.mesh(), C = UP.mesh(), i, j, n = 30, m = 8; function P(i, j) { var s = 2268 + i * 3.1, x = (s - 2312) / 46, a = Math.max(0, 1 - x * x), e = -HW + 15 * Math.sqrt(a) * (s < 2312 ? 0.9 : 1), d = lerp(e + 0.6, -HW - 0.3, j / m); return KW.pos(s, d, -0.10 + Math.min(1.0, (e + 0.6 - d) * 0.11) + (j && a > 0 ? (hs(i, j) - 0.5) * 0.06 : 0)); } for (i = 0; i < n; i++) for (j = 0; j < m; j++) M.quad(P(i + 1, j), P(i, j), P(i, j + 1), P(i + 1, j + 1), 'rock', { c: [0.66, 0.62, 0.58], uv: [i * 1.4, j * 1.1, i * 1.4 + 1.4, j * 1.1 + 1.1], n: [0, 1, 0] }); for (i = 0; i < 90; i++) { var s = 2272 + hs(i, 1) * 78, y, d = -HW + hs(i, 2) * 14; y = KW.shoreAt(s, d); if (y < 0.05) continue; var q = KW.pos(s, d, y - 0.06), r = 0.12 + 0.30 * hs(i, 3) * hs(i, 4); M.at(q[0], q[1], q[2], hs(i, 5) * 6); M.lathe(0, 0, [[r * 0.8, 0], [r, r * 0.3], [r * 0.7, r * 0.62], [0.001, r * 0.74]], 7, 'rock', { c: [0.72, 0.70, 0.72] }); if (i % 3 === 0 && d < -HW + 7) { C.at(q[0], q[1], q[2], hs(i, 6) * 6); C.quad([-0.9, 0, 0], [0.9, 0, 0], [0.9, 1.5, 0.1], [-0.9, 1.5, 0.1], 'kusa', { fit: 1, c: [0.84, 0.80, 0.68], cb: [0.36, 0.38, 0.34], n: [0, 1, 0] }); } } return { a: M.a, c: C.a, lamps: [], glow: [] }; };
+  // 遠い山なみと、うしろ（川しも）の桜島
+  KW.hills = function () {
+    var M = UP.mesh(), i, c0 = [0.30, 0.34, 0.44]; function ridge(R, n, a0, a1, f, c, cb) { for (var i = 0; i < n; i++) { var a = lerp(a0, a1, i / n), b = lerp(a0, a1, (i + 1) / n), o = [150, 900], r = R; function P(a, h) { return [o[0] + Math.sin(a) * r, h, o[1] + Math.cos(a) * r]; } var A = P(a, -20), B = P(b, -20), D = P(b, f(b)), E = P(a, f(a)); M.quad(B, A, E, D, 'white', { c: c, cb: cb, n: [0, 0.5, 0] }); } }
+    ridge(2500, 170, -PI, PI, function (a) { return 110 + 50 * Math.sin(a * 5 + 1) + 34 * Math.sin(a * 11) + 16 * Math.sin(a * 27 + 2) + 6 * Math.sin(a * 83) - 90 * sm(0.5, 0.2, Math.abs(Math.abs(a) - PI)); }, c0, [0.36, 0.38, 0.46]); ridge(4200, 150, -2.5, 2.5, function (a) { return 280 + 90 * Math.sin(a * 4) + 60 * Math.sin(a * 9 + 2) + 26 * Math.sin(a * 23); }, [0.34, 0.38, 0.50]);
+    // 桜島：北岳・中岳・南岳
+    var K = UP.KAKO, R = Math.hypot(K[0], K[2]), A = Math.atan2(K[0], K[2]), L = [[-5200, 0], [-4300, 120], [-3300, 380], [-2300, 760], [-1500, 1010], [-1150, 1085], [-850, 1090], [-560, 1030], [-330, 1005], [-120, 1030], [160, 1000], [420, 985], [700, 900], [1300, 640], [2200, 360], [3200, 190], [4400, 60], [5200, 0]]; for (i = 0; i < L.length - 1; i++) { var q = function (x, h) { return [K[0] + Math.cos(A) * x, h, K[2] - Math.sin(A) * x]; }; M.quad(q(L[i][0], -30), q(L[i + 1][0], -30), q(L[i + 1][0], L[i + 1][1]), q(L[i][0], L[i][1]), 'white', { c: [0.40, 0.38, 0.52], cb: [0.44, 0.42, 0.54], n: [0, 0.5, 0] }); M.quad(q(L[i + 1][0], -30), q(L[i][0], -30), q(L[i][0], L[i][1]), q(L[i + 1][0], L[i + 1][1]), 'white', { c: [0.40, 0.38, 0.52], cb: [0.44, 0.42, 0.54], n: [0, 0.5, 0] }); }
+    return M.a;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
