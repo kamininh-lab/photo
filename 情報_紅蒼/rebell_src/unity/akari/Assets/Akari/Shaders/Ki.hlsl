@@ -77,14 +77,18 @@ float4 Frag(VO i) : SV_Target
 #ifndef RETSU
     // すぐ近くの木（絵の 1 点が、画面の 1 点より大きい）：同じ絵のまん中を 2.6 倍に細かくして、葉の明暗だけを重ねる。ぼけた葉に見えないように
     float chi = max(f.x, f.y), oki = saturate(2.2 - chi * 2.4); if (oki > 0.0) { float2 l = uv * float2(8.0, 4.0), g = abs(frac(l * 4.06 + i.k.w * 0.37) * 2.0 - 1.0), u2 = (floor(l) + 0.34 + 0.32 * g) / float2(8.0, 4.0); float sd = log2(max(chi * 2.6, 1.0)); ha = dot(SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, u2, sd).rgb - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, u2, 3.6).rgb, 0.5) * oki; }
+    // ヒカゲヘゴ：羽のような葉の、細かい小葉のすじ（絵の細かさでは出ない）を、近くでだけ重ねる。葉ごとに、すじの間と始まりを変える（輪に見えないように）。すじが 2 画素より細かくなる遠さでは消す（ちらつかないように）
+    bool hego = uv.x > 0.875; float shoyo = 1.0, kire = 0.0; { float fr = floor(uv.y * 4.0); float2 l = frac(uv * float2(8.0, 4.0)) - float2(0.51, 0.625 - 0.012 * fr * fr); float ro = length(l), w = hego ? saturate(1.7 - 190.0 * fwidth(ro)) * smoothstep(0.02, 0.07, ro) : 0.0; if (w > 0.0) { float th = atan2(l.y, l.x + 1e-5) * 2.38732, ban = floor(th), h = frac(sin(ban * 12.9898) * 43758.5453), su = smoothstep(-0.9, 0.7, sin(310.0 * ro * (0.90 + 0.20 * h) - 13.0 * abs(sin(th * 3.14159265)) + 6.2832 * h + 1.3 * sin(ro * 53.0 + h * 9.0))); shoyo = lerp(1.0, 0.62 + 0.20 * h + 0.42 * su, w); kire = w * (1.0 - su); } }
 #endif
-    float3 q = KI(_KiI, sampler_KiI); q.b += ha * 0.8 * step(0.06, q.g); float a = q.b * (1.0 + m * 0.32) - 0.46 + 0.05 * min(m, 3.0); a = lerp(step(0.0, a), saturate(a / max(fwidth(a), 0.02) + 0.5), _Fuchi); clip(a - 0.06);
+    float3 q = KI(_KiI, sampler_KiI); q.b += ha * 0.8 * step(0.06, q.g);
+#ifndef RETSU
+    q.b -= kire * 0.24 * step(0.06, q.g);
+#endif
+    float a = q.b * (1.0 + m * 0.32) - 0.46 + 0.05 * min(m, 3.0); a = lerp(step(0.0, a), saturate(a / max(fwidth(a), 0.02) + 0.5), _Fuchi); clip(a - 0.06);
     float3 R = KI(_KiR, sampler_KiR), F = KI(_KiF, sampler_KiF);
 #ifndef RETSU
     // 葉のかたまりの明暗を、まわりとの差でくっきりさせる（縮めて見える遠さでは、ちらつくので掛けない）
-    bool hego = uv.x > 0.875; float kuki = (hego ? 1.5 : 0.9) * saturate(1.0 - m), kl = m + (hego ? 3.0 : 1.6); if (kuki > 0.0) { R = max(R + (R - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, uv, kl).rgb) * kuki, 0.0); F = max(F + (F - SAMPLE_TEXTURE2D_LOD(_KiF, sampler_KiF, uv, kl).rgb) * kuki, 0.0); }
-    // ヒカゲヘゴ：羽のような葉の、細かい小葉のすじ（絵の細かさでは出ない）を、近くでだけ重ねる
-    float shoyo = 1.0; { float fr = floor(uv.y * 4.0); float2 l = frac(uv * float2(8.0, 4.0)) - float2(0.51, 0.625 - 0.012 * fr * fr); float ro = length(l), w = hego ? saturate(1.6 - 165.0 * fwidth(ro)) : 0.0; if (w > 0.0) shoyo = lerp(1.0, 0.66 + 0.48 * smoothstep(-0.9, 0.7, sin(470.0 * ro - 17.0 * abs(sin(7.5 * atan2(l.y, l.x + 1e-5))) + 5.0 * R.b)), w); }
+    float kuki = (hego ? 2.4 : 0.9) * saturate(1.0 - m), kl = m + (hego ? 3.0 : 1.6); if (kuki > 0.0) { R = max(R + (R - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, uv, kl).rgb) * kuki, 0.0); F = max(F + (F - SAMPLE_TEXTURE2D_LOD(_KiF, sampler_KiF, uv, kl).rgb) * kuki, 0.0); }
 #endif
     R *= R * 1.25; F *= F * 1.25;
     // となりの木のかげ：日が低いほど、梢だけに光が当たる
