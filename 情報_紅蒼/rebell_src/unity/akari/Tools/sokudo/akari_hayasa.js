@@ -3,6 +3,7 @@
 //   SC=jun … 速さは測らず、1 こまの描く順と塗りの中身だけを見る（jun.js）。灯りは「Tomo(kasa) 1/1」が「Kumo 1/771」より先なら、いまの元で書き出せている
 //   SC=karui … 電話・iPad・学校の端末のための、軽い姿（#karui）で動かして、置き場の大きさ・速さ・絵を見る
 //   SC=omoi … 物語の始まりの 10 秒で、絵が引っかかる元（重い GL の呼び出し）だけを書き出す（omoi.js）
+//   SC=kiroku … 物語の始まりの 7 秒を、ブラウザーの記録（トレース）に取り、長い仕事を、プロセスと糸ごとに書き出す（kiroku.js）。omoi で、止まる呼び出しが毎回ちがう時に。SC=kiroku,ochi なら、話をとばして、とび出す所から
 //   数字は [毎秒のこま（まんなか）, おそい 5%, おそい 1%, いちばん長い 1 こま(ミリ秒), 34 ミリ秒をこえたこま, こま数, 絵の細かさ]
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -34,6 +35,7 @@ module.exports = async api => {
   if (G) {
     await ev(() => { __omoi.hajime(); AKARI.ui.hajime(true); return 1; }); await sleep(10000); const o = await ev(() => __omoi.toru()); log('長いこま（時・長さ・台本の時間・重い呼び出し）', JSON.stringify(o.F)); log('重い呼び出し（名・時・ミリ秒・中身）', JSON.stringify(o.L)); log('長い仕事', JSON.stringify(o.T)); log('めったに無い仕事（時:名）', JSON.stringify(o.K)); kiga(); log('おわり', byou()); return;
   }
+  if (only.indexOf('kiroku') >= 0) { await sleep(1500); await require('./kiroku.js')(api, async () => { await ev(m => { performance.mark('hajime'); AKARI.ui.hajime(m); return 1; }, only.indexOf('ochi') < 0); await sleep(+(process.env.MACHI || 7) * 1000); }); kiga(); log('おわり', byou()); return; }
   if (aru('dai')) await haka('a0_dai', 3);
   if (aru('hanashi')) { await kara(); await ev(() => { AKARI.ui.hajime(true); return 1; }); await sleep(4500); await yomu('a1_kikyu（はじめて気球が出るまで）', true); await jpg('a1_kikyu'); await kara(); for (let i = 0; i < 26; i++) { await ev(() => { if (AKARI.ui.mode === 'hanasu') AKARI.ui.tsugi(); return 1; }); await sleep(300); if (i === 7 || i === 13 || i === 20) await jpg('a2_hanashi' + i); } await yomu('a2_hanashi', true); }
   if (aru('tobu')) { await kara(); await ev(() => { const M = AKARI.ui.mode; if (M === 'hanasu') document.querySelector('#tugi button').click(); else if (M !== 'play') AKARI.ui.hajime(false); return 1; }); await sleep(5000); await jpg('a3_ochiru'); await yomu('a3_ochiru（とび出して 5 秒）', true); await kara(); await made('AKARI.last&&AKARI.last[0]>=4', 40); await sleep(4000); await yomu('a4_hiraku（落ちて、ひらいて、飛び始めるまで）', true); await jpg('a4_hiraku'); }

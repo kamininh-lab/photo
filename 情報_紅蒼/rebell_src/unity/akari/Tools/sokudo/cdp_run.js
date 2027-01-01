@@ -70,9 +70,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     send('Fetch.continueRequest', to === url ? { requestId: m.params.requestId } : { requestId: m.params.requestId, url: to }).catch(() => { });
   };
   const prevOnMessage = ws.onmessage;
-  ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.method === 'Fetch.requestPaused') { onPaused(m); return; } prevOnMessage(ev); };
+  const ukeru = {};      // 台本が自分で受けたい知らせ（api.on。kiroku が使う）
+  ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.method === 'Fetch.requestPaused') { onPaused(m); return; } if (m.method && ukeru[m.method]) { ukeru[m.method](m.params); return; } prevOnMessage(ev); };
   const api = {
     log, sleep, outDir, send,
+    on: (n, f) => { ukeru[n] = f; },
     events: () => pageEvents.splice(0),
     async map(list) { maps = list || []; if (maps.length) await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] }); else await send('Fetch.disable'); },
     async size(w, h, o) {
