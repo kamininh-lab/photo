@@ -4,6 +4,7 @@
 //                          学園のまわりの「色の抜けた」円（はじめのマス = 玉龍学園をクリアすると、色がもどる）・いちばん上の白い雲
 //                          空のマス（2 つめ）をクリアするまでは、城山から糸でつながれた三つの凧。クリアすると糸が切れて、町に風のすじが流れる（2026-12-27）
 //                          城山のマス（3 つめ）をクリアするまでは、城山から橋までの坂だけが、夕方のまま止まっている。クリアすると日が沈んで、橋のむこうに赤いポストと鳩がのこる（2026-12-29）
+//                          甲突川のマス（4 つめ）をクリアするまでは、川を 石の光が跳ねていって、途中で沈む。クリアすると、両岸に灯がともり、石の光が むこうから返ってくる（2027-01-01）
 //   R.Map6.ring(g, m, C)   時の輪（四つに割れた輪）。集めたかけら = クリアしたマスの数（四つのかけら・時の輪の見せ方は、私の案）
 //   R.Map6.over(g, m)      はじめて来たときの、時の巻きもどし: 第1章の夜の地図が、時計の針の動きで、昼の地図に変わる（m.rew = 残りのコマ、m.rewT = 全体のコマ）
 (function () {
@@ -190,6 +191,25 @@
       else { f = (t >> 4) + i * 3 & 7; dot(g, x / 2 - 1, y / 2 - 1, 5, 4, 'rgba(24,30,64,.78)'); dot(g, x / 2, y / 2, 3, 2, i % 2 ? '#ffffff' : '#c2cad8'); dot(g, x / 2 + (i % 2 ? 3 : -1), y / 2 - (f === 2 || f === 4 ? 0 : 1), 1, 1, '#5a6a8a'); }
     } g.globalAlpha = 1;
   }
+  // ---- 甲突川（2027-01-01、第4話「むこう岸」）: RIV = 川のまん中の線（川しも → 川かみ。下絵の座標）。橋の下は、かくれる
+  var RIV = [[252, 391], [246, 385], [240, 379], [227, 367], [216, 356], [205, 344], [196, 333], [188, 319], [180, 305], [172, 289], [166, 277]], VL = lens(RIV);
+  function rivK(m, C) { if (!done(C, 3)) return 0; return m.rivNew && m.wait > 0 ? clamp((m.rivNew - m.wait - 24) / 180, 0, 1) : 1; }
+  function hopLight(g, q, al, c, f) {      // 跳ねる石の光。q = 道のり、f = いくつめの はねの どこか（0〜1）
+    var p = on(RIV, VL, q), h = Math.round(Math.sin(PI * f) * 7); g.globalAlpha = al * 0.35; dot(g, p[0], p[1] + 1, 3, 1, '#0a2448'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * 0.8; g.drawImage(halo, p[0] * 2 - 26, (p[1] - h) * 2 - 26, 54, 54); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; dot(g, p[0] - 1, p[1] - 1 - h, 3, 3, c); dot(g, p[0], p[1] - h, 1, 1, '#ffffff'); }
+  function rip(g, q, u, al, c) { var p = on(RIV, VL, q); if (u <= 0 || u >= 1) return; g.globalAlpha = al * (1 - u); g.lineWidth = 4 - 2.4 * u; g.strokeStyle = c; g.beginPath(); g.ellipse(p[0] * 2, p[1] * 2, 4 + 22 * u, 2 + 11 * u, 0.9, 0, PI * 2); g.stroke(); }
+  function river(g, t, k, al) {
+    var P = 300, T = VL[VL.length - 1], n = 11, i, q, u, a, p, x, y, e; if (al <= 0 || !halo) return;
+    if (k > 0) for (i = 0; i < 26; i++) {      // 両岸の灯。川しもから順に、ともっていく
+      a = clamp(k * 3 - i * 0.05, 0, 1); if (a <= 0) continue; q = T * ((i >> 1) + 0.5) / 13; p = on(RIV, VL, q); e = on(RIV, VL, Math.min(T, q + 3)); u = on(RIV, VL, Math.max(0, q - 3)); x = e[0] - u[0]; y = e[1] - u[1]; u = Math.hypot(x, y) || 1; e = (i % 2 ? 1 : -1) * 9; y = y / u * e; x = x / u * e; u = y; y = p[1] + x; x = p[0] - u;
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * a * (0.50 + 0.14 * Math.sin(t * 0.07 + i * 1.9)); g.drawImage(halo, x * 2 - 22, y * 2 - 22, 46, 46); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al * a; dot(g, x - 1, y + 1, 3, 1, '#4a2018'); dot(g, x - 1, y - 2, 3, 3, '#ff9a2c'); dot(g, x - 1, y - 2, 2, 2, '#fff3b4'); }
+    // 石。クリアするまでは、六つめで沈む。クリアしたあとは、むこうへ着いて、みどりの光になって 返ってくる
+    if (k <= 0) { u = (t % P) / P; q = u / 0.62; e = T * 0.60 / 6; if (q < 1) { a = q * 6; i = a | 0; hopLight(g, e * a, al * Math.min(1, q * 9), '#ffffff', a - i); } for (i = 0; i < 7; i++) rip(g, e * i, (u - 0.62 * i / 6) / 0.14, al * (i === 6 ? 1 : 0.9), '#ffffff'); }
+    else {
+      u = k < 1 ? k : (t % 560) / 560; q = k < 1 ? clamp((u - 0.10) / 0.36, 0, 1) : clamp(u / 0.34, 0, 1); a = k < 1 ? clamp((u - 0.56) / 0.40, 0, 1) : clamp((u - 0.46) / 0.34, 0, 1);
+      if (q > 0 && q < 1) { i = q * n | 0; hopLight(g, T * q, al, '#ffffff', q * n - i); } if (a > 0 && a < 1) { i = a * n | 0; hopLight(g, T * (1 - a), al, '#8affe0', a * n - i); }
+      for (i = 1; i < n; i++) { if (q > i / n) rip(g, T * i / n, (q - i / n) * 5, al, '#ffffff'); if (a > i / n) rip(g, T * (1 - i / n), (a - i / n) * 5, al, '#a8ffe8'); } }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   function under(g, m, C) {
     var t = m.t, i, p, x, y, k; if (!clouds) build();
     if (C.img && C.img.complete && C.img.naturalWidth && grayOf !== C.img) { grayOf = C.img; gray = buildGray(C.img); }
@@ -217,6 +237,7 @@
     // 城山の、止まった夕方（と、日が沈んだあとのポストと鳩）
     if (C.img && C.img.complete && C.img.naturalWidth && duskOf !== C.img) { duskOf = C.img; buildDusk(C.img); }
     var di = duskIn(m, C), dk = duskK(m, C); if (di > 0) { sunset(g, t, dk, di); if (dk > 0) post(g, t, dk); }
+    if (dk > 0.9) river(g, t, rivK(m, C), m.duskNew && m.wait > 0 ? clamp((dk - 0.9) * 10, 0, 1) : 1);
     // カモメとトンビ
     for (i = 0; i < 9; i++) { var a = t * (0.006 + i % 3 * 0.0016) + i * 2.1, bx = 1320 + (i * 97) % 220 + Math.cos(a) * (70 + i * 9), by = (i < 5 ? 420 : 820) + (i * 53) % 130 + Math.sin(a * 1.3) * 46; bird(g, bx, by, 9 + i % 3 * 2, Math.sin(t * 0.17 + i * 1.7) * 0.6, '#ffffff', 16); }
     // 空の、糸でつながれた凧と、もどった風（風がもどると、三羽のトンビが加わって、大きな輪をかく）
@@ -252,6 +273,7 @@
       else { g.globalAlpha = 0.75; g.lineWidth = 3; g.strokeStyle = '#a99ac8'; g.setLineDash([7, 6]); g.beginPath(); g.arc(x, y, r + 6, a0, a1); g.stroke(); g.beginPath(); g.arc(x, y, r - 7, a0, a1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
     }
     T(g, String(n), x - 12, y + 16, 46, n ? GOLD : '#e8e0ff', 'center', U.font, '#120a30', 6); T(g, '/4', x + 22, y + 16, 26, '#e8e0ff', 'center', U.font, '#120a30', 5);
+    if (n > 3) { g.globalCompositeOperation = 'lighter'; for (k = 0; k < 8; k++) { a0 = t * 0.012 + k * PI / 4; g.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.09 + k * 2.1); g.fillStyle = k % 2 ? '#8affe0' : '#fff2c0'; g.beginPath(); g.arc(x + Math.cos(a0) * (r + 3), y + Math.sin(a0) * (r + 3), 4.5, 0, PI * 2); g.fill(); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }      // 四つ そろった
     T(g, '時の輪', 1664, 108, 32, '#ffffff', 'left', U.font, '#120a30', 6); T(g, 'かけら', 1664, 146, 26, GOLD, 'left', U.font, '#120a30', 5);
     g.restore();
   }
@@ -287,5 +309,5 @@
   }
   // 巻きもどしのあいだの、針の音（はやくなっていく）
   function rewTick(m, C) { var u = 1 - m.rew / m.rewT, F = m.rewT > 120 ? 1 : 1.55, iv = u < 0.12 * F ? 24 : Math.max(4, Math.round(16 - 18 * u / F)); if (u < 0.58 * F && m.rew % iv === 0) R.snd('tick'); if (!m.day6 && u >= 0.60 * F) { m.day6 = true; R.snd('levelup'); R.bgm(C.bgm); } }
-  R.Map6 = { under: under, ring: ring, over: over, rewTick: rewTick, clock: clock, SC: SC, colorK: colorK, duskK: duskK };
+  R.Map6 = { under: under, ring: ring, over: over, rewTick: rewTick, clock: clock, SC: SC, colorK: colorK, duskK: duskK, rivK: rivK };
 })();

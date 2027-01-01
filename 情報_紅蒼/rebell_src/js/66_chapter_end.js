@@ -1,10 +1,11 @@
-// 章の終わりの画面（「第1章 完」「第3章 完」「第4章 完」「第5章 完」）。2026-12-22 の全体の修正。
+// 章の終わりの画面（「第1章 完」「第3章 完」「第4章 完」「第5章 完」「第6章 完」）。2026-12-22 の全体の修正。
 //   前は 3 つのファイル（60_hud.js・78_survivor.js・85_uta_draw.js）に分かれていて、第3章と第4章は、丸と四角だけの絵だった。
 //   いまは、どれも同じ組み立て: 絵 → 「第◯章　名前　完」 → ひとこと（文は前と同じ）→ その章の話ごとの評価（G.ranks）→ ENTER。
 //     第1章 … このみさんの原画と、第4話の成績（前と同じ中身）
 //     第3章 … 夜の古仁屋の岸壁。海の向こうに加計呂麻島、空に青い月と紅い月。紅・蒼・ほのか
 //     第4章 … 夜明けの百合ヶ浜。星砂の光が、道の島を北へ流れていく。紅・蒼・ひなた
 //     第5章 … 朝の志布志の港（2026-12-23）。取り返した光が、枇榔島の沖を南へ帰っていく。岸壁に星砂号。空に、大きな紅い月。紅・蒼・ひなた・咲
+//     第6章 … 日の沈んだ甲突川（2027-01-01）。灯のともった岸と石橋。むこう岸の船着き場には、灯が一つだけ。水の上に、四つのかけらがそろった時の輪。紅・蒼
 //   絵は 480x270 のドット絵（61_paint.js の部品）で、はじめて出すときに 1 度だけ描いておく。動くのは、星・波・光だけ。絵の中身は私の解釈。
 (function () {
   'use strict';
@@ -206,6 +207,53 @@
     g.fillStyle = '#e8dcc4'; for (i = 0; i < 50; i++) g.fillRect(262 + Math.round(i * 1.9), 198 + Math.round(9 * Math.sin(i / 50 * PI * 0.9)), 2, 1);      // もやい綱
   }
 
+  // ---------------------------------------------------------------- 第6章: 日の沈んだ甲突川
+  function kawa() {
+    var c = R.mk(480, 270), g = c.getContext('2d'), Q = P(), i, j, x, y, w, h, n, HZ = 158;
+    Q.sky(g, 480, 132, ['#0c1238', '#141a4c', '#222460', '#383072', '#563e82', '#7c4c88', '#a8607e', '#d07c70'], 21);
+    glow(g, 96, 124, 150, '255,150,110', 0.34);      // 川かみの空に、夕やけの なごり
+    [[-20, 78, 220, 17, 61, 0.03, 0.8], [180, 92, 210, 13, 62, 0.02, 0.7], [330, 70, 190, 16, 63, 0.06, 0.65], [60, 104, 200, 10, 64, 0, 0.9]].forEach(function (q) { g.globalAlpha = q[6]; g.drawImage(streak(q[2], q[3], ['#3a2f72', '#5c4084', '#8a548c', '#c0708a', '#f0a090'], q[4], false, q[5]), q[0], q[1]); }); g.globalAlpha = 1;
+    g.drawImage(Q.peak(480, 34, ['#1c1a4c', '#241f56', '#2e2662', '#3c2f6e'], function (X) { return 20 - 8 * Math.sin(X * 0.011 + 0.4) - 4 * Math.sin(X * 0.034 + 1) - 2 * Math.sin(X * 0.09); }, 71, 60), 0, 104);
+    // 川かみ（左）の石橋。三つの丸い口
+    var ST = Q.tex('rock', ['#2c2a56', '#3a3566', '#4c4476', '#645686', '#7e6a92'], { seed: 8 });
+    Q.inShape(g, ST, 480, 270, function (q) { q.beginPath(); q.moveTo(0, 124); q.quadraticCurveTo(66, 112, 146, 126); q.lineTo(146, 160); q.lineTo(0, 160); q.closePath(); q.fill(); }, 1);
+    for (i = 0; i < 3; i++) { x = 24 + i * 47; for (y = 0; y < 24; y++) { w = Math.round(Math.sqrt(Math.max(0, 17 * 17 - Math.pow(Math.max(0, 17 - y), 2)))); g.fillStyle = y < 8 ? '#5a3a72' : '#3a2c66'; g.fillRect(x - w, 136 + y, w * 2, 1); } g.strokeStyle = '#a8889e'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, 153, 18, PI, 0); g.stroke(); }
+    for (x = 0; x < 146; x += 9) { y = 124 - Math.round(7.5 * Math.sin((x + 8) / 160 * PI)); g.fillStyle = '#4c4476'; g.fillRect(x, y - 5, 10, 2); g.fillStyle = '#7e6a92'; g.fillRect(x, y - 6, 2, 7); }
+    [18, 70, 122].forEach(function (q) { y = 117 - Math.round(7.5 * Math.sin((q + 8) / 160 * PI)); g.fillStyle = '#1a1836'; g.fillRect(q - 2, y - 5, 5, 1); g.fillStyle = '#ffd27a'; g.fillRect(q - 1, y - 4, 3, 4); glow(g, q, y - 2, 14, '255,190,100', 0.7); });
+    // むこう岸の石垣と、灯のついた家なみ
+    Q.put(g, Q.tex('rock', ['#16183c', '#1e204a', '#2a2a5a', '#38356a', '#4a4478'], { seed: 14 }), 140, 138, 340, 20, 0, 0); g.fillStyle = '#6a5c8c'; g.fillRect(140, 138, 340, 1);
+    for (i = 0, x = 142; x < 478; i++) {
+      w = 26 + Math.round(h1(i + 11) * 22); h = i % 3 === 1 ? 22 : 13 + Math.round(h1(i + 31) * 4); y = 138 - h; if (x + w > 480) w = 480 - x; g.fillStyle = i % 2 ? '#211a3e' : '#2a2048'; g.fillRect(x, y, w, h);
+      for (j = 0; j < 6; j++) { g.fillStyle = j ? ['#1c2148', '#232a56', '#2c3464', '#232a56', '#1c2148'][j % 5] : '#56608e'; g.fillRect(x - 3 + j, y - 6 + j, w + 6 - j * 2 + (j < 1 ? 0 : 0), 1); }
+      for (n = 0; n < (h > 18 ? 2 : 1); n++) for (j = 3; j < w - 7; j += 8) { if (h1(i * 17 + j + n * 5) < 0.2) continue; g.fillStyle = h1(i * 7 + j) < 0.3 ? '#ff9c58' : '#ffd07a'; g.fillRect(x + j, y + 3 + n * 10, 6, 5); g.fillStyle = '#8a4a3a'; g.fillRect(x + j + 3, y + 3 + n * 10, 1, 5); g.fillRect(x + j, y + 5 + n * 10, 6, 1); }
+      x += w + 2 + Math.round(h1(i + 51) * 10); }
+    for (i = 0; i < 7; i++) { x = 168 + i * 46 + Math.round(h1(i + 71) * 12); g.fillStyle = '#1a1030'; g.fillRect(x, 116, 2, 22); n = i % 3 === 1 ? ['#5a2434', '#8a3a3c', '#c0603e'] : ['#16303c', '#22463e', '#3a6444']; for (j = 0; j < 90; j++) { y = h1(i * 91 + j); w = h1(i * 47 + j + 300); g.fillStyle = n[Math.min(2, (1 - y) * 3 | 0)]; if (i % 3 === 1) g.fillRect(x + Math.round(Math.cos(w * 6.3) * 10 * Math.sqrt(h1(j + i))), 112 + Math.round(Math.sin(w * 6.3) * 7 * Math.sqrt(h1(j + i))), 2, 1); else g.fillRect(x - 10 + Math.round(w * 21), 108 + Math.round(Math.abs(w - 0.5) * 8 + y * 18), 1, 3); } }
+    // 川と、灯の映り
+    Q.water(g, 0, HZ, 480, 112, ['#0c1238', '#121a48', '#1a245a', '#26306c', '#3a3e80', '#5c5494'], 27, 96, '#f0a090');
+    for (i = 0; i < 46; i++) { x = 146 + h1(i + 400) * 330; for (y = 1; y < 26 + h1(i + 420) * 22; y += 2) { g.globalAlpha = 0.62 * (1 - y / 52) * Q.hash(y, i, 31); g.fillStyle = i % 4 ? '#ffc070' : '#ff9a60'; g.fillRect(Math.round(x + (Q.hash(y, i, 33) - 0.5) * 7), HZ + y, 3 + (Q.hash(y, i, 35) * 4 | 0), 1); } } g.globalAlpha = 1;
+    // むこう岸の船着き場。だれもいない。灯が一つ
+    g.fillStyle = '#1a1230'; g.fillRect(314, 158, 46, 3); g.fillStyle = '#5a4458'; g.fillRect(314, 157, 46, 1); [316, 336, 356].forEach(function (q) { g.fillStyle = '#120c24'; g.fillRect(q, 160, 2, 6); });
+    // こちらの船着き場（手前の左）
+    var WD = Q.tex('flat', ['#2a1c34', '#3a263c', '#4e3444', '#66464c', '#845c56'], { seed: 9 }); Q.put(g, WD, 0, 210, 236, 18, 0, 0); g.fillStyle = '#b08068'; g.fillRect(0, 210, 236, 1); g.fillStyle = '#1a1028'; for (x = 10; x < 236; x += 13) g.fillRect(x, 211, 1, 17); g.fillStyle = '#1c122c'; g.fillRect(0, 228, 236, 5); g.fillStyle = '#4e3444'; g.fillRect(0, 228, 236, 1);
+    [6, 78, 150, 226].forEach(function (q) { g.fillStyle = '#140c22'; g.fillRect(q, 231, 7, 39); g.fillStyle = '#3a263c'; g.fillRect(q, 231, 2, 39); }); g.fillStyle = '#1a1028'; g.fillRect(224, 196, 8, 16); g.fillStyle = '#5a3e48'; g.fillRect(224, 196, 3, 16); g.fillStyle = '#845c56'; g.fillRect(224, 196, 8, 1);
+    return c;
+  }
+  function kawaLive(g, t) {
+    var i, j, x, y, a, u, z, cx = 400, cy = 130, r = 24, q;
+    for (i = 0; i < 70; i++) { x = Math.floor(h1(i * 3 + 5) * 480); y = Math.floor(Math.pow(h1(i * 3 + 6), 1.3) * 84); if (Math.hypot(x - cx, y - cy) < r + 8) continue; g.globalAlpha = clamp((0.9 - y / 120) * (0.6 + 0.4 * Math.sin(t * 0.05 + i * 2)), 0, 1); g.fillStyle = i % 5 ? '#e6e4ff' : '#ffd8c8'; g.fillRect(x, y, 1, 1); }
+    for (i = 0; i < 50; i++) { y = 161 + Math.floor(Math.pow(h1(i + 200), 1.1) * 106); x = h1(i + 300) * 480 + Math.sin(t * 0.02 + i) * 4; if (y > 205 && x < 240) continue; a = Math.sin(t * 0.045 + i * 1.9); if (a < 0.1) continue; g.globalAlpha = 0.5 * a; g.fillStyle = i % 3 ? '#8c86d0' : '#ffc890'; g.fillRect(Math.round(x), y, 2 + i % 5, 1); }
+    // むこう岸の、一つの灯と、こちらの灯
+    [[355, 150, 26, 0.9], [210, 196, 44, 0.8]].forEach(function (p, n) { a = 0.85 + 0.15 * Math.sin(t * 0.13 + n * 2) * Math.sin(t * 0.047); g.globalAlpha = 1; glow(g, p[0], p[1] + 3 * (n + 1), p[2], '255,180,90', p[3] * a); z = n + 1; g.fillStyle = '#1a1028'; g.fillRect(p[0] - 3 * z, p[1] - 1, 6 * z, 1 + n); g.fillRect(p[0] - 2 * z, p[1] + 6 * z + n, 4 * z + 1, 1 + n); g.fillStyle = '#ffd27a'; g.fillRect(p[0] - 2 * z, p[1] + 1 + n, 4 * z, 5 * z); g.fillStyle = '#fff2c4'; g.fillRect(p[0] - z, p[1] + 2 + n, 2 * z, 3 * z); });
+    for (y = 0; y < 34; y += 2) { g.globalAlpha = 0.6 * (1 - y / 36); g.fillStyle = '#ffc070'; g.fillRect(Math.round(355 + Math.sin(t * 0.05 + y * 0.6) * 2) - 2, 163 + y, 4, 1); }
+    // むこうから、輪が ひとつずつ 近づいてくる
+    for (i = 0; i < 6; i++) { a = (t - i * 24) % 330; if (a < 0 || a > 100) continue; u = a / 100; z = 0.35 + i * 0.16; x = 336 - i * 13; y = 172 + i * i * 1.9 + i * 5; for (j = 0; j < 44; j++) { q = j / 44 * PI * 2; if (P().hash(j, i, 5) < u * 0.6) continue; g.globalAlpha = 0.9 * (1 - u); g.fillStyle = j % 3 ? '#ffc4b0' : '#b0fff0'; g.fillRect(Math.round(x + Math.cos(q) * (3 + 30 * u) * z), Math.round(y + Math.sin(q) * (1 + 7.5 * u) * z), 1 + (z > 0.8 ? 1 : 0), 1); } }
+    // 四つのかけらが そろった、時の輪。水にも映る
+    a = 0.85 + 0.15 * Math.sin(t * 0.05); g.globalAlpha = 1; glow(g, cx, cy, 64, '140,255,220', 0.55 * a); glow(g, cx, 200, 52, '140,255,220', 0.22 * a); u = t * 0.006;
+    for (i = 0; i < 180; i++) { q = i / 180 * PI * 2; z = Math.abs(((q - u) / (PI / 2)) % 1 + 1) % 1; if (z < 0.05) continue; g.globalAlpha = 0.95; g.fillStyle = z < 0.5 ? '#fff6d0' : '#ffd36a'; g.fillRect(Math.round(cx + Math.cos(q) * r), Math.round(cy + Math.sin(q) * r), 2, 2); g.globalAlpha = 0.6; g.fillStyle = '#c0843a'; g.fillRect(Math.round(cx + Math.cos(q) * (r - 3)), Math.round(cy + Math.sin(q) * (r - 3)), 1, 1); g.globalAlpha = 0.30 * (0.5 + 0.5 * Math.sin(t * 0.07 + Math.sin(q) * 9)); g.fillStyle = '#c8ffe8'; g.fillRect(Math.round(cx + Math.cos(q) * r + Math.sin(t * 0.05 + Math.sin(q) * 8) * 2), Math.round(204 - Math.sin(q) * r * 0.8), 2, 1); }
+    for (i = 0; i < 4; i++) { q = u + i * PI / 2; x = Math.round(cx + Math.cos(q) * r); y = Math.round(cy + Math.sin(q) * r); g.globalAlpha = 1; for (j = -4; j < 5; j++) { z = Math.max(0, 2 - Math.abs(j) * 0.5) | 0; g.fillStyle = j < 0 ? '#e8fff8' : '#7af0cc'; g.fillRect(x - z, y + j, z * 2 + 1, 1); } }
+    for (i = 0; i < 30; i++) { u = (h1(i + 600) + t * (0.0016 + 0.0012 * h1(i))) % 1; x = cx + (h1(i + 620) - 0.5) * 70 + Math.sin(u * 7 + i) * 4; y = 200 - u * 84; g.globalAlpha = Math.sin(u * PI) * 0.8; g.fillStyle = i % 3 ? '#a8ffe4' : '#ffe9a8'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } g.globalAlpha = 1;
+  }
+
   function scene(F, key, make, live, a) {
     if (!lo) lo = R.mk(480, 270);
     if (!BG[key]) BG[key] = make();
@@ -239,6 +287,12 @@
   R.drawEnding5 = function (F) {
     chapter(F, { key: 'shibushi', ch: 4, no: '第5章', name: 'OSUMI PENINSULA', line: '光は、みんなの海へ帰った。　―― 帝王の数は、まだ、合わない。', make: harbor, live: harborLive,
       people: function (g, t) { guest(g, 'saki', window.REBELL_SAKI, 'idle', 128, 219, 1, t, 2.5); hero(g, 'aoi', 164, 221, 1, t); hero(g, 'kurenai', 200, 219, 1, t); guest(g, 'hinata', window.REBELL_HIBI, 'idle', 234, 220, 1, t, 2.7); } });
+  };
+
+  // ひとことは、結び（四つのかけらが回りだす・石が むこうから返ってくる）から。返した人が だれかは、書かない
+  R.drawEnding6 = function (F) {
+    chapter(F, { key: 'kawa', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '四つのかけらが、輪になった。　―― 返ってきた石は、まだ、あたたかい。', make: kawa, live: kawaLive,
+      people: function (g, t) { hero(g, 'aoi', 118, 220, 1, t); hero(g, 'kurenai', 158, 221, 1, t); } });
   };
 
   // ---------------------------------------------------------------- 第1章: 原画と、評価
