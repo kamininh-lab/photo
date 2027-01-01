@@ -60,7 +60,7 @@ Shader "Akari/Ie"
                 }
                 else if (a > 0.85)
                 {
-                    float2 q = i.uv.xy; float za = i.uv.w, fm = max(f.x, f.y), shimi = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, q * 0.019 + r * 9.0).r, me = SAMPLE_TEXTURE2D(_Kome, sampler_Kome, q / 6.3 + r).b * 2.0;
+                    al = lerp(dot(al, float3(0.30, 0.55, 0.15)).xxx, al, 0.84); float2 q = i.uv.xy; float za = i.uv.w, fm = max(f.x, f.y), shimi = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, q * 0.019 + r * 9.0).r, me = SAMPLE_TEXTURE2D(_Kome, sampler_Kome, q / 6.3 + r).b * 2.0;
                     // 本物の屋根の、むら（空中写真の明暗）
                     float2 w = i.p.xz + _Org.xz; float W = ChikaW(w); if (W > 0.01) { float3 ph = Lin(SAMPLE_TEXTURE2D_BIAS(_Chika, sampler_Chika, w * _ChikaK.w, 0.7).rgb); float m0 = dot(al, float3(0.3, 0.6, 0.1)), m1 = dot(ph, float3(0.3, 0.6, 0.1)); al *= lerp(1.0, clamp((m1 + 0.02) / (m0 + 0.02), 0.55, 1.55), 0.62 * W); }
                     if (za < 0.5)

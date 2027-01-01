@@ -10,7 +10,7 @@ Shader "Akari/Kumo"
             #pragma fragment Frag
             #include "Sora.hlsl"
             TEXTURE2D(_KumoA); SAMPLER(sampler_KumoA); TEXTURE2D(_KumoB); SAMPLER(sampler_KumoB); TEXTURE2D(_KumoC); SAMPLER(sampler_KumoC); TEXTURE2D(_KumoD); SAMPLER(sampler_KumoD); float4 _HiK;      // 雲の高さに当たる日の光（地面より長く、夕日が残る）
-            struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; nointerpolation float3 L : TEXCOORD2; nointerpolation float4 k : TEXCOORD3; };
+            struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; float3 L : TEXCOORD2; nointerpolation float4 k : TEXCOORD3; };
             VO Vert(VI i)
             {
                 VO o; o.p = i.pos; o.p.y -= Marumi(o.p); float3 F = normalize(_WorldSpaceCameraPos - i.pos), R = normalize(i.nor.xyz * 2.0 - 1.0), U = normalize(cross(F, R)); U *= sign(U.y + 0.001); float3 S = normalize(_Hi.xyz + float3(0.0, 0.02, 0.0)); o.L = float3(dot(S, R), dot(S, U), dot(S, F));
@@ -18,7 +18,9 @@ Shader "Akari/Kumo"
             }
             float4 Frag(VO i) : SV_Target
             {
-                float2 u = i.uv.xy; float a = SAMPLE_TEXTURE2D(_KumoC, sampler_KumoC, u).r; float3 A = SAMPLE_TEXTURE2D(_KumoA, sampler_KumoA, u).rgb, B = SAMPLE_TEXTURE2D(_KumoB, sampler_KumoB, u).rgb; float2 u2 = u + float2(0.0, 2.0 / 6.0); float a2 = SAMPLE_TEXTURE2D(_KumoC, sampler_KumoC, u2).r; float3 A2 = SAMPLE_TEXTURE2D(_KumoA, sampler_KumoA, u2).rgb, B2 = SAMPLE_TEXTURE2D(_KumoB, sampler_KumoB, u2).rgb;
+                // 底の線を、ゆるく波うたせる（まっすぐ切った板に見えないように）
+                float2 u = i.uv.xy; float yure = SAMPLE_TEXTURE2D(_KumoD, sampler_KumoD, float2(i.uv.z * 0.55 + i.k.z, 0.31 + i.k.z * 0.7)).r + SAMPLE_TEXTURE2D(_KumoD, sampler_KumoD, float2(i.uv.z * 1.9 + i.k.z * 1.7, 0.63 + i.k.z)).r * 0.5 - 0.75; u.y += clamp(yure * 0.16 * (1.0 - smoothstep(0.30, 0.62, i.uv.w)), -i.uv.w * 0.9, 0.2) / 6.0;
+                float a = SAMPLE_TEXTURE2D(_KumoC, sampler_KumoC, u).r; float3 A = SAMPLE_TEXTURE2D(_KumoA, sampler_KumoA, u).rgb, B = SAMPLE_TEXTURE2D(_KumoB, sampler_KumoB, u).rgb; float2 u2 = u + float2(0.0, 2.0 / 6.0); float a2 = SAMPLE_TEXTURE2D(_KumoC, sampler_KumoC, u2).r; float3 A2 = SAMPLE_TEXTURE2D(_KumoA, sampler_KumoA, u2).rgb, B2 = SAMPLE_TEXTURE2D(_KumoB, sampler_KumoB, u2).rgb;
                 float w = i.k.y, wa = lerp(a, a2, w); w = saturate(w * a2 / max(wa, 0.001)); A = lerp(A, A2, w); B = lerp(B, B2, w); a = wa;
                 // 近くでは、ふちを細かくほぐす
                 float n = SAMPLE_TEXTURE2D(_KumoD, sampler_KumoD, i.uv.zw * float2(1.78, 1.0) * i.k.w * 12.0 + i.k.z).r; a = saturate((a - (1.0 - n) * (1.0 - a) * 0.42) * 1.04 - 0.02) * i.k.x; clip(a - 0.003);
