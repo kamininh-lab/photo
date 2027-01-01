@@ -82,7 +82,9 @@ float4 Frag(VO i) : SV_Target
     float3 R = KI(_KiR, sampler_KiR), F = KI(_KiF, sampler_KiF);
 #ifndef RETSU
     // 葉のかたまりの明暗を、まわりとの差でくっきりさせる（縮めて見える遠さでは、ちらつくので掛けない）
-    float kuki = 0.9 * saturate(1.0 - m); if (kuki > 0.0) { R = max(R + (R - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, uv, m + 1.6).rgb) * kuki, 0.0); F = max(F + (F - SAMPLE_TEXTURE2D_LOD(_KiF, sampler_KiF, uv, m + 1.6).rgb) * kuki, 0.0); }
+    bool hego = uv.x > 0.875; float kuki = (hego ? 1.5 : 0.9) * saturate(1.0 - m), kl = m + (hego ? 3.0 : 1.6); if (kuki > 0.0) { R = max(R + (R - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, uv, kl).rgb) * kuki, 0.0); F = max(F + (F - SAMPLE_TEXTURE2D_LOD(_KiF, sampler_KiF, uv, kl).rgb) * kuki, 0.0); }
+    // ヒカゲヘゴ：羽のような葉の、細かい小葉のすじ（絵の細かさでは出ない）を、近くでだけ重ねる
+    float shoyo = 1.0; { float fr = floor(uv.y * 4.0); float2 l = frac(uv * float2(8.0, 4.0)) - float2(0.51, 0.625 - 0.012 * fr * fr); float ro = length(l), w = hego ? saturate(1.6 - 165.0 * fwidth(ro)) : 0.0; if (w > 0.0) shoyo = lerp(1.0, 0.66 + 0.48 * smoothstep(-0.9, 0.7, sin(470.0 * ro - 17.0 * abs(sin(7.5 * atan2(l.y, l.x + 1e-5))) + 5.0 * R.b)), w); }
 #endif
     R *= R * 1.25; F *= F * 1.25;
     // となりの木のかげ：日が低いほど、梢だけに光が当たる
@@ -90,12 +92,16 @@ float4 Frag(VO i) : SV_Target
     float uzu = i.b.w > 0.5 ? lerp(0.34, 1.0, smoothstep(lerp(0.22, 0.02, i.uv.w), lerp(0.54, 0.40, i.uv.w), v)) : 1.0; float suke = 1.6;
     // 1 本が数点にしかならない遠さ（tii：1 に近いほど小さい）では、明暗をゆるめる。1 画素ごとの細かい光の点が、動いた時にちらつかないように
     float tii = smoothstep(3.0, 5.4, m); uzu = lerp(uzu, 0.74, 0.80 * tii); ko = lerp(ko, 0.52, 0.62 * tii); ao = lerp(ao, 0.66, 0.60 * tii); suke *= 1.0 - 0.70 * tii;
-    float miki = step(q.g, 0.06); float3 al = miki > 0.5 ? float3(0.085, 0.070, 0.054) : iro * (0.70 + 1.9 * q.r * q.r * 1.3) * lerp(float3(1.10, 1.02, 0.86), float3(0.94, 1.0, 1.06), q.g) * 2.1;
+    float miki = step(q.g, 0.06); float3 al = miki > 0.5 ? float3(0.047, 0.055, 0.058) : iro * (0.70 + 1.9 * q.r * q.r * 1.3) * lerp(float3(1.10, 1.02, 0.86), float3(0.94, 1.0, 1.06), q.g) * 2.1;
     #ifndef RETSU
     if (i.b.w < 0.5 && hk > 0.0) hk *= KzS(float3(i.p.w, i.c.w, i.a.w) + _Org.xyz);      // 里の木には、家や裏山の影がかかる（頂点の段では読めない。Windows の D3D11 は、影の絵を画素の段でしか比べられない）
 #endif
     float hi = dot(R, i.a.xyz) + F.r * i.b.x + F.g * i.b.y; 
     // 日かげと暮れの木：空の明るさは上から来る。葉のふちは まわりが空いているので、焼いた絵ではふちだけが光り、切りぬきの線に見える。ふちをおさえ、上からの光で丸みを出す
     float ak = ao * lerp(1.0, 0.56, smoothstep(0.34, 0.56, F.b)); float3 c = al * uzu * (_HiC.rgb * hi * ko * hk * 1.15 + (_AmU.rgb * (ak * 0.66 + R.b * 0.74) + _AmS.rgb * 0.56 * ak) * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * hk * suke;
+    
+#ifndef RETSU
+    if (miki < 0.5) c *= shoyo;
+#endif
     c *= clamp(exp2(ha * 6.0), 0.25, 2.6); return float4(Dashi(Moya(c, i.p.xyz)), a);
 }
