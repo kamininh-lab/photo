@@ -76,7 +76,8 @@
     });
   };
   var modoL = [], modoT = 0, KOTO = {
-    mura: function (q) { var i = +q[1], m = T.MURA[i]; if (!m || tomo.indexOf(i) >= 0) return; tomo.push(i); chizuE = 0; A.tomo(cl(.34 + m[3] / 9000, .34, .7), 0); if (mode !== 'play') return; if (m[0]) modoL.push(m[0]); if (modoL.length > 3) modoL.shift(); if (tomo.length === 1) iu('hajime'); else if (m[0] === '名瀬') iu('nazeto'); if (tomo.length === 3) teach('noboru', 8); },
+    // 見送りで、島じゅうの村がつぎつぎに灯る時は、音だけ。成績の地図には、二人が飛んでともした村だけを残す（つぎに、どこを飛ぶかが分かる）
+    mura: function (q) { var i = +q[1], m = T.MURA[i]; if (!m || tomo.indexOf(i) >= 0) return; A.tomo(cl(.34 + m[3] / 9000, .34, .7), 0); if (owari) return; tomo.push(i); chizuE = 0; if (mode !== 'play') return; if (m[0]) modoL.push(m[0]); if (modoL.length > 3) modoL.shift(); if (tomo.length === 1) iu('hajime'); else if (m[0] === '名瀬') iu('nazeto'); if (tomo.length === 3) teach('noboru', 8); },
     nagame: function (q) { var n = T.NAGAME[+q[1]]; if (!n) return; var e = $('#kei'); tate($('b', e), n[0]); tate($('p', e), n[1]); pon(e); doke(e, 5.2); A.play('itembig', .4); chizuE = 0; },
     shizuku: function (q) { A.play('item', .5, 0, Math.pow(2, [0, 2, 4, 7, 9][(+q[1] - 1) % 5] / 12)); if (+q[1] === NS) A.play('multi', .6); },
     fue: function () { A.hit('yubi', .55); later(1.3, function () { var n = 0; for (var k = 0; k < 5; k++) if (last[30 + k * 4] >= 0 && last[33 + k * 4] < .4) n++; if (n) { A.hit('yubi', .16, -.5, .94); if (n > 1) later(.5, function () { A.hit('yubi', .12, .5, 1.06); }); later(1.2, function () { iu('fue'); }); } }); },
