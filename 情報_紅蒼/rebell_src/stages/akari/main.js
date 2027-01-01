@@ -21,7 +21,7 @@
   $$('.tate').forEach(function (e) { tate(e, e.textContent); });
   var jobs = [], jid = 0; function later(t, f) { jobs.push([t, f]); } function susumu(dt) { if (!jobs.length) return; var id = jid, a = []; jobs = jobs.filter(function (j) { j[0] -= dt; if (j[0] <= 0) { a.push(j); return false; } return true; }); a.forEach(function (j) { if (id === jid) j[1](); }); }
   function pon(e) { e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } function set(k, v, f) { if (H[k] !== v) { H[k] = v; f(v); } } var H = {};
-  function keshi() { jobs = []; jid++; ha = null; iuL = []; iuT = 0; tip = null; tipL = []; $$('#iu,#tip,#modo,#kei,#ji,#kuro').forEach(function (e) { e.classList.remove('on'); }); T.feel = ['', '']; T.lip = null; H = {}; }
+  function keshi() { jobs = []; jid++; ha = null; iuL = []; iuT = 0; tip = null; tipL = []; doku = []; $$('#iu,#tip,#modo,#kei,#ji,#kuro').forEach(function (e) { e.classList.remove('on'); }); T.feel = ['', '']; T.lip = null; H = {}; }
 
   // ================= えらぶ =================
   var osoi = 0; function list() { return /^(dai|yasumi|kekka)$/.test(mode) ? $$('#' + mode + ' .erabu button').filter(function (b) { return !b.hidden; }) : []; }
@@ -77,7 +77,7 @@
   };
   var modoL = [], modoT = 0, KOTO = {
     mura: function (q) { var i = +q[1], m = T.MURA[i]; if (!m || tomo.indexOf(i) >= 0) return; tomo.push(i); chizuE = 0; A.tomo(cl(.34 + m[3] / 9000, .34, .7), 0); if (mode !== 'play') return; if (m[0]) modoL.push(m[0]); if (modoL.length > 3) modoL.shift(); if (tomo.length === 1) iu('hajime'); else if (m[0] === '名瀬') iu('nazeto'); if (tomo.length === 3) teach('noboru', 8); },
-    nagame: function (q) { var n = T.NAGAME[+q[1]]; if (!n) return; var e = $('#kei'); tate($('b', e), n[0]); tate($('p', e), n[1]); pon(e); A.play('itembig', .4); chizuE = 0; },
+    nagame: function (q) { var n = T.NAGAME[+q[1]]; if (!n) return; var e = $('#kei'); tate($('b', e), n[0]); tate($('p', e), n[1]); pon(e); doke(e, 5.2); A.play('itembig', .4); chizuE = 0; },
     shizuku: function (q) { A.play('item', .5, 0, Math.pow(2, [0, 2, 4, 7, 9][(+q[1] - 1) % 5] / 12)); if (+q[1] === NS) A.play('multi', .6); },
     fue: function () { A.hit('yubi', .55); later(1.3, function () { var n = 0; for (var k = 0; k < 5; k++) if (last[30 + k * 4] >= 0 && last[33 + k * 4] < .4) n++; if (n) { A.hit('yubi', .16, -.5, .94); if (n > 1) later(.5, function () { A.hit('yubi', .12, .5, 1.06); }); later(1.2, function () { iu('fue'); }); } }); },
     kaze: function () { if (last && last[26] > 0) { A.hit('dori', .4, .3); if (!iu('tori')) { } } else if (tomo.length > 1) iu('kaze'); },
@@ -94,7 +94,7 @@
     set('li', Math.round(h[4]), function (v) { $('#akari b').textContent = ten(v); }); set('mu', tomo.length, function (v) { $('#akari u').textContent = '集落 ' + v; if (v) { var q = $('#akari'); q.classList.remove('pika'); void q.offsetWidth; q.classList.add('pika'); } }); set('sz', h[6] | 0, function (v) { $$('#shizu i').forEach(function (e, k) { e.classList.toggle('on', k < v); }); });
     var g = Math.max(0, h[2]); set('ta', Math.round(h[1] / 10) * 10, function (v) { $('#taka .m span').innerHTML = ten(v) + '<small>m</small>'; }); var p = cl(g < 900 ? g / 900 * .55 : .55 + (1 - Math.exp(-(g - 900) / 1400)) * .45, 0, 1); $('#taka .m').style.bottom = (p * 100).toFixed(1) + '%'; set('td', g < 760, function (v) { $('#taka').classList.toggle('todoku', v); $('#taka .h').textContent = v ? '灯りが とどく' : ''; });
     // 行き先：空の港
-    var W = innerWidth, Q = innerHeight, d = h[10], k = $('#kuko'), x = h[28], y = h[29], in1 = h[27] > 0 && x > .04 && x < .96 && y > .06 && y < .94; k.style.opacity = sora ? (in1 ? '' : .85) : 0; if (!in1) { var a = h[11] - h[12]; a = Math.atan2(Math.sin(a), Math.cos(a)); x = a < 0 ? .035 : .965; y = .42; k.style.setProperty('--m2', a < 0 ? '45deg' : '225deg'); } set('kh', !in1, function (v) { k.classList.toggle('hashi', v); }); k.style.transform = 'translate(' + (x * W).toFixed(1) + 'px,' + (y * Q).toFixed(1) + 'px)'; var kx = cl(x * W, 5.4 * rem, W - 5.4 * rem) - x * W; set('kx', Math.round(kx), function (v) { $('#kuko span').style.marginLeft = v + 'px'; }); set('kd', d > 1500 ? Math.round(d / 500) / 2 + ' km' : Math.round(d / 20) * 20 + ' m', function (v) { $('#kuko span').textContent = '笠利の空港　' + v; });
+    var W = innerWidth, Q = innerHeight, d = h[10], k = $('#kuko'), x = h[28], y = h[29], in1 = h[27] > 0 && x > .04 && x < .96 && y > .06 && y < .94; k.style.opacity = sora ? (in1 ? '' : .85) : 0; if (!in1) { var a = h[11] - h[12]; a = Math.atan2(Math.sin(a), Math.cos(a)); x = a < 0 ? .035 : .965; y = .42; k.style.setProperty('--m2', a < 0 ? '45deg' : '225deg'); } set('kh', !in1, function (v) { k.classList.toggle('hashi', v); }); k.style.transform = 'translate(' + (x * W).toFixed(1) + 'px,' + (y * Q).toFixed(1) + 'px)'; var kx = cl(x * W, 5.4 * rem, W - 5.4 * rem) - x * W; set('kx', Math.round(kx), function (v) { $('#kuko span').style.marginLeft = v + 'px'; }); var ka = (x * W + kx) / rem, kb = y * Q / rem; if (sora && dokuka(ka - 4.8, ka + 4.8, kb - .8, kb + 2.4)) k.style.opacity = 0; set('kd', d > 1500 ? Math.round(d / 500) / 2 + ' km' : Math.round(d / 20) * 20 + ' m', function (v) { $('#kuko span').textContent = '笠利の空港　' + v; });
     var m = $('#mie'), n = h[50]; oku = []; aku(x * W + kx - 4.8 * rem, y * Q + 2.6 * rem, 9.6); m.style.opacity = sora && n >= 0 && !fusagi(h[51] * W - rem, h[52] * Q, 9, W, Q) && aku(h[51] * W - rem, h[52] * Q + .6 * rem, T.NAGAME[n][0].length * 1.1 + 2.2) ? '' : 0; for (i = 0; i < 5; i++) tag(i, h[30 + i * 4], h[31 + i * 4], h[32 + i * 4], h[33 + i * 4], W, Q); if (n >= 0 && T.NAGAME[n]) { set('mn', n, function (v) { $('#mie span').textContent = T.NAGAME[v][0]; }); m.style.transform = 'translate(' + (h[51] * W).toFixed(1) + 'px,' + (h[52] * Q).toFixed(1) + 'px)'; }
   }
   // 村と景色の名は、計器・地図・ふたりのことば・手引きの上では、ひっこめる。x は左はし、w は幅（rem）
@@ -105,8 +105,11 @@
     q = (tate ? 14 : te ? 13.2 : 1.7); if (a < 11 && s > H - q - (te ? 8 : 12.5) - 1.6 && t < H - q + .6) return true;      // 左下の高さ
     if (iuT > 0) { q = tate ? 15.8 : .046 * H; if (b > (tate ? 8 : V / 2 - 17) && a < (tate ? V : V / 2 + 17) && s > H - q - 7.4 && t < H - q + .6) return true; }
     if (tip) { q = tate ? 17 : 1.4; if (b > V / 2 - 24 && a < V / 2 + 24 && s > q && t < q + 4.6) return true; }
-    return false;
+    return dokuka(a, b, t, s);
   }
+  // 景色の名（縦書き）と、灯りのもどった村の名が出ている間は、その場所をあける
+  var doku = []; function doke(e, s) { requestAnimationFrame(function () { var r = e.getBoundingClientRect(); doku = doku.filter(function (q) { return q.e !== e; }); doku.push({ e: e, a: r.left / rem - 1, b: r.right / rem + 1, t: r.top / rem - 1, s: r.bottom / rem + 1, o: performance.now() + s * 1e3 }); }); }
+  function dokuka(a, b, t, s) { var n = performance.now(); return doku.some(function (q) { return n < q.o && b > q.a && a < q.b && s > q.t && t < q.s; }); }
   // 名どうしも重ねない。先に置いた名（空港、景色、近い村の順）をゆずらせない
   var oku = []; function aku(x, y, w) { var a = x / rem, b = a + w, s = y / rem; if (oku.some(function (q) { return a < q[1] && b > q[0] && Math.abs(s - q[2]) < 1.9; })) return false; oku.push([a, b, s]); return true; }
   var tags = []; function tag(i, n, x, y, f, W, Q) { var e = tags[i], q; if (n < 0 || !T.MURA[n]) { if (e.v) { e.v = 0; e.style.opacity = 0; } return; } if (e.n !== n) { e.n = n; $('span', e).textContent = T.MURA[n][0]; e.L = T.MURA[n][0].length; } e.v = 1; q = e.L * .58; e.style.opacity = fusagi(x * W - q * rem, y * Q, q * 2, W, Q) || !aku(x * W - q * rem, y * Q, q * 2) ? 0 : f > .97 ? .55 : .95; e.style.transform = 'translate(' + (x * W).toFixed(1) + 'px,' + (y * Q).toFixed(1) + 'px)'; q = Math.round(f * 50) * 2; if (e.q !== q) { e.q = q; e.B.setAttribute('stroke-dasharray', q + ' 100'); e.classList.toggle('zen', q >= 70); } }
@@ -120,7 +123,7 @@
     q = hi < -.6 || h[10] < 9500 && hi < 2 ? 'm_tobu3' : hi < 7.2 ? 'm_tobu2' : 'm_tobu1'; if (q > R.kyoku) { R.kyoku = q; A.music(q); }
     if (agl > 950 && t > 34 && !tomo.length) { R.miru += dt; if (R.miru > 6) iu('takai'); } if (hi < 5.5 && t > 60) iu('yuhi'); if (hi < 1.0) iu('kureru'); if (hi < -2.5 && h[10] > 5000) iu('tsuki'); if (Math.hypot(x - 39240, z - 44934) < 5200 && tomo.every(function (i) { return T.MURA[i][0] !== '名瀬'; })) iu('naze'); if (z > 38000 && tomo.length >= 12 && t > 150) iu('hanbun'); if (h[10] < 9000 && z > 44000) iu('kuko'); if (h[10] < 2600) { iu('oriru'); teach('oriru', 8); }
     R.kumi -= dt; if (R.kumi <= 0) { R.kumi = 1.5; michi.push([x / 65.536, 1000 - z / 65.536]); chizuE = 0; }
-    modoT -= dt; if (modoT <= 0 && modoL.length) { var m = $('#modo'); $('b', m).textContent = modoL.length > 2 ? modoL.splice(0, 2).join('　') : modoL.shift(); pon(m); modoT = 2.4; }
+    modoT -= dt; if (modoT <= 0 && modoL.length) { var m = $('#modo'); $('b', m).textContent = modoL.length > 2 ? modoL.splice(0, 2).join('　') : modoL.shift(); pon(m); doke(m, 3); modoT = 2.4; }
   }
 
   // ================= 小さな地図 =================
