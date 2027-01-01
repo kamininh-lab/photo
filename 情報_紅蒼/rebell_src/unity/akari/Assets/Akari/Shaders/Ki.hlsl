@@ -63,7 +63,7 @@ float4 Frag(VO i) : SV_Target
     float2 uv = i.uv.xy; float v = i.uv.z; float3 iro = i.c;
 #ifdef RETSU
     // 板の中の 4 本：種・丈・葉の色・根もとの場所を、1 本ずつ変える
-    float ban = floor(uv.x * 8.0); float4 rr = frac(sin((ban + i.k.w * 7.0) * float4(12.9898, 39.346, 73.156, 51.73)) * 43758.5453); float T = rr.x < 0.80 ? floor(rr.x * 6.2499) : rr.x < 0.87 ? 6.0 : 2.0, ta = 0.72 + 0.28 * rr.y; float2 gx = float2(ddx(uv.x), ddx(v) / (4.0 * ta)), gy = float2(ddy(uv.x), ddy(v) / (4.0 * ta)), f = abs(gx * float2(2048.0, 1024.0)) + abs(gy * float2(2048.0, 1024.0));
+    float ban = floor(uv.x * 8.0); float4 rr = frac(sin((ban + round(i.k.w) * 7.0) * float4(12.9898, 39.346, 73.156, 51.73)) * 43758.5453); float T = rr.x < 0.80 ? floor(rr.x * 6.2499) : rr.x < 0.87 ? 6.0 : 2.0, ta = 0.72 + 0.28 * rr.y; float2 gx = float2(ddx(uv.x), ddx(v) / (4.0 * ta)), gy = float2(ddy(uv.x), ddy(v) / (4.0 * ta)), f = abs(gx * float2(2048.0, 1024.0)) + abs(gy * float2(2048.0, 1024.0));
     v = (v - i.k.z * frac(rr.w * 2.0)) / ta; clip(min(v, 0.995 - v)); uv = float2((T + (rr.w > 0.5 ? frac(uv.x * 8.0) : 1.0 - frac(uv.x * 8.0))) / 8.0, (floor(uv.y + 0.5) + v) / 4.0); iro *= (0.90 + 0.20 * rr.z) * (T == 6.0 ? float3(0.86, 0.89, 0.93) : 1.0);
     #define KI(t, s) SAMPLE_TEXTURE2D_GRAD(t, s, uv, gx, gy).rgb
 #else
@@ -81,6 +81,6 @@ float4 Frag(VO i) : SV_Target
     // 1 本が数点にしかならない遠さ（tii：1 に近いほど小さい）では、明暗をゆるめる。1 画素ごとの細かい光の点が、動いた時にちらつかないように
     float tii = smoothstep(3.0, 5.4, m); uzu = lerp(uzu, 0.74, 0.80 * tii); ko = lerp(ko, 0.52, 0.62 * tii); ao = lerp(ao, 0.66, 0.60 * tii); suke *= 1.0 - 0.70 * tii;
     float miki = step(q.g, 0.06); float3 al = miki > 0.5 ? float3(0.085, 0.070, 0.054) : iro * (0.70 + 1.9 * q.r * q.r * 1.3) * lerp(float3(1.10, 1.02, 0.86), float3(0.94, 1.0, 1.06), q.g) * 2.1;
-    float hi = dot(R, i.a) + F.r * i.b.x + F.g * i.b.y; hi = lerp(hi, dot(float3(0.055, 0.055, 0.28), i.a) + 0.20 * i.b.x + 0.03 * i.b.y, 0.65 * tii); float3 c = al * uzu * (_HiC.rgb * hi * ko * i.k.x * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * i.k.x * suke;
+    float hi = dot(R, i.a) + F.r * i.b.x + F.g * i.b.y; float3 c = al * uzu * (_HiC.rgb * hi * ko * i.k.x * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * i.k.x * suke;
     return float4(Dashi(Moya(c, i.p)), a);
 }

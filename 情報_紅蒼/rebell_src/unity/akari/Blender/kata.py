@@ -24,7 +24,7 @@ class K:
     def tube(s,A,B,r,col,n=5,a=0,r2=None):
         A,B=V(A,float),V(B,float); d=B-A; l=np.linalg.norm(d)+1e-9; d=d/l; u=np.cross(d,(0,0,1) if abs(d[2])<.9 else (1,0,0)); u/=np.linalg.norm(u); v=np.cross(d,u); r2=r if r2 is None else r2
         P=[A+(u*math.cos(2*math.pi*j/n)+v*math.sin(2*math.pi*j/n))*r for j in range(n)]+[B+(u*math.cos(2*math.pi*j/n)+v*math.sin(2*math.pi*j/n))*r2 for j in range(n)]
-        s.add(P,[(j,j+n,(j+1)%n+n,(j+1)%n) for j in range(n)]+[tuple(range(n)),tuple(range(2*n-1,n-1,-1))],col,a)
+        s.add(P,[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)]+[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))],col,a)
     def prism(s,poly,z0,z1,col,a=0,top=None):
         n=len(poly); P=[(x,y,z0) for x,y in poly]+[(x,y,z1) for x,y in poly]; s.add(P,[(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)]+[tuple(range(n,2*n))],[col]*n+[top or col],a)
     def quad(s,P,col,a=0): s.add(P,[(0,1,2,3)],col,a)

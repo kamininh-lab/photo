@@ -14,15 +14,18 @@ Shader "Akari/Mono"
             #include "Chika.hlsl"
             TEXTURE2D(_Taka); SAMPLER(sampler_Taka);
             #include "Men.hlsl"
-            TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Akari); SAMPLER(sampler_Akari); TEXTURE2D(_Mura); SAMPLER(sampler_Mura); float _Michi, _Hitori, _Cull, _Bias; float4 _Nuri; float4 _Maru;      // _Maru：描く遠さ
+            TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Akari); SAMPLER(sampler_Akari); TEXTURE2D(_Mura); SAMPLER(sampler_Mura); float _Michi, _Hitori, _Cull, _Bias; float4 _Nuri, _Gaso; float4 _Maru;      // _Maru：描く遠さ
             struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float4 c : TEXCOORD2; float4 uv : TEXCOORD3; float4 k : TEXCOORD4; };
             VO Vert(VI i)
             {
                 VO o; o.p = TransformObjectToWorld(i.pos); o.n = mul((float3x3)unity_ObjectToWorld, i.nor.xyz * 2.0 - 1.0); o.c = i.col; o.uv = i.nor.w < 0.5 ? float4(i.pos, -1.0) : (i.col.a > 0.36 && i.col.a < 0.42) || (i.col.a > 0.60 && i.col.a < 0.65) ? float4(i.pos, 0.0) : i.uv; float2 w = o.p.xz + _Org.xz; float3 kg = SAMPLE_TEXTURE2D_LOD(_Kage, sampler_Kage, w / 65536.0, 0).rgb; float z = kg.b * kg.b * 0.6, h = o.p.y + _Org.y;
                 if (_Michi > 0.5) { float h0 = SAMPLE_TEXTURE2D_LOD(_Taka, sampler_Taka, (w + 8.0) / 65536.0, 0).r; o.p.y += min(Nemoto(w) - h0 * h0, 0.0); }      // 遠い尾根の道が、面から浮かないように
                 o.k.x = _Hitori > 0.5 ? 1.0 : smoothstep(z - 0.012, z + 0.04, _Hi.w + sqrt(max(h, 0.0)) * 0.00056); o.k.y = _Hitori > 0.5 ? 1.0 : kg.g; o.k.z = _Hitori > 0.5 ? _Hitori - 1.0 : SAMPLE_TEXTURE2D_LOD(_Akari, sampler_Akari, w / 65536.0, 0).r; o.k.w = _KumoK.z <= 0.0 ? 1.0 : 1.0 - _KumoK.z * smoothstep(0.55, 0.68, SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, (w + _KumoK.xy) / _KumoK.w, 0).r); if (_Hitori < 0.5) o.p.y -= Marumi(o.p);
+                // 気球の縄：遠くでも 1 画素より細くしない（細くなる分は、うしろの布の色へ寄せる）。網は、ふくらんだ布にうもれないように、奥行きだけを手前へ寄せる
+                bool nawa = i.col.a > 0.39 && i.col.a < 0.42; float dn = nawa ? distance(o.p, _WorldSpaceCameraPos) : 0.0, hoso = dn * _Gaso.x * 0.56; if (nawa) { o.p += normalize(o.n) * max(0.0, hoso - 0.016); if (i.pos.y > 9.7) o.c.rgb *= lerp(0.55, 1.0, saturate(0.020 / max(hoso, 0.001))); }
                 // 遠い道：尾根の上にはみ出さないように少し沈め、そのぶん、奥行きだけを手前へ寄せる
                 float td = _Michi > 0.5 ? max(distance(o.p, _WorldSpaceCameraPos) - 900.0, 0.0) : 0.0; o.p.y -= td * 0.0018; o.cs = TransformWorldToHClip(o.p); if (td > 0.0) { float4 mc = TransformWorldToHClip(o.p + (_WorldSpaceCameraPos - o.p) * min(0.06, td * 0.00003)); o.cs.z = mc.z / max(mc.w, 0.01) * o.cs.w; }
+                if (nawa && i.pos.y > 7.5) { float4 mc = TransformWorldToHClip(o.p + normalize(_WorldSpaceCameraPos - o.p) * min(0.40, dn * 0.012)); o.cs.z = mc.z / max(mc.w, 0.01) * o.cs.w; }
                 return o;
             }
             float Mu(float2 u, float f) { return SAMPLE_TEXTURE2D_LOD(_Mura, sampler_Mura, u, max(log2(f * 512.0), 0.0)).r; }      // f：1 画素の広さ（くりかえしの数で）
@@ -35,7 +38,7 @@ Shader "Akari/Mono"
                     // 24 枚の布：はぎ目の帯と糸、はぎ目のきわの小じわ、ゆるいたるみ、雨だれと日やけ
                     float R = length(q.xz), g = atan2(q.z, q.x) * 3.8197 - 0.5, id = floor(g), x = g - id - 0.5, e = (0.5 - abs(x)) * R * 0.2618; float3 T = normalize(float3(-q.z, 0.0, q.x)); float k1 = 1.0 - smoothstep(0.03, 0.16, f), k2 = 1.0 - smoothstep(0.004, 0.020, f);
                     float n0 = Mu(float2(id * 0.37 + x * 0.16, q.y * 0.045), f * 0.05), n1 = Mu(float2(id * 0.37 + x * 0.16, q.y * 0.045 + 0.02), f * 0.05), sw = sin(q.y * 17.0 + n0 * 19.0 + id * 2.3) * exp(-e * 4.6) + 0.45 * sin(q.y * 31.0 - n1 * 23.0 + id) * exp(-e * 8.0);
-                    N = normalize(N + T * (x * 0.42 + sign(x) * 0.25 * exp(-e * 9.0)) + float3(0.0, 1.0, 0.0) * ((n1 - n0) * 1.5 + sw * 0.15 * k1));
+                    N = normalize(N + T * (x * 0.42 + sign(x) * 0.25 * exp(-e * 9.0)) + float3(0.0, 1.0, 0.0) * ((n1 - n0) * lerp(0.35, 1.5, 1.0 - smoothstep(0.012, 0.050, f)) + sw * 0.15 * k1));
                     al *= (0.87 + 0.26 * Mu(float2(g * 0.9, q.y * 0.016), f * 0.3)) * (0.92 + 0.16 * n0) * (1.0 - 0.34 * smoothstep(0.050 + f, 0.030, e)) * (1.0 - 0.5 * k2 * smoothstep(0.006, 0.002, abs(e - 0.036)) * step(0.35, frac(q.y * 34.0)));
                     al = lerp(al, dot(al, 0.33) * float3(1.10, 1.0, 0.86) + 0.006, 0.16 + 0.10 * n1); al *= lerp(1.0, SAMPLE_TEXTURE2D(_Kome, sampler_Kome, float2(g * 2.1, q.y * 0.9)).b * 2.0, 0.40); tsuya = 0.35;
                 }
@@ -104,7 +107,7 @@ Shader "Akari/Mono"
                     al *= lerp(0.34, 0.74, smoothstep(0.07, 0.30, g)) * (0.72 + 0.28 * ko); al = lerp(al, 0.11 * ko, hage * 0.65);
                 }
                 if (a > 0.85) { float nv = saturate(dot(N, V)), F = 0.05 + 0.95 * pow(1.0 - nv, 5.0); float3 R = reflect(-V, N), M = normalize(V + _Hi.xyz); utsuri = SkyBase(normalize(float3(R.x, abs(R.y) + 0.03, R.z))) * F * 0.85 + _HiC.rgb * i.k.x * i.k.w * pow(saturate(dot(N, M)), 420.0) * 7.0; }
-                if (a > 0.65 && a < 0.85) { float2 q = i.uv.xy * float2(1.0 / 2.6, 1.0 / 2.9), f = frac(q), id = floor(q); float r = frac(sin(dot(id + i.uv.z * 37.0, float2(12.9898, 78.233))) * 43758.5453); float m = step(0.22, f.x) * step(f.x, 0.78) * step(0.32, f.y) * step(f.y, 0.80) * step(0.0, id.y); m = lerp(0.20, m, exp(-d / 420.0)); al = lerp(al, float3(0.05, 0.07, 0.09), m * 0.75); float on = step(frac(i.uv.z * 7.31 + 0.13) * 0.92 + 0.03, L); hi = lerp(float3(1.0, 0.44, 0.13), float3(1.0, 0.66, 0.34), r) * m * on * (r < 0.72 ? 1.0 : 0.15) * (0.45 + 0.95 * _AmU.w); al *= 1.0; }
+                if (a > 0.65 && a < 0.85) { float2 q = i.uv.xy * float2(1.0 / 2.6, 1.0 / 2.9), f = frac(q), id = floor(q); float r = frac(sin(dot(id + floor(i.uv.z * 509.0) * 0.0727, float2(12.9898, 78.233))) * 43758.5453); float m = step(0.22, f.x) * step(f.x, 0.78) * step(0.32, f.y) * step(f.y, 0.80) * step(0.0, id.y); m = lerp(0.20, m, exp(-d / 420.0)); al = lerp(al, float3(0.05, 0.07, 0.09), m * 0.75); float on = step(frac(i.uv.z * 7.31 + 0.13) * 0.92 + 0.03, L); hi = lerp(float3(1.0, 0.44, 0.13), float3(1.0, 0.66, 0.34), r) * m * on * (r < 0.72 ? 1.0 : 0.15) * (0.45 + 0.95 * _AmU.w); al *= 1.0; }
                 else if (a > 0.15 && a < 0.35) { float3 NG = normalize(N + (frac(floor(i.p.xyz * 0.45).yzx * float3(0.37, 0.71, 0.53)) - 0.5) * 0.02), R = reflect(-V, NG); float F = 0.06 + 0.94 * pow(1.0 - saturate(dot(NG, V)), 5.0); hi = (eki ? (abs(N.y) < 0.6 ? Heya(i.uv.xyz, no, mul(-V, (float3x3)unity_ObjectToWorld), ef) * lerp(0.35, 1.0, smoothstep(0.1, 0.5, al.r)) * 1.25 : al * 0.16) : al) * (0.10 + 1.5 * _AmU.w) * L; utsuri = SkyBase(normalize(float3(R.x, abs(R.y) + 0.02, R.z))) * F * 1.2 + _HiC.rgb * i.k.x * i.k.w * smoothstep(0.9990, 0.9999, dot(R, _Hi.xyz)) * 30.0 * F; al = al * 0.05 + 0.010; }
                 else if (a > 0.42 && a < 0.47) { float y = i.uv.y, t = y - 0.42; hi = al * (0.35 + 1.25 * exp(-t * t * 9.0)) * (0.80 + 0.20 * smoothstep(0.10, 0.35, abs(frac(y * 11.0) - 0.5))) * (0.55 + 0.45 * saturate(dot(N, V))) * 1.5; al *= 0.25; }      // 提灯の紙：中の火が透け、ひごの段が見える
                 else if (a > 0.47 && a < 0.60) { hi = al * (0.9 + 2.4 * _AmU.w) * (_Hitori > 0.5 ? L : max(L, 0.15)); }

@@ -18,7 +18,7 @@ namespace Akari
         }
         public void Tick(Camera c, float dt, int takasaGaso)
         {
-            Tenki.Set(dt, c); var p = c.transform.position + Tenki.org; aka.Okuru(); if (!tomeru) nokori = jimen.Tick(p, dt, jimenN) + chika.Tick(p, dt, jimenN); shima.Tick(p); float px = 2 * Mathf.Tan(c.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(200, Mathf.Min(takasaGaso, 1000)); machi.Tick(p, tsukuri, px, Tenki.yoru, Mathf.SmoothStep(0, 1, (Tenki.yoru + 0.16f) / 0.7f) * 2.2f * tomoK, nami); shizen.Tick(p, c, p.y - ch.Takasa(p.x, p.z)); hikage.Tick(p, c.transform.forward, ch, machi, shizen);
+            Tenki.Set(dt, c); var p = c.transform.position + Tenki.org; aka.Okuru(); if (!tomeru) nokori = jimen.Tick(p, dt, jimenN) + chika.Tick(p, dt, jimenN); shima.Tick(p); float px = 2 * Mathf.Tan(c.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(200, Mathf.Min(takasaGaso, 1000)); Shader.SetGlobalVector("_Gaso", new Vector4(px, 0, 0, 0)); machi.Tick(p, tsukuri, px, Tenki.yoru, Mathf.SmoothStep(0, 1, (Tenki.yoru + 0.16f) / 0.7f) * 2.2f * tomoK, nami); shizen.Tick(p, c, p.y - ch.Takasa(p.x, p.z)); hikage.Tick(p, c.transform.forward, ch, machi, shizen);
         }
     }
 }
