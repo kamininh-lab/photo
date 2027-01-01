@@ -6,7 +6,8 @@
 //     第4章 … 夜明けの百合ヶ浜。星砂の光が、道の島を北へ流れていく。紅・蒼・ひなた
 //     第5章 … 朝の志布志の港（2026-12-23）。取り返した光が、枇榔島の沖を南へ帰っていく。岸壁に星砂号。空に、大きな紅い月。紅・蒼・ひなた・咲
 //     第6章 … 日の沈んだ甲突川（2027-01-01）。灯のともった岸と石橋。むこう岸の船着き場には、灯が一つだけ。水の上に、四つのかけらがそろった時の輪。紅・蒼
-//            2027-01-01 から、第5話「あしたの月」のあとに出す（R.END6）。絵は、二人が行ったあとの、桜島の展望所。だれもいない床に、紅い月の光だけが とどいている
+//            2027-01-01 から、第5話「あしたの月」のあとに出す絵（R.END6 が 'tsuki' のとき）。絵は、二人が行ったあとの、桜島の展望所。だれもいない床に、紅い月の光だけが とどいている
+//            2027-01-01 から、外伝「白い頁」のあとに出す（R.END6）。絵は、時の道に ひらいたままの本。白い頁に、青い線が一本 引かれていく
 //   絵は 480x270 のドット絵（61_paint.js の部品）で、はじめて出すときに 1 度だけ描いておく。動くのは、星・波・光だけ。絵の中身は私の解釈。
 (function () {
   'use strict';
@@ -268,6 +269,36 @@
     for (i = 0; i < 34; i++) { u = (h1(i + 600) + t * (0.0013 + 0.0009 * h1(i))) % 1; x = 236 + (mx - 236) * u + Math.sin(u * 9 + i * 1.7) * (5 + 7 * (1 - u)); y = 166 - 92 * u - 18 * Math.sin(u * PI) + Math.cos(u * 7 + i) * 3; a = Math.sin(u * PI); g.globalAlpha = 0.95 * a * (0.6 + 0.4 * Math.sin(t * 0.11 + i * 2)); g.fillStyle = i % 3 ? '#fff0c0' : '#ffc878'; w = u < 0.45 && i % 2 ? 2 : 1; g.fillRect(Math.round(x), Math.round(y), w, w); } g.globalAlpha = 1;      // 手すりから月のほうへ、光の粉が のぼっていく
   }
 
+  // ---------------------------------------------------------------- 第6章の外伝: 時の道に、ひらいたままの本（2027-01-01）
+  var PG = [150, 118, 180, 104];      // ひらいた本の、二枚の頁の所 [x, y, 幅, 高さ]
+  function page6() {
+    var c = R.mk(480, 270), g = c.getContext('2d'), Q = P(), i, j, x, y, a, q, n;
+    Q.sky(g, 480, 270, ['#05061c', '#0a0b2c', '#12103c', '#1c154c', '#2a1c5c', '#3c276c', '#54367a', '#6e4884'], 33);
+    glow(g, 240, 176, 190, '255,214,150', 0.34); glow(g, 240, 176, 90, '255,236,200', 0.30);
+    // 床の大きな時計（横から見た、うすい輪）
+    for (n = 0; n < 3; n++) for (i = 0; i < 900; i++) { a = i / 900 * PI * 2; q = [226, 196, 120][n]; x = 240 + Math.cos(a) * q; y = 236 + Math.sin(a) * q * 0.15; if (Q.hash(i, n, 41) < 0.18) continue; g.globalAlpha = n === 2 ? 0.4 : 0.75; g.fillStyle = n ? '#a8743c' : '#e0a85a'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    for (i = 0; i < 60; i++) { a = i / 60 * PI * 2; q = i % 5 ? 212 : 202; for (j = q; j < 224; j += 1) { g.globalAlpha = 0.6; g.fillStyle = '#c88a48'; g.fillRect(Math.round(240 + Math.cos(a) * j), Math.round(236 + Math.sin(a) * j * 0.15), 1, 1); } } g.globalAlpha = 1;
+    // 白くなった六枚の思い出。左に三つ、右に三つ
+    [[26, 104, 30, 40], [70, 128, 24, 32], [106, 146, 18, 24], [424, 104, 30, 40], [386, 128, 24, 32], [356, 146, 18, 24]].forEach(function (p, k) {
+      glow(g, p[0] + p[2] / 2, p[1] + p[3] / 2, p[3], '255,236,210', 0.28); g.fillStyle = '#2a1c4c'; g.fillRect(p[0] + 2, p[1] + 2, p[2], p[3]); g.fillStyle = '#8c7a9c'; g.fillRect(p[0], p[1], p[2], p[3]); Q.put(g, Q.tex('flat', ['#b8aebc', '#cdc4cc', '#ded6d8', '#ece5e2'], { seed: 50 + k }), p[0] + 1, p[1] + 1, p[2] - 2, p[3] - 2, 0, 0); });
+    // ひらいた本: 紺の表紙、金のふち、白い二枚の頁
+    x = PG[0]; y = PG[1]; g.fillStyle = 'rgba(4,4,20,.5)'; g.beginPath(); g.ellipse(240, y + PG[3] + 7, 112, 9, 0, 0, PI * 2); g.fill();
+    g.fillStyle = '#0c1438'; g.fillRect(x - 7, y - 3, PG[2] + 14, PG[3] + 11); g.fillStyle = '#1c2c66'; g.fillRect(x - 6, y - 2, PG[2] + 12, PG[3] + 8); g.fillStyle = '#d8a24e'; g.fillRect(x - 6, y + PG[3] + 5, PG[2] + 12, 1); g.fillRect(x - 6, y - 2, 1, PG[3] + 8); g.fillRect(x + PG[2] + 5, y - 2, 1, PG[3] + 8);
+    for (i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#cbbfae' : '#e6dccb'; g.fillRect(x - 4 + i, y + PG[3] + 3 - i, PG[2] + 8 - i * 2, 1); }
+    Q.put(g, Q.tex('flat', ['#e2d8c6', '#ece3d3', '#f5eee0', '#fbf6ea'], { seed: 61 }), x, y, PG[2], PG[3], 0, 0);
+    for (i = 0; i < 16; i++) { g.globalAlpha = 0.34 * Math.pow(1 - i / 16, 1.6); g.fillStyle = '#6a5470'; g.fillRect(239 - i, y, 1, PG[3]); g.fillRect(240 + i, y, 1, PG[3]); } g.globalAlpha = 1;
+    return c;
+  }
+  function page6Live(g, t) {
+    var i, x, y, a, u, n, s = G.stateT, L = clamp((s - 130) / 190, 0, 1), Y = PG[1] + 62, w; L = L * L * (3 - 2 * L);
+    for (i = 0; i < 80; i++) { x = Math.floor(h1(i * 3 + 5) * 480); y = Math.floor(h1(i * 3 + 6) * 190); if (x > PG[0] - 10 && x < PG[0] + PG[2] + 10 && y > PG[1] - 6) continue; g.globalAlpha = clamp((0.9 - y / 260) * (0.55 + 0.45 * Math.sin(t * 0.05 + i * 2)), 0, 1); g.fillStyle = i % 5 ? '#e6e4ff' : '#ffe0b0'; g.fillRect(x, y, 1, 1); }
+    // 青い線が、左から右へ、ゆっくり引かれていく。手で引いたように、すこし ゆれる
+    w = Math.round((PG[2] - 16) * L); for (i = 0; i < w; i++) { x = PG[0] + 8 + i; y = Y + Math.round(Math.sin(i * 0.07) * 0.8 + Math.sin(i * 0.19 + 1) * 0.4); g.globalAlpha = 0.95; g.fillStyle = i % 7 === 3 ? '#4a8ad8' : '#2a68c0'; g.fillRect(x, y, 1, 2); g.globalAlpha = 0.35; g.fillRect(x, y + 2, 1, 1); }
+    if (L > 0 && L < 1) { g.globalAlpha = 1; glow(g, PG[0] + 8 + w, Y, 12, '120,190,255', 0.9); }
+    a = clamp((s - 330) / 200, 0, 1); for (i = 0; i < 40 && a > 0; i++) { u = Math.sin(t * 0.045 + i * 1.9); if (u < 0.2) continue; x = PG[0] + 10 + h1(i + 210) * (PG[2] - 22); y = Y + 4 + Math.floor(Math.pow(h1(i + 230), 1.4) * 34); g.globalAlpha = 0.42 * a * u; g.fillStyle = i % 4 ? '#6aa8e4' : '#f0c890'; g.fillRect(Math.round(x), y, 2 + i % 5, 1); }      // 引き終わると、線の下が、ほんの少し 波に見える
+    for (i = 0; i < 26; i++) { u = (h1(i + 600) + t * (0.0011 + 0.0009 * h1(i))) % 1; x = h1(i + 620) * 480 + Math.sin(u * 7 + i) * 10; y = 262 - u * 250; n = Math.abs(Math.cos(t * 0.03 + i * 1.3)); if (x > PG[0] - 4 && x < PG[0] + PG[2] + 4 && y > PG[1] - 4 && i % 3) continue; g.globalAlpha = 0.9 * Math.sin(u * PI); g.fillStyle = '#fff4e0'; g.fillRect(Math.round(x), Math.round(y), 1 + Math.round(2 * n), 3 + i % 2); } g.globalAlpha = 1;      // 舞う頁
+  }
+
   function scene(F, key, make, live, a) {
     if (!lo) lo = R.mk(480, 270);
     if (!BG[key]) BG[key] = make();
@@ -304,11 +335,13 @@
   };
 
   // どのステージのあとに「第6章 完」を出すか（ステージの id。90_main.js が見る）。いちばん最後の話が変わったら、ここだけ直す
-  //   'tsuki' = 第5話「あしたの月」（STAGES[46]）。その前は 'kawa'（甲突川。絵は kawa・kawaLive のまま残してある）。'tsuki' 以外にすると、第5話は、翌朝の一枚を出さずに終わる（90_m_zk_tsuki.js の nolast）
-  R.END6 = 'tsuki';
-  // ひとことは、結び（紅い月が はじめてのぼる・翌朝、あの手紙がポストを出る）から。手紙のあて先は、書かない
+  //   'kodama' = 外伝「白い頁」（STAGES[48]）。2027-01-01 の要望「第6章完の前に、外伝を入れて欲しい」
+  //   'tsuki' = 第5話「あしたの月」（STAGES[46]）。その前は 'kawa'（甲突川。絵は kawa・kawaLive のまま残してある）。'tsuki' 以外にすると、第5話は、翌朝の一枚を出さずに終わる（90_m_zk_tsuki.js の nolast）。そのときは「完」のあとに R.after6 が見せる
+  R.END6 = 'kodama';
+  // ひとことは、それぞれの結びから。外伝 = ひとりの姫が、白い頁に 青い線を 一本引く（姫がこのあとどうなるかは、書かない）。第5話 = 紅い月が はじめてのぼる・翌朝、あの手紙がポストを出る（手紙のあて先は、書かない）
   R.drawEnding6 = function (F) {
-    if (R.END6 === 'tsuki') chapter(F, { key: 'tsuki', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '紅い月が、のぼった。　―― あさ 8時。手紙が、ポストを 出た。', make: moon6, live: moon6Live, people: function () { } });
+    if (R.END6 === 'kodama') chapter(F, { key: 'kodama', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '白い頁に、青い線が 一本。　―― それは、海に 似ていた。', make: page6, live: page6Live, people: function () { } });
+    else if (R.END6 === 'tsuki') chapter(F, { key: 'tsuki', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '紅い月が、のぼった。　―― あさ 8時。手紙が、ポストを 出た。', make: moon6, live: moon6Live, people: function () { } });
     else chapter(F, { key: 'kawa', ch: 5, no: '第6章', name: 'KAGOSHIMA CITY', line: '四つのかけらが、輪になった。　―― 返ってきた石は、まだ、あたたかい。', make: kawa, live: kawaLive,
       people: function (g, t) { hero(g, 'aoi', 118, 220, 1, t); hero(g, 'kurenai', 158, 221, 1, t); } });
   };
