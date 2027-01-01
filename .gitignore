@@ -39,6 +39,8 @@
 /情報_紅蒼/rebell_src/stages/kura/*.png
 # 第6章の外伝「白い頁」の、紅・蒼・このみ姫のモデル（約 8 MB）。組み上がった white_page.html に全部入っているので、二重に載せない（rebell_src/tools/make_kodama.py が、そこから取り出して使う）
 /情報_紅蒼/rebell_src/stages/kodama/data/
+# 第2章の寄り道「まくらもとの絵札」の、詰めた絵（約 1.2 MB）。組み上がった pillow_cards.html に入っているので、二重に載せない（台帳 e.json は載せる）
+/情報_紅蒼/rebell_src/stages/efuda/*.png
 # 第4章の寄り道「いただきますの朝」の、詰めた絵 3 枚。組み上がった morning_table.html に入っているので、二重に載せない（台帳 e.txt は載せる）
 /情報_紅蒼/rebell_src/unity/haizen/Assets/Haizen/Resources/*.bytes
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
