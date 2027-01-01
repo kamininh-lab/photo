@@ -82,7 +82,7 @@ float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3
     float3 kage = (_AmU.rgb * (0.5 + 0.5 * N.y) + _AmS.rgb * (1.0 - 0.6 * N.y)) * (0.30 + 0.70 * kg.g); kage *= lerp(1.0, 0.45 + 1.1 * jk.a, kj); float3 c = al * (_HiC.rgb * su * hk * deko + kage);
     // 夕日を透かす葉
     c += al * float3(1.3, 1.1, 0.35) * _HiC.rgb * pow(saturate(-muki), 4.0) * hk * fo * 0.32 * saturate(nl + 0.35);
-    float li = SAMPLE_TEXTURE2D(_Niji, sampler_Niji, w / KEN).r; li *= li * SAMPLE_TEXTURE2D(_Akari, sampler_Akari, w / KEN).r; c += (al * 0.9 + 0.008) * float3(1.0, 0.50, 0.18) * li * (0.10 + 0.85 * _AmU.w) * 0.9 * _Miokuri.x * lerp(0.34, 1.0, smoothstep(350.0, 1300.0, d)); c += al * Chochin(float3(w.x, h, w.y), N); if (_Ashi[0].w > 0.0) c *= Ashi(w); return c;
+    float li = SAMPLE_TEXTURE2D(_Niji, sampler_Niji, w / KEN).r; li *= li * SAMPLE_TEXTURE2D(_Akari, sampler_Akari, w / KEN).r; c += (al * 0.9 + 0.008) * float3(1.0, 0.50, 0.18) * li * (0.10 + 0.85 * _AmU.w) * 0.9 * _Miokuri.x * lerp(0.34, 1.0, smoothstep(350.0, 1300.0, d)); c += al * Tourou(float3(w.x, h, w.y), N) + lerp(al, dot(al, float3(0.33, 0.45, 0.22)), 0.65) * Toukou(float3(w.x, h, w.y), N); if (_Ashi[0].w > 0.0) c *= Ashi(w); return c;
 }
 float4 Frag(VO i) : SV_Target
 {

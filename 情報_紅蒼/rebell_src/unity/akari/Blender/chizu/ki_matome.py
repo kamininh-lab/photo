@@ -2,9 +2,9 @@
 import numpy as np, sys, os, bpy
 from PIL import Image
 from scipy.ndimage import gaussian_filter
-S=256; AL=.30; K=1.02; A=np.zeros((4*S,8*S),np.float32); I=np.zeros((4*S,8*S,3),np.float32); R=I.copy(); F=I.copy()
+MO=sys.argv[1] if len(sys.argv)>1 else '/tmp/ki'; S=256; AL=.30; K=1.02; A=np.zeros((4*S,8*S),np.float32); I=np.zeros((4*S,8*S,3),np.float32); R=I.copy(); F=I.copy()
 def yomu(v,e,n):
-    im=bpy.data.images.load(f'/tmp/ki/{v}_{e}_{n}.png'); im.colorspace_settings.name='Non-Color'; im.alpha_mode='STRAIGHT'; b=np.empty(S*S*4,np.float32); im.pixels.foreach_get(b); bpy.data.images.remove(im); a=b.reshape(S,S,4)[::-1]; return a[...,:3],a[...,3]
+    im=bpy.data.images.load(f'{MO}/{v}_{e}_{n}.png'); im.colorspace_settings.name='Non-Color'; im.alpha_mode='STRAIGHT'; b=np.empty(S*S*4,np.float32); im.pixels.foreach_get(b); bpy.data.images.remove(im); a=b.reshape(S,S,4)[::-1]; return a[...,:3],a[...,3]
 def bo(x,s): return gaussian_filter(x,(s,s,0) if x.ndim==3 else s)
 def umeru(c,a):      # すける所へ、近くの色をひろげる（ちぢめた時に、ふちが黒くならないように）
     a=np.clip(a,0,1); o=c*a[...,None]; w=a.copy(); out=c.copy(); done=(a>.5).astype(np.float32); acc=o.copy(); aw=w.copy()

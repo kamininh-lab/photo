@@ -17,7 +17,7 @@ REBELL 第3章（奄美）の寄り道。古仁屋の次の日の夕方、紅と
 
 奄美大島を 1:1（65.5 km 四方）で作ってある。世界の座標は、X = 東、Z = 北、Y = 上、もとは南西のすみ（UTM52）。
 
-- `Blender/*.py` … Blender の台本。`shima.py` 島の形と光の下ごしらえ、`mono.py` 気球・空港・提灯などの形、`ki.py` 木 8 種、`kusa.py` 草、`chizu.py` ページの小さな地図、`miru.py` 見なおし用の絵。`kata.py` は共通の道具。
+- `Blender/*.py` … Blender の台本。`shima.py` 島の形と光の下ごしらえ、`mono.py` 気球・空港・提灯などの形、`ki.py` 木 8 種（いま使うのは、そのうち 5・6 番）、`ki2.py` 手前の木 6 種（葉の束を 1 つずつ組んだ新しい形。`ki_matome.py <絵の置き場>` でまとめる）、`kusa.py` 草、`chizu.py` ページの小さな地図、`miru.py` 見なおし用の絵。`kata.py` は共通の道具。
 - `Blender/chizu/*.py` … 地図の資料から、箱を作る台本。標高（`comp.py`）、空中写真の色と 1 点 1 m の写真（`iro3.py`・`jimen2.py`・`chika.py`）、海の底（衛星写真から）、建物・道・車（`ie1.py`・`michi2.py`・`kuruma.py`）、集落と街灯（`pack3.py`）、雲と細かい肌（`kumo2.py`・`kumo_maru.py`・`kome.py`）、年のちがう写真の色をそろえる表（`kumi.py`）、1 点 1 m の写真を足す（`chika_tasu.py`）、家の足もとのかげを写真に焼く（`ie_kage.py`。`chika_tasu.py` の後に 1 回だけ）、空の色の表（`sora.py`）、家のまわりのブロック塀と生け垣の場所（`hei.py`。本物の塀の記録ではなく、家・道・水をよけ、写真の緑の所は生け垣にして置いた物）、木の絵の穴うめ（`ki_ana.py`）、AVIF へのつめ（`avif.py`）。
 - 集落や道を直した時の順番: `pack3.py` → `pack4.py` → `avif.py niji` → `Blender/chizu.py`。
 

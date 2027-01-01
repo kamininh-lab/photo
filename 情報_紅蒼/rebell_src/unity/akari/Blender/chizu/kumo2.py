@@ -27,6 +27,10 @@ if sys.argv[1]!='m':
     G=np.stack(np.broadcast_arrays(ay[:,None,None],az[None,:,None],ax[None,None,:])).astype(np.float32); m=(F>-.17)&(G[0]>-.03); P=G[:,m]; f=F[m]; o=np.array([.31*s,.17,.53])[:,None].astype(np.float32)
     def n(q,k): return map_coordinates(N,(q*k+o*k)*128,order=1,mode='grid-wrap')-.45
     w1=n(P,.62); w2=n(P[[1,2,0]],.80); Q=P+np.stack([w1*.10,w2*.22,w1*.22]); up=np.clip(P[0]/.22,0,1)      # 流れで、かたまりをゆがめる
+    # 種の絵は、ますとますの境が平らな面になる。そのままだと、かたまりの端が、まっすぐ切れて見える所ができるので、なめらかな流れ（大・中・小）で、境を曲げる
+    g3=np.random.default_rng(77); S3=[gaussian_filter(g3.normal(size=(96,)*3),4,mode='wrap').astype(np.float32) for _ in range(3)]; S3=[a/a.std() for a in S3]
+    def sn(i,k,o3): return map_coordinates(S3[i],(P*k+o3)*96,order=1,mode='grid-wrap')
+    for k3,h3 in ((.34,.052),(.85,.026),(2.1,.011)): Q=Q+np.stack([sn(0,k3,.13*s+k3),sn(1,k3,.41*s+k3),sn(2,k3,.29*s+k3)])*h3
     if kind<2:
         a1,a2,a3,a4=n(Q,1.1),n(Q,2.5),n(Q,5.6),n(Q,12.5); sg=.35+.65*up; fl=.17*a1+.105*a2+(.058*a3+.030*a4)*sg-(1-up)*.030*np.abs(a3)*2; f=f+fl; k=.030+.055*(1-up)+.05*np.clip(w2*3,0,1); rho=np.clip(f/k,0,1); rho=rho*rho*(3-2*rho)*(.45+.55*up); rho*=np.clip((P[0]+.02+.05*a2)/.06,0,1)
     else:

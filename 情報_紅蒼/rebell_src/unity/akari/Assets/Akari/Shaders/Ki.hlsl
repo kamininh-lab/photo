@@ -64,7 +64,7 @@ float4 Frag(VO i) : SV_Target
 #ifdef RETSU
     // 板の中の 4 本：種・丈・葉の色・根もとの場所を、1 本ずつ変える
     float ban = floor(uv.x * 8.0); float4 rr = frac(sin((ban + i.k.w * 7.0) * float4(12.9898, 39.346, 73.156, 51.73)) * 43758.5453); float T = rr.x < 0.80 ? floor(rr.x * 6.2499) : rr.x < 0.87 ? 6.0 : 2.0, ta = 0.72 + 0.28 * rr.y; float2 gx = float2(ddx(uv.x), ddx(v) / (4.0 * ta)), gy = float2(ddy(uv.x), ddy(v) / (4.0 * ta)), f = abs(gx * float2(2048.0, 1024.0)) + abs(gy * float2(2048.0, 1024.0));
-    v = (v - i.k.z * frac(rr.w * 2.0)) / ta; clip(min(v, 0.995 - v)); uv = float2((T + (rr.w > 0.5 ? frac(uv.x * 8.0) : 1.0 - frac(uv.x * 8.0))) / 8.0, (floor(uv.y + 0.5) + v) / 4.0); iro *= (0.84 + 0.32 * rr.z) * (T == 6.0 ? float3(0.80, 0.84, 0.90) : 1.0);
+    v = (v - i.k.z * frac(rr.w * 2.0)) / ta; clip(min(v, 0.995 - v)); uv = float2((T + (rr.w > 0.5 ? frac(uv.x * 8.0) : 1.0 - frac(uv.x * 8.0))) / 8.0, (floor(uv.y + 0.5) + v) / 4.0); iro *= (0.90 + 0.20 * rr.z) * (T == 6.0 ? float3(0.86, 0.89, 0.93) : 1.0);
     #define KI(t, s) SAMPLE_TEXTURE2D_GRAD(t, s, uv, gx, gy).rgb
 #else
     // 同じ絵でも、木ごとに樹冠の形をゆがめる（丸い木の並びに見えないように）
@@ -77,12 +77,10 @@ float4 Frag(VO i) : SV_Target
     float3 R = KI(_KiR, sampler_KiR), F = KI(_KiF, sampler_KiF); R *= R * 1.25; F *= F * 1.25;
     // となりの木のかげ：日が低いほど、梢だけに光が当たる
     float y = lerp(v, 0.40 + 0.85 * R.b, i.uv.w), ko = lerp(1.0, smoothstep(i.b.z - 0.14, i.b.z + 0.20, y), i.b.w), ao = F.b * lerp(1.0, saturate(y * 2.0 - 0.42), i.b.w * 0.85);
-    float uzu = i.b.w > 0.5 ? lerp(0.30, 1.0, smoothstep(lerp(0.27, 0.06, i.uv.w), lerp(0.62, 0.48, i.uv.w), v)) : 1.0; float suke = 1.6;
-#ifdef RETSU
-    // 1 本が数点にしかならない遠さでは、明暗をゆるめる（日を透かす葉が、細かい光の点になって散らからないように）
-    ko = lerp(ko, 0.52, 0.45); ao = lerp(ao, 0.66, 0.40); suke = 0.5;
-#endif
-    float miki = step(q.g, 0.06); float3 al = miki > 0.5 ? float3(0.085, 0.070, 0.054) : iro * (0.70 + 1.9 * q.r * q.r * 1.3) * lerp(float3(1.10, 1.02, 0.86), float3(0.94, 1.0, 1.06), q.g) * 1.9;
-    float hi = dot(R, i.a) + F.r * i.b.x + F.g * i.b.y; float3 c = al * uzu * (_HiC.rgb * hi * ko * i.k.x * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * i.k.x * suke;
+    float uzu = i.b.w > 0.5 ? lerp(0.34, 1.0, smoothstep(lerp(0.22, 0.02, i.uv.w), lerp(0.54, 0.40, i.uv.w), v)) : 1.0; float suke = 1.6;
+    // 1 本が数点にしかならない遠さ（tii：1 に近いほど小さい）では、明暗をゆるめる。1 画素ごとの細かい光の点が、動いた時にちらつかないように
+    float tii = smoothstep(3.0, 5.4, m); uzu = lerp(uzu, 0.74, 0.80 * tii); ko = lerp(ko, 0.52, 0.62 * tii); ao = lerp(ao, 0.66, 0.60 * tii); suke *= 1.0 - 0.70 * tii;
+    float miki = step(q.g, 0.06); float3 al = miki > 0.5 ? float3(0.085, 0.070, 0.054) : iro * (0.70 + 1.9 * q.r * q.r * 1.3) * lerp(float3(1.10, 1.02, 0.86), float3(0.94, 1.0, 1.06), q.g) * 2.1;
+    float hi = dot(R, i.a) + F.r * i.b.x + F.g * i.b.y; hi = lerp(hi, dot(float3(0.055, 0.055, 0.28), i.a) + 0.20 * i.b.x + 0.03 * i.b.y, 0.65 * tii); float3 c = al * uzu * (_HiC.rgb * hi * ko * i.k.x * 1.15 + (_AmU.rgb + _AmS.rgb * 0.5) * ao * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * i.k.x * suke;
     return float4(Dashi(Moya(c, i.p)), a);
 }

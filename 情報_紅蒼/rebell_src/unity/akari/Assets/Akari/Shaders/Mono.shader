@@ -63,8 +63,9 @@ Shader "Akari/Mono"
                 bool tw = q.z > -40.0; float fy = tw ? (q.y > 20.0 ? 22.9 : floor(q.y / 3.6) * 3.6) : q.y < 4.4 ? 0.0 : q.y < 9.0 ? 4.8 : q.y < 12.6 ? 9.35 : 12.6, cy = tw ? fy + (q.y > 20.0 ? 3.7 : 3.2) : q.y < 4.4 ? 4.1 : q.y < 9.0 ? 8.75 : q.y < 12.6 ? 12.1 : 15.2;
                 bool x = abs(n.x) > abs(n.z), hiroi = !tw && q.y < 9.0 && q.z > -140.0; float u = x ? q.z : q.x, du = x ? g.z : g.x, dn = max(-dot(g.xz, n.xz), 0.05), W = hiroi ? 14.4 : 7.2, ka = floor(fy) + round(n.x) * 31.0 + round(n.z) * 57.0, id = floor(u / W), r = Ran(id, ka), r2 = frac(r * 57.31), D = hiroi ? 13.0 + 5.0 * r : 6.0;
                 float tb = D / dn, ty = (g.y > 0.0 ? cy - q.y : q.y - fy) / max(abs(g.y), 0.0005), t = min(tb, ty), hu = u + du * t, hd = t * dn; float3 c; float na = smoothstep(0.35, 1.6, f);
-                if (ty < tb && g.y > 0.0) { float2 k = abs(frac(float2(hu / 2.4, hd / 3.1)) - 0.5); c = 0.50 + 3.4 * lerp(step(k.x, 0.075) * step(k.y, 0.40), 0.12, na); }
-                else if (ty < tb) { float2 k = abs(frac(float2(hu / 2.4, hd / 3.1)) - 0.5); c = float3(0.30, 0.27, 0.23) * (0.75 + 0.5 * Mu(float2(hu, hd) * 0.09, f * 0.09)) + 0.22 * lerp(smoothstep(0.16, 0.02, k.x), 0.18, na); }
+                float ig = 1.0 / max(abs(g.y), 0.06), gu = f * (1.0 + abs(du) * ig) / 2.4, gd = f * dn * ig / 3.1, mu = smoothstep(0.16, 0.60, gu), mv = smoothstep(0.16, 0.60, gd); float2 k2 = abs(frac(float2(hu / 2.4, hd / 3.1)) - 0.5);      // gu, gd：1 画素が、天井と床の模様の何本ぶんに当たるか（なめらかに、平らな明るさへ）
+                if (ty < tb && g.y > 0.0) c = 0.50 + 3.4 * lerp(saturate((0.075 - k2.x) / max(gu, 0.004) + 0.5), 0.15, mu) * lerp(saturate((0.40 - k2.y) / max(gd, 0.004) + 0.5), 0.80, mv);
+                else if (ty < tb) c = float3(0.30, 0.27, 0.23) * (0.75 + 0.5 * Mu(float2(hu, hd) * 0.09, f * 0.09 * (1.0 + ig))) + 0.22 * lerp(smoothstep(0.16, 0.02, k2.x), 0.18, mu) * (1.0 - smoothstep(0.10, 0.42, abs(g.y)));      // 床に映る天井の灯りは、浅い角で見た時だけ
                 else
                 {
                     // 奥の壁：明るい上、案内の帯、店の色、台と人のかげ
@@ -80,9 +81,9 @@ Shader "Akari/Mono"
             // 壁：板の継ぎ目、雨だれ、軒の下と足もとの暗がり
             float Kabe(float3 q, float3 n, float f)
             {
-                float u = abs(n.x) > abs(n.z) ? q.z : q.x; if (abs(n.y) > 0.5) return (0.62 + 0.55 * Mu(q.xz * 0.045, f * 0.045)) * (0.86 + 0.28 * Mu(q.xz * 0.31, f * 0.31));
-                float k = 1.0 - smoothstep(0.03, 0.30, f), s = max(smoothstep(0.030, 0.012, abs(frac(u / 1.8 + 0.5) - 0.5) * 1.8), smoothstep(0.030, 0.012, abs(frac(q.y / 1.1 + 0.5) - 0.5) * 1.1)), ame = Mu(float2(u * 0.23, q.y * 0.018), f * 0.23), oo = Mu(float2(u * 0.02, q.y * 0.03 + 0.4), f * 0.03); float a = (0.66 + 0.30 * ame + 0.26 * oo) * (1.0 - 0.35 * s * k);
-                if (q.z < -40.0) { float l = q.y < 4.3 ? 4.3 : q.y < 9.0 ? 9.0 : 12.9; a *= 1.0 - 0.42 * exp(-max(l - q.y, 0.0) * 1.3) * step(q.y, 12.9); } return a * (1.0 - 0.38 * exp(-max(q.y, 0.0) * 0.8));
+                float u = abs(n.x) > abs(n.z) ? q.z : q.x, k = 1.0 - smoothstep(0.03, 0.30, f), s = max(smoothstep(0.030, 0.012, abs(frac(u / 1.8 + 0.5) - 0.5) * 1.8), smoothstep(0.030, 0.012, abs(frac(q.y / 1.1 + 0.5) - 0.5) * 1.1)), ame = Mu(float2(u * 0.23, q.y * 0.018), f * 0.23), oo = Mu(float2(u * 0.02, q.y * 0.03 + 0.4), f * 0.03), a = (0.66 + 0.30 * ame + 0.26 * oo) * (1.0 - 0.35 * s * k);
+                float l = q.y < 4.3 ? 4.3 : q.y < 9.0 ? 9.0 : 12.9; a *= 1.0 - 0.42 * exp(-max(l - q.y, 0.0) * 1.3) * step(q.y, 12.9) * step(q.z, -40.0); a *= 1.0 - 0.38 * exp(-max(q.y, 0.0) * 0.8);
+                float yane = (0.62 + 0.55 * Mu(q.xz * 0.045, f * 0.045)) * (0.86 + 0.28 * Mu(q.xz * 0.31, f * 0.31)); return abs(n.y) > 0.5 ? yane : a;
             }
             float4 Frag(VO i, bool front : SV_IsFrontFace) : SV_Target
             {
