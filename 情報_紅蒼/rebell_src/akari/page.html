@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12162c">
+<title>REBELL ― 寄り道　島灯りの空</title>
+<link rel="icon" href="data:,">
+<style>
+/* 色のもと：日の沈んだ空の藍、灯りの琥珀、紅、蒼、泥染めの黒茶、白い糸。琥珀は「灯り」だけに使う */
+:root{--yoru:#12162c;--ai:#26305a;--shiro:#fbf4e6;--hi:#ffc46a;--hi2:#ff9a4a;--aka:#ff7d78;--ao:#8fc4ff;--doro:#2b211e;
+--m:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho","Noto Serif CJK JP",serif;--g:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--sh:0 0 .18em rgba(12,14,34,.95),0 .04em .5em rgba(12,14,34,.85),0 0 1.4em rgba(12,14,34,.6)}
+*{box-sizing:border-box}html{font-size:clamp(11.5px,.62vw + .92vh,21px)}
+html,body{margin:0;height:100%;background:var(--yoru);color:var(--shiro);font-family:var(--m);font-weight:500;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none;margin:0;padding:0}:focus{outline:0}[hidden]{display:none!important}h1,h2,p,ul,dl,dd,dt{margin:0;padding:0;font-weight:inherit;list-style:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 2s;touch-action:none}.ready #view{opacity:1}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.8em;height:1.7em;padding:0 .5em;border-radius:.3em;background:rgba(251,244,230,.94);color:#1b2140;font:700 .8em/1 var(--g);margin:0 .16em;text-shadow:none;vertical-align:.06em;white-space:nowrap}
+.num{font-family:var(--g);font-weight:700;font-variant-numeric:tabular-nums}.sou{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.yomu #yomu,.dai #dai,.yasumi #yasumi,.kekka #kekka{opacity:1;visibility:visible;transition:opacity .9s}
+
+/* ==== 読みこみ：島の線に、灯りがともっていく ==== */
+#yomu{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#47304e,#1c2247 46%,#12162c)}#yomu svg{width:min(78vw,82vh);overflow:visible}#yomu path{fill:#232c55;stroke:rgba(251,244,230,.35);stroke-width:1.5}#yomu circle{fill:var(--hi);opacity:0;transition:opacity .8s}#yomu circle.on{opacity:1}#yomu p{position:absolute;bottom:calc(8vh + var(--b));left:0;right:0;text-align:center;letter-spacing:.3em;font-size:.95rem;opacity:.75}
+
+/* ==== 題 ==== */
+#dai::before{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(14,17,40,.62),transparent 46%),linear-gradient(0deg,rgba(14,17,40,.66),transparent 34%)}
+#dai h1{position:absolute;right:calc(8vw + var(--r));top:calc(8vh + var(--t));font-size:min(5.4rem,13vh);letter-spacing:.18em;line-height:1;text-shadow:var(--sh)}.tate span{display:block;text-align:center;line-height:1.18;letter-spacing:0;min-height:1.18em}.tate .ne{transform:rotate(90deg)}.tate .to{transform:translate(.6em,-.55em)}.tate .ko{transform:translate(.1em,-.1em)}#dai b{font-weight:inherit;display:block}#dai h2{display:flex;flex-direction:row-reverse;gap:1.1em}#dai h1 i{display:block;font-style:normal;color:var(--hi);text-shadow:0 0 .5em rgba(255,170,80,.75),var(--sh)}
+#dai h2{position:absolute;right:calc(8vw + min(5.4rem,13vh) + 1.6rem + var(--r));top:calc(9vh + var(--t));font-size:1.05rem;line-height:1;text-shadow:var(--sh);opacity:.92}
+.erabu{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}.erabu button{position:relative;padding:.5rem 1.4rem .5rem 2rem;font-size:1.28rem;letter-spacing:.1em;text-shadow:var(--sh);text-align:left;opacity:.72;transition:opacity .15s,transform .2s;white-space:nowrap}.erabu button::before{content:"";position:absolute;left:.55rem;top:50%;width:.62rem;height:.62rem;margin-top:-.31rem;border-radius:50%;background:var(--hi);box-shadow:0 0 .9rem .25rem rgba(255,170,80,.75);opacity:0;transform:scale(.2);transition:.2s}.erabu button.on{opacity:1;transform:translateX(.25rem)}.erabu button.on::before{opacity:1;transform:none}.erabu small{font-size:.74em;opacity:.8;margin-left:.9em;letter-spacing:.04em}.erabu em{font-style:normal;color:var(--hi);margin-left:.9em}
+#dai .erabu{position:absolute;left:calc(5vw + var(--l));bottom:calc(11vh + var(--b))}#moto{position:absolute;left:calc(5vw + 2rem + var(--l));right:calc(3vw + var(--r));bottom:calc(1.2rem + var(--b));font:400 .68rem/1.5 var(--g);opacity:.72;text-shadow:var(--sh)}
+
+/* ==== 話の字。箱は作らず、絵の下の暗がりに置く ==== */
+#kage{position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(0deg,rgba(12,14,34,.78),rgba(12,14,34,.5) 38%,transparent);opacity:0;transition:opacity .6s;pointer-events:none}.hanasu #kage{opacity:1}
+#ji{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(5.2vh + var(--b));width:min(46rem,90vw);min-height:6.6rem;pointer-events:none;text-shadow:var(--sh);opacity:0;transition:opacity .25s}#ji.on{opacity:1}#ji b{display:block;font-size:1.02rem;letter-spacing:.2em;color:var(--c,#fff);margin-bottom:.35rem;font-weight:500}#ji p{font-size:1.62rem;line-height:1.62;letter-spacing:.05em;white-space:pre-line}#ji.so{text-align:center}#ji.so p{font-size:1.45rem;letter-spacing:.16em}#ji p span{opacity:0;transition:opacity .22s}#ji p span.d{opacity:1}
+#tugi{position:absolute;right:calc(3vw + var(--r));bottom:calc(4vh + var(--b));font-size:.92rem;opacity:0;transition:opacity .3s;text-shadow:var(--sh);display:flex;gap:1.6rem;align-items:center}.hanasu #tugi{opacity:.85}#tugi button{padding:.5rem;opacity:.8}.hanasu.matsu #tugi span::after{content:"";display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--hi);box-shadow:0 0 .7rem .15rem rgba(255,170,80,.7);margin-left:.7em;animation:iki 1.3s infinite alternate ease-in-out}@keyframes iki{from{opacity:.25}to{opacity:1}}
+#obi1,#obi2{position:absolute;left:0;right:0;height:0;background:#0b0d1c;transition:height .9s cubic-bezier(.4,0,.2,1);pointer-events:none}#obi1{top:0}#obi2{bottom:0}.eiga #obi1,.eiga #obi2{height:6.2vh}
+
+/* ==== 計器 ==== */
+.hud{position:absolute;pointer-events:none;transition:opacity .5s;text-shadow:var(--sh)}body:not(.play) .hud,.nohud .hud{opacity:0!important}
+#akari{left:calc(1.6rem + var(--l));top:calc(1.2rem + var(--t));display:flex;align-items:baseline;gap:.55rem}#akari i{width:.9rem;height:.9rem;border-radius:50%;background:var(--hi);box-shadow:0 0 1.1rem .35rem rgba(255,170,80,.7);align-self:center;margin-right:.2rem;transition:transform .5s}#akari.pika i{animation:pika .7s}@keyframes pika{25%{transform:scale(1.7)}}#akari b{font-size:2.1rem;line-height:1}#akari span{font-size:.92rem;letter-spacing:.06em}#akari u{text-decoration:none;font-size:.92rem;margin-left:.7rem;opacity:.85}
+#chizu{right:calc(1rem + var(--r));top:calc(.9rem + var(--t));width:min(15rem,34vh);height:min(15rem,34vh);filter:drop-shadow(0 0 .5rem rgba(12,14,34,.55))}
+/* 左下：高さ。灯りのとどく高さが、琥珀の帯 */
+#taka{left:calc(1.8rem + var(--l));bottom:calc(1.7rem + var(--b));height:12.5rem;width:9rem}#taka .s{position:absolute;left:0;top:0;bottom:0;width:.3rem;border-radius:.2rem;background:linear-gradient(0deg,var(--hi) 0,var(--hi2) 24%,rgba(255,154,74,.28) 52%,rgba(251,244,230,.28) 56%);box-shadow:0 0 .5rem rgba(12,14,34,.7)}#taka .m{position:absolute;left:-.3rem;bottom:0;width:.9rem;height:.24rem;background:#fff;border-radius:.1rem;box-shadow:0 0 .5rem rgba(12,14,34,.9)}#taka .m span{position:absolute;left:1.5rem;top:-1.05rem;white-space:nowrap;font-size:1.5rem}#taka .m small{font-size:.8rem;margin-left:.2em;font-family:var(--m)}#taka .h{position:absolute;left:1.2rem;bottom:-.25rem;font-size:.86rem;opacity:.9;white-space:nowrap}#taka.todoku .m{background:var(--hi);box-shadow:0 0 .9rem .1rem rgba(255,170,80,.9)}
+#shizu{left:calc(1.6rem + var(--l));top:calc(4.3rem + var(--t));display:flex;gap:.28rem}#shizu i{width:.42rem;height:.42rem;border-radius:50%;background:rgba(251,244,230,.22);box-shadow:0 0 .25rem rgba(12,14,34,.7)}#shizu i.on{background:#cfe6ff;box-shadow:0 0 .6rem .1rem rgba(150,200,255,.9)}
+#kuko{left:0;top:0;width:0;height:0}#kuko i{position:absolute;left:-.45rem;top:-.45rem;width:.9rem;height:.9rem;border:.14rem solid var(--hi);border-radius:50%;box-shadow:0 0 .6rem rgba(255,170,80,.9),inset 0 0 .4rem rgba(255,170,80,.9)}#kuko span{position:absolute;left:-5rem;width:10rem;top:.8rem;text-align:center;font-size:.86rem;white-space:nowrap}#kuko.hashi i{border-radius:50% 50% 50% 0;transform:rotate(var(--m2,0deg))}
+.mura{left:0;top:0;width:0;height:0}.mura span{position:absolute;left:-6rem;width:12rem;bottom:.7rem;text-align:center;font-size:1rem;letter-spacing:.14em;white-space:nowrap;transition:color .6s}.mura svg{position:absolute;left:-.55rem;top:-.55rem;width:1.1rem;height:1.1rem;transform:rotate(-90deg);overflow:visible}.mura circle{fill:none;stroke-width:3.4}.mura .a{stroke:rgba(251,244,230,.35)}.mura .b{stroke:var(--hi);stroke-dasharray:0 100}.mura.zen span{color:var(--hi)}
+#mie{left:0;top:0;width:0;height:0}#mie i{position:absolute;left:-.36rem;top:-.36rem;width:.72rem;height:.72rem;border:.12rem solid #fff;transform:rotate(45deg);box-shadow:0 0 .4rem rgba(12,14,34,.9)}#mie span{position:absolute;left:1.1rem;top:-.72rem;font-size:.95rem;letter-spacing:.12em;white-space:nowrap}
+/* 灯りのもどった村の名。大きくはせず、灯りの色で */
+#modo{left:0;right:0;top:17vh;text-align:center;opacity:0}#modo::before{content:"";position:absolute;z-index:-1;left:50%;top:-1.6rem;bottom:-1.4rem;width:34rem;margin-left:-17rem;background:radial-gradient(ellipse 50% 50%,rgba(14,17,40,.62),rgba(14,17,40,.34) 55%,transparent)}#modo.on{animation:modo 3.4s both}#modo b{font-size:1.9rem;letter-spacing:.24em;color:var(--hi);font-weight:500}#modo p{font-size:1rem;letter-spacing:.2em;margin-top:.25rem}@keyframes modo{0%{opacity:0;transform:translateY(.5rem)}14%{opacity:1;transform:none}76%{opacity:1}100%{opacity:0}}
+/* 景色の名：左に、縦書き */
+#kei{left:calc(7vw + var(--l));top:20vh;opacity:0}#kei{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:.9rem}#kei p{padding-top:.8rem}#kei.on{animation:kei 5.6s both}#kei b{font-size:2.9rem;letter-spacing:.26em;font-weight:500;line-height:1.1}#kei p{font-size:1.05rem;letter-spacing:.2em;margin-right:.9rem;opacity:.92}@keyframes kei{0%{opacity:0;transform:translateY(-1rem)}16%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#iu{left:50%;transform:translateX(-50%);bottom:calc(4.6vh + var(--b));display:flex;align-items:center;gap:1rem;opacity:0;transition:opacity .35s;max-width:92vw}#iu::before{content:"";position:absolute;z-index:-1;inset:-1.4rem -5rem;background:radial-gradient(ellipse 50% 50%,rgba(14,17,40,.74),rgba(14,17,40,.42) 58%,transparent)}#iu.on{opacity:1}#iu img{width:7.2rem;height:6rem;object-fit:cover;object-position:50% 20%;border-radius:.5rem;box-shadow:0 0 0 .1rem var(--c),0 .2rem 1.2rem rgba(12,14,34,.7)}#iu b{display:block;font-size:.86rem;letter-spacing:.2em;color:var(--c);font-weight:500}#iu p{font-size:1.28rem;line-height:1.5;white-space:pre-line;letter-spacing:.04em}
+#tip{left:50%;transform:translateX(-50%);top:calc(1.4rem + var(--t));font-size:1.08rem;line-height:1.7;letter-spacing:.04em;padding:.5rem 1.5rem;border-radius:2rem;background:rgba(18,22,44,.62);opacity:0;transition:opacity .4s;text-align:center;max-width:min(38rem,52vw)}#tip.on{opacity:1}#tip em{font-style:normal;color:var(--hi)}
+#kuro{position:absolute;inset:0;background:#0b0d1c;opacity:0;transition:opacity .8s;pointer-events:none}#kuro.on{opacity:1}
+
+/* ==== 指 ==== */
+#pads{position:absolute;inset:0;pointer-events:none;display:none}.touch.play #pads{display:block}#stick{position:absolute;width:8.6rem;height:8.6rem;margin:-4.3rem 0 0 -4.3rem;border-radius:50%;border:.12rem solid rgba(251,244,230,.5);background:rgba(18,22,44,.22);opacity:.4}#stick.on{opacity:.85}#knob{position:absolute;left:50%;top:50%;width:3.6rem;height:3.6rem;margin:-1.8rem;border-radius:50%;background:rgba(251,244,230,.62)}
+#pads button{position:absolute;pointer-events:auto;border-radius:50%;text-shadow:var(--sh);background:rgba(18,22,44,.4);border:.13rem solid rgba(251,244,230,.55);line-height:1.15}#pads button.dn{background:rgba(251,244,230,.35)}#bK{right:calc(2.2rem + var(--r));bottom:calc(2.4rem + var(--b));width:7.4rem;height:7.4rem;font-size:2.1rem;border-color:var(--aka)!important;color:#ffc9c5}#bK small,#bF small{display:block;font-size:.74rem;letter-spacing:.06em}#bF{right:calc(10.8rem + var(--r));bottom:calc(1.6rem + var(--b));width:5rem;height:5rem;font-size:1.05rem}#bC{right:calc(3.4rem + var(--r));bottom:calc(10.8rem + var(--b));width:4.4rem;height:4.4rem;font-size:.92rem}.touch #taka{bottom:calc(13.2rem + var(--b));height:8rem}
+#bM{position:absolute;right:calc(1rem + var(--r));top:calc(min(15rem,34vh) + 1rem + var(--t));width:3.2rem;height:3.2rem;display:none;font:700 1rem/1 var(--g);border-radius:50%;background:rgba(18,22,44,.45);border:.1rem solid rgba(251,244,230,.5)}.touch.play #bM{display:block}
+
+/* ==== ひと休み ==== */
+#yasumi{background:rgba(14,17,38,.66);display:flex;align-items:center;justify-content:center;gap:5vw}#yasumi h2{font-size:2.3rem;letter-spacing:.3em}#yasumi .sosa{font-size:.98rem;line-height:2.25;opacity:.92;max-width:26rem}
+/* ==== 成績：島の地図に、二人がともした灯り ==== */
+#kekka{background:linear-gradient(90deg,rgba(13,16,38,.18),rgba(13,16,38,.78) 52%)}#kekka canvas{position:absolute;left:calc(1vw + var(--l));top:50%;width:min(56vw,96vh);height:min(56vw,96vh);transform:translateY(-50%)}#kekka .mg{position:absolute;right:calc(5vw + var(--r));top:50%;transform:translateY(-50%);width:min(31rem,40vw);text-shadow:var(--sh)}#kekka .mg>p{letter-spacing:.24em;font-size:.98rem}#kekka .na{display:flex;align-items:baseline;gap:1.3rem;margin:.3rem 0 1rem;white-space:nowrap}#kekka .na b{font-size:4rem;line-height:1.1;color:var(--hi);font-weight:500;text-shadow:0 0 .5em rgba(255,170,80,.6)}#kekka .na span{font-size:1.9rem;letter-spacing:.16em}
+#kekka dl{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;font-size:1.08rem;margin-bottom:1.3rem}#kekka dt{letter-spacing:.1em}#kekka dd{text-align:right}#kekka dd:nth-of-type(odd){text-align:left;font-size:1.28rem}#kekka dd:nth-of-type(even){color:var(--hi);letter-spacing:.16em;min-width:3.2em}#kekka .kiroku{font-size:.92rem;opacity:.85;margin:-.5rem 0 1rem}#kekka .erabu{margin-left:-1rem}
+#komatta{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;padding:1.2rem 1.6rem;border-radius:.6rem;background:rgba(18,22,44,.94);border:1px solid rgba(251,244,230,.4);font-size:1.1rem;line-height:1.8;z-index:9}#oto{position:absolute;right:calc(1.4rem + var(--r));bottom:calc(1.2rem + var(--b));font-size:.95rem;opacity:0;transition:opacity .3s;text-shadow:var(--sh)}#oto.on{opacity:1}
+/* 縦に持った時 */
+@media (orientation:portrait){html{font-size:clamp(10px,2.5vw,19px)}#dai h1{font-size:min(5rem,10vh)}#dai h2{right:calc(8vw + min(5rem,10vh) + 1.2rem)}#ji{bottom:12vh}#ji p{font-size:1.5rem}#iu{bottom:19rem;width:90vw}#tip{top:calc(17rem + var(--t));max-width:88vw}#chizu{width:13rem;height:13rem}#bM{top:calc(14rem + var(--t))}#modo{top:31vh}#kekka{background:linear-gradient(0deg,rgba(13,16,38,.86) 46%,rgba(13,16,38,.2))}#kekka canvas{width:96vw;height:96vw;left:2vw;top:1vh;transform:none}#kekka .mg{top:auto;bottom:calc(3vh + var(--b));transform:none;width:86vw;right:7vw}#yasumi{flex-direction:column;gap:2.5vh}#yasumi h2{display:flex}#taka{bottom:calc(14rem + var(--b))}}
+@media (max-aspect-ratio:3/2) and (orientation:landscape){#tip{max-width:46vw}}
+@media (prefers-reduced-motion:reduce){#modo.on,#kei.on{animation-timing-function:steps(1,end)}}
+</style>
+</head>
+<body class="yomu">
+<canvas id="view" tabindex="0" aria-label="島灯りの空"></canvas>
+<div id="kage"></div><div id="obi1"></div><div id="obi2"></div>
+
+<div class="hud" id="akari"><i></i><b class="num">0</b><span>軒の灯り</span><u></u></div>
+<div class="hud" id="shizu"></div>
+<canvas class="hud" id="chizu"></canvas>
+<div class="hud" id="taka"><div class="s"></div><div class="m"><span class="num"></span></div><div class="h"></div></div>
+<div id="tags"></div>
+<div class="hud" id="mie"><i></i><span></span></div>
+<div class="hud" id="kuko"><i></i><span></span></div>
+<div class="hud" id="modo"><b></b><p>灯りが、もどった</p></div>
+<div class="hud" id="kei"><b class="tate"></b><p class="tate"></p></div>
+<div class="hud" id="iu"><img alt=""><div><b></b><p></p></div></div>
+<div class="hud" id="tip"></div>
+<div id="pads"><div id="stick"><div id="knob"></div></div><button type="button" id="bK" data-a="tatamu">紅<small>急降下</small></button><button type="button" id="bF" data-a="fue">指笛</button><button type="button" id="bC" data-a="mae">前を見る</button></div>
+<button type="button" id="bM" aria-label="ひと休み">II</button>
+
+<div id="ji"><b></b><p></p></div>
+<div id="tugi"><span></span><button type="button" data-t="1">話を とばす</button></div>
+
+<section class="sou" id="dai">
+  <h2><b class="tate">紅と蒼　つぎの日の夕方</b><b class="tate">灯りの消えた島の、空へ</b></h2>
+  <h1><b class="tate">島</b><i class="tate">灯り</i><b class="tate">の空</b></h1>
+  <div class="erabu">
+    <button type="button" data-v="tobu">空へ</button>
+    <button type="button" data-v="tobasu">話をとばして、空へ</button>
+    <button type="button" data-v="modoru" hidden>地図へ もどる</button>
+  </div>
+  <p id="moto">地形と写真：国土地理院（標高タイル、空中写真）を加工。Copernicus DEM（© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA）。Contains modified Copernicus Sentinel data。家と道：© OpenStreetMap contributors, Overture Maps Foundation（ODbL）。<br>物語と人物は、作りばなしです。今の村と、飛ぶ決まりとは、ちがう所があります。</p>
+</section>
+<section class="sou" id="yasumi">
+  <h2 class="tate">ひと休み</h2>
+  <div><div class="erabu"><button type="button" data-v="on">つづける</button><button type="button" data-v="flip">上下のそうさ<em></em></button><button type="button" data-v="vol">音の大きさ<em></em></button><button type="button" data-v="hoso">絵の細かさ<em></em></button><button type="button" data-v="re">はじめから飛ぶ</button><button type="button" data-v="dai">題へ</button><button type="button" data-v="modoru" hidden>地図へ もどる</button></div></div>
+  <div class="sosa"></div>
+</section>
+<section class="sou" id="kekka">
+  <canvas></canvas>
+  <div class="mg"><p>こよいの島</p><div class="na"><b></b><span></span></div><dl></dl><p class="kiroku"></p>
+  <div class="erabu"><button type="button" data-v="chizu" hidden>地図へ</button><button type="button" data-v="re">もう一度、空へ</button><button type="button" data-v="dai">題へ</button></div></div>
+</section>
+<section class="sou" id="yomu"><svg viewBox="40 20 940 960"></svg><p>灯りを、あつめています</p></section>
+<div id="kuro"></div><div id="oto"></div><div id="komatta" hidden></div>
+<!--PACKS-->
+<!--SCRIPTS-->
+</body>
+</html>
