@@ -49,7 +49,7 @@ void Tate(VI i, bool kage, out VO o)
         // zu：4 本の根もとを、次の列までの間で、ばらばらに奥へずらす（列が、しまに見えないように）。斜面の上り方と見おろす角から、画面での上へのずれ（木の丈をもとに）
         zu = clamp((K.y * 0.9 * ((h3 * h3 - h) / 40.0 + V.y)) / (12.4 * z), 0.0, 1.6);
     }
-    float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; float3 pp = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z * gs; pp += normalize(_WorldSpaceCameraPos - pp) * (1.6 + (mori && !retsu && !kage ? 5.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; pp.y += dy; pp += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
+    float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; float3 pp = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z * gs; pp += normalize(_WorldSpaceCameraPos - pp) * (1.6 + (mori && !retsu && !kage ? 3.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; pp.y += dy; pp += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
     o.uv = float4((retsu ? 2.0 + 2.0 * q.x : T + 0.5 + (ura ? -0.5 : 0.5) * q.x) / 8.0, retsu ? fr : (fr + 0.5 + 0.5 * q.y) / 4.0, (q.y * 0.5 + 0.5) * (1.0 + zu), smoothstep(0.35, 0.85, ev));
     float3 L = _Hi.xyz, Hm = normalize(float3(V.x, 0.0001, V.z)); float lx = dot(L, X) * (ura ? -1.0 : 1.0), lf = dot(L, Hm); float3 la = float3(max(lx, 0.0), max(-lx, 0.0), max(L.y, 0.0)); o.b = float4(pow(max(lf, 0.0), 2.0), pow(max(-lf, 0.0), 2.0), lerp(0.64, 0.20, smoothstep(-0.05, 0.42, nl)) + (r2.x - 0.5) * -0.12, mori ? 0.86 : 0.2);
     al *= min(1.0, 0.125 / max(al.g, 0.002)); al.b = min(al.b, al.g * 0.66); al.r = min(al.r, al.g * (mori || retsu ? 1.02 : 0.90));      // となりの水や舗装の色を、葉にうつさない
@@ -73,9 +73,18 @@ float4 Frag(VO i) : SV_Target
     float2 f = fwidth(uv * float2(2048.0, 1024.0));
     #define KI(t, s) SAMPLE_TEXTURE2D(t, s, uv).rgb
 #endif
-    float m = log2(max(max(f.x, f.y), 1.0));
-    float3 q = KI(_KiI, sampler_KiI); float a = q.b * (1.0 + m * 0.32) - 0.46 + 0.05 * min(m, 3.0); a = lerp(step(0.0, a), saturate(a / max(fwidth(a), 0.02) + 0.5), _Fuchi); clip(a - 0.06);
-    float3 R = KI(_KiR, sampler_KiR), F = KI(_KiF, sampler_KiF); R *= R * 1.25; F *= F * 1.25;
+    float m = log2(max(max(f.x, f.y), 1.0)), ha = 0.0;
+#ifndef RETSU
+    // すぐ近くの木（絵の 1 点が、画面の 1 点より大きい）：同じ絵のまん中を 2.6 倍に細かくして、葉の明暗だけを重ねる。ぼけた葉に見えないように
+    float chi = max(f.x, f.y), oki = saturate(2.2 - chi * 2.4); if (oki > 0.0) { float2 l = uv * float2(8.0, 4.0), g = abs(frac(l * 4.06 + i.k.w * 0.37) * 2.0 - 1.0), u2 = (floor(l) + 0.34 + 0.32 * g) / float2(8.0, 4.0); float sd = log2(max(chi * 2.6, 1.0)); ha = dot(SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, u2, sd).rgb - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, u2, 3.6).rgb, 0.5) * oki; }
+#endif
+    float3 q = KI(_KiI, sampler_KiI); q.b += ha * 0.8 * step(0.06, q.g); float a = q.b * (1.0 + m * 0.32) - 0.46 + 0.05 * min(m, 3.0); a = lerp(step(0.0, a), saturate(a / max(fwidth(a), 0.02) + 0.5), _Fuchi); clip(a - 0.06);
+    float3 R = KI(_KiR, sampler_KiR), F = KI(_KiF, sampler_KiF);
+#ifndef RETSU
+    // 葉のかたまりの明暗を、まわりとの差でくっきりさせる（縮めて見える遠さでは、ちらつくので掛けない）
+    float kuki = 0.9 * saturate(1.0 - m); if (kuki > 0.0) { R = max(R + (R - SAMPLE_TEXTURE2D_LOD(_KiR, sampler_KiR, uv, m + 1.6).rgb) * kuki, 0.0); F = max(F + (F - SAMPLE_TEXTURE2D_LOD(_KiF, sampler_KiF, uv, m + 1.6).rgb) * kuki, 0.0); }
+#endif
+    R *= R * 1.25; F *= F * 1.25;
     // となりの木のかげ：日が低いほど、梢だけに光が当たる
     float y = lerp(v, 0.40 + 0.85 * R.b, i.uv.w), ko = lerp(1.0, smoothstep(i.b.z - 0.14, i.b.z + 0.20, y), i.b.w), ao = F.b * lerp(1.0, saturate(y * 2.0 - 0.42), i.b.w * 0.85);
     float uzu = i.b.w > 0.5 ? lerp(0.34, 1.0, smoothstep(lerp(0.22, 0.02, i.uv.w), lerp(0.54, 0.40, i.uv.w), v)) : 1.0; float suke = 1.6;
@@ -88,5 +97,5 @@ float4 Frag(VO i) : SV_Target
     float hi = dot(R, i.a.xyz) + F.r * i.b.x + F.g * i.b.y; 
     // 日かげと暮れの木：空の明るさは上から来る。葉のふちは まわりが空いているので、焼いた絵ではふちだけが光り、切りぬきの線に見える。ふちをおさえ、上からの光で丸みを出す
     float ak = ao * lerp(1.0, 0.56, smoothstep(0.34, 0.56, F.b)); float3 c = al * uzu * (_HiC.rgb * hi * ko * hk * 1.15 + (_AmU.rgb * (ak * 0.66 + R.b * 0.74) + _AmS.rgb * 0.56 * ak) * (0.35 + 0.65 * i.k.y)); c += al * float3(1.35, 1.1, 0.35) * _HiC.rgb * F.g * i.b.y * ko * hk * suke;
-    return float4(Dashi(Moya(c, i.p.xyz)), a);
+    c *= clamp(exp2(ha * 6.0), 0.25, 2.6); return float4(Dashi(Moya(c, i.p.xyz)), a);
 }
