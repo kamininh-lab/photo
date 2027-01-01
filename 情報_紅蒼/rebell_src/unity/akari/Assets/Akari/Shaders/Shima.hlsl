@@ -27,7 +27,11 @@ float Hikage(float2 w, float h, out float4 kg) { kg = SAMPLE_TEXTURE2D(_Kage, sa
 float3 Shashin(float2 w, float d, float3 za, float3 zb, float3 zc, out float tsu, out float2 ck)
 {
     float2 q = abs(w - _JimenK.xy), j4 = ((zb.xy - 0.5) * 0.6 + zc.xy - 0.5) * float2(8.5, 9.5), j1 = ((za.xy - 0.5) * 0.5 + zb.xy - 0.5) * float2(1.9, 2.1); float k = saturate((_JimenK.z - max(q.x, q.y)) / 700.0); float3 j = Lin(SAMPLE_TEXTURE2D(_Jimen, sampler_Jimen, (w + j4) * _JimenK.w).rgb), m = Lin(SAMPLE_TEXTURE2D_BIAS(_Jimen, sampler_Jimen, w * _JimenK.w, 3.6).rgb), c = lerp(Lin(SAMPLE_TEXTURE2D(_Riku, sampler_Riku, w / KEN).rgb), j, k); tsu = lerp(1.0, clamp((j.g + 0.004) / (m.g + 0.004), 0.35, 2.4), k);
-    ck = float2(0.0, ChikaW(w)); float2 u = (w + j1) * _ChikaK.w; float4 t = SAMPLE_TEXTURE2D(_Chika, sampler_Chika, u); float3 tc = Lin(t.rgb), tb = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 1.8).rgb); tc *= clamp(1.0 + 0.85 * exp(-d / 700.0) * (tc.g - tb.g) / (tb.g + 0.01), 0.5, 1.9); ck.x = t.a; c = lerp(c, tc, ck.y); tsu = lerp(tsu, 1.0, ck.y); return c;
+    ck = float2(0.0, ChikaW(w)); float2 u = (w + j1) * _ChikaK.w; float4 t = SAMPLE_TEXTURE2D(_Chika, sampler_Chika, u); float3 tc = Lin(t.rgb), tb = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 1.8).rgb);
+    // すぐ足もと（1 点が大きく伸びる所）では、強めずに、まわりの明るさへなじませる（車や白い舗装が、雪のようなむらにならないように）
+    float ku = smoothstep(330.0, 90.0, d); tc *= clamp(1.0 + 0.85 * exp(-d / 700.0) * (1.0 - ku) * (tc.g - tb.g) / (tb.g + 0.01), 0.5, 1.9);
+    if (ku > 0.0) { float3 tw = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 3.4).rgb); float r = (tc.g + 0.008) / (tw.g + 0.008), r2 = r > 1.0 ? 1.0 + (r - 1.0) / (1.0 + 2.2 * (r - 1.0)) : 1.0 - (1.0 - r) * 0.62; tc *= lerp(1.0, r2 / r, ku); tc /= 1.0 + 1.5 * ku * max(tc.g - 0.14, 0.0); }
+    ck.x = t.a; c = lerp(c, tc, ck.y); tsu = lerp(tsu, 1.0, ck.y); return c;
 }
 // kawa：海とつながらない、せまい水（川・水路・池）。底は暗い緑で、白い波は立たない
 float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 soko, float W, float kawa)
@@ -43,6 +47,8 @@ float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 so
     float3 E = _HiC.rgb * max(_Hi.y, 0.0) * hk + _AmU.rgb * pow(max(_AmS.w, 0.01), 0.62); float so = max(smoothstep(0.03, 0.62, sh), W * smoothstep(0.010, 0.035, dot(soko, float3(0.3, 0.5, 0.2)))); float3 fukai = float3(0.0032, 0.0165, 0.0370) * (1.0 + 1.6 * (s.x * 0.5 - s.y)); float3 c = lerp(fukai, soko * (0.72 + 1.1 * (n3.x - 0.5) * k3 + 0.5 * (n4.b - 0.3) * k4), so) * E; c = lerp(c, sora, F);
     // 日の道：波の一つ一つの面が、日をはね返す
     float3 H = normalize(V + _Hi.xyz); float2 q = H.xz / max(H.y, 0.05) + s; float g = va + 0.0011; float D = exp(-dot(q, q) / (2.0 * g)) / (6.2832 * g) / max(H.y * H.y * H.y * H.y, 0.02); float Fs = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0); c += _HiC.rgb * min(D * Fs * 0.785 / max(nv, 0.06), 16.0) * hk * saturate((_Hi.y + 0.012) * 60.0);
+    // 川や水路の水面は、岸より低い。ほとんど真横から見る時は、水ではなく、岸の草が見える
+    c = lerp(c, soko * E * 0.8, kawa * smoothstep(0.110, 0.035, V.y));
     // 岸へ寄せる波と、さんご礁のふちでくだける波。外海へ開けた所だけ、白くなる
     float f1 = SAMPLE_TEXTURE2D(_Nami, sampler_Nami, w / 96.0 + float2(0.004, 0.006) * T).b, f2 = SAMPLE_TEXTURE2D(_Nami2, sampler_Nami2, w.yx / 27.0 - float2(0.008, 0.005) * T).b, yura = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1900.0).r; float aw = f1 * 0.62 + f2 * 0.55; float tk = exp(-d / 2600.0); aw = lerp(0.34, aw, tk);
     float ph = frac(-sd / 24.0 + yura * 9.0 - T * 0.11), yose = smoothstep(0.0, 0.10, ph) * (1.0 - smoothstep(0.10, 0.75, ph)) * saturate(1.0 + sd / 44.0) * hira * hira * 0.95 + saturate(1.0 + sd / 5.0) * 0.85 * smoothstep(0.30, 0.75, hira);
