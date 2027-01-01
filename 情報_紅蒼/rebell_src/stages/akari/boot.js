@@ -35,7 +35,7 @@
   var IDS = ['kurenai', 'aoi'], SZ = 512, faces = [null, null]; T.feel = ['', '']; T.lip = null;      // feel = 話のあいだの表情（無ければ、動きに付いた表情のまま）、lip = { w 人, s 口の形の列, t 秒 }
   function ease(k) { return k * k * (3 - 2 * k); }
   function newFace(id) {
-    var F = G.FACE, c = D.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, ph = 0, due = 0, ma = 0; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false });
+    var F = G.FACE, c = D.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, ph = 0, due = 0, ma = 0; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false, willReadFrequently: true });      // 顔は CPU に描かせる。GPU に描かせると、初めての表情のたびに、ブラウザーが塗りを組み、0.1 秒ほど絵が止まる（Windows の Edge・Chrome。2027-01-01 に記録で確かめた）
     function get(n) { var q = n.split(':'), e = F.get(q[0], id); return q[1] ? F.say(e, q[1], 1, id) : e; } cur = get('normal');
     return function (w, dt) {
       var lip = w.indexOf(':') > 0 || to.indexOf(':') > 0; if (w !== to) { from = cur; to = w; k = 0; }

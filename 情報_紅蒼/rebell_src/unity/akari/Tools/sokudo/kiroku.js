@@ -1,12 +1,13 @@
 // ブラウザーの記録（トレース）を取り、長い仕事を読みやすく書き出す。全部は kiroku.json.gz に残す（chrome://tracing や ui.perfetto.dev で開ける）
+//   'toplevel' の種類は入れない（1 回で 60 万件になり、記録がすぐいっぱいになる）
 //   出す物：始まりからの時（ミリ秒）・長さ・プロセス/糸・名（中に入っている、いちばん長い物を 4 つ）。GPU のプロセスは 8 ミリ秒、ほかは 30 ミリ秒より長い物
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 module.exports = async (api, naka) => {
   const { log, send, sleep } = api, A = []; let owari; const matsu = new Promise(r => { owari = r; }); api.on('Tracing.dataCollected', p => { for (const e of p.value) A.push(e); }); api.on('Tracing.tracingComplete', () => owari()); api.on('Tracing.bufferUsage', () => { });
-  const K = ['toplevel', 'gpu', 'gpu.angle', 'viz', 'cc', 'skia', 'skia.gpu', 'skia.gpu.cache', 'blink', 'blink.user_timing', 'devtools.timeline', 'ipc', 'mojom', 'latencyInfo', 'disabled-by-default-gpu.service', 'disabled-by-default-skia.gpu', 'disabled-by-default-skia.gpu.cache', 'disabled-by-default-skia.shaders', 'disabled-by-default-viz.gpu_composite_time', 'disabled-by-default-cc.debug.display_items'];
+  const K = ['gpu', 'gpu.angle', 'viz', 'cc', 'skia', 'skia.gpu', 'skia.gpu.cache', 'blink', 'blink.user_timing', 'devtools.timeline', 'disabled-by-default-gpu.service', 'disabled-by-default-skia.gpu', 'disabled-by-default-skia.gpu.cache', 'disabled-by-default-skia.shaders', 'disabled-by-default-viz.gpu_composite_time', 'disabled-by-default-cc.debug.display_items'];
   await send('Tracing.start', { traceConfig: { recordMode: 'recordAsMuchAsPossible', traceBufferSizeInKb: 400000, includedCategories: K, excludedCategories: ['*'] } }); await naka(); await send('Tracing.end'); await Promise.race([matsu, sleep(60000)]);
-  fs.writeFileSync(path.join(api.outDir, 'kiroku.json.gz'), zlib.gzipSync(JSON.stringify({ traceEvents: A })));
+  await new Promise(r => { const z = zlib.createGzip(), f = fs.createWriteStream(path.join(api.outDir, 'kiroku.json.gz')); f.on('finish', r); z.pipe(f); z.write('{"traceEvents":['); for (let i = 0; i < A.length; i += 5000) z.write((i ? ',' : '') + A.slice(i, i + 5000).map(e => JSON.stringify(e)).join(',')); z.end(']}'); });      // 1 つの長い字にはしない（長すぎると組めない）
   const P = {}, T = {}; for (const e of A) if (e.ph === 'M') { if (e.name === 'process_name') P[e.pid] = e.args.name; if (e.name === 'thread_name') T[e.pid + '/' + e.tid] = e.args.name; }
   const mk = A.find(e => /user_timing/.test(e.cat) && e.name === 'hajime'), t0 = mk ? mk.ts : Math.min(...A.filter(e => e.ts > 0).map(e => e.ts)), I = {}; log('記録', A.length, '件', mk ? '' : '（はじめの印が無い）');
   for (const e of A) { if (!/^[XBE]$/.test(e.ph)) continue; const k = e.pid + '/' + e.tid; (I[k] = I[k] || []).push(e); }
