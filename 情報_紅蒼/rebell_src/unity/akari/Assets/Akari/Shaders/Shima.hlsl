@@ -29,7 +29,7 @@ float3 Shashin(float2 w, float d, float3 za, float3 zb, float3 zc, out float tsu
     float2 q = abs(w - _JimenK.xy), j4 = ((zb.xy - 0.5) * 0.6 + zc.xy - 0.5) * float2(8.5, 9.5), j1 = ((za.xy - 0.5) * 0.5 + zb.xy - 0.5) * float2(1.9, 2.1); float k = saturate((_JimenK.z - max(q.x, q.y)) / 700.0); float3 j = Lin(SAMPLE_TEXTURE2D(_Jimen, sampler_Jimen, (w + j4) * _JimenK.w).rgb), m = Lin(SAMPLE_TEXTURE2D_BIAS(_Jimen, sampler_Jimen, w * _JimenK.w, 3.6).rgb), c = lerp(Lin(SAMPLE_TEXTURE2D(_Riku, sampler_Riku, w / KEN).rgb), j, k); tsu = lerp(1.0, clamp((j.g + 0.004) / (m.g + 0.004), 0.35, 2.4), k);
     ck = float2(0.0, ChikaW(w)); float2 u = (w + j1) * _ChikaK.w; float4 t = SAMPLE_TEXTURE2D(_Chika, sampler_Chika, u); float3 tc = Lin(t.rgb), tb = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 1.8).rgb);
     // すぐ足もと（1 点が大きく伸びる所）では、強めずに、まわりの明るさへなじませる（車や白い舗装が、雪のようなむらにならないように）
-    float ku = smoothstep(330.0, 90.0, d); tc *= clamp(1.0 + 0.85 * exp(-d / 700.0) * (1.0 - ku) * (tc.g - tb.g) / (tb.g + 0.01), 0.5, 1.9);
+    float ku = smoothstep(620.0, 170.0, d); tc *= clamp(1.0 + 0.85 * exp(-d / 700.0) * (1.0 - ku) * (tc.g - tb.g) / (tb.g + 0.01), 0.5, 1.9);
     if (ku > 0.0) { float3 tw = Lin(SAMPLE_TEXTURE2D_LOD(_Chika, sampler_Chika, u, 3.4).rgb); float r = (tc.g + 0.008) / (tw.g + 0.008), r2 = r > 1.0 ? 1.0 + (r - 1.0) / (1.0 + 2.2 * (r - 1.0)) : 1.0 - (1.0 - r) * 0.62; tc *= lerp(1.0, r2 / r, ku); tc /= 1.0 + 1.5 * ku * max(tc.g - 0.14, 0.0); }
     ck.x = t.a; c = lerp(c, tc, ck.y); tsu = lerp(tsu, 1.0, ck.y); return c;
 }

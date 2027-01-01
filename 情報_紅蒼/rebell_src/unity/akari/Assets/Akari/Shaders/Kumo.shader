@@ -10,11 +10,11 @@ Shader "Akari/Kumo"
             #pragma fragment Frag
             #include "Sora.hlsl"
             TEXTURE2D(_KumoA); SAMPLER(sampler_KumoA); TEXTURE2D(_KumoB); SAMPLER(sampler_KumoB); TEXTURE2D(_KumoC); SAMPLER(sampler_KumoC); TEXTURE2D(_KumoD); SAMPLER(sampler_KumoD); float4 _HiK;      // 雲の高さに当たる日の光（地面より長く、夕日が残る）
-            struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; float3 L : TEXCOORD2; nointerpolation float4 k : TEXCOORD3; };
+            struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; }; struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; float3 L : TEXCOORD2; nointerpolation float4 k : TEXCOORD3; nointerpolation float3 g : TEXCOORD4; nointerpolation float3 z : TEXCOORD5; };
             VO Vert(VI i)
             {
                 VO o; o.p = i.pos; o.p.y -= Marumi(o.p); float3 F = normalize(_WorldSpaceCameraPos - i.pos), R = normalize(i.nor.xyz * 2.0 - 1.0), U = normalize(cross(F, R)); U *= sign(U.y + 0.001); float3 S = normalize(_Hi.xyz + float3(0.0, 0.02, 0.0)); o.L = float3(dot(S, R), dot(S, U), dot(S, F));
-                float s = i.uv.z, ura = step(7.5, s); s -= ura * 8.0; if (ura > 0.5) o.L.x = -o.L.x; float e = clamp(i.uv.w, 0.0, 2.0), e0 = min(floor(e), 1.0), w = smoothstep(0.30, 0.70, e - e0); float2 c = float2(i.uv.x + fmod(s, 4.0), i.uv.y + floor(s / 4.0)); o.uv = float4(c.x / 4.0, (c.y + e0 * 2.0) / 6.0, i.uv.xy); o.k = float4(i.col.a, w, s * 0.37 + ura * 0.21, i.col.r); o.cs = TransformWorldToHClip(o.p); return o;
+                float s = i.uv.z, ura = step(7.5, s); s -= ura * 8.0; if (ura > 0.5) o.L.x = -o.L.x; float e = clamp(i.uv.w, 0.0, 2.0), e0 = min(floor(e), 1.0), w = smoothstep(0.30, 0.70, e - e0); float2 c = float2(i.uv.x + fmod(s, 4.0), i.uv.y + floor(s / 4.0)); o.uv = float4(c.x / 4.0, (c.y + e0 * 2.0) / 6.0, i.uv.xy); o.k = float4(i.col.a, w, s * 0.37 + ura * 0.21, i.col.r); o.cs = TransformWorldToHClip(o.p); o.g = SkyBase(normalize(float3(_Hi.x, 0.05, _Hi.z))); o.z = SkyBase(normalize(float3(_Hi.x * -0.25, 1.0, _Hi.z * -0.25))); return o;
             }
             float4 Frag(VO i) : SV_Target
             {
@@ -24,11 +24,14 @@ Shader "Akari/Kumo"
                 float w = i.k.y, wa = lerp(a, a2, w); w = saturate(w * a2 / max(wa, 0.001)); A = lerp(A, A2, w); B = lerp(B, B2, w); a = wa;
                 // 近くでは、ふちを細かくほぐす
                 float n = SAMPLE_TEXTURE2D(_KumoD, sampler_KumoD, i.uv.zw * float2(1.78, 1.0) * i.k.w * 12.0 + i.k.z).r; a = saturate((a - (1.0 - n) * (1.0 - a) * 0.42) * 1.04 - 0.02) * i.k.x; clip(a - 0.003);
-                float3 L = i.L, q = L * L; float s = dot(q, float3(L.x > 0.0 ? A.r : B.r, L.y > 0.0 ? A.g : B.g, L.z > 0.0 ? A.b : B.b)); float ura = saturate(-L.z); s = lerp(s, s * lerp(0.62, 1.9, pow(ura, 10.0)), smoothstep(0.2, 0.8, ura)); s *= 0.92 + 0.16 * n;
+                float3 L = i.L, q = L * L; float s = dot(q, float3(L.x > 0.0 ? A.r : B.r, L.y > 0.0 ? A.g : B.g, L.z > 0.0 ? A.b : B.b)); float ura = saturate(-L.z), s0 = s; s = lerp(s, s * lerp(0.62, 1.9, pow(ura, 10.0)), smoothstep(0.2, 0.8, ura)); s *= 0.92 + 0.16 * n;
                 // こぶの丸み：右と左、上と下の光の差から、面の向きを読む。手前から日が当たる雲が、切りぬきのように平たくならない。くぼみ（どの向きの光もとどきにくい所）は暗い
                 float2 gg = float2(A.r - B.r, A.g - B.g) * 1.25; float nl = saturate(dot(float3(gg, sqrt(saturate(1.0 - dot(gg, gg)))), L)), ao = (0.34 + 0.66 * smoothstep(0.22, 1.0, (A.r + B.r + A.g + B.g) * 0.55)) * (0.70 + 0.30 * smoothstep(0.10, 0.55, A.g)); s *= lerp(1.0, (0.16 + 1.02 * nl * nl) * (0.30 + 0.70 * ao) * 1.20, smoothstep(0.15, 0.75, L.z));
                 // 日が沈んだあと、東の空の雲は、空より暗い
-                s = s * (0.45 + 0.62 * s); float3 c = _HiK.rgb * smoothstep(-0.100, -0.030, _Hi.y) * s * 0.86 + (_AmU.rgb * (0.22 + 0.78 * A.g) * 0.74 + _AmS.rgb * (0.20 + 0.80 * B.g) * 1.15) * lerp(1.0, _AmS.w, 0.85) * lerp(1.0, ao, 0.8); float3 v = i.p - _WorldSpaceCameraPos; c *= lerp(1.0, lerp(0.34, 1.0, dot(normalize(v.xz + 1e-3), normalize(_Hi.xz + 1e-4)) * 0.5 + 0.5), smoothstep(0.01, -0.07, _Hi.y)); a *= smoothstep(0.03, 0.30, Toru(v, length(v)).g); return float4(Dashi(Moya(c, i.p)) * a, a);
+                s = s * (0.45 + 0.62 * s); float3 c = _HiK.rgb * smoothstep(-0.100, -0.030, _Hi.y) * s * 0.86 + (_AmU.rgb * (0.22 + 0.78 * A.g) * 0.74 + _AmS.rgb * (0.20 + 0.80 * B.g) * 1.15) * lerp(1.0, _AmS.w, 0.85) * lerp(1.0, ao, 0.8); float3 v = i.p - _WorldSpaceCameraPos; c *= lerp(1.0, lerp(0.34, 1.0, dot(normalize(v.xz + 1e-3), normalize(_Hi.xz + 1e-4)) * 0.5 + 0.5), smoothstep(0.01, -0.07, _Hi.y)); 
+                // 日が沈んで暗くなるころの雲：からだは、真上の空を受けた濃い藍。残照のある方を向いた こぶと、底のふちだけが、うすい茜にそまる
+                float tw = smoothstep(-0.030, -0.085, _Hi.y); if (tw > 0.0) { float3 yu = i.z * (0.20 + 0.62 * A.g * A.g) * lerp(0.45, 1.0, ao) * 1.45 + i.g * float3(0.92, 0.80, 1.55) * lerp(1.0, 0.42, saturate(-v.y / max(length(v), 1.0) * 6.0)) * (pow(saturate(s0), 2.0) * lerp(0.17, 0.060, smoothstep(-0.070, -0.140, _Hi.y)) + B.g * B.g * 0.020) * lerp(0.4, 1.0, ao); c = lerp(c, yu, tw); }
+                a *= smoothstep(0.03, 0.30, Toru(v, length(v)).g); return float4(Dashi(Moya(c, i.p)) * a, a);
             }
             ENDHLSL }
     }

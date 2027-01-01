@@ -4,7 +4,7 @@
 TEXTURE2D(_Taka); SAMPLER(sampler_Taka); TEXTURE2D(_Nor); SAMPLER(sampler_Nor); TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Riku); SAMPLER(sampler_Riku); TEXTURE2D(_Jimen); SAMPLER(sampler_Jimen); TEXTURE2D(_KiI); SAMPLER(sampler_KiI); TEXTURE2D(_KiR); SAMPLER(sampler_KiR); TEXTURE2D(_KiF); SAMPLER(sampler_KiF);
 // 輪ごとの表：0 内の輪、1 外の輪、2 並木、3 はるかな森（1 枚の板に、木を 4 本ならべる。KiTo.shader が RETSU を立てて使う）。中身は 数, 間（m）, 遠さ, 大きさ。どの輪かは、点の uv.w が持つ。_KiMae：見る向き xz と、見える角の cos。_KiYoko：画面の右
 // （材に分けて持たせると、本物の Unity は、はじめの材の数字のまま全部を描く。SRP Batcher が、同じ塗りをまとめるため）
-float4 _JimenK, _KiK[4], _KiMae, _KiYoko; float _Fuchi;      // _Fuchi：葉のふちを、点の中の細かい目（MSAA）でなめらかにするか（1 か 0）
+float4 _JimenK, _KiK[4], _KiMae, _KiYoko, _KiOku; float _Fuchi;      // _Fuchi：葉のふちを、点の中の細かい目（MSAA）でなめらかにするか（1 か 0）
 struct VI { float3 pos : POSITION; float4 nor : NORMAL; float4 col : COLOR; float4 uv : TEXCOORD0; };
 struct VO { float4 cs : SV_POSITION; float3 p : TEXCOORD0; float4 uv : TEXCOORD1; float3 c : TEXCOORD2; float3 a : TEXCOORD3; float4 b : TEXCOORD4; float4 k : TEXCOORD5; };
 #include "Men.hlsl"
@@ -27,7 +27,10 @@ void Tate(VI i, bool kage, out VO o)
     float d = distance(float3(w.x, h, w.y) - _Org.xyz, _WorldSpaceCameraPos), dj = d * (1.0 + 0.16 * (r3.y - 0.5)); z *= (1.0 - smoothstep(K.z * 0.80, K.z * 0.93, dj)) * (uchi > 0.0 ? smoothstep(uchi * 0.80, uchi * 0.93, dj) : 1.0); if (z < 0.05) return;
     // 森の木は、となりと枝を組んで、ひとつづきの屋根（林冠）になる：幹が見えないように根もとを沈め、横へひろげ、すこし傾ける。坂では、坂の面を見る角で絵をえらぶ（坂の木は、谷の側へ張り出すので、上からの姿が見える）
     float si = mori ? 2.5 : 0.0, wi = mori ? 1.04 + 0.30 * frac(r.x * 7.3) : 1.0;
-    h = min(h, Nemoto(w)); float3 b = float3(w.x, h - 0.2 - 0.4 * saturate(d / 1500.0) - si * z, w.y) - _Org.xyz; b.y -= Marumi(b); float3 c = b + float3(0.0, 5.3 * z, 0.0), V = kage ? normalize(_Hi.xyz + float3(0.0, 0.01, 0.0)) : normalize(_WorldSpaceCameraPos - c), X = cross(float3(0, 1, 0), -V); X = normalize(X + _KiYoko.xyz * smoothstep(0.90, 0.99, abs(V.y))); float3 Y = cross(-V, X); float ev = mori && !kage ? saturate(dot(V, normalize(float3(Ns.x * 0.85, Ns.y, Ns.z * 0.85)))) : V.y; if (mori && !retsu) { float ka = (frac(r2.y * 5.7) - 0.5) * (0.36 + 0.5 * ev); float3 X0 = X; X = X0 * cos(ka) + Y * sin(ka); Y = Y * cos(ka) - X0 * sin(ka); }
+    h = min(h, Nemoto(w)); float3 b = float3(w.x, h - 0.2 - 0.4 * saturate(d / 1500.0) - si * z, w.y) - _Org.xyz; b.y -= Marumi(b); float3 c = b + float3(0.0, 5.3 * z, 0.0), V = kage ? normalize(_Hi.xyz + float3(0.0, 0.01, 0.0)) : normalize(_WorldSpaceCameraPos - c), X = cross(float3(0, 1, 0), -V); X = normalize(X + _KiYoko.xyz * smoothstep(0.90, 0.99, abs(V.y))); float3 Y = cross(-V, X); float ev = mori && !kage ? saturate(dot(V, normalize(float3(Ns.x * 0.85, Ns.y, Ns.z * 0.85)))) : V.y; float gs = 1.0;
+    // 画面のすみの木は、広く写す時の伸びで、筆のあとのように斜めに引きのばされる。森の木の板は、画面と平行に立てて、伸びないようにする（その分、すきまがあかないように大きく）
+    if (mori && !retsu && !kage) { float3 B = -_KiOku.xyz; float ct = max(dot(V, B), 0.4); float3 S = (V + B) / (1.0 + ct); float kx = dot(B, X), ky = dot(B, Y); X -= S * kx; Y -= S * ky; gs = 1.0 / sqrt(ct); }
+    if (mori && !retsu) { float ka = (frac(r2.y * 5.7) - 0.5) * (0.36 + 0.5 * ev); float3 X0 = X; X = X0 * cos(ka) + Y * sin(ka); Y = Y * cos(ka) - X0 * sin(ka); }
     float dy = 0.0, hx = retsu ? 4.0 : 1.0, zu = 0.0;
     if (retsu)
     {
@@ -37,12 +40,12 @@ void Tate(VI i, bool kage, out VO o)
         // zu：4 本の根もとを、次の列までの間で、ばらばらに奥へずらす（列が、しまに見えないように）。斜面の上り方と見おろす角から、画面での上へのずれ（木の丈をもとに）
         zu = clamp((K.y * 0.9 * ((h3 * h3 - h) / 40.0 + V.y)) / (12.4 * z), 0.0, 1.6);
     }
-    float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; o.p = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z; o.p += normalize(_WorldSpaceCameraPos - o.p) * (1.6 + (mori && !retsu && !kage ? 5.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; o.p.y += dy; o.p += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
+    float e = degrees(asin(clamp(ev, -1.0, 1.0))) + (r.y - 0.5) * 10.0, fr = e < 16.0 ? 0.0 : e < 41.0 ? 1.0 : e < 68.0 ? 2.0 : 3.0; bool ura = r.x > 0.5 && !retsu; float2 q = ue ? i.uv.xy : i.pos.xy; o.p = c + (X * q.x * hx * wi + Y * (q.y + zu * (q.y + 1.0))) * 6.2 * z * gs; o.p += normalize(_WorldSpaceCameraPos - o.p) * (1.6 + (mori && !retsu && !kage ? 5.0 * (0.92 - max(abs(q.x), abs(q.y))) : 0.0)) * z; o.p.y += dy; o.p += X * (q.y + 1.0) * sin(_Org.w * 1.1 + r.y * 6.28 + w.x * 0.02) * 0.05 * z;
     o.uv = float4((retsu ? 2.0 + 2.0 * q.x : T + 0.5 + (ura ? -0.5 : 0.5) * q.x) / 8.0, retsu ? fr : (fr + 0.5 + 0.5 * q.y) / 4.0, (q.y * 0.5 + 0.5) * (1.0 + zu), smoothstep(0.35, 0.85, ev));
     float3 L = _Hi.xyz, Hm = normalize(float3(V.x, 0.0001, V.z)); float lx = dot(L, X) * (ura ? -1.0 : 1.0), lf = dot(L, Hm); o.a = float3(max(lx, 0.0), max(-lx, 0.0), max(L.y, 0.0)); o.a *= o.a; o.b = float4(pow(max(lf, 0.0), 2.0), pow(max(-lf, 0.0), 2.0), lerp(0.64, 0.20, smoothstep(-0.05, 0.42, nl)) + (r2.x - 0.5) * -0.12, mori ? 0.86 : 0.2);
     al *= min(1.0, 0.125 / max(al.g, 0.002)); al.b = min(al.b, al.g * 0.66); al.r = min(al.r, al.g * 1.02);      // となりの水や舗装の色を、葉にうつさない
     o.c = al * lerp(float3(0.90, 0.95, 1.05), float3(1.16, 1.06, 0.84), r2.y) * (mori ? 0.66 + 0.62 * r.y : 0.80 + 0.40 * r.y); if (mori && frac(r2.y * 13.7) > 0.93) o.c *= float3(1.30, 1.22, 0.95); if (T == 6.0 && !retsu) o.c *= float3(0.74, 0.78, 0.84); if (T == 7.0 && !retsu) o.c *= float3(0.86, 0.90, 0.78); if (T == 5.0 && !retsu) o.c = lerp(o.c, float3(0.055, 0.085, 0.026), 0.6);
-    float zz = kg.b * kg.b * 0.6; o.k = float4(smoothstep(zz - 0.012, zz + 0.04, _Hi.w + sqrt(h + 5.0) * 0.00056), kg.g, retsu ? zu : 0.048 * smoothstep(380.0, 900.0, d), retsu ? 1.0 + floor(r.x * 61.0) : mori ? 1.0 + r.y * 40.0 : 0.0); o.cs = kage ? KzClip(o.p + _Org.xyz) : TransformWorldToHClip(o.p); return;
+    float zz = kg.b * kg.b * 0.6; o.k = float4(smoothstep(zz - 0.012, zz + 0.04, _Hi.w + sqrt(h + 5.0) * 0.00056), kg.g, retsu ? zu : 0.020 * smoothstep(380.0, 900.0, d), retsu ? 1.0 + floor(r.x * 61.0) : mori ? 1.0 + r.y * 40.0 : 0.0); o.cs = kage ? KzClip(o.p + _Org.xyz) : TransformWorldToHClip(o.p); return;
 }
 VO Vert(VI i) { VO o; Tate(i, false, o); return o; }
 VO VertK(VI i) { VO o; Tate(i, true, o); return o; }
