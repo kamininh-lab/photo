@@ -1,4 +1,4 @@
-// Unity とページのあいだの橋。ページの側は window.RYUGU（rebell_src/stages/ryugu/link.js）
+// Unity とページのあいだの橋。ページの側は window.RYUGU（rebell_src/ryugu/link.js）
 mergeInto(LibraryManager.library, {
   // できごとを知らせる（字は JSON）
   RyuguSend: function (p) { var R = window.RYUGU; if (R && R.on) R.on(UTF8ToString(p)); },

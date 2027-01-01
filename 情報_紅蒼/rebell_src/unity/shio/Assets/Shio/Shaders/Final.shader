@@ -1,4 +1,4 @@
-// 仕上げ：線画・ふちの光・明るい所のにじみ・四すみの暗さ。計算は rebell_src/stages/hiroba/kv.js の K.end と同じ
+// 仕上げ：線画・ふちの光・明るい所のにじみ・四すみの暗さ。計算は rebell_src/hiroba/kv.js の K.end と同じ
 Shader "Hidden/Shio/Final"
 {
     Properties { [HideInInspector] _Src ("Source", 2D) = "black" {} }

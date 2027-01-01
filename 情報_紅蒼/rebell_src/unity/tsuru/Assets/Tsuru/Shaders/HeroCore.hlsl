@@ -1,4 +1,4 @@
-// 紅と蒼の塗り方。いまの 3D ステージ（rebell_src/stages/hiroba/kv.js）と同じ計算を、そのまま Unity の書き方に移した物。
+// 紅と蒼の塗り方。いまの 3D ステージ（rebell_src/hiroba/kv.js）と同じ計算を、そのまま Unity の書き方に移した物。
 //   数字は変えない（変えると、ほかのステージのふたりと色がずれる）。色は、画面の値のまま計算する（プロジェクトの色の設定は Gamma）。
 #ifndef TSURU_HERO_CORE
 #define TSURU_HERO_CORE

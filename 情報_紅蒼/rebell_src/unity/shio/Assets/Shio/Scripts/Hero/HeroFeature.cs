@@ -25,7 +25,7 @@ namespace Shio
 
     /// <summary>
     /// 紅と蒼を描く順番：影の絵（体・頭）→ 景色のあとに体と輪かく線 → 線画のための絵（部品の番号と奥ゆき）→ にじみ → 仕上げ。
-    /// もとは rebell_src/stages/hiroba/kv.js の K.shadowPass・K.draw・K.end
+    /// もとは rebell_src/hiroba/kv.js の K.shadowPass・K.draw・K.end
     /// </summary>
     public sealed class HeroFeature : ScriptableRendererFeature
     {

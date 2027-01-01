@@ -44,4 +44,4 @@ def ko():
 if __name__ == '__main__':
     import base64, io
     def b64(i): f = io.BytesIO(); i.save(f, 'WEBP', lossless=True, quality=100, method=6); return 'data:image/webp;base64,' + base64.b64encode(f.getvalue()).decode()
-    k = e(); s, o = ko(); print(o); t = "// 寄り道「泡ほどきの夜」（90_m_zd_awa.js）のクリア画面のうしろの絵: 朝いちばんの機屋の軒先と海（640 x 360）、糸の束 6 つ（18 x 45）・泡 5 つ（28 x 28）・ほのか 3 コマ（42〜44 x 128）の並び。ゲームの中の絵から組んだ（stages/awa/e/clear_e.py）。2026-12-31\nwindow.REBELL_AWA = { e: '%s', ko: '%s' };\n" % (b64(k), b64(s)); open(E + '/../../js/09_awa_art.js', 'w', encoding='utf-8').write(t); print(len(t))
+    k = e(); s, o = ko(); print(o); t = "// 寄り道「泡ほどきの夜」（90_m_zd_awa.js）のクリア画面のうしろの絵: 朝いちばんの機屋の軒先と海（640 x 360）、糸の束 6 つ（18 x 45）・泡 5 つ（28 x 28）・ほのか 3 コマ（42〜44 x 128）の並び。ゲームの中の絵から組んだ（stages/awa/e/clear_e.py）。2026-12-31\nwindow.REBELL_AWA = { e: '%s', ko: '%s' };\n" % (b64(k), b64(s)); open(E + '/../../../js/09_awa_art.js', 'w', encoding='utf-8').write(t); print(len(t))
