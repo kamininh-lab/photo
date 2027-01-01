@@ -39,6 +39,9 @@
 //     中身は 版 7 の 32 文字と同じ並びで、ランクが 39 + 39 + 39 + 32 ビット（57 個ぶん。0〜56 番）・空き 1・確認用 9。
 //     作るのは、42 番から先の評価が 1 つでもあるときだけ。それまでは、今までどおり 24・28・32 文字で、中身も 1 字も変わらない。前の版のコードと、この端末のセーブは、どれもそのまま読める。
 //     57 個も埋まったら、fm を 2（最後は 3）にした、もっと長い形を足せる。
+//   2027-01-02（第7章の六つのステージと、この先の寄り道のために）: 版は 7 のまま、形の番号 fm = 2 の、48 文字（240 ビット）の形（FORM の '7y'）を足した。枠は 73 個（0〜72 番）。
+//     中身は '7x' と同じ並びで、ランクが 39 × 4 + 34 ビット（15 個 × 4 と 13 個）・確認用 9。空きは無い。作るのは、57 番から先の評価が 1 つでもあるときだけ。それまでは、今までどおり 24〜40 文字で、中身も 1 字も変わらない。
+//     前の版のコードと、この端末のセーブは、どれもそのまま読める。73 個も埋まったら、fm を 3（最後）にした形を足せる（56 文字なら 88 個）。
 //   2026-12-07: 読むときに頭の「RB」を消していたのを直した。第4章のマップの 5 つめのマス（百合ヶ浜）・Lv 17 以上だと、本物のコードが RB で始まり、
 //     2 文字消されて読めなかった（この端末の自動セーブも「つづきから」に出なかった）。コードの形は変えていない（今までのコードは、どれもそのまま読める）。
 //   2027-01-01「第４章から第５章に出入りする際に、第５章のプロローグが毎回出現してしまう」: 章のプロローグを見た印は、つづきコードに入っていない。前の章のマップでセーブして読み直すと、
@@ -48,7 +51,7 @@
 (function () {
   'use strict';
   var R = window.REBELL, G = R.game, I = R.input;
-  var KEY = 'rebell_save_v1', VER = 6, NST = 57;
+  var KEY = 'rebell_save_v1', VER = 6, NST = 73;
   var AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', RK = ['', 'D', 'C', 'B', 'A', 'S'];
   var HEAD = [['ver', 3], ['ch2', 1], ['at', 3], ['unl', 2], ['lv', 5], ['exp', 10], ['pot', 4], ['cry', 7]];
   // 版ごとの形: ステージの数と、確認用のビット数。packed = ランクを 6 進数でまとめる（版 3 から）
@@ -59,7 +62,8 @@
     6: { nst: 30, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 24, head: HEAD4 },
     '6x': { nst: 36, chk: 7, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39]], len: 28, head: HEAD4, tail: [['seal', 3], ['rkC', 16], ['rsv', 1]], more: [['rkC', 30, 6, 16]] },
     7: { nst: 42, chk: 9, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39], ['rkC', 30, 12, 32]], len: 32, head: HEAD7 },
-    '7x': { nst: 57, chk: 9, fm: 1, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39], ['rkC', 30, 15, 39], ['rkD', 45, 12, 32]], len: 40, head: HEAD7, tail: [['rsv', 1]] } };      // more = うしろ（tail）に入っているランク（2026-12-24）      // '6x' = 版 6 の長い形（2026-12-14。ステージの途中の進みが入る。頭の版の番号は 6 のまま、長さで見分ける）      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
+    '7x': { nst: 57, chk: 9, fm: 1, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39], ['rkC', 30, 15, 39], ['rkD', 45, 12, 32]], len: 40, head: HEAD7, tail: [['rsv', 1]] },
+    '7y': { nst: 73, chk: 9, fm: 2, packs: [['rkA', 0, 15, 39], ['rkB', 15, 15, 39], ['rkC', 30, 15, 39], ['rkD', 45, 15, 39], ['rkE', 60, 13, 34]], len: 48, head: HEAD7 } };      // more = うしろ（tail）に入っているランク（2026-12-24）      // '6x' = 版 6 の長い形（2026-12-14。ステージの途中の進みが入る。頭の版の番号は 6 のまま、長さで見分ける）      // packs = [名前, 最初のステージ, ステージの数, ビット数]（6 進数でまとめる）
   function fields(v) { var F = (FORM[v].head || HEAD).slice(); if (FORM[v].packs) { FORM[v].packs.forEach(function (q) { F.push([q[0], q[3]]); }); return FORM[v].tail ? F.concat(FORM[v].tail) : F; } for (var i = 0; i < FORM[v].nst; i++) F.push(['r' + i, 3]); return F; }
   function packsOf(F) { return (F.packs || []).concat(F.more || []); }
   function pack(d, s, n) { var v = 0; for (var k = s + n - 1; k >= s; k--) v = v * 6 + Math.min(5, d['r' + k] || 0); return v; }
@@ -84,26 +88,26 @@
     return h;
   }
   function encode(d) {
-    var far = false, last = d.prog > 7, naga = false, i; for (i = FORM[VER].nst; i < NST; i++) if (d['r' + i] > 0) { far = true; if (i >= FORM['6x'].nst) last = true; if (i >= FORM[7].nst) naga = true; }      // ステージ 30〜35 の評価があるか（月の裏側。2026-12-24）。last = 版 7 が要る（第6章のマップ・36 番から先。2026-12-25）。naga = 42 番から先の評価があるので、40 文字の形が要る（2027-01-01）
-    var key = naga ? '7x' : last ? 7 : d.seal > 0 || far ? '6x' : VER, bits = [], F = FORM[key];      // 面の進みか、ステージ 30〜35 の評価があるときだけ、長い形（28 文字）
+    var far = false, last = d.prog > 7, naga = false, nagai = false, i; for (i = FORM[VER].nst; i < NST; i++) if (d['r' + i] > 0) { far = true; if (i >= FORM['6x'].nst) last = true; if (i >= FORM[7].nst) naga = true; if (i >= FORM['7x'].nst) nagai = true; }      // ステージ 30〜35 の評価があるか（月の裏側。2026-12-24）。last = 版 7 が要る（第6章のマップ・36 番から先。2026-12-25）。naga = 42 番から先の評価があるので、40 文字の形が要る（2027-01-01）。nagai = 57 番から先の評価があるので、48 文字の形が要る（2027-01-02）
+    var key = nagai ? '7y' : naga ? '7x' : last ? 7 : d.seal > 0 || far ? '6x' : VER, bits = [], F = FORM[key];      // 面の進みか、ステージ 30〜35 の評価があるときだけ、長い形（28 文字）
     d.ver = last ? 7 : VER; d.fm = F.fm || 0; d.seal = d.seal > 0 ? Math.min(4, d.seal | 0) : 0; d.rsv = 0;
     packsOf(F).forEach(function (q) { d[q[0]] = pack(d, q[1], q[2]); });
     fields(key).forEach(function (f) { for (var b = f[1] - 1; b >= 0; b--) bits.push(Math.floor(d[f[0]] / Math.pow(2, b)) % 2); });      // ランクの 39 ビットは 32 ビットをこえるので、>> を使わない
     var c = check(bits, F.chk); for (var b = F.chk - 1; b >= 0; b--) bits.push((c >> b) & 1);
     var s = '';
     for (var k = 0; k < bits.length; k += 5) { var v = 0; for (var j = 0; j < 5; j++) v = v * 2 + (bits[k + j] || 0); s += AB.charAt(v); }
-    return s.match(/.{1,4}/g).join('-');      // 版 6 は 4-4-4-4-4-4（長い形は、もう 1 組。版 7 は、もう 2 組か 4 組）
+    return s.match(/.{1,4}/g).join('-');      // 版 6 は 4-4-4-4-4-4（長い形は、もう 1 組。版 7 は、もう 2 組か 4 組か 6 組）
   }
   function decode(code) {
     var s = String(code || '').toUpperCase().replace(/[\s\-ー－_]/g, '');      // 2026-12-07: 頭の「RB」を消していたのをやめた（RB で始まる本物のコードが 18 文字になり、読めなかった）
-    if (s.length !== 14 && s.length !== 16 && s.length !== 20 && s.length !== 24 && s.length !== 28 && s.length !== 32 && s.length !== 40) return { err: 'コードは 24・28・32・40 文字のどれかです（いま ' + s.length + ' 文字）。前の版の 20 文字のコードも使えます。' };
+    if (s.length !== 14 && s.length !== 16 && s.length !== 20 && s.length !== 24 && s.length !== 28 && s.length !== 32 && s.length !== 40 && s.length !== 48) return { err: 'コードは 24・28・32・40・48 文字のどれかです（いま ' + s.length + ' 文字）。前の版の 20 文字のコードも使えます。' };
     var bits = [], k, j;
     for (k = 0; k < s.length; k++) {
       var v = AB.indexOf(s.charAt(k));
       if (v < 0) return { err: '「' + s.charAt(k) + '」はコードに使わない文字です。0・O・1・I は入りません。' };
       for (j = 4; j >= 0; j--) bits.push((v >> j) & 1);
     }
-    var ver = bits[0] * 4 + bits[1] * 2 + bits[2], key = ver === 6 && s.length === 28 ? '6x' : ver === 7 && s.length === 40 ? '7x' : ver, F = FORM[key];
+    var ver = bits[0] * 4 + bits[1] * 2 + bits[2], key = ver === 6 && s.length === 28 ? '6x' : ver === 7 && s.length === 40 ? '7x' : ver === 7 && s.length === 48 ? '7y' : ver, F = FORM[key];
     if (!F) return { err: 'このゲームの版では読めないコードです。' };
     if (F.len !== s.length) return { err: 'コードの長さが合いません。写しまちがいがないか、確かめてください。' };
     var NB = F.len * 5, nb = NB - F.chk, body = bits.slice(0, nb), c = 0; for (k = nb; k < NB; k++) c = c * 2 + bits[k];
@@ -215,9 +219,9 @@
       var c = document.createElement('div'); c.textContent = lastCode || encode(snapshot());
       css(c, 'font:700 min(26px, 3.9vw) Consolas,"Courier New",monospace;letter-spacing:.12em;word-break:break-all;color:#ffe8a0;background:#05030f;border:2px solid #ffd36a;border-radius:8px;padding:10px 6px;margin:8px 0;user-select:all;');
       if (c.textContent.length > 34) c.style.fontSize = 'min(21px, 3.1vw)';      // 32 文字（ハイフンを入れて 39 字）でも、1 行に入るように
-      if (c.textContent.length > 44) { var ko = c.textContent; c.style.fontSize = ''; c.textContent = ''; c.appendChild(document.createTextNode(ko.slice(0, 25))); c.appendChild(document.createElement('br')); c.appendChild(document.createTextNode(ko.slice(25))); }      // 40 文字は、5 組ずつ 2 行に
+      if (c.textContent.length > 44) { var ko = c.textContent, naka = ko.length > 54 ? 30 : 25; c.style.fontSize = naka > 25 ? 'min(24px, 3.4vw)' : ''; c.textContent = ''; c.appendChild(document.createTextNode(ko.slice(0, naka))); c.appendChild(document.createElement('br')); c.appendChild(document.createTextNode(ko.slice(naka))); }      // 40 文字は 5 組ずつ、48 文字は 6 組ずつ、2 行に
       panel.appendChild(c);
-      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコード」（せまい画面では「コード入力」）を押して、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.length > 44 ? '（クリアしたステージが増えたので、コードは 40 文字です。2 行つづけて入れてください）' : c.textContent.length > 34 ? '（第6章まで進んだので、コードは 32 文字です）' : c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みか、第5章の外伝の評価が入っているので、コードがいつもより 4 文字長くなっています）' : '');
+      var t = document.createElement('div'); t.textContent = 'ほかの端末で続きを遊ぶときは、タイトル画面の「つづきコード」（せまい画面では「コード入力」）を押して、このコードを入れてください。この端末では、自動でセーブされています。' + (c.textContent.length > 44 ? '（クリアしたステージが増えたので、コードは ' + c.textContent.replace(/-/g, '').length + ' 文字です。2 行つづけて入れてください）' : c.textContent.length > 34 ? '（第6章まで進んだので、コードは 32 文字です）' : c.textContent.replace(/-/g, '').length > 24 ? '（与論城跡の面の進みか、第5章の外伝の評価が入っているので、コードがいつもより 4 文字長くなっています）' : '');
       css(t, 'font-size:14px;color:#d8d0ff;'); panel.appendChild(t);
       var cp = button('コピーする', function () {
         var done = function () { cp.textContent = 'コピーしました'; };
@@ -226,7 +230,7 @@
       panel.appendChild(cp); panel.appendChild(button('閉じる', closeBox));
     } else {
       h.textContent = 'つづきコードを入力'; panel.appendChild(h);
-      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC-W8DJ'; inp.maxLength = 60;
+      inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例  K7QF-M3XA-9PRT-2BWE-5HNC-W8DJ'; inp.maxLength = 90;
       css(inp, 'width:100%;box-sizing:border-box;font:700 min(21px, 3.2vw) Consolas,"Courier New",monospace;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:#ffe8a0;background:#05030f;border:2px solid #37e6ff;border-radius:8px;padding:8px;margin:6px 0;');
       panel.appendChild(inp);
       msg = document.createElement('div'); css(msg, 'min-height:1.7em;font-size:14px;color:#ffb8c0;'); panel.appendChild(msg);
