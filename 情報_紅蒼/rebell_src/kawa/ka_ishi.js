@@ -2,6 +2,7 @@
 //   R = UP.newStone({ who, soft })  R.ready(pier, who) 投げる用意 → R.step(dt, { hold ため, x かじ −1〜1（+ が こちら岸＝画面の左）, k 紅を押した, a 蒼を押した })
 //   起きた事は R.ev にたまる：throw skip cross lamp hit wave kui mid end sink land
 //   決まり：水にふれる ちょうどに押すと、跳ねる。紅 = 高く長く（1.1 秒）、蒼 = 低く速く（0.56 秒）。押さないと、よわく跳ねて 遅くなり、やがて沈む
+//   R.goalOn = 最後の区間（川原に着くと land）・R.far = 遠投（一つの石で、どこまでも）
 //   紅と蒼を かわるがわる「ぴたり」で 4 回つなぐと「紅蒼交錯」：石が いきおいを取りもどす
 (function (G) {
   'use strict';
@@ -19,7 +20,7 @@
     R.pow = function () { return 1 - Math.abs(1 - P.pt % 2); };
     R.ready = function (i, who) { R.pier = i; var s = KW.PIER[i]; P.st = 'aim'; P.s = s; P.d = KW.PD; P.y = 1.25; P.v = P.vd = P.vy = 0; P.n = P.ch = 0; P.last = -1; P.pt = 0; P.aim = 0; P.who = who === undefined ? 1 - P.who : who; P.from = s; P.t = 0; P.hold = false; pr = late = null; mids = {}; R.ev.length = 0; };
     R.sec = function () { return KW.SEC[KW.sec(KW.PIER[R.pier])]; };
-    function launch() { var g = Math.abs(R.pow() - 0.81), q = R.win(), r = g < 0.07 * q ? 0 : g < 0.2 * q ? 1 : 2; P.st = 'fly'; P.v = C.V[r]; P.vy = 0.6; P.vd = Math.tan(P.aim * 0.3 - 0.20) * P.v; P.y = 1.05; P.s += 0.9; P.d -= 0.4; P.at = 0; R.stats.stones++; ev('throw', { r: r, who: P.who }); }      // さん橋は こちら岸にあるので、まっすぐ = すこし川のまん中へ
+    function launch() { var g = Math.abs(R.pow() - 0.81), q = R.win(), r = g < 0.07 * q ? 0 : g < 0.2 * q ? 1 : 2; P.st = 'fly'; P.v = C.V[r]; P.vy = 0.6; P.vd = Math.tan(P.aim * 0.3 - 0.20) * P.v; P.y = 1.05; P.s += 0.9; P.d -= 0.4; P.at = 0; R.stats.stones++; R.t0 = R.t; ev('throw', { r: r, who: P.who }); }      // さん橋は こちら岸にあるので、まっすぐ = すこし川のまん中へ
     function sink(why, q) { if (P.st !== 'fly') return; P.st = 'sink'; P.t = 0; P.why = why; P.dist = P.s - P.from; R.stats.best = Math.max(R.stats.best, P.n); q = q || {}; q.why = why; ev('sink', q); }
     function skip(w, r) { // w だれ（−1 = 押さなかった）、r 'pita' 'ok' 'miss'
       var x = w < 0 ? null : C.K[w][r === 'pita' ? 0 : 1]; P.n++; R.stats.skip++; if (w < 0) { P.v *= C.MISS[0]; P.vy = C.MISS[1]; P.ch = 0; } else { P.v = Math.min(C.VMAX, P.v * x); P.vy = C.UP[w]; }
@@ -44,12 +45,12 @@
       if (P.st !== 'fly') return; if (c.k) press(0); else if (c.a) press(1); if (P.st !== 'fly') return;
       n = Math.max(1, Math.ceil(dt / 0.005)); h = dt / n; while (n-- && P.st === 'fly') {
         s0 = P.s; g = 0; for (i = 0; i < KW.FLOW.length; i++) { f = KW.FLOW[i]; if (P.s > f.s0 && P.s < f.s1) g = f.a * sm(f.s0, f.s0 + 14, P.s) * (1 - sm(f.s1 - 14, f.s1, P.s)) * (P.y < 0.9 ? 1 : 0.45); } q = c.x || 0; P.vd += (q * C.AX + g) * h; if (!q) P.vd *= Math.exp(-1.4 * h); P.vd = cl(P.vd, -C.VX, C.VX); P.vy -= GR * h; P.y += P.vy * h; P.s += P.v * h; P.d += P.vd * h; P.at += h; P.roll += P.v * h * 1.2;
-        if (R.goalOn && P.s > 2264 && KW.shoreAt(P.s, P.d) > 0 && P.y < 1.2) { P.st = 'done'; P.t = 0; P.dist = P.s - P.from; ev('land'); return; }
+        if ((R.goalOn || R.far) && P.s > 2264 && KW.shoreAt(P.s, P.d) > 0 && P.y < 1.2) { P.st = 'done'; P.t = 0; P.dist = P.s - P.from; ev('land'); return; }
         if (Math.abs(P.d) > C.EDGE) { sink('kishi'); return; } f = touch(s0); if (f) { sink(f[0]); return; }
         if (P.y <= 0.05 && P.vy < 0) land(); if (P.st !== 'fly') return;
         for (i = 0; i < KW.LA.length; i++) { f = KW.LA[i]; if (!R.lamps[i] && Math.abs(P.s - f[0]) < 1.3 && Math.abs(P.d - f[1]) < 1.9 && Math.abs(P.y - f[2]) < 1.5) { R.lamps[i] = 1; R.stats.lamps++; ev('lamp', { i: i }); } }
-        for (i = R.pier + 1; i < KW.PIER.length; i++) if (!mids[i] && P.s > KW.PIER[i] && KW.PIER[i] < R.sec().end) { mids[i] = 1; ev('mid', { i: i }); }
-        if (P.s >= R.sec().end && !R.goalOn) { P.st = 'done'; P.t = 0; P.dist = P.s - P.from; ev('end'); return; } if (R.goalOn && P.s > 2352) { sink('sugi'); return; }
+        if (!R.far) for (i = R.pier + 1; i < KW.PIER.length; i++) if (!mids[i] && P.s > KW.PIER[i] && KW.PIER[i] < R.sec().end) { mids[i] = 1; ev('mid', { i: i }); }
+        if (P.s >= R.sec().end && !R.goalOn && !R.far) { P.st = 'done'; P.t = 0; P.dist = P.s - P.from; ev('end'); return; } if ((R.goalOn || R.far) && P.s > 2352) { sink('sugi'); return; }
       } };
     return R;
   };
