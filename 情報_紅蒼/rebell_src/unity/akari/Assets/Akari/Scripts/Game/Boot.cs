@@ -13,13 +13,13 @@ namespace Akari
     {
         /// <summary>操作の印。ページの input.js の BIT と同じ</summary>
         public const int TATAMU = 1, FUE = 2, MAE = 4;
-        public Camera cam; public Shader[] shaders; public static Boot I; public Butai b; readonly float[] key = new float[12], hud = new float[64]; readonly StringBuilder sb = new StringBuilder(2048); bool ready, paused, started; readonly Hodo hodo = new Hodo(); public float quality; UniversalRenderPipelineAsset urp; public bool manual; Bot bot; readonly Texture2D[] kao = new Texture2D[2]; readonly string[] kaoNa = new string[2]; readonly int[] chikaku = new int[5];
+        public Camera cam; public Shader[] shaders; public static Boot I; public Butai b; readonly float[] key = new float[12], hud = new float[64]; readonly StringBuilder sb = new StringBuilder(2048); bool ready, deta, paused, started; float matu; readonly Hodo hodo = new Hodo(); public float quality; UniversalRenderPipelineAsset urp; public bool manual; Bot bot; readonly Texture2D[] kao = new Texture2D[2]; readonly string[] kaoNa = new string[2]; readonly int[] chikaku = new int[5];
         public Shader Sh(string n) { foreach (var s in shaders) if (s != null && s.name == n) return s; return Shader.Find(n); }
 
         void Start()
         {
             I = this; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; gameObject.name = "Web"; if (cam == null) cam = Camera.main; cam.clearFlags = CameraClearFlags.SolidColor; cam.nearClipPlane = 1; cam.farClipPlane = 120000; cam.backgroundColor = new Color(0.10f, 0.12f, 0.30f); Application.runInBackground = true;
-            b = new Butai(Sh, Application.isMobilePlatform); b.k.tsukuri = 40; Frame(0.016f); ready = true; Out("[\"ready\"," + b.zenbu + "," + b.muraN.Length + "]"); Flush();
+            b = new Butai(Sh, Application.isMobilePlatform); b.k.tsukuri = 40; b.k.jimenN = 6; Frame(0.016f); ready = true;
         }
 
         // ---------- ページから ----------
@@ -30,8 +30,8 @@ namespace Akari
                 case "start": b.Hajime(j.B("mono")); started = true; paused = false; b.k.tsukuri = 30; break;
                 case "ba": b.Ba(j.S("v")); break;
                 case "tobidasu": b.Tobidasu(); break;
-                case "miokuri": b.Miokuri(); break;
-                case "title": started = false; paused = false; bot = null; b.Dai(); break;
+                case "miokuri": b.Miokuri(); b.k.tsukuri = 30; break;
+                case "title": started = false; paused = false; bot = null; b.Dai(); b.k.tsukuri = 30; break;
                 case "pause": paused = j.B("on"); break;
                 case "size": { int W = j.I("w"), H = j.I("h"); if (W > 0 && H > 0 && (Screen.width != W || Screen.height != H)) Screen.SetResolution(W, H, false); break; }
                 case "quality": quality = j.F("v"); hodo.Reset(); Fit(true); break;
@@ -47,7 +47,9 @@ namespace Akari
         // ---------- 細かさ ----------
         /// <summary>おそい機械では、絵の細かさを自分で下げる。下げてもむだなら、もどす（決め方は Hodo）</summary>
         void Fit(bool now) { if (urp == null) return; float s = quality == 1 ? 1 : quality == 2 ? 0.8f : quality == 3 ? 0.62f : hodo.s; if (Mathf.Abs(urp.renderScale - s) > 0.01f) urp.renderScale = s; if (now) { int m = quality == 3 ? 1 : 4; if (urp.msaaSampleCount != m) urp.msaaSampleCount = m; } }
-        void Update() { if (!ready || manual) return; if (hodo.Tick(Time.unscaledDeltaTime, quality == 0 && started && !paused)) Fit(false); Frame(Mathf.Min(Time.unscaledDeltaTime, 0.066f)); }
+        void Update() { if (!ready || manual) return; if (hodo.Tick(Time.unscaledDeltaTime, quality == 0 && started && !paused)) Fit(false); Frame(Mathf.Min(Time.unscaledDeltaTime, 0.066f)); if (!deta) Deru(); else if (b.k.tsukuri > 1) b.k.tsukuri--; }
+        /// <summary>題の景色の地面と町が貼りおわるまで、幕をあげない（長くても 9 秒）</summary>
+        void Deru() { matu += Time.unscaledDeltaTime; if (b.k.nokori > 0 && matu < 9) return; deta = true; b.k.jimenN = 1; Out("[\"ready\"," + b.zenbu + "," + b.muraN.Length + "]"); Flush(); }
 
         // ---------- 1 コマ ----------
         void Frame(float dt)
