@@ -35,7 +35,7 @@
   var IDS = ['kurenai', 'aoi'], SZ = 512, faces = [null, null]; T.feel = ['', '']; T.lip = null;      // feel = 話のあいだの表情（無ければ、動きに付いた表情のまま）、lip = { w 人, s 口の形の列, t 秒 }
   function ease(k) { return k * k * (3 - 2 * k); }
   function newFace(id) {
-    var F = G.FACE, c = D.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, ph = 0, due = 0; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false });
+    var F = G.FACE, c = D.createElement('canvas'), ctx, cur, from = null, to = 'normal', k = 1, blink = 0, wait = 1.6 + Math.random() * 2.4, sig = '', view, ph = 0, due = 0, ma = 0; c.width = c.height = SZ; ctx = c.getContext('2d', { alpha: false });
     function get(n) { var q = n.split(':'), e = F.get(q[0], id); return q[1] ? F.say(e, q[1], 1, id) : e; } cur = get('normal');
     return function (w, dt) {
       var lip = w.indexOf(':') > 0 || to.indexOf(':') > 0; if (w !== to) { from = cur; to = w; k = 0; }
@@ -43,7 +43,8 @@
       var b = 0; if (cur.open > 0.3 && cur.wh < 0.3 && cur.guru < 0.3 && cur.tight < 0.3) { wait -= dt; if (wait <= 0) { blink += dt; b = blink < 0.07 ? blink / 0.07 : blink < 0.11 ? 1 : Math.max(0, 1 - (blink - 0.11) / 0.13); if (blink > 0.24) { blink = 0; b = 0; wait = Math.random() < 0.16 ? 0.12 : 2.2 + Math.random() * 3.6; } } } else { blink = 0; if (wait < 0.6) wait = 0.6; }
       view = cur; if (b > 0) { view = Object.assign({}, cur); view.open = cur.open * (1 - b); if (typeof cur.openR === 'number') view.openR = cur.openR * (1 - b); view.by = cur.by - 1.2 * b; }
       ph += dt; if (view.uru > 0.05 || view.guru > 0.05 || view.hrt > 0.05 || view.hosi > 0.05) { due += dt; if (view === cur) view = Object.assign({}, cur); view.uw = ph * 5.5; if (k >= 1 && !b && due < 0.066) return null; due = 0; }
-      var s = ''; for (var n in view) s += typeof view[n] === 'number' ? view[n].toFixed(2) + ',' : ''; if (s === sig) return null; sig = s; F.draw(ctx, SZ, view, id); return c;
+      ma += dt; if (sig && ma < 0.028) return null;      // 描きかえて送るのは、1 秒に 35 回まで（速い画面で、こまごとに送ると、送りこみがたまって、絵が止まる）
+      var s = ''; for (var n in view) s += typeof view[n] === 'number' ? view[n].toFixed(2) + ',' : ''; if (s === sig) return null; sig = s; ma = 0; F.draw(ctx, SZ, view, id); return c;
     };
   }
   T.face = function (who, name, dt) { if (!G.FACE || who > 1) return null; var v = T.lip && T.lip.w === who ? T.lip.s.charAt(Math.floor(T.lip.t / .095)) : ''; if (v === '.' || v === ' ') v = ''; name = T.feel[who] || name; return (faces[who] = faces[who] || newFace(IDS[who]))(v ? name.split(':')[0] + ':' + v : name, dt); };

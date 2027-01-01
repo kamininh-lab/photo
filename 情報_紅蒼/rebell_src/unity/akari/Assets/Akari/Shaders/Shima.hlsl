@@ -50,7 +50,7 @@ float3 Umi(float2 w, float sd, float3 V, float d, float hk, float4 kg, float3 so
     // 日の道：波の一つ一つの面が、日をはね返す
     float3 H = normalize(V + _Hi.xyz); float2 q = H.xz / max(H.y, 0.05) + s; float g = va + 0.0011; float D = exp(-dot(q, q) / (2.0 * g)) / (6.2832 * g) / max(H.y * H.y * H.y * H.y, 0.02); float Fs = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0); float3 mi = _HiC.rgb * (D * Fs * 0.785 / max(nv, 0.06)); float mm = max(mi.r, max(mi.g, mi.b)); float ma = lerp(0.95, 0.62, smoothstep(0.010, 0.055, _Hi.y));
     // 沈む間ぎわ：地球は丸いので、沖の水には、まだ日が当たっている。日の道は、水平線の方へちぢみながら、消えていく
-    float oki = dot(w - _Org.xz - _WorldSpaceCameraPos.xz, _Hi.xz) * 1.34e-7, yz = kg.b * kg.b * 0.6, hm = max(hk * saturate((_Hi.y + 0.012) * 60.0), smoothstep(yz - 0.0125, yz + 0.006, _Hi.w + oki) * smoothstep(0.040, 0.014, _Hi.y)); mi *= lerp(1.0, lerp(_HiC.rgb, _HiK.rgb, saturate(oki / 0.019)) / max(_HiC.rgb, 1e-4), tei); mi = lerp(mi, max(mi.r, mi.g) * float3(1.0, 0.38, 0.10), 0.40 * tei) * (0.50 + 0.72 * kaze) * (0.55 + 1.30 * n2.b);      // うすい照り返しが、赤茶のしみに見えないように、金色へ寄せる
+    float oki = dot(w - _Org.xz - _WorldSpaceCameraPos.xz, _Hi.xz) * 1.34e-7, yz = kg.b * kg.b * 0.6, hm = max(hk * saturate((_Hi.y + 0.012) * 60.0), smoothstep(yz - 0.0185, yz + 0.002, _Hi.w + oki) * smoothstep(0.040, 0.014, _Hi.y)); mi *= lerp(1.0, lerp(_HiC.rgb, _HiK.rgb, saturate(oki / 0.019)) / max(_HiC.rgb, 1e-4), tei); mi = lerp(mi, max(mi.r, mi.g) * float3(1.0, 0.38, 0.10), 0.40 * tei) * (0.50 + 0.72 * kaze) * (0.55 + 1.30 * n2.b);      // うすい照り返しが、赤茶のしみに見えないように、金色へ寄せる
     mm = max(mi.r, max(mi.g, mi.b)); c += mi * (ma * log(1.0 + mm / ma) / max(mm, 1e-4)) * hm;      // まぶしい所ほど、ゆるやかに明るくする（フィルムのように。白くつぶれた四角にしない）
     if (tei > 0.0)
     {
