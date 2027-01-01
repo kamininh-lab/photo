@@ -3,7 +3,7 @@
 //   2027-01-01 の要望:「同じく第6章のステージの続きを作成して欲しい。ステージが河なので川にちなんだゲームを考えて提案し、作成をお願いしたい」
 //     ユーザーが選んだこと: 遊びは「水切り」。最後に むこう岸に立つのは「顔の見えない人影」。
 //     題・せりふ・橋を渡るともどされる筋・灯籠・水門・評価の決まりは、作り手の案。人影がだれかは、最後まで言わない。橋の名前・水害の事も出さない。
-//   ゲームの中身は far_shore.html（index.html のとなり。rebell_src/kawa/ の断片と、第2・3話の部品を、tools/make_kawa.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
+//   ゲームの中身は far_shore.html（index.html のとなり。rebell_src/stages/kawa/ の断片と、第2・3話の部品を、tools/make_kawa.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
 //   ここは入口だけ（90_m_y_shiro.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 →「第6章 完」（66_chapter_end.js の R.drawEnding6）→ 第6章のマップへ。
 //   途中の区切り・遠投の記録・設定は、far_shore.html がこの端末に覚える（localStorage の rebell_kawa_v1。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r43）に入る。
 //   番号の決まり: STAGES[43] で固定（62_map.js の CH[5].stages・セーブの r43）。ファイルの名前は 90_m_zg_nagisa.js と 90_main.js のあいだ。
@@ -14,7 +14,7 @@
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-kawa', PAGE = 'far_shore.html', KEY = 'rebell_kawa_v1';
   var IDX = R.STAGES.length;      // このステージの番号（43）
   var Z = null, box = null, fr = null, btn = null, res = null, pic = null;
-  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに何も置かない（kawa/page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに何も置かない（stages/kawa/page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
@@ -71,7 +71,7 @@
   window.addEventListener('message', function (e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); });      // 自分で開いたページからの知らせだけ
 
   // ---- 途中の区切りを、マップの説明に出す ----
-  // 区切り（kawa/ka_flow.js の ORDER）→ 区間の名前。はじまり（open）のときは、いつもの説明のまま
+  // 区切り（stages/kawa/ka_flow.js の ORDER）→ 区間の名前。はじまり（open）のときは、いつもの説明のまま
   var NAME = { p0: '「浅瀬」', p1: '「石の橋」', p2: '「石の橋」', p3: '「さかさまの流れ」', p4: '「さかさまの流れ」', mid: '「むこうからの輪」', p5: '「帝国の水門」', p6: '「帝国の水門」', p7: '「むこう岸」', end: '結び「むこう岸」' }, at = null;
   function look() {      // ページがこの端末に残した記録を読む（読めない端末では、いつもの説明のまま）
     var d = null, c; at = null; try { d = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { }
@@ -112,7 +112,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行と ◆ の線は、ページの結果の窓（kawa/ka_flow.js の W.grade）と同じ。評価（D〜S）は、ページが出したもの
+    // クリア画面の評価。行と ◆ の線は、ページの結果の窓（stages/kawa/ka_flow.js の W.grade）と同じ。評価（D〜S）は、ページが出したもの
     grade: function () {
       var r = res || { rank: 'D', time: 0, stones: 0, hops: 0, pita: 0, lamps: 0, cross: 0 }, a = r.pita / Math.max(1, r.hops);
       var rows = [

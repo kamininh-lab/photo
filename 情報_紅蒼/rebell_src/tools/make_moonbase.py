@@ -2,7 +2,7 @@
 """第5章の外伝「月の裏側」の moon_base.html を作る（2026-12-24）。
 
   主人公の動き・当たり・手ごたえ・計器は、本編のファイル（rebell_src/js/）を そのまま取りこむ。
-  部屋・敵・仕掛け・ボス・絵・曲・場面は rebell_src/moonbase/ の断片。どちらも 1 つの HTML に組む → moon_base.html（index.html のとなり）
+  部屋・敵・仕掛け・ボス・絵・曲・場面は rebell_src/stages/moonbase/ の断片。どちらも 1 つの HTML に組む → moon_base.html（index.html のとなり）
   本編のファイルは 書きかえない。取りこむときに、下の PATCHES の所だけを置きかえる（どれも「ちょうど 1 か所」でなければ、組み立てを止める）。
   絵は mb_art_*.js（make_moonbase_art.py が作る）。再会の動画は moon_base_reunion.mp4（別のファイル）。
 
@@ -13,12 +13,12 @@
 import io, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, '..', 'moonbase'))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'moonbase'))
 JS = os.path.normpath(os.path.join(HERE, '..', 'js'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 LIMIT = 6 * 1024 * 1024
 
-# 並び順。'+' = 本編のファイル、ほか = rebell_src/moonbase/ の断片。'?' = まだ無くてもよい
+# 並び順。'+' = 本編のファイル、ほか = rebell_src/stages/moonbase/ の断片。'?' = まだ無くてもよい
 ORDER = ['+00_core', 'mb_pre', '+20_chars', '+30_enemies', '+10_codex_audio', '+11_codex_sfx_slash', '+50_game', '+55_render', '+57_feel', '+58_ease', '+60_hud', '+61_kit',
          'mb_base', 'mb_rooms', 'mb_dungeon', 'mb_gim', 'mb_foe', 'mb_elite', 'mb_shikaku', 'mb_flow', 'mb_text']
 VIEW = ['+09_drone_art', 'mb_sprites', 'mb_tiles', 'mb_fx', 'mb_foeview', 'mb_view', 'mb_hud', 'mb_talk', 'mb_scene', 'mb_synth', 'mb_score', 'mb_music']
@@ -148,7 +148,7 @@ def page(out):
     parts = [p for p in more if p[0] != 'mb_main'][:0] + parts + more      # 絵は、読みこみ役（mb_main.js）のすぐ前
     for n, js in parts: check(n, js)
     html = shell.replace('/*MB_CSS*/', css).replace('<!--MB_SCRIPTS-->', '\n'.join('<script>\n' + js + '</script>' for _, js in parts))
-    data = html.encode('utf-8')
+    import page_data; data = page_data.slim_page(html).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if b'\r' in data: sys.exit('CR が入っています')
     if len(data) > LIMIT: sys.exit('moon_base.html が %d MB をこえました（%.2f MB）' % (LIMIT >> 20, len(data) / 1048576.0))
     with open(out, 'wb') as f: f.write(data)

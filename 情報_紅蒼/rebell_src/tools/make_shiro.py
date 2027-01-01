@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """第6章 第3話「城山」（沈まない夕日）の sunset_ride.html を作る（index.html のとなり）。
 
-  第2話（rebell_src/sora/）の、本物の鹿児島の地図・街・空を描く部品を、そのまま読む。この話のための部品は rebell_src/shiro/（si_ で始まる名前）。
+  第2話（rebell_src/stages/sora/）の、本物の鹿児島の地図・街・空を描く部品を、そのまま読む。この話のための部品は rebell_src/stages/shiro/（si_ で始まる名前）。
   第2話の部品のうち、夕方の色や、けずった山道のために変える所は、下の EDITS で、決まった文を 1 か所ずつ置きかえる（第2話のファイルは変えない）。
-  紅と蒼の 3D モデル（sora/data。無ければ sky_wind.html から取り出す）と兵士は、第2話と同じ物（make_sora.py と同じ読みかた）。会話の顔（si_face.js）は make_shiro_faces.py が作る。
+  紅と蒼の 3D モデル（stages/sora/data。無ければ sky_wind.html から取り出す）と兵士は、第2話と同じ物（make_sora.py と同じ読みかた）。会話の顔（si_face.js）は make_shiro_faces.py が作る。
 
 使い方:  python rebell_src/tools/make_shiro.py [書き出し先]
 """
@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import make_sora as SO  # モデルと兵士の読みかた
 
-SRC = os.path.normpath(os.path.join(HERE, '..', 'shiro'))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'shiro'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 LIMIT = 16 * 1024 * 1024
 JS = ['kv', 'face', 'fx', 'chara', 'up_base', 'so_base', 'so_chizu', 'so_toku', 'so_map', 'si_road', 'si_slope', 'up_mesh', 'up_atlas', 'up_atlas2', 'so_mon', 'so_ground', 'so_kabe', 'so_ie', 'so_ki', 'so_kata', 'so_nori', 'so_kit', 'so_mark', 'so_mark2', 'so_mark3',
@@ -153,7 +153,7 @@ def build(names=JS, page=None, more=None):
 
 def main():
     dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'sunset_ride.html')
-    out = build().encode('utf-8')
+    import page_data; out = page_data.slim_page(build()).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(out) > LIMIT: sys.exit('sunset_ride.html が %d MB をこえました' % (LIMIT >> 20))
     if len(out) < 8 << 20: sys.exit('sunset_ride.html が小さすぎます（モデルが入っていない）')
     if b'\r' in out: sys.exit('CR が入っています')

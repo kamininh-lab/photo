@@ -4,7 +4,7 @@
 //   広場の決まり（ユーザーの答え）: 終わりも負けもない広場 ／ ふたつの月の夜の港 ／ いつでも入れかわる ／ うしろから追うカメラ。敵・負け・ゴール・時間は、言われるまで足さない。
 //   だから、クリア画面も評価も出さない（ステージの noRank）。マップへもどると、枝道のマスに立つ。はじめて入ったときに「のぞいた」印（r32）だけを覚えて、NEW を消す。
 //   物語での扱い: 本編で青い月が昇るのは、第3章 第2話の大浜海岸がはじめて。ここは「喜入の夜に、ふたりが見た夢」で、朝には覚えていない（夢にしたのは私の解釈。文はマップの説明〔62_map.js〕と、ページのはじめの画面だけ）。
-//   中身は hiroba.html（index.html のとなり。rebell_src/hiroba/ を tools/make_hiroba.py が 1 つに組む）。
+//   中身は hiroba.html（index.html のとなり。rebell_src/stages/hiroba/ を tools/make_hiroba.py が 1 つに組む）。
 //   ここは入口だけ（90_m_hana.js と同じ形）: 画面いっぱいの iframe で開き、知らせ（postMessage）を受けて、マップの枝道のマスへ戻す。
 //   番号の決まり: このステージは STAGES[32] で固定（62_map.js の stage: 32・セーブの r32）。31 番は、谷山の寄り道「谷山の空」（90_m_ue.js。名前の順で、このファイルのすぐ前に入る）。
 //     31 番がまだ無い版では、空の席を 1 つ置く（ページが読めていない種類なので、マップには出ない）。あとから足すステージは、このファイルより後ろの名前にする（90_m_v_hiroba.js < 90_m_w… < 90_main.js）。
@@ -13,7 +13,7 @@
   var R = window.REBELL, G = R.game, I = R.input;
   var W = 480, H = 270, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif', TYPE = 'rebell-hiroba', IDX = 32;
   var Z = null, box = null, fr = null, btn = null;
-  // 「もどる」のボタン: ふだんは「×」だけ（幅 bw。指で遊んでいるときは大きく）。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに物を置かない（hiroba/page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ（幅 bw。指で遊んでいるときは大きく）。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに物を置かない（stages/hiroba/page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）

@@ -1,4 +1,4 @@
-# 第6章 第2話「つながれた風」の、鹿児島の街の地図（rebell_src/sora/so_chizu.js）を作る
+# 第6章 第2話「つながれた風」の、鹿児島の街の地図（rebell_src/stages/sora/so_chizu.js）を作る
 #   使い方: python3 -I tools/make_sora_map.py 資料のフォルダー 出力先(so_chizu.js) [たしかめの絵のフォルダー]
 #   資料のフォルダーに要る物（どちらも だれでも使える公開の資料。取り出し方は make_sora_map_get.py）
 #     w_building.parquet w_segment.parquet w_water.parquet w_land_use.parquet w_land.parquet w_infrastructure.parquet w_place.parquet

@@ -3,7 +3,7 @@
 //   2026-12-27 の要望:「つながれた風をステージ２として別ファイルとして用意、実装してほしい」（その前に、3 つの案から「糸を切って飛ぶ」を選び、1 区間だけの試し飛びを作った）。
 //     ユーザーが選んだこと: 紅の迷いは「言いかけて、やめる」（「ここに いたら……。ううん、なんでもない。」だけ。四角の名は出さない）／ 風を糸で留めている兵には、一言だけ言わせる（「つないで おけば、なくさずに すむ。」）。
 //     帝国の凧がトンビに化けていること・二つめのかけらを本物のトンビが運んでいること・題と札の言葉は、私の解釈。紋章と旗は、原画（帝国の紋章・帝国の旗）から写した。
-//   ゲームの中身は sky_wind.html（index.html のとなり。rebell_src/sora/ の断片を、tools/make_sora.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
+//   ゲームの中身は sky_wind.html（index.html のとなり。rebell_src/stages/sora/ の断片を、tools/make_sora.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
 //   ここは入口だけ（90_m_w_school.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第6章のマップへ。
 //   途中の区切り・風の羽・設定は、sky_wind.html がこの端末に覚える（localStorage の rebell_sora_v1。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r34）に入る。
 //   番号の決まり: STAGES[34] で固定（62_map.js の CH[5].stages・セーブの r34）。ファイルの名前は 90_m_w_school.js と 90_main.js のあいだ。
@@ -14,7 +14,7 @@
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-sora', PAGE = 'sky_wind.html', KEY = 'rebell_sora_v1', NH = 12;      // NH = 風の羽の数
   var IDX = R.STAGES.length;      // このステージの番号（34）
   var Z = null, box = null, fr = null, btn = null, res = null, pic = null;
-  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに何も置かない（sora/page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに何も置かない（stages/sora/page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
@@ -71,7 +71,7 @@
   window.addEventListener('message', function (e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); });      // 自分で開いたページからの知らせだけ
 
   // ---- 途中の区切りを、マップの説明に出す ----
-  // 区切り（sora/so_flow.js の ORDER）→ 区間の名前（sora/so_talk.js の UP.NAMES と同じ）。はじまり（open）のときは、いつもの説明のまま
+  // 区切り（stages/sora/so_flow.js の ORDER）→ 区間の名前（stages/sora/so_talk.js の UP.NAMES と同じ）。はじまり（open）のときは、いつもの説明のまま
   var NAME = { tie: 'つながれた風', town: '一の風「街の熱」', cliff: '二の風「城山の崖」', high: '三の風「桜島の風」', nagi: 'なぎ「三本の糸」', dive: '終「つないだ手」', ride: '終「つないだ手」' }, at = null;
   function look() {      // ページがこの端末に残した記録を読む（読めない端末では、いつもの説明のまま）
     var d = null, c; at = null; try { d = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { }
@@ -115,7 +115,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行と ◆ の線は、ページの結果の窓（sora/so_flow.js の W.grade）と同じ。評価（D〜S）は、ページが出したもの
+    // クリア画面の評価。行と ◆ の線は、ページの結果の窓（stages/sora/so_flow.js の W.grade）と同じ。評価（D〜S）は、ページが出したもの
     grade: function () {
       var r = res || { rank: 'D', time: 0, down: 0, snare: 0, hane: 0, one: 0 };
       var rows = [

@@ -5,7 +5,7 @@
   人の形・骨・動きを直したときに使う。海・岩・塗り方（C#・シェーダー）を直したときは、いままでどおり Unity から書き出して make_ryugu.py。
 
 使い方:  python -X utf8 make_ryugu_hero.py kurenai.bytes aoi.bytes [--page もとのページ] [--out 書き出し先]
-  `.bytes` は、広場のモデル（hiroba/data/*.kvz）から `node unity/Tools/export_hero.js hiroba/kv.js X.kvz <kurenai|aoi> 出力.bytes 動きの名前,…` で作る（動きの名前は、下の UGOKI）。
+  `.bytes` は、広場のモデル（stages/hiroba/data/*.kvz）から `node unity/ryugu/Tools/export_hero.js stages/hiroba/kv.js X.kvz <kurenai|aoi> 出力.bytes 動きの名前,…` で作る（動きの名前は、下の UGOKI）。
   要る物: Python の lz4（pip install lz4）
   Unity のプロジェクト（~/UnityProjects/rebell-side-trips/Assets/Ryugu/Data/）の `.bytes` も同じ物にしておかないと、つぎに Unity から書き出したときに、前の姿へもどる。
 """

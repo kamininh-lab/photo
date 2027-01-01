@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 # 第6章 第2話「空」：帝国の紋章の原画から、凧と糸車の布に描く紋の形（線でかこんだ多角形）を作る
-#   使い方: python3 make_sora_mon.py <原画 帝国の紋章.png>   → sora/so_mon.js
+#   使い方: python3 make_sora_mon.py <原画 帝国の紋章.png>   → stages/sora/so_mon.js
 #   原画は公開のリポジトリに無い（PC の art/source/帝国/帝国の紋章と風景/ にある）。so_mon.js は できあがりを置いてあるので、ふだんは動かさなくてよい
 import os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
 SRC = sys.argv[1]
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sora', 'so_mon.js')
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'stages', 'sora', 'so_mon.js')
 CX, CY, R = 735.0, 622.0, 600.0      # 原画の中の、紋のまん中（十字の星）と、外までの半径
 W = 1448
 

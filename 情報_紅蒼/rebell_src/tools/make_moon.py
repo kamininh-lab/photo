@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第5章 第6話 志布志「紅い月へ」の moon_flight.html を作る。
 
-  rebell_src/moon/ の断片（CSS・3D・決まり・会話・画面・音・進行）を 1 つの HTML に組む → moon_flight.html（index.html のとなり）
+  rebell_src/stages/moon/ の断片（CSS・3D・決まり・会話・画面・音・進行）を 1 つの HTML に組む → moon_flight.html（index.html のとなり）
   顔とカットインの絵は moon_face.js（make_moon_faces.py が、もう公開している絵から作る）、分かれ道の絵は moon_card.js（make_moon_cards.py）。
 
 使い方:  python rebell_src/tools/make_moon.py [書き出し先]
@@ -9,7 +9,7 @@
 import io, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, '..', 'moon'))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'moon'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'moon_flight.html')
 LIMIT = 6 * 1024 * 1024
@@ -32,7 +32,7 @@ def main():
         assert '</script' not in js.lower(), name
         parts.append('<script>\n' + js + '</script>'); sizes.append((len(js.encode('utf-8')) // 1024, name))
     html = shell.replace('/*MOON_CSS*/', css).replace('<!--MOON_SCRIPTS-->', '\n'.join(parts))
-    data = html.encode('utf-8')
+    import page_data; data = page_data.slim_page(html).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(data) > LIMIT: sys.exit('moon_flight.html が %d MB をこえました' % (LIMIT >> 20))
     if b'\r' in data: sys.exit('CR が入っています')
     with open(OUT, 'wb') as f:

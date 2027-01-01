@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第3章 奄美の寄り道「泡ほどきの夜」（梨之迫 ほのか、2D の泡パズル）のページを、1 つの HTML にまとめる。
 
-  rebell_src/awa の画面・操作・曲と音に、Unity が書き出した 4 つ（遊びと絵）を合わせて、bubble_night.html を作る。
+  rebell_src/stages/awa の画面・操作・曲と音に、Unity が書き出した 4 つ（遊びと絵）を合わせて、bubble_night.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_awa.py [--web Unity の書き出し] [--page 組み上がったページ] [--out 出す所] [--zen]
@@ -10,7 +10,7 @@
 """
 import argparse, base64, gzip, os, re
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'awa')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'bubble_night.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'awa')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'bubble_night.html'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'awahodoki', 'Builds', 'web', 'Build')
 JS = ['boot', 'input', 'gakki', 'kyoku', 'oto', 'main']; WEB = ['web.data', 'web.wasm', 'web.framework.js']
 
@@ -47,6 +47,7 @@ def main():
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
         page = page.replace(m, t)
     if o.zen: k = '<script>window.AWA={YOMI:'; assert page.count(k) == 1; page = page.replace(k, '<script>window.AWA_ZEN=1;window.AWA={YOMI:')
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB' % (o.out, os.path.getsize(o.out) / 1e6))
 

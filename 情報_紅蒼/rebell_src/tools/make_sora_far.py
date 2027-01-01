@@ -1,4 +1,4 @@
-# 第6章 第2話「つながれた風」の、街のまわりの遠い世界（rebell_src/sora/so_toku.js）を作る：桜島・郊外の家並み・まわりの山
+# 第6章 第2話「つながれた風」の、街のまわりの遠い世界（rebell_src/stages/sora/so_toku.js）を作る：桜島・郊外の家並み・まわりの山
 #   使い方: python3 -I tools/make_sora_far.py 資料のフォルダー 出力先(so_toku.js) [たしかめの絵のフォルダー] [作る物 land,box,jima,yama]
 #   資料は make_sora_map.py と同じ（Overture Maps と Copernicus DEM 30 m。名前の出し方も同じ）
 #   出す物: ① 街の外（±7 km）を上から見た絵（道・屋根・その影まで焼きこむ） ② 郊外の建物（四角い箱） ③ 桜島の形と、日の光まで焼きこんだ山肌の絵（鹿児島市から見える側） ④ 7〜52 km の山なみの形（まわりを放射にとった網）

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """指宿の寄り道「竜宮の海へ」のページを、1 つの HTML にまとめる。
 
-  Unity が書き出した物（UnityProjects/rebell-side-trips/Builds/web/Build の 4 つ）と、rebell_src/ryugu の画面の字・会話・音を合わせて、ryugu_sea.html を作る。
+  Unity が書き出した物（UnityProjects/rebell-side-trips/Builds/web/Build の 4 つ）と、rebell_src/stages/ryugu の画面の字・会話・音を合わせて、ryugu_sea.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_ryugu.py [--build Unity の書き出しのフォルダー] [--page 組み上がったページ] [--out 出す所] [--trial 出す所]
@@ -10,7 +10,7 @@
 """
 import argparse, base64, glob, gzip, io, os, re, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'ryugu')); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'ryugu')); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'rebell-side-trips', 'Builds', 'web')
 
 
@@ -65,6 +65,7 @@ def main():
     else:
         for n in names: html = html.replace('<!--JS:%s-->' % n, scripts([n]))
     out = o.trial or o.out or os.path.join(ROOT, 'ryugu_sea.html')
+    if not o.trial: import page_data; html = page_data.slim_page(html)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with io.open(out, 'w', encoding='utf-8', newline='') as f: f.write(html)
     print('%s  %.2f MB' % (out, os.path.getsize(out) / 1e6))
 

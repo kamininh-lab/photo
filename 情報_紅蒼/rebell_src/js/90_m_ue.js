@@ -3,7 +3,7 @@
 //   2026-12-24 の要望:「第2章のステージ1の寄り道で、オンリーアップのような３Dマップでとことん上に上るゲームを作成してください。キャラは主人公の３Dモデルを使い、とことん行けるとこまで上るゲームにします。」
 //   ユーザーが選んだこと: てっぺん（360 m）で終わりの会話と評価、その先は、終わりのない「空の果て」で高さの記録 ／ 本当に落ちる＋さわった旗へもどれる ／ 紅と蒼は、いつでも入れかわる ／
 //     谷山の町から星空へ ／ 港の物が空に浮いているのは、ほどけた龍の、やさしい風。足場・近道・写真・台詞は、私の解釈。
-//   ゲームの中身は sky_climb.html（index.html のとなり。rebell_src/climb/ の断片を、tools/make_climb.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
+//   ゲームの中身は sky_climb.html（index.html のとなり。rebell_src/stages/climb/ の断片を、tools/make_climb.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
 //   ここは入口だけ（90_m_tsukiura.js・90_m_v_hiroba.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第2章のマップの枝道のマスへ。
 //   途中の旗・いちばん高い記録・写真は、sky_climb.html がこの端末に覚える（localStorage の rebell_ue1 など。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r31）に入る。
 //   番号の決まり: STAGES[31] で固定（62_map.js の CH[1].SIDES・セーブの r31）。ファイルの名前は 90_m_tsukiura.js と 90_m_v_hiroba.js のあいだ。
@@ -14,7 +14,7 @@
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-ue', PAGE = 'sky_climb.html', KEY = 'rebell_ue1', TOP = 360, NP = 6, NL = 60;
   var IDX = R.STAGES.length;      // このステージの番号（31）
   var Z = null, box = null, fr = null, btn = null, res = null, rec = null;
-  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（climb/up_page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみ（28 × 26 px、指のときは 44 × 36 px）に何も置かない（stages/climb/up_page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
@@ -123,7 +123,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行は 時間・旗へもどった回数・写真・龍の光（◆ は目安。climb/up_flow.js の F.result と同じ線）。評価（D〜S）は、ページが出したもの
+    // クリア画面の評価。行は 時間・旗へもどった回数・写真・龍の光（◆ は目安。stages/climb/up_flow.js の F.result と同じ線）。評価（D〜S）は、ページが出したもの
     grade: function () {
       var r = res || { rank: 'D', time: 0, backs: 0, photos: 0, lights: 0 };
       var rows = [

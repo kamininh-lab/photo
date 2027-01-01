@@ -1,5 +1,5 @@
-// このファイルは make_shooter.py が作る。直すときは rebell_src/stg の中を直す（ここを直しても、次のビルドで上書きされる）。
-// 第2章 第3話（喜入）のシューティング。元の作品「玉龍 -GYOKURYU-」を、REBELL の状態 'shoot' として動かす（R.Shooter。つなぎは stg/90_rebell.js）。
+// このファイルは make_shooter.py が作る。直すときは rebell_src/stages/stg の中を直す（ここを直しても、次のビルドで上書きされる）。
+// 第2章 第3話（喜入）のシューティング。元の作品「玉龍 -GYOKURYU-」を、REBELL の状態 'shoot' として動かす（R.Shooter。つなぎは stages/stg/90_rebell.js）。
 (function () {
 'use strict';
 // ==== stg/00_head.js ====

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第5章の寄り道「ふたつの空席」（咲とひなたが、空の星砂号で地球へ帰る）のページを、1 つの HTML にまとめる。
 
-  rebell_src/kaeri の画面・操作・ことば・曲と、志布志（rebell_src/moon）の音を作る計算・顔の絵に、Unity が書き出した 4 つと、形と絵の箱（Packs）を合わせて、homeward.html を作る。
+  rebell_src/stages/kaeri の画面・操作・ことば・曲と、志布志（rebell_src/stages/moon）の音を作る計算・顔の絵に、Unity が書き出した 4 つと、形と絵の箱（Packs）を合わせて、homeward.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_kaeri.py [--web Unity の書き出し] [--packs 箱のフォルダー] [--page 組み上がったページ] [--out 出す所] [--fast]
@@ -10,7 +10,7 @@
 import argparse, base64, gzip, io, os, re
 from concurrent.futures import ThreadPoolExecutor
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'kaeri')); MOON = os.path.normpath(os.path.join(HERE, '..', 'moon')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'homeward.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'kaeri')); MOON = os.path.normpath(os.path.join(HERE, '..', 'stages', 'moon')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'homeward.html'))
 PROJ = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'kaeri'); BUILD = os.path.join(PROJ, 'Builds', 'web', 'Build'); PACKS = os.path.join(PROJ, 'Packs'); E = os.path.join(SRC, 'e')
 JS = ['moon_math', 'moon_synth', 'moon_score', 'moon_audio', 'kao', 'song', 'boot', 'ji', 'snd', 'input', 'main']
 WEB = ['web.data', 'web.wasm', 'web.framework.js']
@@ -52,7 +52,7 @@ def kao():
         if m[1].startswith(KAO) and k in used: out.append("%s: '%s'" % (m[1], m[2])); have.add(k)
     lack = [u for u in used if u[0] + '_' in KAO and u not in have]
     if lack: raise SystemExit('顔の絵がありません: %s' % lack)
-    return "// 人の顔（rebell_src/moon/moon_face.js から、ここに出る物だけ）\nwindow.MOON.FACE = {\n" + ',\n'.join(out) + '\n};'
+    return "// 人の顔（rebell_src/stages/moon/moon_face.js から、ここに出る物だけ）\nwindow.MOON.FACE = {\n" + ',\n'.join(out) + '\n};'
 
 
 def src(n):
@@ -85,6 +85,7 @@ def main():
     for m in ('<!--PACKS-->', '<!--SCRIPTS-->'):
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
     page = page.replace('<!--PACKS-->', top).replace('<!--SCRIPTS-->', '\n'.join(js))
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with io.open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB（前のページから取り出した物 %d）' % (o.out, os.path.getsize(o.out) / 1e6, len(used)))
 
