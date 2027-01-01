@@ -11,7 +11,7 @@
   var R = window.REBELL, G = R.game, I = R.input;
   var W = 480, H = 270, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
   var NA = { C: '宵の明星', B: '流れ星', A: '天の川', S: '満天' }, RANKS = ['C', 'B', 'A', 'S'];      // ページの成績の名前
-  var TYPE = 'rebell-akari', PAGE = 'island_lights.html', KEY = 'rebell_akari1', NI = 22808, NM = 125, NK = 12, NS = 18;      // 家・集落・景色・月のしずくの、ぜんぶの数（akari/main.js と同じ）
+  var TYPE = 'rebell-akari', PAGE = 'island_lights.html', KEY = 'rebell_akari1', NI = 27604, NM = 150, NK = 12, NS = 18;      // 家・集落・景色・月のしずくの、ぜんぶの数（akari/main.js と同じ）
   var IDX = R.STAGES.length;      // このステージの番号（44）
   var Z = null, box = null, fr = null, btn = null, res = null, rec = null, im = null;
   // 「もどる」のボタン（×）: 読みこみの間と、表示が止まった時だけ、右下に出す。始められるようになったら消す（ページの題・ひと休み・成績に「地図へもどる」がある）。
@@ -63,7 +63,7 @@
   function dan(v, q, low) { for (var i = 0; i < 3; i++) if (low ? v <= q[i] : v >= q[i]) return 3 - i; return 0; }
   function tidy(d) {
     d = d || {}; var r = { ie: num(d.ie, NI), mura: num(d.mura, NM), kei: num(d.kei, NK), shizu: num(d.shizu, NS), chaku: d.chaku >= 0 ? num(d.chaku, 9999) : 9999, time: num(d.time, 59999) }, p;
-    r.dan = [dan(r.ie, [7500, 4000, 1500]), dan(r.kei, [12, 7, 3]), dan(r.shizu, [18, 14, 8]), dan(r.chaku, [12, 40, 120], true)];
+    r.dan = [dan(r.ie, [9000, 5000, 2000]), dan(r.kei, [12, 7, 3]), dan(r.shizu, [18, 14, 8]), dan(r.chaku, [12, 40, 120], true)];
     p = r.dan[0] * 2 + r.dan[1] + r.dan[2] * 0.5 + r.dan[3] * 0.5; r.rank = RANKS[r.dan[0] === 3 && p >= 9.5 ? 3 : p >= 6.5 ? 2 : p >= 3.5 ? 1 : 0]; return r;
   }
   function handle(d) {
