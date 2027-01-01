@@ -1,6 +1,6 @@
 // 音：曲（song.js）・海と風と機関の音・効果音・巨大騎兵の声。ぜんぶ、その場で作る（外のファイルは使わない）
 //   var A = SAITEN.newSound(); 読みこみのあいだに A.jobs を 1 つずつ。A.start()（押されてから）
-//   A.music(曲 | 'none')・A.ev(出来事, 左右, 遠さ, 強さ, 番号)・A.play(画面の音)・A.hanasu('k'|'s', せりふ)・A.tick(dt, 様子)・A.mute(b)・A.vol(0〜1.25)・A.pause(b)・A.shizuka(b)
+//   A.music(曲 | 'none')・A.ev(出来事, 左右, 遠さ, 強さ, 番号)・A.play(画面の音)・A.hanasu('k'|'s'|'f', せりふ)・A.tick(dt, 様子)・A.mute(b)・A.vol(0〜1.25)・A.pause(b)・A.shizuka(b)
 //   仕掛け：鋲に刺さるチョークの一本め、二本め、三本めが「キン・コン・カン」、急所を突くひと突きが「コン」。急所を一つ解くたびに、学校の鐘が一回鳴り終わる
 (function (G) {
   'use strict';
@@ -105,6 +105,21 @@
     ude: function () { return mix(4, [hoho(3.4, 549, 82, 22, true), .3, 1], [hagane(2.2, .12, .3), 0, .7], [awa(3, 551, 70, 120, 640), .8, .4]); },
     kaminari: function () { return mix(3.6, [dull(3.4, 553, .055, .9, .25), 0, 1], [dull(2.6, 555, .09, 1.4, .05), .5, .5]); },
     kieru: function () { var p = 0; return mix(3.4, [make(3, function (t) { p += PI2 * (30 + 170 * Math.exp(-t * 1.3)) / SR; return (Math.sin(p) + .5 * Math.sin(2 * p) + .25 * Math.sin(3.01 * p)) * Math.min(1, t * 20) * Math.pow(Math.max(0, 1 - t / 3), 1.4); }), 0, 1], [sift(2.2, 557, sen(1800, 300, 2.2), .5, de(1.3)), .2, .25]); },
+    // ---- 帝国の船と、海 ----
+    // 灯のない船：低い機関、舳先の水、荷の重さにきしむ鎖
+    fune: function () { return mix(8, [make(7.8, function (t) { var h = (t * 4.6) % 1, e = Math.exp(-h * 5); return (Math.sin(PI2 * 43 * t) * (.35 + .65 * e) + .4 * Math.sin(PI2 * 86.5 * t + 1) * e + .16 * Math.sin(PI2 * 173 * t) * e) * Math.min(1, t * .9) * Math.min(1, (7.8 - t) * .6); }), 0, 1], [sift(7.8, 623, function (t) { return 760 + 260 * Math.sin(t * 2.1); }, .4, function (t) { return (.45 + .55 * Math.pow(Math.sin(t * 1.7), 2)) * Math.min(1, t * .8) * Math.min(1, (7.8 - t) * .6); }), 0, .24], [gigi(5, 625, function (t) { return 7 + 5 * Math.sin(t * 1.3); }, up(.7, 5), [[210, .996, 1], [431, .992, .6]]), 1.2, .16]); },
+    // 荷をつるした鎖が、切れる
+    kusari: function () { return mix(2.8, [gigi(.30, 629, sen(170, 40, .30), up(.6, .30), [[240, .995, 1], [610, .99, .6]]), 0, .35], [hagane(2.3, .25, .55), .02, .9], [hagane(1.4, .47, .9), .03, .35], [suzu(1.9, 627, 40, 480, .7), .05, .6], [don(1.4, 150, 32, 11, 3.6), .02, 1], [awa(2.4, 631, 60, 130, 620), .15, .4]); },
+    // 海から、巨人が立ち上がる：底のうなりがせり上がり、水が滝になって落ちる
+    tatsu: function () { return mix(9.4, [make(9, function (t) { var f = 26 + 9 * Math.min(1, t / 5); return (Math.sin(PI2 * f * t) + .5 * Math.sin(PI2 * 2.02 * f * t + 1)) * Math.min(1, t / 1.8) * Math.exp(-Math.max(0, t - 5) * .7); }), 0, .9], [dull(9, 633, .07, .05, 3.6), 0, 1], [sift(9.2, 635, function (t) { return 420 + 1900 * gs(t, 5.2, 3.0); }, .4, function (t) { return Math.min(1, Math.pow(t / 4.4, 1.7)) * Math.exp(-Math.max(0, t - 6) * .9); }), 0, 1], [awa(8.6, 637, 190, 110, 760), .2, .42], [gigi(5, 639, function (t) { return 8 + 20 * Math.abs(Math.sin(t * 1.4)); }, up(.7, 5), [[88, .9976, 1], [171, .9965, .8], [349, .993, .5]]), 1.6, .5]); },
+    // 岩に当たって返ってきた波が、沖から近づく
+    kaeri: function () { return mix(12.4, [dull(12.2, 645, .05, 0, 11), 0, 1], [sift(12.2, 647, function (t) { return 260 + 620 * Math.pow(t / 12.2, 2); }, .4, function (t) { return Math.pow(t / 11.6, 1.7) * (.8 + .2 * Math.sin(t * 2.3)); }), 0, .8], [make(12.2, function (t) { return Math.sin(PI2 * (24 + 8 * t / 12) * t) * Math.pow(t / 12, 1.5); }), 0, .6]); },
+    // その波が、巨人の背でくだけ、しぶきが雨になって降る
+    kudake: function () { return mix(7, [don(3, 84, 24, 5, 1.5), 0, 1.1], [dull(4.4, 649, .13, 1.0), 0, 1.3], [sift(5.4, 651, function (t) { return 4200 * Math.exp(-t * 1.1) + 420; }, .4, function (t) { return Math.min(1, t * 26) * Math.exp(-t * .95); }), 0, 1], [kami(6.6, 653, function (t) { return 1500 * Math.exp(-t * .55) + 60; }, function (t) { return Math.min(1, t * .9) * Math.exp(-t * .5); }, 1700, 6600), .3, .42], [awa(6, 655, 150, 190, 1200), .4, .4]); },
+    // 足もとまで来た、さざなみ
+    sazanami: function () { return mix(3.6, [sift(3.4, 657, function (t) { return 1100 + 1500 * Math.sin(Math.PI * Math.min(1, t / 2.6)); }, .5, up(1.7, 3.4)), 0, .9], [awa(3.2, 659, 12, 620, 1500), .5, .3]); },
+    // 船の無線
+    musen: function () { return mix(.3, [sift(.26, 661, function () { return 2300; }, 1, function (t) { return Math.min(1, t * 120) * Math.exp(-t * 10); }), 0, 1], [tone(1, .05, [[1450, .5, 90]]), 0, .4]); },
     // 紋：朝日が、襟で一度だけ光る
     hikaru: function () { return mix(3.2, [tone(1, 3, [[1174.7, .4, 1.3], [1177.5, .3, 1.2], [1760, .26, 1.7], [2349, .14, 2.2], [3520, .08, 3.2]]), .02, .8], [suzu(1.6, 559, 12, 3300, .5), 0, .22]); },
     pen: function () { return mix(.6, [hiku(.14, 561, 2600, 3300, up(.7, .14), 1500), 0, .8], [hiku(.24, 563, 2300, 4200, up(.7, .24), 1500), .2, 1]); },
@@ -125,7 +140,7 @@
     // 白い線を、すべる
     lSuberu: function () { return norm(loop(hiku(1.6, 871, 2600, 2600, function (t) { return .82 + .18 * Math.sin(PI2 * 5 * t / 1.2); }, 900), .4)); }
   };
-  var LV = { asi1: .15, asi2: .15, kou1: .20, kou2: .20, nobo: .26, tobu: .30, tukamu: .38, yojiru: .34, tyaku: .50, zabu: .55, kawasu: .5, kamae: .36, ita: .9, noru: .5, hiki: .5, furu: .34, tuku: .55, fusegu: .75, kaesu: .8, nage: .38, sasaru: .60, sen: .40, en: .62, oreru: .5, bubu: .34, konagona: .4, asi: .95, fumu: 1.25, hiza: 1.1, yari: 1.15, kishimi: .5, miburui: .8, inanaki: .7, kuzure: 1.2, ojigi: .8, ashiba: .42, te: .6, harai: .85, me: .75, kderu: .42, kugoku: .26, ktame: .30, kutu: .6, kware: .85, zun: 1.1, onami: .95, jouki: .40, jou: .8, mon: .85, baku: 1.3, fuki: .9, kime: .8, zan: 1.15, hajike: 1.05, fukaku: 1.15, kaze: .85, ude: 1.0, kaminari: .55, kieru: .7, hikaru: .5, pen: .5, tasuke: .7, hanko: 1.0, kamioto: .5, fuda: .5, pi: .16, muA: .42, muI: .36, muU: .36, muE: .40, muO: .42 };
+  var LV = { asi1: .15, asi2: .15, kou1: .20, kou2: .20, nobo: .26, tobu: .30, tukamu: .38, yojiru: .34, tyaku: .50, zabu: .55, kawasu: .5, kamae: .36, ita: .9, noru: .5, hiki: .5, furu: .34, tuku: .55, fusegu: .75, kaesu: .8, nage: .38, sasaru: .60, sen: .40, en: .62, oreru: .5, bubu: .34, konagona: .4, asi: .95, fumu: 1.25, hiza: 1.1, yari: 1.15, kishimi: .5, miburui: .8, inanaki: .7, kuzure: 1.2, ojigi: .8, ashiba: .42, te: .6, harai: .85, me: .75, kderu: .42, kugoku: .26, ktame: .30, kutu: .6, kware: .85, zun: 1.1, onami: .95, jouki: .40, jou: .8, mon: .85, baku: 1.3, fuki: .9, kime: .8, zan: 1.15, hajike: 1.05, fukaku: 1.15, kaze: .85, ude: 1.0, kaminari: .55, kieru: .7, hikaru: .5, pen: .5, tasuke: .7, hanko: 1.0, kamioto: .5, fuda: .5, pi: .16, muA: .42, muI: .36, muU: .36, muE: .40, muO: .42, fune: .40, kusari: .9, tatsu: 1.25, kaeri: .95, kudake: 1.25, sazanami: .34, musen: .2 };
   var NG = { vib: .42, kane: .5, bell: .55, choir: .3, odai: .92, dora: .42, koto: .5, chk: .4, rul: .6, hrn: .4 };
 
   T.newSound = function (given) {
@@ -133,7 +148,7 @@
     var cx = null, top, out, slow, mus, mlp, musw, room, cv, bell, ib = {}, buf = {}, W = {}, to = {}, cur = null, old = [], heat = 0, tat = 0, tatT = 0, nob = 0, duck = 0, tomeru = 0, held = false, sizu = false, vo = 0, lastT = {}, rnd = rs(20261231), foot = 0, asiF = 0, mune = 0, hanaT = 0, yo = 0;
     // 読みこみの途中で音を始めても（画面をさわると始まる）、あとから出来た音を、そのつど足す
     // 作るのに長くかかる音から先に。軽い音だけが残れば、題がひらいた後に画面が引っかからない
-    var OMOI = ['kuzure', 'miburui', 'ude', 'yari', 'fumu', 'fukaku', 'hiza', 'onami', 'baku', 'lKaze', 'mon', 'hajike', 'kware', 'hikaru', 'en', 'inanaki']; function kue(n) { A.jobs.push(function () { fx(n); }); } OMOI.forEach(kue);
+    var OMOI = ['tatsu', 'kaeri', 'fune', 'kudake', 'kuzure', 'miburui', 'ude', 'yari', 'fumu', 'fukaku', 'hiza', 'onami', 'baku', 'lKaze', 'mon', 'hajike', 'kware', 'hikaru', 'en', 'inanaki']; function kue(n) { A.jobs.push(function () { fx(n); }); } OMOI.forEach(kue);
     S.ALL.forEach(function (q) { A.jobs.push(function () { var x = S.raw(q[0], q[1]); if (cx && !ib[q[0] + q[1]]) ib[q[0] + q[1]] = abuf(x); }); }); FN.forEach(function (n) { if (OMOI.indexOf(n) < 0) kue(n); });
     function fx(n) { if (!rawF[n]) rawF[n] = FX[n](); if (cx && !buf[n]) buf[n] = abuf(rawF[n]); return buf[n]; }
     function live() { return !!cx && A.ready && (!!given || cx.state === 'running'); }
@@ -193,6 +208,10 @@
       s_ara: function () { hit('pen', 1, 1); run([74, 78, 81], .5, .07, .1); }, s_baku: function (p) { hit('baku', 1, 1, p); duck = 1; }, s_chokuKihei: function (p) { hit('sasaru', .8, 1.1, p); }, s_fukaku: function (p) { hit('fukaku', 1, 1, p); duck = 1; }, s_fukidasu: function (p) { hit('fuki', 1, 1); note('choir', 62, .7, .4, 3); note('choir', 69, .6, .7, 3); }, s_furi: function () { hit('furu', 1, .95 + R01() * .12); }, s_hajike: function (p) { hit('hajike', 1, 1, p); run([62, 66, 69, 74, 78, 81, 86], .5, .07, .12); note('choir', 62, .8, .1, 2.2); note('choir', 66, .6, .2, 2.2); duck = 1; },
       s_hikari: function (p, d) { hit('kaminari', .8, .95 + R01() * .1, p, 1.1); }, s_itai: function () { }, s_jou: function (p, d, v, i) { hit('jou', 1, i ? 1.12 : 1, p); note('kane', i ? 74 : 78, .5, .05); }, s_jouki: function (p, d, v, i) { var k = i === 9 ? 1 : cl(1.1 - d / 34, 0, 1); if (k > .05 && gate('jk' + (i > 8 ? 'x' : i), .1)) hit('jouki', k, .92 + R01() * .16, p); }, s_kaeshi: function (p) { hit('kaesu', .5, 1.33, p, .02); note('vib', 81, .5, .04); note('vib', 86, .5, .12); }, s_kaze: function (p) { hit('kaze', 1, .96 + R01() * .08, p); },
       s_kane: function (p) { KIN.forEach(function (m, i) { note('kane', m, .8 - .04 * i, i * .60); }); duck = .6; }, s_kane4: function (p) { KIN.forEach(function (m, i) { note('kane', m, 1.0 - .05 * i, i * .98); note('bell', m - 24, .16, i * .98, 4); }); tomeru = 7.5; },
+      // 窓：灯が消える音は、鐘の四つめの音（ラ）。夜明け前に、もう一度だけともる
+      s_mado: function (p, d, v) { note('chk', 60, .12, 0); note('vib', 69, v ? .5 : .62, .03); if (v) { note('vib', 81, .30, .05); note('choir', 69, .22, .05, 2); } },
+      s_fune: function (p) { hit('fune', 1, 1, p * .4); }, s_akari: function (p) { hit('jou', .24, 1.45, p); hit('kieru', .30, 1.7, p); }, s_kusari: function (p, d, v, i) { hit('kusari', 1, [1, .9, 1.1, .82][i & 3], p); duck = .5; }, s_tatsu: function () { hit('tatsu', 1, 1); }, s_kaeri: function () { hit('kaeri', 1, 1); }, s_kudake: function (p) { hit('kudake', 1, 1, p * .3); duck = 1; tomeru = 3; },
+      s_yose: function (p) { hit('zabu', .36, .55, p * .4); hit('sazanami', .9, .62, p * .4); }, s_sazanami: function () { hit('sazanami', 1, 1); },
       s_kieru: function (p) { hit('kieru', 1, 1, p); tomeru = 3; }, s_kime: function () { hit('kime', 1, 1); duck = 1; }, s_sasu: function (p) { hit('zan', 1, 1, p); note('kane', KIN[3], 1, .02); note('bell', 45, .8, .02, 6); note('odai', 60, 1); duck = 1; }, s_kishimi: function (p, d) { if (gate('ks', 1.2)) dai('kishimi', d, .9, .8 + R01() * .3, p); }, s_kyuzaka: function (p, d) { dai('kishimi', d, 1, .7, p); }, s_me: function (p) { hit('me', 1, 1, p); }, s_mon: function (p) { hit('mon', 1, 1, p); run([62, 69, 74, 78], .5, .11, .3); }, s_fuda: function () { hit('fuda', 1, 1); }, s_mon_hikaru: function () { hit('hikaru', 1, 1); note('choir', 74, .3, .1, 2.4); },
       s_nami: function (p) { hit('zabu', .7, .8, p); }, s_noru: function () { }, s_onami: function (p) { hit('onami', 1, 1); }, s_shikake: function (p, d, v, i) { hit('jou', .7, .85, p); hit('ashiba', .8, .8, p); }, s_sukui: function () { hit('sen', 1, 1.1); note('vib', 74, .7, 0); note('vib', 81, .7, .09); }, s_tsuki: function (p, d, v) { hit('tuku', v > 1 ? 1.15 : .9, (v > 1 ? .86 : 1) + R01() * .08, p); if (v > 1) { hit('ita', .35, .9, p); duck = .25; } }, s_udeochi: function (p, d) { hit('ude', cl(1.2 - d / 200, .4, 1), 1, p); duck = .7; }, s_wa: function (p) { hit('en', 1, .72, p); note('choir', 59, .8, 0, 2); note('bell', 47, .6, 0, 5); }, s_zun: function (p, d, v) { hit('zun', .4 + .6 * v, .96 + R01() * .08, p); }
     };
@@ -203,10 +222,10 @@
     // ---- 巨大騎兵の声：字を一つずつ、口の形で鳴らす。名を伏せた「■■■」は、ピー ----
     var DAN = { A: 'アカサタナハマヤラワガザダバパャァあかさたなはまやらわがざだばぱゃ', I: 'イキシチニヒミリギジヂビピィいきしちにひみりぎじぢびぴ', U: 'ウクスツヌフムユルグズヅブプュゥッうくすつぬふむゆるぐずづぶぷゅっ', E: 'エケセテネヘメレゲゼデベペェえけせてねへめれげぜでべぺ', O: 'オコソトノホモヨロヲゴゾドボポョォおこそとのほもよろをごぞどぼぽょ' };
     A.hanasu = function (who, s) {
-      if (!live()) return; var t = Math.max(0, hanaT - cx.currentTime) * 0, i, k, last = 'A', big = who === 'k', st = big ? .098 : .072, n = 0, r0 = big ? 1 : 1.72, pi = 0; for (i = 0; i < s.length && n < 34; i++) {
+      if (!live()) return; var t = Math.max(0, hanaT - cx.currentTime) * 0, i, k, last = 'A', big = who === 'k', fu = who === 'f', st = big ? .098 : fu ? .082 : .072, n = 0, r0 = big ? 1 : fu ? 1.24 : 1.72, pi = 0; if (fu) { hit('musen', 1, 1); t = .16; } for (i = 0; i < s.length && n < 34; i++) {
         var c = s[i]; if (c === '■') { pi++; if (s[i + 1] !== '■') { hit('pi', 1, 1, 0, t); t += .12 + .11 * pi; } continue; } if ('、。　'.indexOf(c) >= 0) { t += st * 1.7; continue; } if ('…・'.indexOf(c) >= 0) { t += st * 1.2; continue; } if (c === '？') continue;
-        var m = 1, q = null; for (k in DAN) if (DAN[k].indexOf(c) >= 0) q = k; if (c === 'ー') q = last; if (c === 'ン' || c === 'ん') q = 'U'; if (!q) { q = 'AIUEO'[c.charCodeAt(0) % 5]; m = 2; } while (m--) { var e = s.length - i < 4, up = s[s.length - 1] === '？' && e; hit('mu' + q, (big ? 1 : .6) * (.85 + .15 * R01()), r0 * (1 + .05 * Math.sin(n * 1.7) + (up ? .16 : e ? -.10 : 0)), 0, t); last = q; t += st; n++; q = 'OIAEU'[(c.charCodeAt(0) >> 2) % 5]; }
-      } hanaT = cx.currentTime + t;
+        var m = 1, q = null; for (k in DAN) if (DAN[k].indexOf(c) >= 0) q = k; if (c === 'ー') q = last; if (c === 'ン' || c === 'ん') q = 'U'; if (!q) { q = 'AIUEO'[c.charCodeAt(0) % 5]; m = 2; } while (m--) { var e = s.length - i < 4, up = s[s.length - 1] === '？' && e; hit('mu' + q, (big ? 1 : fu ? .5 : .6) * (.85 + .15 * R01()), r0 * (1 + .05 * Math.sin(n * 1.7) + (up ? .16 : e ? -.10 : 0)), 0, t); last = q; t += st; n++; q = 'OIAEU'[(c.charCodeAt(0) >> 2) % 5]; }
+      } if (fu) hit('musen', .8, 1.2, 0, t + .08); hanaT = cx.currentTime + t;
     };
     A.tick = function (dt, st) {
       if (!cx || !A.ready) return; var now = cx.currentTime, play = st.mode === 'play'; yo = st.naka ? 9 : st.y; tatT = Math.max(0, tatT - dt); duck = Math.max(0, duck - dt * 1.3); tomeru = Math.max(0, tomeru - dt); var ht = st.aki > 0 ? 1 : st.noboru && st.aku < .3 ? .5 : 0, tw = (st.tatakai > 0 && !st.bamen) || tatT > 0 || st.yure > 0 ? 1 : 0; heat += (ht - heat) * Math.min(1, dt * 2); tat += (tw - tat) * Math.min(1, dt * (tw ? 2.6 : .8)); nob += ((st.noboru ? 1 : 0) - nob) * Math.min(1, dt * 1.6);

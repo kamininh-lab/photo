@@ -3,7 +3,7 @@
 REBELL 第2章 第4話（指宿）の寄り道。紅と蒼が息を分けあって、朝の海の深い所までもぐる。設計は `情報_紅蒼/art/ゲーム設計/寄り道_竜宮の海_設計_2026-12-29.md`。
 
 - 動かすのは、Drive の外の `~/UnityProjects/rebell-side-trips`（`~` は、自分のユーザーのフォルダー。Unity 6000.7.1f1・URP 17.7・Web 書き出し）。Drive の中では動かさない（同期とぶつかる。日本語の道では、書き出しも失敗する）。
-- `情報_紅蒼/rebell_src/unity/` は、その写し。`Library`・`Temp`・`Logs`・`Builds`・`Shots` は写していない（開けば作られる）。GitHub には、紅と蒼の体と動き（`Assets/Ryugu/Data/*.bytes`、約 18 MB）も載せていない。組み上がった `ryugu_sea.html` に入っていて、`Tools/export_hero.js` で作り直せる。
+- `情報_紅蒼/rebell_src/unity/ryugu/` は、その写し。`Library`・`Temp`・`Logs`・`Builds`・`Shots` は写していない（開けば作られる）。GitHub には、紅と蒼の体と動き（`Assets/Ryugu/Data/*.bytes`、約 18 MB）も載せていない。組み上がった `ryugu_sea.html` に入っていて、`Tools/export_hero.js` で作り直せる。
 - 字の窓・会話・曲と音・操作・つまみは、ここには無い。`情報_紅蒼/rebell_src/stages/ryugu/` にある。
 
 ## 直して、ゲームに入れるまで

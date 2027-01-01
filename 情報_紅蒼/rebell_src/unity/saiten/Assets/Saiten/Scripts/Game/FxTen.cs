@@ -10,7 +10,7 @@ namespace Saiten
         Vector4 mannaka; bool mannakaOk; /// <summary>たての断面だけがやわらかい、まっすぐな光（長さの向きには、かすれない）</summary>
         Vector4 Hikarisuji { get { if (!mannakaOk) { var t = T("streak"); float m = (t.x + t.z) * 0.5f; mannaka = new Vector4(m, t.y, m, t.w); mannakaOk = true; } return mannaka; } }
         float shibuki, minawa, jouki, hinoko, neraiS = 1, neraiT; Vector3 neraiO; float yobi; readonly List<Vector3> fude = new List<Vector3>(); float fuA0, fuA, fuR = 1.235f; Kyusho fuK; readonly float[] futosa = new float[3];
-        void TenKesu() { kabe.Clear(); chT = kakuT = hikariT = 9; yureT = 0; fuK = null; fudaT = -1; }
+        void TenKesu() { kabe.Clear(); chT = kakuT = hikariT = 9; yureT = 0; fuK = null; fudaT = -1; OkiKesu(); }
         static Color Ko(Color a, Color b, float t) { return Color.Lerp(a, b, t); }
 
         /// <summary>粒を出しつづける物</summary>
@@ -21,11 +21,11 @@ namespace Saiten
             if (!w.naka && o.bone < 0 && o.j == Otoko.J.Tatsu && p.y < Shima.SUI + 0.02f) { float v = o.v.Flat; shibuki += dt * v; if (v > 1 && shibuki > 0.62f) { shibuki = 0; Kosibuki(p, v > 4 ? 7 : 3, 1.2f + v * 0.36f, 0.22f); Jimen(new Vector3(p.x, Shima.SUI, p.z), 0.4f, 1.7f, 0.6f, Mizu, 0.55f, "ringThin", 0.3f); } }
             if (o.j == Otoko.J.Suberu) { var t = p + Vector3.up * 2.0f; for (int i = 0; i < 2; i++) { if (Random.value < 0.6f) Add(new Part { p = t + Random.insideUnitSphere * 0.12f, v = V(o.v) * 0.45f + Random.insideUnitSphere * 1.2f + Vector3.down * 1.6f, s0 = 0.14f, s1 = 0.5f, life = Rn(0.2f, 0.45f), c = SHIRO, k = 0.85f, over = 0.45f, tile = T("mist" + i), drag = 3, grav = 1, rot = Rn(0, 6), wide = 1 }); Hibana(t, V(o.v) * Rn(0.1f, 0.5f) + Random.insideUnitSphere * 3.5f, 0.14f, Rn(0.15f, 0.35f), i == 0 ? KIN : SHIRO, 1.8f, 12); } }
             // 巨人の蹄のまわりの、白い水ぎわ
-            if (!w.naka) { minawa += dt; if (minawa > 0.55f) { minawa = 0; for (int i = 0; i < 4; i++) { var f = V(w.u.ashi[i].at); if (f.y < Shima.SUI + 1.0f && Umi(f)) Jimen(new Vector3(f.x, Shima.SUI, f.z), 9.5f + Rn(-1, 1), 14.5f, 1.8f, Mizu, 0.42f, "awa", 0.32f); } } }
+            if (!w.naka && w.u.shizumi < 6) { minawa += dt; if (minawa > 0.55f) { minawa = 0; for (int i = 0; i < 4; i++) { var f = V(w.u.ashi[i].at); if (f.y < Shima.SUI + 1.0f && Umi(f)) Jimen(new Vector3(f.x, Shima.SUI, f.z), 9.5f + Rn(-1, 1), 14.5f, 1.8f, Mizu, 0.42f, "awa", 0.32f); } } }
             // 身ぶるい：ぬれた体から、しずくが飛ぶ
             if (yureT > 0) { yureT -= dt; if (!w.naka) for (int i = 0; i < 5; i++) { var a = p + Random.insideUnitSphere * 13 + Vector3.up * 4; Add(new Part { p = a, v = new Vector3(Rn(-11, 11), Rn(-2, 6), Rn(-11, 11)), s0 = Rn(0.07f, 0.22f), s1 = 0.05f, life = Rn(0.5f, 1.1f), c = Mizu, k = 1.1f, over = 0.9f, tile = T("shizuku"), grav = 13, drag = 0.3f, sui = 1, wide = 1 }); } }
             foreach (var h in w.tai.k) { if (!h.on) continue; if (h.j == Kihei.J.Tame && Random.value < dt * 34) { var r = Ro(h); var d = Random.onUnitSphere * Rn(0.8f, 1.6f); Add(new Part { p = r + d, v = -d * 3.4f, s0 = 0.14f, s1 = 0.05f, life = 0.28f, c = KURE, k = 2, tile = T("glow"), wide = 1 }); } if (h.j == Kihei.J.Kowareru && h.jt > 0.4f && h.jt < 1.5f && Random.value < dt * 26) { var a = V(h.p) + new Vector3(Rn(-0.7f, 0.7f), Rn(0.1f, 1.6f), Rn(-0.7f, 0.7f)); Puff(a, Vector3.up * Rn(0.6f, 2), 0.16f, 0.05f, Rn(0.4f, 0.9f), HEI, 2.0f, "glow", 0, 1, -1); } if (h.j == Kihei.J.Fura && Random.value < dt * 18) Hibana(V(h.Mune) + Random.insideUnitSphere * 0.4f, Random.onUnitSphere * 3, 0.14f, 0.3f, KIN, 2.0f); }
-            if (w.naka) NakaTsuzuku(dt);
+            if (w.naka) NakaTsuzuku(dt); else OkiTsuzuku(dt);
         }
         Vector3 Ro(Kihei h) { return hv != null ? hv.Ro(h.id) : V(h.Ro); }
         void NakaTsuzuku(float dt)
@@ -37,7 +37,7 @@ namespace Saiten
         // ---------- 線と印（毎コマ、ならべなおす） ----------
         void Ten(float dt)
         {
-            FudaUgoku(dt); if (Batch.mute) return; NamiKaku(dt); ChokuKaku(dt); EnKaku(); NeraiKaku(dt); KimeKaku(); HeiKaku(); if (w.naka) SenkoKaku(); else SotoKaku(dt); AraKaku(); HanaKaku(); FudaKaku();
+            FudaUgoku(dt); if (Batch.mute) return; if (!w.naka) OkiKaku(); NamiKaku(dt); ChokuKaku(dt); EnKaku(); NeraiKaku(dt); KimeKaku(); HeiKaku(); if (w.naka) SenkoKaku(); else SotoKaku(dt); AraKaku(); HanaKaku(); FudaKaku();
         }
         void NamiKaku(float dt)
         {
@@ -128,7 +128,7 @@ namespace Saiten
             if (hikariT < 1.6f) { float u = hikariT / 1.6f, al = Mathf.Sin(Mathf.Min(1, u * 5) * 1.5708f) * (1 - u); var c = hikariAo ? KURE : AO; Ita(hikariP, 260, c, 0.75f * al, 1.2f, "glow"); Ita(hikariP, 90, SHIRO, 0.8f * al, 1.2f, "star"); }
             foreach (var q in w.kyu) if (q.on && !q.koware && q.hiraku < 0.4f && q.id != "kikan" && (V(q.C) - eye).sqrMagnitude < 170 * 170 && Vector3.Dot(V(q.N), eye - V(q.C)) > 0) Ita(V(q.C) + V(q.N) * 0.8f, 4.5f, KURE, 0.30f + 0.12f * Mathf.Sin(time * 3), 1, "glow");
         }
-        /// <summary>設計の粗：蹄のボルト（一つ、から）、ねじ三種類、書きおき、値札、天地無用の札。腹の中の湯のみと計器は、機関室の形にある</summary>
+        /// <summary>荷の粗：蹄のボルト（一つ、から）、ねじ三種類、書きおき、値札、天地無用の札。腹の中の湯のみと計器は、機関室の形にある</summary>
         void AraKaku()
         {
             if (w.naka) return; foreach (var s in w.shikake)
@@ -139,7 +139,7 @@ namespace Saiten
                 b.Quad(p + n * uki, x * a, y * h, T(t), iro, 1);
             }
         }
-        /// <summary>見つけた設計の粗に、紅いしるし。講評の花丸</summary>
+        /// <summary>見つけた荷の粗に、紅いしるし。終わりの花丸</summary>
         void HanaKaku()
         {
             foreach (var s in w.shikake) if (s.shu == "ara" && s.sumi && s.naka == w.naka) { var p = V(s.P(w.a)) + V(w.a.OutD(s.bone, s.n)) * 0.35f; float d = (p - eye).magnitude; if (d < 60) Ita(p, Mathf.Clamp(d * 0.07f, 0.9f, 2.2f), KURE, 0.95f, 1.1f, "nv", 0.92f); }
@@ -147,7 +147,7 @@ namespace Saiten
                 int n = Mathf.Clamp((int)(M * h / 0.42f) + 1, 1, M); for (int i = 0; i < n; i++) { float u = i / (M - 1f), g = u * 6.2832f * 2.35f, q = 0.05f + 0.52f * u; ore[i] = At(Mathf.Sin(g) * q, Mathf.Cos(g) * q); } Oresen(n, 0.17f, T("choku"), KURE, 1, 0.95f, 1.2f, 2.6f, 3.2f);
                 if (h > 0.42f) { float z = (h - 0.42f) / 0.58f; n = Mathf.Clamp((int)(90 * z) + 1, 1, 91); for (int i = 0; i < n; i++) { float u = i / 90f, g = u * 6.2832f, q = 0.70f + 0.27f * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 8)); ore[i] = At(Mathf.Sin(g) * q, Mathf.Cos(g) * q); } Oresen(n, 0.17f, T("choku"), KURE, 1, 0.95f, 1.2f, 2.6f, 3.2f); } if (h > 0 && h < 1) Ita(ore[Mathf.Max(0, n - 1)], 0.8f, SHIRO, 0.9f, 1.4f, "star"); }
         }
-        // 襟の「試験官」の札：朝の風に外れて、回りながら、左の上へ舞う
+        // 襟の「宿直」の札：朝の風に外れて、回りながら、左の上へ舞う
         float fudaT = -1; Vector3 fudaP, fudaV; Quaternion fudaQ = Quaternion.identity;
         /// <summary>左の襟の、紋の所</summary>
         Vector3 Eri(float mae = 0) { if (ov == null) return Vector3.zero; var r = ov.b.rig; var p = V(r.At(r.d.chest, new V3(-0.128f, 1.436f, 0.112f))); return p + (eye - p).normalized * mae; }

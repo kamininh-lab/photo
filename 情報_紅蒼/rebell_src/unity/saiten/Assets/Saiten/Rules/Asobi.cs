@@ -7,7 +7,7 @@ namespace Saiten
     using B = Kyohei.B;
 
     /// <summary>
-    /// 自動の遊び役。人と同じ操作（Te）だけで、始業から講評までを通して遊ぶ。
+    /// 自動の遊び役。人と同じ操作（Te）だけで、始まりから夜明けまでを通して遊ぶ。
     /// 使うのは、検査（クラウド・書き出したページ）と、Unity の画面で「登って戦う所」を見せる時。人の遊びには出てこない
     /// </summary>
     public sealed class Asobi
@@ -32,8 +32,8 @@ namespace Saiten
         {
             ok = false; switch (d)
             {
-                case 0: yield return Matsu(() => ex.dan == 1, 60); break; case 1: yield return Mon1(); if (ok) yield return Matsu(() => ex.dan == 2, 20); break; case 3: yield return Mon2(); break; case 4: yield return Mon3(); break; case 5: yield return Mon4(); break; case 6: yield return Mon5(); break; case 7: yield return Matsu(() => ex.owatta, 120); break;
-                case 2: yield return Matsu(() => w.tai.Ikiteru > 0, 1); yield return Tatakau(60); yield return IkuW(w.u.pos + Q4.Yaw(w.u.yaw) * new V3(0, 0, 30), 5, 20); yield return IkuW(w.u.pos + Q4.Yaw(w.u.yaw) * new V3(0, 0, 18), 3, 12); yield return Iku(B.Hashigo, Kyohei.HASHIGO - V3.up * 17.5f, 2.4f, 25); if (!ok) yield break; yield return Iku(B.Hashigo, Kyohei.HASHIGO - V3.up * 1.0f, 1.2f, 25); yield return Matsu(() => ex.dan == 3, 6); break;
+                case 0: yield return Matsu(() => ex.dan == 1, 110); break; case 1: yield return Mon1(); if (ok) yield return Matsu(() => ex.dan == 2, 70); break; case 3: yield return Mon2(); break; case 4: yield return Mon3(); break; case 5: yield return Mon4(); break; case 6: yield return Mon5(); break; case 7: yield return Matsu(() => ex.owatta, 120); break;
+                case 2: yield return Matsu(() => w.tai.Ikiteru > 0, 1); yield return Tatakau(60); yield return IkuW(w.u.pos + Q4.Yaw(w.u.yaw) * new V3(0, 0, 30), 5, 20); yield return IkuW(w.u.pos + Q4.Yaw(w.u.yaw) * new V3(0, 0, 18), 3, 12); yield return Iku(B.Hashigo, Kyohei.HASHIGO - V3.up * 17.5f, 2.4f, 25); if (!ok) yield break; yield return Iku(B.Hashigo, Kyohei.HASHIGO - V3.up * 1.0f, 1.2f, 25); yield return Matsu(() => ex.dan == 3, 30); break;
             }
         }
 
@@ -108,7 +108,7 @@ namespace Saiten
             for (int i = 0; i < 5 && !Dame; i++)
             {
                 yield return Naka(new V3(4.6f, Kikan.OKU, 62.6f), 0.6f, 10); if (!ok) continue; if (ki.jiku.nokori < 9) { yield return Matsu(() => ki.jiku.hirakuTo <= 0, 10); yield return En(ki.jiku, 20); if (!ok) continue; yield return Naka(new V3(4.6f, Kikan.OKU, 62.6f), 0.6f, 4); } yield return Matsu(() => ki.daiR.w.y < Kikan.OKU + 0.75f, 8); w.kame.Muku(0);
-                a = time; while (time - a < 2 && w.o.p.z < 65.0f) { t.y = 1; yield return null; } a = time; while (time - a < 6 && w.o.p.y < 1.4f) yield return null; yield return Tsuku(ki.jiku, 5); if (ok) { yield return Matsu(() => ex.dan == 4, 25); yield break; }
+                a = time; while (time - a < 2 && w.o.p.z < 65.0f) { t.y = 1; yield return null; } a = time; while (time - a < 6 && w.o.p.y < 1.4f) yield return null; yield return Tsuku(ki.jiku, 5); if (ok) { yield return Matsu(() => ex.dan == 4, 70); yield break; }
             }
             ok = false;
         }
@@ -116,17 +116,17 @@ namespace Saiten
         IEnumerator Mon3()
         {
             yield return Matsu(() => ex.dan == 4 && !w.bamen, 5); yield return Michi(B.Kubi1, 2.0f, 40, new V3(0, 77, 23)); if (!ok) yield break; yield return Michi(B.Kubi2, 2.0f, 30, new V3(0, 84, 30), new V3(0, 88, 35)); if (!ok) yield break; yield return Michi(B.Atama, 1.6f, 30, new V3(0, 93.8f, 42.5f)); if (!ok) yield break; yield return Matsu(() => w.o.j == Otoko.J.Tatsu, 4);
-            yield return Ue(w.K("atama"), new[] { new V3(-3.0f, 93.5f, 42), new V3(3.0f, 93.5f, 42) }, B.Atama, 80); if (ok) yield return Matsu(() => ex.dan == 5, 25);
+            yield return Ue(w.K("atama"), new[] { new V3(-3.0f, 93.5f, 42), new V3(3.0f, 93.5f, 42) }, B.Atama, 80); if (ok) yield return Matsu(() => ex.dan == 5, 70);
         }
         IEnumerator Mon4()
         {
             yield return Matsu(() => ex.dan == 5 && !w.bamen, 5); float a = time; while (time - a < 40 && !w.u.sasatta && !Dame) { if (w.yariT >= 0 && (w.o.p - w.yariP).Flat < 3.2f && w.yariT < 0.55f) { var r = w.u.In(B.Atama, w.o.p); w.kame.Muku(0); t.x = MathF.Abs(r.x) > 2.2f ? (r.x > 0 ? -1 : 1) : r.x > 0 ? 1 : -1; t.nigiJ = w.yariT < 0.45f && w.o.j == Otoko.J.Tatsu; } yield return null; } Kaku("刺さった " + w.u.sasatta); if (!w.u.sasatta) { ok = false; yield break; } a = time; while (time - a < 1.2f) yield return null;
             yield return Michi(B.Atama, 0.9f, 10, new V3(-0.6f, 92.6f, 41.6f)); if (!ok) yield break; yield return Michi(B.Yari, 0.9f, 25, new V3(14f, 121f, 12.5f), new V3(14f, 115.5f, 12.6f), new V3(14f, 104, 12.6f)); if (!ok) yield break; yield return Tatakau(20); yield return Michi(B.Yari, 0.8f, 15, new V3(14f, 94.5f, 12.6f)); if (!ok) yield break; yield return Tatakau(12); yield return Michi(B.Yari, 0.9f, 15, new V3(14f, 93.5f, 12.6f)); if (!ok) yield break; yield return Michi(B.UdeR0, 1.4f, 40, Kyohei.KataKusari(0.12f), Kyohei.KataKusari(0.97f)); if (!ok) yield break;
-            yield return Ue(w.K("kata"), new[] { Kyohei.KataKusari(0.9f) }, B.UdeR0, 80); if (ok) yield return Matsu(() => ex.dan == 6, 25);
+            yield return Ue(w.K("kata"), new[] { Kyohei.KataKusari(0.9f) }, B.UdeR0, 80); if (ok) yield return Matsu(() => ex.dan == 6, 70);
         }
         IEnumerator Mon5()
         {
-            yield return Matsu(() => ex.dan == 6 && !w.bamen, 5); yield return Michi(B.Kabuto, 1.4f, 30, Kyohei.Usiro(0.6f), new V3(1.7f, 107.6f, -1.6f)); if (!ok) yield break; yield return Ue(w.K("kabuto"), new[] { Kyohei.Usiro(0.98f) }, B.Kabuto, 110, () => w.u.waza == Ugoki.Waza.Harai && w.u.wt > 1.25f && w.u.wt < 1.45f); if (ok) yield return Matsu(() => ex.dan == 7, 25);
+            yield return Matsu(() => ex.dan == 6 && !w.bamen, 5); yield return Michi(B.Kabuto, 1.4f, 30, Kyohei.Usiro(0.6f), new V3(1.7f, 107.6f, -1.6f)); if (!ok) yield break; yield return Ue(w.K("kabuto"), new[] { Kyohei.Usiro(0.98f) }, B.Kabuto, 110, () => w.u.waza == Ugoki.Waza.Harai && w.u.wt > 1.25f && w.u.wt < 1.45f); if (ok) yield return Matsu(() => ex.dan == 7, 70);
         }
     }
 }
