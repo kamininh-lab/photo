@@ -1,7 +1,7 @@
 // 第6章 第4話「甲突川」：川の中の物の形。KW.PARTS = [{ n 名前, f(M) }]。ローカルの +z = 川かみ、+x = こちら岸のほう
 (function (G) {
   'use strict';
-  var UP = G.UP, KW = UP.KW, PI = Math.PI, TAU = PI * 2, hs = UP.hs, L = KW.PARTS = [], HW = KW.HW, AR = KW.AR; function add(n, f) { L.push({ n: n, f: f }); }
+  var UP = G.UP, KW = UP.KW, PI = Math.PI, TAU = PI * 2, hs = UP.hs, cl = UP.cl, lerp = UP.lerp, sm = UP.sm, L = KW.PARTS = [], HW = KW.HW, AR = KW.AR; function add(n, f) { L.push({ n: n, f: f }); }
   var ST = [0.98, 0.95, 0.92], WARM = [1.0, 0.62, 0.28];
   KW.deck = function (x) { x = Math.abs(x); return x < 22 ? 5.75 - 0.95 * (x / 22) * (x / 22) : Math.max(KW.BANK, 4.8 - (x - 22) * 0.19); };      // 橋の上の高さ
   // 石の橋：四つのアーチ。足の とがった石が「水切り」
@@ -50,6 +50,12 @@
   add('sanbashi', function (M) { var i, L = HW - KW.PD; for (i = 0; i < 20; i++) M.box(i * L / 20, 0.44, -1.5, (i + 0.94) * L / 20, 0.54, 1.5, { s: 'wood', c: [0.72 + 0.16 * hs(i, 1), 0.58 + 0.1 * hs(i, 1), 0.46] }); [-1.35, 1.35].forEach(function (z) { M.beam([0, 0.36, z], [L, 0.36, z], 0.14, 0.18, 'wood', { c: [0.50, 0.38, 0.32] }); for (i = 0; i < 4; i++) { M.tube([[0.2 + i * (L - 0.5) / 3, -0.6, z * 1.06], [0.2 + i * (L - 0.5) / 3, i % 3 ? 0.62 : 1.0, z * 1.06]], 0.11, 7, 'twig', { c: [0.50, 0.42, 0.38] }); } }); for (i = 0; i < 9; i++) { var x = L - 1.6 + i * 0.36; M.box(x, -0.4, -1.9, x + 3.6 - i * 0.3, 0.5 + i * 0.30, 1.9, { s: 'kiriishi', c: [0.92, 0.91, 0.94], no: 'b' }); } M.at(0.35, 0.54, 1.25, 0); M.box(-0.13, 0, -0.13, 0.13, 0.30, 0.13, { s: 'mado', fit: 1, c: WARM, e: 2.2 }); M.lathe(0, 0, [[0.22, 0.30], [0.04, 0.42]], 6, 'wood', { c: [0.3, 0.24, 0.22] }); M.at(0, 0, 0, 0); });
   // 水切りの石
   add('ishi', function (M) { M.lathe(0, 0, [[0.001, -0.20], [0.55, -0.18], [0.92, -0.08], [1.0, 0.02], [0.88, 0.12], [0.5, 0.20], [0.001, 0.22]], 12, 'white', { c: [0.72, 0.74, 0.80] }); });
+  // 結びの大うつし用：しまの ある、なめらかな石
+  add('ishi2', function (M) { var N = 96, Q = 40, i, j;
+    function pt(u, v) { var a = u * TAU, b = (v - 0.5) * PI, r = (1 + 0.15 * Math.cos(2 * a + 0.5) + 0.06 * Math.cos(3 * a + 2)) * Math.cos(b), h = Math.sin(b), x = r * Math.cos(a), z = r * Math.sin(a) * 0.9; return [x, h * (h > 0 ? 0.27 : 0.18) * (1 + 0.20 * x - 0.10 * z), z]; }
+    function nr(u, v) { var v0 = cl(v, 0.03, 0.97), e = 0.01, a = pt(u - e, v0), b = pt(u + e, v0), c = pt(u, v0 - e), d = pt(u, v0 + e), p = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], q = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(n[0], n[1], n[2]) || 1; return [n[0] / l, n[1] / l, n[2] / l]; }
+    for (j = 0; j < Q; j++) for (i = 0; i < N; i++) { var u = i / N, w = (i + 1) / N, s = j / Q, t = (j + 1) / Q, m = pt((u + w) / 2, (s + t) / 2), z = m[0] * 0.8 + m[2] * 0.6 + 1.1 * m[1] + 0.05 * Math.sin(m[0] * 7), k = Math.max(sm(0.085, 0.05, Math.abs(z - 0.30)), 0.7 * sm(0.05, 0.02, Math.abs(z + 0.30))), g = 0.96 + 0.06 * hs(i, j);
+      M.quad(pt(u, s), pt(u, t), pt(w, t), pt(w, s), 'white', { c: [lerp(0.40 * g, 1.0, k), lerp(0.40 * g, 0.94, k), lerp(0.46 * g, 0.86, k)], n4: [nr(u, s), nr(u, t), nr(w, t), nr(w, s)] }); } });
   // 川に うかぶ 紙の灯（とる灯）。消えている・ともった
   function hi(M, c, e) { M.box(-0.20, -0.22, -0.20, 0.20, 0.22, 0.20, { s: 'white', c: c, e: e, no: 'tb' }); [-0.22, 0.20].forEach(function (y) { M.box(-0.23, y, -0.23, 0.23, y + 0.035, 0.23, { s: 'wood', c: [0.42, 0.30, 0.26] }); }); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) { M.box(q[0] * 0.21 - 0.018, -0.2, q[1] * 0.21 - 0.018, q[0] * 0.21 + 0.018, 0.2, q[1] * 0.21 + 0.018, { s: 'wood', c: [0.42, 0.30, 0.26], no: 'tb' }); }); }
   add('hi0', function (M) { hi(M, [0.66, 0.72, 0.90], 0.55); }); add('hi1', function (M) { hi(M, [1.0, 0.66, 0.32], 2.4); });
