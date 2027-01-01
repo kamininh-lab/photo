@@ -68,7 +68,8 @@ function actTick(i, dt) {
 }
 // 次の行に、その人のしぐさが書いてないとき：止めていた姿をほどいて、残りをする。くり返しのしぐさは、立つ姿へ
 function actNext(i) { const A = ACTS[i], g = H[i].g; if (!A || !g) return; A.L = A.L.slice(0, A.j); const c = A.c; if (!c || g.m.id !== c.id || c.stay && c.hold) return; if (c.hold) { c.hold = null; g.rate = c.rate || 1; } if (g.m.loop && !STAND[g.m.id]) { ACTS[i] = null; actCut(i); } }
-function actEnd() { H.forEach((h, i) => { const A = ACTS[i]; if (A && A.c && h.g && h.g.m.id === A.c.id) { const z = h.g.rate === 0; if (z) h.g.rate = A.c.rate || 1; if (z || h.g.m.loop && !STAND[h.g.m.id]) actCut(i); } ACTS[i] = null; h.fw = false; h.fq = h.hd = null; h.say = null; }); BOY.say = null; }
+// 会話の終わり：止めていた姿・くり返しのしぐさを、ほどく（A.c が無い = 次のしぐさを待っているあいだに、とばした。前の姿が止まったまま）
+function actEnd() { H.forEach((h, i) => { const A = ACTS[i]; if (A && !A.c && h.g && h.st === 'act' && h.g.rate === 0) { h.g.rate = 1; actCut(i); } else if (A && A.c && h.g && h.g.m.id === A.c.id) { const z = h.g.rate === 0; if (z) h.g.rate = A.c.rate || 1; if (z || h.g.m.loop && !STAND[h.g.m.id]) actCut(i); } ACTS[i] = null; h.fw = false; h.fq = h.hd = null; h.say = null; }); BOY.say = null; }
 
 // ---------- 頭の小さなしぐさ ----------
 // [秒, 下を向く, 左を向く, 左へかしげる, 胸を前へ]（ラジアン）。さいごの形のまま、次の行まで止まる
