@@ -1,0 +1,15 @@
+// 絵が引っかかる元をさがす：GL の呼び出しのうち、1 回で 3 ミリ秒をこえた物（L）と、34 ミリ秒をこえたこまの中身（F：時・長さ・そのうち台本が動いていた時間・重い呼び出し 4 つ・その前 0.7 秒にあった、めったに無い仕事）を書き出す
+// めったに無い仕事＝初めて使う塗りと描き先の組（「初」）、大きな絵や点の送りこみ、絵の段作り、塗りの組み立て。待たされるのは、たいてい、この仕事の少し後の呼び出し
+(()=>{const P=WebGL2RenderingContext.prototype,N=()=>performance.now(),O=window.__omoi={L:[],F:[],T:[],K:[],on:0,t0:0};let f={},js=0,mae=0,pro=0,fbo=0,nn=0;const ban=new Map(),mita=new Set(),na=x=>{if(!x)return 0;if(!ban.has(x))ban.set(x,++nn);return ban.get(x)},big=x=>x&&x.byteLength||x&&x.length*4||0;
+const kaku=s=>{O.K.push([N(),s]);if(O.K.length>4000)O.K.splice(0,2000)};
+const M={useProgram:a=>{pro=na(a[0])},bindFramebuffer:a=>{if(a[0]!==36008)fbo=na(a[1])},generateMipmap:()=>kaku('段'),compileShader:()=>kaku('塗り'),linkProgram:()=>kaku('組'),
+texImage2D:a=>kaku('絵'+(a.length>7?a[3]+'x'+a[4]:'')),texStorage2D:a=>kaku('場'+a[3]+'x'+a[4]+'#'+a[1]),texStorage3D:a=>kaku('場'+a[3]+'x'+a[4]+'x'+a[5]),texSubImage2D:a=>{const g=a.length<8?a[6]:0,w=g?g.width||g.videoWidth||0:a[4],h=g?g.height||g.videoHeight||0:a[5];if(w*h>65535)kaku((g?'送絵':'送')+w+'x'+h)},texSubImage3D:a=>kaku('送3d'),compressedTexSubImage2D:a=>{if(a[4]*a[5]>65535)kaku('送c'+a[4]+'x'+a[5])},
+renderbufferStorageMultisample:a=>kaku('面'+a[3]+'x'+a[4]),bufferData:a=>{const n=typeof a[1]==='number'?a[1]:a[4]?a[4]*(a[1].BYTES_PER_ELEMENT||1):big(a[1]);if(n>262143)kaku('点'+(n>>10)+'K')},bufferSubData:a=>{const n=a[4]||big(a[2]);if(n>262143&&n<5e8)kaku('点s'+(n>>10)+'K')},readPixels:()=>kaku('読'),getBufferSubData:()=>kaku('読b'),finish:()=>kaku('待')};
+const egaku=n=>{const k=pro+'@'+fbo;if(!mita.has(k)){mita.add(k);kaku('初'+k)}};
+for(const n of Object.getOwnPropertyNames(P)){const d=Object.getOwnPropertyDescriptor(P,n);if(!d||typeof d.value!=='function')continue;const o=d.value,m=M[n]||(/^draw(Arrays|Elements|Range)/.test(n)?egaku:null);
+P[n]=function(...a){if(m)try{m(a)}catch(e){}if(!O.on)return o.apply(this,a);const t=N(),r=o.apply(this,a),e=N()-t;const q=f[n]||(f[n]=[0,0]);q[0]+=e;q[1]++;if(e>3)O.L.push([n,Math.round(t-O.t0),+e.toFixed(1),a.map(x=>typeof x==='number'?x:x&&x.byteLength?x.byteLength+'B':'-').slice(0,9).join(',')]);return r}}
+const R=window.requestAnimationFrame;window.requestAnimationFrame=c=>R.call(window,t=>{const s=N();try{c(t)}finally{js+=N()-s}});
+try{new PerformanceObserver(l=>{if(O.on)for(const e of l.getEntries())O.T.push([Math.round(e.startTime-O.t0),Math.round(e.duration)])}).observe({entryTypes:['longtask']})}catch(e){}
+const mre=t=>{const c={};for(const q of O.K)if(q[0]>t-700)c[q[1]]=(c[q[1]]||0)+1;return Object.entries(c).slice(0,30).map(q=>q[1]>1?q[0]+'*'+q[1]:q[0]).join(' ')};
+(function k(t){R.call(window,k);if(O.on&&mae&&t-mae>34)O.F.push([Math.round(t-O.t0),Math.round(t-mae),+js.toFixed(0),Object.entries(f).sort((a,b)=>b[1][0]-a[1][0]).slice(0,4).map(q=>q[0]+' '+q[1][0].toFixed(1)+'/'+q[1][1]).join(' '),mre(N())]);mae=t;f={};js=0})(0);
+O.hajime=()=>{O.L=[];O.F=[];O.T=[];O.t0=N();O.on=1;return 1};O.toru=()=>{O.on=0;const z=O.K.filter(q=>q[0]>O.t0).map(q=>Math.round(q[0]-O.t0)+':'+q[1]);return{F:O.F.slice(0,40),L:O.L.sort((a,b)=>b[2]-a[2]).slice(0,40),T:O.T.slice(0,30),K:z.slice(0,160)}}})();
