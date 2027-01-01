@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第4章 与論の寄り道「花をとどける夜」（与論 ひなた、2D の一筆パズル）のページを、1 つの HTML にまとめる。
 
-  rebell_src/todoke の画面・操作・曲と音に、Unity が書き出した 4 つ（遊びと絵）を合わせて、flower_night.html を作る。
+  rebell_src/stages/todoke の画面・操作・曲と音に、Unity が書き出した 4 つ（遊びと絵）を合わせて、flower_night.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_todoke.py [--web Unity の書き出し] [--page 組み上がったページ] [--out 出す所] [--zen]
@@ -10,7 +10,7 @@
 """
 import argparse, base64, gzip, os, re
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'todoke')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'flower_night.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'todoke')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'flower_night.html'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'hanatodoke', 'Builds', 'web', 'Build')
 JS = ['boot', 'input', 'gakki', 'kyoku', 'oto', 'main']; WEB = ['web.data', 'web.wasm', 'web.framework.js']
 
@@ -47,6 +47,7 @@ def main():
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
         page = page.replace(m, t)
     if o.zen: k = '<script>window.TODOKE={YOMI:'; assert page.count(k) == 1; page = page.replace(k, '<script>window.TODOKE_ZEN=1;window.TODOKE={YOMI:')
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB' % (o.out, os.path.getsize(o.out) / 1e6))
 

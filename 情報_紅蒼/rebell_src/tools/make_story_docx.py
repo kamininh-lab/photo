@@ -326,11 +326,11 @@ doc.add_heading('臨海通りを抜けたあと', level=3)
 talk('taniyama_end')
 note('会話が終わると、ステージクリア。第2章のマップへ戻る。')
 
-# ---- 第2章 寄り道　谷山の空 ----（2026-12-24。別のページ sky_climb.html。rebell_src\climb。STAGES[31]、第2章のマップの谷山から上へのびる枝道）
+# ---- 第2章 寄り道　谷山の空 ----（2026-12-24。別のページ sky_climb.html。rebell_src\stages\climb。STAGES[31]、第2章のマップの谷山から上へのびる枝道）
 #   依頼:「第2章のステージ1の寄り道で、オンリーアップのような３Dマップでとことん上に上るゲームを作成してください。キャラは主人公の３Dモデルを使い、とことん行けるとこまで上るゲームにします。」
 #   2026-12-25 の依頼:「このステージのグラフィックも行けるところまで作りこんでください。」「また、一本道ではなく、複数の通路で登れるよう、よりバラエティー豊かにしてください。」
-#   会話と ひとことは、climb\up_talk.js から、道と写真のことばは、climb\up_z*.js・up_w*.js から、そのまま取り出す
-UE = io.open(SRC + r'\climb\up_talk.js', encoding='utf-8').read()
+#   会話と ひとことは、stages\climb\up_talk.js から、道と写真のことばは、stages\climb\up_z*.js・up_w*.js から、そのまま取り出す
+UE = io.open(SRC + r'\stages\climb\up_talk.js', encoding='utf-8').read()
 UE_WHO = {'k': 'kurenai', 'a': 'aoi'}
 UE_ITEM = re.compile(r"\b([ka])\('\w+', '([^']*)'(?:, '([^']*)')?|\{ cap: '([^']*)'")
 def ue_out(blk, n):      # 会話 1 つを書く。n = 台詞と字幕の数（読み落とした物が無いこと）
@@ -348,7 +348,7 @@ def ue_says(rows):      # 上っているあいだの、短いひとこと（い
 def ue_zone():
     i = UE.index('    zone: ['); blk = UE[i:UE.index('\n    ],', i)]; rows = re.findall(r"\[\['([^']*)'\], \['([^']*)'\]\]", blk); assert len(rows) == 6
     for z, (x, y) in zip(('谷山の港（0 m〜）', '煙突と鉄塔（45 m〜）', '空の町（100 m〜）', '雲の海（165 m〜）', '夕焼けの灯ろう（230 m〜）', '星の階（295 m〜）'), rows): line('kurenai', [x], '（' + z + '）'); line('aoi', [y])
-UE_ZN = ('谷山の港', '煙突と鉄塔', '空の町', '雲の海', '夕焼けの灯ろう', '星の階'); UE_SRC = dict((n, io.open(SRC + r'\climb\up_%s.js' % n, encoding='utf-8').read()) for n in ('z1', 'z3', 'z5', 'w1', 'w3', 'w5'))
+UE_ZN = ('谷山の港', '煙突と鉄塔', '空の町', '雲の海', '夕焼けの灯ろう', '星の階'); UE_SRC = dict((n, io.open(SRC + r'\stages\climb\up_%s.js' % n, encoding='utf-8').read()) for n in ('z1', 'z3', 'z5', 'w1', 'w3', 'w5'))
 def ue_lanes():      # 道 18 本の（名前, 説明, 星）と、写真のことば。番号 = 層 × 3 ＋（0 = 本道・1・2）
     L = {}; P = {}; a = UE_SRC['w1']; a = a[a.index('UP.LANE0 = ['):]; a = a[:a.index('];')]
     for z, m in enumerate(re.findall(r"\{ name: '([^']*)', sub: '([^']*)', star: (\d) \}", a)): L[z * 3] = m
@@ -391,7 +391,7 @@ note('道は、一本ではない（2026-12-25 から）。どの層でも、旗
      '通りきった道は「通った道 n / 18」に数えて、ひと休みの画面の「道の地図」に残る。')
 ue_roads()
 note('道のしかけ: つかまってすべる線（電線・ワイヤー・光のレール）、ゆれるつり荷、まわる歯車とつぼ、蒸気とピストン、エレベーターと水の柱、ジェットコースター、われるシャボン玉、飛ぶ折り鶴、打ちあがる花火の筒、紅の色と蒼の色に分かれた光の足場。')
-UE_FLOW = io.open(SRC + r'\climb\up_flow.js', encoding='utf-8').read(); UE_MARK = re.findall(r"\[(\d+), '([^']*)'\]", re.search(r'UP\.MARKS = \[(.*?)\];', UE_FLOW).group(1)); assert len(UE_MARK) >= 3
+UE_FLOW = io.open(SRC + r'\stages\climb\up_flow.js', encoding='utf-8').read(); UE_MARK = re.findall(r"\[(\d+), '([^']*)'\]", re.search(r'UP\.MARKS = \[(.*?)\];', UE_FLOW).group(1)); assert len(UE_MARK) >= 3
 note('見つける物: 二人でならんで写真をとる場所が、道 1 本に 1 つずつで 18。龍の光が 181。紅と蒼の技をつないで行く近道（龍の風だまり）が 6 つ。高さの目じるし: ' + '・'.join(h + ' m「' + s + '」' for h, s in UE_MARK) + '（360 m より上は、空の果て）。')
 note('層に入ったときの、ひとこと（いま動かしているほうが言う）――')
 ue_zone()
@@ -485,7 +485,7 @@ note('機械の竜が海へ落ちる。空の上、竜の背で（倒れてい�
 talk('kiire_end')
 note('会話が終わると、ステージクリア（クリアの画面に、あつめた鹿児島名物と、小さく「SpecialThanks Green4」）。第2章のマップへ戻る。')
 
-# ---- 第2章 寄り道　ふたつの月の広場 ----（2026-12-24。別のページ hiroba.html。rebell_src\hiroba。STAGES[32]、第2章のマップの喜入から上へのびる枝道）
+# ---- 第2章 寄り道　ふたつの月の広場 ----（2026-12-24。別のページ hiroba.html。rebell_src\stages\hiroba。STAGES[32]、第2章のマップの喜入から上へのびる枝道）
 #   依頼:「そのマップを第2章のステージ3の寄り道にして」（そのマップ = 3D の紅と蒼を動かせる、独立したステージ「ふたつの月の広場」）。会話は無い
 doc.add_heading('寄り道　ふたつの月の広場', level=2)
 para('SIDE TRIP  -  PLAZA OF THE TWO MOONS', size=9, color=RGBColor(0x80, 0x80, 0x90))
@@ -531,10 +531,10 @@ talk('ibusuki_end')
 note('会話が終わると、ステージクリア。第2章のマップへ戻る。これ以降の第2章のステージでは、2P がテンキーで「たまりんのドローン」を動かせる（それまでは故障中）。')
 
 
-# ---- 第2章 寄り道　竜宮の海へ ----（2026-12-30。別のページ ryugu_sea.html。rebell_src\ryugu ＋ Unity〔rebell_src\unity〕。STAGES[36]、第2章のマップの指宿から下へのびる枝道）
+# ---- 第2章 寄り道　竜宮の海へ ----（2026-12-30。別のページ ryugu_sea.html。rebell_src\stages\ryugu ＋ Unity〔rebell_src\unity\ryugu〕。STAGES[36]、第2章のマップの指宿から下へのびる枝道）
 #   依頼:「第2章の4ステージの寄り道コースをUNITY経由で作成したい。題材等を質問し、ステージに適したゲームステージを作成せよ」→「指宿で。作業は一任する」
-#   会話・ひとこと・願いの貝・場面の名前は、ryugu\talk.js から、そのまま取り出す。もれがあれば、assert で止まる
-RY = io.open(SRC + r'\ryugu\talk.js', encoding='utf-8').read(); RY_WHO = {'k': 'kurenai', 'a': 'aoi'}
+#   会話・ひとこと・願いの貝・場面の名前は、stages\ryugu\talk.js から、そのまま取り出す。もれがあれば、assert で止まる
+RY = io.open(SRC + r'\stages\ryugu\talk.js', encoding='utf-8').read(); RY_WHO = {'k': 'kurenai', 'a': 'aoi'}
 def ry_cut(name, end): i = RY.index('R.' + name + ' = '); return RY[i:RY.index(end, i)]
 RY_T = ry_cut('TALK', '\n  };'); RY_C = ry_cut('CHAT', '\n  };')
 RY_TALK = {m.group(1): [(w, [t for t in (x, y) if t]) for w, x, y in re.findall(r"\b([ka])\('\w+', '([^']*)'(?:, '([^']*)')?", m.group(2))] for m in re.finditer(r"\n    (\w+): \[\n(.*?)\n    \]", RY_T, re.S)}
@@ -878,10 +878,10 @@ note('会話が終わると、ステージクリア。第3章のマップへ戻�
 note('この話で分かること: 帝国は、月の光を吸う装置を島のあちこちに置いている。装置がこわれると、光は水路へもどる。'
      '月の光は、さいごは海へ帰る（ほのかのおばあちゃんの言い伝え）。次の行き先は、南の古仁屋の港。')
 
-# ---- 第3章 寄り道　泡ほどきの夜 ----（2026-12-31。別のページ bubble_night.html。rebell_src\awa ＋ Unity〔rebell_src\unity_awa〕。STAGES[39]、第3章のマップの住用から下へのびる枝道。古仁屋をクリアすると開く）
+# ---- 第3章 寄り道　泡ほどきの夜 ----（2026-12-31。別のページ bubble_night.html。rebell_src\stages\awa ＋ Unity〔rebell_src\unity\awa〕。STAGES[39]、第3章のマップの住用から下へのびる枝道。古仁屋をクリアすると開く）
 #   依頼:「第3章の奄美のステージに寄り道ステージを作成してほしい。２DでUNITYで…バブルシューターパズル…主役は梨の迫ほのか」→ 話の筋・紅と蒼に知らせるか・ケンムンの見せ方・手ざわりは、カードでユーザーが選んだ
 #   会話・ひとこと・面の題は、ゲームの元（C#）から、そのまま取り出す。ト書きは AWA_NOTE（鍵 = どの台詞の前に入れるか）。もれた台詞や、行き先の無いト書きがあれば、assert で止まる
-def awa_src(n): return io.open(SRC + r'\unity_awa\Assets\Awa' + '\\' + n, encoding='utf-8').read().replace('\\n', '\n')      # 台詞の中の改行の印を、改行に
+def awa_src(n): return io.open(SRC + r'\unity\awa\Assets\Awa' + '\\' + n, encoding='utf-8').read().replace('\\n', '\n')      # 台詞の中の改行の印を、改行に
 AWA_KU = r'new Ku\("(\w*)", "([^"]*)"(?:, "\w+")?\)'; AWA_K = awa_src(r'Show\Kaiwa.cs'); AWA_AS = awa_src(r'Show\Asa.cs'); AWA_YM = awa_src(r'Show\DaiYamaba.cs'); AWA_DAI = awa_src(r'Show\Dai.cs') + awa_src(r'Show\DaiSikake.cs')
 AWA_HON = {m.group(1): re.findall(AWA_KU, m.group(2)) for m in re.finditer(r'\["(\w+)"\] = new\[\] \{(.*?)\}', AWA_K, re.S)}; AWA_HON['asa'] = re.findall(AWA_KU, AWA_AS); AWA_HON['kaesu'] = [('normal', re.search(r'KOTOBA = "([^"]*)"', AWA_AS).group(1))]
 AWA_HON['yama'] = [('kikai' if d == 'k' else k, t) for d, k, t in re.findall(r"new Kudari\('(\w)', \"(\w+)\", \"([^\"]*)\"", AWA_YM)]
@@ -1008,10 +1008,10 @@ note('この話で分かること: 少女の名前は「月詠 ルイ」、青�
      '集めた光がどこへ運ばれたのかは、ルイにも、まだ見えない。紅い月と青い月のことは、「次の月が満ちるころに」話すと言う。ほのかは、ルイをおばあちゃんの話の「月のお使いさん」かもしれないと思っている。'
      '月がかくれる夜は海に近づくな、灯台に灯をともせば海から来るものを照らせる、というのは、ほのかのおばあちゃんの話（作り話。島の言い伝えではない）。会話の終わりに、黒瀬のカメラに次の写真（海のまん中の白い浜）が出る。ほのかが「百合ヶ浜、与論島です」と教え、次の行き先が与論島に決まる（写真のすみには、吸光艦と同じ印）。')
 
-# ---- 第3章 寄り道　引き潮の宮 ----（2026-12-31。別のページ ebb_shrine.html。rebell_src\shio ＋ Unity〔rebell_src\unity_shio〕。STAGES[38]、第3章のマップの古仁屋から下へのびる枝道）
+# ---- 第3章 寄り道　引き潮の宮 ----（2026-12-31。別のページ ebb_shrine.html。rebell_src\stages\shio ＋ Unity〔rebell_src\unity\shio〕。STAGES[38]、第3章のマップの古仁屋から下へのびる枝道）
 #   依頼: 奄美の寄り道で、月詠ルイが主人公。ゼルダの伝説のようなファンタジーの雰囲気で、デビルメイクライのような爽快アクションを Unity で → 神秘的な海辺の神殿で、謎解きと、華麗な蹴りと、青い月の技 → ひたすら神殿の上へ登っていく形に
-#   せりふは、ゲームが読む shio\main.js の KOTO から、場の名と、海からの高さは BA・TAKA から、そのまま取り出す。書きもらしたせりふがあれば、assert で止まる
-SHIO = io.open(SRC + r'\shio\main.js', encoding='utf-8').read(); _i = SHIO.index('KOTO = {'); SHIO_KOTO = {k: (t, w == '1') for k, t, w in re.findall(r"(\w+): \['([^']*)', ([01]), [\d.]+\]", SHIO[_i:SHIO.index('};', _i)])}; assert len(SHIO_KOTO) == SHIO[_i:SHIO.index('};', _i)].count('[') >= 6, SHIO_KOTO
+#   せりふは、ゲームが読む stages\shio\main.js の KOTO から、場の名と、海からの高さは BA・TAKA から、そのまま取り出す。書きもらしたせりふがあれば、assert で止まる
+SHIO = io.open(SRC + r'\stages\shio\main.js', encoding='utf-8').read(); _i = SHIO.index('KOTO = {'); SHIO_KOTO = {k: (t, w == '1') for k, t, w in re.findall(r"(\w+): \['([^']*)', ([01]), [\d.]+\]", SHIO[_i:SHIO.index('};', _i)])}; assert len(SHIO_KOTO) == SHIO[_i:SHIO.index('};', _i)].count('[') >= 6, SHIO_KOTO
 _i = SHIO.index('var BA = ['); SHIO_BA = re.findall(r"\['([^']*)', '([^']*)'\]", SHIO[_i:SHIO.index('], TAKA', _i)]); SHIO_TAKA = re.search(r'TAKA = \[([\d, ]+)\]', SHIO).group(1).split(', '); assert len(SHIO_BA) == len(SHIO_TAKA) == 6, (SHIO_BA, SHIO_TAKA)
 NAME['shio_kage'] = 'もうひとりのルイ'; COL['shio_kage'] = RGBColor(0x7A, 0x3C, 0xA8)
 def shio_koto(k, when=None): t, kage = SHIO_KOTO.pop(k); line('shio_kage' if kage else 'ruiN', [t], '（' + when + '）' if when else None, 36)
@@ -1051,16 +1051,16 @@ note('この話で分かること: 島に残った光を、ルイが海へ帰し
 assert not SHIO_KOTO, SHIO_KOTO      # せりふを、もれなく
 
 # ---- 外伝　？？？の脱出 ----（2026-12-06。第3章と第4章のあいだ。別ページ hime_escape.html）
-#   会話は rebell_src\escape の esc_game.js（はじまりのひとりごと・鍵のひとりごと・結末）と esc_talk.js（城の人・玉座の声・調べられる物）から取り出す。
+#   会話は rebell_src\stages\escape の esc_game.js（はじまりのひとりごと・鍵のひとりごと・結末）と esc_talk.js（城の人・玉座の声・調べられる物）から取り出す。
 #   主人公の札は「？？？」。2026-12-07 から、主人公が話すときは顔が出る（'me@表情'。書いていなければ ！ で驚き・？ で心配・ほかは通常）
-ESC_G = io.open(SRC + r'\escape\esc_game.js', encoding='utf-8').read()
-ESC_T = io.open(SRC + r'\escape\esc_talk.js', encoding='utf-8').read()
-ESC_D = io.open(SRC + r'\escape\esc_dread.js', encoding='utf-8').read()
+ESC_G = io.open(SRC + r'\stages\escape\esc_game.js', encoding='utf-8').read()
+ESC_T = io.open(SRC + r'\stages\escape\esc_talk.js', encoding='utf-8').read()
+ESC_D = io.open(SRC + r'\stages\escape\esc_dread.js', encoding='utf-8').read()
 # 2026-12-23 ユーザー「このキャラクターは脱出ゲームにまだ出さないように」：出しているかどうかは、tools\make_escape.py の KINJI で決まる。出していないあいだ、3 場面と「あの人だった」の結びは、台本にも書かない
 ESC_MK = io.open(SRC + r'\tools\make_escape.py', encoding='utf-8').read()
 ESC_KINJI = re.search(r'^KINJI = (True|False)\b', ESC_MK, re.M).group(1) == 'True'
 ESC_KJ_END = re.search(r"^KJ_END = \('([^']*)', '([^']*)'\)", ESC_MK, re.M).groups()      # 結びの文（出るとき, 出ないとき）
-ESC_K = io.open(SRC + r'\escape\esc_kinji.js', encoding='utf-8').read() if ESC_KINJI else ''      # 手引きをする人（赤髪の近侍）の 3 場面（2026-12-23）。出していないあいだは、読まない
+ESC_K = io.open(SRC + r'\stages\escape\esc_kinji.js', encoding='utf-8').read() if ESC_KINJI else ''      # 手引きをする人（赤髪の近侍）の 3 場面（2026-12-23）。出していないあいだは、読まない
 NAME['hime'] = '？？？'; COL['hime'] = RGBColor(0x8A, 0x4C, 0xB8)
 FACE_JP = {'normal': '通常', 'worry': '心配', 'surprise': '驚き', 'sad': '悲しみ', 'lonely': '孤独', 'resolve': '決意', 'dark': '闇の微笑', 'thanks': '感謝'}
 ESC_COND = {'(ESC.ev & 1)': ('亥の刻の鐘が鳴ったあと', '鐘が鳴る前'), 'ESC.phase >= 3': ('鍵が三つそろったあと', 'それまで')}
@@ -1358,10 +1358,10 @@ note('（ユーザーの指定は、マインスイーパーのパズル・主�
      '答えは、場所は第3話の与論城跡・あの子はこの話には出さない・姉妹は玉龍学園の同級生・助けは回数つきの技を 2 つ・まちがえたらその面をやり直し・5 面でじっくり・最後は源泉の主とパズルで決着・魔物は少しだけうろつく。'
      '姉妹の口調と台詞・二人が島へ来たわけ・あの子が集落へ走ったこと・面の名前と大きさ・技の中身と回数・魔物と主の動き・「根」が赤崎の鍾乳洞へ続くことは、私の解釈）')
 
-# ---- 第4章 寄り道　渚の殻あわせ ----（2027-01-01。別のページ turtle_shore.html。rebell_src\nagisa ＋ Unity〔rebell_src\unity_nagisa〕。STAGES[42]、第4章のマップの与論城跡から下へのびる枝道。与論城跡をクリアすると開く）
+# ---- 第4章 寄り道　渚の殻あわせ ----（2027-01-01。別のページ turtle_shore.html。rebell_src\stages\nagisa ＋ Unity〔rebell_src\unity\nagisa〕。STAGES[42]、第4章のマップの与論城跡から下へのびる枝道。与論城跡をクリアすると開く）
 #   依頼:「与論ステージの寄り道を作成して欲しい。中橋姉妹が主役であるパズルゲームである。任天堂のヨッシーの卵のようなイメージである。これを別ファイルで、Unityを使ってドット絵ベースのゲームにして欲しい」→ 話の筋といつの夜かは、カードでユーザーが選んだ
 #   会話・ひとこと・面の題は、ゲームの元（C#）から、そのまま取り出す。ト書きは NG_NOTE（鍵 = どの行の前に入れるか。「#名」は、台詞の無い間に付けた合図の名）。行き先の無いト書きや、使われなかった会話があれば、assert で止まる
-def ng_src(n): return io.open(SRC + r'\unity_nagisa\Assets\Nagisa' + '\\' + n, encoding='utf-8').read().replace('\\n', '\n')
+def ng_src(n): return io.open(SRC + r'\unity\nagisa\Assets\Nagisa' + '\\' + n, encoding='utf-8').read().replace('\\n', '\n')
 NG_KU = r'new Ku\("(\w*)", "([^"]*)"(?:, "(\w+)")?\)'; NG_K = ng_src(r'Show\Kaiwa.cs'); NG_M = ng_src(r'Show\Musubi.cs'); NG_D = ng_src(r'Show\Dai.cs')
 NG_HON = {m.group(1): re.findall(NG_KU, m.group(2)) for m in re.finditer(r'\["(\w+)"\] = new\[\] \{(.*?)\},?\n(?=\s*(?://|\["|\};))', NG_K, re.S)}; NG_HON['musubi'] = re.findall(NG_KU, NG_M)
 assert sum(len(v) for v in NG_HON.values()) == (NG_K + NG_M).count('new Ku("') > 80, {k: len(v) for k, v in NG_HON.items()}
@@ -1561,10 +1561,10 @@ note('（ユーザーの指定は、今までのステージに無いジャン�
      '同じ日の二つめのユーザーの言葉は「角崎卿との戦いのシーンでは、最後にやられるシーンで俳句を詠むシーンを入れてほしい」。句（新しく作った）・小町の歌への返しにしたこと・'
      '花びらが寄ってできる色紙と筆の字・名と落款・句が花びらになって月へ運ばれる見せ方は、私の解釈）')
 
-# ---- 第4章 寄り道　花をとどける夜 ----（2027-01-01。別のページ flower_night.html。rebell_src\todoke ＋ Unity〔rebell_src\unity_todoke〕。STAGES[45]、第4章のマップの茶花から下へのびる枝道。百合ヶ浜をクリアすると開く）
+# ---- 第4章 寄り道　花をとどける夜 ----（2027-01-01。別のページ flower_night.html。rebell_src\stages\todoke ＋ Unity〔rebell_src\unity\todoke〕。STAGES[45]、第4章のマップの茶花から下へのびる枝道。百合ヶ浜をクリアすると開く）
 #   依頼:「同じように与論ステージに、寄り道で、2dドット絵ベースでパズルゲームを作って欲しい。」→ 話の筋は、カードでユーザーが選んだ
 #   会話・面の題は、ゲームの元（C#）から、そのまま取り出す。ト書きは TD_NOTE（鍵 = どの行の前に入れるか。「#名」は、台詞の無い間に付けた合図の名。「会話:」を前に付けると、その会話だけ）。行き先の無いト書きや、使われなかった会話があれば、assert で止まる
-def td_src(n): return io.open(SRC + r'\unity_todoke\Assets\Todoke' + '\\' + n, encoding='utf-8').read().replace('\\n', '\n')
+def td_src(n): return io.open(SRC + r'\unity\todoke\Assets\Todoke' + '\\' + n, encoding='utf-8').read().replace('\\n', '\n')
 TD_KU = r'new Ku\("(\w*)", "([^"]*)"(?:, "([^"]*)")?\)'; TD_K = td_src(r'Show\Kaiwa.cs'); TD_M = td_src(r'Show\Musubi.cs')
 TD_HON = {m.group(1): re.findall(TD_KU, m.group(2)) for m in re.finditer(r'\["(\w+)"\] = new\[\] \{(.*?)\},?\n(?=\s*(?://|\["|\};))', TD_K, re.S)}; TD_HON['musubi'] = re.findall(TD_KU, TD_M)
 assert sum(len(v) for v in TD_HON.values()) == (TD_K + TD_M).count('new Ku("') > 90, {k: len(v) for k, v in TD_HON.items()}
@@ -1656,11 +1656,11 @@ def twin_says(rows):      # 遊びの途中の ひとこと（場面に応じて
         assert ("'" + t + "'") in TWIN, t
         line(w, [t], '（' + when + '）')
 
-# ---- 第4章 寄り道　真夜中の採点 ----（2027-01-01。別のページ midnight_exam.html。rebell_src\saiten ＋ Unity〔rebell_src\unity_saiten〕。STAGES[40]、第4章のマップの茶花から上へのびる枝道。百合ヶ浜をクリアすると開く）
+# ---- 第4章 寄り道　真夜中の採点 ----（2027-01-01。別のページ midnight_exam.html。rebell_src\stages\saiten ＋ Unity〔rebell_src\unity\saiten〕。STAGES[40]、第4章のマップの茶花から上へのびる枝道。百合ヶ浜をクリアすると開く）
 #   依頼:「与論ステージの寄り道ステージを作成してほしい。…立岩卿の外伝であるが、この段階ではまだ正体はわからない。めちゃくちゃ巨大な帝国の騎兵…ワンダと巨像のような戦闘…コンパス、定規以外にもチョークを遠隔攻撃として戦う」→ 戦うわけ・いつの夜か・正体の見せ方は、カードでユーザーが選んだ
 #   2027-01-01 の変更:「シナリオを変更して欲しい。帝国が秘密裏に輸送していた兵器を、立岩卿が察知し、与論を守るため影で暗躍しているストーリーにして。ちなみに立岩卿は元帝国騎士団の育成係であるが、現代では三ノ宮先生と同様に対帝国側である。」→ 前の筋（新型を採点する試験官）は取りやめ。兵器と彼のつながり「彼の手本で育った兵器」は、カードでユーザーが選んだ
 #   台詞は、ゲームの元（C# の Shiken1〜3.cs）から、出てくる順に そのまま取り出す。ト書きは SAI_NOTE（鍵 = どの台詞の前に入れるか）。行き先の無いト書きがあれば、assert で止まる
-def sai_src(n): return io.open(SRC + r'\unity_saiten\Assets\Saiten\Rules' + '\\' + n, encoding='utf-8').read()
+def sai_src(n): return io.open(SRC + r'\unity\saiten\Assets\Saiten\Rules' + '\\' + n, encoding='utf-8').read()
 def sai_iu(n): return [(m.group(1), re.findall(r'"([^"]*[ぁ-んァ-ヶ一-龥][^"]*)"', m.group(2))) for m in re.finditer(r'\bIu\("(\w)",(.*?)\)', sai_src(n))]
 SAI_HON = sai_iu('Shiken1.cs') + sai_iu('Shiken2.cs') + sai_iu('Shiken3.cs'); SAI_HON.insert([t[0].startswith('まだだよ。') for _, t in SAI_HON].index(True) - 1, SAI_HON.pop([t[0].startswith('マル……。') for _, t in SAI_HON].index(True))); assert len(SAI_HON) > 60 and all(t for _, t in SAI_HON), [x for x in SAI_HON if not x[1]]
 SAI_TOI = {int(a): b for n in ('Shiken1.cs', 'Shiken2.cs', 'Shiken3.cs') for a, b in re.findall(r'Toi\((\d), "([^"]*)"\)', sai_src(n))}; assert sorted(SAI_TOI) == [1, 2, 3, 4, 5]
@@ -1999,11 +1999,11 @@ tarumi_says([('走り出すとき', 'go'), ('はじめ', 'steer'), ('追っ手�
 talk('tarumi_end')
 note('クリアの評価は、時間・ふりきった追っ手・順位・被弾の 4 つ。クリアすると第5章のマップへ戻り、鹿屋への道が開く。')
 
-# ---- 第5章 寄り道　桜島桟橋 ----（2026-12-22。別のページ hanafuda.html。rebell_src\hana\hana_talk.js。STAGES[28]、第5章のマップの垂水から上へのびる枝道）
+# ---- 第5章 寄り道　桜島桟橋 ----（2026-12-22。別のページ hanafuda.html。rebell_src\stages\hana\hana_talk.js。STAGES[28]、第5章のマップの垂水から上へのびる枝道）
 #   依頼:「垂水のレースのステージが終わると、次のステージにつながるのと同時に、分岐で、おまけコースを追加してください。おまけは寄り道のようなコースで、pvで出てくる花札の女の子の出会いです。
 #         ここでは花札で遊べるステージにします。主にスコアを目指すステージにしてください。なお、このファイルはこのみ姫脱出ステージのように別のhtmlファイルで作成してください。」。ユーザーの答え（同日）は、下の note のとおり
 #   会話と ひとことは、hana_talk.js から、そのまま取り出す。千鶴の名前は、名乗る台詞（ev: 'name'）までは「？？？」
-HANA = io.open(SRC + r'\hana\hana_talk.js', encoding='utf-8').read()
+HANA = io.open(SRC + r'\stages\hana\hana_talk.js', encoding='utf-8').read()
 NAME['chizuruQ'] = '？？？'; NAME['chizuru'] = '花小路'; COL['chizuruQ'] = COL['chizuru'] = RGBColor(0xB0, 0x3A, 0x4A)
 HANA_ITEM = re.compile(r"\{ who: '(\w+)', face: '\w+'(?:, cap: '([^']*)')?(?:, ev: '(\w+)')?, text: \[([^\]]*)\] \}")
 HANA_EV = {'meetArt': '（うしろから声。ここで初めて姿を見せる）', 'torn': '（帯にはさんだ、やぶれた札が映る）', 'name': '（ここから、名札が「花小路 千鶴」に変わる）', 'bow': '（一礼）', 'leave': '（見送る）'}
@@ -2153,11 +2153,11 @@ uchi_says([('カウントダウン', 'count'), ('残り 30 秒', 'count30'), ('�
 talk('uchinoura_end')
 note('クリアの評価は、時間・最大コンボ・JUST ガードと投げ・受けたダメージ（やり直しの回数も引く）の 4 つ。クリアすると第5章のマップへ戻り、志布志への道が開く。')
 
-# ---- 第5章 第6話　志布志 ----（2026-12-23。別のページ moon_flight.html。rebell_src\moon\・90_m_shibushi.js。STAGES[29]、第5章のマップの 6 つめのマス）
+# ---- 第5章 第6話　志布志 ----（2026-12-23。別のページ moon_flight.html。rebell_src\stages\moon\・90_m_shibushi.js。STAGES[29]、第5章のマップの 6 つめのマス）
 #   依頼:「第5章の第6ステージ（志布志）も作成してください。このステージは別のHTMLファイルで作成してほしいが、宇宙船に乗って、月に行くステージである。そのため３Dマップで、紅い月に向かうSFチックな３Dシューティングゲームにしてください。
 #         また、奥へ飛んでいく 3D シューティングにすること、ステージや敵を作りこむこと。」
 #   会話と無線は、moon_talk.js から、そのまま取り出す（Node で読む）。need: 'met' = 花札の寄り道で千鶴が名乗っている / 'new' = まだ
-MOON = json.loads(subprocess.run(['node', '-e', "globalThis.window=undefined;require(process.argv[1]+'/moon_math.js');require(process.argv[1]+'/moon_talk.js');var M=globalThis.MOON;process.stdout.write(JSON.stringify({T:M.TALK,R:M.RADIO,L:M.LOST}))", (SRC + r'\moon').replace('\\', '/')], capture_output=True, check=True).stdout.decode('utf-8'))
+MOON = json.loads(subprocess.run(['node', '-e', "globalThis.window=undefined;require(process.argv[1]+'/moon_math.js');require(process.argv[1]+'/moon_talk.js');var M=globalThis.MOON;process.stdout.write(JSON.stringify({T:M.TALK,R:M.RADIO,L:M.LOST}))", (SRC + r'\stages\moon').replace('\\', '/')], capture_output=True, check=True).stdout.decode('utf-8'))
 NAME['voice'] = '――'; COL['voice'] = RGBColor(0xC0, 0x20, 0x20)
 MOON_EV = {'ship': '（岸に、翼のある船。星砂号）', 'front': '（船を前から）', 'wing': '（つぎはぎの翼）', 'wings': '（僚機がならぶ）', 'moon': '（紅い月を見上げる）', 'kado': '（海の上に、角崎卿）', 'wall': '（花びらの壁が、港の出口をふさぐ）', 'boat': '（舟が一そう、すべってくる）', 'cards': '（札が舞い、花の壁が割れる）', 'engine': '（エンジンに火が入る）',
            'noise': '（通信に、雑音。角崎卿の声）', 'pair': '（炉の間）', 'voice': '（低い声。画面が赤くゆらぐ）', 'cut': '（通信が切れる）', 'flow': '（光の流れが、南へ）', 'high': '（空から、島の海）', 'harbor': '（朝の港）', 'end': '（海へ、光が帰っていく）'}
@@ -2237,10 +2237,10 @@ moon_talk('home1'); moon_talk('home2'); moon_talk('home3')
 note('クリアの評価は、得点・光のかけら・受けた傷・やり直し の 4 つ。クリアのあと「第5章 完」の画面（朝の志布志の港と、四人と星砂号。「光は、みんなの海へ帰った。　―― 帝王の数は、まだ、合わない。」）が出て、第5章のマップへ戻る。'
      '志布志の先に、外伝「月の裏側」のマスが開く。')
 
-# ---- 第5章の外伝　月の裏側 ----（2026-12-24。別のページ moon_base.html。rebell_src\moonbase\・90_m_tsukiura.js。STAGES[30]、第5章のマップの「外」のマス。志布志をクリアすると開く）
+# ---- 第5章の外伝　月の裏側 ----（2026-12-24。別のページ moon_base.html。rebell_src\stages\moonbase\・90_m_tsukiura.js。STAGES[30]、第5章のマップの「外」のマス。志布志をクリアすると開く）
 #   要望: 第5章の外伝のマスから入る月のステージ。別の HTML ファイルで、帝国の月面基地の中を進む横スクロールアクション。ボスは、帝国騎士になった四角。クリアしたあと、装置の誤作動で、紅と蒼が過去へ飛ぶ
-#   会話・無線・帝国の記録は moonbase\mb_text.js から、旧聖堂区の碑文は moonbase\mb_rooms.js から、そのまま取り出す（Node で読む）
-MBT = json.loads(subprocess.run(['node', '-e', "globalThis.window={MB:{}};require(process.argv[1]+'/mb_text.js');require(process.argv[1]+'/mb_rooms.js');var M=window.MB,N=[],Q=M.ROOMS;Object.keys(Q).forEach(function(k){if(Q[k].annex)N.push([Q[k].name,Q[k].things.filter(function(t){return t[0]==='tablet'}).map(function(t){return t[3]})])});process.stdout.write(JSON.stringify({W:M.WHO,T:M.TALK,S:M.SAY,R:M.REC,C:M.CRY,L:M.LAST,N:N,K:Object.keys(Q).length}))", (SRC + r'\moonbase').replace('\\', '/')], capture_output=True, check=True).stdout.decode('utf-8'))
+#   会話・無線・帝国の記録は stages\moonbase\mb_text.js から、旧聖堂区の碑文は stages\moonbase\mb_rooms.js から、そのまま取り出す（Node で読む）
+MBT = json.loads(subprocess.run(['node', '-e', "globalThis.window={MB:{}};require(process.argv[1]+'/mb_text.js');require(process.argv[1]+'/mb_rooms.js');var M=window.MB,N=[],Q=M.ROOMS;Object.keys(Q).forEach(function(k){if(Q[k].annex)N.push([Q[k].name,Q[k].things.filter(function(t){return t[0]==='tablet'}).map(function(t){return t[3]})])});process.stdout.write(JSON.stringify({W:M.WHO,T:M.TALK,S:M.SAY,R:M.REC,C:M.CRY,L:M.LAST,N:N,K:Object.keys(Q).length}))", (SRC + r'\stages\moonbase').replace('\\', '/')], capture_output=True, check=True).stdout.decode('utf-8'))
 NAME['boyQ'] = '？？？'; COL['boyQ'] = RGBColor(0x8A, 0x78, 0x50); NAME['teioV'] = '帝王の声'; COL['teioV'] = RGBColor(0xC0, 0x20, 0x20)
 MB_WHO = {k: v[0] for k, v in MBT['W'].items()}; MB_WHO['Q'] = 'boyQ'; MB_WHO['E'] = 'teioV'
 MB_EV = {'relay': '（ドローンを、月のふちに置く）', 'flick': '（こわれた橋が、一瞬だけ元の形にちらつく）', 'mochi': '（杵を持った大きな機械のうさぎ）', 'zero': '（作りかけの、大きな機兵）', 'cut': '（ざらざらした音のあと、静かになる）', 'hands': '（手をつなぐ）', 'helmet': '（兜をかぶる）',
@@ -2333,9 +2333,9 @@ note('私が決めたこと: 基地の名「コキュートス」と五つの川
      '四角が帝国の騎士になったわけは、会話でも記録でも言っていない（第6章 第1話でも、まだ言っていない）。')
 assert not MBT['T'] and not MBT['S'] and not MBT['R'] and not MBT['C'], (list(MBT['T']), list(MBT['S']), list(MBT['R']), list(MBT['C']))      # 台詞を、もれなく
 
-# ---- 第5章 寄り道　ふたつの空席 ----（2027-01-01。題は仮。別のページ homeward.html。rebell_src\kaeri ＋ Unity〔rebell_src\unity_kaeri〕。STAGES[41]、第5章のマップの外伝のマスから下へのびる枝道。月の裏側をクリアすると開く）
-#   台詞は、ゲームの元（kaeri\ji.js）から、そのまま取り出す
-def kaeri_ji(): return io.open(SRC + r'\kaeri\ji.js', encoding='utf-8').read()
+# ---- 第5章 寄り道　ふたつの空席 ----（2027-01-01。題は仮。別のページ homeward.html。rebell_src\stages\kaeri ＋ Unity〔rebell_src\unity\kaeri〕。STAGES[41]、第5章のマップの外伝のマスから下へのびる枝道。月の裏側をクリアすると開く）
+#   台詞は、ゲームの元（stages\kaeri\ji.js）から、そのまま取り出す
+def kaeri_ji(): return io.open(SRC + r'\stages\kaeri\ji.js', encoding='utf-8').read()
 KAE = re.findall(r"\b([a-f])(\d+): \['(\w+)', '\w+', '([^']*)'(?:, '([^']*)')?(, 1)?\]", kaeri_ji()); assert len(KAE) == 46, len(KAE)
 KAE_BA = re.findall(r"\['([一二三四五六])', '([^']+)', '([^']+)'\]", kaeri_ji()); assert len(KAE_BA) == 6
 def kae_hanashi(n):
@@ -2358,10 +2358,10 @@ doc.add_heading('志布志の港で', level=3)
 kae_hanashi('ATO')
 note('言葉のない一枚で終わる。星砂号の操縦室。朝の光の中に、ふたつの席。')
 
-# ---- 第6章 ----（2026-12-25。12-26 に、第1話を「潜入と狙撃」に作りかえ。プロローグ = 60_hud.js の PRO6、全体マップ = 62_map.js の CH[5]・62_map6.js、第1話 玉龍学園 = 別のページ school_light.html。rebell_src\school\・90_m_w_school.js。STAGES[33]）
+# ---- 第6章 ----（2026-12-25。12-26 に、第1話を「潜入と狙撃」に作りかえ。プロローグ = 60_hud.js の PRO6、全体マップ = 62_map.js の CH[5]・62_map6.js、第1話 玉龍学園 = 別のページ school_light.html。rebell_src\stages\school\・90_m_w_school.js。STAGES[33]）
 #   依頼:「第6章のマップを作りこみ、第6章は第1章マップKAGOSHIMACITYの過去編ということで作成してください。なお、この玉龍探索のステージを第6章第1ステージにしてほしいですが、主人公二人が探索し、この校内探索を攻略するステージにしてほしい。
 #         なお、このステージはindexと同じフォルダに、別ファイルとして作り、そして作りこんでほしい。わからないところはユーザに確認してほしい。」
-#   プロローグとマスの説明は 60_hud.js・62_map.js から、台詞は school\src の 6 つのファイルから、そのまま取り出す。もれがあれば、最後の assert で止まる
+#   プロローグとマスの説明は 60_hud.js・62_map.js から、台詞は stages\school\src の 6 つのファイルから、そのまま取り出す。もれがあれば、最後の assert で止まる
 doc.add_heading('第6章　KAGOSHIMA CITY　過去編', level=1)
 doc.add_heading('プロローグ', level=2)
 note('外伝「月の裏側」をクリアしたあと、第5章のマップの「外」のマスで → を押して、初めて第6章へ移るときに流れる（決定で飛ばせる）。ドット文字が下から上へ流れる。'
@@ -2381,7 +2381,7 @@ note('（ユーザーの指定は、第6章を第1章のマップ KAGOSHIMA CITY
      '答えは、二人の見せ方 = 二人とも画面に出す（うしろから追うカメラ。3D の紅と蒼）・マス = 第1章の道を逆に 4 つ・眼鏡の少年 = 昔の四角（名前も出す。騎士になったわけは言わない）・敵が出るわけ = 装置の誤作動で、帝国の兵もいっしょにこぼれた。'
      'プロローグの文と絵・「時の輪の四つのかけら」を集めること・マスの説明の文・曲は、私が決めた。）')
 
-SCH_DIR = os.environ.get('SCHOOL_SRC') or SRC + '\\school\\src'      # 写しで ためすときは、環境変数 SCHOOL_SRC で場所をかえる
+SCH_DIR = os.environ.get('SCHOOL_SRC') or SRC + '\\stages\\school\\src'      # 写しで ためすときは、環境変数 SCHOOL_SRC で場所をかえる
 SCH = {n: io.open(SCH_DIR + '\\' + n + '.js', encoding='utf-8').read() for n in ('k_scene', 'k_steps', 'k_yane', 'k_story', 'k_obj', 'k_alert', 'k_club', 'k_memo', 'k_codec', 'k_mission', 'h_words', 'f_game')}
 SCH_FIX = {'……いまの、': '……いまの、〇〇 メートル。弓道部でも、見たことない。', '増援だ！\\n': '増援だ！\\n（場所の名）から来る！'}      # プログラムの中で、数や場所の名をつなぐ台詞
 SCH_L = {n: [[m.start(), m.group(1), SCH_FIX.get(m.group(2), m.group(2)).replace('{n}', '〇').replace('{run}', '「走る」'), False] for m in re.finditer(r"\['([KABSN])',\s*(?:'\w*'|null|0),\s*'([^']*)'", t) if re.search('[ぁ-んァ-ヶ一-龠…]', m.group(2))] for n, t in SCH.items()}
@@ -2566,10 +2566,10 @@ note('私が決めたこと: 題と章の名前・五つの灯が学園の時を
 _rest = [(n, q[1], q[2]) for n in SCH_L for q in SCH_L[n] if not q[3]]
 assert not _rest, _rest      # 台詞を、もれなく
 
-# ---- 第6章 第2話 ----（2026-12-27。別のページ sky_wind.html。rebell_src\sora\・90_m_x_sora.js。STAGES[34]）
+# ---- 第6章 第2話 ----（2026-12-27。別のページ sky_wind.html。rebell_src\stages\sora\・90_m_x_sora.js。STAGES[34]）
 #   依頼:「つながれた風をステージ２として別ファイルとして用意、実装してほしい」（その前に、三つの案から「糸を切って飛ぶ」を選び、一区間だけの試し飛びを作った）
-#   場面の会話と、飛んでいる間のひとことは sora\so_talk.js から、そのまま取り出す。もれがあれば、最後の assert で止まる
-SORA_JS = io.open(SRC + r'\sora\so_talk.js', encoding='utf-8').read(); SORA_JS = re.sub(r'(?m)(^|\s)//.*$', '', SORA_JS)
+#   場面の会話と、飛んでいる間のひとことは stages\sora\so_talk.js から、そのまま取り出す。もれがあれば、最後の assert で止まる
+SORA_JS = io.open(SRC + r'\stages\sora\so_talk.js', encoding='utf-8').read(); SORA_JS = re.sub(r'(?m)(^|\s)//.*$', '', SORA_JS)
 def sora_cut(a): i = SORA_JS.index('UP.' + a + ' = {'); return SORA_JS[i:SORA_JS.index('\n  }' if a in ('TALK', 'BITS') else '};', i)]
 SORA_T = {m.group(1): [('hei' if w == 'h' else 'kurenai' if w == 'k' else 'aoi', re.findall(r"'([^']*)'", t)[0 if w == 'h' else 1:]) for w, t in re.findall(r"\b([kah])\(([^)]*)\)", m.group(2))] for m in re.finditer(r"\n +(\w+): \[(.*)\],?", sora_cut('TALK'))}
 SORA_B = {}
@@ -2636,19 +2636,19 @@ _why = [re.findall(r"'([^']*)'", x) for x in re.findall(r"\w+: \[([^\]]*)\]", so
 note('下に着いたときの、わけと、次の手がかり:'); p = para('　'.join(a + '（' + b + '）。' for a, b in _why), size=9.5); p.paragraph_format.left_indent = Mm(8)
 note('クリアの評価は、かかった時間・下に着いた回数・からまった回数・風の羽（12 枚）・一太刀で切った糸。クリアすると第6章のマップへ戻り、三つの凧の糸が切れて、町に風がもどる。のこりのかけらは、二つ。クリアのあとは、区間をえらんで飛ぶ・自由に飛ぶ、もできる。')
 note('私が決めたこと（まだ、ユーザーに確かめている所）: 見張り凧が、トンビの形で、金の糸で風を留めていること・二つめのかけらを、本物のトンビが運んでいること・題「つながれた風」と、結びの題「つないだ手」・三つの風の名・地図の三つの凧と、もどる風。町の人は、風に気づいて空を見上げるだけで、二人には気づかない。四角の名前は、この話では出していない。')
-# 寄り道「玉龍学園から飛ぶ」のせりふは、sora\page.html の places から、そのまま取り出す
-SORA_PG = io.open(SRC + r'\sora\page.html', encoding='utf-8').read(); SORA_PL = re.findall(r"\['([^']+)',[^'\n]*,([01]),'([^']*)','([^']*)'\]", SORA_PG[SORA_PG.index('const places=['):SORA_PG.index('const len=places.length')]); assert len(SORA_PL) == 10, len(SORA_PL)
+# 寄り道「玉龍学園から飛ぶ」のせりふは、stages\sora\page.html の places から、そのまま取り出す
+SORA_PG = io.open(SRC + r'\stages\sora\page.html', encoding='utf-8').read(); SORA_PL = re.findall(r"\['([^']+)',[^'\n]*,([01]),'([^']*)','([^']*)'\]", SORA_PG[SORA_PG.index('const places=['):SORA_PG.index('const len=places.length')]); assert len(SORA_PL) == 10, len(SORA_PL)
 note('寄り道「玉龍学園から飛ぶ」（鹿児島市内の遊覧。題の画面から、いつでも遊べる。本編の進み方や評価は、変わらない）。玉龍学園の空から、輪をたどって、町の 10 か所をめぐる。輪をくぐるたびに、ひとこと:')
 line('aoi', [re.search(r"H\.say\(1,'([^']*)'", SORA_PG).group(1)], '（飛びはじめ）')
 for _n, _w, _i, _v in SORA_PL: line('aoi' if _w == '1' else 'kurenai', [_v], '（' + _n + '）')
 _left = [('T', k) for k in SORA_T if ('T', k) not in SORA_DONE] + [('B', k) for k in SORA_B if ('B', k) not in SORA_DONE] + [('G', k) for k in SORA_BIG if ('G', k) not in SORA_DONE]
 assert SORA_T and SORA_B and not _left, _left      # 台詞を、もれなく
 
-# ---- 第6章 寄り道　名を呼ぶ城 ----（2026-12-30。別のページ crane_castle.html。rebell_src\tsuru ＋ Unity〔rebell_src\unity_tsuru〕。STAGES[37]、第6章のマップの空から下へのびる枝道）
+# ---- 第6章 寄り道　名を呼ぶ城 ----（2026-12-30。別のページ crane_castle.html。rebell_src\stages\tsuru ＋ Unity〔rebell_src\unity\tsuru〕。STAGES[37]、第6章のマップの空から下へのびる枝道）
 #   依頼: 花札で霊をなぎ倒していく、和風で爽快感のある無双のゲームを Unity で。ステージは鶴丸城、和風ホラーのような世界観で → 第6章 第2話の寄り道にして、千鶴の過去を掘り下げる内容に
-#   台詞・字幕・問い・思い出の花札は、ゲームが読む台本 tsuru\story.txt から、上から順に取り出す。ト書きは TSU_NOTE（鍵 = 台本の、どの行の前に入れるか）。行の見つからない ト書きや、書きもらした台詞があれば、assert で止まる
-TSU = io.open(SRC + r'\tsuru\story.txt', encoding='utf-8').read().split('\n'); TSU = TSU[:TSU.index('# はじめの画面のうしろ（ページが t0 で呼ぶ。遊びには入らない）')]
-for _k, _n, _c in (('chi', '見習いの渡し守', 0xB03A4A), ('wata', '名なしの渡し守', 0x3A5A8C), ('mane', '先代の声', 0x3A5A8C), ('rusui', '留守居', 0x7A5A1E), ('koe', '――', 0xC02020), ('hito', '舟を待つ人', 0x606070)):      # 画面の名札（tsuru\hud.js の H.names）。とちゅうで変わる（ev name）
+#   台詞・字幕・問い・思い出の花札は、ゲームが読む台本 stages\tsuru\story.txt から、上から順に取り出す。ト書きは TSU_NOTE（鍵 = 台本の、どの行の前に入れるか）。行の見つからない ト書きや、書きもらした台詞があれば、assert で止まる
+TSU = io.open(SRC + r'\stages\tsuru\story.txt', encoding='utf-8').read().split('\n'); TSU = TSU[:TSU.index('# はじめの画面のうしろ（ページが t0 で呼ぶ。遊びには入らない）')]
+for _k, _n, _c in (('chi', '見習いの渡し守', 0xB03A4A), ('wata', '名なしの渡し守', 0x3A5A8C), ('mane', '先代の声', 0x3A5A8C), ('rusui', '留守居', 0x7A5A1E), ('koe', '――', 0xC02020), ('hito', '舟を待つ人', 0x606070)):      # 画面の名札（stages\tsuru\hud.js の H.names）。とちゅうで変わる（ev name）
     NAME['ts_' + _k] = _n; COL['ts_' + _k] = RGBColor(_c >> 16, _c >> 8 & 255, _c & 255)
 TSU_NOTE = {
     'ev cap 過去の鹿児島。': '暗い画面に、字が一行ずつ浮かぶ:',
@@ -2741,10 +2741,10 @@ note('私が決めたこと（まだ、ユーザーに確かめている所）: 
      '「千」の字のわけ（千羽もいれば、一羽くらいは、約束に間に合う）・六月灯の白い灯籠・敵の種類・七つの場面の順。')
 assert _n == {_k: sum(_s.split(' ')[0] == _k for _s in TSU) for _k in _n} and _n['say'] > 100 and _n['#omoide'] == _n['memory'] == 12 and not (TSU_NOTE or TSU_WHEN or TSU_CARD), (_n, list(TSU_NOTE), list(TSU_WHEN), TSU_CARD)      # 台詞と ト書きを、もれなく
 
-# ---- 第6章 第3話 ----（2026-12-29。別のページ sunset_ride.html。rebell_src\shiro\・90_m_y_shiro.js。STAGES[35]）
+# ---- 第6章 第3話 ----（2026-12-29。別のページ sunset_ride.html。rebell_src\stages\shiro\・90_m_y_shiro.js。STAGES[35]）
 #   依頼:「ステージ3に、城山からの坂道を下る3dバイクのレースを作成して欲しい。エキサイトバイクのような感じにして欲しい。また、これは別のHTMLファイルで作って欲しい」
-#   場面の会話と、走っている間のひとことは shiro\si_talk.js から、そのまま取り出す（読み方は第2話と同じ）。もれがあれば、最後の assert で止まる
-SHIRO_JS = io.open(SRC + r'\shiro\si_talk.js', encoding='utf-8').read(); SHIRO_JS = re.sub(r'(?m)(^|\s)//.*$', '', SHIRO_JS)
+#   場面の会話と、走っている間のひとことは stages\shiro\si_talk.js から、そのまま取り出す（読み方は第2話と同じ）。もれがあれば、最後の assert で止まる
+SHIRO_JS = io.open(SRC + r'\stages\shiro\si_talk.js', encoding='utf-8').read(); SHIRO_JS = re.sub(r'(?m)(^|\s)//.*$', '', SHIRO_JS)
 def shiro_cut(a): i = SHIRO_JS.index('UP.' + a + ' = {'); return SHIRO_JS[i:SHIRO_JS.index('\n  }' if a in ('TALK', 'BITS') else '};', i)]
 SHIRO_T = {m.group(1): [('den' if w == 'h' else 'kurenai' if w == 'k' else 'aoi', re.findall(r"'([^']*)'", t)[0 if w == 'h' else 1:]) for w, t in re.findall(r"\b([kah])\(([^)]*)\)", m.group(2))] for m in re.finditer(r"\n +(\w+): \[(.*)\],?", shiro_cut('TALK'))}
 SHIRO_B = {}
@@ -2815,10 +2815,10 @@ note('私が決めたこと（まだ、ユーザーに確かめている所）: 
 _left = [('T', k, i) for k in SHIRO_T for i in range(len(SHIRO_T[k])) if ('T', k, i) not in SHIRO_DONE] + [('B', k) for k in SHIRO_B if ('B', k) not in SHIRO_DONE] + [('G', k) for k in SHIRO_BIG if ('G', k) not in SHIRO_DONE]
 assert SHIRO_T and SHIRO_B and not _left, _left      # 台詞を、もれなく
 
-# ---- 第6章 第4話 ----（2027-01-01。別のページ far_shore.html。rebell_src\kawa\・90_m_zh_kawa.js。STAGES[43]）
+# ---- 第6章 第4話 ----（2027-01-01。別のページ far_shore.html。rebell_src\stages\kawa\・90_m_zh_kawa.js。STAGES[43]）
 #   依頼:「同じく第6章のステージの続きを作成して欲しい。ステージが河なので川にちなんだゲームを考えて提案し、作成をお願いしたい」
-#   場面の会話と、遊んでいる間のひとことは kawa\ka_talk.js から、そのまま取り出す（読み方は第3話と同じ）。もれがあれば、最後の assert で止まる
-KAWA_JS = io.open(SRC + r'\kawa\ka_talk.js', encoding='utf-8').read(); KAWA_JS = re.sub(r'(?m)(^|\s)//.*$', '', KAWA_JS)
+#   場面の会話と、遊んでいる間のひとことは stages\kawa\ka_talk.js から、そのまま取り出す（読み方は第3話と同じ）。もれがあれば、最後の assert で止まる
+KAWA_JS = io.open(SRC + r'\stages\kawa\ka_talk.js', encoding='utf-8').read(); KAWA_JS = re.sub(r'(?m)(^|\s)//.*$', '', KAWA_JS)
 def kawa_cut(a): i = KAWA_JS.index('UP.' + a + ' = {'); return KAWA_JS[i:KAWA_JS.index('\n  }' if a == 'TALK' else '};', i)]
 KAWA_T = {m.group(1): [('kurenai' if w == 'k' else 'aoi', re.findall(r"'([^']*)'", t)[1:]) for w, t in re.findall(r"\b([ka])\(([^)]*)\)", m.group(2))] for m in re.finditer(r"\n +(\w+): \[(.*)\],?", kawa_cut('TALK'))}
 KAWA_B = {}

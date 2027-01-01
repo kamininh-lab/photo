@@ -3,7 +3,7 @@
 //   2026-12-23 の要望:「第5章の第6ステージ（志布志）も作成してください。このステージは別のHTMLファイルで作成してほしいが、宇宙船に乗って、月に行くステージである。
 //   そのため３Dマップで、紅い月に向かうSFチックな３Dシューティングゲームにしてください。」
 //   ユーザーが選んだこと: 船は三ノ宮先生がひなたの艇を改造 / 紅と蒼が 1 機、咲とひなたは僚機 / 最後は帝国の月面要塞 / 光を取り返し、歌の「君」は帝王と分かる / 千鶴は出すが動画は使わない / 約 10 分・4 区間・分かれ道。
-//   ゲームの中身は moon_flight.html（index.html のとなり。rebell_src/moon/ の断片を tools/make_moon.py が 1 つに組む）。会話・場面・曲も、ぜんぶ そちらに入っている。
+//   ゲームの中身は moon_flight.html（index.html のとなり。rebell_src/stages/moon/ の断片を tools/make_moon.py が 1 つに組む）。会話・場面・曲も、ぜんぶ そちらに入っている。
 //   ここは入口だけ（79_hime_escape.js・90_m_hana.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 →「第5章 完」（66_chapter_end.js の R.drawEnding5）へ。
 //   途中の区間は、moon_flight.html がこの端末に覚える（localStorage の rebell_moon1。つづきコードには入らない）。
 //   番号の決まり: STAGES[29] で固定（62_map.js の CH[4].stages・セーブの r29）。ファイルの名前は 90_m_hana.js と 90_main.js のあいだ。セーブの 30 個の枠は、これで いっぱい（64_save.js。次のステージの前に、版を上げる）。

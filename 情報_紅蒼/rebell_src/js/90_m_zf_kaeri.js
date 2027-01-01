@@ -3,7 +3,7 @@
 //   2027-01-01 の要望:「第5章の最後のステージに寄り道ステージを別ファイルで作成してほしい。Blender及びUnityで作成し、残ったメンバーで地球に帰還するステージである。SF映画さながらの脱出ゲームにしてほしい。ファイルは別ファイルにHTMLで」「疾走感あるゲームに」
 //     ユーザーが決めたこと: 乗るのは咲とひなた。地図につないで公開すること。題は作り手の案（仮）。
 //     紅と蒼の生死と、残ったわけは、どこにも書かない。
-//   3D は Unity で作ってある。それを Web へ書き出し、画面の字・操作・曲といっしょに、1 つの HTML（homeward.html）に組んである（rebell_src/kaeri・unity_kaeri・tools/make_kaeri.py）。
+//   3D は Unity で作ってある。それを Web へ書き出し、画面の字・操作・曲といっしょに、1 つの HTML（homeward.html）に組んである（rebell_src/stages/kaeri・unity/kaeri・tools/make_kaeri.py）。
 //   ここは入口だけ（90_m_ze_saiten.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第5章のマップの枝道のマスへ。
 //   続きの場面・見つけた灯・好みは、homeward.html がこの端末に覚える（localStorage の rebell_kaeri1・kaeri_tsuzuki・kaeri_konomi。つづきコードには入らない）。評価は本体のセーブ（r41）に入る。
 //   番号の決まり: STAGES[41] で固定（62_map.js の CH[4].SIDES・セーブの r41）。**セーブの表（64_save.js の NST = 42）は、これでいっぱい。つぎのステージを足す前に、版を上げる。** ファイルの名前は 90_m_ze_saiten.js と 90_main.js のあいだ。
@@ -61,7 +61,7 @@
   }
   function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }      // 数でないもの・負の数は 0
   // 知らせの中身を整える（別のファイルなので、届いた値をそのまま信じない）。time = 秒、sure = すれすれの数、ren = いちばん長い連続、kaeshi = 返した弾、tomo = 灯、yabure = やぶれた布、ochita = 落ちた数、toku = 得点、lv = 難しさ、half = 途中の場面から始めた
-  //   hoshi（0 四等星 〜 3 一等星）は、ページの成績（kaeri/main.js の seisekiTukuru）と同じ決まり。一等星は、一度も落ちずに 5000 点。途中の場面からは、二等星まで
+  //   hoshi（0 四等星 〜 3 一等星）は、ページの成績（stages/kaeri/main.js の seisekiTukuru）と同じ決まり。一等星は、一度も落ちずに 5000 点。途中の場面からは、二等星まで
   function tidy(d) {
     d = d || {}; var o = num(d.ochita, 999), p = num(d.toku, 99999), h = !!d.half, s = p >= 5000 && o === 0 && !h ? 3 : p >= 3300 ? 2 : p >= 1500 ? 1 : 0;
     return { hoshi: s, rank: RANKS[s], toku: p, time: num(d.time, 59999), sure: num(d.sure, 9999), ren: num(d.ren, 9999), kaeshi: num(d.kaeshi, 9999), tomo: num(d.tomo, NA), yabure: num(d.yabure, 999), ochita: o, lv: num(d.lv, 2), half: h };

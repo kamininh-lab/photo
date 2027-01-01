@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """寄り道「桜島桟橋」（花札・こいこい）の hanafuda.html を作る。
 
-  1. 絵を切り出して rebell_src/hana/hana_art.js を作る（--no-art で飛ばす）
-  2. rebell_src/hana/ の断片（CSS・絵・決まり・打ち方・札・会話・音・進行）を 1 つの HTML に組む
+  1. 絵を切り出して rebell_src/stages/hana/hana_art.js を作る（--no-art で飛ばす）
+  2. rebell_src/stages/hana/ の断片（CSS・絵・決まり・打ち方・札・会話・音・進行）を 1 つの HTML に組む
      → hanafuda.html（index.html のとなり）
 
 使い方:  python rebell_src/tools/make_hanafuda.py [--no-art]
@@ -19,7 +19,7 @@ import art_find
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, '..'))
 ROOT = os.path.normpath(os.path.join(SRC, '..'))
-HANA = os.path.join(SRC, 'hana')
+HANA = os.path.join(SRC, 'stages', 'hana')
 OUT = os.path.join(ROOT, 'hanafuda.html')
 ART_JS = os.path.join(HANA, 'hana_art.js')
 SOURCE = os.path.join(ROOT, 'art', 'source')
@@ -157,6 +157,7 @@ def assemble():
         assert '</script' not in js.lower(), name
         parts.append('<script>\n' + js + '</script>')
     html = shell.replace('/*HANA_CSS*/', css).replace('<!--HANA_SCRIPTS-->', '\n'.join(parts))
+    import page_data; html = page_data.slim_page(html)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(html.encode('utf-8')) > 5 * 1024 * 1024: sys.exit('hanafuda.html が 5 MB をこえました')
     with io.open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)

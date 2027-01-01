@@ -5,7 +5,7 @@
 //       題・終わり方・ルイと影の言葉は、同じ日に「このまま公開へ」で決まった。
 //     ほか（塔の間取り・仕掛け・敵・曲・光の記憶九つ・月の位）は、作り手の案。企画書は「引き潮の宮」（2026-12-31）。
 //     ルイが青い月の女神だということは、ここでは言わない（明かすのは、第4章の外伝）。
-//   3D は Unity で作ってある。それを Web へ書き出し、画面の字・操作・曲といっしょに、1 つの HTML（ebb_shrine.html）に組んである（rebell_src/shio・unity_shio・tools/make_shio.py）。
+//   3D は Unity で作ってある。それを Web へ書き出し、画面の字・操作・曲といっしょに、1 つの HTML（ebb_shrine.html）に組んである（rebell_src/stages/shio・unity/shio・tools/make_shio.py）。
 //   ここは入口だけ（90_m_zb_tsuru.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第3章のマップの枝道のマスへ。
 //   続きの層・光の記憶・カメラの好みは、ebb_shrine.html がこの端末に覚える（localStorage の rebell_hikishio1・shio_tsuzuki_to・shio_kamera。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r38）に入る。
 //   番号の決まり: STAGES[38] で固定（62_map.js の CH[2].SIDES・セーブの r38）。ファイルの名前は 90_m_zb_tsuru.js と 90_main.js のあいだ。

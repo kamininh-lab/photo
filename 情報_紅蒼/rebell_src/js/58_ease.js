@@ -21,7 +21,7 @@
     city: fall, tower: fall, school: fall, taniyama: fall, hirakawa: fall,      // 落ちても、相棒が引き上げる（50_game.js の easeRescue）
     escape: function () { return '見張りに気づかれにくい'; },      // 57_stealth.js
     naze: function (n) { return '見張りに気づかれるまでの時間が ' + ['', '1.3', '1.5', '2'][n] + ' 倍'; },      // 74_topdown.js
-    kiire: boss, ibusuki: boss, koniya: boss, uchinoura: foe, kanoya: foe,      // もとからある決まり（stg/65_boss.js・71・78・90）
+    kiire: boss, ibusuki: boss, koniya: boss, uchinoura: foe, kanoya: foe,      // もとからある決まり（stages/stg/65_boss.js・71・78・90）
     ikeda: function () { return '追っ手の群れも 少しおそい'; }, ogawa: function () { return '荷に引きはなされにくい'; }, tarumi: function () { return 'うしろの本隊も 少しおそい'; },
     yoronjo: function (n) { return 'レオナの結界 ＋' + n + ' 枚'; }, akasaki: function (n) { return 'はじめのしずく ＋' + drops(n); }, yurigahama: function () { return '拍が少しずれても 当たる'; }
   }, ONLY = { naze: 1 };

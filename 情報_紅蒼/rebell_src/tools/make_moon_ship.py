@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""星砂号（志布志のステージの宇宙船。rebell_src/moon/moon_ship.js の 3D モデル）を写した絵から、本体で使う小さな絵を作る。
+"""星砂号（志布志のステージの宇宙船。rebell_src/stages/moon/moon_ship.js の 3D モデル）を写した絵から、本体で使う小さな絵を作る。
 使い方:  python rebell_src/tools/make_moon_ship.py 港の絵.jpg 飛ぶ絵.jpg
 出力:    rebell_src/js/09_hoshizuna_art.js（window.REBELL_HOSHIZUNA = { harbor, fly }。66_chapter_end.js の「第5章 完」と、90_m_shibushi.js のクリア画面のうしろで使う）
 元の写しは、緑の背景で撮る: rebell_src/dev/moon_cdp/shots.js を SKY=key で動かす（2026-12-23 の角度は、下の SHOTS）
@@ -78,7 +78,7 @@ def main():
         if len(sys.argv) > 3:
             im.resize((im.size[0] * 5, im.size[1] * 5), Image.NEAREST).save(os.path.join(sys.argv[3], name + '_x5.png'))
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('// 星砂号（第5章 第6話の宇宙船）の小さな絵。tools/make_moon_ship.py が、3D モデル（moon/moon_ship.js）を写して作る。手で直さない\nwindow.REBELL_HOSHIZUNA = {\n' + ',\n'.join(parts) + '\n};\n')
+        f.write('// 星砂号（第5章 第6話の宇宙船）の小さな絵。tools/make_moon_ship.py が、3D モデル（stages/moon/moon_ship.js）を写して作る。手で直さない\nwindow.REBELL_HOSHIZUNA = {\n' + ',\n'.join(parts) + '\n};\n')
     print('wrote', OUT, os.path.getsize(OUT), 'bytes')
 
 

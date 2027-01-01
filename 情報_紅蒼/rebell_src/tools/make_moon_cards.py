@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""志布志「紅い月へ」の分かれ道の絵（札）を作る → rebell_src/moon/moon_card.js
+"""志布志「紅い月へ」の分かれ道の絵（札）を作る → rebell_src/stages/moon/moon_card.js
 
   もとは、このゲームの 3D の画面を撮った写真（rebell_src/dev/moon_cdp/play.js で撮る。照準の印は消す）。
   使い方: python rebell_src/tools/make_moon_cards.py 石の帯.jpg 光の道.jpg
@@ -8,7 +8,7 @@ import base64, io, os, sys
 from PIL import Image, ImageEnhance
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.normpath(os.path.join(HERE, '..', 'moon', 'moon_card.js'))
+OUT = os.path.normpath(os.path.join(HERE, '..', 'stages', 'moon', 'moon_card.js'))
 W, H = 528, 374
 
 

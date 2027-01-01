@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第2章の寄り道「ふたつの月の広場」の hiroba.html を作る（index.html のとなり）。
 
-  rebell_src/hiroba/ の page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）・曲（data/bgm.m4a と、くり返しの秒 bgm.json）・JS を入れて、1 つの HTML にする。
+  rebell_src/stages/hiroba/ の page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）・曲（data/bgm.m4a と、くり返しの秒 bgm.json）・JS を入れて、1 つの HTML にする。
   .kvz は、紅と蒼の 3D モデル（111 の動きの入った軽い GLB）を詰めた物（読む側は kv.js の KV.unpack）。作り直しは、art/3Dモデル/紅と蒼/作成用/ の pack_kvz.js（同じ所の 設計と計画.md に手順）。2026-12-29 から、詰め方が新しい（ほかのページの古い kv.js では読めない）。
 
 使い方:  python rebell_src/tools/make_hiroba.py [書き出し先]
@@ -9,7 +9,7 @@
 import base64, gzip, io, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, '..', 'hiroba'))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'hiroba'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'hiroba.html')
 LIMIT = 12 * 1024 * 1024
@@ -47,7 +47,7 @@ def main():
     for mark, s in (('<!--GLB-->', '\n'.join(glb)), ('<!--BGM-->', bgm), ('<!--JS-->', '<script>\n' + js + '\n</script>')):
         assert html.count(mark) == 1, mark
         html = html.replace(mark, s)
-    out = html.encode('utf-8')
+    import page_data; out = page_data.slim_page(html).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(out) > LIMIT: sys.exit('hiroba.html が %d MB をこえました' % (LIMIT >> 20))
     if b'\r' in out: sys.exit('CR が入っています')
     with open(OUT, 'wb') as f:

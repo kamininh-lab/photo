@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第2章 第1話（谷山）の寄り道「谷山の空」の sky_climb.html を作る（index.html のとなり）。
 
-  rebell_src/climb/ の up_page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）と JS を入れて、1 つの HTML にする。曲も効果音も、ページの中で計算して作るので、音のファイルは無い。
+  rebell_src/stages/climb/ の up_page.html に、詰めたモデル 2 つ（data/kurenai.kvz・aoi.kvz）と JS を入れて、1 つの HTML にする。曲も効果音も、ページの中で計算して作るので、音のファイルは無い。
   .kvz は、紅と蒼の 3D モデル（GLB）から、このステージで使う動きだけを取り出して gzip にした物（読む側は kv.js の KV.unpack）。もとは art/3Dモデル/紅と蒼/作成用/。作り直しは、そこの thin_anim.js（使う 58 の動きを選んで、コマを間引く）→ pack_kvz.js（詰める）。動きの名前の一覧と、打つ命令は、そこの 設計と計画.md の「谷山の空のモデル」（公開しない道具）。
   会話の顔（up_face.js）は make_climb_faces.py が作る。会話の文（up_talk.js）で新しい顔を使ったら、先にそちらを走らせる。
 
@@ -10,7 +10,7 @@
 import base64, gzip, io, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, '..', 'climb'))
+SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'climb'))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'sky_climb.html')
 ALT = os.environ.get('CLIMB_ALT')      # 試しの組み立て：このフォルダーに同じ名前のファイルがあれば、そちらを使う（ふつうは使わない）
@@ -48,7 +48,7 @@ def main():
     for mark, s in (('<!--GLB-->', '\n'.join(glb)), ('<!--JS-->', '<script>\n' + js + '\n</script>')):
         if html.count(mark) != 1: sys.exit('置きかえる印が 1 つではありません: ' + mark)
         html = html.replace(mark, s)
-    out = html.encode('utf-8')
+    import page_data; out = page_data.slim_page(html).encode('utf-8')      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     if len(out) > LIMIT: sys.exit('sky_climb.html が %d MB をこえました' % (LIMIT >> 20))
     if b'\r' in out: sys.exit('CR が入っています')
     with open(OUT, 'wb') as f: f.write(out)

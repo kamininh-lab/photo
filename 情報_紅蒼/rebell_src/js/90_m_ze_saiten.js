@@ -6,7 +6,7 @@
 //     ユーザーが決めたこと: 上のとおりの筋と、兵器と男のあいだの昔のつながり（カード）。時は、百合ヶ浜と同じ夜（紅と蒼は、最後まで知らない。入口は百合ヶ浜の後）。正体は、最後に紋だけ光らせる（名は「？？？」）。
 //     ほか（題・五つの問・登る道・目録の「防波堤」・かくれた荷の粗・曲・成績のつけ方・襟の「宿直」の札）は、作り手の案。企画書は「真夜中の採点」（2027-01-01）。
 //     だから、ここ（マップの説明・クリア画面）でも、男の名と、襟の紋のことは言わない。この断片は index.html に入って、だれでも読めるので、ここにも名を書かない（README と台本の道具にある）。
-//   3D は Unity で作ってある。それを Web へ書き出し、画面の字・操作・曲といっしょに、1 つの HTML（midnight_exam.html）に組んである（rebell_src/saiten・unity_saiten・tools/make_saiten.py）。
+//   3D は Unity で作ってある。それを Web へ書き出し、画面の字・操作・曲といっしょに、1 つの HTML（midnight_exam.html）に組んである（rebell_src/stages/saiten・unity/saiten・tools/make_saiten.py）。
 //   ここは入口だけ（90_m_zc_shio.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第4章のマップの枝道のマスへ。
 //   続きの問・見つけた粗・好みは、midnight_exam.html がこの端末に覚える（localStorage の rebell_saiten1・saiten_tsuzuki・saiten_konomi。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r40）に入る。
 //   番号の決まり: STAGES[40] で固定（62_map.js の CH[3].SIDES・セーブの r40）。セーブの表（64_save.js の NST）に入るのは 41 まで。ファイルの名前は 90_m_zd_awa.js と 90_main.js のあいだ。
@@ -64,7 +64,7 @@
   }
   function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }      // 数でないもの・負の数は 0
   // 知らせの中身を整える（別のファイルなので、届いた値をそのまま信じない）。time = 秒、fall = 海へ落ちた数、ret = 直角に返した球、hurt = 打たれた数、ara = 荷の粗、lv = 難しさ、half = 途中の問から始めた
-  //   sei = 宿直の仕事ぶり（0 可 〜 3 秀）。ページの宿直日誌（saiten/main.js の seiseki）と同じ決まり。途中の問からは「優」まで
+  //   sei = 宿直の仕事ぶり（0 可 〜 3 秀）。ページの宿直日誌（stages/saiten/main.js の seiseki）と同じ決まり。途中の問からは「優」まで
   function tidy(d) {
     d = d || {}; var f = num(d.fall, 999), u = num(d.hurt, 999), h = !!d.half, m = f + u, s = m === 0 && !h ? 3 : m <= 3 ? 2 : m <= 9 ? 1 : 0;
     return { sei: s, rank: RANKS[s], miss: m, time: num(d.time, 59999), fall: f, ret: num(d.ret, 999), hurt: u, ara: num(d.ara, NA), lv: num(d.lv, 2), half: h };

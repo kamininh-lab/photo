@@ -3,8 +3,8 @@
 
   もとの絵は、本体と花札のページにすでに入っている公開ずみの画像だけ（新しい素材は使わない）:
     紅・蒼 … js/05_assets.js の face_k_ / face_a_　 咲・ひなた・三ノ宮先生・たまりん・角崎卿 … js/09_*_art.js の pics
-    千鶴 … hana/hana_art.js の face_c_　　カットイン … hana/hana_art.js の cut_kurenai・cut_aoi・cut_moon
-  要る顔は moon/moon_talk.js の台本から数える（使わない顔は入れない）。書き出し先: rebell_src/moon/moon_face.js
+    千鶴 … stages/hana/hana_art.js の face_c_　　カットイン … stages/hana/hana_art.js の cut_kurenai・cut_aoi・cut_moon
+  要る顔は stages/moon/moon_talk.js の台本から数える（使わない顔は入れない）。書き出し先: rebell_src/stages/moon/moon_face.js
 
 使い方:  python rebell_src/tools/make_moon_faces.py
 """
@@ -12,9 +12,9 @@ import base64, io, os, re, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..'))
-OUT = os.path.join(SRC, 'moon', 'moon_face.js'); W, H = 300, 250
+OUT = os.path.join(SRC, 'stages', 'moon', 'moon_face.js'); W, H = 300, 250
 FROM = {'kurenai': ('js/05_assets.js', None, 'face_k_'), 'aoi': ('js/05_assets.js', None, 'face_a_'), 'saki': ('js/09_saki_art.js', 'REBELL_SAKI', ''), 'hinata': ('js/09_hibi_art.js', 'REBELL_HIBI', ''),
-        'sannomiya': ('js/09_sannomiya_art.js', 'REBELL_SANNOMIYA', ''), 'tamarin': ('js/09_tamarin_art.js', 'REBELL_TAMARIN', ''), 'kado': ('js/09_imperial2_art.js', 'REBELL_KADO', ''), 'chizuru': ('hana/hana_art.js', None, 'face_c_')}
+        'sannomiya': ('js/09_sannomiya_art.js', 'REBELL_SANNOMIYA', ''), 'tamarin': ('js/09_tamarin_art.js', 'REBELL_TAMARIN', ''), 'kado': ('js/09_imperial2_art.js', 'REBELL_KADO', ''), 'chizuru': ('stages/hana/hana_art.js', None, 'face_c_')}
 CUTS = {'kurenai': ('cut_kurenai', 0, 0.57), 'aoi': ('cut_aoi', 0.5, 1), 'moon': ('cut_moon', 0, 1)}      # 左はし・右はし（紅と蒼は、手の花札が入らない所まで）
 _t = {}
 
@@ -46,7 +46,7 @@ def cover(im):
     x = (im.width - W) // 2; y = min(im.height - H, round((im.height - H) * 0.3)); return im.crop((x, y, x + W, y + H))
 
 
-talk = open(os.path.join(SRC, 'moon', 'moon_talk.js'), encoding='utf-8').read()
+talk = open(os.path.join(SRC, 'stages', 'moon', 'moon_talk.js'), encoding='utf-8').read()
 SHORT = dict(K='kurenai', A='aoi', S='saki', H='hinata', T='sannomiya', B='tamarin', D='kado')
 need = set((w, f) for w, f in re.findall(r"who: '(\w+)', face: '(\w+)'", talk)) | set((SHORT[w], f) for w, f in re.findall(r"\[([KASHTBD]), '(\w+)'", talk))
 face = {}
@@ -54,7 +54,7 @@ for who, f in sorted(need):
     src, top, pre = FROM[who]; face['%s_%s' % (who, f)] = uri(cover(pick(src, top, pre + f, ((12, 6, 20), (12, 6, 20))) if who == 'kado' else pick(src, top, pre + f)), 80)
 cut = {}
 for k, (key, a, b) in CUTS.items():
-    im = pick('hana/hana_art.js', None, key); im = im.crop((round(im.width * a), 0, round(im.width * b), im.height)); cut[k] = uri(im.resize((round(im.width * 420 / im.height), 420), Image.LANCZOS), 82)
+    im = pick('stages/hana/hana_art.js', None, key); im = im.crop((round(im.width * a), 0, round(im.width * b), im.height)); cut[k] = uri(im.resize((round(im.width * 420 / im.height), 420), Image.LANCZOS), 82)
 out = ['// 志布志「紅い月へ」の顔とカットイン（tools/make_moon_faces.py が作る。手で直さない）。もとは、公開ずみの本体と花札のページの絵だけ',
        "(function (root) { var M = root.MOON; M.FACE = {"] + ["  %s: '%s'," % (k, v) for k, v in face.items()] + ['}; M.CUT = {'] + ["  %s: '%s'," % (k, v) for k, v in cut.items()] + ["}; })(typeof window !== 'undefined' ? window : globalThis);"]
 with io.open(OUT, 'w', encoding='utf-8', newline='\n') as fo: fo.write('\n'.join(out) + '\n')

@@ -2,7 +2,7 @@
 """第6章 第2話「つながれた風」（sky_wind.html）の会話に出す顔を作る。
 
   もとの絵は、本体に入っている公開ずみの顔グラフィックだけ（js/05_assets.js の face_k_○○・face_a_○○）。新しい素材は使わない。
-  要る顔は sora/so_talk.js の k('名前', …)・a('名前', …) から数える（使わない顔は入れない）。書き出し先: rebell_src/sora/so_face.js
+  要る顔は stages/sora/so_talk.js の k('名前', …)・a('名前', …) から数える（使わない顔は入れない）。書き出し先: rebell_src/stages/sora/so_face.js
 
 使い方:  python rebell_src/tools/make_sora_faces.py
 """
@@ -10,11 +10,11 @@ import base64, io, os, re, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..'))
-OUT = os.path.join(SRC, 'sora', 'so_face.js'); W, H = 372, 248      # もとの絵のはばに合わせる（会話の窓では 234 × 156）
+OUT = os.path.join(SRC, 'stages', 'sora', 'so_face.js'); W, H = 372, 248      # もとの絵のはばに合わせる（会話の窓では 234 × 156）
 
 
 def main():
-    talk = open(os.path.join(SRC, 'sora', 'so_talk.js'), encoding='utf-8').read()
+    talk = open(os.path.join(SRC, 'stages', 'sora', 'so_talk.js'), encoding='utf-8').read()
     need = sorted(set(re.findall(r"(?<![\w.])([ka])\('(\w+)'", talk)))
     art = open(os.path.join(SRC, 'js', '05_assets.js'), encoding='utf-8').read(); out = {}
     for w, f in need:

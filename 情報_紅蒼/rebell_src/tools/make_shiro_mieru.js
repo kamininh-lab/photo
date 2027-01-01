@@ -1,4 +1,4 @@
-// 第6章 第3話「城山」：「道の 8 m ごとに、見える物の番号」の表 rebell_src/shiro/si_mieru.js を作る（読むのは shiro/si_matome.js）
+// 第6章 第3話「城山」：「道の 8 m ごとに、見える物の番号」の表 rebell_src/stages/shiro/si_mieru.js を作る（読むのは stages/shiro/si_matome.js）
 //
 //   やり方：できあがった sunset_ride.html を、見えないブラウザーで開き、道の上のいろいろな所（横 5 通り × 高さ 5 通り）に目を置いて、まわり 4 面を
 //   「物の番号」の色で描く。うつった番号 = 見える物。となりの 8 m の分も足してから、番号ごとの「見える区間」にまとめる
@@ -91,7 +91,7 @@ function pack(dir) {
     for (let k = 0; k < KD; k++) { const ids = Array.from(iv.keys()).filter(v => v >= OB[k] && v < OB[k + 1]).sort((x, y) => x - y); let t = 0; ids.forEach(v => t += iv.get(v).length); num(ids.length); num(t); let p = -1; ids.forEach(v => { const L = iv.get(v); num(v - OB[k] - p - 1); p = v - OB[k]; num(L.length); let e = -1; L.forEach(q => { num(q[0] - e - 1); num(q[1] - q[0]); e = q[1]; }); }); st.push(ids.length + '/' + a.N[k] + ' (' + t + ')'); }
     const hd = Buffer.from(JSON.stringify({ sg: a.sig, n, c: CELL, box: a.box })), h4 = Buffer.alloc(4); h4.writeUInt32LE(hd.length); const z = zlib.gzipSync(Buffer.concat([h4, hd, Buffer.from(B)]), { level: 9 }); out[kind] = z.toString('base64'); console.log(kind, 'ます', n, '+', m, ' 家 箱 木 地面 道 遠い家 物 山の道:', st.join('  '), ' もと', B.length >> 10, 'KB → 字', out[kind].length >> 10, 'KB');
   }
-  fs.writeFileSync(path.join(__dirname, '..', 'shiro', 'si_mieru.js'), '// 第6章 第3話「城山」：道の 8 m ごとに、見える物の番号の表（tools/make_shiro_mieru.js が作る。読むのは si_matome.js）\nwindow.UP = window.UP || {}; UP.MIERU = {' + Object.keys(out).map(k => k + ": '" + out[k] + "'").join(', ') + '};\n');
+  fs.writeFileSync(path.join(__dirname, '..', 'stages', 'shiro', 'si_mieru.js'), '// 第6章 第3話「城山」：道の 8 m ごとに、見える物の番号の表（tools/make_shiro_mieru.js が作る。読むのは si_matome.js）\nwindow.UP = window.UP || {}; UP.MIERU = {' + Object.keys(out).map(k => k + ": '" + out[k] + "'").join(', ') + '};\n');
 }
 
 const [, , cmd, dir, kind, part, page] = process.argv;

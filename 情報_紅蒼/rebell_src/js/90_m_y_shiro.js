@@ -3,7 +3,7 @@
 //   2026-12-29 の要望:「ステージ3に、城山からの坂道を下る3dバイクのレースを作成して欲しい。エキサイトバイクのような感じにして欲しい。また、これは別のHTMLファイルで作って欲しい」
 //     ユーザーが選んだこと: 物語の筋は「沈まない夕日」（帝国の伝令が、かけらの力で日を止め、同じ坂を走り続ける。追いついた二人は、最後は風よけになって届けさせる）。
 //     題・せりふ・前の夕方の影・道の「時のしわ」・切手・赤い丸ポストは、私の解釈。手紙がだれへの物かは、最後まで言わない。橋の名前も出さない。
-//   ゲームの中身は sunset_ride.html（index.html のとなり。rebell_src/shiro/ の断片と、第2話の鹿児島の街 rebell_src/sora/ を、tools/make_shiro.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
+//   ゲームの中身は sunset_ride.html（index.html のとなり。rebell_src/stages/shiro/ の断片と、第2話の鹿児島の街 rebell_src/stages/sora/ を、tools/make_shiro.py が 1 つに組む）。会話・絵・曲も、ぜんぶ そちらに入っている。
 //   ここは入口だけ（90_m_x_sora.js と同じ形）: 画面いっぱいの iframe で開き、終わりの知らせ（postMessage）を受けて、いつものクリア画面 → 第6章のマップへ。
 //   途中の区切り・切手・坂くだりの時間・設定は、sunset_ride.html がこの端末に覚える（localStorage の rebell_shiro_v1 と rebell_shiro_ghost。つづきコードには入らない）。評価（D〜S）は本体のセーブ（r35）に入る。
 //   番号の決まり: STAGES[35] で固定（62_map.js の CH[5].stages・セーブの r35）。ファイルの名前は 90_m_x_sora.js と 90_main.js のあいだ。
@@ -14,7 +14,7 @@
   var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-shiro', PAGE = 'sunset_ride.html', KEY = 'rebell_shiro_v1';
   var IDX = R.STAGES.length;      // このステージの番号（35）
   var Z = null, box = null, fr = null, btn = null, res = null, pic = null;
-  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに何も置かない（shiro/page.html の .emb）
+  // 「もどる」のボタン: ふだんは「×」だけ。1 回目で字が変わり、4 秒（240 コマ）のうちに もう一度おすと戻る。ページは、右下のすみに何も置かない（stages/shiro/page.html の .emb）
   var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
   function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
   function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }      // 本体で音を消している（M キー）
@@ -71,7 +71,7 @@
   window.addEventListener('message', function (e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); });      // 自分で開いたページからの知らせだけ
 
   // ---- 途中の区切りを、マップの説明に出す ----
-  // 区切り（shiro/si_flow.js の ORDER）→ 区間の名前（shiro/si_talk.js の UP.NAMES と同じ）。はじまり（open）のときは、いつもの説明のまま
+  // 区切り（stages/shiro/si_flow.js の ORDER）→ 区間の名前（stages/shiro/si_talk.js の UP.NAMES と同じ）。はじまり（open）のときは、いつもの説明のまま
   var NAME = { a0: '一周め「城山」', a1: '一周め「九十九折」', a2: '一周め「谷の道」', a3: '一周め「止まった街」', a4: '一周め「橋まで」', mid: '「届かない」', b0: '二周め「城山」', b1: '二周め「九十九折」', b2: '二周め「谷の道」', b3: '二周め「止まった街」', guard: '「風よけ」', end: '結び「橋の むこう」' }, at = null;
   function look() {      // ページがこの端末に残した記録を読む（読めない端末では、いつもの説明のまま）
     var d = null, c; at = null; try { d = JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch (e) { }
@@ -116,7 +116,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0);
     },
     drawHud: function () { },
-    // クリア画面の評価。行と ◆ の線は、ページの結果の窓（shiro/si_flow.js の W.grade）と同じ。評価（D〜S）は、ページが出したもの
+    // クリア画面の評価。行と ◆ の線は、ページの結果の窓（stages/shiro/si_flow.js の W.grade）と同じ。評価（D〜S）は、ページが出したもの
     grade: function () {
       var r = res || { rank: 'D', time: 0, fall: 0, miss: 0, pita: 0, cross: 0, haji: 0 };
       var rows = [

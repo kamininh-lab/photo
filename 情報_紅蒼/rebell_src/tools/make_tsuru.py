@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """第6章 第2話の寄り道「名を呼ぶ城」（花小路 千鶴、夜の鶴丸城）のページを、1 つの HTML にまとめる。
 
-  rebell_src/tsuru の画面の字・会話・音・台本（story.txt）に、Unity が書き出した 4 つと、城・人・動き・絵の箱（packs）を合わせて、crane_castle.html を作る。
+  rebell_src/stages/tsuru の画面の字・会話・音・台本（story.txt）に、Unity が書き出した 4 つと、城・人・動き・絵の箱（packs）を合わせて、crane_castle.html を作る。
   ファイルをじかに開いても、本体（index.html）の中の iframe でも動くように、外の物は 1 つも読まない形にする。
 
   使い方:  python -X utf8 make_tsuru.py [--web Unity の書き出し] [--packs 箱のフォルダー] [--art 顔と札の絵] [--page 組み上がったページ] [--out 出す所]
@@ -11,7 +11,7 @@
 import argparse, base64, gzip, io, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'tsuru')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'crane_castle.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.normpath(os.path.join(HERE, '..', 'stages', 'tsuru')); PAGE = os.path.normpath(os.path.join(HERE, '..', '..', 'crane_castle.html'))
 BUILD = os.path.join(os.path.expanduser('~'), 'UnityProjects', 'rebell-tsurumaru', 'Builds', 'web', 'Build'); DATA = os.path.join(SRC, 'data')
 JS = ['moji', 'deco', 'kao', 'art', 'boot', 'input', 'hud', 'talk', 'menu', 'song', 'sound', 'main']
 WEB = ['web.data', 'web.wasm', 'web.framework.js']
@@ -62,7 +62,7 @@ def boxes_of(page):
 
 def tsunagi(raw):
     """書き出しずみの web.framework.js に、いまの tsuru.jslib の TsuruFace（顔の絵の写し方）と、塗り方への小さな直し（kao.js の T.glsl）を入れる。Unity で書き出しなおさなくて済む。何度かけても同じ"""
-    s = raw.decode('utf-8'); lib = text(os.path.join(SRC, '..', 'unity_tsuru', 'Assets', 'Plugins', 'WebGL', 'tsuru.jslib')); m = re.search(r'TsuruFace: function \((.*?)\) (\{\n.*?\n  \})', lib, re.S); body = ' '.join(x.strip() for x in m[2].split('\n'))
+    s = raw.decode('utf-8'); lib = text(os.path.join(SRC, '..', '..', 'unity', 'tsuru', 'Assets', 'Plugins', 'WebGL', 'tsuru.jslib')); m = re.search(r'TsuruFace: function \((.*?)\) (\{\n.*?\n  \})', lib, re.S); body = ' '.join(x.strip() for x in m[2].split('\n'))
     s, a = re.subn(r'function _TsuruFace\(who,\s*name,\s*tex,\s*dt\)\s*\{.*?return 1;?\s*\}', lambda _: 'function _TsuruFace(who,name,tex,dt)' + body, s, count=1, flags=re.S); mark = 'var source=GL.getSource(shader,count,string,length);'; add = 'if(window.TSURU&&TSURU.glsl)source=TSURU.glsl(source);'; b = s.count(mark)
     if a != 1 or b != 1: raise SystemExit('web.framework.js の形が変わっていて、つなぎ目を直せません（TsuruFace %d、getSource %d）' % (a, b))
     return (s if mark + add in s else s.replace(mark, mark + add)).encode('utf-8')
@@ -97,6 +97,7 @@ def main():
         if page.count(m) != 1: raise SystemExit('page.html に %s が 1 つありません' % m)
     page = page.replace('<!--PACKS-->', boxes + '<script>window.TSURU=Object.assign(window.TSURU||{},{kaoJ:%s})</script>\n<script id="loader">\n%s\n</script>' % (kao, load))
     page = page.replace('<!--SCRIPTS-->', '\n'.join('<script>\n%s\n</script>' % re.sub(r'(?i)</(script)', r'<\\/\1', text(os.path.join(SRC, n + '.js')).strip('\n')) for n in JS))
+    import page_data; page = page_data.slim_page(page)      # 公開するページは、覚え書きと余白を落とす（page_data.py）
     with io.open(o.out, 'w', encoding='utf-8', newline='') as f: f.write(page)
     print('%s  %.2f MB（前のページから取り出した物 %d）' % (o.out, os.path.getsize(o.out) / 1e6, len(used)))
     sys.dont_write_bytecode = True; import check_tsuru      # 台本と音に書いた名が、ぜんぶあるか（無い名は、遊んでも、黙って見のがされる）

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""第2章 第3話（喜入）のシューティングを組み立てる: rebell_src/stg/*.js（断片）→ rebell_src/js/70_shooter.js。
+"""第2章 第3話（喜入）のシューティングを組み立てる: rebell_src/stages/stg/*.js（断片）→ rebell_src/js/70_shooter.js。
 
 断片は、単独では動かないコードの切れはし。名前順につないで、1 つの関数 (function () { 'use strict'; … })(); に包む。
 順番に意味がある（読みこみ時に動く行が、前の断片の定義にたよる）ので、番号を変えるときは気をつける。
@@ -21,11 +21,11 @@
 import glob, io, os, re, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # rebell_src（このスクリプトは rebell_src/tools にある）
-SRC_DIR = os.path.join(HERE, 'stg')
+SRC_DIR = os.path.join(HERE, 'stages', 'stg')
 OUT = os.path.join(HERE, 'js', '70_shooter.js')
 HEAD = (
-    '// このファイルは make_shooter.py が作る。直すときは rebell_src/stg の中を直す（ここを直しても、次のビルドで上書きされる）。\n'
-    '// 第2章 第3話（喜入）のシューティング。元の作品「玉龍 -GYOKURYU-」を、REBELL の状態 \'shoot\' として動かす（R.Shooter。つなぎは stg/90_rebell.js）。\n'
+    '// このファイルは make_shooter.py が作る。直すときは rebell_src/stages/stg の中を直す（ここを直しても、次のビルドで上書きされる）。\n'
+    '// 第2章 第3話（喜入）のシューティング。元の作品「玉龍 -GYOKURYU-」を、REBELL の状態 \'shoot\' として動かす（R.Shooter。つなぎは stages/stg/90_rebell.js）。\n'
 )
 FORBID = ('localStorage', 'sessionStorage', 'requestAnimationFrame', 'addEventListener')
 
