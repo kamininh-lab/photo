@@ -34,6 +34,8 @@ Shader "Akari/Kumo"
                 {
                     float yoko = L.x > 0.0 ? A.r : B.r, f = saturate(yoko) * abs(L.x), m = pow(saturate(f * 1.15), 2.6) * smoothstep(0.15, 0.75, yoko) + pow(saturate(A.b), 2.0) * max(L.z, 0.0) * 0.55, fuchi = pow(saturate(B.b), 5.0) * max(-L.z, 0.0) * (1.0 - a) * 1.6;
                     float3 ao3 = i.z * (0.26 + 0.60 * A.g * A.g) * lerp(0.50, 1.0, ao) * 1.35, momo = lerp(i.g, dot(i.g, float3(0.30, 0.59, 0.11)) * float3(1.50, 0.85, 1.22), 0.68);
+                    // 残照からはなれた向きの雲は、もっと暮れると、桃色を失って、灰青にしずむ（暗い海の上で、茶色の岩に見えないように）
+                    float oku = smoothstep(-0.080, -0.130, _Hi.y) * (1.0 - smoothstep(0.55, 0.92, dot(normalize(v.xz + 1e-3), normalize(_Hi.xz + 1e-4)) * 0.5 + 0.5)); momo = lerp(momo, dot(momo, float3(0.30, 0.59, 0.11)) * float3(0.98, 0.92, 1.16), 0.75 * oku) * lerp(1.0, 0.42, oku);
                     c = lerp(c, ao3 + momo * (m * lerp(0.42, 1.0, ao) + fuchi) * lerp(0.34, 0.13, smoothstep(-0.070, -0.140, _Hi.y)), tw);
                 }
                 a *= smoothstep(0.03, 0.30, Toru(v, length(v)).g); return float4(Dashi(Moya(c, i.p)) * a, a);
