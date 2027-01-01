@@ -17,14 +17,15 @@
     var f = FU[h], i, n, d, q, b, u; if (!f) { u = have[h + '.bin']; if (!u) return -1; f = FU[h] = { u: u, at: {}, ok: {} }; d = new DataView(u.buffer, u.byteOffset, u.byteLength); n = d.getUint32(0, true); for (i = 0; i < n; i++) f.at[d.getUint32(4 + i * 12, true)] = [d.getUint32(8 + i * 12, true), d.getUint32(12 + i * 12, true)]; }
     q = f.at[k]; if (!q) return -1; b = f.ok[k]; if (b === undefined) { f.ok[k] = 0; hodoku(f.u.subarray(q[0], q[0] + q[1])).then(function (c) { f.ok[k] = c.width > px ? hoso(c, px) : c; }, function () { f.ok[k] = -1; }); return 0; } if (b !== 0) delete f.ok[k]; return b;
   };
+  T.toki = []; T.ku = function (n) { T.toki.push([n, Math.round(performance.now())]); };      // 読みこみの、どこに何ミリ秒かかったか（測る時に見る）
   var WEB = [['web.data', 'application/octet-stream'], ['web.framework.js', 'text/javascript'], ['web.wasm', 'application/wasm']];
   T.boot = async function (cv, P) {
-    if (!G.DecompressionStream || !G.WebAssembly || !G.createImageBitmap) throw new Error('old'); var F = [].slice.call(D.querySelectorAll('script[id^="p-"]')).map(function (e) { return e.id.slice(2); }).filter(function (n) { return !/^web\./.test(n); }), U = [], i, k = 0, n = F.length + 3;
-    for (i = 0; i < F.length; i++) { have[F[i]] = await bytes(F[i]); if (/\.avif$/.test(F[i])) { E[F[i]] = await hodoku(have[F[i]]); delete have[F[i]]; } P(++k / n * .4); await wait(); } for (i = 0; i < 3; i++) { U.push(URL.createObjectURL(new Blob([await bytes(WEB[i][0])], { type: WEB[i][1] }))); P(++k / n * .4); await wait(); }
-    var cfg = { dataUrl: U[0], frameworkUrl: U[1], codeUrl: U[2], streamingAssetsUrl: '', companyName: 'REBELL', productName: 'ShimaAkari', productVersion: '1', matchWebGLToCanvasSize: false, showBanner: function (m, q) { if (q === 'error') G.console.error(m); else G.console.warn(m); },
+    if (!G.DecompressionStream || !G.WebAssembly || !G.createImageBitmap) throw new Error('old'); var F = [].slice.call(D.querySelectorAll('script[id^="p-"]')).map(function (e) { return e.id.slice(2); }).filter(function (n) { return !/^web\./.test(n); }), U = [], i, k = 0, n = F.length + 3; T.ku('はじめ');
+    for (i = 0; i < F.length; i++) { have[F[i]] = await bytes(F[i]); if (/\.avif$/.test(F[i])) { E[F[i]] = await hodoku(have[F[i]]); delete have[F[i]]; } P(++k / n * .4); await wait(); } T.ku('箱'); for (i = 0; i < 3; i++) { U.push(URL.createObjectURL(new Blob([await bytes(WEB[i][0])], { type: WEB[i][1] }))); P(++k / n * .4); await wait(); }
+    T.ku('部品'); var cfg = { dataUrl: U[0], frameworkUrl: U[1], codeUrl: U[2], streamingAssetsUrl: '', companyName: 'REBELL', productName: 'ShimaAkari', productVersion: '1', matchWebGLToCanvasSize: false, showBanner: function (m, q) { if (q === 'error') G.console.error(m); else G.console.warn(m); },
       // 誤りは、ここで受ける（true = 受けた）。受けないと、Unity の読みこみの台本が英語の窓（alert）を出し、押すまでページごと止まる
       errorHandler: function (m) { T.ayamari = String(m && m.message || m).slice(0, 400); return true; }, webglContextAttributes: { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 2, preserveDrawingBuffer: !!T.keepPicture } };
-    var u = await G.createUnityInstance(cv, cfg, function (q) { P(.4 + .6 * q); }); U.forEach(function (x) { URL.revokeObjectURL(x); }); T.unity = u; return u;
+    var u = await G.createUnityInstance(cv, cfg, function (q) { P(.4 + .6 * q); }); U.forEach(function (x) { URL.revokeObjectURL(x); }); T.unity = u; T.ku('起動'); return u;
   };
   T.tell = function (o) { if (T.unity) T.unity.SendMessage('Web', 'Call', JSON.stringify(o)); };
 

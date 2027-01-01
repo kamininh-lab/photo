@@ -5,7 +5,7 @@ Shader "Akari/Ki"
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "TransparentCutout" "Queue" = "Geometry+2" }
-        Pass { Name "Main" Tags { "LightMode" = "UniversalForward" } Cull Off ZWrite On HLSLPROGRAM
+        Pass { Name "Main" Tags { "LightMode" = "UniversalForward" } Cull Off ZWrite On AlphaToMask On HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag

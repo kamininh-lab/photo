@@ -14,7 +14,7 @@ namespace Akari
         public static Vector2 rimDir = new Vector2(0.75f, 0.66f), rimDir2 = new Vector2(-0.75f, 0.66f);
         public static float rimK = 0.75f, rimK2 = 0, ink = 0.92f, glow = 0.42f, threshold = 0.96f, vignette = 0.12f, saturation = 1, lineK = 0.00115f;
         public static Color flash = Color.clear, add = Color.black;
-        /// <summary>線画の絵を 2 倍の細かさで作る（会話の大写しなど）</summary>
+        /// <summary>線画の絵を 2 倍の細かさで作る（速さに余裕のある機械だけ。決めるのは Boot の Fit）</summary>
         public static bool fine;
         /// <summary>検査用：線画を、人の写る四角だけでなく、画面の全部で計算する（絵は同じになるはず）</summary>
         public static bool whole;
@@ -152,7 +152,7 @@ namespace Akari
 
             public override void RecordRenderGraph(RenderGraph g, ContextContainer fd)
             {
-                var r = fd.Get<UniversalResourceData>(); var cd = fd.Get<UniversalCameraData>(); if (r.isActiveTargetBackBuffer) return; var src = r.activeColorTexture; var sd = g.GetTextureDesc(src); int w = sd.width, h = sd.height; float ps = Mathf.Max(1, h / 900f); bool lines = Views.count > 0; Rect box = !lines ? default : Look.whole ? new Rect(0, 0, w, h) : Box(cd.camera, w, h); lines &= box.width > 1 && box.height > 1; int fine = Look.fine && w * h <= 1200000 ? 2 : 1; TextureHandle id = default;
+                var r = fd.Get<UniversalResourceData>(); var cd = fd.Get<UniversalCameraData>(); if (r.isActiveTargetBackBuffer) return; var src = r.activeColorTexture; var sd = g.GetTextureDesc(src); int w = sd.width, h = sd.height; float ps = Mathf.Max(1, h / 900f); bool lines = Views.count > 0; Rect box = !lines ? default : Look.whole ? new Rect(0, 0, w, h) : Box(cd.camera, w, h); lines &= box.width > 1 && box.height > 1; int fine = Look.fine && w * h <= 2400000 ? 2 : 1; TextureHandle id = default;
                 if (lines)
                 {
                     id = g.CreateTexture(new TextureDesc(w * fine, h * fine) { colorFormat = GraphicsFormat.R16G16B16A16_SFloat, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "_AkariId" }); var dep = g.CreateTexture(new TextureDesc(w * fine, h * fine) { format = GraphicsFormatUtility.GetDepthStencilFormat(24, 0), name = "_AkariIdDepth" });

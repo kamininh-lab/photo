@@ -23,7 +23,10 @@ Shader "Akari/Kumo"
                 // 近くでは、ふちを細かくほぐす
                 float n = SAMPLE_TEXTURE2D(_KumoD, sampler_KumoD, i.uv.zw * float2(1.78, 1.0) * i.k.w * 12.0 + i.k.z).r; a = saturate((a - (1.0 - n) * (1.0 - a) * 0.42) * 1.04 - 0.02) * i.k.x; clip(a - 0.003);
                 float3 L = i.L, q = L * L; float s = dot(q, float3(L.x > 0.0 ? A.r : B.r, L.y > 0.0 ? A.g : B.g, L.z > 0.0 ? A.b : B.b)); float ura = saturate(-L.z); s = lerp(s, s * lerp(0.62, 1.9, pow(ura, 10.0)), smoothstep(0.2, 0.8, ura)); s *= 0.92 + 0.16 * n;
-                s = s * (0.45 + 0.62 * s); float3 c = _HiK.rgb * s * 0.86 + (_AmU.rgb * (0.22 + 0.78 * A.g) * 0.74 + _AmS.rgb * (0.20 + 0.80 * B.g) * 1.15) * lerp(1.0, _AmS.w, 0.85); float3 v = i.p - _WorldSpaceCameraPos; a *= smoothstep(0.03, 0.30, Toru(v, length(v)).g); return float4(Dashi(Moya(c, i.p)) * a, a);
+                // こぶの丸み：右と左、上と下の光の差から、面の向きを読む。手前から日が当たる雲が、切りぬきのように平たくならない。くぼみ（どの向きの光もとどきにくい所）は暗い
+                float2 gg = float2(A.r - B.r, A.g - B.g) * 1.25; float nl = saturate(dot(float3(gg, sqrt(saturate(1.0 - dot(gg, gg)))), L)), ao = (0.34 + 0.66 * smoothstep(0.22, 1.0, (A.r + B.r + A.g + B.g) * 0.55)) * (0.70 + 0.30 * smoothstep(0.10, 0.55, A.g)); s *= lerp(1.0, (0.16 + 1.02 * nl * nl) * (0.30 + 0.70 * ao) * 1.20, smoothstep(0.15, 0.75, L.z));
+                // 日が沈んだあと、東の空の雲は、空より暗い
+                s = s * (0.45 + 0.62 * s); float3 c = _HiK.rgb * smoothstep(-0.100, -0.030, _Hi.y) * s * 0.86 + (_AmU.rgb * (0.22 + 0.78 * A.g) * 0.74 + _AmS.rgb * (0.20 + 0.80 * B.g) * 1.15) * lerp(1.0, _AmS.w, 0.85) * lerp(1.0, ao, 0.8); float3 v = i.p - _WorldSpaceCameraPos; c *= lerp(1.0, lerp(0.34, 1.0, dot(normalize(v.xz + 1e-3), normalize(_Hi.xz + 1e-4)) * 0.5 + 0.5), smoothstep(0.01, -0.07, _Hi.y)); a *= smoothstep(0.03, 0.30, Toru(v, length(v)).g); return float4(Dashi(Moya(c, i.p)) * a, a);
             }
             ENDHLSL }
     }

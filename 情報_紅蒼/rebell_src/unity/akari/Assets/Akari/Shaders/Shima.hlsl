@@ -5,7 +5,7 @@
 TEXTURE2D(_Taka); SAMPLER(sampler_Taka); TEXTURE2D(_Nor); SAMPLER(sampler_Nor); TEXTURE2D(_Riku); SAMPLER(sampler_Riku); TEXTURE2D(_Kage); SAMPLER(sampler_Kage); TEXTURE2D(_Asa); SAMPLER(sampler_Asa); TEXTURE2D(_Jimen); SAMPLER(sampler_Jimen);
 TEXTURE2D(_Mori); SAMPLER(sampler_Mori); TEXTURE2D(_Nami); SAMPLER(sampler_Nami); TEXTURE2D(_Nami2); SAMPLER(sampler_Nami2); TEXTURE2D(_Mura); SAMPLER(sampler_Mura); TEXTURE2D(_Niji); SAMPLER(sampler_Niji); TEXTURE2D(_Akari); SAMPLER(sampler_Akari);
 float4 _Clip[8]; float4 _ClipN;
-float4 _KiHiro;      // 木の立つ遠さ
+float4 _KiHiro;      // 木の立つ遠さ。y は、はるかな森（見おろす角がきつい所では、ひっこむ）
 float4 _Miokuri;      // x：最後の見送りで、村の明かりが強まる分（ふだんは 1）
 float4 _JimenK;      // 地面の写真：見る人の xz, 貼りおえた広さ（m）, 1 / 絵の幅
 static const float KEN = 65536.0;
@@ -59,7 +59,7 @@ float3 Riku(float2 w, float3 za, float3 zb, float3 zc, float h, float sd, float3
     // 森：本物の森の空中写真（1 点 0.3 m）。大きさを変えた 2 枚を、むらでまぜて、くりかえしを隠す
     float mu = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w / 1100.0).r, mu2 = SAMPLE_TEXTURE2D(_Mura, sampler_Mura, w.yx / 5200.0 + 0.3).r; float3 m1 = SAMPLE_TEXTURE2D(_Mori, sampler_Mori, w / 300.0).rgb, m2 = SAMPLE_TEXTURE2D(_Mori, sampler_Mori, w / 383.0 + 0.37).rgb, mk = lerp(m1, m2, smoothstep(0.44, 0.56, mu)) * 2.0; mk = mk * mk * lerp(0.94, 1.0, mk.g); mk = lerp(mk, sqrt(mk), W * 0.7); al = lerp(al, al * mk * pow(max(tsu, 0.0), 0.95) * lerp(float3(0.80, 0.93, 1.08), float3(1.05, 1.02, 0.88), smoothstep(0.32, 0.68, mu2)), fo);
     // 木の立つ所の下は、木かげ（すきまから、明るい地面が見えないように）
-    al *= lerp(1.0, 0.34, fo * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)));
+    al *= 1.0 - fo * max(0.66 * (1.0 - smoothstep(_KiHiro.x * 0.78, _KiHiro.x * 0.95, d)), 0.50 * (1.0 - smoothstep(_KiHiro.y * 0.78, _KiHiro.y * 0.95, d)) * (1.0 - smoothstep(0.24, 0.50, V.y)));
     // 岩はだ（急な海ぎわ。上から見た写真がのびる所）
     float iwa = saturate(slope * 6.0 - 1.5) * saturate(1.0 - sd / 90.0) * (1.0 - fo * 0.7); al = lerp(al, float3(0.145, 0.118, 0.092) * (0.45 + 0.85 * m1.g * m1.g * 2.0), iwa * 0.75);
     // 草・土・舗装：写真より細かい所を、色に合わせて足す。粗い写真しか無い所は、中くらいのむらも
