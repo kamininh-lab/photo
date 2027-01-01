@@ -41,6 +41,7 @@ namespace Akari
                 case "step": { int n = j.I("n", 1); float dt = j.F("dt", 1 / 60f); for (int i = 0; i < n; i++) Frame(dt); break; }
                 case "bot": bot = j.F("v") > 0 ? new Bot(b) { umai = j.F("v") } : null; break;
                 case "cheat": if (j.Has("p")) { var f = j["p"].Floats; b.Tobu(new Vector3(f[0], f[1], f[2]), f[3] * Mathf.Deg2Rad); started = true; } if (j.Has("t")) b.tobuT = j.F("t"); if (j.Has("hi")) Tenki.hi = j.F("hi"); if (j.Has("aka")) b.k.aka.Zenbu(j.F("aka")); break;
+                case "iro": { var f = j["v"].Floats; if (f.Length == 4) Tenki.teire = new Vector4(f[0], f[1], f[2], f[3]); break; }      // 仕上げの色：明るさ・あざやかさ・にじみ・四すみの暗さ（どれも 1 が元のまま）
                 case "state": Out("[\"state\"," + N(b.t.p.x) + "," + N(b.t.p.y) + "," + N(b.t.p.z) + "," + Q(b.b.ToString()) + "," + b.tomotta + "," + N(b.tobuT) + "," + N(hodo.fps) + "," + N(urp != null ? urp.renderScale : 1) + "]"); Flush(); break;
             }
         }
