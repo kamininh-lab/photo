@@ -171,7 +171,9 @@
       SIDES: [{ from: 1, need: 21, path: [[494, 228], [491, 214], [486, 201], [480, 187], [476, 170]], stage: 40, info: { name: '西の浜', dx: -92, dy: 10, desc: ['百合ヶ浜が歌っていた、その同じ夜。', '西の海に、島より背の高い騎兵が立つ。'] } },
         // 枝道「月待ちの浜」（2027-01-01 の要望「与論ステージの寄り道を作成して欲しい。中橋姉妹が主役であるパズルゲーム」）: 与論城跡のマスから下へ、南の浜まで。時は、紅と蒼が城跡に来る前の夜（ユーザーが決めた）。姉妹と会う城跡（STAGES[19]）をクリアすると開く。STAGES[42]（90_m_zg_nagisa.js。別のページ turtle_shore.html）
         //   「月待ちの浜」は、このゲームでの呼び名。説明の文は私が書いた
-        { from: 2, down: true, path: [[630, 368], [643, 384], [652, 400], [657, 416], [660, 432], [662, 448]], stage: 42, info: { name: '月待ちの浜', dx: 108, dy: 14, desc: ['ふたりが城跡に来る、前の夜のこと。', '灯りのほうへ、子ガメが歩いている。'] } }],
+        { from: 2, down: true, path: [[630, 368], [643, 384], [652, 400], [657, 416], [660, 432], [662, 448]], stage: 42, info: { name: '月待ちの浜', dx: 108, dy: 14, desc: ['ふたりが城跡に来る、前の夜のこと。', '灯りのほうへ、子ガメが歩いている。'] } },
+        // 枝道「茶花の路地」（2027-01-01 の要望「同じように与論ステージに、寄り道で、2dドット絵ベースでパズルゲーム」）: 茶花のマスから下へ。時は、茶花の店が閉まる前の夜 = 紅と蒼が茶花に来る前（第2話で、咲が「お店が、みんな閉まっています」と言う、そのわけになる）。入口は百合ヶ浜の後（どちらもユーザーが決めた）。百合ヶ浜（STAGES[21]）をクリアすると開く。STAGES[45]（90_m_zj_todoke.js。別のページ flower_night.html）。茶花からは、↑ の西の浜と 2 本になる
+        { from: 1, down: true, need: 21, path: [[494, 228], [492, 242], [489, 254], [487, 266], [485, 281]], stage: 45, info: { name: '茶花の路地', dx: -104, dy: 2, desc: ['茶花の戸が、みんな閉まる前の夜のこと。', 'ひなたが、花をかかえて駆けていく。'] } }],
       EXIT: [[926, 384], [946, 352], [970, 318]],      // 外伝のマスから先、画面の右の外へ（第5章から戻ってくるとき、ここを歩いて外伝のマスに着く。マスの点は打たない。2026-12-13）
       GAI: { path: [[876, 350], [900, 400]], stage: 22, info: { name: '外伝', dx: -96, dy: 14, title: '外伝', sub: 'SIDE STORY', desc: ['大昔の与論島。二つの月が、まだ寄りそっていた夜のこと。', '二人を同時に動かす（W A S D と 矢印キー）。何度でも遊べる。'] } },      // 百合ヶ浜の先の外伝のマス（STAGES[22] 月が分かたれた夜。86_twin.js。2026-12-13。百合ヶ浜をクリアすると開く）
       box: [36, 30, 560], hint: [64, 190, 'left'], info: [40, 838, 820, 218], grad: [600, 100, 1800, 700], newAt: [960, 580]
@@ -315,7 +317,8 @@
   function sideHas(Q) { var S = R.STAGES[Q.stage]; return !!(S && S.side && (!S.shooter || (R.shooterOf && R.shooterOf(S)))); }      // 枝道 Q の先のステージが、もうある（ページの入口も読めている）か
   function sideOpen(C, Q) { return sideHas(Q) && !!(G.ranks && G.ranks[C.stages[Q.from]] && (!Q.need || G.ranks[Q.need])); }      // Q.need = もとのマスのほかに、このステージもクリアしていること（奄美の「糸車の庭」は、古仁屋のあと。2026-12-31）
   function sidesOf(C) { return C.SIDES.filter(function (Q) { return sideOpen(C, Q); }); }      // その章の、開いている枝道
-  function sideFrom(C, n) { return sidesOf(C).filter(function (Q) { return Q.from === n; })[0] || null; }      // n 番目のマスから出る、開いている枝道（無ければ null）
+  function sidesFrom(C, n) { return sidesOf(C).filter(function (Q) { return Q.from === n; }); }      // n 番目のマスから出る、開いている枝道の並び（奄美の古仁屋は、↓ と ↑ の 2 本。2027-01-01）
+  function sideFrom(C, n) { return sidesFrom(C, n)[0] || null; }      // n 番目のマスから出る、開いている枝道（無ければ null）
   function sideNow(C, m) { return m.side || m.sideMove ? C.SIDES[m.sk || 0] || null : null; }      // 二人がいま乗っている枝道（m.sk = C.SIDES の何番目か）
   function sideGo(C, m, Q) { m.sk = C.SIDES.indexOf(Q); m.sideMove = 1; m.sd = 0; m.moveT = 0; m.fork = false; }      // もとのマスから、枝道 Q へ歩きだす
 
@@ -365,9 +368,9 @@
     return true;
   };
   // マップで、いま ↑ を押すと枝道へ入れるか（指の ▲ のボタンを出すかどうか。90_main.js）
-  function sideHere() { var m = G.map; return !m || m.to !== null || m.sideMove || m.side || m.wait > 0 ? null : sideFrom(CH[m.ch || 0], m.at); }
-  R.mapSideUp = function () { var Q = sideHere(); return !!Q && !Q.down; };
-  R.mapSideDown = function () { var Q = sideHere(); return !!Q && !!Q.down; };      // 下へのびる枝道（指宿 → 竜宮の海。2026-12-30）は ↓ で入る
+  function sideHere() { var m = G.map; return !m || m.to !== null || m.sideMove || m.side || m.wait > 0 ? [] : sidesFrom(CH[m.ch || 0], m.at); }
+  R.mapSideUp = function () { return sideHere().some(function (Q) { return !Q.down; }); };
+  R.mapSideDown = function () { return sideHere().some(function (Q) { return !!Q.down; }); };      // 下へのびる枝道（指宿 → 竜宮の海。2026-12-30）は ↓ で入る
   // 外伝（S.gaiden）を始める。もうクリアしていれば false（そのまま第3章へ）
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
@@ -457,7 +460,7 @@
       }
       return;
     }
-    if (Sf && (Sf.down ? I.hit.down : I.hit.up)) { sideGo(C, m, Sf); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
+    var Su = sidesFrom(C, m.at).filter(function (Q) { return Q.down ? I.hit.down : I.hit.up; })[0]; if (Su) { sideGo(C, m, Su); return; }      // もとのマスで ↑: 枝道へ（→ は、今までどおり次のマスへ）
     var dir = (I.hit.right || I.hit.up) ? 1 : (I.hit.left || I.hit.down) ? -1 : 0;
     if (dir) {
       m.fork = false;
@@ -595,7 +598,7 @@
     if (!moving && m.side && Sn) KR.push([INFO[Sn.from].name + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]);      // 枝道のマス
     else if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
     else if (!moving && m.at === 0 && ci >= 2) KR.push([CH[ci - 1].no + 'のマップへ', '←', '◀', '←', GOLD]);
-    else if (!moving && Sf) KR.push(Sf.down ? ['寄り道へ', '↓', '▼', '↓', SIDEC] : ['寄り道へ', '↑', '▲', '↑', SIDEC]);      // 枝道のもとのマス
+    else if (!moving && Sf) sidesFrom(C, m.at).forEach(function (Q, i, L) { var na = L.length > 1 ? Q.info.name + 'へ' : '寄り道へ'; KR.push(Q.down ? [na, '↓', '▼', '↓', SIDEC] : [na, '↑', '▲', '↑', SIDEC]); });      // 2 本ある時は、名前で言う      // 枝道のもとのマス
     var kw = 400, kl = R.input.touchOn ? 46 : 40, kp = R.input.touchOn ? 28 : 24, kx = C.hint[2] === 'right' ? bx + C.box[2] - kw : bx, ky = by + 130, kh = KR.length * kl + 20;
     panel(g, kx, ky, kw, kh, 14, 'rgba(14,8,40,.74)', 'rgba(201,184,255,.7)', 3);
     for (k = 0; k < KR.length; k++) { var kb = ky + 10 + kl * k + kl / 2 + kp * 0.36; T(g, KR[k][0], kx + 22, kb, kp, KR[k][4], 'left', U.font, '#120a30', 5); U.capRow(g, KR[k][R.input.touchOn ? 2 : R.input.usePad ? 3 : 1], kx + kw - 20, kb, kp - 2, '#7af3ff'); }
