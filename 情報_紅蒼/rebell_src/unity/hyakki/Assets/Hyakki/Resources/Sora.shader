@@ -26,7 +26,7 @@ Shader "Hyakki/Sora"
                 float2 cp = float2(d.x * 2.4 + d.z * 0.7, y * 9.0 + d.z * 1.3); cp.x += _Yoru.w * 0.004; float cl = F2(cp * float2(1.6, 1.0) + 5.0) ; cl = smoothstep(0.52, 0.72, cl + 0.10 * F2(cp * 5.0)) * smoothstep(0.015, 0.07, y) * smoothstep(0.62, 0.25, y); float3 cc = lerp(float3(0.20, 0.11, 0.33), float3(0.68, 0.44, 0.86), pow(saturate(t), 14.0)); cc = lerp(cc, float3(1.0, 0.72, 0.62), _Yoru.x); c = lerp(c, cc, cl * 0.72);
                 // 筆で引いた、金の環（原画の背の環）
                 float a = atan2(m.y, m.x); float br = F2(float2(a * 5.0, l * 26.0)); float ring = smoothstep(0.055, 0.0, abs(l - 1.36 - 0.03 * sin(a * 2.0))) * smoothstep(0.34, 0.60, br) * smoothstep(-0.55, 0.3, sin(a + 0.9)); c += float3(0.95, 0.66, 0.26) * ring * 0.36 * yo * step(0.0, t) * (1.0 - cl);
-                if (y < 0.0) c = lerp(c, SoraMoto(0.0, t) * 0.6, saturate(-y * 12.0)); return float4(c, 1.0);
+                if (y < 0.0) c = lerp(c, SoraMoto(0.0, t) * 0.6, saturate(-y * 12.0)); c *= 1.0 - 0.5 * _Sizu; return float4(c, 1.0);
             }
             ENDHLSL
         }

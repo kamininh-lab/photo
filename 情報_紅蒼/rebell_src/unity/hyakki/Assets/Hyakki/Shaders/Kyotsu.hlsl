@@ -2,7 +2,7 @@
 #define KYOTSU
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 // 場ぜんたいの値（C# の Keshiki が入れる）。_Tsuki 月の向き、_Yoru.x 夜明け 0..1、y もやの濃さ、z 腹の中 0/1、w 時
-float4 _Tsuki, _Yoru, _Hikari;
+float4 _Tsuki, _Yoru, _Hikari; float _Sizu; // _Sizu 呪弓一閃の間 0..1：空と海をしずめ、点滅をおさえる
 float H1(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float H2(float2 p) { float3 q = frac(float3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
 float N2(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f); return lerp(lerp(H2(i), H2(i + float2(1, 0)), f.x), lerp(H2(i + float2(0, 1)), H2(i + 1.0), f.x), f.y); }

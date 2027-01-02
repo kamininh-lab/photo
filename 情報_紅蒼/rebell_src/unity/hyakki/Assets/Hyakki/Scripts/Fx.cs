@@ -41,9 +41,10 @@ namespace Hyakki
         // ---------- よく使う組 ----------
         static readonly Color MUR = new Color(0.70f, 0.30f, 1.25f, 0), AKA = new Color(1.3f, 0.16f, 0.62f, 0), SUMI = new Color(0.035f, 0.015f, 0.06f, 0.94f);
         /// <summary>急所を射ぬいた</summary>
+        public float usu = 1; /* 続けて射ぬく間は、輪の光を弱く */
         public void Nuku(Vector3 p, Vector3 d, float s)
         {
-            Add(8, p, Vector3.zero, 0.30f, 2.6f * s, 5 * s, new Color(0.9f, 0.42f, 0.95f, 0)); Add(2, p, Vector3.zero, 0.5f, 1.2f * s, 9 * s, MUR * 0.8f); Add(2, p, Vector3.zero, 0.75f, 0.6f * s, 14 * s, AKA * 0.6f); for (int i = 0; i < 26; i++) Add(1, p, d * M.R(6, 34) * s + M.Ball(15 * s), M.R(0.3f, 0.85f), 1.0f * s, 0.25f * s, i % 3 == 0 ? AKA : MUR * 1.5f, 7, 1.6f);
+            Add(8, p, Vector3.zero, 0.30f, 2.6f * s, 5 * s, new Color(0.9f, 0.42f, 0.95f, 0) * usu); Add(2, p, Vector3.zero, 0.5f, 1.2f * s, 9 * s, MUR * 0.8f * usu); Add(2, p, Vector3.zero, 0.75f, 0.6f * s, 14 * s, AKA * 0.6f * usu); for (int i = 0; i < 26; i++) Add(1, p, d * M.R(6, 34) * s + M.Ball(15 * s), M.R(0.3f, 0.85f), 1.0f * s, 0.25f * s, i % 3 == 0 ? AKA : MUR * 1.5f, 7, 1.6f);
             for (int i = 0; i < 15; i++) Add(3, p + M.Ball(1.2f * s), d * M.R(2, 15) * s + M.Ball(8 * s), M.R(0.5f, 1.3f), M.R(0.5f, 1.5f) * s, M.R(1.4f, 3.2f) * s, SUMI, 5, 1.4f, M.R(-2, 2)); for (int i = 0; i < 16; i++) Add(4, p + M.Ball(s), M.Ball(7 * s) + Vector3.up * 3, M.R(1.2f, 2.6f), 0.22f * s, 0.16f * s, new Color(0.95f, 0.10f, 0.20f, 1), 1.2f, 0.9f, M.R(-7, 7));
         }
         public void Hajiku(Vector3 p, Vector3 d) { Add(8, p, Vector3.zero, 0.2f, 1.6f, 3, new Color(1.5f, 1.2f, 0.8f, 0)); for (int i = 0; i < 18; i++) Add(1, p, -d * M.R(2, 14) + M.Ball(12), M.R(0.2f, 0.6f), 0.6f, 0.1f, new Color(1.5f, 0.9f, 0.4f, 0), 14, 1); }
