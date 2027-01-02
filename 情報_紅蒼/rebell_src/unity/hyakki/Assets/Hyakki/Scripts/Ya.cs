@@ -24,22 +24,29 @@ namespace Hyakki
         public void Mageru(Vector2 q) { pend += q; pend = Vector2.ClampMagnitude(pend, 42); }
         public void Oku() { Okku(); } void Okku() { g.localPosition = p; g.localRotation = Quaternion.LookRotation(d, Mathf.Abs(d.y) > 0.98f ? Vector3.forward : Vector3.up) * Quaternion.Euler(0, 0, tobi * 9); g.localScale = Vector3.one * (tsuyoi ? 2.4f : 1.5f); }
         /// <summary>いま、いちばん向かいやすい急所</summary>
-        public Mato Nerai(float deg, float far, out Vector3 c) { Mato best = null; float s = 1e9f; c = default; foreach (var m in w.mato) { if (!m.ikiteru || !m.Aki) continue; var q = m.Kyusho - p; float l = q.magnitude; if (l > far || l < 1) continue; float a = Vector3.Angle(d, q); if (a > deg) continue; float k = a * 3 + l * 0.25f; if (k < s) { s = k; best = m; c = m.Kyusho; } } return best; }
+        public Mato Nerai(float deg, float far, out Vector3 c) { Mato best = null; float s = 1e9f; c = default; foreach (var m in w.mato) { if (!m.ikiteru || !m.Aki) continue; if (m is Mamono im && im.shu == Shu.Iwa && p.z < im.pos.z + 4) continue; /* 背の急所は、前からは引きよせない */ var q = m.Kyusho - p; float l = q.magnitude; if (l > far || l < 1) continue; float a = Vector3.Angle(d, q); if (a > deg) continue; float k = a * 3 + l * 0.25f; if (k < s) { s = k; best = m; c = m.Kyusho; } } return best; }
         public void Step(float dt, float yose)
         {
             if (!ikiteru) return; life -= dt; if (nui != null) Nuu(dt); else if (tsuyoi)
             {
                 float max = 150 * dt; var q = Vector2.ClampMagnitude(pend, max); pend -= q; var r = Vector3.Cross(Vector3.up, d).normalized; var b = d; d = Quaternion.AngleAxis(q.x, Vector3.up) * d; d = Quaternion.AngleAxis(q.y, r) * d; if (Mathf.Abs(d.y) > 0.97f) d = b; roll = Mathf.Lerp(roll, Mathf.Clamp(-q.x / Mathf.Max(max, 1e-4f) * 38, -38, 38), M.K(6, dt));
-                // 岩鬼を追いこした矢は、速さをおとして小さくまわりこむ（むずかしい時は、手だけで）
-                var us = Ushiro(); mawari = Mathf.MoveTowards(mawari, us != null ? 1 : 0, dt * 5); if (us != null && yose > 0) { var qq = us.Kyusho - p; float ay = Vector3.SignedAngle(new Vector3(d.x, 0, d.z), new Vector3(qq.x, 0, qq.z), Vector3.up), hs = yose > 40 ? 130 : yose > 20 ? 85 : 0; if (muki == 0) muki = Mathf.Abs(pend.x + q.x) > 0.5f ? Mathf.Sign(pend.x + q.x) : Mathf.Sign(ay); d = Quaternion.AngleAxis((Mathf.Abs(ay) > 150 ? muki : Mathf.Sign(ay)) * hs * dt, Vector3.up) * d; if (p.y < 9 && d.y < 0.05f) { d.y += dt * 2.4f; d.Normalize(); } } else muki = 0;
+                // 岩鬼を追いこした矢は、速さをおとし、背の正面へ小さくまわりこむ（むずかしい時は、手だけで）
+                var us = Ushiro(); if (us != null) { var mae = Nerai(18, 90, out _); if (mae != null && mae != us) us = null; } mawari = Mathf.MoveTowards(mawari, us != null ? 1 : 0, dt * 6);
+                if (us != null && yose > 20)
+                {
+                    var c = us.Kyusho; var qq = c - p; float yoko = new Vector2(qq.x, qq.y).magnitude; if (p.z - c.z < yoko * 0.8f) c += new Vector3(0, 0.15f * Mathf.Min(yoko, 20), Mathf.Min(yoko * 1.2f, 34)); var e = (c - p).normalized;
+                    if (Vector3.Dot(d, e) < -0.9f) { if (muki == 0) muki = Mathf.Abs(pend.x + q.x) > 0.5f ? Mathf.Sign(pend.x + q.x) : p.x > us.pos.x ? -1 : 1; e = (e + new Vector3(muki * 0.6f, 0.25f, 0)).normalized; }
+                    d = Vector3.RotateTowards(d, e, (yose > 40 ? 260 : 200) * (pend.magnitude > 3 ? 0.5f : 1) * Mathf.Deg2Rad * dt, 0); if (p.y < 4 && d.y < 0.06f) { d.y = 0.06f + (4 - p.y) * 0.05f; d.Normalize(); }
+                }
+                else muki = 0;
                 if (yose > 0) { var m = Nerai(yose * 0.6f + 5, 120, out var c); if (m != null) { float k = pend.magnitude > 3 ? 0.35f : 1; d = Vector3.RotateTowards(d, (c - p).normalized, yose * k * Mathf.Deg2Rad * dt, 0); } }
             }
             // 海の面は、もぐらずに、かすめて飛ぶ
             if (tsuyoi && nui == null && !furui && p.z > 172 && p.y < 2.2f && d.y < 0) { d.y = Mathf.MoveTowards(d.y, 0.02f, dt * 5); d.Normalize(); if (p.y < 1.0f) { d.y = Mathf.Max(d.y, 0.03f); d.Normalize(); } if (M.R() < dt * 50) w.fx.Sibuki(new Vector3(p.x, 0, p.z), 0.5f); }
-            float L = v * dt * (1 - 0.42f * mawari); int n = Mathf.Max(1, Mathf.CeilToInt(L / 3)); for (int i = 0; i < n && ikiteru; i++) { var a = p; var b = p + d * (L / n); Ataru(a, b); if (ikiteru) p = b; } tobi += L; oT += L; if (oT > 1.6f) { oT = 0; o.Insert(0, p); if (o.Count > 46) o.RemoveAt(46); } else if (o.Count > 0) o[0] = p; if (ikiteru && life <= 0) Owaru("tsukita"); Okku(); if (tsuyoi && M.R() < dt * 60) w.fx.Add(0, p + M.Ball(0.3f), M.Ball(1.2f), 0.9f, 0.16f, 0.02f, new Color(0.8f, 0.4f, 1.4f, 0));
+            float L = v * dt * (1 - 0.6f * mawari); int n = Mathf.Max(1, Mathf.CeilToInt(L / 3)); for (int i = 0; i < n && ikiteru; i++) { var a = p; var b = p + d * (L / n); Ataru(a, b); if (ikiteru) p = b; } tobi += L; oT += L; if (oT > 1.6f) { oT = 0; o.Insert(0, p); if (o.Count > 46) o.RemoveAt(46); } else if (o.Count > 0) o[0] = p; if (ikiteru && life <= 0) Owaru("tsukita"); Okku(); if (tsuyoi && M.R() < dt * 60) w.fx.Add(0, p + M.Ball(0.3f), M.Ball(1.2f), 0.9f, 0.16f, 0.02f, new Color(0.8f, 0.4f, 1.4f, 0));
         }
         float mawari, muki; /// <summary>追いこした、背に急所のある相手</summary>
-        Mamono Ushiro() { foreach (var x in w.mato) { if (!(x is Mamono m) || !m.ikiteru || m.shu != Shu.Iwa) continue; var q = m.Kyusho - p; if (q.sqrMagnitude < 120 * 120 && p.z > m.pos.z + 9 && Vector3.Angle(d, q) > 42) return m; } return null; }
+        Mamono Ushiro() { foreach (var x in w.mato) { if (!(x is Mamono m) || !m.ikiteru || m.shu != Shu.Iwa) continue; var q = m.Kyusho - p; if (q.sqrMagnitude < 130 * 130 && p.z > m.pos.z + 4) return m; } return null; }
         void Nuu(float dt) { while (nui.Count > 0 && !nui.Peek().ikiteru) nui.Dequeue(); if (nui.Count == 0) { sute += dt; life = Mathf.Min(life, 0.5f); return; } life = 3; var c = nui.Peek().Kyusho; var q = c - p; float a = Vector3.Angle(d, q); d = Vector3.RotateTowards(d, q.normalized, Mathf.Lerp(7, 24, M.Ss(60, 10, q.magnitude)) * dt, 0).normalized; if (q.magnitude < 6) { p = c - d * 0.5f; } }
         void Ataru(Vector3 a, Vector3 b)
         {
