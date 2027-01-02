@@ -47,6 +47,8 @@
 /情報_紅蒼/rebell_src/unity/haizen/Assets/Haizen/Resources/*.bytes
 # 第5章の寄り道「月待ちの歌」の、詰めた絵 3 枚。組み上がった moon_vigil.html に入っているので、二重に載せない（台帳 e.txt は載せる）
 /情報_紅蒼/rebell_src/unity/waka/Assets/Waka/Resources/*.bytes
+# 第3章の寄り道「潮待ちの入り江」の、詰めた絵 3 枚。組み上がった tide_cove.html に入っているので、二重に載せない（台帳 e.txt は載せる）
+/情報_紅蒼/rebell_src/unity/siomati/Assets/Siomati/Resources/*.bytes
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/

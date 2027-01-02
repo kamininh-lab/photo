@@ -152,6 +152,7 @@ for s in ['序章　あらすじ',
           '寄り道　島灯りの空（2027-01-01。第3章 第5話 古仁屋をクリアすると、古仁屋のマスから上へ枝道が開く。古仁屋の次の日の夕方、紅と蒼が、気球から布のつばさで、灯りの消えた奄美大島の上を飛び、笠利の空港へ降りる 3D の滑空。島は本物の地形から Blender で組み、Unity で作った。別のページ island_lights.html）',
           '寄り道　まくらもとの絵札（2027-01-01。第2章 第4話 指宿をクリアすると、指宿のマスから上へ枝道が開く。その日の夜、先生の作業場に泊まる紅と蒼が、眠りたがらないたまりんと、旅の絵札の神経衰弱で勝負する、2D のドット絵のゲーム。別のページ pillow_cards.html）',
           '寄り道　おかえりの倉庫（2027-01-01。第3章 第5話 古仁屋をクリアすると、名瀬のマスから下へ枝道が開く。島を出る前の夜、紅と蒼が、帝国に番号だけにされた荷を、押して引いて、持ち主の紙の上へ返していく、2D の倉庫番。別のページ cargo_home.html）',
+          '寄り道　潮待ちの入り江（2027-01-02。題は仮。第3章 第5話 古仁屋をクリアすると、寄り道「引き潮の宮」のマスのさらに先、加計呂麻島へ枝道が開く。与論へ急ぐ大倉咲が、影に色を吸われた白いサンゴの入り江で、夜明けの潮まで光をならべて手当てをする、2D の落ちものパズル。Unity で作った。別のページ tide_cove.html）',
           '寄り道　渚の殻あわせ（2027-01-01。第4章 第3話 与論城跡をクリアすると、城跡のマスから下へ枝道が開く。紅と蒼が城跡に来る前の夜、中橋 ひまりとレオナが、南の浜で、灯りに迷った子ガメを海へ帰す、2D の落ち物パズル。Unity で作った。別のページ turtle_shore.html）',
           '寄り道　花をとどける夜（2027-01-01。第4章 第5話 百合ヶ浜をクリアすると、茶花のマスから下へ枝道が開く。紅と蒼が茶花に来る前の夜、与論 ひなたが、同じ道を二度通らずに町を駆け、家々の戸口へ知らせの花を置いていく、2D の一筆パズル。Unity で作った。別のページ flower_night.html）',
           '寄り道　いただきますの朝（2027-01-01。題は仮。第4章 第5話 百合ヶ浜をクリアすると、与論港のマスから下へ枝道が開く。百合ヶ浜の夜が明けた朝、紅と蒼が、戸の開いた町の食堂で、台所から出てくる料理を正しいお客さんへ運ぶ、2D の配膳ゲーム。Unity で作った。別のページ morning_table.html）',
@@ -1087,6 +1088,50 @@ ku_talk(9); ku_men(10, 11); ku_talk(11); ku_men(12)
 doc.add_heading('夜明け　おかえり', level=3)
 ku_talk(12); ku_talk(13); ku_talk(14)
 assert not KU_NOTE and set(KU_SEEN) == set(KU_H), (list(KU_NOTE), set(KU_H) - set(KU_SEEN))
+
+# ---- 第3章 寄り道　潮待ちの入り江 ----（2027-01-02。題は仮。別のページ tide_cove.html。rebell_src\stages\siomati ＋ Unity〔rebell_src\unity\siomati〕。STAGES[52]、第3章のマップの「引き潮の宮」のさらに先。古仁屋をクリアすると開く）
+#   依頼:「第3章奄美の寄り道ステージを作成して欲しい。加計呂麻島に、2dドット絵ベースで Unityでドクターマリオのような落ちものパズルステージを作って欲しい」→ 主役と筋は、カードでユーザーが選んだ
+#   会話は、ゲームの元（C#）から、そのまま取り出す。ト書きは SM_NOTE（鍵 = 会話の名:合図の頭）。使われなかった会話やト書きがあれば、assert で止まる
+SM_K = io.open(SRC + r'\unity\siomati\Assets\Siomati\Show\Hanasi.cs', encoding='utf-8').read().replace('\\n', '\n'); SM_M = io.open(SRC + r'\unity\siomati\Assets\Siomati\Rules\Men.cs', encoding='utf-8').read()
+def sm_ku(t): return re.findall(r'new Ku\("(\w*)", "([^"]*)"(?:, "([^"]*)")?\)', t)
+SM_HON = {m.group(1): sm_ku(m.group(2)) for m in re.finditer(r'\["(\w+)"\] = new\[\] \{(.*?)\) \}', SM_K.replace(') },', ')) },'), re.S)}
+SM_HON['hajime'] = sm_ku(SM_K.split('H1 = {')[1].split('};')[0]); SM_HON['musubi'] = sm_ku(SM_K.split('H2 = {')[1].split('};')[0])
+assert sum(len(v) for v in SM_HON.values()) == SM_K.count('new Ku("') > 40, {k: len(v) for k, v in SM_HON.items()}
+SM_MEN = re.findall(r'no = (\d+), na = "([^"]+)", setu = "([^"]+)", setu2 = "([^"]+)"', SM_M); assert len(SM_MEN) == 10
+SM_NOTE = {
+    'hajime:oyogu': '星の多い夜。咲を背に乗せたマンタが、鏡のような海をわたっていく:', 'hajime:tomaru': '加計呂麻島の、小さな入り江。マンタが、ふいに泳ぐのをやめる:', 'hajime:naka': '水の中。月の光の届く底いちめんに、色のないサンゴが立っている。その枝という枝に、影がとりついている:', 'hajime:ue': '水の上。マンタは、動かない。咲は、ふところの知らせに手を当てる:', 'hajime:mayou': '沖のほうと、水の底とを、見くらべる:',
+    'ato1:naka0': '白い海に、小さな青い魚が一ぴき、入ってくる:', 'ato3:nami': '水面に、すじが走る。潮が動きだす:', 'ato3:manta': 'マンタが、流れに身をまかせて、ゆらりと動く:', 'ato6:naka0': '水の中にただよう光から、ひとつずつ、色がぬけていく:', 'ato6:mite': '咲が、自分の手のひらを見る:',
+    'ato9:naka0': '入り江のいちばん底。赤い目をした、金物のうきが沈んでいる。まわりの光が、すこしずつ、その目へ吸いこまれていく:', 'ato9:!nerai': '赤い目が、だれもいない海で、ゆっくりと明滅する:',
+    'musubi:naka0': '底のうきに、ひびが入っていく:', 'musubi:hiraku': '赤い目が割れて、吸われていた光が、いちどに海へほどける:', 'musubi:mitiru': '紅、蒼、金、紫。入り江いちめんのサンゴに色が満ちて、魚の群れがもどってくる:', 'musubi:sameru': '夜明けの光がさしこむ。満ちていた色が、上のほうから、すうっと引いていく。サンゴは、また白い:', 'musubi:hitotu': 'だれも話さない。白い枝のなかの、ひと枝の先に――:', 'musubi:hitotu2': '小さな、あかい色が灯っている。そのそばを、青い魚が一ぴき、はなれない:', 'musubi:ue': '朝焼けの海。咲が、もう一度だけ水の中を見て、顔を上げる:', 'musubi:yuku': 'マンタが、与論の方へ泳ぎだす。そのあとを、カモメが二羽、追っていく。朝の光が海を白くして、題の字だけが残る。'}
+SM_SEEN = []
+def sm_talk(k):
+    SM_SEEN.append(k)
+    for w, t, ev in SM_HON[k]:
+        e = k + ':' + ev.split(';')[0]
+        if not w: note(SM_NOTE[e].rstrip(':。') + '。'); SM_SEEN.append(e); continue
+        if e in SM_NOTE and ev.split(';')[0] == 'ue' and k == 'musubi': note(SM_NOTE[e].rstrip(':。') + '。'); SM_SEEN.append(e)
+        line('saki', t.split('\n'))
+
+doc.add_heading('寄り道　潮待ちの入り江', level=2)
+para('SIDE TRIP  -  TIDE COVE', size=9, color=RGBColor(0x80, 0x80, 0x90))
+note('古仁屋のあとの、ある夜。三ノ宮先生の知らせを預かった大倉咲は、マンタの背に乗って、紅と蒼のいる与論へ急いでいる。加計呂麻島の小さな入り江で、マンタが、ふいに泳ぐのをやめる。')
+note('（ユーザーの指定は、第3章の奄美の寄り道を、加計呂麻島を舞台に、2D のドット絵の落ちものパズルとして Unity で作ること。カードで選んだのは「大倉咲、白いサンゴの手当て」。題・面の仕掛け・マンタが足をとめること・台詞・結びは、作り手の案。うきをだれが沈めたのかは、決めていないので、作中では言っていない。）')
+note('入り方: 第3章のマップで、古仁屋をクリアすると、古仁屋から ↓ の寄り道「引き潮の宮」の、さらに ↓ の先に、寄り道のマス「白い入り江」が開く。遊ばなくても先へ進める。別のページ（tide_cove.html）が画面いっぱいに開き、終わるとクリア画面をはさんで、マップの寄り道のマスへ戻る。')
+note('遊び方: 二つつながった光を落とし、同じ色を、たてか横に四つならべて消す。影もいっしょに消えると、そこのサンゴに色が返る。何手かごとに潮が動いて、積んだ光が横へ一ます流れる。影に吸われた光は、白くなる。力がたまると、マンタが横一列を泳ぎぬける。キーボードでも、パッドでも、指でも遊べる。二回つまずくと「ゆっくり あそぶ」を選べる。')
+doc.add_heading('白い海', level=3)
+sm_talk('hajime')
+def sm_men(a, b):
+    for n, na, s1, s2 in SM_MEN[a - 1:b]: note('手当て その' + n + '「' + na.replace(' ', '') + '」: ' + s1.replace(' ', '') + s2.replace(' ', ''))
+sm_men(1, 1); sm_talk('ato1'); sm_men(2, 3)
+doc.add_heading('流れた先で', level=3)
+sm_talk('ato3'); sm_men(4, 6)
+doc.add_heading('色を失った光', level=3)
+sm_talk('ato6'); sm_men(7, 9)
+doc.add_heading('底にのこされたもの', level=3)
+sm_talk('ato9'); sm_men(10, 10)
+doc.add_heading('夜明けの潮', level=3)
+sm_talk('musubi'); note('このあと、点を競う「終わりのない夜」が開く。')
+assert set(SM_HON) <= set(SM_SEEN) and set(SM_NOTE) <= set(SM_SEEN), (set(SM_HON) - set(SM_SEEN), set(SM_NOTE) - set(SM_SEEN))
 
 # ---- 第3章 寄り道　引き潮の宮 ----（2026-12-31。別のページ ebb_shrine.html。rebell_src\stages\shio ＋ Unity〔rebell_src\unity\shio〕。STAGES[38]、第3章のマップの古仁屋から下へのびる枝道）
 #   依頼: 奄美の寄り道で、月詠ルイが主人公。ゼルダの伝説のようなファンタジーの雰囲気で、デビルメイクライのような爽快アクションを Unity で → 神秘的な海辺の神殿で、謎解きと、華麗な蹴りと、青い月の技 → ひたすら神殿の上へ登っていく形に
