@@ -51,6 +51,8 @@
 /情報_紅蒼/rebell_src/unity/siomati/Assets/Siomati/Resources/*.bytes
 # 第2章の寄り道「十二台のおつかい」の、詰めた絵と床の絵。組み上がった twelve_errands.html に入っているので、二重に載せない（台帳 e.txt は載せる）
 /情報_紅蒼/rebell_src/unity/raji/Assets/Raji/Resources/*.bytes
+# 第7章 第1話「消えない灯」の、詰めた絵 3 枚。組み上がった lamp_shore.html に入っているので、二重に載せない（台帳 e.txt は載せる）
+/情報_紅蒼/rebell_src/unity/hama/Assets/Hama/Resources/*.bytes
 # ほかの会話の作業場と、Claude Code の設定。手元に残すが、ここには載せない（2026-12-27）
 /情報_紅蒼/moonbase_exploration_*/
 /情報_紅蒼/.claude/

@@ -200,7 +200,7 @@
 </style>
 </head>
 <body>
-<div id="boot" data-load="0,0.001,0.001,0.017,0.017,0.101,0.116,0.128,0.14,0.179,0.214,0.271,0.289,0.294,0.315,0.317,0.336,0.462,0.462,0.464,0.468,0.486,0.511,0.523,0.523,0.61,0.616,0.619,0.628,0.637,0.638,0.647,0.648,0.663,0.67,0.675,0.683,0.689,0.699,0.706,0.714,0.716,0.748,0.751,0.77,0.773,0.783,0.811,0.813,0.829,0.831,0.835,0.838,0.85,0.852,0.855,0.855,0.859,0.862,0.862,0.863,0.863,0.863,0.863,0.864,0.864,0.865,0.865,0.865,0.865,0.865,0.869,0.873,0.875,0.876,0.877,0.877,0.879,0.88,0.881,0.882,0.882,0.883,0.883,0.883,0.883,0.884,0.888,0.889,0.89,0.892,0.893,0.893,0.893,0.894,0.899,0.901,0.901,0.902,0.902,0.904,0.905,0.906,0.911,0.914,0.916,0.918,0.921,0.923,0.925,0.928,0.931,0.937,0.937,0.941,0.943,0.95,0.95,0.955,0.956,0.957,0.957,0.958,0.959,0.962,0.965,0.966,0.968,0.97,0.973,0.974,0.976,0.977,0.979,0.982,0.984,0.985,0.987,0.99,0.991,0.991,0.991,0.992,0.992,0.992,0.993,0.993,0.993,0.994,0.994,0.995,0.995,0.996,0.996,0.996,0.997,0.997,0.997,0.997,0.998,0.998,0.998,0.999,0.999,0.999,1"><b></b><span><i></i></span></div>
+<div id="boot" data-load="0,0.001,0.001,0.017,0.017,0.101,0.116,0.128,0.14,0.179,0.214,0.271,0.289,0.294,0.315,0.317,0.336,0.462,0.462,0.464,0.468,0.486,0.511,0.522,0.523,0.61,0.616,0.619,0.628,0.637,0.638,0.647,0.648,0.663,0.67,0.675,0.682,0.689,0.699,0.706,0.714,0.716,0.748,0.751,0.769,0.773,0.783,0.811,0.813,0.829,0.831,0.835,0.838,0.849,0.852,0.855,0.855,0.858,0.861,0.862,0.863,0.863,0.863,0.863,0.863,0.864,0.864,0.865,0.865,0.865,0.865,0.869,0.873,0.875,0.876,0.876,0.877,0.879,0.88,0.88,0.882,0.882,0.882,0.883,0.883,0.883,0.884,0.888,0.889,0.89,0.891,0.893,0.893,0.893,0.894,0.899,0.901,0.901,0.902,0.902,0.904,0.905,0.906,0.911,0.914,0.916,0.918,0.92,0.923,0.924,0.927,0.931,0.936,0.937,0.941,0.943,0.95,0.95,0.954,0.956,0.956,0.957,0.958,0.958,0.961,0.965,0.966,0.968,0.97,0.973,0.974,0.976,0.977,0.979,0.982,0.983,0.985,0.987,0.99,0.991,0.991,0.991,0.992,0.992,0.992,0.992,0.993,0.993,0.994,0.994,0.995,0.995,0.995,0.996,0.996,0.996,0.997,0.997,0.997,0.998,0.998,0.998,0.998,0.999,0.999,0.999,1"><b></b><span><i></i></span></div>
 <div id="wrap">
   <canvas id="screen" width="1440" height="810" tabindex="0"></canvas>
   <div id="touch">
@@ -8135,7 +8135,7 @@ R.Mako.ensure(); G.mako.x = p.x + 104; G.mako.face = -1;
 R.beginTalk(talk, { onEnd: function () { if (G.mako) G.mako.on = false; } });
 } else if (talk && R.TALKS && R.TALKS[talk]) R.beginTalk(talk); else R.openStage();
 };
-R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : S.shooter === 'shibushi' ? R.Shibushi : S.shooter === 'tsukiura' ? R.Tsukiura : S.shooter === 'ue' ? R.Ue : S.shooter === 'hiroba' ? R.Hiroba : S.shooter === 'school' ? R.School : S.shooter === 'sora' ? R.Sora : S.shooter === 'shiro' ? R.Shiro : S.shooter === 'ryugu' ? R.Ryugu : S.shooter === 'tsuru' ? R.Tsuru : S.shooter === 'awa' ? R.Awa : S.shooter === 'shio' ? R.Shio : S.shooter === 'saiten' ? R.Saiten : S.shooter === 'kaeri' ? R.Kaeri : S.shooter === 'nagisa' ? R.Nagisa : S.shooter === 'kawa' ? R.Kawa : S.shooter === 'akari' ? R.Akari : S.shooter === 'todoke' ? R.Todoke : S.shooter === 'tsuki' ? R.Tsuki : S.shooter === 'kodama' ? R.Kodama : S.shooter === 'kura' ? R.Kura : S.shooter === 'efuda' ? R.Efuda : S.shooter === 'haizen' ? R.Haizen : S.shooter === 'waka' ? R.Waka : S.shooter === 'siomati' ? R.Siomati : S.shooter === 'raji' ? R.Raji : R.Shooter) || null; };
+R.shooterOf = function (S) { S = S || G.S; return !S || !S.shooter ? null : (S.shooter === 'v' ? R.VShooter : S.shooter === 'race' ? R.Race : S.shooter === 'chase' ? R.Chase : S.shooter === 'top' ? R.TopDown : S.shooter === 'tide' ? R.Tide : S.shooter === 'gun' ? R.Gun : S.shooter === 'rogue' ? R.Rogue : S.shooter === 'surv' ? R.Surv : S.shooter === 'hime' ? R.HimeEsc : S.shooter === 'gull' ? R.Gull : S.shooter === 'seal' ? R.Seal : S.shooter === 'tdef' ? R.TDef : S.shooter === 'uta' ? R.Uta : S.shooter === 'twin' ? R.Twin : S.shooter === 'sata' ? R.Sata : S.shooter === 'ogawa' ? R.Ogawa : S.shooter === 'tarumi' ? R.Tarumi : S.shooter === 'kanoya' ? R.Kanoya : S.shooter === 'uchinoura' ? R.Uchinoura : S.shooter === 'hana' ? R.Hana : S.shooter === 'shibushi' ? R.Shibushi : S.shooter === 'tsukiura' ? R.Tsukiura : S.shooter === 'ue' ? R.Ue : S.shooter === 'hiroba' ? R.Hiroba : S.shooter === 'school' ? R.School : S.shooter === 'sora' ? R.Sora : S.shooter === 'shiro' ? R.Shiro : S.shooter === 'ryugu' ? R.Ryugu : S.shooter === 'tsuru' ? R.Tsuru : S.shooter === 'awa' ? R.Awa : S.shooter === 'shio' ? R.Shio : S.shooter === 'saiten' ? R.Saiten : S.shooter === 'kaeri' ? R.Kaeri : S.shooter === 'nagisa' ? R.Nagisa : S.shooter === 'kawa' ? R.Kawa : S.shooter === 'akari' ? R.Akari : S.shooter === 'todoke' ? R.Todoke : S.shooter === 'tsuki' ? R.Tsuki : S.shooter === 'kodama' ? R.Kodama : S.shooter === 'kura' ? R.Kura : S.shooter === 'efuda' ? R.Efuda : S.shooter === 'haizen' ? R.Haizen : S.shooter === 'waka' ? R.Waka : S.shooter === 'siomati' ? R.Siomati : S.shooter === 'raji' ? R.Raji : S.shooter === 'hama' ? R.Hama : R.Shooter) || null; };
 R.openStage = function () { var S = G.S; G.card = { t: 0, title: S.title, sub: S.sub }; R.bgm(S.stealthBgm && R.Stealth && R.Stealth.active() ? S.stealthBgm : S.bgm); };
 var PAR = { city: 180, tower: 200, sky: 120, school: 360, taniyama: 240, hirakawa: 330, naze: 330, escape: 780, chabana: 600 };
 R.stageGrade = function () {
@@ -15622,7 +15622,7 @@ PLACES: [
 box: [36, 30, 560], hint: [64, 190, 'left'], info: [1060, 838, 820, 218], grad: [960, 340, 420, 700], newAt: [700, 850]
 },
 {
-no: '第7章', name: 'HIOKI・KUSHIKINO', art: 'REBELL_MAP7', free: true, live: 'Map7', need: 48, tag: '―― 帰ってきた、いまの夜明け ――',
+no: '第7章', name: 'HIOKI・KUSHIKINO', art: 'REBELL_MAP7', free: false, live: 'Map7', need: 48, tag: '―― 帰ってきた、いまの夜明け ――',
 credit: ['地形：国土地理院 標高タイルを加工', '道・川・建物：© OpenStreetMap contributors, Overture Maps'],
 PATH: [[352, 312], [392, 336], [434, 360], [478, 386], [522, 412], [566, 437], [610, 458], [655, 470],
 [663, 452], [670, 440], [690, 418], [702, 395], [734, 386], [760, 380], [778, 369], [798, 358],
@@ -15630,7 +15630,7 @@ PATH: [[352, 312], [392, 336], [434, 360], [478, 386], [522, 412], [566, 437], [
 [698, 318], [681, 305], [673, 287], [652, 270], [628, 262], [604, 250],
 [600, 233], [606, 217], [624, 205], [642, 195], [659, 183], [668, 170], [672, 156],
 [650, 164], [628, 172], [604, 175], [580, 178], [554, 176], [528, 172], [503, 163], [478, 157], [452, 151], [436, 145], [422, 134], [408, 122]],
-NODE: [7, 15, 19, 25, 32, 44], stages: [null, null, null, null, null, null],
+NODE: [7, 15, 19, 25, 32, 44], stages: [53, null, null, null, null, null],
 INFO: [
 { name: '吹上浜', dx: 118, dy: 16, title: '吹上浜', sub: 'FUKIAGE BEACH', desc: ['南北に 47キロつづく、白い砂の浜。', '初夏の夜、ウミガメがここへ帰ってくる。'] },
 { name: '伊集院', dx: 0, dy: 74, title: '伊集院', sub: 'IJUIN  -  ROAD OF THE WARRIORS', desc: ['秋、よろい姿の人々が夜道を歩いて集まる町。', '関ヶ原の敵中突破を、いまも語りつぐ。'] },
@@ -55001,6 +55001,102 @@ state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res, s
 debugClear: function (o) { var d = { rank: 'A', hosi: 23, best: 0 }, k; for (k in (o || {})) d[k] = o[k]; handle({ type: TYPE, event: 'clear', data: d }); }
 };
 R.STAGES.push({ id: 'siomati', ch: 3, side: true, shooter: 'siomati', title: '寄り道　潮待ちの入り江', sub: 'SIDE TRIP  -  TIDE COVE', bgm: 'moon', len: 480, ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10] });
+})();
+
+</script>
+<script>
+// ==== 90_m_zr_z_hama.js ====
+(function () {
+'use strict';
+var R = window.REBELL, G = R.game, I = R.input;
+var W = 480, H = 270, FONT = '"Yu Gothic","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+var RANKS = ['D', 'C', 'B', 'A', 'S'], TYPE = 'rebell-hama', PAGE = 'lamp_shore.html', KEY = 'rebell_hama_1_', NH = 20, OWARI = 13;
+var IDX = 53, KURIA = false;
+var Z = null, box = null, fr = null, btn = null, res = null, rec = null;
+var BTN = '×', BTN_TITLE = 'REBELL へもどる', BTN2 = 'もう一度おすと REBELL へもどります', ARM = 240, bw = 24;
+function close() { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; fr = null; btn = null; try { window.focus(); } catch (e) { } }
+function muted() { try { return !!(window.REBELL_AUDIO && window.REBELL_AUDIO.isMuted()); } catch (e) { return false; } }
+function setMuted(b) { try { var A = window.REBELL_AUDIO; if (A && A.setMuted && A.isMuted() !== b) A.setMuted(b); } catch (e) { } }
+function tell(msg) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(msg, '*'); } catch (e) { } }
+function calm() { if (!btn) return; btn.textContent = BTN; btn.style.width = bw + 'px'; btn.style.padding = '0'; btn.style.opacity = '.6'; }
+function tick() {
+if (!Z) return;
+Z.t++; if (Z.arm > 0 && --Z.arm === 0) calm();
+var mu = muted(); if (mu !== Z.mute) { Z.mute = mu; tell({ type: TYPE, event: 'mute', muted: mu }); }
+}
+function open() {
+close();
+box = document.createElement('div');
+box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#0a0712;';
+var f = fr = document.createElement('iframe');
+f.src = PAGE + (muted() ? '#mute' : ''); f.allow = 'fullscreen *; gamepad *; autoplay *'; f.setAttribute('allowfullscreen', '');
+f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0712;';
+box.appendChild(f);
+var b = btn = document.createElement('button');
+var big = !!I.touchOn, bh = big ? 30 : 22;
+bw = big ? 34 : 24;
+b.type = 'button'; b.textContent = BTN; b.title = BTN_TITLE; b.setAttribute('aria-label', BTN_TITLE);
+b.style.cssText = 'position:absolute;right:max(3px,env(safe-area-inset-right));bottom:max(3px,env(safe-area-inset-bottom));z-index:2;box-sizing:border-box;width:' + bw + 'px;height:' + bh + 'px;padding:0;font:' + (big ? 15 : 12) + 'px/' + (bh - 2) + 'px ' + FONT + ';text-align:center;white-space:nowrap;color:#ffe9c4;background:rgba(14,10,26,.82);border:1px solid #a88a5c;border-radius:4px;cursor:pointer;opacity:.6;';
+b.onclick = function () {
+if (!Z) return;
+if (Z.arm > 0) { quit(); return; }
+Z.arm = ARM; b.textContent = BTN2; b.style.width = 'auto'; b.style.padding = '0 8px'; b.style.opacity = '1';
+try { b.blur(); f.focus(); } catch (e) { }
+};
+box.appendChild(b);
+document.body.appendChild(box);
+try { f.focus(); } catch (e) { }
+}
+function toMap(cleared) { var ch = R.STAGES[IDX].ch - 1; if (!(R.openMapCh && R.openMapCh(ch, R.mapNode ? R.mapNode(ch, IDX) : 0, !!cleared))) { G.state = 'title'; G.stateT = 0; } }
+function quit() { if (!Z) return; close(); Z = null; look(); toMap(false); }
+function num(v, max) { v = Math.floor(Number(v)); return v >= 0 ? Math.min(max, v) : 0; }
+function tidy(d) { d = d || {}; return { rank: RANKS.indexOf(d.rank) >= 0 ? d.rank : 'D', hosi: num(d.hosi, NH), best: num(d.best, NH) }; }
+function handle(d) {
+if (!d || d.type !== TYPE || !Z || Z.done) return;
+if (d.event === 'result') { res = tidy(d.data); if (R.mapRecord) R.mapRecord(IDX, res.rank); if (R.Save && R.Save.now) R.Save.now(); look(); }
+else if (d.event === 'clear') {
+res = tidy(d.data); if (R.mapRecord) R.mapRecord(IDX, res.rank); if (R.Save && R.Save.now) R.Save.now(); close(); look();
+if (KURIA) { Z.done = true; G.state = 'clear'; G.stateT = 0; R.bgm('clear'); } else { Z = null; toMap(true); }
+}
+else if (d.event === 'quit') quit();
+else if (d.event === 'mute') { setMuted(!!d.muted); Z.mute = muted(); }
+}
+window.addEventListener('message', function (e) { if (!e || !fr || e.source !== fr.contentWindow) return; handle(e.data); });
+var NAME = ['', '「灯りの町」', '「灯りの町」', '「灯りの町」', '「暗い浜」', '「暗い浜」', '「朝を待つ町」', '「朝を待つ町」', '「塔の中」', '「塔の中」', '「塔の中」', '「沖の返事」', '「沖の返事」'];
+function ls(k) { try { return window.localStorage.getItem(KEY + k) || ''; } catch (e) { return ''; } }
+function look() { var a = ls('kiroku').split(' '), b = a[0] === '1' && a.length >= 15 ? num(a[1], OWARI) : 0; rec = { ba: b, sumi: ls('sumi') === '1' || b >= OWARI, best: num(ls('best'), NH) }; }
+function words(base) {
+if (!rec) return base;
+if (rec.ba > 0 && rec.ba < OWARI) return ['区切りまで、進んでいる。', 'つづきは、' + NAME[rec.ba] + 'から。'];
+return rec.sumi ? ['二つ光って、ひと休み。浜の灯りは、もう夜を追わない。', rec.best >= NH ? '集めた光は、20 ぜんぶ。' : '集めた光は、20 のうち ' + rec.best + '。'] : base;
+}
+try {
+var INF = R.MAP_DEBUG.CH[6].INFO.filter(function (q) { return q.name === '吹上浜'; })[0], base = INF && INF.desc;
+if (base) Object.defineProperty(INF, 'desc', { configurable: true, enumerable: true, get: function () { return words(base); } });
+} catch (e) { }
+look();
+R.Hama = {
+on: function () { return !!Z && !!G.S && G.S.shooter === 'hama'; },
+start: function () {
+Z = { t: 0, done: false, arm: 0, mute: muted() }; res = null;
+G.card = null; G.toast = null; G.flash = 0; if (G.cam) G.cam.shake = 0;
+G.state = 'shoot'; G.stateT = 0; R.bgm(null);
+open();
+},
+stop: function () { close(); Z = null; look(); },
+update: function () { G.t++; tick(); },
+idle: function () { tick(); },
+draw: function (F, SCALE) {
+if (box && Z && Z.t >= 4) return; F.setTransform(SCALE, 0, 0, SCALE, 0, 0); var q = F.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#0a0712'); q.addColorStop(box ? 1 : 0.55, box ? '#0a0712' : '#2a1838'); if (!box) q.addColorStop(1, '#5a3a3a'); F.fillStyle = q; F.fillRect(0, 0, W, H); F.setTransform(1, 0, 0, 1, 0, 0);
+},
+drawHud: function () { },
+grade: function () { var r = res || { rank: 'D', hosi: 0 }, h = r.hosi; return { rows: [['集めた光', h + ' / ' + NH, h >= 18 ? 3 : h >= 14 ? 2 : h >= 10 ? 1 : 0]], total: h >= 18 ? 3 : h >= 14 ? 2 : h >= 10 ? 1 : 0, rank: r.rank }; },
+record: function () { return rec; },
+state: function () { return Z ? { t: Z.t, open: !!box, done: Z.done, res: res, src: fr ? fr.src : null } : null; },
+debugClear: function (o) { var d = { rank: 'A', hosi: 15, best: 15 }, k; for (k in (o || {})) d[k] = o[k]; handle({ type: TYPE, event: 'clear', data: d }); }
+};
+while (R.STAGES.length < IDX) R.STAGES.push({ id: 'seat' + R.STAGES.length, ch: 4, side: true, shooter: 'akari', title: '寄り道', sub: 'SIDE TRIP', bgm: 'moon', len: 480, ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10] });
+R.STAGES.push({ id: 'hama', ch: 7, side: false, shooter: 'hama', title: '第1話　吹上浜　消えない灯', sub: 'STAGE 1  -  FUKIAGE BEACH : THE LIGHT THAT NEVER SLEEPS', bgm: 'moon', len: 480, ground: [[0, 480]], plats: [], enemies: [], items: [], checkpoints: [], goal: [9000, R.GY, 10] });
 })();
 
 </script>
