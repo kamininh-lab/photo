@@ -153,6 +153,7 @@ for s in ['序章　あらすじ',
           '寄り道　まくらもとの絵札（2027-01-01。第2章 第4話 指宿をクリアすると、指宿のマスから上へ枝道が開く。その日の夜、先生の作業場に泊まる紅と蒼が、眠りたがらないたまりんと、旅の絵札の神経衰弱で勝負する、2D のドット絵のゲーム。別のページ pillow_cards.html）',
           '寄り道　おかえりの倉庫（2027-01-01。第3章 第5話 古仁屋をクリアすると、名瀬のマスから下へ枝道が開く。島を出る前の夜、紅と蒼が、帝国に番号だけにされた荷を、押して引いて、持ち主の紙の上へ返していく、2D の倉庫番。別のページ cargo_home.html）',
           '寄り道　潮待ちの入り江（2027-01-02。題は仮。第3章 第5話 古仁屋をクリアすると、寄り道「引き潮の宮」のマスのさらに先、加計呂麻島へ枝道が開く。与論へ急ぐ大倉咲が、影に色を吸われた白いサンゴの入り江で、夜明けの潮まで光をならべて手当てをする、2D の落ちものパズル。Unity で作った。別のページ tide_cove.html）',
+          '寄り道　十二台のおつかい（2027-01-02。題は仮。第2章 第4話 指宿をクリアすると、寄り道「先生の作業場」のマスのさらに先へ枝道が開く。開聞岳へ行く朝、三ノ宮先生が登山バイクを組む間に、たまりんと十二台のラジコンが部品をとどける、2D のパズル。Unity で作った。別のページ twelve_errands.html）',
           '寄り道　渚の殻あわせ（2027-01-01。第4章 第3話 与論城跡をクリアすると、城跡のマスから下へ枝道が開く。紅と蒼が城跡に来る前の夜、中橋 ひまりとレオナが、南の浜で、灯りに迷った子ガメを海へ帰す、2D の落ち物パズル。Unity で作った。別のページ turtle_shore.html）',
           '寄り道　花をとどける夜（2027-01-01。第4章 第5話 百合ヶ浜をクリアすると、茶花のマスから下へ枝道が開く。紅と蒼が茶花に来る前の夜、与論 ひなたが、同じ道を二度通らずに町を駆け、家々の戸口へ知らせの花を置いていく、2D の一筆パズル。Unity で作った。別のページ flower_night.html）',
           '寄り道　いただきますの朝（2027-01-01。題は仮。第4章 第5話 百合ヶ浜をクリアすると、与論港のマスから下へ枝道が開く。百合ヶ浜の夜が明けた朝、紅と蒼が、戸の開いた町の食堂で、台所から出てくる料理を正しいお客さんへ運ぶ、2D の配膳ゲーム。Unity で作った。別のページ morning_table.html）',
@@ -571,6 +572,47 @@ ef_talk(4); ef_sen(4); ef_talk(5)
 doc.add_heading('まくらもと', level=3)
 ef_talk(6)
 assert not EF_NOTE and set(EF_SEEN) == set(EF_H), (list(EF_NOTE), set(EF_H) - set(EF_SEEN))
+
+# ---- 第2章 寄り道　十二台のおつかい ----（2027-01-02。題は仮。別のページ twelve_errands.html。rebell_src\stages\raji ＋ Unity〔rebell_src\unity\raji〕。STAGES[54]、第2章のマップの「先生の作業場」のさらに先。指宿をクリアすると開く）
+#   依頼:「谷山・指宿の章に寄り道ステージを作成してほしい。…たまりんと行うパズルゲーム…レミングスのような三ノ宮先生の作ってくれたラジコンを動かすパズルゲームにしてほしい」「Unityベースで作成して欲しい」→ 場面は、カードでユーザーが選んだ
+#   会話は、ゲームの元（C#）から、そのまま取り出す。ト書きは RJ_NOTE（鍵 = 会話の名:合図の頭）。使われなかった会話やト書きがあれば、assert で止まる
+RJ_K = io.open(SRC + r'\unity\raji\Assets\Raji\Show\Hanasi.cs', encoding='utf-8').read().split('HON = new')[1].split('\n        };')[0].replace('\\n', '\n'); RJ_M = io.open(SRC + r'\unity\raji\Assets\Raji\Rules\Men.cs', encoding='utf-8').read(); RJ_A = io.open(SRC + r'\unity\raji\Assets\Raji\Show\App.cs', encoding='utf-8').read()
+RJ_HON = {q.split('"')[0]: re.findall(r'Q\("(\w*)", "([^"]*)"(?:, "([^"]*)")?\)', q) for q in RJ_K.split('["')[1:]}
+assert len(RJ_HON) == 12 and sum(len(v) for v in RJ_HON.values()) == RJ_K.count('Q("') > 80, {k: len(v) for k, v in RJ_HON.items()}
+RJ_MEN = re.findall(r'no = (\d+), na = "([^"]+)".*?setu = "([^"]+)", setu2 = "([^"]+)"', RJ_M); assert len(RJ_MEN) == 10
+RJ_BU = re.findall(r'"([^"]+)"', re.search(r'BUHIN = (?:new\[\] )?\{(.*?)\}', RJ_A, re.S).group(1)); assert len(RJ_BU) == 10, RJ_BU
+RJ_NOTE = {
+    'hajime:narabu': '先生が木箱のふたを開ける。小さな車が一台、また一台と出てきて、床にならぶ:', 'hajime:hasiru': '十二台が、いっせいに、思い思いの方へ走りだす:',
+    'ato10:orei': '十二台のアンテナが、ちいさくゆれる:',
+    'musubi:yuu': '夕方。開聞岳のふもとの、菜の花畑。たまりんは、山を見上げたまま動かない。その横に、先生と咲が立っている:',
+    'musubi:akari': '十二台が一列にならぶ。一台ずつ、灯りがともって、山のほうへのびていく。さいごに、アンテナの曲がった十二号が、すこしおくれて、ともる:',
+    'musubi:yama': '暗くなった山の中ほどに、小さな光がひとつ。くだってきて、止まる:', 'musubi:mieta': '光が、二度、またたく:', 'musubi:dai': 'だれも話さない。十二の灯りと、山の灯りが、向かいあっている:'}
+RJ_SEEN = []
+def rj_talk(k):
+    RJ_SEEN.append(k); n = int(k[3:]) if k.startswith('ato') else 0
+    if n: note('十二台が、とどけた物「' + RJ_BU[n - 1].replace(' ', '') + '」を運んでくる。先生が、バイクに組みつける。')
+    for w, t, ev in RJ_HON[k]:
+        for e in [k + ':' + q for q in ev.split(';')]:
+            if e in RJ_NOTE: note(RJ_NOTE[e].rstrip(':。') + '。'); RJ_SEEN.append(e)
+        if w: line({'k': 'kurenai', 'a': 'aoi', 't': 'tamarin', 's': 'sannomiya', 'c': 'saki'}[w[0]], t.split('\n'))
+def rj_men(a, b):
+    for n, na, s1, s2 in RJ_MEN[a - 1:b]: note('おつかい その' + n + '「' + na.replace(' ', '') + '」: ' + s1.replace(' ', '') + s2.replace(' ', '')); rj_talk('ato' + n)
+
+doc.add_heading('寄り道　十二台のおつかい', level=2)
+para('SIDE TRIP  -  TWELVE ERRANDS', size=9, color=RGBColor(0x80, 0x80, 0x90))
+note('指宿の夜が明けた朝。紅と蒼は、昼には開聞岳へ向かう。三ノ宮先生の作業場には、まだ骨だけの登山バイクが立っている。')
+note('（ユーザーの指定は、谷山・指宿の章の寄り道を、たまりんと行う日常パートのパズルとして、2D のドット絵と Unity で、三ノ宮先生の作ったラジコンを動かすレミングスのような遊びにすること。カードで選んだのは「開聞岳へ行く朝、先生の作業場」。題・面の仕掛け・役・台詞・結びは、作り手の案。）')
+note('入り方: 第2章のマップで、指宿をクリアすると、指宿から ↑ の寄り道「先生の作業場」の、さらに ↑ の先に、寄り道のマス「朝の作業場」が開く。遊ばなくても先へ進める。別のページ（twelve_errands.html）が画面いっぱいに開き、終わるとクリア画面をはさんで、マップの寄り道のマスへ戻る。')
+note('遊び方: 十二台のラジコンは、命令を待たずに、自分で走りつづける。役を渡して、道を作る。紅の役は「くだく」「ほる」「のぼる」、蒼の役は「とまる」「はし」「かさ」。たまりんの「ふえ」は、みんなの向きをいっせいに変える。時は止めて考えられて、5 秒ずつ、何度でももどせる。キーボードでも、パッドでも、指でも遊べる。')
+doc.add_heading('骨だけのバイク', level=3)
+rj_talk('hajime'); rj_men(1, 4)
+doc.add_heading('ふたりぶんの席', level=3)
+rj_men(5, 7)
+doc.add_heading('念のため', level=3)
+rj_men(8, 10)
+doc.add_heading('ここにいる', level=3)
+rj_talk('musubi')
+assert set(RJ_HON) <= set(RJ_SEEN) and set(RJ_NOTE) <= set(RJ_SEEN), (set(RJ_HON) - set(RJ_SEEN), set(RJ_NOTE) - set(RJ_SEEN))
 
 # ---- 第2章 寄り道　竜宮の海へ ----（2026-12-30。別のページ ryugu_sea.html。rebell_src\stages\ryugu ＋ Unity〔rebell_src\unity\ryugu〕。STAGES[36]、第2章のマップの指宿から下へのびる枝道）
 #   依頼:「第2章の4ステージの寄り道コースをUNITY経由で作成したい。題材等を質問し、ステージに適したゲームステージを作成せよ」→「指宿で。作業は一任する」

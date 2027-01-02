@@ -1707,6 +1707,7 @@
     else if (G.S && G.S.shooter === 'nagisa' && R.Nagisa && R.Nagisa.faces && R.Nagisa.faces()) R.Nagisa.faces().forEach(function (q, i) { picFrame(g, q, 636 + i * 348, 84, 300, 204, i ? CYAN : GOLD, true); });      // 寄り道「渚の殻あわせ」: 中橋 ひまりと、レオナ（90_m_zg_nagisa.js。2027-01-01）
     else if (G.S && G.S.shooter === 'todoke' && R.Todoke && R.Todoke.face && R.Todoke.face()) picFrame(g, R.Todoke.face(), 810, 84, 300, 204, GOLD, true);      // 寄り道「花をとどける夜」: 与論 ひなた（90_m_zj_todoke.js。2027-01-01）
     else if (G.S && G.S.shooter === 'siomati' && R.Siomati && R.Siomati.face && R.Siomati.face()) picFrame(g, R.Siomati.face(), 810, 84, 300, 204, '#7cdcf4');      // 寄り道「潮待ちの入り江」: 大倉咲（90_m_zr_siomati.js。2027-01-02）
+    else if (G.S && G.S.shooter === 'raji' && R.Raji && R.Raji.face && R.Raji.face()) picFrame(g, R.Raji.face(), 810, 84, 300, 204, '#f0c060');      // 寄り道「十二台のおつかい」: たまりん（90_m_zs_raji.js。2027-01-02）
     else if (G.S && G.S.shooter === 'waka' && R.Waka && R.Waka.face && R.Waka.face()) picFrame(g, R.Waka.face(), 810, 84, 300, 204, '#b48cff');      // 寄り道「月待ちの歌」: 角崎卿（90_m_zq_waka.js。2027-01-01）
     else if (G.S && G.S.shooter === 'haizen') ['kurenai', 'aoi'].forEach(function (who, i) { portrait(g, who, 636 + i * 348, 84, 300, 204, true, false); });      // 寄り道「いただきますの朝」: 紅と蒼の笑顔（90_m_zp_haizen.js。2027-01-01）
     else if (still) ['kurenai', 'aoi'].forEach(function (who, i) { faceFrame(g, who, 'normal', 636 + i * 348, 84, 300, 204, i ? CYAN : PINK, false, null); });

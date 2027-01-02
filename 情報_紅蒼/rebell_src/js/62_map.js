@@ -68,7 +68,9 @@
         { from: 2, path: [[232, 256], [236, 238], [250, 221], [272, 210], [312, 200]], stage: 32, info: { name: '月の広場', dx: 0, dy: 74, desc: ['喜入の夜、ふたりが見た夢。朝には、もう覚えていない。', '月がふたつある広場を、好きなだけ駆けまわれる。'] } },
         { from: 3, down: true, path: [[409, 424], [424, 444], [428, 470], [414, 494], [392, 508]], stage: 36, info: { name: '竜宮の海', dx: 104, dy: 14, desc: ['岬の沖で、網にからまったウミガメに会う。', '朝の海の、ずっと深い所まで。'] } },
         // 枝道「先生の作業場」（2027-01-01 の要望「第2章の寄り道ステージで、神経衰弱のステージを作成してください。タマリンと対決する日常パートです」）: 指宿のマスから上へ。時は、指宿の戦いのあと、その日の夜（ユーザーが選んだ）。STAGES[49]（90_m_zn_efuda.js。別のページ pillow_cards.html）
-        { from: 3, path: [[409, 424], [420, 404], [429, 383], [436, 361], [440, 338]], stage: 49, info: { name: '先生の作業場', dx: 128, dy: 4, desc: ['指宿の夜。たまりんが、まだ寝たくないと言う。', '旅の絵札で、眠る前のひと勝負。'] } }
+        { from: 3, path: [[409, 424], [420, 404], [429, 383], [436, 361], [440, 338]], stage: 49, info: { name: '先生の作業場', dx: 128, dy: 4, desc: ['指宿の夜。たまりんが、まだ寝たくないと言う。', '旅の絵札で、眠る前のひと勝負。'] } },
+        // 枝道の先の枝道「朝の作業場」（2027-01-02 の要望「谷山・指宿の章に寄り道ステージを…たまりんと行うパズルゲーム…三ノ宮先生の作ってくれたラジコンを動かす」）: 「先生の作業場」のマスから、さらに ↑。時は、次の日の朝（ユーザーが選んだ「開聞岳へ行く朝、先生の作業場」）。STAGES[54]（90_m_zs_raji.js。別のページ twelve_errands.html）。場所の呼び名と説明の文は私が書いた
+        { from: 3, oku: 49, path: [[409, 424], [420, 404], [429, 383], [436, 361], [440, 338], [438, 320], [430, 303], [416, 290], [398, 282]], stage: 54, info: { name: '朝の作業場', dx: 116, dy: 2, desc: ['開聞岳へ行く朝。先生が、山を登るバイクを組んでいる。', 'たまりんと十二台が、部品をとどける。'] } }
       ],
       NODE: [2, 5, 9, 15, 20, 23], stages: [4, 5, 6, 7, 8, 9],      // 第1話 = 谷山（40_stage.js の taniyama）、第2話 = 平川動物公園（hirakawa）、第3話 = 喜入（kiire。シューティング）、第6話 = 池田湖（2026-12-02 に足した。開聞岳から北東へ下る）
       INFO: [
@@ -431,8 +433,9 @@
   };
   // マップで、いま ↑ を押すと枝道へ入れるか（指の ▲ のボタンを出すかどうか。90_main.js）
   function sideHere() { var m = G.map; return !m || m.to !== null || m.sideMove || m.side || m.wait > 0 ? [] : sidesFrom(CH[m.ch || 0], m.at); }
-  R.mapSideUp = function () { return sideHere().some(function (Q) { return !Q.down; }); };
-  R.mapSideDown = function () { return sideHere().some(function (Q) { return !!Q.down; }) || !!sideOku(CH[(G.map || {}).ch || 0], G.map || {}); };      // 下へのびる枝道（指宿 → 竜宮の海。2026-12-30）は ↓ で入る
+  function okuMuki(d) { var S = sideOku(CH[(G.map || {}).ch || 0], G.map || {}); return S && !!S.down === d ? S : null; }      // いまいる枝道のマスから、さらに先の枝道が、上（false）・下（true）にある
+  R.mapSideUp = function () { return sideHere().some(function (Q) { return !Q.down; }) || !!okuMuki(false); };
+  R.mapSideDown = function () { return sideHere().some(function (Q) { return !!Q.down; }) || !!okuMuki(true); };      // 下へのびる枝道（指宿 → 竜宮の海。2026-12-30）は ↓ で入る
   // 外伝（S.gaiden）を始める。もうクリアしていれば false（そのまま第3章へ）
   R.gaidenIdx = function () { return R.STAGES.findIndex(function (S) { return !!S.gaiden; }); };
   R.gaidenStart = function () {
@@ -658,7 +661,7 @@
     var ci = m.ch || 0, KR = [['マスを移動', '← →', 'マスをさわる', '← →', '#e8e0ff']];
     if (ci >= 1) KR.push(['タイトルへ', 'Esc', 'Ⅱ', 'START', '#e8e0ff']);
     // 章をまたぐ案内（最後のマスから → で次の章、第3章の最初のマスから ← で前の章）
-    if (!moving && m.side && Sn) { KR.push([(Sn.sita ? Sn.sita.info.name : INFO[Sn.from].name) + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]); var Sq = sideOku(C, m); if (Sq) KR.push([Sq.info.name + 'へ', '↓', '▼', '↓', SIDEC]); }      // 枝道のマス
+    if (!moving && m.side && Sn) { KR.push([(Sn.sita ? Sn.sita.info.name : INFO[Sn.from].name) + 'へもどる', '← →', '◀ ▶', '← →', SIDEC]); var Sq = sideOku(C, m); if (Sq) KR.push(Sq.down ? [Sq.info.name + 'へ', '↓', '▼', '↓', SIDEC] : [Sq.info.name + 'へ', '↑', '▲', '↑', SIDEC]); }      // 枝道のマス
     else if (!moving && m.at === C.NODE.length - 1 && nextOpen(ci)) KR.push([CH[ci + 1].no + 'のマップへ', '→', '▶', '→', GOLD]);
     else if (!moving && m.at === 0 && ci >= 2) KR.push([CH[ci - 1].no + 'のマップへ', '←', '◀', '←', GOLD]);
     else if (!moving && Sf) sidesFrom(C, m.at).forEach(function (Q, i, L) { var na = L.length > 1 ? Q.info.name + 'へ' : '寄り道へ'; KR.push(Q.down ? [na, '↓', '▼', '↓', SIDEC] : [na, '↑', '▲', '↑', SIDEC]); });      // 2 本ある時は、名前で言う      // 枝道のもとのマス
